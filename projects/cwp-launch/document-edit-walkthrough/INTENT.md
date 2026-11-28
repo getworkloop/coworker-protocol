@@ -6,7 +6,7 @@ Demonstrate how a person, an AI coworker, and a deterministic editor complete a 
 
 ## Current State
 
-The runnable walkthrough prints the grant and both decisions. The walkthrough fixture runs the two target cases against temporary files and emits records for the request, grant, invocations, authority decisions, and outcomes.
+The runnable walkthrough prints the grant and both decisions. The walkthrough host mode runs the two target cases against temporary files and emits records for the request, grant, invocations, authority decisions, and outcomes.
 
 ## End State
 

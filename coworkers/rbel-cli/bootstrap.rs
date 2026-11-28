@@ -1,4 +1,5 @@
 mod check;
+mod fixtures;
 mod eval;
 
 use std::cell::RefCell;
@@ -223,6 +224,8 @@ impl<'a> Reader<'a> {
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let result = match args.as_slice() {
+        [mode, path] if mode == "--apply-fixtures" => fixtures::apply(path, "team-meeting.md"),
+        [mode, path, target] if mode == "--apply-fixtures" => fixtures::apply(path, target),
         [mode, path] if mode == "check" => {
             let report = std::fs::read_to_string(path)
                 .map_err(|error| format!(" {error}"))
@@ -248,7 +251,7 @@ fn main() -> ExitCode {
         }
         [path] if !path.starts_with('-') && path != "check" => load_document(path, |value| println!("{value}")).map(|_| ()),
         _ => {
-            eprintln!("usage: rbel <file> | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | check <file>");
+            eprintln!("usage: rbel <file> | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | check <file> | --apply-fixtures <file> [target]");
             return ExitCode::from(2);
         }
     };

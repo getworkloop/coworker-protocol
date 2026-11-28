@@ -97,19 +97,14 @@ rbel projects/cwp-launch/examples/document-edit/trace.rbel.md
 rbel check projects/cwp-launch/examples/document-edit/trace.rbel.md
 ```
 
-To see the actual file changes, run the shell fixture.
+To execute the dispatch, use the host's `--apply-fixtures` mode. It creates two disposable files, applies the one approved edit, prints the diff, checks the denied file byte for byte, and removes the fixtures.
 
 ```sh
-sh projects/cwp-launch/examples/document-edit/walkthrough.sh
+rbel --apply-fixtures projects/cwp-launch/examples/document-edit/trace.rbel.md
+rbel --apply-fixtures projects/cwp-launch/examples/document-edit/trace.rbel.md other-meeting.md
 ```
 
-The shell runner supplies the same grant record it prints to the RBel planner. RBel returns the grant reference and a dispatch instruction or a denial for each invocation. The runner applies the instruction to a temporary file and prints the diff. It checks that the denied file is unchanged.
-
-Run it again with `other-meeting.md` as the grant target. The request and invocations stay the same. The editor now changes `other-meeting.md`, and the runner verifies that `team-meeting.md` is unchanged.
-
-```sh
-sh projects/cwp-launch/examples/document-edit/walkthrough.sh other-meeting.md
-```
+The second run selects the grant for `other-meeting.md`. The two proposed edits stay the same, and the decisions reverse.
 
 ## Scope rule checks
 
