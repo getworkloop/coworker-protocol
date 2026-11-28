@@ -14,9 +14,57 @@ pub(super) fn check_document(
 ) -> Result<bool, String> {
     let started = Instant::now();
     let mut evaluator = Evaluator::load().map_err(|error| format!(" {error}"))?;
-    let mut lines = source.lines().enumerate();
     let mut passed = 0;
     let mut failed = 0;
+    visit_blocks(source, |kind, line, body| {
+        match kind {
+            BlockKind::Code => load_code(&mut evaluator, body)
+                .map_err(|error| format!("{line}: {error}"))?,
+            BlockKind::Example => {
+                let started = Instant::now();
+                let result = check_example(&mut evaluator, body);
+                let duration = started.elapsed().as_millis();
+                let mark = if result.is_ok() { '✓' } else { '✗' };
+                writeln!(output, "{mark} {path}:{line} ({duration} ms)")
+                    .map_err(|error| format!(" {error}"))?;
+                match result {
+                    Ok(()) => passed += 1,
+                    Err(diagnostic) => {
+                        failed += 1;
+                        for line in diagnostic.lines() {
+                            writeln!(output, "  {line}").map_err(|error| format!(" {error}"))?;
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    })?;
+
+    if passed + failed == 0 {
+        return Err(" no supported examples found".into());
+    }
+    writeln!(
+        output,
+        "\n{passed} passed, {failed} failed ({} ms total)",
+        started.elapsed().as_millis()
+    )
+    .map_err(|error| format!(" {error}"))?;
+    Ok(failed == 0)
+}
+
+pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
+    visit_blocks(source, |kind, line, body| match kind {
+        BlockKind::Code => load_code(evaluator, body).map_err(|error| format!("{line}: {error}")),
+        BlockKind::Example => Ok(()),
+    })
+}
+
+fn visit_blocks(
+    source: &str,
+    mut visit: impl FnMut(BlockKind, usize, &str) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut lines = source.lines().enumerate();
 
     while let Some((offset, line)) = lines.next() {
         let line = line.trim();
@@ -52,39 +100,9 @@ pub(super) fn check_document(
             return Err(format!("{}: unclosed RBel block", offset + 1));
         }
         let line = offset + 1;
-        match kind {
-            BlockKind::Code => load_code(&mut evaluator, &body)
-                .map_err(|error| format!("{line}: {error}"))?,
-            BlockKind::Example => {
-                let started = Instant::now();
-                let result = check_example(&mut evaluator, &body);
-                let duration = started.elapsed().as_millis();
-                let mark = if result.is_ok() { '✓' } else { '✗' };
-                writeln!(output, "{mark} {path}:{line} ({duration} ms)")
-                    .map_err(|error| format!(" {error}"))?;
-                match result {
-                    Ok(()) => passed += 1,
-                    Err(diagnostic) => {
-                        failed += 1;
-                        for line in diagnostic.lines() {
-                            writeln!(output, "  {line}").map_err(|error| format!(" {error}"))?;
-                        }
-                    }
-                }
-            }
-        }
+        visit(kind, line, &body)?;
     }
-
-    if passed + failed == 0 {
-        return Err(" no supported examples found".into());
-    }
-    writeln!(
-        output,
-        "\n{passed} passed, {failed} failed ({} ms total)",
-        started.elapsed().as_millis()
-    )
-    .map_err(|error| format!(" {error}"))?;
-    Ok(failed == 0)
+    Ok(())
 }
 
 fn load_code(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {

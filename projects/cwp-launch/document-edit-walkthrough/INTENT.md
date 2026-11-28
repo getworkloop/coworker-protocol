@@ -6,7 +6,7 @@ Demonstrate how a person, an AI coworker, and a deterministic editor complete a 
 
 ## Current State
 
-The authority example and illustrative traces are checked in. The runtime walkthrough depends on both example cases passing through RBel document checking.
+The edit-scope document provides executable checks. The walkthrough fixture runs the two target cases against temporary files and emits records for the request, grant, invocations, authority decisions, and outcomes.
 
 ## End State
 
@@ -30,7 +30,7 @@ Raise any change that would alter who can edit the document or what evidence est
 
 ## Verification Steps
 
-After [RBel document checking](../../rbel-document-checking/INTENT.md) passes the authority example, run both attempts under the same grant. Verify that the allowed attempt returns the Room 3 to Room 4 diff. Verify that the denied attempt records the target mismatch before dispatch and leaves the second file byte-for-byte unchanged.
+After [RBel document checking](../../rbel-document-checking/INTENT.md) passes the edit-scope example, run `python3 projects/cwp-launch/examples/document-edit/walkthrough.py` from the repository development shell. Verify that the allowed attempt returns the Room 3 to Room 4 diff. Verify that the denied attempt records the target mismatch before dispatch and leaves the second file byte-for-byte unchanged.
 
 ## Activation / Revalidation
 

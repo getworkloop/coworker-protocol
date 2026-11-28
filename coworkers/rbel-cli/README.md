@@ -33,3 +33,5 @@ The launcher loads the checked-in `bel` function once and passes each parsed exp
 The bootstrap checker reads unnamed `rbel code` and `rbel example` blocks in document order and shares the Bel environment across them. Each example compares one expression with an expected Bel value using `=>` or `~=>`. A mismatch reports the file, block line, expected value, and actual value, and exits nonzero.
 
 The [RBel CLI policy](../../memos/policies/rbel-cli.md#check-output) defines the report format and shows an example.
+
+Use `rbel --eval-with <file> <expression> ...` to load a document’s code blocks and evaluate expressions in that environment. The document-edit walkthrough uses this command to obtain the scope verdict before dispatch.

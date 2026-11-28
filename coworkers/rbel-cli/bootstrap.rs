@@ -241,16 +241,17 @@ fn main() -> ExitCode {
             .map(|value| println!("{value}"))
             .map_err(String::from),
         [mode, sources @ ..] if mode == "--eval" && !sources.is_empty() => {
-            eval::Evaluator::load().and_then(|mut evaluator| {
-                for source in sources {
-                    let value = evaluator.evaluate_bel(Reader::new(source).read_one()?)?;
-                    println!("{value}");
-                }
-                Ok(())
-            })
+            eval::Evaluator::load().and_then(|evaluator| print_evaluations(evaluator, sources))
         }
+        [mode, path, sources @ ..] if mode == "--eval-with" && !sources.is_empty() => (|| {
+            let document = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
+            let mut evaluator = eval::Evaluator::load()?;
+            check::load_document_code(&mut evaluator, &document)
+                .map_err(|error| format!("{path}:{error}"))?;
+            print_evaluations(evaluator, sources)
+        })(),
         _ => {
-            eprintln!("usage: rbel --read '<expression>' | --eval '<expression>' ... | check <file>");
+            eprintln!("usage: rbel --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | check <file>");
             return ExitCode::from(2);
         }
     };
@@ -261,6 +262,14 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn print_evaluations(mut evaluator: eval::Evaluator, sources: &[String]) -> Result<(), String> {
+    for source in sources {
+        let value = evaluator.evaluate_bel(Reader::new(source).read_one()?)?;
+        println!("{value}");
+    }
+    Ok(())
 }
 
 #[cfg(test)]
