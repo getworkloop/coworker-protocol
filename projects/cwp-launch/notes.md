@@ -4,6 +4,8 @@ The first milestone is one collaboration among a person, an AI coworker, and a d
 
 ## First walkthrough
 
+The work is tracked in [Bel execution](../bel-execution/INTENT.md), [RBel document checking](../rbel-document-checking/INTENT.md), and the [CWP document edit walkthrough](document-edit-walkthrough/INTENT.md).
+
 The [RBel authority example](examples/document-edit/authority.rbel.md) checks the grant against both document targets. The [invocation traces](examples/document-edit/trace.md) show the records for both outcomes.
 
 Use a disposable workspace document with a meeting location that needs updating. The person asks the AI coworker to update the location and show the resulting diff. The AI chooses the wording and prepares a patch. A deterministic editing coworker checks whether it has authority to apply that patch to the named document.
