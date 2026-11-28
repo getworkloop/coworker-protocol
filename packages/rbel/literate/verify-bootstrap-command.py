@@ -139,7 +139,7 @@ def main():
                 observed = '```rbel code\n' + declarations + '\n(def main (x) x)\n```\n'
                 observed += "```rbel example\n(main '(a . b))\n>\n```\n"
                 observed += "```rbel example=signal\n(err 'missing-reviewer)\n>\n```\n"
-                observed += "```rbel example\nnil\n=>\nnil\n```\n"
+                observed += "```rbel example\nnil\n=> nil\n```\n"
                 ascii_source.write_text(observed)
                 result = invoke('display-result-and-error-' + engine, mode='check', source=ascii_source)
                 if ('result (a . b)' not in result.stdout or 'signal: err missing-reviewer' not in result.stdout

@@ -639,7 +639,7 @@ The module reader resolves imports and preserves source locations. In a runnable
       (let after (mod-example-space (cdr token))
         (if (if mode
               (if (id (mod-line-after rest arrow "0") "0") nil
-                (if after (id (car after) \lf) t)) nil)
+                (if (id mode 'show) (if after (id (car after) \lf) t) t)) nil)
           (let expected (if (id mode 'show) after (rn-skip after))
             (let tail (if (id mode 'show) after
                         (cdr (mod-example-one expected origin)))
@@ -649,7 +649,7 @@ The module reader resolves imports and preserves source locations. In a runnable
                         (mod-example-text expression (mod-example-space rest) nil)
                         (if (id mode 'show) nil
                           (mod-example-text expected (mod-example-space tail) nil)) mode) out))))
-          (mod-fail origin "malformed example: expected =>, !>, or > on its own line" nil))))))
+          (mod-fail origin "malformed example: expected =>, !>, or > on a new line" nil))))))
 (def mod-read-example (source origin)
   ((fn (forms)
      (if (sc-one forms) (car forms) (mod-fail origin "example requires exactly one expression/value" nil)))

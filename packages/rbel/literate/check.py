@@ -22,9 +22,9 @@ def block_header(info, named_kinds=('example',)):
 
 
 def split_example(body, location):
-    parts = re.split(r"(?m)^(=>|!>|~=>)\r?$", body)
+    parts = re.split(r"(?m)^(=>|!>|~=>)(?=[ \t\r\n]|$)", body)
     if len(parts) != 3 or not parts[0].strip() or not parts[2].strip():
-        raise ValueError(f"{location}: expected expression, one => or ~=> line, expected value")
+        raise ValueError(f"{location}: expected expression, one => or ~=> marker, expected value")
     return parts[0].strip(), parts[1], parts[2].strip()
 
 

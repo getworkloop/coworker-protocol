@@ -344,8 +344,7 @@ show them being evaluated in a repl:
 
 ```rbel example
 (+ 8 5)
-=>
-13
+=> 13
 ```
 
 Expressions can be nested. The rule of evaluating left to right means 
@@ -475,8 +474,7 @@ prevent evaluation.
 
 ```rbel example
 (quote a)
-=>
-a
+=> a
 ```
 
 Prepending ' to an expression is equivalent to wrapping a `quote`
@@ -484,8 +482,7 @@ around it.
 
 ```rbel example
 'a
-=>
-a
+=> a
 ```
 
 Why do you need to prevent evaluation? To distinguish between code
@@ -499,8 +496,7 @@ value. E.g. if `a` has been set to 10:
 ```
 ```rbel example
 'a
-=>
-a
+=> a
 ```
 
 Because the symbols `nil`, `t`, `o`, and `apply` evaluate to themselves, you 
@@ -522,13 +518,11 @@ Returns true iff x and y are identical.
 
 ```rbel example
 (id 'a 'a)
-=>
-t
+=> t
 ```
 ```rbel example
 (id 'a 'b)
-=>
-nil
+=> nil
 ```
 
 Identity is stricter than equality. While there is only one of each
@@ -538,8 +532,7 @@ identical:
 
 ```rbel example
 (id '(a b) '(a b))
-=>
-nil
+=> nil
 ```
 
 Because `id` is so strict, it's not the function you'd usually use to 
@@ -552,21 +545,18 @@ Returns a new pair whose first half is x and second half is y.
 
 ```rbel example
 (join 'a 'b)
-=>
-(a . b)
+=> (a . b)
 ```
 ```rbel example
 (join 'a)
-=>
-(a)
+=> (a)
 ```
 
 A pair returned by `join` will not be `id` to any existing pair.
 
 ```rbel example
 (id (join 'a 'b) (join 'a 'b))
-=>
-nil
+=> nil
 ```
 
 
@@ -576,21 +566,18 @@ Returns the first half of a pair:
 
 ```rbel example
 (car '(a . b))
-=>
-a
+=> a
 ```
 ```rbel example
 (car '(a b))
-=>
-a
+=> a
 ```
 
 The `car` of `nil` is `nil`,
 
 ```rbel example
 (car nil)
-=>
-nil
+=> nil
 ```
 
 but calling `car` on any atom other than `nil` will cause an error.
@@ -607,13 +594,11 @@ Returns the second half of a pair:
 
 ```rbel example
 (cdr '(a . b))
-=>
-b
+=> b
 ```
 ```rbel example
 (cdr '(a b))
-=>
-(b)
+=> (b)
 ```
 
 As with `car`, calling it on `nil` yields `nil`, calling it on any other
@@ -630,18 +615,15 @@ of x.
 
 ```rbel example
 (type 'a)
-=>
-symbol
+=> symbol
 ```
 ```rbel example
 (type '(a))
-=>
-pair
+=> pair
 ```
 ```rbel example
 (type \a)
-=>
-char
+=> char
 ```
 
 
@@ -683,8 +665,7 @@ if x is not a string.
 
 ```rbel example
 (sym "foo")
-=>
-foo
+=> foo
 ```
 
 
@@ -695,8 +676,7 @@ error if x is not a symbol.
 
 ```rbel example
 (nom 'foo)
-=>
-"foo"
+=> "foo"
 ```
 
 
@@ -763,13 +743,11 @@ expression, but leaves a `lit` expression intact.
 
 ```rbel example
 (quote a)
-=>
-a
+=> a
 ```
 ```rbel example
 (lit a)
-=>
-(lit a)
+=> (lit a)
 ```
 
 The name stands for literal, and it can take any number of arguments.
@@ -781,8 +759,7 @@ The value of a primitive p is `(lit prim p)`.
 
 ```rbel example
 car
-=>
-(lit prim car)
+=> (lit prim car)
 ```
 
 
@@ -844,18 +821,15 @@ of the value of z.
 
 ```rbel example
 (join 'a 'b)
-=>
-(a . b)
+=> (a . b)
 ```
 ```rbel example
 (apply join '(a b))
-=>
-(a . b)
+=> (a . b)
 ```
 ```rbel example
 (apply join 'a '(b))
-=>
-(a . b)
+=> (a . b)
 ```
 
 The last argument to `apply` can be a dotted list if it matches the 
@@ -983,16 +957,13 @@ is turned back on again.
 
 ```rbel example
 (set x 'a)
-=>
-a
+=> a
 
 `(x ,x y)
-=>
-(x a y)
+=> (x a y)
 
 `(x ,x y ,(+ 1 2))
-=>
-(x a y 3)
+=> (x a y 3)
 ```
 
 You can also use ,@ to get a value spliced into the surrounding
@@ -1000,12 +971,10 @@ list:
 
 ```rbel example
 (set y '(c d))
-=>
-(c d)
+=> (c d)
 
 `(a b ,@y e f)
-=>
-(a b c d e f)
+=> (a b c d e f)
 ```
 
 ## Bel in Bel. 9 October 2019, 9:14 GMT (by Paul Graham)
@@ -1023,14 +992,12 @@ So `no` returns `t` if its argument is `nil`, and `nil` otherwise.
 
 ```rbel example
 (no nil)
-=>
-t
+=> t
 ```
 
 ```rbel example
 (no 'a)
-=>
-nil
+=> nil
 ```
 
 Since `nil` represents both falsity and the empty list, `no` is both
@@ -1047,26 +1014,22 @@ The second function, `atom`, returns true iff its argument is not a pair.
 
 ```rbel example
 (atom \a)
-=>
-t
+=> t
 ```
 
 ```rbel example
 (atom nil)
-=>
-t
+=> t
 ```
 
 ```rbel example
 (atom 'a)
-=>
-t
+=> t
 ```
 
 ```rbel example
 (atom '(a))
-=>
-nil
+=> nil
 ```
 
 Next come a pair of similar functions, `all` and `some`. The former 
@@ -1084,20 +1047,17 @@ its second,
 
 ```rbel example
 (all atom '(a b))
-=>
-t
+=> t
 ```
 
 ```rbel example
 (all atom nil)
-=>
-t
+=> t
 ```
 
 ```rbel example
 (all atom '(a (b c) d))
-=>
-nil
+=> nil
 ```
 
 and the latter returns true iff its first argument returns true of 
@@ -1118,14 +1078,12 @@ starting from the point where `f` was true of the first element.
 
 ```rbel example
 (some atom '((a b) (c d)))
-=>
-nil
+=> nil
 ```
 
 ```rbel example
 (some atom '((a b) c (d e)))
-=>
-(c (d e))
+=> (c (d e))
 ```
 
 Logically, any value except `nil` counts as truth, so why not return 
@@ -1209,8 +1167,7 @@ element and `reduce` of `f` and the remaining elements.
 
 ```rbel example
 (reduce join '(a b c))
-=>
-(a b . c)
+=> (a b . c)
 ```
 
 This is not the only way to `reduce` a list. Later we'll define two 
@@ -1262,8 +1219,7 @@ Lisp. It's the function you use to put things on the front of a list.
 
 ```rbel example
 (cons 'a '(b c))
-=>
-(a b c)
+=> (a b c)
 ```
 
 If you only want to put one thing on the front of a list, you could
@@ -1271,8 +1227,7 @@ use `join`.
 
 ```rbel example
 (join 'a '(b c))
-=>
-(a b c)
+=> (a b c)
 ```
 
 With `cons`, however, you can supply more than one thing to put on the
@@ -1280,8 +1235,7 @@ front:
 
 ```rbel example
 (cons 'a 'b 'c '(d e f))
-=>
-(a b c d e f)
+=> (a b c d e f)
 ```
 
 Since `cons` is a generalization of `join`, it's rare to see `join` in
@@ -1366,13 +1320,11 @@ The next function, `append`, joins lists together:
 
 ```rbel example
 (append '(a b c) '(d e f))
-=>
-(a b c d e f)
+=> (a b c d e f)
 ```
 ```rbel example
 (append '(a) nil '(b c) '(d e f))
-=>
-(a b c d e f)
+=> (a b c d e f)
 ```
 
 Its definition will be easier to understand if we look first at a 
@@ -1473,8 +1425,7 @@ suggests is like a reverse `cons`,
 
 ```rbel example
 (snoc '(a b c) 'd 'e)
-=>
-(a b c d e)
+=> (a b c d e)
 ```
 
 and `list`, which returns a list of its arguments.
@@ -1486,18 +1437,15 @@ and `list`, which returns a list of its arguments.
 
 ```rbel example
 (list)
-=>
-nil
+=> nil
 ```
 ```rbel example
 (list 'a)
-=>
-(a)
+=> (a)
 ```
 ```rbel example
 (list 'a 'b) 
-=>
-(a b)
+=> (a b)
 ```
 
 Or more precisely, returns a newly made list of its arguments. If
@@ -1537,8 +1485,7 @@ calling its first argument on each element of its second.
 
 ```rbel example
 (map car '((a b) (c d) (e f)))
-=>
-(a c e)
+=> (a c e)
 ```
 
 However, `map` can take any number of lists, and calls its first 
@@ -1546,16 +1493,14 @@ argument on successive sets of elements from the others.
 
 ```rbel example
 (map cons '(a b c) '(1 2 3))
-=>
-((a . 1) (b . 2) (c . 3))
+=> ((a . 1) (b . 2) (c . 3))
 ```
 
 It stops as soon as one list runs out
 
 ```rbel example
 (map cons '(a b c) '(1 2))
-=>
-((a . 1) (b . 2))
+=> ((a . 1) (b . 2))
 ```
 
 Like `append`, `map` is easier to understand if we start with a version 
@@ -1735,8 +1680,7 @@ onto whatever we give as an argument.
 
 ```rbel example
 ((lit clo ((x . a)) (y) (cons x y)) 'b)
-=>
-(a . b)
+=> (a . b)
 ```
 
 Notice that the `b` was all we passed to the function. The `a` came from
@@ -1775,8 +1719,7 @@ just lists after all.
 
 ```rbel example
 ((list 'lit 'clo nil '(x) '(+ x 1)) 2)
-=>
-3
+=> 3
 ```
 
 The reason the definition of `fn` expands into a call to `list` is so 
@@ -1943,8 +1886,7 @@ it with let, which is a very simple macro upon `fn`.
 ```rbel example
 (let x 'a 
     (cons x 'b))
-=>
-(a . b)
+=> (a . b)
 ```
 
 Since let expands into a `fn`, you have the full power of Bel parameter 
@@ -1953,8 +1895,7 @@ lists in the first argument.
 ```rbel example
 (let (x . y) '(a b c) 
     (list x y))
-=>
-(a (b c))
+=> (a (b c))
 ```
 
 The `macro` macro is analogous to the `fn` macro in that it returns a
@@ -1968,12 +1909,10 @@ wanted to.
 
 ```rbel example
 ((macro (v) `(set ,v 'a)) x)
-=>
-a
+=> a
 
 x
-=>
-a
+=> a
 ```
 
 Next we see the definition of `def` itself, which does nothing more
@@ -2016,8 +1955,7 @@ logical disjunction.
 
 ```rbel example
 (or 'a (prn 'hello))
-=>
-a
+=> a
 ```
 
 The definition of `or` is the first recursive macro definition we've
@@ -2068,13 +2006,11 @@ evaluated.
 
 ```rbel example
 (apply or '(nil nil))
-=>
-nil
+=> nil
 ```
 ```rbel example
 (apply or '(nil a b))
-=>
-a
+=> a
 ```
 
 The `and` macro is similar in spirit to `or`, but different in its 
@@ -2124,13 +2060,11 @@ shape whose leaves are the same atoms.
 
 ```rbel example
 (id '(a b) '(a b))
-=>
-nil
+=> nil
 ```
 ```rbel example
 (= '(a b) '(a b))
-=>
-t
+=> t
 ```
 
 In Bel, everything that's not a symbol, character, or stream is a
@@ -2192,18 +2126,15 @@ display.
 
 ```rbel example
 (proper nil)
-=>
-t
+=> t
 ```
 ```rbel example
 (proper '(a . b))
-=>
-nil
+=> nil
 ```
 ```rbel example
 (proper '(a b))
-=>
-t
+=> t
 ```
 
 Formally, something is a proper list if it's either `nil` or a pair
@@ -2220,8 +2151,7 @@ special notation: zero or more characters within double quotes.
 
 ```rbel example
 (string "foo")
-=>
-t
+=> t
 ```
 
 The next function, `mem`, tests for list membership.
@@ -2233,18 +2163,15 @@ The next function, `mem`, tests for list membership.
 
 ```rbel example
 (mem 'b '(a b c))
-=>
-(b c)
+=> (b c)
 ```
 ```rbel example
 (mem 'e '(a b c))
-=>
-nil
+=> nil
 ```
 ```rbel example
 (mem \a "foobar")
-=>
-"ar"
+=> "ar"
 ```
 
 Since it uses `some`, it returns the rest of the list starting with the 
@@ -2259,13 +2186,11 @@ parameter in the call, it gets the value of that expression instead
 
 ```rbel example
 ((fn (x (o y)) y) 'a)
-=>
-nil
+=> nil
 ```
 ```rbel example
 ((fn (x (o y 'b)) y) 'a)
-=>
-b
+=> b
 ```
 
 The optional parameter doesn't have to be a single symbol; it can be 
@@ -2275,8 +2200,7 @@ use `let`:
 ```rbel example
 (let (x (o (y . z) '(a . b))) '(f)
     (list x y z))
-=>
-(f a b)
+=> (f a b)
 ```
 
 In the definition of `mem`, the optional parameter is a comparison
@@ -2286,8 +2210,7 @@ behaviors out of `mem`.
 
 ```rbel example
 (mem 3 '(2 4 6 8) >)
-=>
-(4 6 8)
+=> (4 6 8)
 ```
 
 The next function, `in`, is effectively a generalization of `=`. It 
@@ -2367,8 +2290,7 @@ by the preceding test expression.
 (iflet x nil      'foo
            '(a b c) (car x)
                     'bar)
-=>
-a
+=> a
 ```
 
 Notice how similar the definitions of `case` and `iflet` are, despite 
@@ -2387,8 +2309,7 @@ to the value of the preceding test expression.
 (map (fn (x)
          (aif (cdr x) (car it)))
        '((a) (b c) (d e f) (g)))
-=>
-(nil c e nil)
+=> (nil c e nil)
 ```
 
 The function given to `map` here tests whether `x` has a non-nil `cdr`, 
@@ -2405,8 +2326,7 @@ first element of a list that matches some test.
 ```rbel example
 (find [= (car _) \a] 
         '("pear" "apple" "grape"))
-=>
-"apple"
+=> "apple"
 ```
 
 The `begins` function returns true iff its first argument is a list 
@@ -2422,8 +2342,7 @@ that begins with its second argument:
 
 ```rbel example
 (begins '(a b c d e) '(a b))
-=>
-t
+=> t
 ```
 
 Like `mem`, it takes an optional comparison function that defaults 
@@ -2439,8 +2358,7 @@ pair whose `car` is its second.
 
 ```rbel example
 (caris '(a b) 'a)
-=>
-t
+=> t
 ```
 
 This is one of those functions you end up using surprisingly often, 
@@ -2461,13 +2379,11 @@ returns pairs of elements.
 
 ```rbel example
 (hug '(a b c d e))
-=>
-((a b) (c d) (e))
+=> ((a b) (c d) (e))
 ```
 ```rbel example
 (hug '(1 2 3 4 5) +)
-=>
-(3 7 5)
+=> (3 7 5)
 ```
 
 This too is something you need surprisingly often, especially when 
@@ -2480,8 +2396,7 @@ which is a multi-variable `let`.
 (with (x 'a 
          y 'b) 
     (cons x y))
-=>
-(a . b)
+=> (a . b)
 ```
 
 It binds the variables in parallel in the sense that the bindings of 
@@ -2500,8 +2415,7 @@ values of later ones.
     (with (x 'b
            y x)
       y))
-=>
-a
+=> a
 ```
 
 The next function, `keep`, returns all the elements of a list that pass 
@@ -2516,8 +2430,7 @@ some test
 
 ```rbel example
 (keep odd '(1 2 3 4 5))
-=>
-(1 3 5)
+=> (1 3 5)
 ```
 
 and `rem` removes its first argument from a list
@@ -2529,8 +2442,7 @@ and `rem` removes its first argument from a list
 
 ```rbel example
 (rem \a "abracadabra")
-=>
-"brcdbr"
+=> "brcdbr"
 ```
 
 or more precisely, since it takes an optional comparison function f, 
@@ -2539,8 +2451,7 @@ argument.
 
 ```rbel example
 (rem 4 '(5 3 1 2 4) >=)
-=>
-(3 1 2)
+=> (3 1 2)
 ```
 
 The next two functions, `get` and `put`, are for operating on key-value
@@ -2548,8 +2459,7 @@ stores represented as lists of pairs like this one:
 
 ```rbel example=association-lists
 (set x '((a . 1) (b . 2) (c . 3)))
-=>
-((a . 1) (b . 2) (c . 3))
+=> ((a . 1) (b . 2) (c . 3))
 ```
 
 The first, `get`, retrieves entries,
@@ -2561,12 +2471,10 @@ The first, `get`, retrieves entries,
 
 ```rbel example=association-lists
 (get 'a x)
-=>
-(a . 1)
+=> (a . 1)
 
 (get 'z x)
-=>
-nil
+=> nil
 ```
 
 and the second, `put`, creates them.
@@ -2579,12 +2487,10 @@ and the second, `put`, creates them.
 
 ```rbel example=association-lists
 (put 'z 26 x)
-=>
-((z . 26) (a . 1) (b . 2) (c . 3))
+=> ((z . 26) (a . 1) (b . 2) (c . 3))
 
 (put 'a 9 x)
-=>
-((a . 9) (b . 2) (c . 3))
+=> ((a . 9) (b . 2) (c . 3))
 ```
 
 The reason `get` returns the whole pair instead of just the associated
@@ -2605,8 +2511,7 @@ The function `rev` reverses a list,
 
 ```rbel example
 (rev "able")
-=>
-"elba"
+=> "elba"
 ```
 
 and `snap` breaks off a piece of its second argument that's as long as
@@ -2621,8 +2526,7 @@ its first, returning both parts:
 
 ```rbel example
 (snap '(a b) '(1 2 3 4 5))
-=>
-((1 2) (3 4 5))
+=> ((1 2) (3 4 5))
 ```
 
 It's used in `udrop` (for "unary drop"), which returns just the 
@@ -2635,8 +2539,7 @@ remaining part:
 
 ```rbel example
 (udrop '(a b) '(1 2 3 4 5))
-=>
-(3 4 5)
+=> (3 4 5)
 ```
 
 Then we get the identity function, `idfn`:
@@ -2648,8 +2551,7 @@ Then we get the identity function, `idfn`:
 
 ```rbel example
 (map idfn '(a b c))
-=>
-(a b c)
+=> (a b c)
 ```
 
 You wouldn't call this directly (why bother?) but you often end up
@@ -2665,8 +2567,7 @@ comparing its argument to something.
 
 ```rbel example
 ((is 'a) 'a)
-=>
-t
+=> t
 ```
 
 An `is` is a partially applied `=`, so in principle we won't need it 
@@ -2722,8 +2623,7 @@ Here's some simple code that makes a list:
 
 ```rbel example
 (list 'a 'b)
-=>
-(a b)
+=> (a b)
 ```
 
 Now let's try replacing the `'b` with an expression that saves the 
@@ -2733,8 +2633,7 @@ current continuation before returning b:
 (list 'a (ccc (fn (c) 
                   (set cont c) 
                   'b)))
-=>
-(a b)
+=> (a b)
 ```
 
 It returns the same value, but in the process we've set `cont` to the
@@ -2744,16 +2643,14 @@ value had been returned by the `ccc` expression:
 
 ```rbel example=saved-continuation
 (cont 'z)
-=>
-(a z)
+=> (a z)
 ```
 
 Continuations work any number of times:
 
 ```rbel example=saved-continuation
 (cont 'w)
-=>
-(a w)
+=> (a w)
 ```
 
 One thing we can use continuations for is aborting computations. If 
@@ -2765,8 +2662,7 @@ continuation we can escape from the middle of it.
          (dyn abort c 
            (do (abort 'a)
                (car 'b)))))
-=>
-a
+=> a
 ```
 
 Here we bind `abort` to the continuation before we start evaluating the 
@@ -2789,8 +2685,7 @@ Here we rebind `err` to return hello when an error occurs:
 (ccc (fn (c) 
          (dyn err (fn (x) (c 'hello))
            (car 'b))))
-=>
-hello
+=> hello
 ```
 
 This time the `car` expression does get evaluated, which causes an 
@@ -2832,15 +2727,13 @@ returns true, but whether it causes an error.
 (eif x (car 'a)
          'oops
          x)
-=>
-oops
+=> oops
 ```
 ```rbel example
 (eif x (car '(a b))
          'oops
          x)
-=>
-a
+=> a
 ```
 
 The variable before the test expression (in this case `x`) will be 
@@ -2880,8 +2773,7 @@ if the second causes an error:
 
 ```rbel example
 (onerr 'oops (car 'a))
-=>
-oops
+=> oops
 ```
 
 and the `safe` macro simply returns `nil` if the expression within
@@ -2894,13 +2786,11 @@ it causes an error:
 
 ```rbel example
 (safe (car '(a b)))
-=>
-a
+=> a
 ```
 ```rbel example
 (safe (car 'a))
-=>
-nil
+=> nil
 ```
 
 The next function, `literal`, returns true iff its argument evaluates 
@@ -2934,8 +2824,7 @@ an ordinary symbol or a `uvar`:
 
 ```rbel example
 (map variable (list 'x (uvar) t))
-=>
-(t t nil)
+=> (t t nil)
 ```
 
 And `isa` is for checking whether something is a particular kind of 
@@ -2949,8 +2838,7 @@ does
 
 ```rbel example
 ((isa 'clo) map)
-=>
-t
+=> t
 ```
 
 The operators we've defined so far, together with the axioms, will 
@@ -3211,8 +3099,7 @@ value that lives in a pair can be assigned using `set`. For example,
 (let x '(a b c)
     (set (cadr x) 'z)
     x)
-=>
-(a z c)
+=> (a z c)
 ```
 
 This code in `vref` is what makes it happen. It works as follows. When 
@@ -3509,8 +3396,7 @@ like `vref` and handled accordingly.
 ```rbel example
 (let x 'a
     (where x))
-=>
-((x . a) d)
+=> ((x . a) d)
 ```
 
 This return value is a list of the actual lexical binding created by
@@ -3736,8 +3622,7 @@ but numbers for example return the corresponding element of a list:
 
 ```rbel example
 (3 '(a b c d))
-=>
-c
+=> c
 ```
 
 Such expressions are also settable:
@@ -3746,8 +3631,7 @@ Such expressions are also settable:
 (let x '(a b c d)
     (set (3 x) 'z)
     x)
-=>
-(a b z d)
+=> (a b z d)
 ```
 
 Since the thing we're about to apply might be a settable reference,
@@ -3787,8 +3671,7 @@ of the argument and an a, to indicate we're looking in the `car`.
 ```rbel example
 (let x '(a b c) 
     (where (car x)))
-=>
-((a b c) a)
+=> ((a b c) a)
 ```
 
 The loc for `cdr` is similarly simple.
@@ -3872,8 +3755,7 @@ is how we make missing arguments to primitives default to `nil`.
 
 ```rbel example
 (join)
-=>
-(nil)
+=> (nil)
 ```
 
 If the call is a legal one, we call the primitive with the same name.
@@ -4135,8 +4017,7 @@ later ones:
 
 ```rbel example
 ((fn (x (o y x)) y) 'a)
-=>
-a
+=> a
 ```
 ```rbel example
 ((fn (f x|f) x) pair 'a)
@@ -4208,8 +4089,7 @@ it possible, for example, to use a number in functional position:
 
 ```rbel example
 (2 '(a b c))
-=>
-b
+=> b
 ```
 
 The variable `virfns` (for virtual functions) is a list of (n . f) 
@@ -4252,8 +4132,7 @@ function, tells whether something is a function and if so what kind.
 
 ```rbel example
 (map function (list car append 'foo))
-=>
-(prim clo nil)
+=> (prim clo nil)
 ```
 
 The next, con, returns a constant function:
@@ -4265,8 +4144,7 @@ The next, con, returns a constant function:
 
 ```rbel example
 (map (con 'yo) '(a b c))
-=>
-(yo yo yo)
+=> (yo yo yo)
 ```
 
 Then comes an important one, `compose`, which takes any number of
@@ -4282,8 +4160,7 @@ equivalent to a composition of `car` and `cdr`:
 
 ```rbel example
 ((compose car cdr) '(a b c))
-=>
-b
+=> b
 ```
 
 When the names of what you're composing are symbols or numbers, Bel 
@@ -4291,8 +4168,7 @@ lets you abbreviate calls to `compose` with colons.
 
 ```rbel example
 (car:cdr '(a b c))
-=>
-b
+=> b
 ```
 
 Functional composition lets you eliminate a lot of unnecessary 
@@ -4310,8 +4186,7 @@ a tilde.
 
 ```rbel example
 (map ~cdr '((a) (a b c) (a b)))
-=>
-(t nil nil)
+=> (t nil nil)
 ```
 
 Now we can understand the idiomatic definition of `all` that I gave 
@@ -4327,8 +4202,7 @@ because it can operate on anything that we can call like a function.
 
 ```rbel example
 (2:or nil '(a b c))
-=>
-b
+=> b
 ```
 
 I could solve this problem by inventing some new term for things
@@ -4381,13 +4255,11 @@ two functions, `cand` and cor, for those cases.
 
 ```rbel example
 ((cand pair cdr) '(a b))
-=>
-(b)
+=> (b)
 ```
 ```rbel example
 ((cor char pair) 'a)
-=>
-nil
+=> nil
 ```
 
 Next come the two classic reduction functions, left and right fold.
@@ -4480,8 +4352,7 @@ will return:
 ```rbel example
 (map (upon '(a b c)) 
        (list car cadr cdr))
-=>
-(a b (b c))
+=> (a b (b c))
 ```
 
 The next function, `pairwise`, returns true iff its first argument is 
@@ -4531,8 +4402,7 @@ advantage of source code over natural language in a spec.
 
 ```rbel example
 (fuse [list 'a _] '(1 2 3))
-=>
-(a 1 a 2 a 3)
+=> (a 1 a 2 a 3)
 ```
 
 We use it in letu, which is for creating uvars. In `eif` we had to say 
@@ -4582,8 +4452,7 @@ predicates as the keys.
          atom 'atom
               'pair]
        '(a nil '(b c)))
-=>
-(atom empty pair)
+=> (atom empty pair)
 ```
 
 The next function, `match`, is like `=` except that functions occurring
@@ -4601,8 +4470,7 @@ everything.
 
 ```rbel example
 (match '(a (b) c d) (list 'a pair 'c t))
-=>
-t
+=> t
 ```
 
 The split function breaks its second argument at the point where its
@@ -4617,8 +4485,7 @@ first argument returns true.
 
 ```rbel example
 (split (is \a) "frantic")
-=>
-("fr" "antic")
+=> ("fr" "antic")
 ```
 
 The next two macros are for conditionally evaluating blocks of code: 
@@ -4665,8 +4532,7 @@ because Bel reads and writes numbers in the conventional way.
 
 ```rbel example
 (lit num (+ (t t) (t t t)) (+ () (t)))
-=>
-2/3
+=> 2/3
 ```
 
 We're going to build numbers up from the bottom, starting with 
@@ -4895,8 +4761,7 @@ functions that are actually used in programs.
 
 ```rbel example
 (+ .05 (/ 19 20)) 
-=>
-1
+=> 1
 ```
 
 Now that we have numbers we can define some common functions that use 
@@ -4914,16 +4779,14 @@ them, like len for finding the length of a list
 
 ```rbel example
 (len "foo")
-=>
-3
+=> 3
 ```
 
 and `pos` for finding the position of something in one
 
 ```rbel example
 (pos \a "ask")
-=>
-1
+=> 1
 ```
 
 (In Bel, lists are one-indexed.) 
@@ -4939,8 +4802,7 @@ characters.
 
 ```rbel example
 (map charn "abc")
-=>
-(97 98 99)
+=> (97 98 99)
 ```
 
 We can also define functions for comparing numbers, and more 
@@ -5000,13 +4862,11 @@ those types,
 
 ```rbel example
 (> 3/4 2/3)
-=>
-t
+=> t
 ```
 ```rbel example
 (< 'apple 'apply)
-=>
-t
+=> t
 ```
 
 and if you use com to define a comparison function for other kinds of 
@@ -5043,8 +4903,7 @@ recursive function with a name,
 
 ```rbel example
 ((rfn foo (x) (if (no x) 0 (inc:foo:cdr x))) '(a b c))
-=>
-3
+=> 3
 ```
 
 and `rfn` in turn is used to define `afn`, which lets you refer to a 
@@ -5057,8 +4916,7 @@ function within itself as self.
 
 ```rbel example
 ((afn (x) (if (no x) 0 (inc:self:cdr x))) '(a b c))
-=>
-3
+=> 3
 ```
 
 We use `afn` in wait, which takes a function and calls it till it
@@ -5094,8 +4952,7 @@ into stretches for which the function returns true or false.
 
 ```rbel example
 (runs pint '(1 1 0 0 0 1 1 1 0))
-=>
-((1 1) (0 0 0) (1 1 1) (0))
+=> ((1 1) (0 0 0) (1 1 1) (0))
 ```
 
 Using `whitec`, which returns true of whitespace characters, we can use 
@@ -5112,8 +4969,7 @@ runs to pick the words out of a string:
 
 ```rbel example
 (tokens "the age of the essay")
-=>
-("the" "age" "of" "the" "essay")
+=> ("the" "age" "of" "the" "essay")
 ```
 
 But since tokens can take any function or object to treat as a break, 
@@ -5132,8 +4988,7 @@ than once in it.
 
 ```rbel example
 (dups "abracadabra")
-=>
-"abr"
+=> "abr"
 ```
 
 The next function, simple, is a predicate true of atoms and numbers.
@@ -5168,8 +5023,7 @@ it's non-nil.
 
 ```rbel example
 (consif (cadr '(a)) '(x y))
-=>
-(x y)
+=> (x y)
 ```
 
 The `check` macro evaluates an expression and returns its value only if 
@@ -5184,13 +5038,11 @@ its second argument returns true of it.
 
 ```rbel example
 (check (car '(1 2 3)) odd)
-=>
-1
+=> 1
 ```
 ```rbel example
 (check (car '(1 2 3)) even)
-=>
-nil
+=> nil
 ```
 
 The optional third argument is an expression to evaluate to get an
@@ -5198,8 +5050,7 @@ alternate value in case the function returns false.
 
 ```rbel example
 (check (car '(1 2 3)) even 2)
-=>
-2
+=> 2
 ```
 
 The `withs` macro is like `with` except that the bindings of the
@@ -5219,8 +5070,7 @@ values of later ones.
     (withs (x 'b
             y x)
       y))
-=>
-b
+=> b
 ```
 
 The `bind` macro is like a call to `dyn` with a body. Since `bind` is a 
@@ -5255,8 +5105,7 @@ point where its first argument returns true of it, if any.
 
 ```rbel example
 (tail [caris _ \-] "non-nil")
-=>
-"-nil"
+=> "-nil"
 ```
 
 The function `dock` takes the last element off a list
@@ -5267,8 +5116,7 @@ The function `dock` takes the last element off a list
 
 ```rbel example
 (dock '(a b c))
-=>
-(a b)
+=> (a b)
 ```
 
 while lastcdr returns the last non-nil `cdr` of a list
@@ -5282,8 +5130,7 @@ while lastcdr returns the last non-nil `cdr` of a list
 
 ```rbel example
 (lastcdr '(a b c))
-=>
-(c)
+=> (c)
 ```
 
 and last uses it to get the last element.
@@ -5294,8 +5141,7 @@ and last uses it to get the last element.
 
 ```rbel example
 (last '(a b c))
-=>
-c
+=> c
 ```
 
 Now come three functions for manipulating queues. A queue is 
@@ -5427,8 +5273,7 @@ something by applying a function to it.
 (let x '(a b c)
     (zap cdr x)
     x)
-=>
-(b c)
+=> (b c)
 ```
 
 It's instructive to compare the definitions of set and `zap`. They're
@@ -5457,8 +5302,7 @@ something
     (++ (car x) 10)       
     (-- (cadr x))
     x)
-=>
-(11 1 3)
+=> (11 1 3)
 ```
 
 and push and pull, which put something onto the front of a list and 
@@ -5481,8 +5325,7 @@ remove something from one
     (push 'z x)
     (pull 'c x)
     x)
-=>
-(z a b)
+=> (z a b)
 ```
 
 Since pull passes the optional comparison function to `rem`, we can say
@@ -5491,8 +5334,7 @@ Since pull passes the optional comparison function to `rem`, we can say
 (let x '(7 3 0 9 2 4 1)
     (pull 4 x >=)
     x)
-=>
-(3 0 2 1)
+=> (3 0 2 1)
 ```
 
 I think this sort of "porosity" is in general a good idea. There's a 
@@ -5597,14 +5439,12 @@ calls to peek will return the same character, and repeated calls to
 ```rbel example
 (let s '("abc")
     (list (peek s) (peek s)))    
-=>
-"aa"
+=> "aa"
 ```
 ```rbel example
 (let s '("abc")
     (list (rdc s) (rdc s)))
-=>
-"ab"
+=> "ab"
 ```
 
 The structure of `rdc` is similar to that of peek. First check if the 
@@ -5625,8 +5465,7 @@ Whether a character is a `digit` depends on the base, which is why
 
 ```rbel example
 (digit \a)
-=>
-nil
+=> nil
 ```
 ```rbel example
 (digit \a i16)
@@ -5844,8 +5683,7 @@ with the list we've read: we make it into a `fn` expression.
 
 ```rbel example
 (read '("[cons _ 'b]"))
-=>
-(fn (_) (cons _ (quote b)))
+=> (fn (_) (cons _ (quote b)))
 ```
 
 The sym for \\ shows how characters are represented. A backslash can 
@@ -5903,8 +5741,7 @@ would otherwise signal the end.
 
 ```rbel example
 "foo\"bar"
-=>
-"foo\"bar"
+=> "foo\"bar"
 ```
 
 The escape character is not part of the string, just something used 
@@ -5912,8 +5749,7 @@ in its representation.
 
 ```rbel example
 (mem \\ "foo\"bar")
-=>
-nil
+=> nil
 ```
 
 The character \¦ acts as a delimiter for symbol names that could not 
@@ -5935,8 +5771,7 @@ the result.
 
 ```rbel example
 '¦foo bar¦
-=>
-¦foo bar¦
+=> ¦foo bar¦
 ```
 
 As we saw earlier, the character \# indicates shared list structure. 
@@ -6080,8 +5915,7 @@ into a list beginning with t.
 
 ```rbel example
 'for|2  
-=>
-(t for 2)
+=> (t for 2)
 ```
 
 If there's no vertical bar, we look for the intrasymbol characters
@@ -6134,8 +5968,7 @@ convenient. Any combination of \. and \! is allowed.
 
 ```rbel example
 'a!b.c
-=>
-(a (quote b) c)
+=> (a (quote b) c)
 ```
 
 If there is nothing before the first \. or \!, the missing symbol is
@@ -6143,14 +5976,12 @@ treated as an implicit upon.
 
 ```rbel example
 '!a
-=>
-(upon (quote a))
+=> (upon (quote a))
 ```
 ```rbel example
 (let x '(a . b)
     (map .x (list car cdr)))
-=>
-(a b)
+=> (a b)
 ```
 
 The next level of precedence, represented by `parsecom`, is intrasymbol 
@@ -6166,8 +5997,7 @@ expressions.
 
 ```rbel example
 'a:b:c
-=>
-(compose a b c)
+=> (compose a b c)
 ```
 
 The next level of predence is prepended tildes, which as we've also
@@ -6184,8 +6014,7 @@ seen are abbreviations for no expressions. Here's some of each:
 
 ```rbel example
 'x|~f:g!a
-=>
-(t x ((compose (compose no f) g) (quote a)))
+=> (t x ((compose (compose no f) g) (quote a)))
 ```
 
 The lowest level of precedence is the else clause of `parseno`, where
@@ -6454,8 +6283,7 @@ Here's an example of this expansion in action:
 ```rbel example
 (with (x 'a y '(b))
     `(,x . ,@y))
-=>
-(a . b)
+=> (a . b)
 ```
 
 All the code that you see in the Bel source but not in `bqex1` is for
@@ -6471,8 +6299,7 @@ the comma or comma-at as in the examples above.
 
 ```rbel example
 (bqex '(bquote (comma (comma x))) nil)
-=>
-((list (quote bquote) (list (quote comma) x)) t)
+=> ((list (quote bquote) (list (quote comma) x)) t)
 ```
 
 Notice here for example we expand the innermost comma expression, but 
@@ -6640,8 +6467,7 @@ internally they're rationals and are displayed that way.
 
 ```rbel example
 1.5
-=>
-3/2
+=> 3/2
 ```
 
 Now back up to `print`, where the next clause is for printing strings.
@@ -6654,8 +6480,7 @@ is a double quote in the string).
 
 ```rbel example
 "foo"
-=>
-"foo"
+=> "foo"
 ```
 
 The next clause in `print` checks whether the thing we're printing is 
@@ -6696,8 +6521,7 @@ structure, we display the list as a dotted list.
 
 ```rbel example
 (cons 'a 5)
-=>
-(a . 5)
+=> (a . 5)
 ```
 ```text
 > (let x '(a b c)
@@ -6709,8 +6533,7 @@ Otherwise we print a space and call `prelts` recursively on rest.
 
 ```rbel example
 (append '(a b c) 5)
-=>
-(a b c . 5)
+=> (a b c . 5)
 ```
 
 Finally come a couple of functions for printing in specific 
@@ -6778,8 +6601,7 @@ The `drop` function takes `n` elements off the front of a list
 
 ```rbel example
 (drop 2 '(a b c d e))
-=>
-(c d e)
+=> (c d e)
 ```
 
 and `nth` returns the `nth` element of one.
@@ -6793,8 +6615,7 @@ and `nth` returns the `nth` element of one.
 
 ```rbel example
 (nth 2 '(a b c d e))
-=>
-b
+=> b
 ```
 
 As I mentioned earlier, lists in Bel are 1-indexed.
@@ -6809,8 +6630,7 @@ earlier.
 
 ```rbel example
 (2 '(a b c))
-=>
-b
+=> b
 ```
 
 We see this in use in `nchar`, which is the converse of `charn`. It
@@ -6823,8 +6643,7 @@ converts a number to a character.
 
 ```rbel example
 (nchar 65)  
-=>
-\A
+=> \A
 ```
 
 The `first` function is the complement of `drop`. It returns a list of 
@@ -6840,8 +6659,7 @@ the first n elements of a list.
 
 ```rbel example
 (first 2 '(a b c d e))
-=>
-(a b)
+=> (a b)
 ```
 
 The `catch` macro is used to establish a continuation to which we can 
@@ -6859,8 +6677,7 @@ be returned as the value of the catch expression.
 (catch 
     (throw 'a)
     (/ 1 0))
-=>
-a
+=> a
 ```
 
 The `cut` function returns the elements of a list from its second
@@ -6875,8 +6692,7 @@ argument to its third inclusive,
 
 ```rbel example
 (cut "foobar" 2 4)
-=>
-"oob"
+=> "oob"
 ```
 
 unless the second argument is negative, in which case it indicates
@@ -6884,8 +6700,7 @@ how many elements to take off the end of the list.
 
 ```rbel example
 (cut "foobar" 2 -1)
-=>
-"ooba"
+=> "ooba"
 ```
 
 The `whenlet` macro is to `when` as `iflet` is to `if`. It's used in `awhen`, 
@@ -6912,8 +6727,7 @@ to successive elements of a list.
        (each y '(a b c)
          (push y x))
        x)
-=>
-(c b a)
+=> (c b a)
 ```
 
 Now come several functions on functions. The first, flip, takes a
@@ -6927,8 +6741,7 @@ reversed.
 
 ```rbel example
 ((flip -) 1 10)
-=>
-9
+=> 9
 ```
 
 The next, `part`, is for partial application. It takes a function and
@@ -6943,8 +6756,7 @@ those arguments plus whatever additional ones are supplied.
 
 ```rbel example
 ((part cons 'a) 'b)
-=>
-(a . b)
+=> (a . b)
 ```
 
 As its name suggests, trap is a backwards part; it puts the newer
@@ -6957,8 +6769,7 @@ arguments first.
 
 ```rbel example
 ((trap cons 'a) 'b)
-=>
-(b . a)
+=> (b . a)
 ```
 
 Finally, `only` takes a function and returns a function that calls it
@@ -7030,8 +6841,7 @@ and `ceil`, which returns the smallest integer >= its argument.
 
 ```rbel example
 (map (upon 3.5) (list floor ceil))
-=>
-(3 4)
+=> (3 4)
 ```
 
 The `mod` function returns its first argument modulo its second,
@@ -7044,8 +6854,7 @@ The `mod` function returns its first argument modulo its second,
 
 ```rbel example
 (mod 17 3)
-=>
-2
+=> 2
 ```
 
 Then come a group of macros for iteration. The first, `whilet`, 
@@ -7177,8 +6986,7 @@ the result, at which point it's returned.
 (let x '(a b c d e)
     (poll (pop x) is!c)
     x)
-=>
-(d e)
+=> (d e)
 ```
 
 The `accum` macro takes a variable and a body of code and evaluates the 
@@ -7197,8 +7005,7 @@ all the values it's called on. It returns the list of values.
 ```rbel example
 (accum a
     (map (cand odd a) '(1 2 3 4 5)))
-=>
-(1 3 5)
+=> (1 3 5)
 ```
 
 It's used in `nof`, which takes a number and an expression and returns 
@@ -7235,14 +7042,12 @@ returned.
 ```rbel example
 (let x '(a b c d e)
     (drain (pop x)))
-=>
-(a b c d e)
+=> (a b c d e)
 ```
 ```rbel example
 (let x '(a b c d e)
     (drain (pop x) is!d))
-=>
-(a b c)
+=> (a b c)
 ```
 
 The `^w` function returns a number raised to a whole power.
@@ -7254,8 +7059,7 @@ The `^w` function returns a number raised to a whole power.
 
 ```rbel example
 (^w 2+3i 3)
-=>
--46+9i
+=> -46+9i
 ```
 
 The `randlen` function returns a random number that can be represented
@@ -7295,8 +7099,7 @@ sets multiple things to `nil`.
 (let x '(a b c d e)
     (wipe 2.x 4.x)
     x)
-=>
-(a nil c nil e)
+=> (a nil c nil e)
 ```
 
 Then we get the familiar `pop` macro, which takes the first element off 
@@ -7313,8 +7116,7 @@ a list and returns it.
 ```rbel example
 (let x '(a b c)  
     (list (pop x) x))
-=>
-(a (b c))
+=> (a (b c))
 ```
 
 Like any macro that uses `where` for assignment, `pop` can operate on any
@@ -7324,8 +7126,7 @@ pair that you can find a way to refer to.
 (let x '(a b c)
     (pop (cdr x))
     x)
-=>
-(a c)
+=> (a c)
 ```
 
 The `clean` macro removes everything from a list for which its first
@@ -7342,8 +7143,7 @@ argument returns true:
 (let x '(1 2 3 4 5)
     (clean odd x)
     x)
-=>
-(2 4)
+=> (2 4)
 ```
 
 And swap rotates the values of its arguments 
@@ -7368,8 +7168,7 @@ And swap rotates the values of its arguments
 (let (x y z) '(a b c)
     (swap x y z)
     (list x y z))
-=>
-(b c a)
+=> (b c a)
 ```
 
 as a degenerate case of which, if there are two arguments, it swaps 
@@ -7379,8 +7178,7 @@ their values.
 (let x '(a b c d e)
     (swap 2.x 4.x) 
     x)
-=>
-(a d c b e)
+=> (a d c b e)
 ```
 
 The `adjoin` function conses something onto a list only if it's not 
@@ -7393,13 +7191,11 @@ already an element of it.
 
 ```rbel example
 (adjoin 'a '(a b c))
-=>
-(a b c)
+=> (a b c)
 ```
 ```rbel example
 (adjoin 'z '(a b c))
-=>
-(z a b c)
+=> (z a b c)
 ```
 
 It's used in `pushnew`, which pushes an element on a list if it's not
@@ -7417,8 +7213,7 @@ already an element.
     (pushnew 'a x)
     (pushnew 'z x)
     x)
-=>
-(z a b c d e)
+=> (z a b c d e)
 ```
 
 The `dedup` function returns a version of list without the later
@@ -7431,8 +7226,7 @@ instances of duplicate elements.
 
 ```rbel example
 (dedup "abracadabra")
-=>
-"abrcd"
+=> "abrcd"
 ```
 
 Next come a group of functions involving sorting. The first inserts 
@@ -7448,8 +7242,7 @@ function f.
 
 ```rbel example
 (insert < 3 '(1 2 4 5))
-=>
-(1 2 3 4 5)
+=> (1 2 3 4 5)
 ```
 
 Then we get `sort` itself, which uses `insert` to sort a list.
@@ -7461,16 +7254,14 @@ Then we get `sort` itself, which uses `insert` to sort a list.
 
 ```rbel example
 (sort < '(5 1 3 2 4))
-=>
-(1 2 3 4 5)
+=> (1 2 3 4 5)
 ```
 
 As much as possible of the original order is preserved.
 
 ```rbel example
 (sort (of > len) '((a b) (c) (d e) (f)))
-=>
-((a b) (d e) (c) (f))
+=> ((a b) (d e) (c) (f))
 ```
 
 The `best` function takes a function and a list and returns the
@@ -7482,16 +7273,14 @@ element of the list that beats the others according to the function.
 
 ```rbel example
 (best > '(5 1 3 2 4))
-=>
-5
+=> 5
 ```
 
 In case of ties it will return the first.
 
 ```rbel example
 (best (of > len) '((a) (b c) (d e) (f)))
-=>
-(b c)
+=> (b c)
 ```
 
 It's used by `max` to return the largest of its arguments
@@ -7503,8 +7292,7 @@ It's used by `max` to return the largest of its arguments
 
 ```rbel example
 (max 3 7 2 1)
-=>
-7
+=> 7
 ```
 
 and by `min` to return the smallest.
@@ -7516,8 +7304,7 @@ and by `min` to return the smallest.
 
 ```rbel example
 (min 3 7 2 1)
-=>
-1
+=> 1
 ```
 
 Sometimes you want to use max and min on individual arguments and
@@ -7535,8 +7322,7 @@ The `even` function returns true of even numbers, and `odd` of odd ones.
 
 ```rbel example
 (map upon.3 (list even odd))
-=>
-(nil t)
+=> (nil t)
 ```
 
 And round rounds its argument to the nearest integer, choosing even
@@ -7555,8 +7341,7 @@ integers in case of ties.
 
 ```rbel example
 (map round '(-2.5 -1.5 -1.4 1.4 1.5 2.5))
-=>
-(-2 -2 -1 1 2 2)
+=> (-2 -2 -1 1 2 2)
 ```
 
 Next come a group of functions for operating on files. The first is a 
@@ -7672,8 +7457,7 @@ contains.
     (pr 'what)
     (pr \ )
     (pr "he said"))
-=>
-"what he said"
+=> "what he said"
 ```
 
 The function `prs` uses it to print its arguments to a string.
@@ -7685,8 +7469,7 @@ The function `prs` uses it to print its arguments to a string.
 
 ```rbel example
 (prs 'what \ "he said")
-=>
-"what he said"
+=> "what he said"
 ```
 
 Then come functions for operating on arrays. Bel arrays are

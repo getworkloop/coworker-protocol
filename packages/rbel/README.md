@@ -110,12 +110,10 @@ they also share state with other blocks of the same name in the file.
 ````markdown
 ```rbel example=remember-items
 (set items '(red blue))
-=>
-(red blue)
+=> (red blue)
 
 (first-item items)
-=>
-red
+=> red
 ```
 ````
 

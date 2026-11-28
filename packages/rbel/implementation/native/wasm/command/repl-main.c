@@ -100,7 +100,6 @@ int main(void) {
   const wasm_rt_trap_t trap = wasm_rt_impl_try();
   if (trap != WASM_RT_TRAP_NONE) RBEL_FAILURE(wasm_rt_strerror(trap));
   wasm2c_bel_instantiate(module); rb_initialize(module);
-  fputs("repl initialized\n", stderr);
   char *line = NULL; size_t capacity = 0;
   while (1) {
     if (isatty(STDIN_FILENO)) { fputs("rbel> ", stdout); fflush(stdout); }
@@ -110,9 +109,7 @@ int main(void) {
     uint32_t source = source_value(module, (const unsigned char *)line, (size_t)length);
     RbRoot root = rb_hold(module, source);
     uint32_t args = rb_join(module, source, 0);
-    fputs("evaluating\n", stderr);
     uint32_t outcome = w2c_bel_repl_eval(module, args);
-    fputs("evaluated\n", stderr);
     rb_drop(module, root);
     if (!w2c_bel_pair_valid(module, outcome)) RBEL_FAILURE("invalid REPL outcome");
     RbRoot outcome_root = rb_hold(module, outcome);
