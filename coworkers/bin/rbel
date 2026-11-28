@@ -1,20 +1,19 @@
 #! /bin/zsh
-if [[ ${1-} != --read ]]; then
+if [[ ${1-} != --read && ${1-} != --eval && ${1-} != check ]]; then
   echo "hi"
   exit
 fi
-shift
 
-if (( $# != 1 )); then
-  print -u2 "usage: rbel --read '<expression>'"
+if (( $# < 2 )) || [[ $1 != --eval && $# != 2 ]]; then
+  print -u2 "usage: rbel --read '<expression>' | --eval '<expression>' ... | check <file>"
   exit 2
 fi
 if ! command -v rustc >/dev/null; then
-  print -u2 "rbel: rustc is required for --read. Enter the repository development shell."
+  print -u2 "rbel: rustc is required for --read, --eval, and check. Enter the repository development shell."
   exit 1
 fi
 
 build_dir=$(mktemp -d "${TMPDIR:-/tmp}/rbel-bootstrap.XXXXXXXX") || exit 1
 trap 'unlink "$build_dir/rbel" 2>/dev/null; rmdir "$build_dir"' EXIT
-rustc --edition=2021 "${0:A:h}/../rbel-cli/bootstrap.rs" -o "$build_dir/rbel" || exit 1
-"$build_dir/rbel" "$1"
+rustc --edition=2021 -O "${0:A:h}/../rbel-cli/bootstrap.rs" -o "$build_dir/rbel" || exit 1
+"$build_dir/rbel" "$@"

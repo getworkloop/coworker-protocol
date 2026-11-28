@@ -1,6 +1,8 @@
 # Document edit invocation traces
 
-These illustrative CWP records show two independent attempts under the same request and direct grant. Both start with Room 3 in their target document. The caller, editor, operation, and requested content change are the same. The target is the only action input that changes. [RBel scope check](authority.rbel.md)
+A person asks an AI coworker to update the meeting location and grants a deterministic editor permission to apply a patch to one document. The AI submits the patch. The runtime resolves the target and checks the grant before dispatching the editor.
+
+These illustrative CWP records show two independent attempts under the same request and direct grant. Both start with Room 3 in their target document. The caller, editor, operation, and requested content change are the same. The target is the only action input that changes. [RBel scope check](edit-scope.rbel.md)
 
 ## Shared request and policy grant
 

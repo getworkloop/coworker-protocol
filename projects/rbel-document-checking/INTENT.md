@@ -30,7 +30,9 @@ Raise ambiguities that would materially change block interpretation or what cons
 
 ## Verification Steps
 
-Run `rbel check projects/cwp-launch/examples/document-edit/authority.rbel.md` from the repository root and confirm both examples pass. Change one expected result in a copy and confirm the command reports the mismatch and exits nonzero.
+Run `rbel check projects/cwp-launch/examples/document-edit/edit-scope.rbel.md` from the repository root and confirm all four examples pass. Change one expected result in a copy and confirm the command reports the mismatch and exits nonzero.
+
+Verify that both runs report each example and its duration, then summarize the counts and total duration. Use the [RBel CLI policy](../../memos/policies/rbel-cli.md#check-output) for the output criteria.
 
 ## Activation / Revalidation
 

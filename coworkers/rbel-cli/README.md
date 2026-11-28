@@ -13,3 +13,23 @@ From the repository development shell, pass one Bel form to the launcher.
 ```
 
 The probe prints the parsed form as `(join \a nil)`. It reads symbols, characters, lists, dotted pairs, quotation, and strings (represented as lists of characters). The probe reads forms without evaluating them.
+
+## Bel evaluator probe
+
+```sh
+./coworkers/bin/rbel --eval t nil '\a'
+```
+
+The launcher loads the checked-in `bel` function once and passes each parsed expression to it. The checked-in evaluator handles literals, quotation, and calls to the initially loaded `no` and `atom` definitions. The checked-in call path handles global lookup and argument binding. The bootstrap supplies a small set of host bridges for primitives, error reporting, quotation, and short-circuit conjunction. Use `--read` to inspect forms without evaluating them.
+
+`./coworkers/bin/rbel --eval '(no nil)' "(atom '(a))"` prints `t` and `nil` on separate lines.
+
+## Check a document
+
+```sh
+./coworkers/bin/rbel check projects/cwp-launch/examples/document-edit/edit-scope.rbel.md
+```
+
+The bootstrap checker reads unnamed `rbel code` and `rbel example` blocks in document order and shares the Bel environment across them. Each example compares one expression with an expected Bel value using `=>` or `~=>`. A mismatch reports the file, block line, expected value, and actual value, and exits nonzero.
+
+The [RBel CLI policy](../../memos/policies/rbel-cli.md#check-output) defines the report format and shows an example.

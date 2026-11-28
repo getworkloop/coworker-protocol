@@ -40,5 +40,5 @@ Use this intent for the document-edit walkthrough. Revisit it if runtime evidenc
 
 - [Workspace intent](../../../INTENT.md)
 - [RBel document checking intent](../../rbel-document-checking/INTENT.md)
-- [Authority example](../examples/document-edit/authority.rbel.md)
+- [Authority example](../examples/document-edit/edit-scope.rbel.md)
 - [Illustrative traces](../examples/document-edit/trace.md)

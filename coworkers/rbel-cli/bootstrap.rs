@@ -1,3 +1,6 @@
+mod check;
+mod eval;
+
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::fmt::{self, Display, Formatter};
@@ -11,6 +14,8 @@ enum Value {
     Nil,
     Symbol(Rc<str>),
     Character(char),
+    Closure(Rc<eval::Closure>),
+    Primitive(eval::Primitive),
     Pair(Rc<RefCell<(Value, Value)>>),
 }
 
@@ -38,6 +43,8 @@ impl Display for Value {
                 }
                 write!(f, "\\{character}")
             }
+            Self::Closure(_) => f.write_str("#<closure>"),
+            Self::Primitive(_) => f.write_str("#<primitive>"),
             Self::Pair(_) => {
                 f.write_str("(")?;
                 let mut tail = self.clone();
@@ -138,12 +145,12 @@ impl<'a> Reader<'a> {
         Err("unterminated string")
     }
 
-    fn read_list(&mut self, depth: usize) -> Result<Value, &'static str> {
+    fn read_list(&mut self, depth: usize, end: char) -> Result<Value, &'static str> {
         let mut items = Vec::new();
         loop {
             self.skip_trivia();
             match self.input.peek().copied() {
-                Some(')') => {
+                Some(c) if c == end => {
                     self.input.next();
                     return Ok(Value::list(items.into_iter(), Value::Nil));
                 }
@@ -154,7 +161,7 @@ impl<'a> Reader<'a> {
                     }
                     let tail = self.read_form(depth)?;
                     self.skip_trivia();
-                    if self.input.next() != Some(')') {
+                    if self.input.next() != Some(end) {
                         return Err("expected closing parenthesis after dotted tail");
                     }
                     return Ok(Value::list(items.into_iter(), tail));
@@ -171,11 +178,23 @@ impl<'a> Reader<'a> {
         }
         self.skip_trivia();
         match self.input.next() {
-            Some('(') => self.read_list(depth + 1),
+            Some('(') => self.read_list(depth + 1, ')'),
+            Some('[') => {
+                let body = self.read_list(depth + 1, ']')?;
+                let parameter = self.symbol("_");
+                let parameters = Value::list([parameter].into_iter(), Value::Nil);
+                let function = self.symbol("fn");
+                Ok(Value::list([function, parameters, body].into_iter(), Value::Nil))
+            },
             Some(')') => Err("unexpected closing parenthesis"),
-            Some('\'') => {
+            Some(prefix @ ('\'' | '`' | ',')) => {
                 let expression = self.read_form(depth + 1)?;
-                Ok(Value::list([self.symbol("quote"), expression].into_iter(), Value::Nil))
+                let name = match prefix {
+                    '\'' => "quote",
+                    '`' => "quasiquote",
+                    _ => "unquote",
+                };
+                Ok(Value::list([self.symbol(name), expression].into_iter(), Value::Nil))
             }
             Some('\\') => self.read_character(),
             Some('"') => self.read_string(),
@@ -202,21 +221,44 @@ impl<'a> Reader<'a> {
 }
 
 fn main() -> ExitCode {
-    let mut args = std::env::args().skip(1);
-    match (args.next(), args.next()) {
-        (Some(source), None) => match Reader::new(&source).read_one() {
-            Ok(value) => {
-                println!("{value}");
-                ExitCode::SUCCESS
-            }
-            Err(error) => {
-                eprintln!("rbel: {error}");
-                ExitCode::FAILURE
-            }
-        },
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let result = match args.as_slice() {
+        [mode, path] if mode == "check" => {
+            let report = std::fs::read_to_string(path)
+                .map_err(|error| format!(" {error}"))
+                .and_then(|document| check::check_document(&document, path, std::io::stdout().lock()));
+            return match report {
+                Ok(true) => ExitCode::SUCCESS,
+                Ok(false) => ExitCode::FAILURE,
+                Err(error) => {
+                    eprintln!("rbel: {path}:{error}");
+                    ExitCode::FAILURE
+                }
+            };
+        }
+        [mode, source] if mode == "--read" => Reader::new(source)
+            .read_one()
+            .map(|value| println!("{value}"))
+            .map_err(String::from),
+        [mode, sources @ ..] if mode == "--eval" && !sources.is_empty() => {
+            eval::Evaluator::load().and_then(|mut evaluator| {
+                for source in sources {
+                    let value = evaluator.evaluate_bel(Reader::new(source).read_one()?)?;
+                    println!("{value}");
+                }
+                Ok(())
+            })
+        }
         _ => {
-            eprintln!("usage: rbel --read '<expression>'");
-            ExitCode::from(2)
+            eprintln!("usage: rbel --read '<expression>' | --eval '<expression>' ... | check <file>");
+            return ExitCode::from(2);
+        }
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("rbel: {error}");
+            ExitCode::FAILURE
         }
     }
 }
@@ -224,6 +266,37 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checked_in_bel_evaluates_literals() {
+        let mut evaluator = eval::Evaluator::load().unwrap();
+        for literal in ["t", "nil", r"\a"] {
+            let form = Reader::new(literal).read_one().unwrap();
+            assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), literal);
+        }
+    }
+
+    #[test]
+    fn checked_in_bel_resolves_and_calls_functions() {
+        let mut evaluator = eval::Evaluator::load().unwrap();
+        for (source, expected) in [
+            ("(no nil)", "t"),
+            ("(no 'a)", "nil"),
+            ("(atom '(a))", "nil"),
+            ("(atom (no nil))", "t"),
+        ] {
+            let form = Reader::new(source).read_one().unwrap();
+            assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), expected);
+        }
+        for (source, error) in [
+            ("(unknown nil)", "(unboundb unknown)"),
+            ("(no)", "underargs"),
+            ("(no nil nil)", "overargs"),
+        ] {
+            let form = Reader::new(source).read_one().unwrap();
+            assert!(matches!(evaluator.evaluate_bel(form), Err(message) if message.ends_with(error)));
+        }
+    }
 
     #[test]
     fn pairs_preserve_identity_and_share_mutations() {
