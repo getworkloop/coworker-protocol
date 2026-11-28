@@ -37,6 +37,8 @@ After [RBel document checking](../../rbel-document-checking/INTENT.md) passes th
 
 In each run, confirm that both decisions reference the grant RBel evaluated, the editor runs exactly once, one diff shows Room 3 changing to Room 4, and the denied file stays byte-for-byte unchanged. When the walkthrough runs as an RBel document, verify execution and example reporting against the [RBel CLI policy](../../../memos/policies/rbel-cli.md).
 
+Run the same two cases through that command. Follow each outcome back to its invocation, the evaluated grant, and the shared request. Verify that the authority decision and execution outcome appear as distinct records under the [draft CWR CLI policy](../../../memos/policies/cwr-cli.md).
+
 ## Activation / Revalidation
 
 Use this intent for the document-edit walkthrough. Revisit it if runtime evidence exposes a gap in the grant, dispatch, or trace model.

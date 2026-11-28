@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 3 ] || [ "$1" != invoke ]; then
+    printf '%s\n' "usage: cwr invoke '<invocation record>' '<fixture grant record>'" >&2
+    exit 2
+fi
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec "$here/rbel" --invoke-fixture "$2" "$3"

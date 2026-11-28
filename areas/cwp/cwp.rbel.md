@@ -88,6 +88,12 @@ Then how do you use absolute paths? They're graph absolute, not filesystem absol
 "" ; wherever the root of the graph is plus path.txt
 ```
 
+### Bindings
+
+A binding connects a short name to a resolver in the current resolution context. `~@` selects the current graph. A named reference such as `~runtime/invocations/edit` asks the resolver bound to `runtime` to resolve the path that follows it. Grants determine what an actor may do with the resolved resource.
+
+A local runtime can address records it issues beneath `cwp://local.<hostname>/runtimes/<runtime-id>`. Keep the registered address stable if the machine's hostname changes so existing links still resolve. A runtime record can link to a resource in another graph by its resolved address.
+
 ## The CWP Definition
 
 A CWP Definition is kind of like a schema.

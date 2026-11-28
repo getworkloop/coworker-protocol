@@ -1,4 +1,5 @@
 mod check;
+mod cwr;
 mod fixtures;
 mod eval;
 
@@ -226,6 +227,7 @@ fn main() -> ExitCode {
     let result = match args.as_slice() {
         [mode, path] if mode == "--apply-fixtures" => fixtures::apply(path, "team-meeting.md"),
         [mode, path, target] if mode == "--apply-fixtures" => fixtures::apply(path, target),
+        [mode, invocation, grant] if mode == "--invoke-fixture" => cwr::invoke(invocation, grant),
         [mode, path] if mode == "check" => {
             let report = std::fs::read_to_string(path)
                 .map_err(|error| format!(" {error}"))

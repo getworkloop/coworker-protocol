@@ -26,7 +26,7 @@ pub(super) struct Evaluator {
     globals: Bindings,
 }
 
-fn proper_list(mut value: Value) -> Result<Vec<Value>> {
+pub(super) fn proper_list(mut value: Value) -> Result<Vec<Value>> {
     let mut items = Vec::new();
     while let Value::Pair(pair) = value {
         let (head, tail) = &*pair.borrow();

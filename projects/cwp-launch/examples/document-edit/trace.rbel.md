@@ -13,6 +13,18 @@ A person asks an AI coworker to change Room 3 to Room 4 in `team-meeting.md` and
 
 References starting with `~@/` identify records within the example graph rooted at `cwp://org.example/`.
 
+### How bindings would appear in the trace
+
+With the walkthrough graph as the current graph, the AI can submit `~@/team-meeting.md`. The runtime resolves it to the document's full address before comparing it with the grant. The runtime owns the invocation record, and the walkthrough graph owns the target.
+
+| Reference | Illustrative address |
+| --- | --- |
+| Submitted target | `~@/team-meeting.md` |
+| Resolved target | `cwp://org.coworkerprotocol.examples.document-edit/team-meeting.md` |
+| Runtime-issued invocation | `cwp://local.devbox/runtimes/runtime-1/invocations/team-meeting-edit` |
+
+A `~runtime` binding could resolve the invocation from the walkthrough. A `~walkthrough` binding could resolve the document from a runtime record. The runnable fixture below still supplies explicit target addresses under `cwp://org.example/`.
+
 ## The runtime checks the proposed edit
 
 The runtime records each submitted edit as an invocation. It links both invocations to the original request and records the AI as caller, the editor as designated actor, and `apply-patch` as the operation. It resolves each target and uses the same grant to check whether the editor, operation, and resolved target match. The scope rule makes all three comparisons.

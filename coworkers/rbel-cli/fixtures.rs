@@ -59,20 +59,30 @@ pub(super) fn apply(path: &str, target: &str) -> Result<(), String> {
         return Err("dispatch does not match the grant target".into());
     }
 
-    let fixtures = Fixtures::create()?;
-    let applied_path = fixtures.0.join(applied);
-    let denied_path = fixtures.0.join(denied);
-    for file in [&applied_path, &denied_path] {
-        fs::write(file, ORIGINAL).map_err(|error| error.to_string())?;
-    }
-    fs::write(&applied_path, UPDATED).map_err(|error| error.to_string())?;
-    if fs::read(&applied_path).map_err(|error| error.to_string())? != UPDATED
-        || fs::read(&denied_path).map_err(|error| error.to_string())? != ORIGINAL
-    {
-        return Err("unexpected fixture contents after dispatch".into());
-    }
+    execute_fixture(applied, true)?;
     println!("outcome {applied} applied dispatched=true grant={reference}");
-    println!("--- a/{applied}\n+++ b/{applied}\n@@ -1 +1 @@\n-Location: Room 3\n+Location: Room 4");
+    println!("{}", fixture_diff(applied));
     println!("outcome {denied} denied dispatched=false unchanged=true grant={reference}");
     Ok(())
+}
+
+pub(super) fn execute_fixture(file: &str, approved: bool) -> Result<(), String> {
+    let fixtures = Fixtures::create()?;
+    for name in ["team-meeting.md", "other-meeting.md"] {
+        fs::write(fixtures.0.join(name), ORIGINAL).map_err(|error| error.to_string())?;
+    }
+    if approved {
+        fs::write(fixtures.0.join(file), UPDATED).map_err(|error| error.to_string())?;
+    }
+    for name in ["team-meeting.md", "other-meeting.md"] {
+        let expected = if approved && name == file { UPDATED } else { ORIGINAL };
+        if fs::read(fixtures.0.join(name)).map_err(|error| error.to_string())? != expected {
+            return Err(format!("unexpected fixture contents: {name}"));
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn fixture_diff(file: &str) -> String {
+    format!("--- a/{file}\n+++ b/{file}\n@@ -1 +1 @@\n-Location: Room 3\n+Location: Room 4")
 }
