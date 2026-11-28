@@ -100,24 +100,26 @@ A CWP Edge connects two resources together in the graph.
 
 A CWP Node is meant to be an instance of a CWP Definition. Sometimes we store them as files, sometimes we store them as data in a database (CWPDB probably) but it's an individually addressable unit.
 
+## CWP Runtime
+
 ## CWP Core Definitions
 
 | Name | Description |
 | --- | --- |
 | [CWP Actor](#cwp-actor) | The precise identity to which an action is attributed. |
 | [CWP Coworker](#cwp-coworker) | A person, AI or software participant in coworker protocol which can receive work and act. |
+| [CWP Capability](#cwp-capability) | A named kind of work which policies may need to enforce. |
+| [CWP Action](#cwp-action) | A named operation with strongly typed inputs and outputs. |
 | [CWP Role](#cwp-role) | Sets of actions, instructions, requirements, or other information that can be composed with multiple coworkers. (A pack of behaviors.) |
-| CWP Message | Information a coworker wishes to share with others. |
+| [CWP Message](#cwp-message) | Information a coworker wishes to share with others. |
 | [CWP Conversation](#cwp-conversation) | An ordered list of messages. |
 | [CWP Decision](#cwp-decision) | A message which creates a checkpoint for coworkers to work against. |
-| [CWP Action](#cwp-action) | A named operation with strongly typed inputs and outputs. |
 | [CWP Invocation](#cwp-invocation) | An attempt at performing an action. |
+| [CWP Policy](#cwp-policy) | A reusable definition of authority which may be granted. |
+| [CWP Policy Grant](#cwp-policy-grant) | A concrete grant of a policy to an actor within a defined scope. |
 | [CWP Outcome](#cwp-outcome) | The result of an invocation. |
 | [CWP Adapter](#cwp-adapter) | A component that connects an actor to the graph. |
 | [CWP Integration](#cwp-integration) | A specific connection between an adapter and an actor. |
-| [CWP Capability](#cwp-capability) | A named kind of work which policies may need to enforce. |
-| [CWP Policy](#cwp-policy) | A reusable definition of authority which may be granted. |
-| [CWP Policy Grant](#cwp-policy-grant) | A concrete grant of a policy to an actor within a defined scope. |
 | [CWP Secret](#cwp-secret) | A value whose disclosure is thoughtfully controlled. |
 | [CWP Pack](#cwp-pack) | A bundle of definitions and resources intended to be used together. |
 
@@ -125,30 +127,47 @@ A CWP Node is meant to be an instance of a CWP Definition. Sometimes we store th
 
 ## CWP Coworker
 
-## CWP Role
+## CWP Capability
 
-## CWP Conversation
+A capability names the kind of work that a policy can govern. Multiple actions can exercise the same capability, so that the same policy can apply across different implementations.
 
 ## CWP Action
 
+An action declares operations that an actor can perform. The action has a name, and strongly typed inputs and outputs. Actions declare any capabilities that they exercise so that the runtime can evaluate applicable policies.
+
+## CWP Role
+
+## CWP Message
+
+## CWP Conversation
+
+## CWP Decision
+
 ## CWP Invocation
+
+An invocation is an individual attempt to perform an action. It records the caller, the actor, the action, and the target of the action.
+
+The runtime is responsible for generating the invocation. It is created as the start of an action chain, and the earliest actions are likely policy checks.
+
+The runtime can generate an outcome whenever it deems the invocation to be finished.
+
+## CWP Policy
+
+A policy defines the rules that determine whether an actor may exercise a capability. The runtime evaluates those rules against the facts of an invocation and any applicable policy grants.
+
+## CWP Policy Grant
+
+Similarly to how an invocation is a single instance of an action, a policy grant is a concrete instance of a policy. It explains who granted the authority, who received the authority, and in which scope can the recipient exercise the capability. The scope can also limit the grant to particular resources, requests, budgets, or other conditions.
 
 ## CWP Outcome
 
-## CWP Decision
+An outcome records how an invocation completed. It can contain the action's result or a policy denial that ended the chain before the actor could run.
 
 ## CWP Adapter
 
 ## CWP Integration
 
-## CWP Capability
-
-## CWP Policy
-
-## CWP Policy Grant
-
 ## CWP Secret
 
 ## CWP Pack
-
 
