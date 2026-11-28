@@ -38,7 +38,7 @@ for name in team-meeting.md other-meeting.md; do
     target="$graph/$name"
     printf 'invocation %s request=%s caller=ai designated_actor=%s action=%s target=%s\n' \
         "$invocation" "$request_ref" "$editor" "$operation" "$target"
-    decision=$("$rbel" --eval-with "$here/edit-scope.rbel.md" \
+    decision=$("$rbel" --eval-with "$here/trace.rbel.md" \
         "(plan-edit '$grant '($editor $operation \"$target\" $name))")
     printf 'authority-decision invocation=%s %s\n' "$invocation" "$decision"
 

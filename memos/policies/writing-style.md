@@ -38,5 +38,4 @@ Keep the sequence of requests, grants, checks, and outcomes in the trace when th
 
 - [CWP draft](../../areas/cwp/cwp.rbel.md)
 - [Bel guide](../../areas/rbel/bel.rbel.md)
-- [Document edit scope](../../projects/cwp-launch/examples/document-edit/edit-scope.rbel.md)
-- [Document edit invocation traces](../../projects/cwp-launch/examples/document-edit/trace.md)
+- [Runnable document-edit walkthrough](../../projects/cwp-launch/examples/document-edit/trace.rbel.md)

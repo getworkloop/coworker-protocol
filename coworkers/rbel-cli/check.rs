@@ -1,4 +1,4 @@
-use super::{eval::Evaluator, Reader};
+use super::{eval::Evaluator, Reader, Value};
 use std::{io::Write, time::Instant};
 
 #[derive(Clone, Copy)]
@@ -18,7 +18,7 @@ pub(super) fn check_document(
     let mut failed = 0;
     visit_blocks(source, |kind, line, body| {
         match kind {
-            BlockKind::Code => load_code(&mut evaluator, body)
+            BlockKind::Code => load_code(&mut evaluator, body, &mut |_| {})
                 .map_err(|error| format!("{line}: {error}"))?,
             BlockKind::Example => {
                 let started = Instant::now();
@@ -53,9 +53,9 @@ pub(super) fn check_document(
     Ok(failed == 0)
 }
 
-pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
+pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut report: impl FnMut(Value)) -> Result<(), String> {
     visit_blocks(source, |kind, line, body| match kind {
-        BlockKind::Code => load_code(evaluator, body).map_err(|error| format!("{line}: {error}")),
+        BlockKind::Code => load_code(evaluator, body, &mut report).map_err(|error| format!("{line}: {error}")),
         BlockKind::Example => Ok(()),
     })
 }
@@ -105,14 +105,16 @@ fn visit_blocks(
     Ok(())
 }
 
-fn load_code(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
+fn load_code(evaluator: &mut Evaluator, source: &str, report: &mut impl FnMut(Value)) -> Result<(), String> {
     let mut reader = Reader::new(source);
     loop {
         reader.skip_trivia();
         if reader.input.peek().is_none() {
             return Ok(());
         }
-        evaluator.load_document_form(reader.read_form(0)?)?;
+        if let Some(value) = evaluator.load_document_form(reader.read_form(0)?)? {
+            report(value);
+        }
     }
 }
 
@@ -148,18 +150,18 @@ mod tests {
 
     #[test]
     fn document_edit_scope_uses_one_grant_for_both_cases() {
-        let source = include_str!("../../projects/cwp-launch/examples/document-edit/edit-scope.rbel.md");
+        let source = include_str!("../../projects/cwp-launch/examples/document-edit/trace.rbel.md");
         let mut output = Vec::new();
-        assert!(check_document(source, "edit-scope.rbel.md", &mut output).unwrap());
+        assert!(check_document(source, "trace.rbel.md", &mut output).unwrap());
         let report = String::from_utf8(output).unwrap();
-        assert_eq!(report.matches("✓").count(), 4);
-        assert!(report.contains("4 passed, 0 failed"));
+        assert_eq!(report.matches("✓").count(), 8);
+        assert!(report.contains("8 passed, 0 failed"));
         let mismatch = source.replacen("\n=> t\n", "\n=> nil\n", 1);
         let mut output = Vec::new();
-        assert!(!check_document(&mismatch, "edit-scope.rbel.md", &mut output).unwrap());
+        assert!(!check_document(&mismatch, "trace.rbel.md", &mut output).unwrap());
         let report = String::from_utf8(output).unwrap();
         assert!(report.contains("  Expected nil\n  Actual   t"));
-        assert!(report.find('✗').unwrap() < report.find('✓').unwrap());
-        assert!(report.contains("3 passed, 1 failed"));
+        assert!(report.find('✗').unwrap() < report.rfind('✓').unwrap());
+        assert!(report.contains("7 passed, 1 failed"));
     }
 }

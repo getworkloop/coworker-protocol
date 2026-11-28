@@ -244,9 +244,9 @@ fn main() -> ExitCode {
             eval::Evaluator::load().and_then(|evaluator| print_evaluations(evaluator, sources))
         }
         [mode, path, sources @ ..] if mode == "--eval-with" && !sources.is_empty() => {
-            load_document(path).and_then(|evaluator| print_evaluations(evaluator, sources))
+            load_document(path, |_| {}).and_then(|evaluator| print_evaluations(evaluator, sources))
         }
-        [path] if !path.starts_with('-') && path != "check" => load_document(path).map(|_| ()),
+        [path] if !path.starts_with('-') && path != "check" => load_document(path, |value| println!("{value}")).map(|_| ()),
         _ => {
             eprintln!("usage: rbel <file> | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | check <file>");
             return ExitCode::from(2);
@@ -261,10 +261,10 @@ fn main() -> ExitCode {
     }
 }
 
-fn load_document(path: &str) -> Result<eval::Evaluator, String> {
+fn load_document(path: &str, report: impl FnMut(Value)) -> Result<eval::Evaluator, String> {
     let document = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
     let mut evaluator = eval::Evaluator::load()?;
-    check::load_document_code(&mut evaluator, &document).map_err(|error| format!("{path}:{error}"))?;
+    check::load_document_code(&mut evaluator, &document, report).map_err(|error| format!("{path}:{error}"))?;
     Ok(evaluator)
 }
 

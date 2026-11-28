@@ -2,7 +2,7 @@
 
 ## Running a document
 
-`rbel <file>` evaluates the document's code blocks in order in one Bel environment. `rbel check <file>` also evaluates example blocks in document order and reports their results.
+`rbel <file>` evaluates the document's code blocks in order in one Bel environment and prints the results of its top-level expressions. `rbel check <file>` also evaluates example blocks in document order and reports their results.
 
 A document can use the host operations supplied for that run. Describe the operations and the files or resources they can affect in the document before the run instructions. Examples that exercise file effects use fresh disposable files.
 
@@ -19,12 +19,12 @@ End with the pass and fail counts and total elapsed duration. Exit nonzero when 
 An example report with one mismatch looks like this.
 
 ```text
-✓ edit-scope.rbel.md:20 (4 ms)
-✗ edit-scope.rbel.md:26 (3 ms)
+✓ example.rbel.md:20 (4 ms)
+✗ example.rbel.md:26 (3 ms)
   Expected t
   Actual   nil
-✓ edit-scope.rbel.md:32 (2 ms)
-✓ edit-scope.rbel.md:38 (2 ms)
+✓ example.rbel.md:32 (2 ms)
+✓ example.rbel.md:38 (2 ms)
 
 3 passed, 1 failed (13 ms total)
 ```

@@ -215,7 +215,7 @@ impl Evaluator {
             .map_err(|error| format!("Bel evaluator: {error}"))
     }
 
-    pub(super) fn load_document_form(&mut self, form: Value) -> Result<()> {
+    pub(super) fn load_document_form(&mut self, form: Value) -> Result<Option<Value>> {
         if let Value::Pair(pair) = &form {
             let (operator, operands) = pair.borrow().clone();
             if let Value::Symbol(operator) = operator {
@@ -233,7 +233,7 @@ impl Evaluator {
                             Value::Nil,
                         );
                         self.bind_global(name.clone(), closure);
-                        return Ok(());
+                        return Ok(None);
                     }
                     "set" => {
                         let operands = proper_list(operands)?;
@@ -247,13 +247,13 @@ impl Evaluator {
                             let value = self.evaluate_bel(pair[1].clone())?;
                             self.bind_global(name.clone(), value);
                         }
-                        return Ok(());
+                        return Ok(None);
                     }
                     _ => {}
                 }
             }
         }
-        self.evaluate_bel(form).map(|_| ())
+        self.evaluate_bel(form).map(Some)
     }
 
     fn bind_global(&mut self, name: Rc<str>, value: Value) {

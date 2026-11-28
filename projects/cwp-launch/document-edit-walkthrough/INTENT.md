@@ -6,7 +6,7 @@ Demonstrate how a person, an AI coworker, and a deterministic editor complete a 
 
 ## Current State
 
-The edit-scope document provides executable checks. The walkthrough fixture runs the two target cases against temporary files and emits records for the request, grant, invocations, authority decisions, and outcomes.
+The runnable walkthrough prints the grant and both decisions. The walkthrough fixture runs the two target cases against temporary files and emits records for the request, grant, invocations, authority decisions, and outcomes.
 
 ## End State
 
@@ -45,5 +45,4 @@ Use this intent for the document-edit walkthrough. Revisit it if runtime evidenc
 
 - [Workspace intent](../../../INTENT.md)
 - [RBel document checking intent](../../rbel-document-checking/INTENT.md)
-- [Authority example](../examples/document-edit/edit-scope.rbel.md)
-- [Illustrative traces](../examples/document-edit/trace.md)
+- [Runnable walkthrough](../examples/document-edit/trace.rbel.md)

@@ -27,7 +27,7 @@ The launcher loads the checked-in `bel` function once and passes each parsed exp
 ## Check a document
 
 ```sh
-./coworkers/bin/rbel check projects/cwp-launch/examples/document-edit/edit-scope.rbel.md
+./coworkers/bin/rbel check projects/cwp-launch/examples/document-edit/trace.rbel.md
 ```
 
 The bootstrap checker reads unnamed `rbel code` and `rbel example` blocks in document order and shares the Bel environment across them. Each example compares one expression with an expected Bel value using `=>` or `~=>`. A mismatch reports the file, block line, expected value, and actual value, and exits nonzero.
@@ -38,4 +38,4 @@ Use `rbel --eval-with <file> <expression> ...` to load a document’s code block
 
 ## Run a document
 
-Use `rbel <file>` to evaluate the document's code blocks in order in one Bel environment. Use `rbel check <file>` to run its examples as well.
+Use `rbel <file>` to evaluate the document's code blocks in order in one Bel environment and print the results of its top-level expressions. Use `rbel check <file>` to run its examples as well.
