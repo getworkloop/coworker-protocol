@@ -1,0 +1,244 @@
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::fmt::{self, Display, Formatter};
+use std::iter::Peekable;
+use std::process::ExitCode;
+use std::rc::Rc;
+use std::str::Chars;
+
+#[derive(Clone)]
+enum Value {
+    Nil,
+    Symbol(Rc<str>),
+    Character(char),
+    Pair(Rc<RefCell<(Value, Value)>>),
+}
+
+impl Value {
+    fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {
+        items.rev().fold(tail, |cdr, car| {
+            Self::Pair(Rc::new(RefCell::new((car, cdr))))
+        })
+    }
+}
+
+const NAMED_CHARACTERS: [(&str, char); 5] =
+    [("bel", '\x07'), ("tab", '\t'), ("lf", '\n'), ("cr", '\r'), ("sp", ' ')];
+
+impl Display for Value {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Nil => f.write_str("nil"),
+            Self::Symbol(name) => f.write_str(name),
+            Self::Character(character) => {
+                for (name, value) in NAMED_CHARACTERS {
+                    if value == *character {
+                        return write!(f, "\\{name}");
+                    }
+                }
+                write!(f, "\\{character}")
+            }
+            Self::Pair(_) => {
+                f.write_str("(")?;
+                let mut tail = self.clone();
+                while let Self::Pair(pair) = tail {
+                    let (car, cdr) = &*pair.borrow();
+                    write!(f, "{car}")?;
+                    match cdr {
+                        Self::Nil => return f.write_str(")"),
+                        Self::Pair(_) => f.write_str(" ")?,
+                        other => return write!(f, " . {other})"),
+                    }
+                    tail = cdr.clone();
+                }
+                unreachable!("pair formatter advances only to another pair")
+            }
+        }
+    }
+}
+
+struct Reader<'a> {
+    input: Peekable<Chars<'a>>,
+    symbols: HashSet<Rc<str>>,
+}
+
+impl<'a> Reader<'a> {
+    fn new(source: &'a str) -> Self {
+        Self {
+            input: source.chars().peekable(),
+            symbols: HashSet::new(),
+        }
+    }
+
+    fn symbol(&mut self, name: &str) -> Value {
+        if name == "nil" {
+            return Value::Nil;
+        }
+        if let Some(symbol) = self.symbols.get(name) {
+            return Value::Symbol(symbol.clone());
+        }
+        let symbol: Rc<str> = Rc::from(name);
+        self.symbols.insert(symbol.clone());
+        Value::Symbol(symbol)
+    }
+
+    fn skip_trivia(&mut self) {
+        loop {
+            match self.input.peek() {
+                Some(c) if c.is_whitespace() => {
+                    self.input.next();
+                }
+                Some(';') => {
+                    self.input.by_ref().find(|c| *c == '\n');
+                }
+                _ => return,
+            }
+        }
+    }
+
+    fn is_break(c: char) -> bool {
+        c.is_whitespace() || r#"()'\";[]`,¦#"#.contains(c)
+    }
+
+    fn word(&mut self, first: char) -> String {
+        let mut word = String::from(first);
+        while let Some(c) = self.input.next_if(|c| !Self::is_break(*c)) {
+            word.push(c);
+        }
+        word
+    }
+
+    fn read_character(&mut self) -> Result<Value, &'static str> {
+        let first = self.input.next().ok_or("expected a character after backslash")?;
+        if Self::is_break(first) {
+            return Ok(Value::Character(first));
+        }
+        let name = self.word(first);
+        if name.len() == first.len_utf8() {
+            return Ok(Value::Character(first));
+        }
+        NAMED_CHARACTERS
+            .iter()
+            .find(|(label, _)| *label == name)
+            .map(|(_, character)| Value::Character(*character))
+            .ok_or("unknown named character")
+    }
+
+    fn read_string(&mut self) -> Result<Value, &'static str> {
+        let mut characters = Vec::new();
+        while let Some(c) = self.input.next() {
+            match c {
+                '"' => return Ok(Value::list(characters.into_iter(), Value::Nil)),
+                '\\' => characters.push(Value::Character(
+                    self.input.next().ok_or("unterminated string escape")?,
+                )),
+                _ => characters.push(Value::Character(c)),
+            }
+        }
+        Err("unterminated string")
+    }
+
+    fn read_list(&mut self, depth: usize) -> Result<Value, &'static str> {
+        let mut items = Vec::new();
+        loop {
+            self.skip_trivia();
+            match self.input.peek().copied() {
+                Some(')') => {
+                    self.input.next();
+                    return Ok(Value::list(items.into_iter(), Value::Nil));
+                }
+                Some('.') if self.input.clone().nth(1).is_none_or(Self::is_break) => {
+                    self.input.next();
+                    if items.is_empty() {
+                        return Err("expected an element before dot");
+                    }
+                    let tail = self.read_form(depth)?;
+                    self.skip_trivia();
+                    if self.input.next() != Some(')') {
+                        return Err("expected closing parenthesis after dotted tail");
+                    }
+                    return Ok(Value::list(items.into_iter(), tail));
+                }
+                None => return Err("unterminated list"),
+                _ => items.push(self.read_form(depth)?),
+            }
+        }
+    }
+
+    fn read_form(&mut self, depth: usize) -> Result<Value, &'static str> {
+        if depth >= 128 {
+            return Err("expression nesting exceeds the bootstrap reader limit");
+        }
+        self.skip_trivia();
+        match self.input.next() {
+            Some('(') => self.read_list(depth + 1),
+            Some(')') => Err("unexpected closing parenthesis"),
+            Some('\'') => {
+                let expression = self.read_form(depth + 1)?;
+                Ok(Value::list([self.symbol("quote"), expression].into_iter(), Value::Nil))
+            }
+            Some('\\') => self.read_character(),
+            Some('"') => self.read_string(),
+            Some(c) if Self::is_break(c) => Err("syntax is outside the bootstrap reader subset"),
+            Some(c) => {
+                let name = self.word(c);
+                if name == "." {
+                    return Err("unexpected dot");
+                }
+                Ok(self.symbol(&name))
+            }
+            None => Err("expected a Bel expression"),
+        }
+    }
+
+    fn read_one(&mut self) -> Result<Value, &'static str> {
+        let expression = self.read_form(0)?;
+        self.skip_trivia();
+        if self.input.peek().is_some() {
+            return Err("expected exactly one Bel expression");
+        }
+        Ok(expression)
+    }
+}
+
+fn main() -> ExitCode {
+    let mut args = std::env::args().skip(1);
+    match (args.next(), args.next()) {
+        (Some(source), None) => match Reader::new(&source).read_one() {
+            Ok(value) => {
+                println!("{value}");
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("rbel: {error}");
+                ExitCode::FAILURE
+            }
+        },
+        _ => {
+            eprintln!("usage: rbel --read '<expression>'");
+            ExitCode::from(2)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pairs_preserve_identity_and_share_mutations() {
+        let mut reader = Reader::new("(a)");
+        let Value::Pair(pair) = reader.read_one().unwrap() else {
+            panic!("expected a pair");
+        };
+        let alias = pair.clone();
+        let Value::Pair(other) = Reader::new("(a)").read_one().unwrap() else {
+            panic!("expected a pair");
+        };
+        assert!(!Rc::ptr_eq(&pair, &other));
+
+        pair.borrow_mut().0 = reader.symbol("b");
+        assert_eq!(Value::Pair(alias).to_string(), "(b)");
+        assert_eq!(Value::Pair(other).to_string(), "(a)");
+    }
+}
