@@ -149,7 +149,7 @@ impl Evaluator {
 
         let mut globals = Vec::new();
         let mut primitives = Vec::new();
-        for name in ["id", "type", "join", "car", "cdr", "="] {
+        for name in ["id", "type", "join", "car", "cdr", "=", "list"] {
             primitives.push(entry(name, self.globals[name].clone()));
             globals.push(entry(name, list(vec![symbol("lit"), symbol("prim"), symbol(name)])));
         }
@@ -269,7 +269,7 @@ impl Evaluator {
     }
 
     fn eval(&mut self, form: Value, lexical: &Bindings, depth: usize) -> Result<Value> {
-        if depth >= 1024 {
+        if depth >= 2048 {
             return Err("bootstrap evaluation depth exceeded".into());
         }
         let Value::Pair(pair) = form else {

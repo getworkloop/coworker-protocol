@@ -42,3 +42,16 @@ All four examples use the same grant. The first call matches it. Each remaining 
 ```
 
 The [invocation traces](trace.md) show what the runtime records when the target matches and when it denies the edit before dispatch.
+
+## Plan the invocation
+
+The walkthrough supplies the grant it records and the inputs from the invocation. Bel returns the grant reference and either a dispatch instruction or `nil`. The host applies the patch only when Bel returns a dispatch instruction.
+
+```rbel code
+(def plan-edit ((grant-ref grantee granted-operation granted-target)
+                (editor operation target filename))
+  (list 'decision grant-ref
+    (and (edit-in-scope (list grantee granted-operation granted-target)
+                        editor operation target)
+         (list 'dispatch editor operation filename))))
+```

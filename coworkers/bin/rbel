@@ -1,13 +1,9 @@
 #! /bin/zsh
-if [[ ${1-} != --read && ${1-} != --eval && ${1-} != --eval-with && ${1-} != check ]]; then
+if (( $# == 0 )); then
   echo "hi"
   exit
 fi
 
-if (( $# < 2 )) || [[ ( $1 == --read || $1 == check ) && $# != 2 ]] || [[ $1 == --eval-with && $# -lt 3 ]]; then
-  print -u2 "usage: rbel --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | check <file>"
-  exit 2
-fi
 if ! command -v rustc >/dev/null; then
   print -u2 "rbel: rustc is required to run RBel. Enter the repository development shell."
   exit 1

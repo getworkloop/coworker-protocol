@@ -41,7 +41,13 @@ The runtime records the diff at `~@/outcomes/team-meeting-edit`. For the second 
 From the repository development shell, run the fixture from the repository root.
 
 ```sh
-python3 projects/cwp-launch/examples/document-edit/walkthrough.py
+sh projects/cwp-launch/examples/document-edit/walkthrough.sh
 ```
 
-The fixture plays the person, AI, and runtime roles and runs the editor on two temporary files. It uses RBel to decide scope and prints one JSON record per line. Follow the invocation references to connect each authority decision and outcome to the shared request and grant.
+The shell runner supplies the same grant record it prints to the RBel planner. RBel returns the grant reference and a dispatch instruction or a denial for each invocation. The runner applies the instruction to a temporary file and prints the diff. It checks that the denied file is unchanged.
+
+Run it again with `other-meeting.md` as the grant target. The request and invocations stay the same. The editor now changes `other-meeting.md`, and the runner verifies that `team-meeting.md` is unchanged.
+
+```sh
+sh projects/cwp-launch/examples/document-edit/walkthrough.sh other-meeting.md
+```

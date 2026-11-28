@@ -30,7 +30,12 @@ Raise any change that would alter who can edit the document or what evidence est
 
 ## Verification Steps
 
-After [RBel document checking](../../rbel-document-checking/INTENT.md) passes the edit-scope example, run `python3 projects/cwp-launch/examples/document-edit/walkthrough.py` from the repository development shell. Verify that the allowed attempt returns the Room 3 to Room 4 diff. Verify that the denied attempt records the target mismatch before dispatch and leaves the second file byte-for-byte unchanged.
+After [RBel document checking](../../rbel-document-checking/INTENT.md) passes the edit-scope example, run the walkthrough twice from the repository development shell, using fresh disposable files for each run.
+
+1. Grant the editor access to `team-meeting.md`. Verify that the runtime dispatches that edit and denies the attempt on `other-meeting.md` before dispatch.
+2. Change only the grant target to `other-meeting.md`. Verify that the two verdicts reverse.
+
+In each run, confirm that both decisions reference the grant RBel evaluated, the editor runs exactly once, one diff shows Room 3 changing to Room 4, and the denied file stays byte-for-byte unchanged. When the walkthrough runs as an RBel document, verify execution and example reporting against the [RBel CLI policy](../../../memos/policies/rbel-cli.md).
 
 ## Activation / Revalidation
 

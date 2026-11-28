@@ -1,5 +1,13 @@
 # RBel CLI policy
 
+## Running a document
+
+`rbel <file>` evaluates the document's code blocks in order in one Bel environment. `rbel check <file>` also evaluates example blocks in document order and reports their results.
+
+A document can use the host operations supplied for that run. Describe the operations and the files or resources they can affect in the document before the run instructions. Examples that exercise file effects use fresh disposable files.
+
+When a document illustrates a grant-based dispatch, Bel checks the same grant the trace records before issuing a dispatch instruction or recording a denial. The host carries out the dispatch and reports what happened. Record an edit as applied only after the editor confirms success.
+
 ## Check output
 
 Report each example in document order on its own line. Show `✓` for a pass or `✗` for a failure, followed by the example label when available or its file and line, and its elapsed duration.

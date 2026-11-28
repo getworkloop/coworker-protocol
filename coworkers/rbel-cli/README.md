@@ -35,3 +35,7 @@ The bootstrap checker reads unnamed `rbel code` and `rbel example` blocks in doc
 The [RBel CLI policy](../../memos/policies/rbel-cli.md#check-output) defines the report format and shows an example.
 
 Use `rbel --eval-with <file> <expression> ...` to load a document’s code blocks and evaluate expressions in that environment. The document-edit walkthrough uses this command to obtain the scope verdict before dispatch.
+
+## Run a document
+
+Use `rbel <file>` to evaluate the document's code blocks in order in one Bel environment. Use `rbel check <file>` to run its examples as well.
