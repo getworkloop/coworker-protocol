@@ -2,7 +2,7 @@
 (def applyprim (name arguments stack results machine)
   (aif (get name bootstrap-primitives id)
        (mev stack (cons (apply (cdr it) arguments) results) machine)
-       (sigerr (list 'unsupported-primitive name) stack results machine)))
+       (mev stack (cons (rbel-host-call name arguments) results) machine)))
 
 (def bootstrap-quote ((expression) environment stack results machine)
   (mev stack (cons expression results) machine))

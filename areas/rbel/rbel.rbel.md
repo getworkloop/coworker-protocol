@@ -69,7 +69,7 @@ As their name implies, code blocks are bits of bel expressions that evaluate and
 ; => 2
 ```
 
-When you run an RBel program, the above block evaluates. That means the above blocks evaluate during every RBel program.
+When you run an RBel document, evaluate its code blocks in document order. Within a code block, evaluate the Bel expressions in order. The block returns the value of its last expression.
 
 ### Example blocks
 
@@ -126,11 +126,21 @@ Could similarly be written:
 (def string-assignment-example "This is an example of an assignment string block")
 ```
 
-The tag after equals puts it in the scope of the page. That works for all block types, which is how we recommend defining things generally since it makes it really convenient to explain something, define it as code, and then reuse it later.
+The name after `=` receives the block's value in the current document's environment. For `rbel code=name`, evaluate the code block first, then bind the value of its last expression to `name`. Later blocks in the same document can use that name.
 
 ## File conventions
 
+`MAIN.rbel.md` is the primary RBel entry point for the directory that contains it. When a directory is explicitly selected as an RBel entry point, resolve it to `MAIN.rbel.md` directly inside that directory. A directory without that file has no default RBel entry point. An explicit file path selects that file.
+
 The most important file convention is that the last expression on the page returns. In practice that means you'll probably do a lot of explaining, and then the expression that actually needs to "run" will be the final expression.
+
+### Importing a document
+
+`import` resolves a relative path from the directory containing the importing document. If the target is a directory, select its `MAIN.rbel.md` using the entry point convention above. A host can supply a resolver for other references, including CWP references.
+
+Evaluate the imported document's code blocks in order in its own environment and return its final value. Definitions stay in that environment. The caller can bind the returned value to a name of its choosing. Example blocks run during checks. Bel's `load` retains its plain Bel source behavior.
+
+The host checks read authority for the resolved source before making its contents available to the evaluator. A denied read stops the import before the target is evaluated.
 
 
 
@@ -163,4 +173,48 @@ t
 ## Output to `rbel` cmd
 ```RBel code
 \a
+```
+
+## Document execution
+
+`let-from` evaluates its table expression once and binds the requested symbol keys
+for the body. A missing key is an error. A key with value `nil` counts as present.
+The final body expression supplies the result.
+
+The bootstrap loads the `rbel runtime` block below as evaluator support.
+`import` delegates source access to the host.
+
+```rbel runtime
+(def rbel-body (body environment stack results machine)
+  (if (no (cdr body))
+      (mev (cons (list (car body) environment) stack) results machine)
+      (mev (cons (list (car body) environment)
+                 (fu (s r m)
+                   (rbel-body (cdr body) environment s (cdr r) m))
+                 stack)
+           results machine)))
+
+(def rbel-let-from ((names table . body) environment stack results machine)
+  (if (no body)
+      (sigerr 'let-from-needs-a-body stack results machine)
+      (mev (cons (list table environment)
+                 (fu (s r m)
+                   (let entries
+                        (map (fn (name)
+                               (aif (get name (car r) id)
+                                    it
+                                    (err (list 'missing-key name))))
+                             names)
+                     (rbel-body body (append entries environment) s (cdr r) m)))
+                 stack)
+           results machine)))
+
+(def rbel-import (arguments environment stack results machine)
+  (if (and arguments (no (cdr arguments)))
+      (mev (cons (list (car arguments) environment)
+                 (fu (s r m)
+                   (mev s (cons (rbel-host-import (car r)) (cdr r)) m))
+                 stack)
+           results machine)
+      (sigerr 'import-needs-one-reference stack results machine)))
 ```

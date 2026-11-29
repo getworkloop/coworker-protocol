@@ -41,4 +41,4 @@ Use this intent once the evaluator is bootstrapped. Revisit it if the example’
 - [Bel execution intent](../INTENT.md)
 - [Boot the Bel evaluator intent](../boot-bel-evaluator/INTENT.md)
 - [RBel document checking intent](../../rbel-document-checking/INTENT.md)
-- [Authority example](../../cwp-launch/examples/document-edit/trace.rbel.md)
+- [Authority example](../../../projects/cwp-launch/examples/document-edit/trace.rbel.md)

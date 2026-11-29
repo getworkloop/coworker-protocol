@@ -4,7 +4,7 @@ The first milestone is one collaboration among a person, an AI coworker, and a d
 
 ## First walkthrough
 
-The work is tracked in [Bel execution](../bel-execution/INTENT.md), [RBel document checking](../rbel-document-checking/INTENT.md), and the [CWP document edit walkthrough](document-edit-walkthrough/INTENT.md).
+The work is tracked in [Bel execution](../../archive/bel-execution/INTENT.md), [RBel document checking](../../archive/rbel-document-checking/INTENT.md), and the [CWP document edit walkthrough](document-edit-walkthrough/INTENT.md).
 
 The [runnable document-edit walkthrough](examples/document-edit/trace.rbel.md) shows both outcomes and checks the grant against the matching edit and a mismatch in each input.
 

@@ -30,7 +30,7 @@ Raise any change that would alter who can edit the document or what evidence est
 
 ## Verification Steps
 
-After [RBel document checking](../../rbel-document-checking/INTENT.md) passes the edit-scope example, run the walkthrough twice from the repository development shell, using fresh disposable files for each run.
+After [RBel document checking](../../../archive/rbel-document-checking/INTENT.md) passes the edit-scope example, run the walkthrough twice from the repository development shell, using fresh disposable files for each run.
 
 1. Grant the editor access to `team-meeting.md`. Verify that the runtime dispatches that edit and denies the attempt on `other-meeting.md` before dispatch.
 2. Change only the grant target to `other-meeting.md`. Verify that the two verdicts reverse.
@@ -46,5 +46,5 @@ Use this intent for the document-edit walkthrough. Revisit it if runtime evidenc
 ## Appendix
 
 - [Workspace intent](../../../INTENT.md)
-- [RBel document checking intent](../../rbel-document-checking/INTENT.md)
+- [RBel document checking intent](../../../archive/rbel-document-checking/INTENT.md)
 - [Runnable walkthrough](../examples/document-edit/trace.rbel.md)

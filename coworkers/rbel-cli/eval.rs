@@ -1,5 +1,7 @@
 use super::{Reader, Value};
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 type Bindings = HashMap<Rc<str>, Value>;
@@ -24,6 +26,46 @@ pub(super) enum Primitive {
 
 pub(super) struct Evaluator {
     globals: Bindings,
+    document: Option<Document>,
+}
+
+#[derive(Clone)]
+struct Document {
+    root: PathBuf,
+    chain: Vec<PathBuf>,
+}
+
+pub(super) struct ImportedFunction {
+    evaluator: Rc<RefCell<Evaluator>>,
+    function: Value,
+}
+
+fn quote(value: Value) -> Value {
+    Value::list([Value::Symbol(Rc::from("quote")), value].into_iter(), Value::Nil)
+}
+
+fn preserve_document_scope(value: Value, evaluator: &Rc<RefCell<Evaluator>>) -> Value {
+    let Value::Pair(pair) = &value else { return value };
+    let (head, tail) = pair.borrow().clone();
+    if matches!(&head, Value::Symbol(name) if name.as_ref() == "lit") {
+        if matches!(&tail, Value::Pair(rest) if matches!(&rest.borrow().0, Value::Symbol(tag) if tag.as_ref() == "clo")) {
+            let function = Value::Imported(Rc::new(ImportedFunction {
+                evaluator: evaluator.clone(), function: value,
+            }));
+            return Value::list(
+                [Value::Symbol(Rc::from("lit")), Value::Symbol(Rc::from("prim")), function].into_iter(),
+                Value::Nil,
+            );
+        }
+        return value;
+    }
+    let scoped_head = preserve_document_scope(head.clone(), evaluator);
+    let scoped_tail = preserve_document_scope(tail.clone(), evaluator);
+    if identical(&head, &scoped_head) && identical(&tail, &scoped_tail) {
+        value
+    } else {
+        Value::list([scoped_head].into_iter(), scoped_tail)
+    }
 }
 
 pub(super) fn proper_list(mut value: Value) -> Result<Vec<Value>> {
@@ -64,6 +106,7 @@ fn identical(left: &Value, right: &Value) -> bool {
         (Value::Pair(a), Value::Pair(b)) => Rc::ptr_eq(a, b),
         (Value::Closure(a), Value::Closure(b)) => Rc::ptr_eq(a, b),
         (Value::Primitive(a), Value::Primitive(b)) => a == b,
+        (Value::Imported(a), Value::Imported(b)) => Rc::ptr_eq(a, b),
         _ => false,
     }
 }
@@ -88,7 +131,7 @@ impl Primitive {
             Self::Type => Ok(Value::Symbol(Rc::from(match first {
                 Value::Nil | Value::Symbol(_) => "symbol",
                 Value::Character(_) => "char",
-                Value::Pair(_) | Value::Closure(_) | Value::Primitive(_) => "pair",
+                Value::Pair(_) | Value::Closure(_) | Value::Primitive(_) | Value::Imported(_) => "pair",
             }))),
             Self::Car | Self::Cdr => match first {
                 Value::Nil => Ok(Value::Nil),
@@ -107,6 +150,7 @@ impl Primitive {
 impl Evaluator {
     pub(super) fn load() -> Result<Self> {
         let mut evaluator = Self {
+            document: None,
             globals: [
                 ("t", Value::Symbol(Rc::from("t"))),
                 ("id", Value::Primitive(Primitive::Id)),
@@ -138,8 +182,72 @@ impl Evaluator {
             }
             evaluator.eval(support.read_form(0)?, &Bindings::new(), 0)?;
         }
+        super::check::visit_blocks(include_str!("../../areas/rbel/rbel.rbel.md"), |kind, _, body| {
+            if matches!(kind, super::check::BlockKind::Runtime) {
+                let mut reader = Reader::new(body);
+                while { reader.skip_trivia(); reader.input.peek().is_some() } {
+                    evaluator.eval(reader.read_form(0)?, &Bindings::new(), 0)?;
+                }
+            }
+            Ok(())
+        })?;
         evaluator.initialize_bel_environment();
         Ok(evaluator)
+    }
+
+    fn resolve_source(mut path: PathBuf, root: &Path) -> Result<PathBuf> {
+        path = path.canonicalize().map_err(|error| format!("source {}: {error}", path.display()))?;
+        if !path.starts_with(root) {
+            return Err(format!("source read denied: {}", path.display()));
+        }
+        if path.is_dir() {
+            path = path.join("MAIN.rbel.md").canonicalize()
+                .map_err(|error| format!("source {}: {error}", path.display()))?;
+        }
+        if !path.starts_with(root) {
+            return Err(format!("source read denied: {}", path.display()));
+        }
+        if !path.is_file() {
+            return Err(format!("expected a regular source file: {}", path.display()));
+        }
+        Ok(path)
+    }
+
+    pub(super) fn for_document(path: &Path) -> Result<Self> {
+        let path = path.canonicalize().map_err(|error| format!("{}: {error}", path.display()))?;
+        let root = std::env::current_dir().ok().filter(|root| path.starts_with(root))
+            .unwrap_or_else(|| path.parent().expect("document has a parent").to_owned());
+        let mut evaluator = Self::load()?;
+        evaluator.document = Some(Document { root, chain: vec![path] });
+        Ok(evaluator)
+    }
+
+    fn import(&self, reference: Value) -> Result<Value> {
+        let document = self.document.as_ref().ok_or("import needs a source document")?;
+        let reference: String = proper_list(reference)?.into_iter().map(|value| match value {
+            Value::Character(character) => Ok(character),
+            _ => Err("import expects a path string"),
+        }).collect::<std::result::Result<_, _>>()?;
+        let relative = Path::new(&reference);
+        let current = document.chain.last().unwrap();
+        if relative.is_absolute() || reference.is_empty() || reference.contains("://") || reference.starts_with('~') {
+            return Err(format!("import expects a relative document path: {reference}"));
+        }
+        let path = current.parent().unwrap().join(relative);
+        let path = Self::resolve_source(path, &document.root)
+            .map_err(|error| format!("import {error}"))?;
+        if document.chain.contains(&path) {
+            return Err(format!("cyclic import: {}", path.display()));
+        }
+        let source = std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        let mut context = document.clone();
+        context.chain.push(path.clone());
+        let mut child = Self::load()?;
+        child.document = Some(context);
+        let value = super::check::load_document_code(&mut child, &source, |_| {})
+            .map_err(|error| format!("{}:{error}", path.display()))?
+            .ok_or_else(|| format!("{}: imported document has no value", path.display()))?;
+        Ok(preserve_document_scope(value, &Rc::new(RefCell::new(child))))
     }
 
     fn initialize_bel_environment(&mut self) {
@@ -163,12 +271,14 @@ impl Evaluator {
 
         let quote = self.globals["bootstrap-quote"].clone();
         let conjunction = self.globals["bootstrap-and"].clone();
+        let let_from = self.globals["rbel-let-from"].clone();
+        let import = self.globals["rbel-import"].clone();
         let mark = list(vec![Value::Nil]);
         let marks = Value::list([mark.clone()].into_iter(), self.globals["evmark"].clone());
         for (name, value) in [
             ("globe", list(globals)),
             ("bootstrap-primitives", list(primitives)),
-            ("forms", list(vec![marks, entry("quote", quote), entry("and", conjunction)])),
+            ("forms", list(vec![marks, entry("quote", quote), entry("and", conjunction), entry("let-from", let_from), entry("import", import)])),
             ("smark", mark),
             ("locfns", Value::Nil),
             ("vmark", list(vec![Value::Nil])),
@@ -215,7 +325,7 @@ impl Evaluator {
             .map_err(|error| format!("Bel evaluator: {error}"))
     }
 
-    pub(super) fn load_document_form(&mut self, form: Value) -> Result<Option<Value>> {
+    pub(super) fn load_document_form(&mut self, form: Value) -> Result<(Value, bool)> {
         if let Value::Pair(pair) = &form {
             let (operator, operands) = pair.borrow().clone();
             if let Value::Symbol(operator) = operator {
@@ -232,31 +342,32 @@ impl Evaluator {
                             ].into_iter(),
                             Value::Nil,
                         );
-                        self.bind_global(name.clone(), closure);
-                        return Ok(None);
+                        self.bind_global(name.clone(), closure.clone());
+                        return Ok((closure, false));
                     }
                     "set" => {
                         let operands = proper_list(operands)?;
                         if operands.is_empty() || operands.len() % 2 != 0 {
                             return Err("set expects name and value pairs".into());
                         }
+                        let mut value = Value::Nil;
                         for pair in operands.chunks_exact(2) {
                             let Value::Symbol(name) = &pair[0] else {
                                 return Err("set expects a symbol".into());
                             };
-                            let value = self.evaluate_bel(pair[1].clone())?;
-                            self.bind_global(name.clone(), value);
+                            value = self.evaluate_bel(pair[1].clone())?;
+                            self.bind_global(name.clone(), value.clone());
                         }
-                        return Ok(None);
+                        return Ok((value, false));
                     }
                     _ => {}
                 }
             }
         }
-        self.evaluate_bel(form).map(Some)
+        self.evaluate_bel(form).map(|value| (value, true))
     }
 
-    fn bind_global(&mut self, name: Rc<str>, value: Value) {
+    pub(super) fn bind_global(&mut self, name: Rc<str>, value: Value) {
         let cell = Value::list([Value::Symbol(name)].into_iter(), value);
         let globals = self.globals.get_mut("globe").expect("Bel globals initialized");
         *globals = Value::list([cell].into_iter(), globals.clone());
@@ -288,6 +399,25 @@ impl Evaluator {
         if let Value::Symbol(name) = &operator {
             match (name.as_ref(), operands.as_slice()) {
                 ("quote", [value]) => return Ok(value.clone()),
+                ("rbel-host-import", [reference]) => {
+                    let reference = self.eval(reference.clone(), lexical, next)?;
+                    return self.import(reference);
+                }
+                ("rbel-host-call", [function, arguments]) => {
+                    let Value::Imported(function) = self.eval(function.clone(), lexical, next)? else {
+                        return Err("unsupported Bel primitive".into());
+                    };
+                    let arguments = proper_list(self.eval(arguments.clone(), lexical, next)?)?;
+                    let call = Value::list(
+                        std::iter::once(quote(function.function.clone()))
+                            .chain(arguments.into_iter().map(quote)).collect::<Vec<_>>().into_iter(),
+                        Value::Nil,
+                    );
+                    let mut evaluator = function.evaluator.try_borrow_mut()
+                        .map_err(|_| "reentrant imported function call")?;
+                    let value = evaluator.evaluate_bel(call)?;
+                    return Ok(preserve_document_scope(value, &function.evaluator));
+                }
                 ("quasiquote", [value]) => return self.quasiquote(value, lexical, next),
                 ("if" | "aif", clauses) => {
                     let mut pairs = clauses.chunks_exact(2);

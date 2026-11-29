@@ -47,5 +47,5 @@ Use this intent for the first runnable RBel milestone. Revisit it if the propose
 ## Appendix
 
 - [Workspace intent](../../INTENT.md)
-- [RBel language draft](../../areas/rbel/rbel.md)
+- [RBel language draft](../../areas/rbel/rbel.rbel.md)
 - [Bel guide and source](../../areas/rbel/bel.rbel.md)

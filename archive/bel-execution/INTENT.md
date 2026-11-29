@@ -42,9 +42,9 @@ Use this intent for the Bel execution milestone. Revisit it if the checked-in so
 
 - [Workspace intent](../../INTENT.md)
 - [Bel guide and source](../../areas/rbel/bel.rbel.md)
-- [Authority example](../cwp-launch/examples/document-edit/trace.rbel.md)
+- [Authority example](../../projects/cwp-launch/examples/document-edit/trace.rbel.md)
 - [RBel document checking intent](../rbel-document-checking/INTENT.md)
-- [CWP document edit walkthrough intent](../cwp-launch/document-edit-walkthrough/INTENT.md)
+- [CWP document edit walkthrough intent](../../projects/cwp-launch/document-edit-walkthrough/INTENT.md)
 
 ### Subprojects
 

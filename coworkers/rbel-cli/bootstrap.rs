@@ -18,6 +18,7 @@ enum Value {
     Character(char),
     Closure(Rc<eval::Closure>),
     Primitive(eval::Primitive),
+    Imported(Rc<eval::ImportedFunction>),
     Pair(Rc<RefCell<(Value, Value)>>),
 }
 
@@ -46,7 +47,7 @@ impl Display for Value {
                 write!(f, "\\{character}")
             }
             Self::Closure(_) => f.write_str("#<closure>"),
-            Self::Primitive(_) => f.write_str("#<primitive>"),
+            Self::Primitive(_) | Self::Imported(_) => f.write_str("#<primitive>"),
             Self::Pair(_) => {
                 f.write_str("(")?;
                 let mut tail = self.clone();
@@ -268,7 +269,7 @@ fn main() -> ExitCode {
 
 fn load_document(path: &str, report: impl FnMut(Value)) -> Result<eval::Evaluator, String> {
     let document = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
-    let mut evaluator = eval::Evaluator::load()?;
+    let mut evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
     check::load_document_code(&mut evaluator, &document, report).map_err(|error| format!("{path}:{error}"))?;
     Ok(evaluator)
 }

@@ -2,8 +2,9 @@ use super::{eval::Evaluator, Reader, Value};
 use std::{io::Write, time::Instant};
 
 #[derive(Clone, Copy)]
-enum BlockKind {
-    Code,
+pub(super) enum BlockKind<'a> {
+    Runtime,
+    Code(Option<&'a str>),
     Example,
 }
 
@@ -13,13 +14,18 @@ pub(super) fn check_document(
     mut output: impl Write,
 ) -> Result<bool, String> {
     let started = Instant::now();
-    let mut evaluator = Evaluator::load().map_err(|error| format!(" {error}"))?;
+    let mut evaluator = if std::path::Path::new(path).is_file() {
+        Evaluator::for_document(std::path::Path::new(path))
+    } else {
+        Evaluator::load()
+    }.map_err(|error| format!(" {error}"))?;
     let mut passed = 0;
     let mut failed = 0;
     visit_blocks(source, |kind, line, body| {
         match kind {
-            BlockKind::Code => load_code(&mut evaluator, body, &mut |_| {})
-                .map_err(|error| format!("{line}: {error}"))?,
+            BlockKind::Runtime => {},
+            BlockKind::Code(name) => load_code(&mut evaluator, body, name, &mut |_| {})
+                .map_err(|error| format!("{line}: {error}")).map(|_| ())?,
             BlockKind::Example => {
                 let started = Instant::now();
                 let result = check_example(&mut evaluator, body);
@@ -53,14 +59,21 @@ pub(super) fn check_document(
     Ok(failed == 0)
 }
 
-pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut report: impl FnMut(Value)) -> Result<(), String> {
-    visit_blocks(source, |kind, line, body| match kind {
-        BlockKind::Code => load_code(evaluator, body, &mut report).map_err(|error| format!("{line}: {error}")),
-        BlockKind::Example => Ok(()),
-    })
+pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut report: impl FnMut(Value)) -> Result<Option<Value>, String> {
+    let mut last = None;
+    visit_blocks(source, |kind, line, body| {
+        if let BlockKind::Code(name) = kind {
+            if let Some(value) = load_code(evaluator, body, name, &mut report)
+                .map_err(|error| format!("{line}: {error}"))? {
+                last = Some(value);
+            }
+        }
+        Ok(())
+    })?;
+    Ok(last)
 }
 
-fn visit_blocks(
+pub(super) fn visit_blocks(
     source: &str,
     mut visit: impl FnMut(BlockKind, usize, &str) -> Result<(), String>,
 ) -> Result<(), String> {
@@ -73,10 +86,13 @@ fn visit_blocks(
             continue;
         }
         let kind = match line[fence..].split_whitespace().collect::<Vec<_>>().as_slice() {
-            [language, "code"] if language.eq_ignore_ascii_case("rbel") => Some(BlockKind::Code),
+            [language, "runtime"] if language.eq_ignore_ascii_case("rbel") => Some(BlockKind::Runtime),
+            [language, "code"] if language.eq_ignore_ascii_case("rbel") => Some(BlockKind::Code(None)),
             [language, "example"] if language.eq_ignore_ascii_case("rbel") => Some(BlockKind::Example),
             [language, tag] if language.eq_ignore_ascii_case("rbel")
-                && (tag.starts_with("code=") || tag.starts_with("example=")) =>
+                && tag.starts_with("code=") => Some(BlockKind::Code(tag.strip_prefix("code="))),
+            [language, tag] if language.eq_ignore_ascii_case("rbel")
+                && tag.starts_with("example=") =>
             {
                 return Err(format!("{}: named blocks are outside the bootstrap checker subset", offset + 1));
             }
@@ -105,17 +121,30 @@ fn visit_blocks(
     Ok(())
 }
 
-fn load_code(evaluator: &mut Evaluator, source: &str, report: &mut impl FnMut(Value)) -> Result<(), String> {
+fn load_code(evaluator: &mut Evaluator, source: &str, name: Option<&str>, report: &mut impl FnMut(Value)) -> Result<Option<Value>, String> {
+    let binding = name.map(|name| match Reader::new(name).read_one() {
+        Ok(Value::Symbol(symbol)) if symbol.as_ref() == name && name != "t" => Ok(symbol),
+        _ => Err("expected a binding name after code="),
+    }).transpose()?;
     let mut reader = Reader::new(source);
+    let mut last = None;
     loop {
         reader.skip_trivia();
         if reader.input.peek().is_none() {
-            return Ok(());
+            break;
         }
-        if let Some(value) = evaluator.load_document_form(reader.read_form(0)?)? {
-            report(value);
+        let (value, show) = evaluator.load_document_form(reader.read_form(0)?)?;
+        if binding.is_none() && show {
+            report(value.clone());
         }
+        last = Some(value);
     }
+    if let Some(name) = binding {
+        let value = last.clone().ok_or("named code block has no expression")?;
+        evaluator.bind_global(name, value.clone());
+        report(value);
+    }
+    Ok(last)
 }
 
 fn check_example(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
@@ -147,6 +176,43 @@ fn check_example(evaluator: &mut Evaluator, source: &str) -> Result<(), String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn let_from_selects_keys_and_distinguishes_nil_from_a_missing_key() {
+        let mut evaluator = Evaluator::load().unwrap();
+        let form = Reader::new(
+            "(let-from (a b) '((b . second) (extra . ignored) (a . nil)) (list a b))",
+        ).read_one().unwrap();
+        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "(nil second)");
+        let form = Reader::new("(let-from (missing) '((a . nil)) missing)")
+            .read_one().unwrap();
+        assert!(evaluator.evaluate_bel(form).err().unwrap().contains("(missing-key missing)"));
+    }
+
+    #[test]
+    fn named_code_binds_its_last_value_for_later_blocks() {
+        let source = r#"
+```rbel code=answer
+(set earlier 'first)
+(set earlier 'last)
+```
+```rbel pending-code=answer
+'skipped
+```
+```rbel code
+answer
+```
+```rbel example
+answer
+=> last
+```
+"#;
+        let mut evaluator = Evaluator::load().unwrap();
+        let mut values = Vec::new();
+        load_document_code(&mut evaluator, source, |value| values.push(value.to_string())).unwrap();
+        assert_eq!(values, ["last", "last"]);
+        assert!(check_document(source, "assignment.rbel.md", Vec::new()).unwrap());
+    }
 
     #[test]
     fn document_edit_scope_uses_one_grant_for_both_cases() {

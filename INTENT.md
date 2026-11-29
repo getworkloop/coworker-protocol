@@ -48,5 +48,5 @@ Use this intent to guide work in this workspace. Revisit it when the cooperation
 ## Appendix
 
 - [Coworker Protocol draft](areas/cwp/cwp.rbel.md)
-- [RBel language draft](areas/rbel/rbel.md)
+- [RBel language draft](areas/rbel/rbel.rbel.md)
 - [Bel guide and source](areas/rbel/bel.rbel.md)

@@ -92,6 +92,8 @@ Then how do you use absolute paths? They're graph absolute, not filesystem absol
 
 A binding connects a short name to a resolver in the current resolution context. `~@` selects the current graph. A named reference such as `~runtime/invocations/edit` asks the resolver bound to `runtime` to resolve the path that follows it. Grants determine what an actor may do with the resolved resource.
 
+Resolve relative binding targets from the directory containing the document that declares them. In TeamWorkspace's root `MAIN.rbel.md`, a binding named `engineering` can target `./packs/engineering/`. In that context, `~engineering/MAIN.rbel.md` resolves through the named binding. `~@/engineering` addresses a path in the current graph.
+
 A local runtime can address records it issues beneath `cwp://local.<hostname>/runtimes/<runtime-id>`. Keep the registered address stable if the machine's hostname changes so existing links still resolve. A runtime record can link to a resource in another graph by its resolved address.
 
 ## The CWP Definition
@@ -171,9 +173,54 @@ An outcome records how an invocation completed. It can contain the action's resu
 
 ## CWP Adapter
 
+An adapter connects a coworker to the system that delivers messages and
+receives replies. A coworker declaration can name an adapter binding. The
+host resolves that binding to an implementation and associates the coworker
+with its authenticated identity. Grants govern what the coworker may do.
+
 ## CWP Integration
 
 ## CWP Secret
 
 ## CWP Pack
 
+A pack can declare a subpack by naming its binding and its source. When the source is a directory, the runtime selects the `MAIN.rbel.md` directly inside it. Each subpack defines its own team of coworkers.
+
+Before evaluating a subpack entry point, the runtime sets `~@` to the subpack's graph and binds `~parent` to the immediate parent pack's graph. When TeamWorkspace mounts Engineering, `~parent/MAIN.rbel.md` resolves to TeamWorkspace's entry point from inside Engineering. A standalone pack has no parent binding.
+
+The runtime checks read authority for the resolved entry point before supplying its source to RBel. A denied read stops the mount before evaluation. The runtime evaluates an authorized entry point in its own document environment and uses its final value as the subpack declaration.
+
+
+## Pack constructors
+
+A pack table names the pack and groups its coworkers and subpack references.
+A coworker can declare what it needs in its own table. Subpack sources remain
+references until the runtime mounts them.
+
+```rbel code
+(def coworker (name (o adapter) . requirements)
+  (list (join 'type 'coworker)
+        (join 'name name)
+        (join 'adapter adapter)
+        (join 'requirements requirements)))
+
+(def subpack (name source)
+  (list (join 'type 'subpack)
+        (join 'name name)
+        (join 'source source)))
+
+(def requires (resource operation)
+  (list (join 'resource resource)
+        (join 'operation operation)))
+
+(def pack (name coworkers subpacks)
+  (list (join 'type 'pack)
+        (join 'name name)
+        (join 'coworkers coworkers)
+        (join 'subpacks subpacks)))
+
+(list (join 'pack pack)
+      (join 'coworker coworker)
+      (join 'subpack subpack)
+      (join 'requires requires))
+```
