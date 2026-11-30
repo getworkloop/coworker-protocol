@@ -18,9 +18,17 @@ References and checkpoints are opaque Bel values in this in-memory host.
           (cdr (car record))
           (cwp-field key (cdr record)))))
 
+(def cwp-same-ref (left right)
+  (or (id left right)
+      (and (id (type left) 'pair)
+           (id (type right) 'pair)
+           (id (type (car left)) 'char)
+           (id (type (car right)) 'char)
+           (= left right))))
+
 (def cwp-record (ref records)
   (if records
-      (if (id ref (cwp-field 'ref (car records)))
+      (if (cwp-same-ref ref (cwp-field 'ref (car records)))
           (car records)
           (cwp-record ref (cdr records)))))
 
@@ -38,11 +46,15 @@ References and checkpoints are opaque Bel values in this in-memory host.
       (err 'unknown-checkpoint)))
 
 (def cwp-commit (runtime kind fields)
-  (let ref (list kind)
-    (let record (join (join 'ref ref) (join (join 'type kind) fields))
-      (let previous (cwp-checkpoint runtime)
-        (let committed (xdr runtime (join (join record (car previous)) previous))
-          ref)))))
+  (let address (cwp-field 'runtime-address (car runtime))
+    (let ref (if (and address (id kind 'message))
+                 (cwp-url-join (car address)
+                   (cwp-url-join "/messages/" (cwp-issue-id (cdr address))))
+                 (list kind))
+      (let record (join (join 'ref ref) (join (join 'type kind) fields))
+        (let previous (cwp-checkpoint runtime)
+          (let committed (xdr runtime (join (join record (car previous)) previous))
+            ref))))))
 ```
 
 Opening a conversation and posting a message add records to the graph.
@@ -84,7 +96,7 @@ The runtime checks participants against the pack before recording a message.
       (let invocation (cwp-resolve runtime (cwp-field 'invocation outcome))
         (if (and (id 'message (cwp-field 'type message))
                  (id 'outcome (cwp-field 'type outcome))
-                 (id reply-to (cwp-field 'trigger invocation)))
+                 (cwp-same-ref reply-to (cwp-field 'trigger invocation)))
             (cwp-message runtime (cwp-field 'conversation message) author addressees body
               (list (join 'reply-to reply-to) (join 'based-on based-on)))
             (err 'invalid-reply-links))))))
@@ -132,4 +144,101 @@ successful outcome after checking its output.
                       (list (join 'invocation invocation) '(status . succeeded)
                             (join 'output output)))
                     (err 'invalid-action-output)))))))))
+```
+
+## Address a runtime through its host
+
+The in-memory host issues CWP URLs under its root. A live URL resolves
+to the same runtime as its graph advances. A pinned URL uses the
+`@checkpoint` suffix on the root and reads the graph state captured when
+the URL was issued. A hosted message gets a URL below the runtime's
+`/messages/` path. Read it directly with `cwp-read`, using a live or pinned
+runtime prefix.
+
+```rbel code
+(def cwp-host (root)
+  (list root (join nil "1") (join nil nil)))
+
+(def cwp-next-id (digits)
+  (if (no digits) "1"
+      (id (car digits) \9) (join \0 (cwp-next-id (cdr digits)))
+      (let remaining (cwp-member-digit (car digits) "0123456789")
+        (join (car (cdr remaining)) (cdr digits)))))
+
+(def cwp-member-digit (digit digits)
+  (if (id digit (car digits)) digits
+      (cwp-member-digit digit (cdr digits))))
+
+(def cwp-host-entry (url entries)
+  (if entries
+      (if (= url (car (car entries))) (cdr (car entries))
+          (cwp-host-entry url (cdr entries)))))
+
+(def cwp-address (host url runtime checkpoint path)
+  (let registry (car (cdr (cdr host)))
+    (let entry (list url runtime checkpoint path)
+      (let updated (xdr registry (join entry (cdr registry)))
+        url))))
+
+(def cwp-issue-id (counter)
+  (let digits (cdr counter)
+    (let updated (xdr counter (cwp-next-id digits))
+      digits)))
+
+(def cwp-url-join (prefix suffix)
+  (if prefix
+      (join (car prefix) (cwp-url-join (cdr prefix) suffix))
+      suffix))
+
+(def cwp-init (host pack)
+  (let path (cwp-url-join "/runtimes/" (cwp-issue-id (car (cdr host))))
+    (let url (cwp-url-join "cwp://" (cwp-url-join (car host) path))
+      (let address (join url (join nil "1"))
+        (cwp-address host url
+          (cwp-runtime (join (join 'runtime-address address) pack)) nil path)))))
+
+(def cwp-runtime-at (host url)
+  (let entry (cwp-host-entry url (cdr (car (cdr (cdr host)))))
+    (if (no (car (cdr entry))) (car entry))))
+
+(def cwp-pin (host url)
+  (let entry (cwp-host-entry url (cdr (car (cdr (cdr host)))))
+    (if (and entry (no (car (cdr entry))))
+        (let path (car (cdr (cdr entry)))
+          (cwp-address host
+            (cwp-url-join "cwp://"
+              (cwp-url-join (car host)
+                (join \@ (cwp-url-join (cwp-issue-id (car (cdr host))) path))))
+            (car entry) (cwp-checkpoint (car entry)) path))
+        (err 'unknown-live-runtime))))
+
+(def cwp-read-entry (entry ref)
+  (let checkpoint (car (cdr entry))
+    (if checkpoint (cwp-resolve-at (car entry) checkpoint ref)
+        (cwp-resolve (car entry) ref))))
+
+(def cwp-url-tail (prefix url)
+  (if (no prefix) url
+      (and url (id (car prefix) (car url)))
+        (cwp-url-tail (cdr prefix) (cdr url))))
+
+(def cwp-read-message (url entries)
+  (if entries
+      (let entry (car entries)
+        (let suffix (cwp-url-tail (car entry) url)
+          (if (cwp-url-tail "/messages/" suffix)
+              (let addressed (cdr entry)
+                (let address (cwp-field 'runtime-address (car (car addressed)))
+                  (cwp-read-entry addressed
+                    (if (car (cdr addressed))
+                        (cwp-url-join (car address) suffix)
+                        url))))
+              (cwp-read-message url (cdr entries)))))))
+
+(def cwp-read (host url . refs)
+  (let entries (cdr (car (cdr (cdr host))))
+    (if refs
+        (let entry (cwp-host-entry url entries)
+          (if entry (cwp-read-entry entry (car refs))))
+        (cwp-read-message url entries))))
 ```

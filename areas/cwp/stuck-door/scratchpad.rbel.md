@@ -64,6 +64,52 @@ a conversation and posting a message each commit a checkpoint.
 => t
 ```
 
+## Resolve live and pinned runtime URLs
+
+Initialize the same pack twice. Post through the first runtime URL
+and read that message through its live URL and its new checkpoint URL.
+
+```rbel example=runtime-urls
+(set door-host (cwp-host "local.randalls-macbook-pro"))
+(set first-door (cwp-init door-host door-pack))
+first-door
+=> "cwp://local.randalls-macbook-pro/runtimes/1"
+(set second-door (cwp-init door-host door-pack))
+(= first-door second-door)
+=> nil
+(set url-scene (cwp-open (cwp-runtime-at door-host first-door) 'stuck-door))
+(set before-url (cwp-pin door-host first-door))
+(set url-attempt
+     (cwp-post (cwp-runtime-at door-host first-door) url-scene 'player '(gm) "Open the door."))
+(set after-url (cwp-pin door-host first-door))
+after-url
+=> "cwp://local.randalls-macbook-pro@4/runtimes/1"
+(cwp-field 'body (cwp-read door-host "cwp://local.randalls-macbook-pro/runtimes/1" url-attempt))
+=> "Open the door."
+(cwp-field 'body (cwp-read door-host after-url url-attempt))
+=> "Open the door."
+(cwp-read door-host before-url url-attempt)
+=> nil
+(cwp-read door-host second-door url-attempt)
+=> nil
+url-attempt
+=> "cwp://local.randalls-macbook-pro/runtimes/1/messages/1"
+(cwp-field 'body (cwp-read door-host "cwp://local.randalls-macbook-pro/runtimes/1/messages/1"))
+=> "Open the door."
+(cwp-field 'body (cwp-read door-host "cwp://local.randalls-macbook-pro@4/runtimes/1/messages/1"))
+=> "Open the door."
+(cwp-read door-host "cwp://local.randalls-macbook-pro@3/runtimes/1/messages/1")
+=> nil
+(cwp-read door-host "cwp://local.randalls-macbook-pro/runtimes/2/messages/1")
+=> nil
+(set url-runtime (cwp-runtime-at door-host first-door))
+(set url-outcome
+     (cwp-invoke url-runtime 'gm 'roller 'roll '((sides . 6)) url-attempt))
+(set url-reply (cwp-reply url-runtime 'gm '(player) url-attempt url-outcome "The door opens."))
+(cwp-field 'reply-to (cwp-read door-host url-reply))
+=> "cwp://local.randalls-macbook-pro/runtimes/1/messages/1"
+```
+
 ## Dispatch an inventory lookup
 
 A fresh runtime uses the same invocation and resolution operations for
