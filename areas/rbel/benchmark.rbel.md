@@ -22,11 +22,31 @@ Create one bootstrap closure and prepare its arguments before starting the clock
 
 ## Bel list traversal
 
-Traverse a fixed quoted list through the public Bel evaluator.
+Walk to the last element of a quoted list through the public Bel evaluator.
+The lists contain 8, 16, or 32 elements. The runner parses each list and
+checks the result before timing three walks over that same input.
 
-```rbel id=bel-list-traversal example calls=5
-(car (cdr (cdr (cdr '(a b c d)))))
-=> d
+```rbel code
+(def benchmark-last (items)
+  (if (cdr items)
+      (benchmark-last (cdr items))
+      (car items)))
+```
+
+```rbel id=bel-list-traversal-8 example calls=3
+(benchmark-last '(a a a a a a a target))
+=> target
+```
+
+```rbel id=bel-list-traversal-16 example calls=3
+(benchmark-last '(a a a a a a a a a a a a a a a target))
+=> target
+```
+
+```rbel id=bel-list-traversal-32 example calls=3
+(benchmark-last '(a a a a a a a a a a a a a a a a
+                    a a a a a a a a a a a a a a a target))
+=> target
 ```
 
 ## Bel list allocation
@@ -60,8 +80,6 @@ including validation, evaluation, and transcript assembly.
 ## Sampling
 
 When comparing revisions, use the same machine, optimized build profile, inputs, and iteration counts. Take five samples and report the median and range for each ID. Build before timing. Check the expected result outside the timed region for the batched workloads. Keep the full test-suite timing as an end-to-end check alongside these examples. The suite runs the language correctness cases in [tests.rbel.md](tests.rbel.md) as well as the Rust tests.
-
-The list examples use small workloads while the public evaluator has a limited recursion depth.
 
 ## Benchmark runner
 
