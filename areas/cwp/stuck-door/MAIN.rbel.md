@@ -62,6 +62,13 @@ Our Roller is our dice roller who can roll various dice to fulfill needs. For th
 (def stuck-door-trace ()
   stuck-door-records)
 
+(def stuck-door-conversation ()
+  (if stuck-door-records
+      '((type . conversation) (ref . ~@/conversations/stuck-door)
+        (timeline ~@/messages/attempt ~@/invocations/door-roll
+                  ~@/outcomes/door-roll-result ~@/messages/narration))
+      '((type . conversation) (ref . ~@/conversations/stuck-door) (timeline))))
+
 (def stuck-door-roll ()
   '4)
 
@@ -70,16 +77,54 @@ Our Roller is our dice roller who can roll various dice to fulfill needs. For th
       "The door sticks for a moment, then swings open."
       "The door stays shut."))
 
+(set stuck-door-face (stuck-door-roll))
+(set stuck-door-output (list 'output (join 'face stuck-door-face)))
+(set stuck-door-outcome
+     (join stuck-door-output
+           '((invocation . ~@/invocations/door-roll) (type . outcome) (ref . ~@/outcomes/door-roll-result) (id . door-roll-result)
+             (status . succeeded))))
+
 (def stuck-door-play (text)
   (if stuck-door-records 'turn-already-played
       (and
-        (set stuck-door-face (stuck-door-roll))
         (set stuck-door-narration (stuck-door-narrate stuck-door-face))
+        (set stuck-door-attempt
+             (join (join 'body text)
+                   '((type . message) (ref . ~@/messages/attempt) (id . attempt) (conversation . ~@/conversations/stuck-door)
+                     (author . ~@/participants/player) (addressees ~@/participants/gm))))
+        (set stuck-door-reply
+             (join (join 'body stuck-door-narration)
+                   '((based-on . ~@/outcomes/door-roll-result) (reply-to . ~@/messages/attempt)
+                     (type . message) (ref . ~@/messages/narration) (id . narration) (conversation . ~@/conversations/stuck-door)
+                     (author . ~@/participants/gm) (addressees ~@/participants/player))))
         (set stuck-door-records
-             (list (list 'message 'attempt 'stuck-door 'player 'gm text)
-                   '(invocation door-roll gm roller roll attempt 6)
-                   (list 'outcome 'door-roll-result 'roller 'door-roll stuck-door-face)
-                   (list 'message 'narration 'stuck-door 'gm 'player
-                         'attempt 'door-roll-result stuck-door-narration)))
+             (list stuck-door-attempt
+                   '((trigger . ~@/messages/attempt) (type . invocation) (ref . ~@/invocations/door-roll) (id . door-roll) (caller . ~@/participants/gm)
+                     (target . ~@/participants/roller) (action . roll)
+                     (input (sides . 6)))
+                   stuck-door-outcome
+                   stuck-door-reply))
         stuck-door-narration)))
+```
+
+```rbel code
+(def stuck-door-field (key fields)
+  (if fields
+      (if (id key (car (car fields)))
+          (cdr (car fields))
+          (stuck-door-field key (cdr fields)))))
+
+(def resolve-ref (ref)
+  (if (id ref '~@/conversations/stuck-door) (stuck-door-conversation)
+      (id ref '~@/messages/attempt) (car stuck-door-records)
+      (id ref '~@/invocations/door-roll) (car (cdr stuck-door-records))
+      (id ref '~@/outcomes/door-roll-result) (car (cdr (cdr stuck-door-records)))
+      (id ref '~@/messages/narration) (car (cdr (cdr (cdr stuck-door-records))))
+      (id ref '~@/participants/player)
+        '((type . coworker) (ref . ~@/participants/player) (name . "You"))
+      (id ref '~@/participants/gm)
+        '((type . coworker) (ref . ~@/participants/gm) (name . "Gamemaster"))
+      (id ref '~@/participants/roller)
+        '((type . coworker) (ref . ~@/participants/roller) (name . "Roller"))
+      nil))
 ```
