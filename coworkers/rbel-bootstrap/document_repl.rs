@@ -176,13 +176,42 @@ fn diagnostic(error: &str) -> Value {
 }
 
 fn render_result(evaluator: &mut Evaluator, value: Value) -> Result<Value, String> {
-    if matches!(value, Value::Pair(_)) {
-        let rendered = evaluator.runtime_call("prstring-text", vec![value.clone()])?;
-        if !matches!(rendered, Value::Nil) {
-            return Ok(rendered);
+    Ok(text_value(&render_value(evaluator, value, 0)?))
+}
+
+fn render_value(evaluator: &mut Evaluator, value: Value, indent: usize) -> Result<String, String> {
+    let Value::Pair(mut pair) = value else {
+        return Ok(value.to_string());
+    };
+    let rendered = evaluator.runtime_call("prstring-text", vec![Value::Pair(pair.clone())])?;
+    if !matches!(rendered, Value::Nil) {
+        return bel_text(rendered);
+    }
+
+    let mut items = Vec::new();
+    loop {
+        let (head, tail) = pair.borrow().clone();
+        items.push(render_value(evaluator, head, indent + 1)?);
+        match tail {
+            Value::Pair(next) => {
+                pair = next;
+            }
+            Value::Nil => break,
+            other => {
+                items.push(format!(". {other}"));
+                break;
+            }
         }
     }
-    Ok(text_value(&value.to_string()))
+    // Leave four columns for the REPL's result marker and a little margin.
+    const RESULT_WIDTH: usize = 76;
+    let width = indent + 1 + items.len() + items.iter().map(|item| item.chars().count()).sum::<usize>();
+    let separator = if width > RESULT_WIDTH || items.iter().any(|item| item.contains('\n')) {
+        format!("\n{}", " ".repeat(indent + 1))
+    } else {
+        " ".to_owned()
+    };
+    Ok(format!("({})", items.join(&separator)))
 }
 
 pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, String> {
@@ -391,6 +420,7 @@ fn key(input: &mut impl Read, queued: &mut Option<u8>) -> io::Result<Key> {
                 }
             }
             match sequence.as_slice() {
+                b"100;5u" | b"27;5;100~" => Key::Exit,
                 b"13;2u" | b"27;2;13~" => Key::Newline,
                 b"200~" => {
                     let mut paste = Vec::new();
@@ -521,6 +551,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn ctrl_d_exits_in_raw_and_extended_terminal_modes() {
+        for sequence in [b"\x04".as_slice(), b"\x1b[100;5u", b"\x1b[27;5;100~"] {
+            assert!(matches!(key(&mut &sequence[..], &mut None).unwrap(), Key::Exit));
+        }
+    }
+
+    #[test]
     fn quoted_string_output_round_trips_as_a_saved_example() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         evaluator.load_repl().unwrap();
@@ -530,6 +567,39 @@ mod tests {
         let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
             .map(|piece| bel_text(piece).unwrap()).collect::<String>();
         assert_eq!(saved, format!("```rbel example\n{literal}\n=> {literal}\n```\n"));
+        document::check_examples(&mut evaluator, &saved).unwrap();
+    }
+
+    #[test]
+    fn nested_string_output_round_trips_as_a_saved_example() {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        evaluator.load_repl().unwrap();
+        let value = r#"((message "café \"hi\" \\ path") ("reply" . done))"#;
+        let source = format!("```rbel example\n'{value}\n```\n");
+        let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(&source)]).unwrap();
+        let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
+            .map(|piece| bel_text(piece).unwrap()).collect::<String>();
+        assert_eq!(saved, format!("```rbel example\n'{value}\n=> {value}\n```\n"));
+        document::check_examples(&mut evaluator, &saved).unwrap();
+    }
+
+    #[test]
+    fn long_results_indent_records_and_round_trip() {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        evaluator.load_repl().unwrap();
+        let source = concat!(
+            "```rbel example\n",
+            "'((message attempt \"I push the door open.\") ",
+            "(message narration \"The door sticks for a moment, then swings open.\"))\n",
+            "```\n",
+        );
+        let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(source)]).unwrap();
+        let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
+            .map(|piece| bel_text(piece).unwrap()).collect::<String>();
+        assert!(saved.contains(concat!(
+            "=> ((message attempt \"I push the door open.\")\n",
+            " (message narration \"The door sticks for a moment, then swings open.\"))",
+        )), "{saved}");
         document::check_examples(&mut evaluator, &saved).unwrap();
     }
 
