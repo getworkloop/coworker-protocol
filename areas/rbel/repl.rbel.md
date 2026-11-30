@@ -49,23 +49,9 @@ Display lines come back in the order they should appear. The echo flag
 asks the adapter to redraw submitted text without its prompt.
 
 These helpers run in the host evaluator alongside the shared fence
-scanner. They call the reader and user evaluator through `repl-host`.
+scanner. The [Bel reader](repl-reader.rbel.md) parses forms. The host
+assembles their source spans and calls the user evaluator.
 The terminal adapter decodes keys and performs redraws and writes.
-
-`repl-let` evaluates a list expression once and gives its fields names
-inside the body.
-
-```rbel code runtime
-(def repl-bind-fields (names fields body)
-  (if names
-      `(let ,(car names) (car ,fields)
-         ,(repl-bind-fields (cdr names) `(cdr ,fields) body))
-      body))
-
-(mac repl-let (names value body)
-  `(let repl-fields ,value
-     ,(repl-bind-fields names 'repl-fields body)))
-```
 
 ## Classify the open fence
 
@@ -241,7 +227,8 @@ continuation bytes before removing the leading byte of the last character.
 ## Turn input events into terminal actions
 
 `repl-event` updates the active buffer or requests an action. Enter
-submits document input or runs the current command. A write request
+submits document input or runs the current command. The `:clear` command
+clears the screen and returns to the current document prompt. A write request
 carries the destination, whether it can replace the last successful
 save, the transcript, and the closing line. The adapter writes the
 file and reports the outcome.
@@ -259,6 +246,7 @@ file and reports the outcome.
           (repl-let (verb target) (repl-host 'command editing)
             (let next (list fence transcript path input nil nil)
               (if (id verb ':q) (list next 'quit nil nil)
+                  (id verb ':clear) (list next 'clear nil nil)
                   (id verb ':w)
                   (let destination (or target path)
                     (if destination
@@ -267,7 +255,7 @@ file and reports the outcome.
                                     transcript (repl-closing-line fence))
                               nil)
                         (list next 'newline (list (list "err> write needs a file path")) nil)))
-                  (list next 'newline (list (list "err> commands: :w [path], :q")) nil))))
+                  (list next 'newline (list (list "err> commands: :w [path], :clear, :q")) nil))))
           (id event 'enter)
           (repl-let (accepted next saved output)
                (repl-submit fence transcript

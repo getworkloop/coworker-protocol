@@ -6799,6 +6799,24 @@ is a double quote in the string).
 => "foo"
 ```
 
+The REPL uses the same escaping rule for standalone, single-line strings.
+The host checks whether the value is a nonempty character list that can be
+shown on one line. The formatter adds quotes and escapes a quote or
+backslash so a saved example can be read back.
+
+```rbel code runtime
+(def prstring-escape (reversed c)
+  (if (or (id c \") (id c \\))
+      (join c (join \\ reversed))
+      (join c reversed)))
+
+(def prstring-text (value)
+  (let chars (repl-host 'single-line-string value)
+    (if chars
+        (repl-host 'reverse
+          (join \" (repl-host 'fold prstring-escape (list \") chars))))))
+```
+
 The next clause in `print` checks whether the thing we're printing is 
 one of the shared objects in names. If it is, we have to display it 
 using either #n=... if it's not in hist (meaning this is the first 

@@ -1,4 +1,4 @@
-use super::{eval::{Evaluator, proper_list}, source::Source, Reader, Value};
+use super::{eval::{Evaluator, proper_list, text_value}, document_repl::{bel_text, reader_budget, reader_result}, source::Source, Reader, Value};
 use std::{path::Path, rc::Rc};
 
 pub(super) enum BlockKind {
@@ -128,7 +128,7 @@ fn execute_block(evaluator: &mut Evaluator, kind: BlockKind, line: usize, body: 
     match kind {
         BlockKind::Example(_) => Ok(None),
         BlockKind::Code(_, false) => load_code(evaluator, body, report),
-        _ => read_forms(body, evaluator.source(), |form| {
+        _ => read_source_forms(evaluator, body, |evaluator, form| {
             evaluator.runtime_form(form.clone())?;
             if matches!(kind, BlockKind::Runtime(_)) { return Ok(None) }
             evaluate_document_form(evaluator, form, report)
@@ -148,7 +148,34 @@ pub(super) fn load_code(
     source: &str,
     report: &mut impl FnMut(Value),
 ) -> Result<Option<Value>, String> {
-    read_forms(source, evaluator.source(), |form| evaluate_document_form(evaluator, form, report))
+    read_source_forms(evaluator, source, |evaluator, form| evaluate_document_form(evaluator, form, report))
+}
+
+fn read_source_forms(
+    evaluator: &mut Evaluator,
+    source: &str,
+    mut evaluate: impl FnMut(&mut Evaluator, Value) -> Result<Option<Value>, String>,
+) -> Result<Option<Value>, String> {
+    if !evaluator.has_bel_reader() {
+        return read_forms(source, evaluator.source(), |form| evaluate(evaluator, form));
+    }
+    let budget = reader_budget();
+    let mut cursor = text_value(source);
+    let mut last = None;
+    loop {
+        let (status, value, rest) = reader_result(evaluator, cursor, &budget)?;
+        match status.as_str() {
+            "eof" => return Ok(last),
+            "ok" => {
+                cursor = rest;
+                if let Some(value) = evaluate(evaluator, value)? {
+                    last = Some(value);
+                }
+            }
+            "invalid" | "incomplete" => return Err(bel_text(value)?),
+            _ => return Err("invalid Bel reader status".into()),
+        }
+    }
 }
 
 pub(super) fn read_forms(source: &str, origin: Option<Rc<Source>>,

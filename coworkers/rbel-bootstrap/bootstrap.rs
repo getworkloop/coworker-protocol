@@ -102,6 +102,8 @@ impl Iterator for Input<'_> {
     fn next(&mut self) -> Option<char> { self.0.next() }
 }
 
+const READER_NESTING_LIMIT: usize = 128;
+
 struct Reader<'a> {
     input: Input<'a>,
     symbols: HashSet<Rc<str>>,
@@ -213,7 +215,7 @@ impl<'a> Reader<'a> {
     }
 
     fn read_form(&mut self, depth: usize) -> Result<Value, &'static str> {
-        if depth >= 128 {
+        if depth >= READER_NESTING_LIMIT {
             return Err("expression nesting exceeds the bootstrap reader limit");
         }
         self.skip_trivia();

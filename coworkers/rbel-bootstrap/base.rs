@@ -1,7 +1,7 @@
 //! Rust-side Bel execution: primitive registration, special forms, and calls.
 //!
-//! The reader in bootstrap.rs handles textual syntax. After startup, the Bel
-//! evaluator handles document expressions. The Rust evaluator runs the
+//! The reader in bootstrap.rs installs the Bel reader and evaluator. After
+//! startup, Bel handles ordinary document syntax and evaluation. The Rust evaluator runs the
 //! startup forms and the closures that implement the Bel evaluator.
 
 use super::{
@@ -193,6 +193,7 @@ impl Evaluator {
             ).expect("bundled bootstrap forms evaluate");
         }
         evaluator.start_bel()?;
+        evaluator.install_reader()?;
         Ok(evaluator)
     }
 

@@ -54,3 +54,5 @@ example fence to continue evaluating in the same session.
 
 Press Esc and enter `:w notes.rbel.md` to save submitted text and results.
 `:w` saves to the same path again. Use Ctrl+D or Esc followed by `:q` to exit.
+
+Press Esc and enter `:clear` to clear the screen and redraw the current prompt.

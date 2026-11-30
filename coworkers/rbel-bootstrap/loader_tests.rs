@@ -131,3 +131,20 @@ fn cyclic_or_failed_loads_restore_the_source_stack() {
     value(&mut evaluator, r#"(load "ok.bel")"#).unwrap();
     assert_eq!(value(&mut evaluator, "restored").unwrap(), "yes");
 }
+
+#[test]
+fn file_load_keeps_earlier_definitions_when_later_syntax_is_invalid() {
+    let files = Files::new();
+    files.write("broken.bel", "(set before-plain-error 'kept)\n)");
+    files.document("broken.rbel.md", "(set before-markdown-error 'kept)\n)");
+    let path = files.document("main.rbel.md", "'ready");
+    let mut evaluator = run(&path);
+    for (file, binding) in [
+        ("broken.bel", "before-plain-error"),
+        ("broken.rbel.md", "before-markdown-error"),
+    ] {
+        let error = value(&mut evaluator, &format!("(load \"{file}\")")).unwrap_err();
+        assert!(error.contains("unexpected closing parenthesis"), "{error}");
+        assert_eq!(value(&mut evaluator, binding).unwrap(), "kept");
+    }
+}

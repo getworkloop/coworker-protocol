@@ -1,6 +1,7 @@
-use super::{document, eval::{Evaluator, Scope, fence_words, list, proper_list, symbol, text_value}, source::SCRATCH, Reader, Value};
+use super::{document, eval::{Evaluator, Scope, fence_words, identical, list, proper_list, symbol, text_value}, source::SCRATCH, Reader, Value};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::process::{Command, Stdio};
 
 const OPEN_EXAMPLE: &str = "```rbel example\n";
@@ -48,13 +49,16 @@ pub(super) fn bel_text(value: Value) -> Result<String, String> {
     }).collect()
 }
 
-pub(super) struct Example<'a> {
-    source: &'a str,
+pub(super) struct Example {
+    #[cfg(test)]
+    source_start: usize,
+    #[cfg(test)]
+    source_end: usize,
     pub(super) form: Value,
     pub(super) expectation: Option<(Value, bool)>,
 }
 
-pub(super) fn examples(source: &str) -> Result<(Vec<Example<'_>>, &str), &'static str> {
+pub(super) fn examples(source: &str) -> Result<(Vec<Example>, &str), &'static str> {
     let mut reader = Reader::new(source);
     let mut start = 0;
     let mut examples = Vec::new();
@@ -80,7 +84,14 @@ pub(super) fn examples(source: &str) -> Result<(Vec<Example<'_>>, &str), &'stati
             _ => None,
         };
         let end = if expectation.is_some() { source.len() - reader.input.rest().len() } else { end };
-        examples.push(Example { source: &source[start..end], form, expectation });
+        examples.push(Example {
+            #[cfg(test)]
+            source_start: start,
+            #[cfg(test)]
+            source_end: end,
+            form,
+            expectation,
+        });
         start = end;
     }
 }
@@ -89,28 +100,85 @@ pub(super) fn fragments(value: Value) -> Result<String, String> {
     proper_list(value)?.into_iter().map(bel_text).collect()
 }
 
-fn read_section(kind: &str, source: &str) -> Result<Value, String> {
-    if kind == "example" {
-        let (parsed, trailing) = examples(source)?;
-        let forms = parsed.into_iter().map(|example| {
-            let expectation = match example.expectation {
-                Some((value, equal)) => list([symbol(if equal { "equal" } else { "different" }), value]),
-                None => Value::Nil,
-            };
-            list([text_value(example.source), example.form, expectation])
-        }).collect::<Vec<_>>();
-        return Ok(list([list(forms), text_value(trailing)]));
+pub(super) fn reader_budget() -> Value {
+    list((0..super::READER_NESTING_LIMIT).map(|_| Value::Nil))
+}
+
+pub(super) fn reader_result(evaluator: &mut Evaluator, cursor: Value, budget: &Value) -> Result<(String, Value, Value), String> {
+    let result = evaluator.runtime_call("reader-form", vec![cursor, budget.clone()])?;
+    match proper_list(result)?.as_slice() {
+        [Value::Symbol(status), value, rest] => Ok((status.to_string(), value.clone(), rest.clone())),
+        _ => Err("invalid interactive reader result".into()),
     }
+}
+
+fn consumed_text(mut start: Value, end: &Value) -> Result<Value, String> {
+    let mut chars = Vec::new();
+    while !identical(&start, end) {
+        let Value::Pair(pair) = start else { return Err("reader cursor is outside its input".into()); };
+        let (head, tail) = pair.borrow().clone();
+        chars.push(head);
+        start = tail;
+    }
+    Ok(list(chars))
+}
+
+fn read_section(evaluator: &mut Evaluator, kind: &str, mut cursor: Value) -> Result<Value, String> {
+    let budget = reader_budget();
     let mut forms = Vec::new();
-    document::read_forms(source, None, |form| {
-        forms.push(form);
-        Ok(None)
-    })?;
-    Ok(list([list(forms), Value::Nil]))
+    loop {
+        let (status, form, mut rest) = reader_result(evaluator, cursor.clone(), &budget)?;
+        match status.as_str() {
+            "eof" => {
+                let trailing = if kind == "example" { cursor } else { Value::Nil };
+                return Ok(list([symbol("ok"), list([list(forms), trailing])]));
+            }
+            "ok" => {}
+            "invalid" | "incomplete" => return Ok(list([symbol(&status), form])),
+            _ => return Err("invalid interactive reader status".into()),
+        }
+        if kind == "example" {
+            let mut expectation = Value::Nil;
+            // Inspect only a word at the next form boundary, without rereading the next form.
+            let next = evaluator.runtime_call("reader-skip", vec![rest.clone()])?;
+            let may_be_marker = matches!(&next, Value::Pair(pair)
+                if matches!(&pair.borrow().0, Value::Character('=' | '~')));
+            if may_be_marker {
+                let (_, marker, after) = reader_result(evaluator, next, &budget)?;
+                if let Value::Symbol(marker) = marker {
+                    if matches!(marker.as_ref(), "=>" | "~=>") {
+                        let (status, value, end) = reader_result(evaluator, after, &budget)?;
+                        match status.as_str() {
+                            "ok" => {
+                                expectation = list([symbol(if marker.as_ref() == "=>" { "equal" } else { "different" }), value]);
+                                rest = end;
+                            }
+                            "eof" => return Ok(list([symbol("incomplete"), text_value("expected a Bel expression")])),
+                            _ => return Ok(list([symbol(&status), value])),
+                        }
+                    }
+                }
+            }
+            forms.push(list([consumed_text(cursor, &rest)?, form, expectation]));
+        } else {
+            forms.push(form);
+        }
+        cursor = rest;
+    }
 }
 
 fn diagnostic(error: &str) -> Value {
     text_value(error.strip_prefix("Bel evaluator: ").unwrap_or(error))
+}
+
+fn render_result(evaluator: &mut Evaluator, value: Value) -> Result<Value, String> {
+    if matches!(value, Value::Pair(_)) {
+        let rendered = evaluator.runtime_call("prstring-text", vec![value.clone()])?;
+        if !matches!(rendered, Value::Nil) {
+            return Ok(rendered);
+        }
+    }
+    Ok(text_value(&value.to_string()))
 }
 
 pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, String> {
@@ -118,6 +186,19 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
         return Err("missing REPL host operation".into());
     };
     match (operation.as_ref(), args) {
+        ("single-line-string", [value]) => {
+            let mut cursor = value.clone();
+            let mut visited = std::collections::HashSet::new();
+            while let Value::Pair(pair) = cursor {
+                if !visited.insert(Rc::as_ptr(&pair)) { return Ok(Value::Nil); }
+                let (head, tail) = pair.borrow().clone();
+                if !matches!(head, Value::Character(c) if !c.is_control() && !matches!(c, '\u{2028}' | '\u{2029}')) {
+                    return Ok(Value::Nil);
+                }
+                cursor = tail;
+            }
+            Ok(if matches!(cursor, Value::Nil) { value.clone() } else { Value::Nil })
+        }
         ("fold", [function, initial, values]) => {
             proper_list(values.clone())?.into_iter().try_fold(initial.clone(), |state, value| {
                 evaluator.call(function.clone(), vec![state, value], &Scope::default(), 0)
@@ -143,26 +224,69 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
             if !plain.is_empty() { lines.push(list([text_value(&plain), Value::Nil])); }
             Ok(list(lines))
         }
-        ("read", [Value::Symbol(kind), source]) => {
-            let source = bel_text(source.clone())?;
-            Ok(match read_section(kind, &source) {
-                Ok(parsed) => list([symbol("ok"), parsed]),
-                Err(error) => {
-                    let status = match error.as_str() {
-                        "unterminated list" | "unterminated string" | "unterminated string escape"
-                        | "expected a Bel expression" | "expected a character after backslash" => "incomplete",
-                        _ => "invalid",
-                    };
-                    list([symbol(status), text_value(&error)])
-                }
-            })
+        ("read", [Value::Symbol(kind), source]) => read_section(evaluator, kind, source.clone()),
+        ("located", [value]) => {
+            let (Value::Pair(pair), Some(source)) = (value, evaluator.source()) else {
+                return Ok(value.clone());
+            };
+            let (car, cdr) = pair.borrow().clone();
+            let Value::Pair(mut located) = Value::list([car].into_iter(), cdr) else { unreachable!() };
+            Rc::get_mut(&mut located).expect("fresh reader pair").source = Some(source);
+            Ok(Value::Pair(located))
         }
+        ("iterate", [step, initial]) => {
+            let mut state = initial.clone();
+            loop {
+                let result = evaluator.call(step.clone(), vec![state], &Scope::default(), 0)?;
+                match proper_list(result)?.as_slice() {
+                    [Value::Symbol(tag), value] if tag.as_ref() == "done" => return Ok(value.clone()),
+                    [Value::Symbol(tag), value] if tag.as_ref() == "more" => state = value.clone(),
+                    _ => return Err("invalid REPL iteration step".into()),
+                }
+            }
+        }
+        ("break", [character]) => Ok(match character {
+            Value::Nil => symbol("t"),
+            Value::Character(character) if Reader::is_break(*character) => symbol("t"),
+            _ => Value::Nil,
+        }),
+        ("span", [Value::Symbol(kind), source]) => {
+            let mut rest = source.clone();
+            let mut prefix = Vec::new();
+            while let Value::Pair(pair) = rest {
+                let (head, tail) = pair.borrow().clone();
+                let Value::Character(c) = head else { return Err("reader input must be text".into()); };
+                let take = match kind.as_ref() {
+                    "space" => c.is_whitespace(),
+                    "comment" => c != '\n',
+                    "word" => !Reader::is_break(c),
+                    _ => return Err("unknown reader span kind".into()),
+                };
+                if !take {
+                    rest = Value::Pair(pair);
+                    break;
+                }
+                if kind.as_ref() == "word" { prefix.push(head); }
+                rest = tail;
+            }
+            Ok(list([list(prefix), rest]))
+        }
+        ("symbol", [word]) => {
+            let word = bel_text(word.clone())?;
+            Ok(if word == "nil" { Value::Nil } else { symbol(&word) })
+        }
+        ("named-character", [word]) => {
+            let word = bel_text(word.clone())?;
+            Ok(super::NAMED_CHARACTERS.iter().find(|(name, _)| *name == word)
+                .map_or(Value::Nil, |(_, character)| Value::Character(*character)))
+        }
+        ("reverse-onto", [items, tail]) => Ok(Value::list(proper_list(items.clone())?.into_iter().rev(), tail.clone())),
         ("code", [form]) => {
             let result = evaluator.document_output(form.clone()).and_then(|show| {
-                evaluator.evaluate_bel(form.clone()).map(|value| if show {
-                    list([text_value(&value.to_string())])
+                evaluator.evaluate_bel(form.clone()).and_then(|value| if show {
+                    render_result(evaluator, value).map(|text| list([text]))
                 } else {
-                    Value::Nil
+                    Ok(Value::Nil)
                 })
             });
             Ok(match result {
@@ -180,7 +304,7 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
                 })
             } else {
                 Ok(match evaluator.evaluate_bel(form.clone()) {
-                    Ok(value) => list([symbol("generated"), text_value(&value.to_string())]),
+                    Ok(value) => list([symbol("generated"), render_result(evaluator, value)?]),
                     Err(error) => list([symbol("error"), diagnostic(&error)]),
                 })
             }
@@ -371,6 +495,10 @@ fn interact(evaluator: &mut Evaluator, input: &mut impl Read, output: &mut impl 
                 state = next.clone();
                 write_output = Some(vec![line.clone()]);
             }
+            "clear" => {
+                write!(output, "\x1b[2J\x1b[H")?;
+                previous = 0;
+            }
             "draw" => {}
             _ => return Err(io::Error::other("invalid REPL terminal action")),
         }
@@ -389,6 +517,67 @@ fn interact(evaluator: &mut Evaluator, input: &mut impl Read, output: &mut impl 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quoted_string_output_round_trips_as_a_saved_example() {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        evaluator.load_repl().unwrap();
+        let literal = r#""café \"hi\" \\ path""#;
+        let source = format!("```rbel example\n{literal}\n```\n");
+        let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(&source)]).unwrap();
+        let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
+            .map(|piece| bel_text(piece).unwrap()).collect::<String>();
+        assert_eq!(saved, format!("```rbel example\n{literal}\n=> {literal}\n```\n"));
+        document::check_examples(&mut evaluator, &saved).unwrap();
+    }
+
+    #[test]
+    fn interactive_reader_matches_bootstrap_forms_and_example_spans() {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        evaluator.load_repl().unwrap();
+        let source = concat!(
+            " ; leading trivia\n'(a . b) => (a . b)\n",
+            "[id _ nil] ~=> nil\n",
+            r#""café \"hi\"" \sp \; \é nil `(word ,item) .name"#,
+            "\n; trailing trivia\n",
+        );
+        let (expected, trailing) = examples(source).unwrap();
+        let result = proper_list(read_section(&mut evaluator, "example", text_value(source)).unwrap()).unwrap();
+        assert_eq!(result[0].to_string(), "ok");
+        let section = proper_list(result[1].clone()).unwrap();
+        assert_eq!(bel_text(section[1].clone()).unwrap(), trailing);
+        let forms = proper_list(section[0].clone()).unwrap();
+        assert_eq!(forms.len(), expected.len());
+        for (actual, expected) in forms.into_iter().zip(expected) {
+            let fields = proper_list(actual).unwrap();
+            assert_eq!(bel_text(fields[0].clone()).unwrap(), source[expected.source_start..expected.source_end]);
+            assert!(evaluator.values_equal(fields[1].clone(), expected.form).unwrap());
+            match expected.expectation {
+                Some((value, equal)) => {
+                    let marker = proper_list(fields[2].clone()).unwrap();
+                    assert_eq!(marker[0].to_string(), if equal { "equal" } else { "different" });
+                    assert!(evaluator.values_equal(marker[1].clone(), value).unwrap());
+                }
+                None => assert!(matches!(fields[2], Value::Nil)),
+            }
+        }
+
+        let deep = format!("{}nil{}", "(".repeat(128), ")".repeat(128));
+        for (source, status) in [
+            ("(incomplete", "incomplete"),
+            (r#"""#, "incomplete"),
+            ("'", "incomplete"),
+            ("(a . b c)", "invalid"),
+            ("\\unknown", "invalid"),
+            ("#", "invalid"),
+            (deep.as_str(), "invalid"),
+        ] {
+            let expected = Reader::new(source).read_one().err().unwrap();
+            let result = proper_list(read_section(&mut evaluator, "code", text_value(source)).unwrap()).unwrap();
+            assert_eq!(result[0].to_string(), status, "{source}");
+            assert_eq!(bel_text(result[1].clone()).unwrap(), expected, "{source}");
+        }
+    }
 
     #[test]
     fn submission_validates_before_evaluation_and_preserves_transcript() {

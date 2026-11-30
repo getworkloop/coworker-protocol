@@ -4,11 +4,12 @@ use std::path::{Path, PathBuf};
 
 pub(super) const SCRATCH: &str = include_str!("scratch.rbel.md");
 
-const BUNDLED: [(&str, &str); 7] = [
+const BUNDLED: [(&str, &str); 8] = [
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),
     ("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md")),
     ("base.bel", include_str!("../../areas/rbel/base.bel")),
     ("scratch.rbel.md", SCRATCH),
+    ("repl-reader.rbel.md", include_str!("../../areas/rbel/repl-reader.rbel.md")),
     ("repl.rbel.md", include_str!("../../areas/rbel/repl.rbel.md")),
     ("cli.rbel.md", include_str!("../../areas/rbel/cli.rbel.md")),
     ("trace.rbel.md", include_str!("../../projects/cwp-launch/examples/document-edit/trace.rbel.md")),

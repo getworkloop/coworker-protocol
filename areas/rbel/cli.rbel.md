@@ -10,7 +10,7 @@ Start a document that uses RBel definitions with this code block.
 (load "rbel.rbel.md")
 ```
 
-The bootstrap provides `load` before the first block runs. The RBel document loads `bel.rbel.md`, which loads the plain Bel source `base.bel`. Each load evaluates forms in order in the caller's environment. A plain `.bel` file supplies forms directly. An `.rbel.md` file supplies its active code blocks. A loaded document's examples run when it is checked directly.
+The bootstrap provides `load` before the first block runs. The RBel document loads `bel.rbel.md`, which loads the plain Bel source `base.bel`. Each load evaluates forms in order in the caller's environment. A plain `.bel` file supplies forms directly. An `.rbel.md` file supplies its active code blocks. File execution and interactive submissions share the [Bel reader](repl-reader.rbel.md). File execution reads and evaluates one form at a time. A loaded document's examples run when it is checked directly.
 
 A later definition replaces the earlier binding for its callers. A successful `load` returns `nil`. Only top-level results from the entry document are printed.
 

@@ -83,7 +83,7 @@ pub(super) fn proper_list(mut value: Value) -> Result<Vec<Value>> {
     Ok(items)
 }
 
-fn identical(left: &Value, right: &Value) -> bool {
+pub(super) fn identical(left: &Value, right: &Value) -> bool {
     match (left, right) {
         (Value::Nil, Value::Nil) => true,
         (Value::Symbol(a), Value::Symbol(b)) => a == b,
@@ -158,8 +158,16 @@ impl Evaluator {
         self.call(function, arguments, &Scope::default(), 0)
     }
 
-    pub(super) fn load_repl(&mut self) -> Result<()> {
+    fn install_reader(&mut self) -> Result<()> {
         self.globals.insert(Rc::from("repl-host"), Value::Primitive(Primitive::ReplHost));
+        self.evaluate_source(Source::Bundled("repl-reader.rbel.md")).map(|_| ())
+    }
+
+    pub(super) fn has_bel_reader(&self) -> bool {
+        self.globals.contains_key("reader-form")
+    }
+
+    pub(super) fn load_repl(&mut self) -> Result<()> {
         self.evaluate_source(Source::Bundled("repl.rbel.md")).map(|_| ())
     }
 
