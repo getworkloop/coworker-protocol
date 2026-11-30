@@ -30,12 +30,16 @@ Use `rbel --eval-with <file> <expression> ...` to load a document’s code block
 
 Use `rbel <file>` to evaluate the document's code blocks in order in one Bel environment and print the results of its top-level expressions.
 
-Every document starts with the bundled Bel evaluator. Put `(load "rbel.rbel.md")` in the first active code block to use the RBel standard library. The CLI can resolve that name from its bundle when the document has no local copy. A load shares the caller's definitions. The draft module forms `import`, `export`, and `let-from` are pending.
+Every document starts with the bundled Bel evaluator. Put `(load "rbel.rbel.md")` in the first active code block to use the RBel standard library. The CLI can resolve that name from its bundle when the document has no local copy. A load shares the caller's definitions.
 
 Use `rbel < MAIN.rbel.md` to run a Markdown document from stdin. Relative
 loads start at the working directory. Use `rbel --eval` for raw Bel forms.
 
 ## Interactive REPL
+
+The [REPL document](../../areas/rbel/repl.rbel.md) owns the session,
+including editing, submission validation, fence state, and save commands.
+The terminal adapter decodes input and performs redraws and file writes.
 
 Run `rbel` without arguments in a terminal to open a scratch document with an
 RBel example fence. Enter submits the current input. Shift+Enter inserts a

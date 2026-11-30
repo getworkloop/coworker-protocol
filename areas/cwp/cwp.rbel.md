@@ -221,9 +221,4 @@ references until the runtime mounts them.
         (join 'name name)
         (join 'coworkers coworkers)
         (join 'subpacks subpacks)))
-
-(list (join 'pack pack)
-      (join 'coworker coworker)
-      (join 'subpack subpack)
-      (join 'requires requires))
 ```

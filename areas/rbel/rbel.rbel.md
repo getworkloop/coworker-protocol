@@ -162,34 +162,9 @@ Any block with a `pending` directive will never evaluate. It's similar to commen
 
 Uppercased filenames mean "this is a conventional file that can be read by other tools. "`MAIN.rbel.md` is the primary RBel entry point for the directory that contains it. When a directory is explicitly selected as an RBel entry point, its immediate `MAIN.rbel.md` file will be the file that is evaluated first.
 
-### Importing and exporting
-
-**Pending.** The forms below describe the draft module interface.
-
-`import` is provided by RBel to make it simple to share data amongst files. If the target is a directory, select its `MAIN.rbel.md` using the entry point convention above. (In CWP, we overwrite this function to enable `cwp://` style ref paths).
-
-`export` is how you provide the data to other files. Necessarily, import and export rely on tables to operate. That means by providing Bel tables, other files can import knowing they're going to get a key/value pair to use.
-
-```rbel type=code pending
-(export 'f value)
-(export table)
-```
-If you provide one argument, you can assemble your own table, or table-like thing for use with others.
-
 ## Document execution
 
 An RBel document follows the same evaluation rules as a Bel document. `load` reads one top-level form, evaluates it with `bel`, then reads the next form. Inside a form, `evcall` evaluates the operator, then `evcall2` evaluates the arguments left to right before applying the function. Nested calls finish before evaluation moves on to the next argument. You can read more in the original Bel source.
-
-### Data sharing conveniences
-
-**Pending.**
-
-`import` and `export` give us convenient ways of expressing data sharing rules, and we have some utilities that make working with them simpler.
-
-`let-from` is a macro that allows you to destructure values from a table and use them. That means you'll probably use it with import a lot.
-
-
-The pending runtime block below contains evaluator support for `let-from`.
 
 ### Starting the evaluator
 
@@ -203,36 +178,4 @@ are skipped in both stages.
 
 ```rbel code
 (load "bel.rbel.md")
-```
-
-```rbel code runtime pending
-(def rbel-lexical-function (parameters expression)
-  (list '(lit prim list) ''lit ''clo 'scope
-        (list 'quote parameters) (list 'quote expression)))
-
-(def rbel-expand-let-from (names table . body)
-  (if (no body)
-      (err 'let-from-needs-a-body)
-      (list (rbel-lexical-function
-              (list names)
-              (reduce (fn (first rest)
-                        (list (rbel-lexical-function (list (list vmark (join))) rest)
-                              first))
-                      body))
-            (list '(lit prim rbel-let-from-values) (list 'quote names) table))))
-
-(def rbel-let-from-values (names table)
-  (map (fn (name)
-         (aif (get name table id)
-              (cdr it)
-              (err (list 'missing-key name))))
-       names))
-
-(set bootstrap-primitives
-     (append (list (join 'rbel-expand-let-from rbel-expand-let-from)
-                   (join 'rbel-let-from-values rbel-let-from-values))
-             bootstrap-primitives))
-```
-```rbel code pending
-(set let-from '(lit mac (lit prim rbel-expand-let-from)))
 ```

@@ -9,7 +9,6 @@ mod loader_tests;
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::fmt::{self, Display, Formatter};
-use std::iter::Peekable;
 use std::io::{self, IsTerminal, Read};
 use std::process::ExitCode;
 use std::rc::Rc;
@@ -84,8 +83,27 @@ impl Display for Value {
     }
 }
 
+#[derive(Clone)]
+struct Input<'a>(Chars<'a>);
+
+impl<'a> Input<'a> {
+    fn rest(&self) -> &'a str { self.0.as_str() }
+
+    fn peek(&self) -> Option<char> { self.0.clone().next() }
+
+    fn next_if(&mut self, predicate: impl FnOnce(char) -> bool) -> Option<char> {
+        self.peek().filter(|c| predicate(*c))?;
+        self.next()
+    }
+}
+
+impl Iterator for Input<'_> {
+    type Item = char;
+    fn next(&mut self) -> Option<char> { self.0.next() }
+}
+
 struct Reader<'a> {
-    input: Peekable<Chars<'a>>,
+    input: Input<'a>,
     symbols: HashSet<Rc<str>>,
     source: Option<Rc<source::Source>>,
 }
@@ -93,7 +111,7 @@ struct Reader<'a> {
 impl<'a> Reader<'a> {
     fn new(source: &'a str) -> Self {
         Self {
-            input: source.chars().peekable(),
+            input: Input(source.chars()),
             symbols: HashSet::new(),
             source: None,
         }
@@ -131,7 +149,7 @@ impl<'a> Reader<'a> {
 
     fn word(&mut self, first: char) -> String {
         let mut word = String::from(first);
-        while let Some(c) = self.input.next_if(|c| !Self::is_break(*c)) {
+        while let Some(c) = self.input.next_if(|c| !Self::is_break(c)) {
             word.push(c);
         }
         word
@@ -171,7 +189,7 @@ impl<'a> Reader<'a> {
         let mut items = Vec::new();
         loop {
             self.skip_trivia();
-            match self.input.peek().copied() {
+            match self.input.peek() {
                 Some(c) if c == end => {
                     self.input.next();
                     return Ok(Value::list(items.into_iter(), Value::Nil));

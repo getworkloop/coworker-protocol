@@ -31,6 +31,44 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
     let timing = directive("timing=").unwrap_or("eval");
     let calls = directive("calls=").unwrap_or("1").parse::<u32>()
         .ok().filter(|count| *count > 0).ok_or("calls must be a positive integer")?;
+    if matches!(timing, "repl-reader" | "repl-submit") {
+        let repeats = directive("lines=").and_then(|value| value.parse::<usize>().ok())
+            .filter(|count| *count > 0).ok_or("REPL benchmarks need a positive lines count")?;
+        let line = document_repl::bel_text(example.form.clone())?;
+        let source = format!("{line}\n").repeat(repeats);
+        if timing == "repl-reader" {
+            let (parsed, _) = document_repl::examples(&source)?;
+            if parsed.len() != repeats {
+                return Err("repl-reader expected one example per line".into());
+            }
+            document::check_value(evaluator, parsed[0].form.clone(), expected.clone(), true)?;
+            let start = Instant::now();
+            for _ in 0..calls {
+                black_box(document_repl::examples(&source)?);
+            }
+            return Ok(start.elapsed().as_secs_f64() / f64::from(calls));
+        }
+
+        evaluator.load_repl()?;
+        let source = super::eval::text_value(&format!("```rbel example\n{source}```\n"));
+        let submit = |evaluator: &mut Evaluator| evaluator.runtime_call(
+            "repl-submit", vec![super::Value::Nil, super::Value::Nil, source.clone()],
+        );
+        let result = proper_list(submit(evaluator)?)?;
+        let [accepted, _, _, output] = result.as_slice() else { return Err("invalid REPL submission".into()); };
+        document::check_value(evaluator, accepted.clone(), expected.clone(), true)?;
+        let output = proper_list(output.clone())?;
+        if output.len() != repeats || output.into_iter().any(|line| {
+            document_repl::fragments(line).as_deref() != Ok("✓")
+        }) {
+            return Err("repl-submit expected every example to pass".into());
+        }
+        let start = Instant::now();
+        for _ in 0..calls {
+            black_box(submit(evaluator)?);
+        }
+        return Ok(start.elapsed().as_secs_f64() / f64::from(calls));
+    }
     if timing == "cold" {
         if calls != 1 { return Err("cold startup requires one call per process".into()); }
         let executable = std::env::current_exe().map_err(|error| error.to_string())?;

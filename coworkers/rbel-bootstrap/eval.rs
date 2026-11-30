@@ -32,6 +32,7 @@ pub(super) enum Primitive {
     Load,
     Xdr,
     BindHost,
+    ReplHost,
 }
 
 pub(super) struct Evaluator {
@@ -42,9 +43,9 @@ pub(super) struct Evaluator {
     syntax_revision: u64,
 }
 
-fn symbol(name: &str) -> Value { Value::Symbol(Rc::from(name)) }
+pub(super) fn symbol(name: &str) -> Value { Value::Symbol(Rc::from(name)) }
 
-fn list(items: impl IntoIterator<Item = Value, IntoIter: DoubleEndedIterator>) -> Value {
+pub(super) fn list(items: impl IntoIterator<Item = Value, IntoIter: DoubleEndedIterator>) -> Value {
     Value::list(items.into_iter(), Value::Nil)
 }
 
@@ -148,11 +149,18 @@ impl Evaluator {
         if !line.starts_with('`') {
             return Ok(Value::Nil);
         }
-        let words = list(line.split_whitespace().map(|word| {
-            list(word.chars().map(Value::Character))
-        }).collect::<Vec<_>>());
-        let scanner = self.globals["rbel-fence-line"].clone();
-        self.call(scanner, vec![words, opening], &Scope::default(), 0)
+        self.runtime_call("rbel-fence-line", vec![fence_words(line), opening])
+    }
+
+    pub(super) fn runtime_call(&mut self, name: &str, arguments: Vec<Value>) -> Result<Value> {
+        let function = self.globals.get(name).cloned()
+            .ok_or_else(|| format!("missing runtime function: {name}"))?;
+        self.call(function, arguments, &Scope::default(), 0)
+    }
+
+    pub(super) fn load_repl(&mut self) -> Result<()> {
+        self.globals.insert(Rc::from("repl-host"), Value::Primitive(Primitive::ReplHost));
+        self.evaluate_source(Source::Bundled("repl.rbel.md")).map(|_| ())
     }
 
     pub(super) fn runtime_form(&mut self, form: Value) -> Result<Value> {
@@ -188,4 +196,12 @@ impl Evaluator {
         }
         Ok(equal(&actual, &expected))
     }
+}
+
+pub(super) fn text_value(text: &str) -> Value {
+    list(text.chars().map(Value::Character).collect::<Vec<_>>())
+}
+
+pub(super) fn fence_words(line: &str) -> Value {
+    list(line.split_whitespace().map(text_value).collect::<Vec<_>>())
 }

@@ -205,21 +205,6 @@ mod tests {
     use super::*;
 
     #[test]
-    #[ignore = "let-from is pending"]
-    fn let_from_selects_keys_and_distinguishes_nil_from_a_missing_key() {
-        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
-        let macro_value = evaluator.evaluate_bel(Reader::new("let-from").read_one().unwrap()).unwrap();
-        assert!(macro_value.to_string().starts_with("(lit mac "));
-        let form = Reader::new(
-            "((lit clo nil (outer) (let-from (a b) '((b . second) (extra . ignored) (a . nil)) a (list outer a b))) 'outside)",
-        ).read_one().unwrap();
-        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "(outside nil second)");
-        let form = Reader::new("(let-from (missing) '((a . nil)) missing)")
-            .read_one().unwrap();
-        assert!(evaluator.evaluate_bel(form).err().unwrap().contains("(missing-key missing)"));
-    }
-
-    #[test]
     fn named_code_runs_in_order_without_binding_the_label() {
         let source = r#"
 ```rbel code=answer

@@ -38,6 +38,25 @@ Build a fresh list of singleton lists on each call and discard the result.
 => ((a) (b))
 ```
 
+## REPL example pastes
+
+A large paste previously rescanned and copied the unread tail for each example.
+Measure source span tracking and expectation lookahead on a batch of 2,000
+examples.
+
+```rbel id=repl-example-paste example timing=repl-reader lines=2000 calls=10
+"ready => ready"
+=> ready
+```
+
+The second case measures a complete submission of 256 checked examples,
+including validation, evaluation, and transcript assembly.
+
+```rbel id=repl-checked-submission example timing=repl-submit lines=256
+"'ready => ready"
+=> t
+```
+
 ## Sampling
 
 When comparing revisions, use the same machine, optimized build profile, inputs, and iteration counts. Take five samples and report the median and range for each ID. Build before timing. Check the expected result outside the timed region for the batched workloads. Keep the full test-suite timing as an end-to-end check alongside these examples. The suite runs the language correctness cases in [tests.rbel.md](tests.rbel.md) as well as the Rust tests.

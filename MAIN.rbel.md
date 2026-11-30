@@ -2,14 +2,10 @@
 
 TeamWorkspace is where we work together on the Coworker Protocol, RBel, and the tools that put them into use. The pack brings together the Chief of Staff, Randall, Dan, Justin, and Jose, and subpacks for engineering, design, and project management.
 
-The named blocks define the coworkers and subpack references used by the final declaration. The CWP document returns a table of public definitions, and `let-from` binds the requested entries by name.
+The named blocks define the coworkers and subpack references used by the final declaration. Load the CWP constructors into this document's environment first.
 
-The CWP import and the pack declaration are pending while we bring up the
-language in the REPL. The blocks below preserve the intended pack structure.
-
-```rbel pending-code=cwp
-(set cwp
-  (import "./areas/cwp/cwp.rbel.md"))
+```rbel code=cwp
+(load "./areas/cwp/cwp.rbel.md")
 ```
 
 ## Chief of Staff
@@ -18,11 +14,10 @@ The Chief of Staff helps us understand the current state of the work, decide wha
 
 The Chief of Staff uses the `workloop-agent` adapter binding to receive messages and reply in the conversation. It needs a workspace file reader for tasks that depend on workspace documents.
 
-```rbel pending-code=chief-of-staff
+```rbel code=chief-of-staff
 (set chief-of-staff
-  (let-from (coworker requires) cwp
-    (coworker 'chief-of-staff 'workloop-agent
-      (requires 'workspace-files 'read))))
+  (coworker 'chief-of-staff 'workloop-agent
+    (requires 'workspace-files 'read)))
 ```
 
 ## Coworkers
@@ -33,28 +28,24 @@ Human coworkers work alongside the Chief of Staff and the subpacks. They bring c
 
 When Randall sends a message through Workloop, the host associates the authenticated sender with the Randall coworker in this pack.
 
-```rbel pending-code=randall
+```rbel code=randall
 (set randall
-  (let-from (coworker) cwp
-    (coworker 'randall)))
+  (coworker 'randall))
 ```
 
-```rbel pending-code=dan
+```rbel code=dan
 (set dan
-  (let-from (coworker) cwp
-    (coworker 'dan)))
+  (coworker 'dan))
 ```
 
-```rbel pending-code=justin
+```rbel code=justin
 (set justin
-  (let-from (coworker) cwp
-    (coworker 'justin)))
+  (coworker 'justin))
 ```
 
-```rbel pending-code=jose
+```rbel code=jose
 (set jose
-  (let-from (coworker) cwp
-    (coworker 'jose)))
+  (coworker 'jose))
 ```
 
 ## Subpacks
@@ -65,30 +56,27 @@ Each subpack defines its own team of coworkers for the work it is responsible fo
 
 Investigates technical questions, implements changes, and verifies that they work.
 
-```rbel pending-code=engineering
+```rbel code=engineering
 (set engineering
-  (let-from (subpack) cwp
-    (subpack 'engineering "./coworkers/packs/engineering/")))
+  (subpack 'engineering "./coworkers/packs/engineering/"))
 ```
 
 ### Design
 
 Works out how people should use and understand what we build. It develops proposals and reviews the experience against the work people need to do.
 
-```rbel pending-code=design
+```rbel code=design
 (set design
-  (let-from (subpack) cwp
-    (subpack 'design "./coworkers/packs/design/")))
+  (subpack 'design "./coworkers/packs/design/"))
 ```
 
 ### Project management
 
 Keeps track of commitments, dependencies, and open decisions so coworkers know what is ready to move and what needs attention.
 
-```rbel pending-code=project-management
+```rbel code=project-management
 (set project-management
-  (let-from (subpack) cwp
-    (subpack 'project-management "./coworkers/packs/project-management/")))
+  (subpack 'project-management "./coworkers/packs/project-management/"))
 ```
 
 ## Engineering mount
@@ -101,9 +89,8 @@ Before evaluating the entry point, `cwr` sets `~@` to Engineering's graph and `~
 
 The final block assembles the named values into the pack table.
 
-```rbel pending-code
-(let-from (pack) cwp
-  (pack 'teamworkspace
-    (list chief-of-staff randall dan justin jose)
-    (list engineering design project-management)))
+```rbel code
+(pack 'teamworkspace
+  (list chief-of-staff randall dan justin jose)
+  (list engineering design project-management))
 ```

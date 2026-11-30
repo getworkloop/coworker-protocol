@@ -98,10 +98,13 @@ impl Primitive {
             evaluator.evaluate_source(source)?;
             return Ok(Value::Nil);
         }
+        if self == Self::ReplHost {
+            return super::super::document_repl::host(evaluator, args);
+        }
         let arity = match self {
             Self::Type | Self::Car | Self::Cdr | Self::Error => 1,
             Self::Id | Self::Join | Self::Xdr | Self::BindHost => 2,
-            Self::Load => unreachable!(),
+            Self::Load | Self::ReplHost => unreachable!(),
         };
         if args.len() > arity {
             return Err("too many arguments to bootstrap primitive".into());
@@ -146,7 +149,7 @@ impl Primitive {
             }
             Self::Error => Err(first.to_string()),
             Self::Join => Ok(Value::list([first.clone()].into_iter(), second.clone())),
-            Self::Load => unreachable!(),
+            Self::Load | Self::ReplHost => unreachable!(),
         }
     }
 }

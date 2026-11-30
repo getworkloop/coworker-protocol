@@ -126,7 +126,6 @@ fn cyclic_or_failed_loads_restore_the_source_stack() {
     files.write("ok.bel", "(set restored 'yes)");
     let path = files.document("main.rbel.md", "");
     let mut evaluator = run(&path);
-    assert!(value(&mut evaluator, "let-from").is_err());
     assert!(value(&mut evaluator, r#"(load "parts/loop.rbel.md")"#).unwrap_err().contains("cyclic load"));
     assert!(value(&mut evaluator, r#"(load "parts/missing.bel")"#).unwrap_err().contains("missing.bel"));
     value(&mut evaluator, r#"(load "ok.bel")"#).unwrap();
