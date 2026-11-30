@@ -127,7 +127,7 @@ fn consumed_text(mut start: Value, end: &Value) -> Result<Value, String> {
     Ok(list(chars))
 }
 
-fn read_section(evaluator: &mut Evaluator, kind: &str, mut cursor: Value) -> Result<Value, String> {
+pub(super) fn read_section(evaluator: &mut Evaluator, kind: &str, mut cursor: Value) -> Result<Value, String> {
     let budget = reader_budget();
     let mut forms = Vec::new();
     loop {
@@ -314,33 +314,34 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
                 .map_or(Value::Nil, |(_, character)| Value::Character(*character)))
         }
         ("reverse-onto", [items, tail]) => Ok(Value::list(proper_list(items.clone())?.into_iter().rev(), tail.clone())),
-        ("code", [form]) => {
-            let result = evaluator.document_output(form.clone()).and_then(|show| {
-                evaluator.evaluate_bel(form.clone()).and_then(|value| if show {
-                    render_result(evaluator, value).map(|text| list([text]))
-                } else {
-                    Ok(Value::Nil)
-                })
-            });
-            Ok(match result {
-                Ok(display) => list([symbol("ok"), display]),
+        ("evaluate", [Value::Symbol(kind), form]) => {
+            let kind = match kind.as_ref() {
+                "code" => "code",
+                "example" => "example",
+                _ => return Err("invalid RBel block kind".into()),
+            };
+            Ok(match evaluator.evaluate_in_block(kind, form.clone()) {
+                Ok(value) => list([symbol("ok"), value]),
                 Err(error) => list([symbol("error"), diagnostic(&error)]),
             })
         }
-        ("example", [form, expectation]) => {
+        ("equal", [actual, expected]) => Ok(if evaluator.values_equal(actual.clone(), expected.clone())? {
+            symbol("t")
+        } else {
+            Value::Nil
+        }),
+        ("expectation-error", [actual, expectation]) => {
             let fields = proper_list(expectation.clone())?;
-            if let [Value::Symbol(kind), expected] = fields.as_slice() {
-                let result = document::check_expectation(evaluator, form.clone(), expected.clone(), kind.as_ref() == "equal");
-                Ok(match result {
-                    Ok(()) => list([symbol("checked"), Value::Nil]),
-                    Err(error) => list([symbol("mismatch"), diagnostic(&error)]),
-                })
-            } else {
-                Ok(match evaluator.evaluate_bel(form.clone()) {
-                    Ok(value) => list([symbol("generated"), render_result(evaluator, value)?]),
-                    Err(error) => list([symbol("error"), diagnostic(&error)]),
-                })
-            }
+            let [Value::Symbol(kind), expected] = fields.as_slice() else {
+                return Err("invalid RBel expectation".into());
+            };
+            Ok(text_value(&document::expectation_error(actual, expected, kind.as_ref() == "equal")))
+        }
+        ("render", [value]) => render_result(evaluator, value.clone()),
+        ("loaded-output", []) => {
+            let values = std::mem::take(&mut evaluator.loaded_output);
+            values.into_iter().map(|value| render_result(evaluator, value).map(|text| list([text])))
+                .collect::<Result<Vec<_>, _>>().map(list)
         }
         ("bytes-text", [bytes]) => Ok(text_value(&String::from_utf8_lossy(&editing_bytes(bytes.clone())?))),
         ("command", [bytes]) => {

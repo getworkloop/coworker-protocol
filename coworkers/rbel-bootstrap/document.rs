@@ -1,4 +1,4 @@
-use super::{eval::{Evaluator, proper_list, text_value}, document_repl::{bel_text, reader_budget, reader_result}, source::Source, Reader, Value};
+use super::{eval::{Evaluator, proper_list, symbol, text_value}, document_repl::{bel_text, read_section, reader_budget, reader_result}, source::Source, Reader, Value};
 use std::{path::Path, rc::Rc};
 
 pub(super) enum BlockKind {
@@ -11,6 +11,68 @@ pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut re
     scan_document(evaluator, source, |evaluator, kind, line, body| {
         execute_block(evaluator, kind, line, &body, &mut report)
     })
+}
+
+pub(super) fn load_example_document(
+    evaluator: &mut Evaluator, path: &Path, source: &str, mut report: impl FnMut(Value),
+) -> Result<Option<Value>, String> {
+    if path.extension().is_some_and(|extension| extension == "bel") {
+        return load_code(evaluator, source, &mut |_| {})
+            .map_err(|error| format!("{}: {error}", path.display()));
+    }
+    scan_document(evaluator, source, |evaluator, kind, line, body| {
+        let BlockKind::Example(name) = kind else {
+            return execute_block(evaluator, kind, line, &body, &mut |_| {});
+        };
+        let result = (|| {
+            let parsed = proper_list(read_section(evaluator, "example", text_value(&body))?)?;
+            if !is_status(&parsed[0], "ok") {
+                return Err(bel_text(parsed[1].clone())?);
+            }
+            let entries = proper_list(parsed[1].clone())?;
+            for entry in proper_list(entries[0].clone())? {
+                let fields = proper_list(entry)?;
+                let result = evaluate_form(evaluator, "example", fields[1].clone(), fields[2].clone());
+                std::mem::take(&mut evaluator.loaded_output).into_iter().for_each(&mut report);
+                let (status, value) = result?;
+                match status.as_ref() {
+                    "generated" => report(value),
+                    "checked" => {}
+                    _ => return Err(bel_text(value)?),
+                }
+            }
+            Ok(None)
+        })();
+        result.map_err(|error| code_diagnostic(line, name.as_deref(), &error))
+    }).map_err(|error| format!("{}:{error}", path.display()))
+}
+
+fn is_status(value: &Value, expected: &str) -> bool {
+    matches!(value, Value::Symbol(status) if status.as_ref() == expected)
+}
+
+pub(super) fn evaluate_form(
+    evaluator: &mut Evaluator, kind: &str, form: Value, expectation: Value,
+) -> Result<(Rc<str>, Value), String> {
+    let outcome = evaluator.runtime_call("rbel-evaluate-form", vec![symbol(kind), form, expectation])?;
+    match proper_list(outcome)?.as_slice() {
+        [Value::Symbol(status), value] => Ok((status.clone(), value.clone())),
+        _ => Err("invalid RBel form result".into()),
+    }
+}
+
+pub(super) fn install_block_evaluator(evaluator: &mut Evaluator) -> Result<(), String> {
+    let source = Source::Bundled("rbel.rbel.md");
+    let contents = source.read()?;
+    evaluator.at_source(Some(Rc::new(source)), |evaluator| {
+        scan_document(evaluator, &contents, |evaluator, kind, line, body| {
+            if matches!(kind, BlockKind::Runtime(_)) {
+                execute_block(evaluator, kind, line, &body, &mut |_| {})
+            } else {
+                Ok(None)
+            }
+        })
+    }).map(|_| ()).map_err(|error| format!("rbel.rbel.md:{error}"))
 }
 
 pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
@@ -116,9 +178,20 @@ fn fence_name(name: &Value) -> Result<Option<String>, String> {
 
 fn evaluate_document_form(evaluator: &mut Evaluator, form: Value, report: &mut impl FnMut(Value))
                           -> Result<Option<Value>, String> {
-    let show = evaluator.document_output(form.clone())?;
-    let value = evaluator.evaluate_bel(form)?;
-    if show { report(value.clone()); }
+    if !evaluator.has_block_evaluator() {
+        let show = evaluator.document_output(form.clone())?;
+        let value = evaluator.evaluate_bel(form)?;
+        if show { report(value.clone()); }
+        return Ok(Some(value));
+    }
+    let result = evaluate_form(evaluator, "code", form, Value::Nil);
+    std::mem::take(&mut evaluator.loaded_output).into_iter().for_each(&mut *report);
+    let (status, value) = result?;
+    match status.as_ref() {
+        "visible" => report(value.clone()),
+        "quiet" => {}
+        _ => return Err(format!("Bel evaluator: {}", bel_text(value)?)),
+    }
     Ok(Some(value))
 }
 
@@ -215,16 +288,22 @@ pub(super) fn check_examples(evaluator: &mut Evaluator, source: &str) -> Result<
 }
 
 pub(super) fn check_expectation(evaluator: &mut Evaluator, expression: Value, expected: Value, should_equal: bool) -> Result<(), String> {
-    let actual = evaluator.evaluate_bel(expression)?;
-    check_value(evaluator, actual, expected, should_equal)
+    let expectation = super::eval::list([symbol(if should_equal { "equal" } else { "different" }), expected]);
+    let (status, value) = evaluate_form(evaluator, "example", expression, expectation)?;
+    if status.as_ref() == "checked" { Ok(()) } else { Err(bel_text(value)?) }
 }
 
 pub(super) fn check_value(evaluator: &mut Evaluator, actual: Value, expected: Value, should_equal: bool) -> Result<(), String> {
     if evaluator.values_equal(actual.clone(), expected.clone())? == should_equal {
-        return Ok(());
+        Ok(())
+    } else {
+        Err(expectation_error(&actual, &expected, should_equal))
     }
+}
+
+pub(super) fn expectation_error(actual: &Value, expected: &Value, should_equal: bool) -> String {
     let expectation = if should_equal { "Expected" } else { "Expected a value different from" };
-    Err(format!("{expectation} {expected}\nActual   {actual}"))
+    format!("{expectation} {expected}\nActual   {actual}")
 }
 
 #[cfg(test)]

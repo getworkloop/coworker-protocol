@@ -39,6 +39,8 @@ pub(super) struct Evaluator {
     globals: Bindings,
     document: Document,
     origin: Option<Rc<Source>>,
+    pub(super) block_kind: Option<&'static str>,
+    pub(super) loaded_output: Vec<Value>,
     expansion_revision: u64,
     syntax_revision: u64,
 }
@@ -125,9 +127,20 @@ impl Evaluator {
         }
         let contents = source.read()?;
         self.document.chain.push(source.clone());
+        let mut output = Vec::new();
         let result = self.at_source(Some(Rc::new(source.clone())), |evaluator| {
-            super::document::run_source(evaluator, source.path(), &contents, |_| {})
+            let examples = if let Some(kind) = evaluator.block_kind {
+                !matches!(evaluator.runtime_call("rbel-run-example-p", vec![symbol(kind)])?, Value::Nil)
+            } else {
+                false
+            };
+            if examples {
+                super::document::load_example_document(evaluator, source.path(), &contents, |value| output.push(value))
+            } else {
+                super::document::run_source(evaluator, source.path(), &contents, |_| {})
+            }
         });
+        self.loaded_output.extend(output);
         self.document.chain.pop();
         result
     }
@@ -165,6 +178,17 @@ impl Evaluator {
 
     pub(super) fn has_bel_reader(&self) -> bool {
         self.globals.contains_key("reader-form")
+    }
+
+    pub(super) fn has_block_evaluator(&self) -> bool {
+        self.globals.contains_key("rbel-evaluate-form")
+    }
+
+    pub(super) fn evaluate_in_block(&mut self, kind: &'static str, form: Value) -> Result<Value> {
+        let previous = self.block_kind.replace(kind);
+        let result = self.evaluate_bel(form);
+        self.block_kind = previous;
+        result
     }
 
     pub(super) fn load_repl(&mut self) -> Result<()> {

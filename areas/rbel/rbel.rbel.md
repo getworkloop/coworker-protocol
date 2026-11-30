@@ -10,6 +10,10 @@ Credits also to Donald Knuth for his literate programming style, and my first ex
 
 Paul Graham's original Bel source was released with an accompanying guide explaining the source code of the actual language. He also described two phases, a formal phase where the language is defined, and an implementation phase where the actual language could be used by a computer. PG stopped at the formal phase intentionally, to try to define the purest form of the language without being limited by efficient implementations that run on regular computers.
 
+```rbel code
+(load "bel.rbel.md")
+```
+
 We think similar to PG's interpretation that McCarthy's formal and implementation phases were an accident, we think PG's guide and syntax separation is an accident that can serve as the foundation for our language. RBel at its core is designed to have a single source of truth where AI, software, and humans can all understand and agree on both the strategic ideas behind a bit of information, as well as the tactical execution of the actual code.
 
 I didn't intend to create RBel at all. CWP is only implemented in RBel because every time I tried to implement it another way, I found that I lacked the expressive power to encourage strategic precision while still encouraging tactical ambiguity. An example of Bel's great usage of its own form of tactical ambiguity is how it represents numbers. There is no number type in Bel. Instead, a number is made up as a series of `t` values in a list.
@@ -65,6 +69,31 @@ This is a sample of a disabled string block.
 => ("This is an sample of a disabled example block.")
 ```
 
+Here's our actual reader for blocks.
+
+```rbel code runtime
+(def rbel-run-example-p (context)
+  (id context 'example))
+
+(def rbel-example-result (value expectation)
+  (if (no expectation)
+        (list 'generated value)
+      (id (repl-host 'equal value (cadr expectation))
+          (id (car expectation) 'equal))
+        (list 'checked value)
+      (list 'mismatch (repl-host 'expectation-error value expectation))))
+
+(def rbel-evaluate-form (kind form expectation)
+  (let show (and (id kind 'code) (document-output-p form))
+    (let outcome (repl-host 'evaluate kind form)
+      (let value (cadr outcome)
+        (if (id (car outcome) 'error)
+              (list (if expectation 'mismatch 'error) value)
+            (id kind 'code)
+              (list (if show 'visible 'quiet) value)
+            (rbel-example-result value expectation))))))
+```
+
 Directives are a series of key/value properties on the same line as that describe how an interpreter should actually process a block.
 
 ### Directives
@@ -73,10 +102,10 @@ Directives are a series of key/value properties on the same line as that describ
 `type=prose` - Blocks which are plain text used to describe strategy. Normally, prose is is inferred as each heading, with a slugified version of the heading or an explicit id defined in {#$SLUG} available for references.
 `type=string` - A block that can be used in code as well as explaining an idea. Almost always used with bind.
 `type=code` - A block of bel code which should be evaluated.
-`example` - A block that illustrates an expression and its expected result. Normal document execution skips it.
+`example` - A block that illustrates an expression and can specify an expected result. Normal document execution skips it. Example-mode loads run it.
 `pending` - A block which has been disabled.
 
-## Blocks
+
 
 ### Prose blocks
 
@@ -163,21 +192,3 @@ Any block with a `pending` directive will never evaluate. It's similar to commen
 ## File conventions
 
 Uppercased filenames mean "this is a conventional file that can be read by other tools. "`MAIN.rbel.md` is the primary RBel entry point for the directory that contains it. When a directory is explicitly selected as an RBel entry point, its immediate `MAIN.rbel.md` file will be the file that is evaluated first.
-
-## Document execution
-
-An RBel document follows the same evaluation rules as a Bel document. `load` reads one top-level form, evaluates it with `bel`, then reads the next form. Inside a form, `evcall` evaluates the operator, then `evcall2` evaluates the arguments left to right before applying the function. Nested calls finish before evaluation moves on to the next argument. You can read more in the original Bel source.
-
-### Starting the evaluator
-
-Rust reads the `rbel runtime` and `rbel code bootstrap` blocks from the
-Bel reference in source order, then loads the runtime blocks below.
-These blocks supply the definitions and bridges needed to start Bel-in-Bel.
-After startup, Bel-in-Bel runs the reference's active code blocks in source
-order. A `code bootstrap` block runs in both stages, with separate bindings
-in each evaluator. A `runtime` block runs only at startup. Pending blocks
-are skipped in both stages.
-
-```rbel code
-(load "bel.rbel.md")
-```

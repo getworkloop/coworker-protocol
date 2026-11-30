@@ -148,3 +148,35 @@ fn file_load_keeps_earlier_definitions_when_later_syntax_is_invalid() {
         assert_eq!(value(&mut evaluator, binding).unwrap(), "kept");
     }
 }
+
+#[test]
+fn repl_example_loads_run_examples_and_restore_the_calling_block() {
+    use super::eval::{proper_list, text_value};
+    let files = Files::new();
+    files.write("nested.rbel.md", "```rbel example\n'unexpected\n```\n");
+    files.write("examples.rbel.md", r#"```rbel code
+(load "nested.rbel.md")
+(set ready 'yes)
+```
+```rbel example
+ready => yes
+'generated
+```
+"#);
+    let mut evaluator = run(&files.document("main.rbel.md", "'ready"));
+    evaluator.load_repl().unwrap();
+    let submission = r#"```rbel example
+(load "examples.rbel.md") => nil
+```
+```rbel code
+(load "nested.rbel.md")
+```
+"#;
+    let result = evaluator.runtime_call("repl-submit", vec![super::Value::Nil, super::Value::Nil, text_value(submission)]).unwrap();
+    let result = proper_list(result).unwrap();
+    let lines = proper_list(result[3].clone()).unwrap().into_iter().map(|line| {
+        let pieces = proper_list(line).unwrap();
+        super::document_repl::bel_text(pieces[0].clone()).unwrap()
+    }).collect::<Vec<_>>();
+    assert_eq!(lines, ["generated", "✓", "nil"]);
+}

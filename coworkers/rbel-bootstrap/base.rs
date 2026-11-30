@@ -179,7 +179,7 @@ impl Evaluator {
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
-        let mut evaluator = Self { globals, document, origin: None, expansion_revision: 0, syntax_revision: 0 };
+        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0 };
         super::super::document::load_bootstrap_bindings(&mut evaluator)
             .expect("bundled bootstrap bindings evaluate");
         for source in [
@@ -194,6 +194,7 @@ impl Evaluator {
         }
         evaluator.start_bel()?;
         evaluator.install_reader()?;
+        super::super::document::install_block_evaluator(&mut evaluator)?;
         Ok(evaluator)
     }
 

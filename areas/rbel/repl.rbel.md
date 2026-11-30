@@ -159,17 +159,24 @@ lines as each example runs.
 (def repl-code-form (state form)
   (repl-let (status output) state
     (if (id status 'error) state
-        (repl-let (status detail) (repl-host 'code form)
-          (list status (if (id status 'error)
-                           (join (list "err> " detail) output)
-                           (if detail (join detail output) output)))))))
+        (repl-let (status value) (rbel-evaluate-form 'code form nil)
+          (let output (repl-push-all output (repl-host 'loaded-output))
+            (list status
+              (if (id status 'error) (join (list "err> " value) output)
+                  (id status 'visible) (join (list (repl-host 'render value)) output)
+                  output)))))))
 
 (def repl-run-example (state entry)
   (repl-let (transcript output separator) state
     (repl-let (source form expectation) entry
-      (repl-let (status detail) (repl-host 'example form expectation)
-        (repl-let (saved display) (repl-example-result source separator status detail)
-          (list (repl-push-all transcript saved) (join display output) t))))))
+      (repl-let (status value) (rbel-evaluate-form 'example form expectation)
+        (let loaded (repl-host 'loaded-output)
+          (repl-let (saved display)
+               (repl-example-result source separator status
+                 (if (id status 'generated) (repl-host 'render value) value))
+            (list (repl-push-all transcript saved)
+                  (join display (repl-push-all output loaded))
+                  t)))))))
 
 (def repl-run-section (state section)
   (repl-let (transcript output) state
