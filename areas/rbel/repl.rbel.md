@@ -1,12 +1,59 @@
 # RBel document REPL
 
-Each submission continues the previous fence. An opening or closing line is
-saved as Markdown. Between those lines, the shared fence scanner's descriptor
-determines whether the body is code, examples, or plain text.
+The REPL builds a Markdown document as you work. You can edit prose, run
+code, check examples, and save the transcript. Each submission picks up
+in the fence where the last one ended.
 
-The RBel session validates the entire submission before committing the new
-fence or running any forms. Host operations tokenize fence lines, read and
-evaluate forms, iterate over long lists, and write transcript fragments.
+## From paste to save
+
+The REPL starts in an example fence. Paste the first two lines and press
+Enter. The unfinished form keeps both lines in the input buffer, so the
+definition waits. Complete the form and press Enter again.
+
+```text
+rbel example> (set probe 'ready)
+(list probe
+Incomplete Bel form
+
+[Type ) and press Enter]
+=> ready
+=> (ready)
+```
+
+Press Esc to enter command mode before each save. In this example,
+`existing.rbel.md` already exists and `session.rbel.md` is a new path.
+
+```text
+rbel command> :w existing.rbel.md
+[Write fails because the file already exists]
+rbel command> :w session.rbel.md
+Wrote session.rbel.md
+rbel command> :w
+Wrote session.rbel.md
+```
+
+The REPL remembers the destination after a successful write. If a fence
+is open, the saved file includes its closing line and the live session
+continues inside the fence.
+
+## Read the session state and results
+
+| List | Fields in order |
+| --- | --- |
+| Session state | Open fence, transcript fragments, last successful save path, pending input, command mode, command input |
+| Submission result | Accepted flag, next fence, transcript fragments, display lines |
+| Event result | Next session state, terminal action, action payload, echo flag |
+
+The transcript and input buffers store their newest entries first.
+Display lines come back in the order they should appear. The echo flag
+asks the adapter to redraw submitted text without its prompt.
+
+These helpers run in the host evaluator alongside the shared fence
+scanner. They call the reader and user evaluator through `repl-host`.
+The terminal adapter decodes keys and performs redraws and writes.
+
+`repl-let` evaluates a list expression once and gives its fields names
+inside the body.
 
 ```rbel code runtime
 (def repl-bind-fields (names fields body)
@@ -18,7 +65,15 @@ evaluate forms, iterate over long lists, and write transcript fragments.
 (mac repl-let (names value body)
   `(let repl-fields ,value
      ,(repl-bind-fields names 'repl-fields body)))
+```
 
+## Classify the open fence
+
+The shared scanner supplies the opening backticks and a descriptor.
+The descriptor determines how to handle the body and which prompt to
+show. The backticks supply the closing line when saving an open fence.
+
+```rbel code runtime
 (def repl-fence-kind (fence)
   (let kind (car (cdr fence))
     (if (or (id kind 'code) (id kind 'example)) kind 'text)))
@@ -31,7 +86,17 @@ evaluate forms, iterate over long lists, and write transcript fragments.
 
 (def repl-closing-line (fence)
   (car fence))
+```
 
+## Decide what an example displays and saves
+
+A successful example without an expectation gets a generated `=>` line.
+An example with an expectation keeps its original source and displays
+a check mark or diagnostic. If an example without an expectation fails
+during evaluation, the REPL displays the error and omits the failed form
+from the transcript.
+
+```rbel code runtime
 (def repl-example-result (source separator status detail)
   (let prefix (if (and separator (no (id (car source) \lf))) (list (list \lf)) nil)
     (if (id status 'generated)
@@ -42,6 +107,15 @@ evaluate forms, iterate over long lists, and write transcript fragments.
         (id status 'mismatch)
         (list (append prefix (list source)) (list "err> " detail))
         (list prefix (list "err> " detail)))))
+```
+
+## Split the submission into sections
+
+The host supplies text and tokens for possible fence lines. The shared
+scanner recognizes opening and closing lines. The REPL keeps those
+lines as Markdown and groups the intervening text by fence kind.
+
+```rbel code runtime
 ; The scanner accumulates reversed text fragments and completed sections.
 (def repl-section (kind fragments)
   (list kind (repl-host 'flatten (repl-host 'reverse fragments))))
@@ -59,7 +133,15 @@ evaluate forms, iterate over long lists, and write transcript fragments.
             (if opening
                 (list opening nil (join (repl-section 'text (join text body)) sections))
                 (list nil (join text body) sections)))))))
+```
 
+## Read all forms before evaluating any
+
+Plain text needs no reader. For code and examples, the reader returns
+parsed forms or a diagnostic. Validation stops at the first incomplete
+or invalid form, before any section can change the user's bindings.
+
+```rbel code runtime
 (def repl-validate (state section)
   (repl-let (status sections) state
     (if (no (id status 'ok)) state
@@ -69,7 +151,20 @@ evaluate forms, iterate over long lists, and write transcript fragments.
                 (if (id status 'ok)
                     (list 'ok (join (list kind source result) sections))
                     (list status result))))))))
+```
 
+## Run the validated sections
+
+Code keeps its submitted source and evaluates forms in order. An
+evaluation error stops the remaining forms in that code section.
+Definitions that already succeeded stay available, and later sections
+can still run.
+
+Examples use their original source spans so comments and whitespace
+stay with the right form. The REPL collects saved fragments and display
+lines as each example runs.
+
+```rbel code runtime
 (def repl-push (base item) (join item base))
 
 (def repl-push-all (base pieces)
@@ -100,7 +195,16 @@ evaluate forms, iterate over long lists, and write transcript fragments.
           (repl-let (saved displayed separator)
                (repl-host 'fold repl-run-example (list transcript output nil) (car parsed))
             (list (join (cadr parsed) saved) displayed))))))
+```
 
+## Return the result of one submission
+
+`repl-submit` scans, validates, and evaluates a submitted chunk without
+requiring a terminal. A validation failure returns the previous fence
+and transcript with a diagnostic. An accepted submission returns the
+updated fence and transcript with its display lines.
+
+```rbel code runtime
 (def repl-submit (fence transcript source)
   (repl-let (next body sections)
        (repl-host 'fold repl-scan (list fence nil nil) (repl-host 'lines source))
@@ -114,7 +218,15 @@ evaluate forms, iterate over long lists, and write transcript fragments.
           (list nil fence transcript
             (list (if (id status 'incomplete) (list "Incomplete Bel form")
                       (list "err> " result))))))))
+```
 
+## Start a session and edit input
+
+A session starts with the scratch document and an open example fence.
+The edit buffers hold UTF-8 bytes in reverse order, so backspace skips
+continuation bytes before removing the leading byte of the last character.
+
+```rbel code runtime
 ; Input buffers are reversed UTF-8 bytes. The terminal adapter decodes keys
 ; and normalizes paste line endings before emitting events.
 (def repl-backspace (bytes)
@@ -124,7 +236,17 @@ evaluate forms, iterate over long lists, and write transcript fragments.
 
 (def repl-init (scratch example-line)
   (list (rbel-fence-line example-line nil) (list scratch) nil nil nil nil))
+```
 
+## Turn input events into terminal actions
+
+`repl-event` updates the active buffer or requests an action. Enter
+submits document input or runs the current command. A write request
+carries the destination, whether it can replace the last successful
+save, the transcript, and the closing line. The adapter writes the
+file and reports the outcome.
+
+```rbel code runtime
 ; Session state holds fence, transcript, saved path, input, command mode,
 ; and command input. The event result carries a terminal action and output.
 (def repl-event (state event data)
@@ -160,7 +282,15 @@ evaluate forms, iterate over long lists, and write transcript fragments.
             (list (if command (list fence transcript path input command updated)
                       (list fence transcript path updated nil nil))
                   'draw nil nil))))))
+```
 
+## Handle the write result and show the prompt
+
+A successful write updates the remembered path. A failed write reports
+the error and keeps the prior path. The view pairs the active buffer
+with the prompt for command mode or the current document fence.
+
+```rbel code runtime
 (def repl-write-result (state destination status message)
   (repl-let (fence transcript path input command editing) state
     (if (id status 'ok)
@@ -171,37 +301,4 @@ evaluate forms, iterate over long lists, and write transcript fragments.
   (repl-let (fence transcript path input command editing) state
     (if command (list "rbel command> " editing)
         (list (repl-prompt fence) input))))
-
 ```
-
-## Planned build order
-
-Move the remaining REPL behavior into RBel. Keep terminal access and file writes
-behind host operations that the RBel session calls.
-
-1. **Define the reader and evaluator boundary.** Give RBel reader results that
-   distinguish a complete form, incomplete input, and invalid syntax. Return
-   the consumed source span so the REPL can preserve whitespace and comments.
-   Give the session a way to evaluate a user form and receive either a value or
-   an error while keeping session bindings separate from user bindings.
-2. **Build a terminal-free submission function.** Take session state and
-   submitted text and return the next state and display actions. Move fence
-   state, subdivision of submissions, evaluation order, and transcript updates
-   into this function. Check the syntax of a submission before evaluating any
-   of it. Once evaluation begins, retain definitions from forms that succeed
-   before an evaluation error. Store transcript chunks so each submission
-   can append without copying the full transcript.
-3. **Verify with transcripts before wiring up the terminal.** Start with a
-   multiline paste that defines a value and ends in an unfinished form.
-   Confirm the definition waits until the form is completed, then check the
-   resulting output and saved text. Cover a syntax error, an evaluation error
-   after a successful definition, and a long paste for stack and text handling.
-4. **Move the interactive loop and commands into RBel.** Let RBel interpret
-   input events, manage the edit buffer, and decide when to submit, redraw,
-   save, or quit. Let Rust handle terminal configuration, raw input decoding,
-   drawing, and file writes. Return write success or failure to RBel so it
-   remembers a path only after a successful save.
-5. **Verify through the normal launcher.** Open a fence, define a value across
-   submissions, close the fence, and save. Check the transcript, try a failed
-   save followed by a successful one, and confirm quitting restores the
-   terminal.
