@@ -4,6 +4,9 @@ CWR owns each message's author and reply link. The adapter receives the
 conversation through the current incoming message and returns reply text.
 
 ```rbel code
+(load "rbel.rbel.md")
+```
+```rbel code
 (def field (key record)
   (cdr (get key record)))
 

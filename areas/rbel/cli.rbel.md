@@ -1,0 +1,65 @@
+# RBel CLI policy
+
+## Running a document
+
+`rbel <file>` evaluates the document's code blocks in order in one Bel environment and prints the results of its top-level expressions.
+
+Start a document that uses RBel definitions with this code block.
+
+```rbel code
+(load "rbel.rbel.md")
+```
+
+The bootstrap provides `load` before the first block runs. The RBel document loads `bel.rbel.md`, which loads the plain Bel source `base.bel`. Each load evaluates forms in order in the caller's environment. A plain `.bel` file supplies forms directly. An `.rbel.md` file supplies its active code blocks. A loaded document's examples run when it is checked directly. The draft module forms `import`, `export`, and `let-from` are pending.
+
+A later definition replaces the earlier binding for its callers. A successful `load` returns `nil`. Only top-level results from the entry document are printed.
+
+Resolve relative loads from the file containing the load. For stdin, start in the working directory. When the bare name `rbel.rbel.md` has no local file, use the copy bundled with the CLI and its bundled dependencies.
+
+With no arguments, `rbel` opens a scratch document when stdin is a terminal. When stdin is redirected or piped, `rbel` reads it as an RBel Markdown document using the same loader and evaluator as `rbel <file>`. This lets the same document run from a file or a pipeline. Resolve relative loads from stdin against the working directory and apply the usual source-read boundary there. Use `rbel --eval` for raw Bel expressions. Language functions have the same meaning across input sources.
+
+The interactive REPL and `--eval` start from a bundled scratch document with the opening RBel load. Saving a REPL session includes that block.
+
+A document can use the host operations supplied for that run. Describe the operations and the files or resources they can affect in the document before the run instructions. Examples that exercise file effects use fresh disposable files.
+
+When a document illustrates a grant-based dispatch, Bel checks the same grant the trace records before issuing a dispatch instruction or recording a denial. The host carries out the dispatch and reports what happened. Record an edit as applied only after the editor confirms success.
+
+## Command routing
+
+The bootstrap passes the argument list and whether stdin is a terminal.
+The router selects the action. The host uses the original arguments to
+perform the selected action and report its exit status.
+
+```rbel code
+(def cli-command-action (command operands)
+  (if (no operands)
+      (if (if command (id (car command) \-) nil) 'usage 'file)
+      (cli-operands-action command (cdr operands))))
+
+(def cli-operands-action (command rest)
+  (if (= command "--read")
+      (if (no rest) 'read 'usage)
+      (= command "--benchmark") (if (id (cdr rest) nil) 'benchmark 'usage)
+      (= command "--eval") 'eval
+      (= command "--eval-with")
+      (if rest 'eval-with 'usage)
+      'usage))
+
+(def cli-action (args terminal)
+  (if args (cli-command-action (car args) (cdr args))
+      terminal 'repl
+      'stdin))
+```
+
+With no arguments, terminal stdin selects the REPL and redirected stdin
+selects document evaluation.
+
+```rbel example=terminal-stdin
+(cli-action nil t)
+=> repl
+```
+
+```rbel example=piped-stdin
+(cli-action nil nil)
+=> stdin
+```

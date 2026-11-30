@@ -1,0 +1,72 @@
+use super::{document::{self, BlockKind}, document_repl, eval::{proper_list, Evaluator, Scope}};
+use std::{collections::HashSet, hint::black_box, path::Path, process::Command, time::Instant};
+
+pub(super) fn run(path: &str) -> Result<(), String> {
+    let source = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
+    let lines: Vec<_> = source.lines().collect();
+    let mut evaluator = Evaluator::for_document(Path::new(path))?;
+    document::run_source(&mut evaluator, Path::new(path), &source, |_| {})?;
+    let mut ids = HashSet::new();
+    document::scan_document(&mut evaluator, &source, |evaluator, kind, line, body| {
+        let BlockKind::Example(name) = kind else { return Ok(None) };
+        let id = name.ok_or_else(|| format!("{path}:{line}: benchmark needs an ID"))?;
+        if !ids.insert(id.clone()) {
+            return Err(format!("{path}:{line}: duplicate benchmark ID {id}"));
+        }
+        let elapsed = measure(evaluator, lines[line - 1], &body)
+            .map_err(|error| format!("{path}:{line} [{id}]: {error}"))?;
+        println!("{id} {elapsed:.9}");
+        Ok(None)
+    })?;
+    if ids.is_empty() { return Err(format!("{path}: no benchmark examples")); }
+    Ok(())
+}
+
+// Each sample reports seconds per operation.
+fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, String> {
+    let (examples, _) = document_repl::examples(body)?;
+    let [example] = examples.as_slice() else { return Err("expected one expression per fence".into()) };
+    let Some((expected, true)) = &example.expectation else { return Err("expected a => result".into()) };
+    let directive = |name| header.split_whitespace().find_map(|word| word.strip_prefix(name));
+    let timing = directive("timing=").unwrap_or("eval");
+    let calls = directive("calls=").unwrap_or("1").parse::<u32>()
+        .ok().filter(|count| *count > 0).ok_or("calls must be a positive integer")?;
+    if timing == "cold" {
+        if calls != 1 { return Err("cold startup requires one call per process".into()); }
+        let executable = std::env::current_exe().map_err(|error| error.to_string())?;
+        let mut command = Command::new(executable);
+        command.arg("--eval").arg(example.form.to_string());
+        let start = Instant::now();
+        let output = command.output().map_err(|error| error.to_string())?;
+        let elapsed = start.elapsed().as_secs_f64();
+        if !output.status.success() {
+            return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+        }
+        let actual = super::Reader::new(std::str::from_utf8(&output.stdout).map_err(|error| error.to_string())?).read_one()?;
+        document::check_value(evaluator, actual, expected.clone(), true)?;
+        return Ok(elapsed);
+    }
+    if timing == "closure" {
+        let mut form = proper_list(example.form.clone())?.into_iter();
+        let function = form.next().ok_or("expected a closure call")?;
+        let callable = evaluator.runtime_form(function)?;
+        let args = form.map(|arg| evaluator.runtime_form(arg)).collect::<Result<Vec<_>, _>>()?;
+        let scope = Scope::default();
+        let actual = evaluator.call(callable.clone(), args.clone(), &scope, 0)?;
+        document::check_value(evaluator, actual, expected.clone(), true)?;
+        let start = Instant::now();
+        for _ in 0..calls {
+            black_box(evaluator.call(callable.clone(), args.clone(), &scope, 0)?);
+        }
+        return Ok(start.elapsed().as_secs_f64() / f64::from(calls));
+    }
+    if timing != "eval" {
+        return Err(format!("unknown timing mode {timing}"));
+    }
+    document::check_expectation(evaluator, example.form.clone(), expected.clone(), true)?;
+    let start = Instant::now();
+    for _ in 0..calls {
+        black_box(evaluator.evaluate_bel(example.form.clone())?);
+    }
+    Ok(start.elapsed().as_secs_f64() / f64::from(calls))
+}

@@ -1,4 +1,4 @@
-use super::{check, eval::Evaluator, Reader, Value};
+use super::{document, eval::Evaluator, source::SCRATCH, Reader, Value};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -121,17 +121,17 @@ enum Part<'a> {
     Examples(Vec<Example<'a>>),
 }
 
-struct Example<'a> {
+pub(super) struct Example<'a> {
     source: &'a str,
-    form: Value,
-    expectation: Option<(Value, bool)>,
+    pub(super) form: Value,
+    pub(super) expectation: Option<(Value, bool)>,
 }
 
 fn remaining(reader: &Reader) -> usize {
     reader.input.clone().map(char::len_utf8).sum()
 }
 
-fn examples(source: &str) -> Result<(Vec<Example<'_>>, &str), &'static str> {
+pub(super) fn examples(source: &str) -> Result<(Vec<Example<'_>>, &str), &'static str> {
     let mut reader = Reader::new(source);
     let mut start = 0;
     let mut examples = Vec::new();
@@ -232,7 +232,7 @@ fn submit(
             Part::Code(code) => {
                 document.text.push_str(code);
                 let mut values = Vec::new();
-                let result = check::load_code(evaluator, code, &mut |value| values.push(value));
+                let result = document::load_code(evaluator, code, &mut |value| values.push(value));
                 for value in values {
                     writeln!(output, "{}", visible(value.to_string().as_bytes()))?;
                 }
@@ -247,7 +247,7 @@ fn submit(
                 first_example = false;
                 if let Some((expected, equal)) = example.expectation {
                     document.text.push_str(example.source);
-                    match check::check_expectation(evaluator, example.form, expected, equal) {
+                    match document::check_expectation(evaluator, example.form, expected, equal) {
                         Ok(()) => writeln!(output, "✓")?,
                         Err(error) => write_error(output, &error)?,
                     }
@@ -357,7 +357,7 @@ fn draw(output: &mut impl Write, prompt: &str, pending: &[u8], previous: &mut us
 
 fn interact(evaluator: &mut Evaluator, input: &mut impl Read, output: &mut impl Write) -> io::Result<()> {
     let mut document = Document {
-        text: OPEN_EXAMPLE.into(),
+        text: format!("{SCRATCH}{OPEN_EXAMPLE}"),
         fence: Some(Fence::Example(3)),
         path: None,
     };
@@ -365,7 +365,7 @@ fn interact(evaluator: &mut Evaluator, input: &mut impl Read, output: &mut impl 
     let mut command = None::<Vec<u8>>;
     let mut previous = 0;
     let mut queued = None;
-    write!(output, "{OPEN_EXAMPLE}")?;
+    write!(output, "{SCRATCH}{OPEN_EXAMPLE}")?;
     draw(output, document.prompt(), &pending, &mut previous)?;
     loop {
         let event = key(input, &mut queued)?;
@@ -390,6 +390,9 @@ fn interact(evaluator: &mut Evaluator, input: &mut impl Read, output: &mut impl 
                 return Ok(());
             }
             Key::Enter => {
+                if command.is_none() && matches!(document.fence, Some(Fence::Example(_))) {
+                    draw(output, "", &pending, &mut previous)?;
+                }
                 writeln!(output)?;
                 previous = 0;
                 if let Some(command_input) = command.take() {

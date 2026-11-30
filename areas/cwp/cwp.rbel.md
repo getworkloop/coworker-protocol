@@ -198,6 +198,9 @@ A coworker can declare what it needs in its own table. Subpack sources remain
 references until the runtime mounts them.
 
 ```rbel code
+(load "rbel.rbel.md")
+```
+```rbel code
 (def coworker (name (o adapter) . requirements)
   (list (join 'type 'coworker)
         (join 'name name)

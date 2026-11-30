@@ -1,0 +1,191 @@
+#[path = "base.rs"]
+mod base;
+
+use super::{source::{Document, Source}, Value};
+use std::collections::HashMap;
+use std::path::Path;
+use std::rc::Rc;
+
+type Bindings = HashMap<Rc<str>, Value>;
+type Result<T> = std::result::Result<T, String>;
+
+#[derive(Clone, Default)]
+pub(super) struct Scope {
+    locals: Bindings,
+}
+
+pub(super) struct Closure {
+    parameters: Value,
+    body: Value,
+    program: Option<base::Program>,
+    lexical: Scope,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Primitive {
+    Id,
+    Type,
+    Join,
+    Car,
+    Cdr,
+    Error,
+    Load,
+    Xdr,
+    BindHost,
+}
+
+pub(super) struct Evaluator {
+    globals: Bindings,
+    document: Document,
+    origin: Option<Rc<Source>>,
+    expansion_revision: u64,
+    syntax_revision: u64,
+}
+
+fn symbol(name: &str) -> Value { Value::Symbol(Rc::from(name)) }
+
+fn list(items: impl IntoIterator<Item = Value, IntoIter: DoubleEndedIterator>) -> Value {
+    Value::list(items.into_iter(), Value::Nil)
+}
+
+fn entry(key: Value, value: Value) -> Value {
+    Value::list([key].into_iter(), value)
+}
+
+fn association(key: &Value, mut entries: Value) -> Option<Value> {
+    while let Value::Pair(link) = entries {
+        let (cell, next) = link.borrow().clone();
+        if let Value::Pair(pair) = &cell {
+            if identical(key, &pair.borrow().0) { return Some(cell); }
+        }
+        entries = next;
+    }
+    None
+}
+
+fn value_for(key: &Value, entries: Value) -> Option<Value> {
+    let Value::Pair(cell) = association(key, entries)? else { return None };
+    let value = cell.borrow().1.clone();
+    Some(value)
+}
+
+pub(super) fn proper_list(mut value: Value) -> Result<Vec<Value>> {
+    let mut items = Vec::new();
+    while let Value::Pair(pair) = value {
+        let (head, tail) = &*pair.borrow();
+        items.push(head.clone());
+        value = tail.clone();
+    }
+    if !matches!(value, Value::Nil) {
+        return Err("expected a proper list".into());
+    }
+    Ok(items)
+}
+
+fn identical(left: &Value, right: &Value) -> bool {
+    match (left, right) {
+        (Value::Nil, Value::Nil) => true,
+        (Value::Symbol(a), Value::Symbol(b)) => a == b,
+        (Value::Character(a), Value::Character(b)) => a == b,
+        (Value::Pair(a), Value::Pair(b)) => Rc::ptr_eq(a, b),
+        (Value::Closure(a), Value::Closure(b)) => Rc::ptr_eq(a, b),
+        (Value::Primitive(a), Value::Primitive(b)) => a == b,
+        _ => false,
+    }
+}
+
+impl Evaluator {
+    pub(super) fn bundled_document(name: &'static str) -> Result<Self> {
+        let mut evaluator = Self::for_stdin_document()?;
+        evaluator.evaluate_source(Source::Bundled(name))?;
+        Ok(evaluator)
+    }
+
+    pub(super) fn for_document(path: &Path) -> Result<Self> {
+        Self::bootstrap(Document::file(path)?)
+    }
+
+    pub(super) fn for_stdin_document() -> Result<Self> {
+        Self::bootstrap(Document::stdin()?)
+    }
+
+    fn start_bel(&mut self) -> Result<()> {
+        let source = Source::Bundled("bel.rbel.md");
+        let contents = source.read()?;
+        self.at_source(Some(Rc::new(source)), |evaluator| {
+            super::document::start_bel(evaluator, &contents)
+        }).map_err(|error| format!("bel.rbel.md:{error}"))
+    }
+
+    fn evaluate_source(&mut self, source: Source) -> Result<Option<Value>> {
+        if source == Source::Bundled("bel.rbel.md") {
+            // The bundled Bel runtime is installed before any document runs.
+            return Ok(None);
+        }
+        let contents = source.read()?;
+        self.document.chain.push(source.clone());
+        let result = self.at_source(Some(Rc::new(source.clone())), |evaluator| {
+            super::document::run_source(evaluator, source.path(), &contents, |_| {})
+        });
+        self.document.chain.pop();
+        result
+    }
+
+    pub(super) fn source(&self) -> Option<Rc<Source>> {
+        self.origin.clone().or_else(|| self.document.chain.last().cloned().map(Rc::new))
+    }
+
+    fn at_source<T>(&mut self, origin: Option<Rc<Source>>, evaluate: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let Some(origin) = origin else { return evaluate(self) };
+        let previous = self.origin.replace(origin);
+        let result = evaluate(self);
+        self.origin = previous;
+        result
+    }
+
+    pub(super) fn scan_fence_line(&mut self, line: &str, opening: Value) -> Result<Value> {
+        let line = line.trim_start();
+        if !line.starts_with('`') {
+            return Ok(Value::Nil);
+        }
+        let words = list(line.split_whitespace().map(|word| {
+            list(word.chars().map(Value::Character))
+        }).collect::<Vec<_>>());
+        let scanner = self.globals["rbel-fence-line"].clone();
+        self.call(scanner, vec![words, opening], &Scope::default(), 0)
+    }
+
+    pub(super) fn runtime_form(&mut self, form: Value) -> Result<Value> {
+        self.eval(form, &Scope::default(), 0)
+    }
+
+    pub(super) fn document_output(&mut self, form: Value) -> Result<bool> {
+        let predicate = self.globals.get("document-output-p").cloned()
+            .ok_or("bundled Bel output policy was not installed")?;
+        self.call(predicate, vec![form], &Scope::default(), 0)
+            .map(|value| !matches!(value, Value::Nil))
+    }
+
+    pub(super) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {
+        let evaluator = self.globals.get("bootstrap-evaluator").cloned()
+            .ok_or("bundled Bel evaluator was not installed")?;
+        self.call(evaluator, vec![form], &Scope::default(), 0)
+            .map_err(|error| format!("Bel evaluator: {error}"))
+    }
+
+    pub(super) fn values_equal(&mut self, actual: Value, expected: Value) -> Result<bool> {
+        if let Some(equality) = self.globals.get("=").cloned() {
+            return self.call(equality, vec![actual, expected], &Scope::default(), 0)
+                .map(|value| !matches!(value, Value::Nil));
+        }
+        fn equal(left: &Value, right: &Value) -> bool {
+            if identical(left, right) { return true }
+            if let (Value::Pair(a), Value::Pair(b)) = (left, right) {
+                let (a, b) = (a.borrow(), b.borrow());
+                return equal(&a.0, &b.0) && equal(&a.1, &b.1);
+            }
+            false
+        }
+        Ok(equal(&actual, &expected))
+    }
+}

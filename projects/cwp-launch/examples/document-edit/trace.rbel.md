@@ -23,7 +23,7 @@ With the walkthrough graph as the current graph, the AI can submit `~@/team-meet
 | Resolved target | `cwp://org.coworkerprotocol.examples.document-edit/team-meeting.md` |
 | Runtime-issued invocation | `cwp://local.devbox/runtimes/runtime-1/invocations/team-meeting-edit` |
 
-A `~runtime` binding could resolve the invocation from the walkthrough. A `~walkthrough` binding could resolve the document from a runtime record. The runnable fixture below still supplies explicit target addresses under `cwp://org.example/`.
+A `~runtime` binding could resolve the invocation from the walkthrough. A `~walkthrough` binding could resolve the document from a runtime record. The RBel document below uses full target addresses under `cwp://org.example/`. For a runnable alias example using that graph, see the [CWR fixture command](../../../../memos/policies/cwr-cli.md#fixture-command).
 
 ## The runtime checks the proposed edit
 
@@ -34,6 +34,9 @@ The runtime records each submitted edit as an invocation. It links both invocati
 | `~@/invocations/team-meeting-edit` | `cwp://org.example/team-meeting.md` | All three inputs match the grant. |
 | `~@/invocations/other-meeting-edit` | `cwp://org.example/other-meeting.md` | The target falls outside the grant. |
 
+```rbel code
+(load "rbel.rbel.md")
+```
 ```rbel code
 (def edit-in-scope ((grantee granted-operation granted-target)
                     editor operation target)
@@ -106,17 +109,9 @@ From the repository root in the development shell, run the document to print its
 
 ```sh
 rbel projects/cwp-launch/examples/document-edit/trace.rbel.md
-rbel check projects/cwp-launch/examples/document-edit/trace.rbel.md
 ```
 
-To execute the dispatch, use the host's `--apply-fixtures` mode. It creates two disposable files, applies the one approved edit, prints the diff, checks the denied file byte for byte, and removes the fixtures.
-
-```sh
-rbel --apply-fixtures projects/cwp-launch/examples/document-edit/trace.rbel.md
-rbel --apply-fixtures projects/cwp-launch/examples/document-edit/trace.rbel.md other-meeting.md
-```
-
-The second run selects the grant for `other-meeting.md`. The two proposed edits stay the same, and the decisions reverse.
+In the illustrated reverse case, granting access to `other-meeting.md` reverses the decisions for the same two proposed edits.
 
 ## Scope rule checks
 

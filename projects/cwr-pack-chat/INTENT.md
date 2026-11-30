@@ -6,7 +6,7 @@ Make a CWP pack usable end to end in standalone CWR. Start with Randall chatting
 
 ## Current State
 
-`rbel MAIN.rbel.md` returns the TeamWorkspace pack table. The repository’s `cwr invoke` exercises the document-edit fixture. The conversation runtime and adapter contracts still need to be defined.
+`rbel MAIN.rbel.md` returns the TeamWorkspace pack table. The conversation runtime and adapter contracts still need to be defined.
 
 ## End State
 

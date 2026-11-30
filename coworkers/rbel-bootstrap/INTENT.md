@@ -10,7 +10,7 @@ The repository launcher prints `hi` for the Hello World checkpoint and reads a s
 
 ## End State
 
-`rbel <filename>` runs a document, `rbel check <filename>` checks its examples, and `rbel` starts a REPL. These commands behave consistently on native and Wasm builds.
+`rbel <filename>` runs a document and `rbel` starts a REPL. These commands behave consistently on native and Wasm builds.
 
 ## Constraints
 

@@ -1,0 +1,94 @@
+# RBel benchmarks
+
+Each example supplies the expression and expected result for a benchmark. The runner discovers active examples by their fence IDs. Use `--benchmark <file>` on an optimized RBel executable to run one sample of every example.
+
+## Cold startup
+
+Measure from launching an already-built RBel executable to its exit after loading the bootstrap and evaluating one expression. Use a fresh process for each sample. This captures the startup cost of compiling bootstrap closures along with the rest of initialization.
+
+```rbel id=cold-startup example timing=cold
+(id 'ready 'ready)
+=> t
+```
+
+## Repeated bootstrap closure calls
+
+Create one bootstrap closure and prepare its arguments before starting the clock. Call it 100,000 times in the same evaluator. Time the batch and report elapsed time per call. This targets the explicit host-call path that the first VM can lower.
+
+```rbel id=bootstrap-closure-calls example timing=closure calls=100000
+((rbel-closure (args) (rbel-host-call car args)) (quote ((result))))
+=> result
+```
+
+## Bel list traversal
+
+Traverse a fixed quoted list through the public Bel evaluator.
+
+```rbel id=bel-list-traversal example calls=5
+(car (cdr (cdr (cdr '(a b c d)))))
+=> d
+```
+
+## Bel list allocation
+
+Build a fresh list of singleton lists on each call and discard the result.
+
+```rbel id=bel-list-allocation example calls=5
+(join (join 'a nil) (join (join 'b nil) nil))
+=> ((a) (b))
+```
+
+## Sampling
+
+When comparing revisions, use the same machine, optimized build profile, inputs, and iteration counts. Take five samples and report the median and range for each ID. Build before timing. Check the expected result outside the timed region for the batched workloads. Keep the full test-suite timing as an end-to-end check alongside these examples. The suite runs the language correctness cases in [tests.rbel.md](tests.rbel.md) as well as the Rust tests.
+
+The list examples use small workloads while the public evaluator has a limited recursion depth.
+
+## Benchmark runner
+
+From the repository development shell, run `./coworkers/rbel-bootstrap/bench.sh`.
+The launcher runs the shell block below from the repository root. It builds one
+optimized CLI and test binary and takes five samples of each workload.
+Example results are reported in seconds per operation.
+
+```sh benchmark-runner
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -f "$build_dir/rbel" "$build_dir/tests" "$build_dir/suite.times" "$build_dir/examples.times"; rmdir "$build_dir"' EXIT
+trap 'exit 1' HUP INT TERM
+
+source=coworkers/rbel-bootstrap/bootstrap.rs
+rustc --edition=2021 -O --test "$source" -o "$build_dir/tests"
+rustc --edition=2021 -O "$source" -o "$build_dir/rbel"
+
+printf 'Five optimized suite runs (seconds, excluding compilation)\n'
+for run in 1 2 3 4 5; do
+    if ! output=$("$build_dir/tests"); then
+        printf '%s\n' "$output" >&2
+        exit 1
+    fi
+    seconds=$(printf '%s\n' "$output" | awk '/^test result: ok\./ { sub(/s$/, "", $NF); print $NF }')
+    case "$seconds" in
+        ''|*[!0-9.]*) printf 'Could not read test duration\n' >&2; exit 1 ;;
+    esac
+    printf 'Run %s: %s s\n' "$run" "$seconds"
+    printf '%s\n' "$seconds" >> "$build_dir/suite.times"
+done
+
+LC_ALL=C sort -n "$build_dir/suite.times" | awk '
+    NR == 1 { min = $0 }
+    NR == 3 { median = $0 }
+    NR == 5 { printf "Suite median %s s (range %s–%s s)\n", median, min, $0 }
+'
+
+doc=areas/rbel/benchmark.rbel.md
+for run in 1 2 3 4 5; do
+    "$build_dir/rbel" --benchmark "$doc" >> "$build_dir/examples.times"
+done
+
+LC_ALL=C sort -k1,1 -k2,2n "$build_dir/examples.times" | awk '
+    $1 != id { id = $1; count = 0; min = $2 }
+    ++count == 3 { median = $2 }
+    count == 5 { printf "%s median %s s/op (range %s–%s s/op)\n", id, median, min, $2 }
+'
+```

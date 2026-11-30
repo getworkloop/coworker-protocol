@@ -6,5 +6,5 @@ fi
 
 build_dir=$(mktemp -d "${TMPDIR:-/tmp}/rbel-bootstrap.XXXXXXXX") || exit 1
 trap 'unlink "$build_dir/rbel" 2>/dev/null; rmdir "$build_dir"' EXIT
-rustc --edition=2021 -O "${0:A:h}/../rbel-cli/bootstrap.rs" -o "$build_dir/rbel" || exit 1
+rustc --edition=2021 -O "${0:A:h}/../rbel-bootstrap/bootstrap.rs" -o "$build_dir/rbel" || exit 1
 "$build_dir/rbel" "$@"

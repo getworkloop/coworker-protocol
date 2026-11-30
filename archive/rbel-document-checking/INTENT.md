@@ -32,7 +32,7 @@ Raise ambiguities that would materially change block interpretation or what cons
 
 Run `rbel check projects/cwp-launch/examples/document-edit/trace.rbel.md` from the repository root and confirm all eight examples pass. Change one expected result in a copy and confirm the command reports the mismatch and exits nonzero.
 
-Verify that both runs report each example and its duration, then summarize the counts and total duration. Use the [RBel CLI policy](../../memos/policies/rbel-cli.md#check-output) for the output criteria.
+Verify that both runs report each example and its duration, then summarize the counts and total duration. Use the [RBel CLI policy](../../areas/rbel/cli.rbel.md#check-output) for the output criteria.
 
 ## Activation / Revalidation
 

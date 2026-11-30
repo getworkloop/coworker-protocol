@@ -1,0 +1,44 @@
+; Control forms for the bootstrap evaluator. Thunks preserve caller scope.
+
+(mac and args
+  (if (id args nil) 't
+      (id (cdr args) nil) (car args)
+      (join 'if (join (car args) (join (join 'and (cdr args)) nil)))))
+
+(mac or args
+  (if (id args nil) nil
+      (id (cdr args) nil) (car args)
+      `((fn (value next) (if value value (next)))
+        ,(car args)
+        (fn nil ,(join 'or (cdr args))))))
+
+(set bootstrap-case-thunks
+  (fn (clauses)
+    (if (id clauses nil) (join '(fn nil nil) nil)
+        (id (cdr clauses) nil) (join `(fn nil ,(car clauses)) nil)
+        (join `(fn nil ,(car (cdr clauses)))
+              (bootstrap-case-thunks (cdr (cdr clauses)))))))
+
+(set bootstrap-case-select
+  (fn (clauses remaining)
+    (if (id (cdr clauses) nil) `(car ,remaining)
+        `(if (id key ',(car clauses))
+             (car ,remaining)
+             ,(bootstrap-case-select (cdr (cdr clauses)) `(cdr ,remaining))))))
+
+(mac case (expression . clauses)
+  (join (join `(fn (key . alternatives)
+                 ,(bootstrap-case-select clauses 'alternatives))
+              (join expression (bootstrap-case-thunks clauses)))
+        nil))
+
+; The document evaluator calls these transformers through the primitive bridge.
+(set bootstrap-primitives
+  (join (join 'bootstrap-expand-and (car (cdr (cdr and))))
+        (join (join 'bootstrap-expand-or (car (cdr (cdr or))))
+              (join (join 'bootstrap-expand-case (car (cdr (cdr case))))
+                    bootstrap-primitives))))
+
+(bootstrap-bind-global globe 'and '(lit mac (lit prim bootstrap-expand-and)))
+(bootstrap-bind-global globe 'or '(lit mac (lit prim bootstrap-expand-or)))
+(bootstrap-bind-global globe 'case '(lit mac (lit prim bootstrap-expand-case)))

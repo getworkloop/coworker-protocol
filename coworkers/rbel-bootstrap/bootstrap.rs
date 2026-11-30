@@ -1,10 +1,12 @@
-mod check;
-mod cwr;
+mod benchmark;
+mod document;
 mod document_repl;
-mod fixtures;
 mod eval;
+mod source;
+#[cfg(test)]
+mod loader_tests;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::fmt::{self, Display, Formatter};
 use std::iter::Peekable;
@@ -20,14 +22,27 @@ enum Value {
     Character(char),
     Closure(Rc<eval::Closure>),
     Primitive(eval::Primitive),
-    Imported(Rc<eval::ImportedFunction>),
-    Pair(Rc<RefCell<(Value, Value)>>),
+    Pair(Rc<Pair>),
+}
+
+struct Pair {
+    parts: RefCell<(Value, Value)>,
+    compiled_syntax: Cell<bool>,
+    // Cached lowering of trusted bootstrap instructions.
+    host_expansion: RefCell<Option<(u64, Value, Value)>>,
+    // Only original source forms carry a location. Constructed lists inherit the call site.
+    source: Option<Rc<source::Source>>,
+}
+
+impl std::ops::Deref for Pair {
+    type Target = RefCell<(Value, Value)>;
+    fn deref(&self) -> &Self::Target { &self.parts }
 }
 
 impl Value {
     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {
         items.rev().fold(tail, |cdr, car| {
-            Self::Pair(Rc::new(RefCell::new((car, cdr))))
+            Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), source: None }))
         })
     }
 }
@@ -49,7 +64,7 @@ impl Display for Value {
                 write!(f, "\\{character}")
             }
             Self::Closure(_) => f.write_str("#<closure>"),
-            Self::Primitive(_) | Self::Imported(_) => f.write_str("#<primitive>"),
+            Self::Primitive(_) => f.write_str("#<primitive>"),
             Self::Pair(_) => {
                 f.write_str("(")?;
                 let mut tail = self.clone();
@@ -72,6 +87,7 @@ impl Display for Value {
 struct Reader<'a> {
     input: Peekable<Chars<'a>>,
     symbols: HashSet<Rc<str>>,
+    source: Option<Rc<source::Source>>,
 }
 
 impl<'a> Reader<'a> {
@@ -79,6 +95,7 @@ impl<'a> Reader<'a> {
         Self {
             input: source.chars().peekable(),
             symbols: HashSet::new(),
+            source: None,
         }
     }
 
@@ -182,7 +199,7 @@ impl<'a> Reader<'a> {
             return Err("expression nesting exceeds the bootstrap reader limit");
         }
         self.skip_trivia();
-        match self.input.next() {
+        let mut form = match self.input.next() {
             Some('(') => self.read_list(depth + 1, ')'),
             Some('[') => {
                 let body = self.read_list(depth + 1, ']')?;
@@ -212,7 +229,11 @@ impl<'a> Reader<'a> {
                 Ok(self.symbol(&name))
             }
             None => Err("expected a Bel expression"),
+        }?;
+        if let Value::Pair(pair) = &mut form {
+            Rc::get_mut(pair).expect("freshly read form").source = self.source.clone();
         }
+        Ok(form)
     }
 
     fn read_one(&mut self) -> Result<Value, &'static str> {
@@ -225,41 +246,52 @@ impl<'a> Reader<'a> {
     }
 }
 
+fn cli_action(args: &[String], terminal: bool) -> Result<Rc<str>, String> {
+    let mut evaluator = eval::Evaluator::bundled_document("cli.rbel.md")?;
+    let mut reader = Reader::new("");
+    let function = reader.symbol("cli-action");
+    let quote = reader.symbol("quote");
+    let args = Value::list(args.iter().map(|arg| {
+        Value::list(arg.chars().map(Value::Character), Value::Nil)
+    }), Value::Nil);
+    let quoted_args = Value::list([quote, args].into_iter(), Value::Nil);
+    let terminal = if terminal { reader.symbol("t") } else { Value::Nil };
+    let call = Value::list([function, quoted_args, terminal].into_iter(), Value::Nil);
+    match evaluator.evaluate_bel(call)? {
+        Value::Symbol(action) => Ok(action),
+        _ => Err("CLI router returned an invalid action".into()),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let result = match args.as_slice() {
-        [] => run_stdin(),
-        [mode, path] if mode == "--apply-fixtures" => fixtures::apply(path, "team-meeting.md"),
-        [mode, path, target] if mode == "--apply-fixtures" => fixtures::apply(path, target),
-        [mode, invocation, grant] if mode == "--invoke-fixture" => cwr::invoke(invocation, grant),
-        [mode, path] if mode == "check" => {
-            let report = std::fs::read_to_string(path)
-                .map_err(|error| format!(" {error}"))
-                .and_then(|document| check::check_document(&document, path, std::io::stdout().lock()));
-            return match report {
-                Ok(true) => ExitCode::SUCCESS,
-                Ok(false) => ExitCode::FAILURE,
-                Err(error) => {
-                    eprintln!("rbel: {path}:{error}");
-                    ExitCode::FAILURE
-                }
-            };
+    let action = match cli_action(&args, io::stdin().is_terminal()) {
+        Ok(action) => action,
+        Err(error) => {
+            eprintln!("rbel: {error}");
+            return ExitCode::FAILURE;
         }
-        [mode, source] if mode == "--read" => Reader::new(source)
+    };
+    let result = match (action.as_ref(), args.as_slice()) {
+        ("repl", []) => eval::Evaluator::bundled_document("scratch.rbel.md").and_then(document_repl::run),
+        ("stdin", []) => run_stdin(),
+        ("read", [_, source]) => Reader::new(source)
             .read_one()
             .map(|value| println!("{value}"))
             .map_err(String::from),
-        [mode, sources @ ..] if mode == "--eval" && !sources.is_empty() => {
-            eval::Evaluator::load().and_then(|evaluator| print_evaluations(evaluator, sources))
+        ("eval", [_, sources @ ..]) => {
+            eval::Evaluator::bundled_document("scratch.rbel.md").and_then(|evaluator| print_evaluations(evaluator, sources))
         }
-        [mode, path, sources @ ..] if mode == "--eval-with" && !sources.is_empty() => {
+        ("eval-with", [_, path, sources @ ..]) => {
             load_document(path, |_| {}).and_then(|evaluator| print_evaluations(evaluator, sources))
         }
-        [path] if !path.starts_with('-') && path != "check" => load_document(path, |value| println!("{value}")).map(|_| ()),
-        _ => {
-            eprintln!("usage: rbel [<file>] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | check <file> | --apply-fixtures <file> [target]");
+        ("benchmark", [_, path]) => benchmark::run(path),
+        ("file", [path]) => load_document(path, |value| println!("{value}")).map(|_| ()),
+        ("usage", _) => {
+            eprintln!("usage: rbel [<file>] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file>");
             return ExitCode::from(2);
         }
+        _ => Err(format!("CLI router returned an invalid action for these arguments: {action}")),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -282,16 +314,12 @@ fn evaluate_document(
     mut evaluator: eval::Evaluator,
     report: impl FnMut(Value),
 ) -> Result<eval::Evaluator, String> {
-    check::load_document_code(&mut evaluator, document, report)
-        .map_err(|error| format!("{label}:{error}"))?;
+    document::run_source(&mut evaluator, std::path::Path::new(label), document, report)?;
     Ok(evaluator)
 }
 
 fn run_stdin() -> Result<(), String> {
     let stdin = io::stdin();
-    if stdin.is_terminal() {
-        return document_repl::run(eval::Evaluator::load()?);
-    }
     let mut document = String::new();
     stdin.lock().read_to_string(&mut document)
         .map_err(|error| format!("stdin: {error}"))?;
@@ -313,9 +341,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stdin_document_matches_file_with_relative_imports() {
+    fn stdin_document_matches_file_with_relative_loads() {
         let path = "MAIN.rbel.md";
-        let source = "```rbel code\n(let-from (pack) (import \"./areas/cwp/cwp.rbel.md\")\n  (pack 'test nil nil))\n```\n";
+        let source = "```rbel code\n(load \"rbel.rbel.md\")\n(load \"./areas/cwp/cwp.rbel.md\")\n'loaded\n```\n";
         let mut file_values = Vec::new();
         let evaluator = eval::Evaluator::for_document(std::path::Path::new(path)).unwrap();
         evaluate_document(path, source, evaluator, |value| {
@@ -332,34 +360,90 @@ mod tests {
     }
 
     #[test]
-    fn checked_in_bel_evaluates_literals() {
-        let mut evaluator = eval::Evaluator::load().unwrap();
-        for literal in ["t", "nil", r"\a"] {
-            let form = Reader::new(literal).read_one().unwrap();
-            assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), literal);
+    fn bel_language_examples() {
+        let source = include_str!("../../areas/rbel/tests.rbel.md");
+        for (mode, mut evaluator) in [
+            ("plain", eval::Evaluator::for_stdin_document().unwrap()),
+            ("library", eval::Evaluator::bundled_document("scratch.rbel.md").unwrap()),
+        ] {
+            document::check_examples(&mut evaluator, source)
+                .unwrap_or_else(|error| panic!("tests.rbel.md ({mode}):{error}"));
         }
     }
 
     #[test]
-    fn checked_in_bel_resolves_and_calls_functions() {
-        let mut evaluator = eval::Evaluator::load().unwrap();
+    fn bel_reports_call_and_syntax_errors() {
+        for (mode, mut evaluator) in [
+            ("plain", eval::Evaluator::for_stdin_document().unwrap()),
+            ("library", eval::Evaluator::bundled_document("scratch.rbel.md").unwrap()),
+        ] {
+            for (source, expected) in [
+                ("(unknown nil)", "(unboundb unknown)"),
+                ("(no)", "underargs"),
+                ("(no nil nil)", "overargs"),
+                ("`(unquote a b)", "invalid-unquote"),
+                ("(quote)", "bad-form"),
+                ("(quote a b)", "bad-form"),
+                ("(fn ())", "bad-form"),
+                ("(fn () 'a 'b)", "bad-form"),
+            ] {
+                let form = Reader::new(source).read_one().unwrap();
+                let error = evaluator.evaluate_bel(form).err().expect("expected a Bel error");
+                let matches = if matches!(expected, "invalid-unquote" | "bad-form") {
+                    error.contains(expected)
+                } else {
+                    error.ends_with(expected)
+                };
+                assert!(matches, "{mode}: {source}: {error}");
+            }
+        }
+    }
+
+    #[test]
+    fn fu_preserves_the_frame_marker_and_lexical_capture() {
+        let mut evaluator = eval::Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        let form = Reader::new(
+            "(let captured 'outer
+               (let frame (fu (argument) (join captured argument))
+                 (let entry (car frame)
+                   (list (id (car entry) smark) (cadr entry)
+                         ((caddr entry) 'inner) (cadr frame)))))",
+        ).read_one().unwrap();
+        assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "(t fut (outer . inner) nil)");
+    }
+
+    #[test]
+    fn bootstrap_lowers_lazy_branches_and_flat_closures() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         for (source, expected) in [
-            ("(no nil)", "t"),
-            ("(no 'a)", "nil"),
-            ("(atom '(a))", "nil"),
-            ("(atom (no nil))", "t"),
+            ("(if)", "nil"),
+            ("(if nil (err 'unexpected) 'fallback)", "fallback"),
+            ("(let x 'captured (if t ((fn (y . rest) (join x rest)) 'ignored 'tail) (err 'unexpected)))",
+             "(captured tail)"),
         ] {
             let form = Reader::new(source).read_one().unwrap();
-            assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), expected);
+            assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), expected);
         }
-        for (source, error) in [
-            ("(unknown nil)", "(unboundb unknown)"),
-            ("(no)", "underargs"),
-            ("(no nil nil)", "overargs"),
-        ] {
-            let form = Reader::new(source).read_one().unwrap();
-            assert!(matches!(evaluator.evaluate_bel(form), Err(message) if message.ends_with(error)));
-        }
+        let form = Reader::new("(fn ((x)) x)").read_one().unwrap();
+        assert!(evaluator.runtime_form(form).err().unwrap().contains("invalid-bootstrap-parameters"));
+    }
+
+    #[test]
+    fn bootstrap_quote_preserves_dotted_data_without_evaluating_it() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new("(let cdr 'shadowed (quote (unbound . tail)))").read_one().unwrap();
+        assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "(unbound . tail)");
+    }
+
+    #[test]
+    fn bootstrap_set_runs_assignments_in_order_and_rejects_odd_arity_before_writing() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new("(set host-first 'value host-second host-first)").read_one().unwrap();
+        assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "value");
+        let form = Reader::new("(set host-first 'wrong unmatched)").read_one().unwrap();
+        assert!(evaluator.runtime_form(form).err().unwrap().contains("invalid-set-form"));
+        let form = Reader::new("host-first").read_one().unwrap();
+        assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "value");
     }
 
     #[test]

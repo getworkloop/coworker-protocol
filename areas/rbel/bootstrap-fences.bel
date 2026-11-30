@@ -1,0 +1,75 @@
+; Rust supplies whitespace-delimited words. The scanner keeps the opening
+; backticks so the same rules can recognize the matching closing fence.
+
+(set fence-prefix
+  (fn (prefix word)
+    (if (id prefix nil) (join t word)
+        (id word nil) nil
+        (id (car prefix) (car word)) (fence-prefix (cdr prefix) (cdr word))
+        nil)))
+
+(set fence-word-is
+  (fn (word expected)
+    (let match (fence-prefix expected word)
+      (and match (id (cdr match) nil)))))
+
+(set fence-language-p
+  (fn (word)
+    ((fn (r b e l rest)
+       (and (or (id r \r) (id r \R))
+            (or (id b \b) (id b \B))
+            (or (id e \e) (id e \E))
+            (or (id l \l) (id l \L))
+            (id rest nil)))
+     (car word) (car (cdr word)) (car (cdr (cdr word)))
+     (car (cdr (cdr (cdr word)))) (cdr (cdr (cdr (cdr word)))))))
+
+(set fence-directives
+  (fn (words kind name bootstrap runtime)
+    (if (id words nil)
+        (if (id kind 'code)
+            (if runtime (join 'runtime (join name nil)) (join 'code (join name (join bootstrap nil))))
+            (if kind (join 'example (join name nil))))
+        (let word (car words)
+          (if (fence-word-is word "pending") nil
+              (fence-directives
+                (cdr words)
+                (if (or (id kind 'example)
+                        (fence-word-is word "example")
+                        (fence-word-is word "type=example")
+                        (fence-prefix "example=" word))
+                    'example
+                    (if (or (id kind 'code)
+                            (fence-word-is word "code")
+                            (fence-word-is word "type=code")
+                            (fence-prefix "code=" word))
+                        'code))
+                (or name (fence-prefix "code=" word)
+                         (fence-prefix "example=" word)
+                         (fence-prefix "name=" word)
+                         (fence-prefix "id=" word))
+                (or bootstrap (fence-word-is word "bootstrap"))
+                (or runtime (fence-word-is word "runtime"))))))))
+
+(set fence-opening
+  (fn (word words ticks)
+    (if (id (car word) \`)
+        (fence-opening (cdr word) words (join \` ticks))
+        (if (cdr (cdr ticks))
+            (let tokens (if word (join word words) words)
+              (let language (car tokens)
+                (join ticks (if (and language (fence-language-p language))
+                                (fence-directives (cdr tokens) nil nil nil nil)))))))))
+
+(set rbel-fence-line
+  (fn (words opening)
+    (if opening
+        (let match (fence-prefix opening (car words))
+          (and match (id (cdr words) nil)
+               (fence-only-ticks (cdr match))))
+        (fence-opening (car words) (cdr words) nil))))
+
+(set fence-only-ticks
+  (fn (word)
+    (if (id word nil) t
+        (id (car word) \`) (fence-only-ticks (cdr word)))))

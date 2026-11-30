@@ -1,0 +1,134 @@
+use super::{eval::Evaluator, load_document, Reader};
+use std::{fs, path::{Path, PathBuf}, sync::atomic::{AtomicUsize, Ordering}, time::{SystemTime, UNIX_EPOCH}};
+
+struct Files(PathBuf);
+
+impl Files {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let sequence = NEXT.fetch_add(1, Ordering::Relaxed);
+        let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let root = std::env::temp_dir().join(format!("rbel-load-{}-{stamp}-{sequence}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        Self(root)
+    }
+
+    fn write(&self, name: &str, source: &str) -> PathBuf {
+        let path = self.0.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, source).unwrap();
+        path
+    }
+
+    fn document(&self, name: &str, code: &str) -> PathBuf {
+        self.write(name, &format!("```rbel code\n{code}\n```\n"))
+    }
+}
+
+impl Drop for Files {
+    fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
+}
+
+fn value(evaluator: &mut Evaluator, expression: &str) -> Result<String, String> {
+    evaluator.evaluate_bel(Reader::new(expression).read_one().unwrap()).map(|v| v.to_string())
+}
+
+fn run(path: &Path) -> Evaluator {
+    load_document(path.to_str().unwrap(), |_| {}).unwrap()
+}
+
+#[test]
+fn local_layers_replace_definitions_in_source_order() {
+    let files = Files::new();
+    files.write("guide/foundation/base.bel", "(set order (join (version) order))\n(def version () 'plain)");
+    files.write("guide/bel.rbel.md", r#"Prose (err 'prose)
+```text
+(err 'foreign-code)
+```
+```rbel type=code name=base
+(load "foundation/base.bel")
+(set order (join (version) order))
+```
+```rbel code pending
+(err 'pending)
+```
+```rbel example=skipped
+(err 'example)
+=> nil
+```
+```rbel code
+(def version () 'literate)
+```
+"#);
+    files.document("rbel.rbel.md", r#"(load "guide/bel.rbel.md")
+(set order (join (version) order))
+(def version () 'rbel)"#);
+    let path = files.document("caller.rbel.md", r#"(set order nil)
+(def version () 'caller)
+(def current () (version))
+(load "rbel.rbel.md")
+(set order (join (current) order))"#);
+    assert_eq!(value(&mut run(&path), "order").unwrap(), "(rbel literate plain caller)");
+
+}
+
+#[test]
+fn explicit_library_preserves_user_closures_and_loads_from_the_issuing_file() {
+    let files = Files::new();
+    files.write("parts/reader.bel", r#"(def read-sibling (path) (load path))"#);
+    files.write("parts/next.bel", r#"(set sibling 'from-parts)"#);
+    files.write("next.bel", r#"(err 'wrong-source-directory)"#);
+    let path = files.document("main.rbel.md", r#"(def role () 'early)
+(set captured (let old 'outer (fn () (join old (role)))))
+(load "parts/reader.bel")
+(load "rbel.rbel.md")
+(def role () 'late)"#);
+    let mut evaluator = run(&path);
+    assert_eq!(value(&mut evaluator, "(captured)").unwrap(), "(outer . late)");
+    assert_eq!(value(&mut evaluator, r#"(list (read-sibling "next.bel") sibling)"#).unwrap(), "(nil from-parts)");
+    assert_eq!(value(&mut evaluator, r#"(list (load "rbel.rbel.md") (role))"#).unwrap(), "(nil late)");
+}
+
+#[test]
+fn plain_document_runs_in_bel_and_sees_definitions_from_a_nested_load() {
+    let files = Files::new();
+    files.write("definitions.bel", "(def prior () 'updated)\n(def added () (prior))");
+    files.document("rbel.rbel.md", "(set library-loaded 'yes)");
+    let path = files.document("main.rbel.md", r#"(def prior () 'original)
+(mac hold (form) (list 'quote form))
+(set saved (hold (err 'not-evaluated)))
+(set loaded (list (load "definitions.bel") (prior) (added)))"#);
+    let mut evaluator = run(&path);
+    assert_eq!(value(&mut evaluator, "saved").unwrap(), "(err (quote not-evaluated))");
+    assert_eq!(value(&mut evaluator, "loaded").unwrap(), "(nil updated updated)");
+    assert_eq!(
+        value(&mut evaluator, "(or nil (case 'key key 'selected) (err 'not-evaluated))").unwrap(),
+        "selected",
+    );
+    assert!(value(&mut evaluator, "(quote a b)").unwrap_err().contains("bad-form"));
+    assert!(value(&mut evaluator, "library-loaded").is_err());
+    value(&mut evaluator, r#"(load "rbel.rbel.md")"#).unwrap();
+    assert_eq!(value(&mut evaluator, "library-loaded").unwrap(), "yes");
+    assert_eq!(
+        value(&mut evaluator, r#"(list (load "definitions.bel") (prior) (added))"#).unwrap(),
+        "(nil updated updated)",
+    );
+    assert_eq!(
+        value(&mut evaluator, "(list (set first 'value second first) second)").unwrap(),
+        "(value value)",
+    );
+}
+
+#[test]
+fn cyclic_or_failed_loads_restore_the_source_stack() {
+    let files = Files::new();
+    files.document("parts/loop.rbel.md", r#"(load "../main.rbel.md")"#);
+    files.write("ok.bel", "(set restored 'yes)");
+    let path = files.document("main.rbel.md", "");
+    let mut evaluator = run(&path);
+    assert!(value(&mut evaluator, "let-from").is_err());
+    assert!(value(&mut evaluator, r#"(load "parts/loop.rbel.md")"#).unwrap_err().contains("cyclic load"));
+    assert!(value(&mut evaluator, r#"(load "parts/missing.bel")"#).unwrap_err().contains("missing.bel"));
+    value(&mut evaluator, r#"(load "ok.bel")"#).unwrap();
+    assert_eq!(value(&mut evaluator, "restored").unwrap(), "yes");
+}

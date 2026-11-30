@@ -1,0 +1,273 @@
+use super::{eval::{Evaluator, proper_list}, source::Source, Reader, Value};
+use std::{path::Path, rc::Rc};
+
+pub(super) enum BlockKind {
+    Runtime(Option<String>),
+    Code(Option<String>, bool),
+    Example(Option<String>),
+}
+
+pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut report: impl FnMut(Value)) -> Result<Option<Value>, String> {
+    scan_document(evaluator, source, |evaluator, kind, line, body| {
+        execute_block(evaluator, kind, line, &body, &mut report)
+    })
+}
+
+pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
+    let mut public = Vec::new();
+    scan_document(evaluator, source, |evaluator, kind, line, body| {
+        match &kind {
+            BlockKind::Runtime(_) => execute_block(evaluator, kind, line, &body, &mut |_| {}),
+            BlockKind::Code(name, bootstrap) => {
+                if *bootstrap {
+                    execute_block(evaluator, BlockKind::Runtime(name.clone()), line, &body, &mut |_| {})?;
+                }
+                public.push((BlockKind::Code(name.clone(), false), line, body));
+                Ok(None)
+            }
+            BlockKind::Example(_) => Ok(None),
+        }
+    })?;
+    for (kind, line, body) in public {
+        execute_block(evaluator, kind, line, &body, &mut |_| {})?;
+    }
+    Ok(())
+}
+
+pub(super) fn scan_document(
+    evaluator: &mut Evaluator,
+    source: &str,
+    mut execute: impl FnMut(&mut Evaluator, BlockKind, usize, String) -> Result<Option<Value>, String>,
+) -> Result<Option<Value>, String> {
+    let mut last = None;
+    let mut lines = source.lines().enumerate();
+    while let Some((offset, line)) = lines.next() {
+        let Value::Pair(opening) = evaluator.scan_fence_line(line, Value::Nil)? else { continue };
+        let (ticks, descriptor) = opening.borrow().clone();
+        let kind = block_kind(descriptor)?;
+        let mut body = String::new();
+        let mut closed = false;
+        for (_, line) in lines.by_ref() {
+            if !matches!(evaluator.scan_fence_line(line, ticks.clone())?, Value::Nil) {
+                closed = true;
+                break;
+            }
+            if kind.is_some() {
+                body.push_str(line);
+                body.push('\n');
+            }
+        }
+        let Some(kind) = kind else { continue };
+        if !closed {
+            return Err(format!("{}: unclosed RBel block", offset + 1));
+        }
+        if matches!(&kind, BlockKind::Runtime(Some(name)) if name == "bootstrap-bindings") {
+            continue;
+        }
+        if let Some(value) = execute(evaluator, kind, offset + 1, body)? {
+            last = Some(value);
+        }
+    }
+    Ok(last)
+}
+
+// This bundled fence supplies the macros needed to run the Bel fence scanner.
+pub(super) fn load_bootstrap_bindings(evaluator: &mut Evaluator) -> Result<(), String> {
+    let source = Source::Bundled("bel.rbel.md").read()?;
+    let (_, tail) = source.split_once("\n```rbel code=bootstrap-bindings runtime\n")
+        .ok_or("missing bootstrap-bindings fence")?;
+    let (body, _) = tail.split_once("\n```\n").ok_or("unclosed bootstrap-bindings fence")?;
+    read_forms(body, None, |form| evaluator.runtime_form(form).map(Some)).map(|_| ())
+}
+
+pub(super) fn run_source(evaluator: &mut Evaluator, path: &Path, source: &str,
+                         mut report: impl FnMut(Value)) -> Result<Option<Value>, String> {
+    if path.extension().is_some_and(|extension| extension == "bel") {
+        load_code(evaluator, source, &mut report).map_err(|error| format!("{}: {error}", path.display()))
+    } else {
+        load_document_code(evaluator, source, report).map_err(|error| format!("{}:{error}", path.display()))
+    }
+}
+
+fn block_kind(descriptor: Value) -> Result<Option<BlockKind>, String> {
+    let fields = proper_list(descriptor)?;
+    match fields.as_slice() {
+        [] => Ok(None),
+        [Value::Symbol(kind), name] if kind.as_ref() == "runtime" => Ok(Some(BlockKind::Runtime(fence_name(name)?))),
+        [Value::Symbol(kind), name] if kind.as_ref() == "example" => Ok(Some(BlockKind::Example(fence_name(name)?))),
+        [Value::Symbol(kind), name, bootstrap] if kind.as_ref() == "code" => {
+            Ok(Some(BlockKind::Code(fence_name(name)?, !matches!(bootstrap, Value::Nil))))
+        }
+        _ => Err("invalid fence descriptor".into()),
+    }
+}
+
+fn fence_name(name: &Value) -> Result<Option<String>, String> {
+    match name {
+        Value::Nil => Ok(None),
+        Value::Pair(pair) => proper_list(pair.borrow().1.clone())?.into_iter()
+            .map(|value| match value {
+                Value::Character(c) => Ok(c),
+                _ => Err("invalid fence name".into()),
+            }).collect::<Result<String, _>>().map(Some),
+        _ => Err("invalid fence name".into()),
+    }
+}
+
+fn evaluate_document_form(evaluator: &mut Evaluator, form: Value, report: &mut impl FnMut(Value))
+                          -> Result<Option<Value>, String> {
+    let show = evaluator.document_output(form.clone())?;
+    let value = evaluator.evaluate_bel(form)?;
+    if show { report(value.clone()); }
+    Ok(Some(value))
+}
+
+fn execute_block(evaluator: &mut Evaluator, kind: BlockKind, line: usize, body: &str,
+                 report: &mut impl FnMut(Value)) -> Result<Option<Value>, String> {
+    let name = match &kind { BlockKind::Code(name, _) | BlockKind::Runtime(name) => name.as_deref(), _ => None };
+    match kind {
+        BlockKind::Example(_) => Ok(None),
+        BlockKind::Code(_, false) => load_code(evaluator, body, report),
+        _ => read_forms(body, evaluator.source(), |form| {
+            evaluator.runtime_form(form.clone())?;
+            if matches!(kind, BlockKind::Runtime(_)) { return Ok(None) }
+            evaluate_document_form(evaluator, form, report)
+        }),
+    }.map_err(|error| code_diagnostic(line, name, &error))
+}
+
+fn code_diagnostic(line: usize, name: Option<&str>, error: &str) -> String {
+    match name {
+        Some(name) => format!("{line} [#{name}]: {error}"),
+        None => format!("{line}: {error}"),
+    }
+}
+
+pub(super) fn load_code(
+    evaluator: &mut Evaluator,
+    source: &str,
+    report: &mut impl FnMut(Value),
+) -> Result<Option<Value>, String> {
+    read_forms(source, evaluator.source(), |form| evaluate_document_form(evaluator, form, report))
+}
+
+pub(super) fn read_forms(source: &str, origin: Option<Rc<Source>>,
+              mut evaluate: impl FnMut(Value) -> Result<Option<Value>, String>) -> Result<Option<Value>, String> {
+    let mut reader = Reader::new(source);
+    reader.source = origin;
+    let mut last = None;
+    loop {
+        reader.skip_trivia();
+        if reader.input.peek().is_none() {
+            return Ok(last);
+        }
+        if let Some(value) = evaluate(reader.read_form(0)?)? {
+            last = Some(value);
+        }
+    }
+}
+
+#[cfg(test)]
+pub(super) fn check_examples(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
+    scan_document(evaluator, source, |evaluator, kind, line, body| {
+        let BlockKind::Example(name) = kind else {
+            return execute_block(evaluator, kind, line, &body, &mut |_| {});
+        };
+        let diagnostic = |error: &str| code_diagnostic(line, name.as_deref(), error);
+        let (examples, _) = super::document_repl::examples(&body).map_err(diagnostic)?;
+        if examples.is_empty() {
+            return Err(diagnostic("expected an example"));
+        }
+        for example in examples {
+            let (expected, equal) = example.expectation.ok_or_else(|| diagnostic("missing expectation"))?;
+            check_expectation(evaluator, example.form, expected, equal)
+                .map_err(|error| diagnostic(&error))?;
+        }
+        Ok(None)
+    }).map(|_| ())
+}
+
+pub(super) fn check_expectation(evaluator: &mut Evaluator, expression: Value, expected: Value, should_equal: bool) -> Result<(), String> {
+    let actual = evaluator.evaluate_bel(expression)?;
+    check_value(evaluator, actual, expected, should_equal)
+}
+
+pub(super) fn check_value(evaluator: &mut Evaluator, actual: Value, expected: Value, should_equal: bool) -> Result<(), String> {
+    if evaluator.values_equal(actual.clone(), expected.clone())? == should_equal {
+        return Ok(());
+    }
+    let expectation = if should_equal { "Expected" } else { "Expected a value different from" };
+    Err(format!("{expectation} {expected}\nActual   {actual}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "let-from is pending"]
+    fn let_from_selects_keys_and_distinguishes_nil_from_a_missing_key() {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        let macro_value = evaluator.evaluate_bel(Reader::new("let-from").read_one().unwrap()).unwrap();
+        assert!(macro_value.to_string().starts_with("(lit mac "));
+        let form = Reader::new(
+            "((lit clo nil (outer) (let-from (a b) '((b . second) (extra . ignored) (a . nil)) a (list outer a b))) 'outside)",
+        ).read_one().unwrap();
+        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "(outside nil second)");
+        let form = Reader::new("(let-from (missing) '((a . nil)) missing)")
+            .read_one().unwrap();
+        assert!(evaluator.evaluate_bel(form).err().unwrap().contains("(missing-key missing)"));
+    }
+
+    #[test]
+    fn named_code_runs_in_order_without_binding_the_label() {
+        let source = r#"
+```rbel code=answer
+(set answer 'first)
+(def read-answer () answer)
+'last
+```
+```rbel pending-code=answer
+'skipped
+```
+```rbel code
+(read-answer)
+(if t (set answer 'nested))
+```
+```rbel example
+answer
+=> nested
+```
+"#;
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        let mut values = Vec::new();
+        load_document_code(&mut evaluator, source, |value| values.push(value.to_string())).unwrap();
+        assert_eq!(values, ["last", "first", "nested"]);
+    }
+
+    #[test]
+    fn fence_scanner_respects_width_language_and_directives() {
+        let source = r#"
+````text
+```rbel code
+(err 'inside-text)
+```
+````
+  ```` RbEl code=pending-block pending
+(err 'pending)
+`````
+```rbel code type=example
+(err 'example)
+```
+```rbel type=code
+'loaded
+```
+"#;
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        let mut values = Vec::new();
+        load_document_code(&mut evaluator, source, |value| values.push(value.to_string())).unwrap();
+        assert_eq!(values, ["loaded"]);
+        let error = load_document_code(&mut evaluator, "\n```rbel code\n", |_| {}).err().unwrap();
+        assert_eq!(error, "2: unclosed RBel block");
+    }
+}

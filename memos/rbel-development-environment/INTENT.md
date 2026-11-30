@@ -40,4 +40,4 @@ Use this intent when changing development setup. Revisit it when the pinned tool
 
 - [Workspace intent](../../INTENT.md)
 - [Development environment agreement](README.md)
-- [RBel CLI intent](../../coworkers/rbel-cli/INTENT.md)
+- [RBel CLI intent](../../coworkers/rbel-bootstrap/INTENT.md)
