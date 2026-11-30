@@ -1,9 +1,4 @@
 #! /bin/zsh
-if (( $# == 0 )); then
-  echo "hi"
-  exit
-fi
-
 if ! command -v rustc >/dev/null; then
   print -u2 "rbel: rustc is required to run RBel. Enter the repository development shell."
   exit 1

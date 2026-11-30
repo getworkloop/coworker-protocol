@@ -166,32 +166,15 @@ impl Evaluator {
             .map(|(name, value)| (Rc::from(name), value))
             .collect(),
         };
-        evaluator.load_definitions(&[
-            "no", "atom", "all", "some", "reduce", "cons", "append", "snoc", "list", "map", "=", "pair", "char",
-            "proper", "string", "mem", "in", "cadr", "cddr", "caddr", "find", "begins", "caris", "keep", "get", "rev", "snap",
-            "literal", "variable", "isa", "bel",
-            "mev", "sched", "ev", "vref", "inwhere", "lookup", "binding", "evmark",
-            "evcall", "evcall2", "applym", "applyf", "applylit", "okenv", "okparms",
-            "oktoparm", "applyclo", "pass", "typecheck", "destructure",
-        ])?;
-        let mut support = Reader::new(include_str!("call-bootstrap.bel"));
-        loop {
-            support.skip_trivia();
-            if support.input.peek().is_none() {
-                break;
-            }
-            evaluator.eval(support.read_form(0)?, &Bindings::new(), 0)?;
-        }
-        super::check::visit_blocks(include_str!("../../areas/rbel/rbel.rbel.md"), |kind, _, body| {
-            if matches!(kind, super::check::BlockKind::Runtime) {
-                let mut reader = Reader::new(body);
-                while { reader.skip_trivia(); reader.input.peek().is_some() } {
-                    evaluator.eval(reader.read_form(0)?, &Bindings::new(), 0)?;
-                }
-            }
-            Ok(())
-        })?;
+        let bel_source = include_str!("../../areas/rbel/bel.rbel.md");
+        evaluator.load_runtime_document(bel_source)?;
+        evaluator.load_runtime_document(include_str!("../../areas/rbel/rbel.rbel.md"))?;
         evaluator.initialize_bel_environment();
+        super::check::load_document_code(
+            &mut evaluator,
+            bel_source,
+            |_| {},
+        ).map_err(|error| format!("bel.rbel.md:{error}"))?;
         Ok(evaluator)
     }
 
@@ -214,11 +197,25 @@ impl Evaluator {
     }
 
     pub(super) fn for_document(path: &Path) -> Result<Self> {
+        let context = Self::document_context(path)?;
+        let mut evaluator = Self::load()?;
+        evaluator.document = Some(context);
+        Ok(evaluator)
+    }
+
+    fn document_context(path: &Path) -> Result<Document> {
         let path = path.canonicalize().map_err(|error| format!("{}: {error}", path.display()))?;
         let root = std::env::current_dir().ok().filter(|root| path.starts_with(root))
             .unwrap_or_else(|| path.parent().expect("document has a parent").to_owned());
+        Ok(Document { root, chain: vec![path] })
+    }
+
+    pub(super) fn for_stdin_document() -> Result<Self> {
+        let root = std::env::current_dir()
+            .and_then(|path| path.canonicalize())
+            .map_err(|error| format!("working directory: {error}"))?;
         let mut evaluator = Self::load()?;
-        evaluator.document = Some(Document { root, chain: vec![path] });
+        evaluator.document = Some(Document { root, chain: Vec::new() });
         Ok(evaluator)
     }
 
@@ -229,11 +226,12 @@ impl Evaluator {
             _ => Err("import expects a path string"),
         }).collect::<std::result::Result<_, _>>()?;
         let relative = Path::new(&reference);
-        let current = document.chain.last().unwrap();
         if relative.is_absolute() || reference.is_empty() || reference.contains("://") || reference.starts_with('~') {
             return Err(format!("import expects a relative document path: {reference}"));
         }
-        let path = current.parent().unwrap().join(relative);
+        let directory = document.chain.last().and_then(|path| path.parent())
+            .unwrap_or(&document.root);
+        let path = directory.join(relative);
         let path = Self::resolve_source(path, &document.root)
             .map_err(|error| format!("import {error}"))?;
         if document.chain.contains(&path) {
@@ -287,36 +285,19 @@ impl Evaluator {
         }
     }
 
-    fn load_definitions(&mut self, names: &[&str]) -> Result<()> {
-        let (_, source) = include_str!("../../areas/rbel/bel.rbel.md")
-            .split_once("\n## Bel in Bel.")
-            .ok_or("missing Bel source section")?;
-        let mut pending = names.iter().peekable();
-        for block in source.split("\n```rbel code\n").skip(1) {
-            let (mut code, _) = block.split_once("\n```").ok_or("unclosed Bel code block")?;
-            while let Some(name) = pending.peek() {
-                let prefix = format!("(def {name} ");
-                let Some(offset) = code
-                    .match_indices(&prefix)
-                    .map(|(offset, _)| offset)
-                    .find(|offset| *offset == 0 || code.as_bytes()[offset - 1] == b'\n')
-                else {
-                    break;
-                };
-                let mut reader = Reader::new(&code[offset..]);
-                let definition = reader.read_form(0).map_err(|error| format!("{name}: {error}"))?;
-                self.eval(definition, &Bindings::new(), 0)?;
-                code = &code[offset + prefix.len()..];
-                pending.next();
+    fn load_runtime_document(&mut self, source: &str) -> Result<()> {
+        super::check::visit_blocks(source, |kind, _, body| {
+            if matches!(kind, super::check::BlockKind::Runtime | super::check::BlockKind::Code(_, true)) {
+                let mut reader = Reader::new(body);
+                while {
+                    reader.skip_trivia();
+                    reader.input.peek().is_some()
+                } {
+                    self.eval(reader.read_form(0)?, &Bindings::new(), 0)?;
+                }
             }
-            if pending.peek().is_none() {
-                return Ok(());
-            }
-        }
-        match pending.peek() {
-            Some(name) => Err(format!("missing Bel definition: {name}")),
-            None => Ok(()),
-        }
+            Ok(())
+        })
     }
 
     pub(super) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {

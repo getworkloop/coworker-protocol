@@ -4,6 +4,8 @@
 
 `rbel <file>` evaluates the document's code blocks in order in one Bel environment and prints the results of its top-level expressions. `rbel check <file>` also evaluates example blocks in document order and reports their results.
 
+With no arguments, `rbel` opens a scratch document when stdin is a terminal. When stdin is redirected or piped, `rbel` reads it as an RBel Markdown document using the same loader and evaluator as `rbel <file>`. This lets the same document run from a file or a pipeline. Resolve relative imports from stdin against the working directory and apply the usual source-read boundary there. Use `rbel --eval` for raw Bel expressions. Language functions have the same meaning across input sources.
+
 A document can use the host operations supplied for that run. Describe the operations and the files or resources they can affect in the document before the run instructions. Examples that exercise file effects use fresh disposable files.
 
 When a document illustrates a grant-based dispatch, Bel checks the same grant the trace records before issuing a dispatch instruction or recording a denial. The host carries out the dispatch and reports what happened. Record an edit as applied only after the editor confirms success.

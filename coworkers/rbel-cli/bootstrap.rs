@@ -1,5 +1,6 @@
 mod check;
 mod cwr;
+mod document_repl;
 mod fixtures;
 mod eval;
 
@@ -7,6 +8,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::fmt::{self, Display, Formatter};
 use std::iter::Peekable;
+use std::io::{self, IsTerminal, Read};
 use std::process::ExitCode;
 use std::rc::Rc;
 use std::str::Chars;
@@ -226,6 +228,7 @@ impl<'a> Reader<'a> {
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let result = match args.as_slice() {
+        [] => run_stdin(),
         [mode, path] if mode == "--apply-fixtures" => fixtures::apply(path, "team-meeting.md"),
         [mode, path, target] if mode == "--apply-fixtures" => fixtures::apply(path, target),
         [mode, invocation, grant] if mode == "--invoke-fixture" => cwr::invoke(invocation, grant),
@@ -254,7 +257,7 @@ fn main() -> ExitCode {
         }
         [path] if !path.starts_with('-') && path != "check" => load_document(path, |value| println!("{value}")).map(|_| ()),
         _ => {
-            eprintln!("usage: rbel <file> | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | check <file> | --apply-fixtures <file> [target]");
+            eprintln!("usage: rbel [<file>] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | check <file> | --apply-fixtures <file> [target]");
             return ExitCode::from(2);
         }
     };
@@ -269,9 +272,32 @@ fn main() -> ExitCode {
 
 fn load_document(path: &str, report: impl FnMut(Value)) -> Result<eval::Evaluator, String> {
     let document = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
-    let mut evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
-    check::load_document_code(&mut evaluator, &document, report).map_err(|error| format!("{path}:{error}"))?;
+    let evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
+    evaluate_document(path, &document, evaluator, report)
+}
+
+fn evaluate_document(
+    label: &str,
+    document: &str,
+    mut evaluator: eval::Evaluator,
+    report: impl FnMut(Value),
+) -> Result<eval::Evaluator, String> {
+    check::load_document_code(&mut evaluator, document, report)
+        .map_err(|error| format!("{label}:{error}"))?;
     Ok(evaluator)
+}
+
+fn run_stdin() -> Result<(), String> {
+    let stdin = io::stdin();
+    if stdin.is_terminal() {
+        return document_repl::run(eval::Evaluator::load()?);
+    }
+    let mut document = String::new();
+    stdin.lock().read_to_string(&mut document)
+        .map_err(|error| format!("stdin: {error}"))?;
+    evaluate_document("stdin", &document, eval::Evaluator::for_stdin_document()?, |value| {
+        println!("{value}");
+    }).map(|_| ())
 }
 
 fn print_evaluations(mut evaluator: eval::Evaluator, sources: &[String]) -> Result<(), String> {
@@ -285,6 +311,25 @@ fn print_evaluations(mut evaluator: eval::Evaluator, sources: &[String]) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stdin_document_matches_file_with_relative_imports() {
+        let path = "MAIN.rbel.md";
+        let source = "```rbel code\n(let-from (pack) (import \"./areas/cwp/cwp.rbel.md\")\n  (pack 'test nil nil))\n```\n";
+        let mut file_values = Vec::new();
+        let evaluator = eval::Evaluator::for_document(std::path::Path::new(path)).unwrap();
+        evaluate_document(path, source, evaluator, |value| {
+            file_values.push(value.to_string());
+        }).unwrap();
+
+        let mut stdin_values = Vec::new();
+        let evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        evaluate_document("stdin", source, evaluator, |value| {
+            stdin_values.push(value.to_string());
+        }).unwrap();
+        assert!(!file_values.is_empty());
+        assert_eq!(stdin_values, file_values);
+    }
 
     #[test]
     fn checked_in_bel_evaluates_literals() {

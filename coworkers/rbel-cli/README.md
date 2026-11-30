@@ -39,3 +39,22 @@ Use `rbel --eval-with <file> <expression> ...` to load a document’s code block
 ## Run a document
 
 Use `rbel <file>` to evaluate the document's code blocks in order in one Bel environment and print the results of its top-level expressions. Use `rbel check <file>` to run its examples as well.
+
+Use `rbel < MAIN.rbel.md` to run a Markdown document from stdin. Relative
+imports start at the working directory. Use `rbel --eval` for raw Bel forms.
+
+## Interactive REPL
+
+Run `rbel` without arguments in a terminal to open a scratch document with an
+RBel example fence. Enter submits the current input. Shift+Enter inserts a
+newline when the terminal forwards modified keys. Ctrl+J also inserts a
+newline. Bracketed paste stays editable until you press Enter.
+In tmux, forwarding Shift+Enter requires support in the outer terminal and
+the tmux server's `extended-keys` option.
+
+Examples with an expectation are checked. Examples without one get a generated
+`=>` result. Close the fence to enter Markdown, then open an RBel code or
+example fence to continue evaluating in the same session.
+
+Press Esc and enter `:w notes.rbel.md` to save submitted text and results.
+`:w` saves to the same path again. Use Ctrl+D or Esc followed by `:q` to exit.

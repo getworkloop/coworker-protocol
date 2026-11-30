@@ -108,25 +108,15 @@ err> "Error: Cannot divide by zero."
 
 We expect the example blocks serve as readable versions of software tests.
 
-### Assignment block variants
+### Named code blocks
 
-In all the prior examples, each block evaluates in the context of the page it is written. If we're successful, you should be able to use a repl and copy and paste an entire file, and it would execute just like it would in a normal program.
+The name in `rbel code=name` identifies a source block within the document.
+Use it to refer to the block in documentation and diagnostics. A reference
+identifies the source without evaluating it again.
 
-For string blocks in particular, evaluating a string and not assigning it to anything is pretty worthless, right? That's why we have assignment blocks. To use an assignment block, just add an `=` to the code fence tag.
-
-For instance this string block:
-
-```RBel pending=string-assignment-example
-This is an example of an assignment string block
-```
-
-Could similarly be written:  
-
-```RBel pending=assignment-equivalent
-(def string-assignment-example "This is an example of an assignment string block")
-```
-
-The name after `=` receives the block's value in the current document's environment. For `rbel code=name`, evaluate the code block first, then bind the value of its last expression to `name`. Later blocks in the same document can use that name.
+Named and unnamed code blocks evaluate in source order in the same document
+environment. Use `set` or `def` in the block to create a binding. The last
+expression still contributes to the document's final value.
 
 ## File conventions
 
@@ -141,6 +131,32 @@ The most important file convention is that the last expression on the page retur
 Evaluate the imported document's code blocks in order in its own environment and return its final value. Definitions stay in that environment. The caller can bind the returned value to a name of its choosing. Example blocks run during checks. Bel's `load` retains its plain Bel source behavior.
 
 The host checks read authority for the resolved source before making its contents available to the evaluator. A denied read stops the import before the target is evaluated.
+
+### Explicit module exports (proposed)
+
+Each document starts with an empty export table. Evaluate its code in source
+order, then return its export table from `import`. A document that never
+exports anything returns an empty table. The document's last expression does
+not determine what other documents import.
+
+```rbel pending-code
+(export table)
+(export 'f value)
+```
+
+The one-argument form evaluates its argument and replaces the export table
+with the resulting table. A value of any other type is an error. The
+two-argument form evaluates the key and value and adds or replaces that entry
+in the current export table. A later whole-table export replaces all earlier
+entries. A later export for the same key replaces that key's previous value.
+
+The key `default` has the same meaning as any other key. Use
+`(export 'default value)` to publish a conventional main value. If a variable
+named `default` already holds a table, `(export default)` replaces the export
+table under the ordinary one-argument rule.
+
+The current evaluator still returns the imported document's final value.
+The explicit export forms and table guarantee are pending implementation.
 
 
 
@@ -183,6 +199,44 @@ The final body expression supplies the result.
 
 The bootstrap loads the `rbel runtime` block below as evaluator support.
 `import` delegates source access to the host.
+
+### Starting the evaluator
+
+Rust reads the `rbel runtime` and `rbel code bootstrap` blocks from the
+Bel reference in source order, then loads the runtime blocks below.
+These blocks supply the definitions and bridges needed to start Bel-in-Bel.
+After startup, Bel-in-Bel runs the reference's active code blocks in source
+order. A `code bootstrap` block runs in both stages, with separate bindings
+in each evaluator. A `runtime` block runs only at startup. Pending blocks
+are skipped in both stages.
+
+```rbel runtime
+; Host bridges needed by the checked-in evaluator during bootstrap.
+(def applyprim (name arguments stack results machine)
+  (aif (get name bootstrap-primitives id)
+       (mev stack (cons (apply (cdr it) arguments) results) machine)
+       (mev stack (cons (rbel-host-call name arguments) results) machine)))
+
+(def bootstrap-quote ((expression) environment stack results machine)
+  (mev stack (cons expression results) machine))
+
+(def sigerr (message stack results machine)
+  (err message))
+
+(def bootstrap-and (expressions environment stack results machine)
+  (if (no expressions)
+      (mev stack (cons t results) machine)
+      (no (cdr expressions))
+      (mev (cons (list (car expressions) environment) stack) results machine)
+      (mev (cons (list (car expressions) environment)
+                 (fu (s r m)
+                   (if (car r)
+                       (bootstrap-and (cdr expressions) environment s (cdr r) m)
+                       (mev s r m)))
+                 stack)
+           results
+           machine)))
+```
 
 ```rbel runtime
 (def rbel-body (body environment stack results machine)

@@ -4,7 +4,7 @@ use std::{io::Write, time::Instant};
 #[derive(Clone, Copy)]
 pub(super) enum BlockKind<'a> {
     Runtime,
-    Code(Option<&'a str>),
+    Code(Option<&'a str>, bool),
     Example,
 }
 
@@ -24,8 +24,8 @@ pub(super) fn check_document(
     visit_blocks(source, |kind, line, body| {
         match kind {
             BlockKind::Runtime => {},
-            BlockKind::Code(name) => load_code(&mut evaluator, body, name, &mut |_| {})
-                .map_err(|error| format!("{line}: {error}")).map(|_| ())?,
+            BlockKind::Code(name, _) => load_code(&mut evaluator, body, &mut |_| {})
+                .map_err(|error| code_diagnostic(line, name, &error)).map(|_| ())?,
             BlockKind::Example => {
                 let started = Instant::now();
                 let result = check_example(&mut evaluator, body);
@@ -62,9 +62,9 @@ pub(super) fn check_document(
 pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut report: impl FnMut(Value)) -> Result<Option<Value>, String> {
     let mut last = None;
     visit_blocks(source, |kind, line, body| {
-        if let BlockKind::Code(name) = kind {
-            if let Some(value) = load_code(evaluator, body, name, &mut report)
-                .map_err(|error| format!("{line}: {error}"))? {
+        if let BlockKind::Code(name, _) = kind {
+            if let Some(value) = load_code(evaluator, body, &mut report)
+                .map_err(|error| code_diagnostic(line, name, &error))? {
                 last = Some(value);
             }
         }
@@ -87,10 +87,12 @@ pub(super) fn visit_blocks(
         }
         let kind = match line[fence..].split_whitespace().collect::<Vec<_>>().as_slice() {
             [language, "runtime"] if language.eq_ignore_ascii_case("rbel") => Some(BlockKind::Runtime),
-            [language, "code"] if language.eq_ignore_ascii_case("rbel") => Some(BlockKind::Code(None)),
+            [language, "code"] if language.eq_ignore_ascii_case("rbel") => Some(BlockKind::Code(None, false)),
+            [language, "code", "bootstrap"] if language.eq_ignore_ascii_case("rbel") =>
+                Some(BlockKind::Code(None, true)),
             [language, "example"] if language.eq_ignore_ascii_case("rbel") => Some(BlockKind::Example),
             [language, tag] if language.eq_ignore_ascii_case("rbel")
-                && tag.starts_with("code=") => Some(BlockKind::Code(tag.strip_prefix("code="))),
+                && tag.starts_with("code=") => Some(BlockKind::Code(tag.strip_prefix("code="), false)),
             [language, tag] if language.eq_ignore_ascii_case("rbel")
                 && tag.starts_with("example=") =>
             {
@@ -121,34 +123,46 @@ pub(super) fn visit_blocks(
     Ok(())
 }
 
-fn load_code(evaluator: &mut Evaluator, source: &str, name: Option<&str>, report: &mut impl FnMut(Value)) -> Result<Option<Value>, String> {
-    let binding = name.map(|name| match Reader::new(name).read_one() {
-        Ok(Value::Symbol(symbol)) if symbol.as_ref() == name && name != "t" => Ok(symbol),
-        _ => Err("expected a binding name after code="),
-    }).transpose()?;
+fn code_diagnostic(line: usize, name: Option<&str>, error: &str) -> String {
+    match name {
+        Some(name) => format!("{line} [#{name}]: {error}"),
+        None => format!("{line}: {error}"),
+    }
+}
+
+pub(super) fn load_code(
+    evaluator: &mut Evaluator,
+    source: &str,
+    report: &mut impl FnMut(Value),
+) -> Result<Option<Value>, String> {
     let mut reader = Reader::new(source);
     let mut last = None;
     loop {
         reader.skip_trivia();
         if reader.input.peek().is_none() {
-            break;
+            return Ok(last);
         }
         let (value, show) = evaluator.load_document_form(reader.read_form(0)?)?;
-        if binding.is_none() && show {
+        if show {
             report(value.clone());
         }
         last = Some(value);
     }
-    if let Some(name) = binding {
-        let value = last.clone().ok_or("named code block has no expression")?;
-        evaluator.bind_global(name, value.clone());
-        report(value);
-    }
-    Ok(last)
 }
 
 fn check_example(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
     let mut reader = Reader::new(source);
+    loop {
+        reader.skip_trivia();
+        if reader.input.peek().is_none() {
+            return Ok(());
+        }
+        let (expression, expected, should_equal) = read_example(&mut reader)?;
+        check_expectation(evaluator, expression, expected, should_equal)?;
+    }
+}
+
+fn read_example(reader: &mut Reader) -> Result<(Value, Value, bool), String> {
     let expression = reader.read_form(0)?;
     let operator = reader.read_form(0)?;
     let super::Value::Symbol(operator) = operator else {
@@ -161,10 +175,10 @@ fn check_example(evaluator: &mut Evaluator, source: &str) -> Result<(), String> 
     };
     reader.skip_trivia();
     let expected = reader.read_form(0)?;
-    reader.skip_trivia();
-    if reader.input.peek().is_some() {
-        return Err("unexpected content after expected value".into());
-    }
+    Ok((expression, expected, should_equal))
+}
+
+pub(super) fn check_expectation(evaluator: &mut Evaluator, expression: Value, expected: Value, should_equal: bool) -> Result<(), String> {
     let actual = evaluator.evaluate_bel(expression)?;
     if evaluator.values_equal(actual.clone(), expected.clone())? == should_equal {
         return Ok(());
@@ -190,11 +204,11 @@ mod tests {
     }
 
     #[test]
-    fn named_code_binds_its_last_value_for_later_blocks() {
+    fn named_code_runs_in_order_without_binding_the_label() {
         let source = r#"
 ```rbel code=answer
-(set earlier 'first)
-(set earlier 'last)
+(set answer 'first)
+'last
 ```
 ```rbel pending-code=answer
 'skipped
@@ -204,13 +218,13 @@ answer
 ```
 ```rbel example
 answer
-=> last
+=> first
 ```
 "#;
         let mut evaluator = Evaluator::load().unwrap();
         let mut values = Vec::new();
         load_document_code(&mut evaluator, source, |value| values.push(value.to_string())).unwrap();
-        assert_eq!(values, ["last", "last"]);
+        assert_eq!(values, ["last", "first"]);
         assert!(check_document(source, "assignment.rbel.md", Vec::new()).unwrap());
     }
 
