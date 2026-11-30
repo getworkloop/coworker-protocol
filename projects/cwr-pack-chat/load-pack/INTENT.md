@@ -39,4 +39,3 @@ Use this intent for pack loading in standalone CWR. Revisit it if the pack or ad
 ## Appendix
 
 - [Parent intent](../INTENT.md)
-- [TeamWorkspace pack](../../../MAIN.rbel.md)

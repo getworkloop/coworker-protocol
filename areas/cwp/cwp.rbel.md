@@ -1,5 +1,9 @@
 # The Coworker Protocol
 
+```rbel code pending
+(load "rbel.rbel.md")
+```
+
 #### By Randall Bennett 24 Nov 2026, 06:15 EST
 
 Every organism in the known universe has one goal: Acquire and use energy to survive. In the physical world, all energy dissipates. The amount of energy a physical system produces is almost always less than the amount of energy put into the system. There is one exception that we're aware of, and that's nuclear fusion. Miraculously, once a reaction of hydrogen turns into helium, the amount of usable energy can exceed the amount it takes to put into the system. 
@@ -12,7 +16,7 @@ Ultimately, organisms are all seeking energy, and they spend their entire existe
 
 Farming is turning energy into resources, violence is taking energy that already exists and obtaining it without regard for others and innovation is creating systems for reliably doing both.
 
-One particularly useful innovation is people's application of nitrogen. Farmers discovered that soil could be improved by using manure, and that meant a lot more vegitables could be grow more reliably. in the 1800s, people started mining nitrates and using them as fertilizer. In 1909 Fritz Haber demonstrated how to turn nitrogen from the air into ammonia. In 1913 the first large scale nitrogen production plant started operating. Throughout the 20th century, ammonium nitrate helped farmers massively increase crop yields, right as the industrial revolution kicked into high gear. For the first time in human history, the majority of people were no longer farmers!
+One particularly useful innovation is people's application of nitrogen. Farmers discovered that soil could be improved by using manure, and that meant a lot more vegitables could be grow more reliably. in the 1800s, people started mining nitrates and using them as fertilizer. In 1909 Fritz Haber demonstrated how to turn nitrogen from the air into ammonia. In 1913 the first large scale nitrogen production plant started operating. Throughout the 20th century, ammonium nitrate helped farmers massively increase crop yields, right as the industrial revolution kicked into high gear. For the first time in human history, the vast majority of people were no longer farmers!
 
 In 1995, a farmer and army veteran named Terry Nichols bought 4,000 pounds ammonium nitrate fertilizer at the Mid-Kansas Cooperative Association in McPherson, Kansas. He provided that fertilizer to Timothy McVeigh, who created an ammonium nitrate bomb to destroy the Oklahoma City Federal Building, killing 168 people, including 19 children at a daycare. 
 
@@ -26,7 +30,7 @@ We're largely following Paul Graham's format for his introduction of the Bel lan
 
 In organizational design, there are two pillars: Strategy and tactics. Strategy is the "why", and tactics are the "how." Strategic ambiguity is something to be avoided as much as is reasonable. Every coworker in an organization should ideally be rowing in the same direction at the same cadence. Tactical ambiguity on the other hand, is a feature not a bug.
 
-I live in the suburbs of New York City, and everyone has generally well-kept homes. We do not have a "homeowner's association." Homeowners' associations (HOAs) often strike fear into the hearts of homeowners. HOAs make homeowners endure parliamentary procedure just to change the color of paint on their home. Bureaucratic processes are the extreme example of tactical clarity: they don't allow for any movement or variation, and squash individual judgement to make the system run as clearly as possible.
+I live in the suburbs of New York City, and everyone has generally well-kept homes. We do not have a "homeowner's association." Homeowners' associations (HOAs) often strike fear into the hearts of homeowners. HOAs make homeowners endure parliamentary procedure just to change the color of paint on their home. Bureaucratic processes are the extreme example of tactical clarity: they don't allow for any movement or variation, and squash individual judgement to make the system run as clearly as possible. They lack the flexibility and adaptability required to make the best choice when new situations are encountered.
 
 While picking the paint color of your home probably shouldn't endure due-process like levels of scrutinity, deciding who can be legally detained and who has the right to freedom of speech probably are good things to have be tactically unambiguous. Laws help people design the underpinnings of human organizations.
 
@@ -42,59 +46,40 @@ We'll go through each resource and definition... ideally not using anything befo
 
 ## The CWP Resource
 
-All of CWP is defined by resources that link together. That means URLs. They look ilke normal HTTP style URLs except one thing: They're reverse DNS. There's reasons for that, but for now just trust me. I'll explain later. 
+A CWP resource is something a CWP Reference can identify. Normally, that'll mean documents like this one, as well as smaller fragments of documents too. Documents aren't the only thing that can be addressed, ie resources from servers too, but for now we're going to focus on static documents.
 
-```rbel
-(let local "./relativePath")
-(let remote "cwp://<root>[@checkpoint]/[<path>][#fragment]")
-(let graphRelative "~@[/<path>][#<fragment>]")
+Resources can optionally have checkpoints that are meant to describe the resource at a given instant. These identifiers are opaque, and will only be significant to host apps. For now, it's safe to largely ignore them as the first host apps barely support them... but they are a part of the syntax from the outset.
+
+## The CWP Reference (Ref)
+
+CWP refs are how you refer to each resource in CWP. CWP form a graph, and a ref is the most basic unit for creating the graph. Refs look a lot like URLs, and mostly are the same thing but use reverse DNS generally.
+
+```text
+"./filename.rbel.md" ; relative local filepath.
+"cwp://<root>[@checkpoint]/[<path>][#fragment]" ; url form
+"~@[/<path>][#<fragment>]" ; relative to the current graph root
+"~<name>/[<path>][#fragment]" ; a bound resource
 ```
 
-So this document's absolute URL is:
+So this document's absolute URL is (going to be):
 
-```rbel
+```text
 cwp://org.coworkerprotocol/cwp.rbel.md
 ```
 
-An optimized verison of this document designed for computers first is:
+An optimized verison of this document designed for computers first would be:
 
-```rbel
+```text
 cwp://org.coworkerprotocol/cwp.rbel
 ```
 
-For now, it's safe to just think of it like an HTTP url or uri (where it might not resolve to an actual file yet). Ignore the checkpoint segment for now, we'll explain that later.
+For now, it's safe to just think of it like an HTTP url or uri (where it might not resolve to an actual file yet).
 
-For local paths, we only allow relative to the current path, never aboslute relative to the filesystem.
-
-```rbel
-(cwp-url "./path.txt")
-=>
-"./path.txt"; might resolve to an absolute filesystem path for access needs
-
-(cwp-url "../path.txt")
-=>
-"../path.txt"; same re absolute path
-
-(cwp-url "/Users/randallb/path.txt")
-err>
-error: Can't use an absolute path
-```
-
-Then how do you use absolute paths? They're graph absolute, not filesystem absolute.
-
-```rbel
-(cwp-url "~@/path.txt")
-=>
-"" ; wherever the root of the graph is plus path.txt
-```
+For local paths, we only allow relative to the current path, never aboslute paths referencing the filesystem. Hosts are expected to resolve the absolute path which should remain opaque to CWP participants.
 
 ### Bindings
 
-A binding connects a short name to a resolver in the current resolution context. `~@` selects the current graph. A named reference such as `~runtime/invocations/edit` asks the resolver bound to `runtime` to resolve the path that follows it. Grants determine what an actor may do with the resolved resource.
-
-Resolve relative binding targets from the directory containing the document that declares them. In TeamWorkspace's root `MAIN.rbel.md`, a binding named `engineering` can target `./packs/engineering/`. In that context, `~engineering/MAIN.rbel.md` resolves through the named binding. `~@/engineering` addresses a path in the current graph.
-
-A local runtime can address records it issues beneath `cwp://local.<hostname>/runtimes/<runtime-id>`. Keep the registered address stable if the machine's hostname changes so existing links still resolve. A runtime record can link to a resource in another graph by its resolved address.
+A binding connects a short name to a resolver in the current resolution context. `~@` selects the current graph. A named reference such as `~runtime/invocations/edit` asks the resolver bound to `runtime` to resolve the path that follows it.
 
 ## The CWP Definition
 
@@ -102,7 +87,7 @@ A CWP Definition is kind of like a schema.
 
 ## The CWP Edge
 
-A CWP Edge connects two resources together in the graph.
+A CWP Edge connects two resources together in the graph. It's a directed, metadata rich version of a CWP Ref.
 
 ## The CWP Node
 
@@ -133,7 +118,11 @@ A CWP Node is meant to be an instance of a CWP Definition. Sometimes we store th
 
 ## CWP Actor
 
+An actor is any entity that can perform an action. An actor may or may not be a CWR coworker, but they are addressable as a CWP resource that can somehow affect the graph.
+
 ## CWP Coworker
+
+A coworker is an addressable participant that can receive work or carry out actions in the CWP graph. Coworker identity is independent of how the work is carried out. Each integration connects a coworker to an adapter that handles delivery or execution.
 
 ## CWP Capability
 
@@ -145,11 +134,23 @@ An action declares operations that an actor can perform. The action has a name, 
 
 ## CWP Role
 
+A role brings together multiple action definitions together into a set, which can be used by multiple coworkers.
+
 ## CWP Message
+
+A message is a coworker's intention to update the CWR graph.
 
 ## CWP Conversation
 
+A conversation is a list of messages.
+
+## CWP Intent
+
+An intent defines a specific type of message designed for strategic precision. It has purpose, end state, current state, constraints, judgement guidance, escalation criteria, verification conditions, activation + revalidation criteria, and an appendix.
+
 ## CWP Decision
+
+A decision is a message that makes an intent binding for some portion of the graph.
 
 ## CWP Invocation
 
@@ -173,52 +174,24 @@ An outcome records how an invocation completed. It can contain the action's resu
 
 ## CWP Adapter
 
-An adapter connects a coworker to the system that delivers messages and
-receives replies. A coworker declaration can name an adapter binding. The
-host resolves that binding to an implementation and associates the coworker
+An adapter connects a coworker to a system that delivers messages, receives
+replies, or executes actions. A coworker declaration can name an adapter
+binding. The host resolves that binding to an implementation and associates the coworker
 with its authenticated identity. Grants govern what the coworker may do.
 
 ## CWP Integration
 
+An integration describes an individual connection between an adapter and a coworker in the graph.
+For example, a coworker could run actions through a Codex integration, receive and respond to work through a cwr-tui integration, or exchange messages through Gmail or Slack.
+
 ## CWP Secret
+
+A secret is a value that can be referred to by ref, and to be read has disclosure requirements that must be fulfilled.
+
+## CWP Secret Disclosure
+
+A secret disclosure is a record of when a secret was disclosed and to whom. and for what purpose.
 
 ## CWP Pack
 
-A pack can declare a subpack by naming its binding and its source. When the source is a directory, the runtime selects the `MAIN.rbel.md` directly inside it. Each subpack defines its own team of coworkers.
-
-Before evaluating a subpack entry point, the runtime sets `~@` to the subpack's graph and binds `~parent` to the immediate parent pack's graph. When TeamWorkspace mounts Engineering, `~parent/MAIN.rbel.md` resolves to TeamWorkspace's entry point from inside Engineering. A standalone pack has no parent binding.
-
-The runtime checks read authority for the resolved entry point before supplying its source to RBel. A denied read stops the mount before evaluation. The runtime evaluates an authorized entry point in its own document environment and uses its final value as the subpack declaration.
-
-
-## Pack constructors
-
-A pack table names the pack and groups its coworkers and subpack references.
-A coworker can declare what it needs in its own table. Subpack sources remain
-references until the runtime mounts them.
-
-```rbel code
-(load "rbel.rbel.md")
-```
-```rbel code
-(def coworker (name (o adapter) . requirements)
-  (list (join 'type 'coworker)
-        (join 'name name)
-        (join 'adapter adapter)
-        (join 'requirements requirements)))
-
-(def subpack (name source)
-  (list (join 'type 'subpack)
-        (join 'name name)
-        (join 'source source)))
-
-(def requires (resource operation)
-  (list (join 'resource resource)
-        (join 'operation operation)))
-
-(def pack (name coworkers subpacks)
-  (list (join 'type 'pack)
-        (join 'name name)
-        (join 'coworkers coworkers)
-        (join 'subpacks subpacks)))
-```
+A pack is a complete reusable definition of a CWP graph. Packs can contain other packs.

@@ -99,11 +99,13 @@ This is a string block. We anticipate editors will display it as a "fancy" kind 
 
 LLM prompts would be the most obvious example. We expect most string blocks will also use the `bind=var-name` directive to bind the string to a specific variable name in the document.
 
-String interpolation is available using mustache brackets ({{$EXPRESSION}}). This gets evaluated like any other code block.
+The draft syntax for interpolation in string blocks is `{{expression}}`. The expression is evaluated in the document's scope and its string value is inserted into the surrounding text.
 
 ```rbel string bind=interpolated-string-block pending
 This is a sample of an interpolated {{"string"}} block.
 ```
+
+**TODO:** Support the same interpolation syntax in quoted strings inside code blocks. For example, if `northfield` is bound to `"cwp://office.northfield.example"`, `"{{northfield}}/participants"` should evaluate to `"cwp://office.northfield.example/participants"`.
 
 ### Code blocks
 

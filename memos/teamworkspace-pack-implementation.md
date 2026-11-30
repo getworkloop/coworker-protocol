@@ -1,10 +1,10 @@
 # TeamWorkspace Pack Implementation Notes
 
-The TeamWorkspace pack sketches use the final value of an RBel document as its interface. The first milestone is for `cwr` to start at the TeamWorkspace entry point and mount Engineering from its own entry point. [TeamWorkspace sketch](../MAIN.rbel.md) · [Chief of Staff sketch](../coworkers/chief-of-staff.rbel.md)
+These notes describe the TeamWorkspace pack sketches, which used the final value of an RBel document as its interface. The first milestone is for `cwr` to start at the TeamWorkspace entry point and mount Engineering from its own entry point.
 
 ## Loading CWP definitions
 
-Pack entry points use `load` to evaluate `cwp.rbel.md` in their own environment. The CWP document defines `pack`, `coworker`, `subpack`, and `requires`. Relative paths resolve from the document that calls `load`. [RBel file conventions](../areas/rbel/rbel.rbel.md#file-conventions)
+The sketch entry points used `load` to evaluate the CWP draft in their own environment. Its constructor section defined `pack`, `coworker`, `subpack`, and `requires`. Relative paths resolve from the document that calls `load`. [RBel file conventions](../areas/rbel/rbel.rbel.md#file-conventions)
 
 ## CWP pack assembly
 
@@ -19,4 +19,4 @@ Pack entry points use `load` to evaluate `cwp.rbel.md` in their own environment.
 - Evaluate TeamWorkspace and Engineering separately and confirm each entry point returns its own pack table.
 - Run `cwr` from the TeamWorkspace entry point. Verify that Engineering resolves `~parent/MAIN.rbel.md` back to TeamWorkspace and returns its own pack declaration. Verify that a denied source read stops evaluation.
 
-Run `rbel MAIN.rbel.md` to evaluate the root pack table. Engineering's entry point currently returns an empty roster. The runtime should establish the declared subpack bindings when it loads TeamWorkspace and evaluate a subpack when needed.
+The Engineering sketch returned an empty roster. The runtime should establish the declared subpack bindings when it loads TeamWorkspace and evaluate a subpack when needed.

@@ -39,7 +39,6 @@ Use this intent for the first standalone CWR pack milestone. Revisit it when the
 ## Appendix
 
 - [Workspace intent](../../INTENT.md)
-- [TeamWorkspace pack](../../MAIN.rbel.md)
 - [Pack implementation notes](../../memos/teamworkspace-pack-implementation.md)
 
 ### Subprojects
