@@ -136,7 +136,7 @@ impl Evaluator {
         self.origin.clone().or_else(|| self.document.chain.last().cloned().map(Rc::new))
     }
 
-    fn at_source<T>(&mut self, origin: Option<Rc<Source>>, evaluate: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+    pub(super) fn at_source<T>(&mut self, origin: Option<Rc<Source>>, evaluate: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         let Some(origin) = origin else { return evaluate(self) };
         let previous = self.origin.replace(origin);
         let result = evaluate(self);

@@ -208,7 +208,8 @@ updated fence and transcript with its display lines.
 
 ## Start a session and edit input
 
-A session starts with the scratch document and an open example fence.
+The startup document supplies the setup blocks and any open fence. The
+REPL runs the setup through the same submission path used at the prompt.
 The edit buffers hold UTF-8 bytes in reverse order, so backspace skips
 continuation bytes before removing the leading byte of the last character.
 
@@ -220,8 +221,16 @@ continuation bytes before removing the leading byte of the last character.
       (repl-backspace (cdr bytes))
       (cdr bytes)))
 
-(def repl-init (scratch example-line)
-  (list (rbel-fence-line example-line nil) (list scratch) nil nil nil nil))
+(def repl-init-check (ignored line)
+  (if (repl-host 'same-text (car line) "err> ")
+      (err (repl-host 'flatten line))))
+
+(def repl-init (source)
+  (repl-let (accepted fence transcript output) (repl-submit nil nil source)
+    (if accepted
+        (let checked (repl-host 'fold repl-init-check nil output)
+          (list fence transcript nil nil nil nil))
+        (err (repl-host 'flatten (car output))))))
 ```
 
 ## Turn input events into terminal actions

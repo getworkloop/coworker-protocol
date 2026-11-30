@@ -1,16 +1,20 @@
-use super::{document, eval::{Evaluator, Scope, fence_words, identical, list, proper_list, symbol, text_value}, source::SCRATCH, Reader, Value};
+use super::{document, eval::{Evaluator, Scope, fence_words, identical, list, proper_list, symbol, text_value}, source::Source, Reader, Value};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::process::{Command, Stdio};
 
-const OPEN_EXAMPLE: &str = "```rbel example\n";
-
-pub(super) fn run(mut evaluator: Evaluator) -> Result<(), String> {
+pub(super) fn run(startup: &str) -> Result<(), String> {
+    let mut evaluator = Evaluator::for_stdin_document()?;
     evaluator.load_repl()?;
+    let startup = Source::bundled(startup)?;
+    let text = startup.read()?.into_owned();
+    let state = evaluator.at_source(Some(Rc::new(startup)), |evaluator| {
+        evaluator.runtime_call("repl-init", vec![text_value(&text)])
+    })?;
     let _terminal = Terminal::enter()?;
-    let result = interact(&mut evaluator, &mut io::stdin().lock(), &mut io::stdout().lock());
-    result.map_err(|error| error.to_string())
+    interact(&mut evaluator, state, &text, &mut io::stdin().lock(), &mut io::stdout().lock())
+        .map_err(|error| error.to_string())
 }
 
 struct Terminal(String);
@@ -437,13 +441,11 @@ fn view(evaluator: &mut Evaluator, state: Value) -> io::Result<(String, Vec<u8>)
     Ok((bel_text(prompt.clone()).map_err(io::Error::other)?, editing_bytes(editing.clone()).map_err(io::Error::other)?))
 }
 
-fn interact(evaluator: &mut Evaluator, input: &mut impl Read, output: &mut impl Write) -> io::Result<()> {
-    let scratch = format!("{SCRATCH}{OPEN_EXAMPLE}");
-    let mut state = evaluator.runtime_call("repl-init", vec![text_value(&scratch), fence_words(OPEN_EXAMPLE)])
-        .map_err(io::Error::other)?;
+fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
+            input: &mut impl Read, output: &mut impl Write) -> io::Result<()> {
     let mut previous = 0;
     let mut queued = None;
-    write!(output, "{scratch}")?;
+    write!(output, "{startup}")?;
     let (mut prompt, mut editing) = view(evaluator, state.clone())?;
     draw(output, &prompt, &editing, &mut previous)?;
     loop {

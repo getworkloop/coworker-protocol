@@ -18,7 +18,7 @@ Resolve relative loads from the file containing the load. For stdin, start in th
 
 With no arguments, `rbel` opens a scratch document when stdin is a terminal. When stdin is redirected or piped, `rbel` reads it as an RBel Markdown document using the same loader and evaluator as `rbel <file>`. This lets the same document run from a file or a pipeline. Resolve relative loads from stdin against the working directory and apply the usual source-read boundary there. Use `rbel --eval` for raw Bel expressions. Language functions have the same meaning across input sources.
 
-The interactive REPL and `--eval` start from a bundled scratch document with the opening RBel load. Saving a REPL session includes that block.
+The interactive REPL starts from a bundled document that supplies its setup blocks and opening fence. Saved sessions include their startup blocks. The `--eval` option loads the standard RBel setup.
 
 A document can use the host operations supplied for that run. Describe the operations and the files or resources they can affect in the document before the run instructions. Examples that exercise file effects use fresh disposable files.
 
@@ -47,7 +47,7 @@ perform the selected action and report its exit status.
 
 (def cli-action (args terminal)
   (if args (cli-command-action (car args) (cdr args))
-      terminal 'repl
+      terminal (list 'repl "repl-start.rbel.md")
       'stdin))
 ```
 
@@ -56,7 +56,7 @@ selects document evaluation.
 
 ```rbel example=terminal-stdin
 (cli-action nil t)
-=> repl
+=> (repl "repl-start.rbel.md")
 ```
 
 ```rbel example=piped-stdin

@@ -2,13 +2,12 @@ use std::borrow::Cow;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-pub(super) const SCRATCH: &str = include_str!("scratch.rbel.md");
-
-const BUNDLED: [(&str, &str); 8] = [
+const BUNDLED: [(&str, &str); 9] = [
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),
     ("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md")),
     ("base.bel", include_str!("../../areas/rbel/base.bel")),
-    ("scratch.rbel.md", SCRATCH),
+    ("scratch.rbel.md", include_str!("../../areas/rbel/scratch.rbel.md")),
+    ("repl-start.rbel.md", include_str!("../../areas/rbel/repl-start.rbel.md")),
     ("repl-reader.rbel.md", include_str!("../../areas/rbel/repl-reader.rbel.md")),
     ("repl.rbel.md", include_str!("../../areas/rbel/repl.rbel.md")),
     ("cli.rbel.md", include_str!("../../areas/rbel/cli.rbel.md")),
@@ -22,6 +21,12 @@ pub(super) enum Source {
 }
 
 impl Source {
+    pub(super) fn bundled(name: &str) -> Result<Self, String> {
+        BUNDLED.iter().find(|(entry, _)| *entry == name)
+            .map(|(entry, _)| Self::Bundled(entry))
+            .ok_or_else(|| format!("unknown bundled source: {name}"))
+    }
+
     pub(super) fn path(&self) -> &Path {
         match self {
             Self::File(path) => path,
@@ -81,7 +86,7 @@ impl Document {
                 // A denied read or a broken local symlink must not fall through to the bundle.
                 if reference == "rbel.rbel.md" &&
                     matches!(path.symlink_metadata(), Err(error) if error.kind() == ErrorKind::NotFound) {
-                    Source::Bundled("rbel.rbel.md")
+                    Source::bundled(reference)?
                 } else {
                     path = self.authorize(&path)?;
                     if path.is_dir() {

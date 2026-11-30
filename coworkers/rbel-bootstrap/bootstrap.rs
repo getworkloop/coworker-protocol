@@ -266,7 +266,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-fn cli_action(args: &[String], terminal: bool) -> Result<Rc<str>, String> {
+fn cli_action(args: &[String], terminal: bool) -> Result<Value, String> {
     let mut evaluator = eval::Evaluator::bundled_document("cli.rbel.md")?;
     let mut reader = Reader::new("");
     let function = reader.symbol("cli-action");
@@ -277,10 +277,7 @@ fn cli_action(args: &[String], terminal: bool) -> Result<Rc<str>, String> {
     let quoted_args = Value::list([quote, args].into_iter(), Value::Nil);
     let terminal = if terminal { reader.symbol("t") } else { Value::Nil };
     let call = Value::list([function, quoted_args, terminal].into_iter(), Value::Nil);
-    match evaluator.evaluate_bel(call)? {
-        Value::Symbol(action) => Ok(action),
-        _ => Err("CLI router returned an invalid action".into()),
-    }
+    evaluator.evaluate_bel(call)
 }
 
 fn main() -> ExitCode {
@@ -292,8 +289,25 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    let action = if let Value::Pair(_) = action {
+        let startup = eval::proper_list(action).and_then(|fields| match fields.as_slice() {
+            [Value::Symbol(tag), source] if tag.as_ref() == "repl" => document_repl::bel_text(source.clone()),
+            _ => Err("CLI router returned an invalid REPL action".into()),
+        });
+        return match startup.and_then(|source| document_repl::run(&source)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("rbel: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    } else if let Value::Symbol(action) = action {
+        action
+    } else {
+        eprintln!("rbel: CLI router returned an invalid action");
+        return ExitCode::FAILURE;
+    };
     let result = match (action.as_ref(), args.as_slice()) {
-        ("repl", []) => eval::Evaluator::bundled_document("scratch.rbel.md").and_then(document_repl::run),
         ("stdin", []) => run_stdin(),
         ("read", [_, source]) => Reader::new(source)
             .read_one()
