@@ -179,14 +179,24 @@ fn render_result(evaluator: &mut Evaluator, value: Value) -> Result<Value, Strin
     Ok(text_value(&render_value(evaluator, value, 0)?))
 }
 
+fn render_string(evaluator: &mut Evaluator, value: &Value) -> Result<Option<String>, String> {
+    let Value::Pair(pair) = value else { return Ok(None) };
+    if !matches!(pair.borrow().0, Value::Character(_)) {
+        return Ok(None);
+    }
+    match evaluator.runtime_call("prstring-text", vec![value.clone()])? {
+        Value::Nil => Ok(None),
+        rendered => bel_text(rendered).map(Some),
+    }
+}
+
 fn render_value(evaluator: &mut Evaluator, value: Value, indent: usize) -> Result<String, String> {
+    if let Some(string) = render_string(evaluator, &value)? {
+        return Ok(string);
+    }
     let Value::Pair(mut pair) = value else {
         return Ok(value.to_string());
     };
-    let rendered = evaluator.runtime_call("prstring-text", vec![Value::Pair(pair.clone())])?;
-    if !matches!(rendered, Value::Nil) {
-        return bel_text(rendered);
-    }
 
     let mut items = Vec::new();
     loop {
@@ -194,6 +204,10 @@ fn render_value(evaluator: &mut Evaluator, value: Value, indent: usize) -> Resul
         items.push(render_value(evaluator, head, indent + 1)?);
         match tail {
             Value::Pair(next) => {
+                if let Some(string) = render_string(evaluator, &Value::Pair(next.clone()))? {
+                    items.push(format!(". {string}"));
+                    break;
+                }
                 pair = next;
             }
             Value::Nil => break,
@@ -575,7 +589,7 @@ mod tests {
     fn nested_string_output_round_trips_as_a_saved_example() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         evaluator.load_repl().unwrap();
-        let value = r#"((message "café \"hi\" \\ path") ("reply" . done))"#;
+        let value = r#"((body . "café \"hi\" \\ path") ("reply" . done) (message "nested"))"#;
         let source = format!("```rbel example\n'{value}\n```\n");
         let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(&source)]).unwrap();
         let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
