@@ -20,6 +20,12 @@ enum Instr {
     Branch { yes: Value, no: Value },
 }
 
+enum Step {
+    Done(Value),
+    Eval(Value),
+    Call(Value, Vec<Value>),
+}
+
 impl Program {
     fn compile(body: &Value, revision: u64) -> Option<Self> {
         let Value::Pair(root) = body else { return None };
@@ -59,7 +65,7 @@ impl Program {
         Some(Self { revision, instructions })
     }
 
-    fn run(&self, evaluator: &mut Evaluator, lexical: &Scope, depth: usize) -> Result<Value> {
+    fn run(&self, evaluator: &mut Evaluator, lexical: &Scope, depth: usize) -> Result<Step> {
         if depth >= 2048 {
             return Err("bootstrap evaluation depth exceeded".into());
         }
@@ -74,11 +80,11 @@ impl Program {
                 }
                 Instr::HostCall => {
                     let [function, arguments] = stack;
-                    return evaluator.call(function, proper_list(arguments)?, lexical, depth + 1);
+                    return Ok(Step::Call(function, proper_list(arguments)?));
                 }
                 Instr::Branch { yes, no } => {
                     let form = if matches!(stack[0], Value::Nil) { no } else { yes };
-                    return evaluator.eval(form.clone(), lexical, depth);
+                    return Ok(Step::Eval(form.clone()));
                 }
             }
         }
@@ -198,7 +204,11 @@ impl Evaluator {
         Ok(evaluator)
     }
 
-    pub(super) fn eval(&mut self, mut form: Value, lexical: &Scope, depth: usize) -> Result<Value> {
+    pub(super) fn eval(&mut self, form: Value, lexical: &Scope, depth: usize) -> Result<Value> {
+        self.run_step(Step::Eval(form), lexical, depth)
+    }
+
+    fn eval_step(&mut self, mut form: Value, lexical: &Scope, depth: usize) -> Result<Step> {
         loop {
             if depth >= 2048 {
                 return Err("bootstrap evaluation depth exceeded".into());
@@ -209,15 +219,15 @@ impl Evaluator {
                         .or_else(|| self.globals.get(&name).cloned())
                         .ok_or_else(|| format!("unbound symbol: {name}")),
                     value => Ok(value),
-                };
+                }.map(Step::Done);
             };
             let (operator, operands) = pair.borrow().clone();
             if matches!(&operator, Value::Symbol(name) if name.as_ref() == "lit") {
-                return Ok(Value::Pair(pair));
+                return Ok(Step::Done(Value::Pair(pair)));
             }
             let operands = proper_list(operands)?;
             if matches!(operator, Value::Character(_)) && operands.iter().all(|v| matches!(v, Value::Character(_))) {
-                return Ok(Value::Pair(pair));
+                return Ok(Step::Done(Value::Pair(pair)));
             }
             let next = depth + 1;
             if let Value::Symbol(name) = &operator {
@@ -225,12 +235,12 @@ impl Evaluator {
                     ("rbel-at-source", [source_form, body]) => {
                         let source_form = self.eval(source_form.clone(), lexical, next)?;
                         let origin = match source_form { Value::Pair(pair) => pair.source.clone(), _ => None };
-                        return self.at_source(origin, |evaluator| evaluator.eval(body.clone(), lexical, next));
+                        return self.at_source(origin, |evaluator| evaluator.eval(body.clone(), lexical, next)).map(Step::Done);
                     }
                     ("rbel-host-call", [function, arguments]) => {
                         let function = self.eval(function.clone(), lexical, next)?;
                         let arguments = proper_list(self.eval(arguments.clone(), lexical, next)?)?;
-                        return self.call(function, arguments, lexical, next);
+                        return Ok(Step::Call(function, arguments));
                     }
                     ("rbel-branch", [test, yes, no]) => {
                         let test = self.eval(test.clone(), lexical, next)?;
@@ -238,12 +248,12 @@ impl Evaluator {
                         continue;
                     }
                     ("rbel-closure", [parameters, body]) => {
-                        return Ok(Value::Closure(Rc::new(Closure {
+                        return Ok(Step::Done(Value::Closure(Rc::new(Closure {
                             parameters: parameters.clone(),
                             body: body.clone(),
                             program: Program::compile(body, self.syntax_revision),
                             lexical: lexical.clone(),
-                        })));
+                        }))));
                     }
                     ("rbel-closure", _) => {
                         return Err(format!("invalid {name} form"));
@@ -270,7 +280,7 @@ impl Evaluator {
                         continue;
                     }
                     if tag.as_ref() == "mac" {
-                        return self.call(callable, operands, lexical, next);
+                        return Ok(Step::Call(callable, operands));
                     }
                 }
             }
@@ -281,7 +291,7 @@ impl Evaluator {
                     .collect::<Result<Vec<_>>>()?,
                 _ => return Err("expected a callable value".into()),
             };
-            return self.call(callable, arguments, lexical, next);
+            return Ok(Step::Call(callable, arguments));
         }
     }
 
@@ -309,40 +319,50 @@ impl Evaluator {
         }
     }
 
-    pub(crate) fn call(&mut self, callable: Value, arguments: Vec<Value>, lexical: &Scope, next: usize) -> Result<Value> {
-        match callable {
-            Value::Primitive(primitive) => primitive.call(self, &arguments),
-            Value::Pair(_) => {
-                let fields = proper_list(callable)?;
-                let [Value::Symbol(lit), Value::Symbol(tag), rest @ ..] = fields.as_slice() else {
-                    return Err("expected a callable value".into());
-                };
-                if lit.as_ref() != "lit" { return Err("expected a callable value".into()); }
-                match (tag.as_ref(), rest) {
-                    ("prim", [name]) => {
-                        let primitive = value_for(name, self.globals["bootstrap-primitives"].clone())
-                            .ok_or("unsupported Bel primitive")?;
-                        self.call(primitive, arguments, lexical, next)
-                    }
-                    ("mac", [transformer]) => {
-                        let expansion = self.call(transformer.clone(), arguments, lexical, next)?;
-                        self.eval(expansion, lexical, next)
-                    }
-                    _ => Err("expected a callable value".into()),
+    pub(crate) fn call(&mut self, callable: Value, arguments: Vec<Value>, lexical: &Scope, depth: usize) -> Result<Value> {
+        self.run_step(Step::Call(callable, arguments), lexical, depth)
+    }
+
+    fn run_step(&mut self, mut step: Step, lexical: &Scope, depth: usize) -> Result<Value> {
+        let mut scope = std::borrow::Cow::Borrowed(lexical);
+        loop {
+            step = match step {
+                Step::Done(value) => return Ok(value),
+                Step::Eval(form) => self.eval_step(form, &scope, depth)?,
+                Step::Call(Value::Primitive(primitive), arguments) => {
+                    return primitive.call(self, &arguments);
                 }
-            }
-            Value::Closure(closure) => {
-                let mut bindings = closure.lexical.clone();
-                let values = Value::list(arguments.into_iter(), Value::Nil);
-                Self::bind_parameters(closure.parameters.clone(), values, &mut bindings)?;
-                if let Some(program) = &closure.program {
-                    if program.revision == self.syntax_revision {
-                        return program.run(self, &bindings, next);
+                Step::Call(callable @ Value::Pair(_), arguments) => {
+                    let fields = proper_list(callable)?;
+                    let [Value::Symbol(lit), Value::Symbol(tag), value] = fields.as_slice() else {
+                        return Err("expected a callable value".into());
+                    };
+                    match (lit.as_ref(), tag.as_ref()) {
+                        ("lit", "prim") => {
+                            let primitive = value_for(value, self.globals["bootstrap-primitives"].clone())
+                                .ok_or("unsupported Bel primitive")?;
+                            Step::Call(primitive, arguments)
+                        }
+                        ("lit", "mac") => {
+                            Step::Eval(self.call(value.clone(), arguments, &scope, depth + 1)?)
+                        }
+                        _ => return Err("expected a callable value".into()),
                     }
                 }
-                self.eval(closure.body.clone(), &bindings, next)
-            }
-            _ => Err("expected a callable value".into()),
+                Step::Call(Value::Closure(closure), arguments) => {
+                    let mut bindings = closure.lexical.clone();
+                    let values = Value::list(arguments.into_iter(), Value::Nil);
+                    Self::bind_parameters(closure.parameters.clone(), values, &mut bindings)?;
+                    scope = std::borrow::Cow::Owned(bindings);
+                    match &closure.program {
+                        Some(program) if program.revision == self.syntax_revision => {
+                            program.run(self, &scope, depth)?
+                        }
+                        _ => Step::Eval(closure.body.clone()),
+                    }
+                }
+                Step::Call(_, _) => return Err("expected a callable value".into()),
+            };
         }
     }
 }

@@ -1,6 +1,10 @@
 # Bel language tests
 
-The Rust test harness evaluates these examples with both a plain and a library-backed evaluator. Each run starts fresh. The macro example uses the definition in the preceding code block.
+The Rust test harness evaluates these examples with both a plain and a library-backed evaluator. Each run starts fresh.
+
+## Values and calls
+
+Literal values evaluate to themselves.
 
 ```rbel example=literals
 t
@@ -12,6 +16,8 @@ nil
 \a
 => \a
 ```
+
+Function calls evaluate their arguments before calling the function. The nested call passes the result of `no` to `atom`.
 
 ```rbel example=function-calls
 (no nil)
@@ -27,6 +33,53 @@ nil
 => t
 ```
 
+`apply` passes the elements of its final list as arguments. It can also be bound to a local name and called through that binding.
+
+```rbel example=apply
+(apply (fn args args) '(a b))
+=> (a b)
+
+(apply (fn args args) 'a 'b '(c d))
+=> (a b c d)
+
+(apply (fn args args) nil)
+=> nil
+
+(let call apply (call join 'a '(b)))
+=> (a . b)
+```
+
+An omitted optional parameter uses its default. An explicit `nil` supplies a value and skips the default expression.
+
+```rbel example=parameter-binding
+((fn ((x . y) (o z x)) (list x y z)) '(a . b))
+=> (a b a)
+
+((fn ((x . y) (o z (err 'unexpected))) (list x y z)) '(a . b) nil)
+=> (a b nil)
+```
+
+## Branching and scope
+
+`if` evaluates the selected branch. The skipped branches here would raise errors.
+
+```rbel example=lazy-branches
+(if nil (err 'unexpected) t 'selected (err 'unexpected))
+=> selected
+
+(if nil (err 'unexpected) 'fallback)
+=> fallback
+```
+
+A function can refer to a binding in its enclosing scope.
+
+```rbel example=lexical-capture
+(let scope 'captured ((fn () scope)))
+=> captured
+```
+
+`aif` binds `it` to the successful test value in its branch. A fallback can still see an enclosing binding of `it`.
+
 ```rbel example=anaphoric-if
 (aif)
 => nil
@@ -41,6 +94,15 @@ nil
 => outer
 ```
 
+## Quotation and macros
+
+`quote` returns a form as data. Quasiquote lets selected parts of a template evaluate in the surrounding scope.
+
+```rbel example=quote
+(quote (err unexpected))
+=> (err unexpected)
+```
+
 ```rbel example=quasiquote
 (let (x . y) '(a . b) `(,x . ,y))
 => (a . b)
@@ -48,6 +110,8 @@ nil
 (let join 'shadowed `(a ,join))
 => (a shadowed)
 ```
+
+The `quote-form` macro expands to a quoted form, so its argument can contain an error expression without raising it.
 
 ```rbel code
 (mac quote-form (form) (join 'quote (join form nil)))
@@ -58,38 +122,28 @@ nil
 => (err (quote unexpected))
 ```
 
-```rbel example=apply
-(apply (fn args args) '(a b))
-=> (a b)
+## Recursive lookup
 
-(apply (fn args args) 'a 'b '(c d))
-=> (a b c d)
+`lookup-field` walks an association list and returns the value of the first entry whose key matches.
 
-(apply (fn args args) nil)
-=> nil
+```rbel code
+(def lookup-field (key fields)
+  (if fields
+      (if (id key (car (car fields)))
+          (cdr (car fields))
+          (lookup-field key (cdr fields)))))
 ```
 
-```rbel example=lazy-branches-and-capture
-(let call apply (call join 'a '(b)))
-=> (a . b)
+Both calls look up `status` in a six-entry record. The first finds it immediately. The second must recurse through the other five entries.
 
-(if nil (err 'unexpected) t 'selected (err 'unexpected))
-=> selected
+```rbel example=recursive-field-lookup
+(lookup-field 'status
+  '((status . succeeded) (output (face . 4)) (invocation . roll)
+    (type . outcome) (ref . result) (id . roll-result)))
+=> succeeded
 
-(if nil (err 'unexpected) 'fallback)
-=> fallback
-
-(let scope 'captured ((fn () scope)))
-=> captured
-
-(quote (err unexpected))
-=> (err unexpected)
-```
-
-```rbel example=parameter-binding
-((fn ((x . y) (o z x)) (list x y z)) '(a . b))
-=> (a b a)
-
-((fn ((x . y) (o z (err 'unexpected))) (list x y z)) '(a . b) nil)
-=> (a b nil)
+(lookup-field 'status
+  '((output (face . 4)) (invocation . roll) (type . outcome)
+    (ref . result) (id . roll-result) (status . succeeded)))
+=> succeeded
 ```
