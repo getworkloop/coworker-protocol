@@ -1,0 +1,56 @@
+run	event	caller_or_source	argument_class	count_per_100_evaluations
+1	ORCOUNT	tail proper (or (no x) (and (pair x) (proper (cdr x))))		8000
+1	ORCOUNT	direct proper (or (no x) (and (pair x) (proper (cdr x))))		10600
+1	ORCOUNT	direct lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))		200
+1	ORCOUNT	tail lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))		300
+1	ORCOUNT	direct literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e))		2300
+1	ORCOUNT	tail literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e))		6900
+1	LITERAL	pass	pair	200
+1	LITERAL	pass	symbol	200
+1	LITERAL	ev	pair	1100
+1	LITERAL	ev	symbol	200
+1	LITERAL	variable	symbol	600
+2	ORCOUNT	direct lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))		200
+2	ORCOUNT	tail literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e))		6900
+2	ORCOUNT	direct proper (or (no x) (and (pair x) (proper (cdr x))))		10600
+2	ORCOUNT	direct literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e))		2300
+2	ORCOUNT	tail proper (or (no x) (and (pair x) (proper (cdr x))))		8000
+2	ORCOUNT	tail lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))		300
+2	LITERAL	pass	symbol	200
+2	LITERAL	ev	symbol	200
+2	LITERAL	ev	pair	1100
+2	LITERAL	variable	symbol	600
+2	LITERAL	pass	pair	200
+3	ORCOUNT	direct literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e))		2300
+3	ORCOUNT	tail literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e))		6900
+3	ORCOUNT	tail proper (or (no x) (and (pair x) (proper (cdr x))))		8000
+3	ORCOUNT	direct proper (or (no x) (and (pair x) (proper (cdr x))))		10600
+3	ORCOUNT	direct lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))		200
+3	ORCOUNT	tail lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))		300
+3	LITERAL	variable	symbol	600
+3	LITERAL	ev	pair	1100
+3	LITERAL	ev	symbol	200
+3	LITERAL	pass	symbol	200
+3	LITERAL	pass	pair	200
+4	ORCOUNT	direct literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e))		2300
+4	ORCOUNT	tail literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e))		6900
+4	ORCOUNT	direct proper (or (no x) (and (pair x) (proper (cdr x))))		10600
+4	ORCOUNT	tail proper (or (no x) (and (pair x) (proper (cdr x))))		8000
+4	ORCOUNT	direct lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))		200
+4	ORCOUNT	tail lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))		300
+4	LITERAL	ev	symbol	200
+4	LITERAL	pass	pair	200
+4	LITERAL	variable	symbol	600
+4	LITERAL	pass	symbol	200
+4	LITERAL	ev	pair	1100
+5	ORCOUNT	direct literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e))		2300
+5	ORCOUNT	direct proper (or (no x) (and (pair x) (proper (cdr x))))		10600
+5	ORCOUNT	tail literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e))		6900
+5	ORCOUNT	tail proper (or (no x) (and (pair x) (proper (cdr x))))		8000
+5	ORCOUNT	direct lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))		200
+5	ORCOUNT	tail lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))		300
+5	LITERAL	ev	pair	1100
+5	LITERAL	pass	pair	200
+5	LITERAL	variable	symbol	600
+5	LITERAL	pass	symbol	200
+5	LITERAL	ev	symbol	200

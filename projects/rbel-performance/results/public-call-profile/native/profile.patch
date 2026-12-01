@@ -1,0 +1,23 @@
+diff --git a/coworkers/rbel-bootstrap/benchmark.rs b/coworkers/rbel-bootstrap/benchmark.rs
+index 36cc9fb..d4f0654 100644
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -102,9 +102,17 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
+         return Err(format!("unknown timing mode {timing}"));
+     }
+     document::check_expectation(evaluator, example.form.clone(), expected.clone(), true)?;
++    eprintln!("PROFILE_BEGIN pid={} calls={calls}", std::process::id());
++    let elapsed = profile_warm_public_calls(evaluator, &example.form, calls)?;
++    eprintln!("PROFILE_END pid={} calls={calls}", std::process::id());
++    Ok(elapsed)
++}
++
++#[inline(never)]
++fn profile_warm_public_calls(evaluator: &mut Evaluator, form: &super::Value, calls: u32) -> Result<f64, String> {
+     let start = Instant::now();
+     for _ in 0..calls {
+-        black_box(evaluator.evaluate_bel(example.form.clone())?);
++        black_box(evaluator.evaluate_bel(form.clone())?);
+     }
+     Ok(start.elapsed().as_secs_f64() / f64::from(calls))
+ }
