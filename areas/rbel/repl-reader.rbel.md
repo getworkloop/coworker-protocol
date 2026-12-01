@@ -16,15 +16,21 @@ A word continues until the next break character. The reader shares its text
 operations with the session and uses the host Unicode whitespace predicate.
 
 ```rbel code runtime
-(def repl-bind-fields (names fields body)
-  (if names
-      `(let ,(car names) (car ,fields)
-         ,(repl-bind-fields (cdr names) `(cdr ,fields) body))
-      body))
+; Build fresh binding syntax on each expansion from these fixed templates.
+(set repl-bind-fields
+  (let next-fields (bootstrap-template (fields) (cdr ,fields))
+    (let bind-field
+         (bootstrap-template (names fields body)
+           (let ,(car names) (car ,fields)
+             ,(repl-bind-fields (cdr names) (next-fields fields) body)))
+      (fn (names fields body)
+        (if names (bind-field names fields body) body)))))
 
-(mac repl-let (names value body)
-  `(let repl-fields ,value
-     ,(repl-bind-fields names 'repl-fields body)))
+(set repl-let
+  (list 'lit 'mac
+    (bootstrap-template (names value body)
+      (let repl-fields ,value
+        ,(repl-bind-fields names 'repl-fields body)))))
 
 (def repl-reverse-onto (items tail)
   (if items (repl-reverse-onto (cdr items) (join (car items) tail))
