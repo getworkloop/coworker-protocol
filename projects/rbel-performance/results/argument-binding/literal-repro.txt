@@ -1,0 +1,8 @@
+baseline ((fn (lit x) x) 'a 'b) 1  rbel: Bel evaluator: literal-parm
+baseline ((fn (x lit y) y) 'a 'b 'c) 1  rbel: Bel evaluator: literal-parm
+baseline ((fn (x . lit) lit) 'a 'b 'c) 0 (b c)
+baseline ((fn lit lit) 'a 'b) 0 (a b)
+candidate ((fn (lit x) x) 'a 'b) 0 b
+candidate ((fn (x lit y) y) 'a 'b 'c) 0 c
+candidate ((fn (x . lit) lit) 'a 'b 'c) 0 (b c)
+candidate ((fn lit lit) 'a 'b) 0 (a b)

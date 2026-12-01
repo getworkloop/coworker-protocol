@@ -1,0 +1,43 @@
+--- a/areas/rbel/bel.rbel.md
++++ b/areas/rbel/bel.rbel.md
+@@ -3839,6 +3839,24 @@
+ but numbers for example return the corresponding element of a list:
+
+ ```rbel code runtime
++; Plain symbol parameters have no default or test expression to evaluate.
++; A binding environment is a list, so the symbol use-pass can request the
++; ordinary handler for other patterns and for its precise arity errors.
++(def plain-parameter (name)
++  (if (id (type name) 'symbol)
++      (if (id name nil) nil (id name t) nil (id name o) nil (id name 'apply) nil t)
++      nil))
++
++(def bind-flat (parms args env)
++  (if (id parms nil) (if args 'use-pass env)
++      (id (type parms) 'symbol)
++      (if (plain-parameter parms) (join (join parms args) env) 'use-pass)
++      (id (type parms) 'pair)
++      (if (and (id (type args) 'pair) (plain-parameter (car parms)))
++          (bind-flat (cdr parms) (cdr args) (join (join (car parms) (car args)) env))
++          'use-pass)
++      'use-pass))
++
+ (def applylit (f args a s r m)
+   (let location (and (inwhere s) (find [(car _) f] locfns))
+     (if location
+@@ -3847,8 +3865,13 @@
+           (case (cadr f)
+             prim (applyprim (car rest) args s r m)
+             clo  ((fn (env parms)
+-                    (if (and (okenv env) (okparms parms))
+-                        (applyclo parms args env (caddr rest) s r m)
++                    (if (okenv env)
++                        (let bound (if (car m) 'use-pass (bind-flat parms args env))
++                          (if (id bound 'use-pass)
++                              (if (okparms parms)
++                                  (applyclo parms args env (caddr rest) s r m)
++                                  (sigerr 'bad-clo s r m))
++                              (mev (join (list (caddr rest) bound) s) r m)))
+                         (sigerr 'bad-clo s r m)))
+                   (car rest) (cadr rest))
+             mac  (applym f (map [list 'quote _] args) a s r m)

@@ -1,0 +1,40 @@
+start UTC 2026-12-01T02:58:00.567163+00:00 machine arm64
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5
+
+baseline --eval ((fn (x x) x) 'first 'second) (let saved 'outer ((fn (head . remain) (list saved head remain)) 'a 'b 'c)) ((fn (x (o y x)) y) 'first) ((fn () 'empty)) ((fn ((x . y)) y) '(a . b)) (let p (join 'a 'b) ((fn (x) (let changed (xdr x 'updated) (cdr p))) p)) exit 0 out second
+(outer a (b c))
+first
+empty
+b
+updated err
+baseline --eval ((fn (x y) x) 'only) exit 1 out  err rbel: Bel evaluator: underargs
+baseline --eval ((fn (x) x) 'a 'b) exit 1 out  err rbel: Bel evaluator: overargs
+baseline /private/tmp/rbel-args-e09/schedule.rbel.md exit 0 out  err
+candidate --eval ((fn (x x) x) 'first 'second) (let saved 'outer ((fn (head . remain) (list saved head remain)) 'a 'b 'c)) ((fn (x (o y x)) y) 'first) ((fn () 'empty)) ((fn ((x . y)) y) '(a . b)) (let p (join 'a 'b) ((fn (x) (let changed (xdr x 'updated) (cdr p))) p)) exit 0 out second
+(outer a (b c))
+first
+empty
+b
+updated err
+candidate --eval ((fn (x y) x) 'only) exit 1 out  err rbel: Bel evaluator: underargs
+candidate --eval ((fn (x) x) 'a 'b) exit 1 out  err rbel: Bel evaluator: overargs
+candidate /private/tmp/rbel-args-e09/schedule.rbel.md exit 0 out  err
+baseline --benchmark /private/tmp/rbel-args-e09/focused.rbel.md exit 0 out bel-list-traversal-32 0.837894139
+bel-string-concatenation-25 2.000872084 err
+candidate --benchmark /private/tmp/rbel-args-e09/focused.rbel.md exit 0 out bel-list-traversal-32 0.637746514
+bel-string-concatenation-25 1.455251625 err
+candidate --benchmark /private/tmp/rbel-args-e09/focused.rbel.md exit 0 out bel-list-traversal-32 0.643275167
+bel-string-concatenation-25 1.486646625 err
+baseline --benchmark /private/tmp/rbel-args-e09/focused.rbel.md exit 0 out bel-list-traversal-32 0.832076875
+bel-string-concatenation-25 1.988605000 err
+baseline --benchmark /private/tmp/rbel-args-e09/focused.rbel.md exit 0 out bel-list-traversal-32 0.857461833
+bel-string-concatenation-25 2.030867542 err
+candidate --benchmark /private/tmp/rbel-args-e09/focused.rbel.md exit 0 out bel-list-traversal-32 0.639939417
+bel-string-concatenation-25 1.468936500 err
+end UTC 2026-12-01T02:59:03.017700+00:00
