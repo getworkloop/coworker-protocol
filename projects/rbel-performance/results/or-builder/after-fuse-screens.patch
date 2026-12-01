@@ -1,0 +1,586 @@
+--- nested-pure-branches/coworkers/rbel-bootstrap/base.rs
++++ nested-pure-branches/coworkers/rbel-bootstrap/base.rs
+@@ -516 +516,13 @@
+-            "rbel-at-source" | "rbel-host-call" | "rbel-branch" | "rbel-closure" => return Ok(None),
++            "rbel-branch" => {
++                let Value::Pair(test) = &pair.1 else { return Ok(None); };
++                let test = test.borrow();
++                let Value::Pair(yes) = &test.1 else { return Ok(None); };
++                let yes = yes.borrow();
++                let Value::Pair(no) = &yes.1 else { return Ok(None); };
++                let no = no.borrow();
++                if !matches!(no.1, Value::Nil) { return Ok(None); }
++                let Some(value) = self.try_native_expression(&test.0, scope, depth - 1)? else { return Ok(None); };
++                let selected = if matches!(value, Value::Nil) { &no.0 } else { &yes.0 };
++                return self.try_native_expression(selected, scope, depth - 1);
++            }
++            "rbel-at-source" | "rbel-host-call" | "rbel-closure" => return Ok(None),
+--- fixed-pure-closures/coworkers/rbel-bootstrap/base.rs
++++ fixed-pure-closures/coworkers/rbel-bootstrap/base.rs
+@@ -516 +516,13 @@
+-            "rbel-at-source" | "rbel-host-call" | "rbel-branch" | "rbel-closure" => return Ok(None),
++            "rbel-branch" => {
++                let Value::Pair(test) = &pair.1 else { return Ok(None); };
++                let test = test.borrow();
++                let Value::Pair(yes) = &test.1 else { return Ok(None); };
++                let yes = yes.borrow();
++                let Value::Pair(no) = &yes.1 else { return Ok(None); };
++                let no = no.borrow();
++                if !matches!(no.1, Value::Nil) { return Ok(None); }
++                let Some(value) = self.try_native_expression(&test.0, scope, depth - 1)? else { return Ok(None); };
++                let selected = if matches!(value, Value::Nil) { &no.0 } else { &yes.0 };
++                return self.try_native_expression(selected, scope, depth - 1);
++            }
++            "rbel-at-source" | "rbel-host-call" | "rbel-closure" => return Ok(None),
+@@ -519,3 +531,5 @@
+-        let Ok(Value::Primitive(primitive)) = self.lookup_symbol(scope, name) else { return Ok(None); };
+-        if !primitive.is_effect_free() {
+-            return Ok(None);
++        let Ok(callable) = self.lookup_symbol(scope, name) else { return Ok(None); };
++        match &callable {
++            Value::Primitive(primitive) if primitive.is_effect_free() => {}
++            Value::Closure(closure) if closure.program.is_none() => {}
++            _ => return Ok(None),
+@@ -533 +547 @@
+-            primitive.call(self, &[left, right]).map(Some)
++            self.try_pure_call(callable, [left, right], 2, depth - 1)
+@@ -535,2 +549,19 @@
+-            primitive.call(self, &[left]).map(Some)
+-        }
++            self.try_pure_call(callable, [left, Value::Nil], 1, depth - 1)
++        }
++    }
++
++    fn try_pure_call(&mut self, callable: Value, arguments: [Value; 2], count: usize, depth: usize) -> Result<Option<Value>> {
++        if let Value::Primitive(primitive) = callable {
++            return primitive.call(self, &arguments[..count]).map(Some);
++        }
++        let Value::Closure(closure) = callable else { unreachable!() };
++        let mut parameters = closure.parameters.clone();
++        let mut bindings = (*closure.lexical).clone();
++        for argument in arguments.into_iter().take(count) {
++            let Value::Pair(pair) = parameters else { return Ok(None); };
++            let (Value::Symbol(name), tail) = pair.borrow().clone() else { return Ok(None); };
++            bindings.insert(name, argument);
++            parameters = tail;
++        }
++        if !matches!(parameters, Value::Nil) { return Ok(None); }
++        self.try_native_expression(&closure.body, &bindings, depth)
+--- reprofile-after-fuse/coworkers/rbel-bootstrap/base.rs
++++ reprofile-after-fuse/coworkers/rbel-bootstrap/base.rs
+@@ -113,0 +114 @@
++    owner: u32,
+@@ -119,0 +121 @@
++    owner: u32,
+@@ -143,0 +146 @@
++            owner: self.owner,
+@@ -619,0 +623 @@
++                        profile_tag: std::cell::Cell::new(0),
+@@ -757,0 +762 @@
++        let saved = super::profile::current();
+@@ -758,0 +764 @@
++            owner: saved,
+@@ -763,0 +770 @@
++        super::profile::publish(saved);
+@@ -773,0 +781,4 @@
++                    if machine.owner != frame.owner {
++                        machine.owner = frame.owner;
++                        super::profile::publish(machine.owner);
++                    }
+@@ -815,0 +827,9 @@
++                    let tag = closure.profile_tag.get();
++                    if tag != 0 {
++                        super::profile::observe_public_call(tag, &arguments);
++                        let next = super::profile::enter(machine.owner, tag);
++                        if next != machine.owner {
++                            machine.owner = next;
++                            super::profile::publish(next);
++                        }
++                    }
+--- reprofile-after-fuse/coworkers/rbel-bootstrap/eval.rs
++++ reprofile-after-fuse/coworkers/rbel-bootstrap/eval.rs
+@@ -2,0 +3,2 @@
++#[path = "eval_profile.rs"]
++pub(crate) mod profile;
+@@ -89,0 +92 @@
++    profile_tag: std::cell::Cell<u32>,
+--- reprofile-after-fuse/coworkers/rbel-bootstrap/benchmark.rs
++++ reprofile-after-fuse/coworkers/rbel-bootstrap/benchmark.rs
+@@ -104,0 +105 @@
++    let sampler = super::eval::profile::Sampler::start(evaluator);
+@@ -109 +110,3 @@
+-    Ok(start.elapsed().as_secs_f64() / f64::from(calls))
++    let elapsed = start.elapsed().as_secs_f64();
++    sampler.stop();
++    Ok(elapsed / f64::from(calls))
+--- /dev/null
++++ reprofile-after-fuse/coworkers/rbel-bootstrap/eval_profile.rs
+@@ -0,0 +1,144 @@
++use super::{proper_list, symbol, value_for, Evaluator, Value};
++use std::{collections::HashMap, rc::Rc, sync::{atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering}, Arc, Barrier}, thread, time::Duration};
++
++// Accessed by the interpreter writer and the sampler reader. One atomic word
++// keeps the three labels coherent even if dispatch changes during sampling.
++static CURRENT: AtomicU32 = AtomicU32::new(0);
++pub(super) fn current() -> u32 { CURRENT.load(Ordering::Relaxed) }
++pub(super) fn publish(value: u32) { CURRENT.store(value, Ordering::Relaxed); }
++pub(super) fn enter(previous: u32, tag: u32) -> u32 {
++    const ANCHOR: u32 = 0x00ff0000;
++    const MACRO: u32 = 0xff000000;
++    let inherited_anchor = if tag & ANCHOR == 0 { previous & ANCHOR } else { 0 };
++    let inherited_macro = if tag & MACRO == 0 { previous & MACRO } else { 0 };
++    tag | inherited_anchor | inherited_macro
++}
++
++const PUBLIC_CLOSURES: [&str; 2] = ["cons", "reduce"];
++static PUBLIC_BODIES: [AtomicUsize; 2] = [const { AtomicUsize::new(0) }; 2];
++static EVENTS: [AtomicUsize; 3] = [const { AtomicUsize::new(0) }; 3];
++
++fn pair_address(value: &Value) -> usize {
++    match value {
++        Value::Pair(pair) => Rc::as_ptr(pair) as usize,
++        _ => 0,
++    }
++}
++
++pub(super) fn observe_public_call(tag: u32, arguments: &[Value]) {
++    match (tag >> 16) & 0xff {
++        7 if tag & 0x8000 != 0 => {
++            if let Some(body) = arguments.get(3) {
++                let address = pair_address(body);
++                for (target, count) in PUBLIC_BODIES.iter().zip(EVENTS.iter()) {
++                    if address == target.load(Ordering::Relaxed) {
++                        count.fetch_add(1, Ordering::Relaxed);
++                    }
++                }
++            }
++        }
++        8 if matches!(arguments.first(), Some(Value::Symbol(name)) if name.as_ref() == "join") => {
++            EVENTS[2].fetch_add(1, Ordering::Relaxed);
++        }
++        _ => {}
++    }
++}
++
++const ANCHORS: [&str; 11] = ["other", "dispatch", "literal", "variable", "lookup", "schedule", "application", "closure-binding", "primitive", "marker", "macro-application"];
++fn anchor(name: &str) -> u32 {
++    match name {
++        "bel" | "bootstrap-evaluator" | "ev" => 1,
++        "literal" => 2,
++        "variable" => 3,
++        "vref" | "lookup" | "binding" | "inwhere" => 4,
++        "mev" | "sched" => 5,
++        "evcall" | "evcall2" | "applyf" | "applylit" => 6,
++        "applyclo" | "pass" | "destructure" | "typecheck" | "okenv" | "okparms" => 7,
++        "applyprim" => 8, "evmark" | "future-frame" => 9, "applym" => 10,
++        _=>0,
++    }
++}
++const SYNTAX: [&str; 11] = ["outside-transformer","quote","if","fn","let","quasiquote","apply","and","or","case","other"];
++fn syntax(name: &str) -> u32 {
++    if let Some(rest) = name.strip_prefix("bootstrap-expand-") {
++        SYNTAX.iter().position(|label| *label == rest).unwrap_or(10) as u32
++    } else { 0 }
++}
++
++pub(crate) struct Sampler {
++    names: Vec<String>,
++    stop: Arc<AtomicBool>,
++    sampler: thread::JoinHandle<HashMap<u32,usize>>,
++}
++impl Sampler {
++    pub(crate) fn start(evaluator: &Evaluator) -> Self {
++        // Immutable, empty benchmark: names/aliases are stable across calls.
++        for (name, key) in PUBLIC_CLOSURES.iter().zip(&PUBLIC_BODIES) {
++            let callable = value_for(&symbol(name), evaluator.globals["globe"].clone()).unwrap();
++            let fields = proper_list(callable).unwrap();
++            let address = pair_address(&fields[4]);
++            assert_ne!(address, 0);
++            key.store(address, Ordering::Relaxed);
++        }
++        for count in &EVENTS { count.store(0, Ordering::Relaxed); }
++        let mut by_ptr = HashMap::new();
++        let mut register = |name: &str, value: &Value| {
++            if let Value::Closure(f) = value {
++                let entry = by_ptr.entry(Rc::as_ptr(f)).or_insert_with(|| (f.clone(), Vec::<String>::new()));
++                entry.1.push(name.into());
++            }
++        };
++        for (k,v) in evaluator.globals.iter() { register(k,v); }
++        for entry in proper_list(evaluator.globals["bootstrap-primitives"].clone()).unwrap() {
++            if let Value::Pair(cell) = entry {
++                let fields = cell.borrow();
++                if let Value::Symbol(name) = &fields.0 { register(name,&fields.1); }
++            }
++        }
++        let mut labels = vec!["<unassigned>".into()];
++        for (_, (closure, mut aliases)) in by_ptr {
++            aliases.sort(); aliases.dedup();
++            let id=labels.len() as u32; assert!(id < 32768);
++            let a=aliases.iter().map(|s| anchor(s)).max().unwrap_or(0);
++            let m=aliases.iter().map(|s| syntax(s)).max().unwrap_or(0);
++            let apply_closure = u32::from(aliases.iter().any(|name| name == "applyclo")) << 15;
++            closure.profile_tag.set(id | apply_closure | (a<<16) | (m<<24));
++            labels.push(aliases.join("|"));
++        }
++        let stop=Arc::new(AtomicBool::new(false));
++        let done=stop.clone();
++        let ready=Arc::new(Barrier::new(2));
++        let start=ready.clone();
++        let seed: u64 = std::env::var("RBEL_SAMPLE_SEED").unwrap().parse().unwrap();
++        let sampler=thread::spawn(move || {
++            let mut counts=HashMap::new();
++            let mut rng=seed;
++            start.wait();
++            loop {
++                rng^=rng<<13; rng^=rng>>7; rng^=rng<<17;
++                thread::sleep(Duration::from_micros(450 + rng%800));
++                if done.load(Ordering::Acquire) {break}
++                *counts.entry(current()).or_insert(0)+=1;
++            }
++            counts
++        });
++        publish(0);
++        ready.wait();
++        Self{names:labels,stop,sampler}
++    }
++    pub(crate) fn stop(self) {
++        self.stop.store(true,Ordering::Release);
++        let samples=self.sampler.join().unwrap();
++        for (name, count) in ["public-cons", "public-reduce", "public-join"].iter().zip(&EVENTS) {
++            eprintln!("CALLS\t{name}\t{}", count.load(Ordering::Relaxed));
++        }
++        let total:usize=samples.values().sum();
++        eprintln!("SAMPLES\t{total}");
++        let mut rows:Vec<_>=samples.into_iter().collect();
++        rows.sort_by_key(|(_,n)| std::cmp::Reverse(*n));
++        for(k,n) in rows {
++            eprintln!("BIN\t{}\t{}\t{}\t{}", ANCHORS[((k>>16)&255) as usize],
++                SYNTAX[(k>>24) as usize], self.names[(k&32767) as usize], n);
++        }
++    }
++}
+--- pure-literal-operators/coworkers/rbel-bootstrap/base.rs
++++ pure-literal-operators/coworkers/rbel-bootstrap/base.rs
+@@ -513,10 +513,29 @@
+-        let Value::Symbol(name) = &pair.0 else { return Ok(None); };
+-        match name.as_ref() {
+-            "lit" => return Ok(Some(form.clone())),
+-            "rbel-at-source" | "rbel-host-call" | "rbel-branch" | "rbel-closure" => return Ok(None),
+-            _ => {}
+-        }
+-        let Ok(Value::Primitive(primitive)) = self.lookup_symbol(scope, name) else { return Ok(None); };
+-        if !primitive.is_effect_free() {
+-            return Ok(None);
+-        }
++        let primitive = match &pair.0 {
++            Value::Symbol(name) => {
++                match name.as_ref() {
++                    "lit" => return Ok(Some(form.clone())),
++                    "rbel-at-source" | "rbel-host-call" | "rbel-branch" | "rbel-closure" => return Ok(None),
++                    _ => {}
++                }
++                let Ok(Value::Primitive(primitive)) = self.lookup_symbol(scope, name) else { return Ok(None); };
++                if !primitive.is_effect_free() { return Ok(None); }
++                primitive
++            }
++            Value::Pair(operator) => {
++                let operator = operator.borrow();
++                if !matches!(&operator.0, Value::Symbol(name) if name.as_ref() == "lit") {
++                    return Ok(None);
++                }
++                let Value::Pair(tag) = &operator.1 else { return Ok(None); };
++                let tag = tag.borrow();
++                if !matches!(&tag.0, Value::Symbol(name) if name.as_ref() == "prim") {
++                    return Ok(None);
++                }
++                let Value::Pair(target) = &tag.1 else { return Ok(None); };
++                let target = target.borrow();
++                let (Value::Symbol(name), Value::Nil) = &*target else { return Ok(None); };
++                let Some(primitive) = self.resolve_template_primitive(name) else { return Ok(None); };
++                primitive
++            }
++            _ => return Ok(None),
++        };
+--- reuse-unique-scope/coworkers/rbel-bootstrap/base.rs
++++ reuse-unique-scope/coworkers/rbel-bootstrap/base.rs
+@@ -842 +842,10 @@
+-                    machine.scope = bindings.map_or_else(|| closure.lexical.clone(), Rc::new);
++                    match bindings {
++                        Some(bindings) => {
++                            if let Some(slot) = Rc::get_mut(&mut machine.scope) {
++                                *slot = bindings;
++                            } else {
++                                machine.scope = Rc::new(bindings);
++                            }
++                        }
++                        None => machine.scope = closure.lexical.clone(),
++                    }
+--- wider-inline-scope/coworkers/rbel-bootstrap/eval.rs
++++ wider-inline-scope/coworkers/rbel-bootstrap/eval.rs
+@@ -66 +66 @@
+-    local_pair: [Option<(Rc<str>, Value)>; 2],
++    local_pair: [Option<(Rc<str>, Value)>; 4],
+--- recycle-control-buffers/coworkers/rbel-bootstrap/base.rs
++++ recycle-control-buffers/coworkers/rbel-bootstrap/base.rs
+@@ -604,0 +605 @@
++            machine.recycle_operands(operands);
+@@ -609,9 +610,16 @@
+-                ("rbel-at-source", [source, body]) => return Ok(machine.await_step(
+-                    Step::Eval(source.clone()), Continuation::Source { body: body.clone() },
+-                )),
+-                ("rbel-host-call", [function, arguments]) => return Ok(ControlForm::HostCall {
+-                    function: function.clone(), arguments: arguments.clone(),
+-                }.start(machine)),
+-                ("rbel-branch", [test, yes, no]) => return self.start_control(ControlForm::Branch {
+-                    test: test.clone(), yes: yes.clone(), no: no.clone(),
+-                }, machine),
++                ("rbel-at-source", [source, body]) => {
++                    let source = source.clone();
++                    let body = body.clone();
++                    machine.recycle_operands(operands);
++                    return Ok(machine.await_step(Step::Eval(source), Continuation::Source { body }));
++                }
++                ("rbel-host-call", [function, arguments]) => {
++                    let form = ControlForm::HostCall { function: function.clone(), arguments: arguments.clone() };
++                    machine.recycle_operands(operands);
++                    return Ok(form.start(machine));
++                }
++                ("rbel-branch", [test, yes, no]) => {
++                    let form = ControlForm::Branch { test: test.clone(), yes: yes.clone(), no: no.clone() };
++                    machine.recycle_operands(operands);
++                    return self.start_control(form, machine);
++                }
+@@ -619 +627 @@
+-                    return Ok(Step::Done(Value::Closure(Rc::new(Closure {
++                    let closure = Closure {
+@@ -624 +632,3 @@
+-                    }))));
++                    };
++                    machine.recycle_operands(operands);
++                    return Ok(Step::Done(Value::Closure(Rc::new(closure))));
+--- compiled-closure-parameters/coworkers/rbel-bootstrap/base.rs
++++ compiled-closure-parameters/coworkers/rbel-bootstrap/base.rs
+@@ -12,0 +13,26 @@
++
++pub(super) struct FixedParameters {
++    revision: u64,
++    names: [Option<Rc<str>>; 2],
++    arity: usize,
++}
++
++impl FixedParameters {
++    fn compile(parameters: &Value, revision: u64) -> Option<Box<Self>> {
++        let Value::Pair(first) = parameters else { return None; };
++        let parts = first.borrow();
++        let Value::Symbol(first_name) = &parts.0 else { return None; };
++        let (second_name, arity) = match &parts.1 {
++            Value::Nil => (None, 1),
++            Value::Pair(second) => {
++                let parts = second.borrow();
++                let (Value::Symbol(name), Value::Nil) = &*parts else { return None; };
++                second.compiled_syntax.set(true);
++                (Some(name.clone()), 2)
++            }
++            _ => return None,
++        };
++        first.compiled_syntax.set(true);
++        Some(Box::new(Self { revision, names: [Some(first_name.clone()), second_name], arity }))
++    }
++}
+@@ -620,0 +647 @@
++                        fixed_parameters: FixedParameters::compile(parameters, self.syntax_revision),
+@@ -820 +847,9 @@
+-                        Self::bind_parameters(closure.parameters.clone(), &mut arguments, &mut bindings)?;
++                        let fixed = closure.fixed_parameters.as_ref()
++                            .filter(|plan| plan.revision == self.syntax_revision && plan.arity == arguments.len());
++                        if let Some(plan) = fixed {
++                            for (name, value) in plan.names.iter().flatten().zip(arguments.drain(..)) {
++                                bindings.insert(name.clone(), value);
++                            }
++                        } else {
++                            Self::bind_parameters(closure.parameters.clone(), &mut arguments, &mut bindings)?;
++                        }
+--- compiled-closure-parameters/coworkers/rbel-bootstrap/eval.rs
++++ compiled-closure-parameters/coworkers/rbel-bootstrap/eval.rs
+@@ -90,0 +91 @@
++    fixed_parameters: Option<Box<base::FixedParameters>>,
+--- lazy-scope-snapshots/coworkers/rbel-bootstrap/base.rs
++++ lazy-scope-snapshots/coworkers/rbel-bootstrap/base.rs
+@@ -115 +115 @@
+-    scope: Rc<Scope>,
++    scope: Option<Rc<Scope>>,
+@@ -141,0 +142,13 @@
++    fn switch_scope(&mut self, scope: Rc<Scope>) {
++        if Rc::ptr_eq(&self.scope, &scope) {
++            return;
++        }
++        // Frames created in the current scope form a suffix. Record that
++        // scope only if a closure actually changes it before a frame returns.
++        for frame in self.frames.iter_mut().rev() {
++            if frame.scope.is_some() { break; }
++            frame.scope = Some(self.scope.clone());
++        }
++        self.scope = scope;
++    }
++
+@@ -145 +158 @@
+-            scope: self.scope.clone(),
++            scope: None,
+@@ -774 +787 @@
+-                    machine.scope = frame.scope;
++                    if let Some(scope) = frame.scope { machine.scope = scope; }
+@@ -842 +855 @@
+-                    machine.scope = bindings.map_or_else(|| closure.lexical.clone(), Rc::new);
++                    machine.switch_scope(bindings.map_or_else(|| closure.lexical.clone(), Rc::new));
+--- derive-frame-depth/coworkers/rbel-bootstrap/base.rs
++++ derive-frame-depth/coworkers/rbel-bootstrap/base.rs
+@@ -116 +115,0 @@
+-    depth: usize,
+@@ -123 +122 @@
+-    depth: usize,
++    base_depth: usize,
+@@ -126,0 +126,2 @@
++    fn depth(&self) -> usize { self.base_depth + self.frames.len() }
++
+@@ -146 +146,0 @@
+-            depth: self.depth,
+@@ -148 +147,0 @@
+-        self.depth += 1;
+@@ -392 +391 @@
+-            if machine.depth + 1 >= 2048 {
++            if machine.depth() + 1 >= 2048 {
+@@ -401 +400 @@
+-                    let immediate = if machine.depth < 2048 - 10 {
++                    let immediate = if machine.depth() < 2048 - 10 {
+@@ -540 +539 @@
+-        if machine.depth < 2048 - 10 {
++        if machine.depth() < 2048 - 10 {
+@@ -551 +550 @@
+-        if machine.depth >= 2048 {
++        if machine.depth() >= 2048 {
+@@ -575 +574 @@
+-                        if machine.depth + 1 >= 2048 {
++                        if machine.depth() + 1 >= 2048 {
+@@ -631 +630 @@
+-            if machine.depth + 1 >= 2048 {
++            if machine.depth() + 1 >= 2048 {
+@@ -762 +761 @@
+-            depth,
++            base_depth: depth,
+@@ -775 +773,0 @@
+-                    machine.depth = frame.depth;
+@@ -783 +781 @@
+-                        if machine.depth + 1 >= 2048 {
++                        if machine.depth() + 1 >= 2048 {
+@@ -826 +824 @@
+-                        if machine.depth >= 2048 {
++                        if machine.depth() >= 2048 {
+@@ -832 +830 @@
+-                        if machine.depth < 2048 - (TEMPLATE_CALL_LIMIT + 1) {
++                        if machine.depth() < 2048 - (TEMPLATE_CALL_LIMIT + 1) {
+--- compact-control-frames/coworkers/rbel-bootstrap/base.rs
++++ compact-control-frames/coworkers/rbel-bootstrap/base.rs
+@@ -115,2 +115 @@
+-    scope: Rc<Scope>,
+-    depth: usize,
++    scope: Option<Rc<Scope>>,
+@@ -123 +122 @@
+-    depth: usize,
++    base_depth: usize,
+@@ -126,0 +126,2 @@
++    fn depth(&self) -> usize { self.base_depth + self.frames.len() }
++
+@@ -141,0 +143,13 @@
++    fn switch_scope(&mut self, scope: Rc<Scope>) {
++        if Rc::ptr_eq(&self.scope, &scope) {
++            return;
++        }
++        // Frames created in the current scope form a suffix. Record that
++        // scope only if a closure actually changes it before a frame returns.
++        for frame in self.frames.iter_mut().rev() {
++            if frame.scope.is_some() { break; }
++            frame.scope = Some(self.scope.clone());
++        }
++        self.scope = scope;
++    }
++
+@@ -145,2 +159 @@
+-            scope: self.scope.clone(),
+-            depth: self.depth,
++            scope: None,
+@@ -148 +160,0 @@
+-        self.depth += 1;
+@@ -392 +404 @@
+-            if machine.depth + 1 >= 2048 {
++            if machine.depth() + 1 >= 2048 {
+@@ -401 +413 @@
+-                    let immediate = if machine.depth < 2048 - 10 {
++                    let immediate = if machine.depth() < 2048 - 10 {
+@@ -540 +552 @@
+-        if machine.depth < 2048 - 10 {
++        if machine.depth() < 2048 - 10 {
+@@ -551 +563 @@
+-        if machine.depth >= 2048 {
++        if machine.depth() >= 2048 {
+@@ -575 +587 @@
+-                        if machine.depth + 1 >= 2048 {
++                        if machine.depth() + 1 >= 2048 {
+@@ -604,0 +617 @@
++            machine.recycle_operands(operands);
+@@ -609,9 +622,16 @@
+-                ("rbel-at-source", [source, body]) => return Ok(machine.await_step(
+-                    Step::Eval(source.clone()), Continuation::Source { body: body.clone() },
+-                )),
+-                ("rbel-host-call", [function, arguments]) => return Ok(ControlForm::HostCall {
+-                    function: function.clone(), arguments: arguments.clone(),
+-                }.start(machine)),
+-                ("rbel-branch", [test, yes, no]) => return self.start_control(ControlForm::Branch {
+-                    test: test.clone(), yes: yes.clone(), no: no.clone(),
+-                }, machine),
++                ("rbel-at-source", [source, body]) => {
++                    let source = source.clone();
++                    let body = body.clone();
++                    machine.recycle_operands(operands);
++                    return Ok(machine.await_step(Step::Eval(source), Continuation::Source { body }));
++                }
++                ("rbel-host-call", [function, arguments]) => {
++                    let form = ControlForm::HostCall { function: function.clone(), arguments: arguments.clone() };
++                    machine.recycle_operands(operands);
++                    return Ok(form.start(machine));
++                }
++                ("rbel-branch", [test, yes, no]) => {
++                    let form = ControlForm::Branch { test: test.clone(), yes: yes.clone(), no: no.clone() };
++                    machine.recycle_operands(operands);
++                    return self.start_control(form, machine);
++                }
+@@ -619 +639 @@
+-                    return Ok(Step::Done(Value::Closure(Rc::new(Closure {
++                    let closure = Closure {
+@@ -624 +644,3 @@
+-                    }))));
++                    };
++                    machine.recycle_operands(operands);
++                    return Ok(Step::Done(Value::Closure(Rc::new(closure))));
+@@ -631 +653 @@
+-            if machine.depth + 1 >= 2048 {
++            if machine.depth() + 1 >= 2048 {
+@@ -762 +784 @@
+-            depth,
++            base_depth: depth,
+@@ -774,2 +796 @@
+-                    machine.scope = frame.scope;
+-                    machine.depth = frame.depth;
++                    if let Some(scope) = frame.scope { machine.scope = scope; }
+@@ -783 +804 @@
+-                        if machine.depth + 1 >= 2048 {
++                        if machine.depth() + 1 >= 2048 {
+@@ -826 +847 @@
+-                        if machine.depth >= 2048 {
++                        if machine.depth() >= 2048 {
+@@ -832 +853 @@
+-                        if machine.depth < 2048 - (TEMPLATE_CALL_LIMIT + 1) {
++                        if machine.depth() < 2048 - (TEMPLATE_CALL_LIMIT + 1) {
+@@ -842 +863 @@
+-                    machine.scope = bindings.map_or_else(|| closure.lexical.clone(), Rc::new);
++                    machine.switch_scope(bindings.map_or_else(|| closure.lexical.clone(), Rc::new));
