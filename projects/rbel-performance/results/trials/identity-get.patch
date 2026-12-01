@@ -9,5 +9,5 @@
 +        (bootstrap-global-cell k kvs)
 +        (find [f (car _) k] kvs))))
  ```
- 
+
  ```rbel example=association-lists pending

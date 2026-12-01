@@ -12,7 +12,7 @@
            (repl-let (saved display)
                 (repl-example-result source separator status
 @@ -287,18 +289,22 @@
- 
+
  ```rbel code runtime
  (def repl-submit (fence transcript source)
 +  (let mark (repl-host 'sample-start)
@@ -36,7 +36,7 @@
 -                      (list "err> " result))))))))
 +                      (list "err> " result))))))))))
  ```
- 
+
  ## Start a session and edit input
 --- a/coworkers/rbel-bootstrap/base.rs
 +++ b/coworkers/rbel-bootstrap/base.rs
@@ -64,7 +64,7 @@
 +        eprintln!("startup super::super::document::install_block_evaluator(&mut evaluator)?; {:?}", timer.elapsed());
          Ok(evaluator)
      }
- 
+
 @@ -308,7 +314,8 @@
          operands: Vec<Value>,
      ) -> Result<Step> {
@@ -98,7 +98,7 @@
 --- a/coworkers/rbel-bootstrap/bootstrap.rs
 +++ b/coworkers/rbel-bootstrap/bootstrap.rs
 @@ -282,6 +282,7 @@
- 
+
  fn main() -> ExitCode {
      let args: Vec<_> = std::env::args().skip(1).collect();
 +    let timer = std::time::Instant::now();
@@ -157,7 +157,7 @@
 @@ -198,6 +199,18 @@
              .map(|value| !matches!(value, Value::Nil))
      }
- 
+
 +    pub(super) fn start_counts(&mut self) {
 +        self.profile = Some(self.globals.iter().filter_map(|(k,v)| match v {
 +            Value::Closure(c) => Some((Rc::as_ptr(c) as usize, (k.to_string(),0))),

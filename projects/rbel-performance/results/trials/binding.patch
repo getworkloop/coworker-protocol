@@ -1,7 +1,7 @@
 --- a/areas/rbel/bel.rbel.md
 +++ b/areas/rbel/bel.rbel.md
 @@ -3276,10 +3276,16 @@
- 
+
  ```rbel code runtime
  (def binding (v s)
 -  (get v
@@ -19,5 +19,5 @@
 +            (binding v (cdr s))))
 +      nil))
  ```
- 
+
  While we're here, let's look at `sigerr`. This is how the interpreter

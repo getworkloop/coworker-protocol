@@ -164,3 +164,26 @@ it yields unless the current stack dynamically binds lock to a true value.
                (id (mev nil nil (list queued globe)) 'queued))
           t (err 'scheduler-order)))))
 ```
+
+## Bootstrap syntax templates
+
+The control macros return fresh nested syntax. A mutation in a prior expansion
+cannot change a later expansion.
+
+```rbel code runtime
+(let expand-or (car (cdr (cdr or)))
+  (let old (expand-or 'first 'second)
+    (let changed (xdr (car old) nil)
+      (if (= (car (expand-or 'first 'second))
+             '(fn (value next) (if value value (next))))
+          t (err 'shared-or-expansion)))))
+```
+
+Control forms preserve lexical shadowing and laziness.
+
+```rbel code runtime
+(let value 'outer
+  (if (and (id (or nil value (err 'or-eager)) 'outer)
+           (id (case 'pick miss (err 'case-eager) pick value (err 'case-eager)) 'outer))
+      t (err 'control-templates)))
+```
