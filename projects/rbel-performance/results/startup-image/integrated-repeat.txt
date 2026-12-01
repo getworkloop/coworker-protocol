@@ -1,0 +1,32 @@
+eval 1 {'route': 1.175, 'eval_restore': 0.507, 'eval_expression': 6.827} compute 8.509 wall 12.568
+repl 1 {'route': 0.306, 'repl_restore': 0.592, 'prompt': 0.298} compute 1.196 wall 11.096
+repl 2 {'route': 0.289, 'repl_restore': 0.585, 'prompt': 0.306} compute 1.18 wall 10.322
+eval 2 {'route': 1.178, 'eval_restore': 0.444, 'eval_expression': 6.827} compute 8.449 wall 11.982
+eval 3 {'route': 1.234, 'eval_restore': 0.457, 'eval_expression': 6.794} compute 8.485 wall 12.095
+repl 3 {'route': 0.287, 'repl_restore': 0.592, 'prompt': 0.295} compute 1.174 wall 10.331
+repl 4 {'route': 0.288, 'repl_restore': 0.588, 'prompt': 0.334} compute 1.21 wall 10.171
+eval 4 {'route': 1.176, 'eval_restore': 0.441, 'eval_expression': 6.754} compute 8.371 wall 11.918
+eval 5 {'route': 1.177, 'eval_restore': 0.43, 'eval_expression': 6.832} compute 8.439 wall 11.962
+repl 5 {'route': 0.3, 'repl_restore': 0.602, 'prompt': 0.289} compute 1.191 wall 10.708
+repl 6 {'route': 0.283, 'repl_restore': 0.585, 'prompt': 0.296} compute 1.164 wall 10.252
+eval 6 {'route': 1.173, 'eval_restore': 0.456, 'eval_expression': 7.031} compute 8.66 wall 12.266
+eval 7 {'route': 1.178, 'eval_restore': 0.438, 'eval_expression': 6.777} compute 8.393 wall 11.823
+repl 7 {'route': 0.274, 'repl_restore': 0.565, 'prompt': 0.296} compute 1.135 wall 10.741
+repl 8 {'route': 0.28, 'repl_restore': 0.596, 'prompt': 0.292} compute 1.168 wall 10.709
+eval 8 {'route': 1.16, 'eval_restore': 0.438, 'eval_expression': 6.821} compute 8.419 wall 11.88
+eval 9 {'route': 1.167, 'eval_restore': 0.435, 'eval_expression': 6.916} compute 8.518 wall 11.9
+repl 9 {'route': 0.283, 'repl_restore': 0.586, 'prompt': 0.303} compute 1.172 wall 10.682
+repl 10 {'route': 0.311, 'repl_restore': 0.624, 'prompt': 0.324} compute 1.259 wall 10.629
+eval 10 {'route': 1.214, 'eval_restore': 0.498, 'eval_expression': 7.041} compute 8.753 wall 12.397
+eval 11 {'route': 1.179, 'eval_restore': 0.435, 'eval_expression': 6.811} compute 8.425 wall 11.943
+repl 11 {'route': 0.291, 'repl_restore': 0.594, 'prompt': 0.287} compute 1.172 wall 10.142
+repl 12 {'route': 0.294, 'repl_restore': 0.589, 'prompt': 0.303} compute 1.186 wall 10.232
+eval 12 {'route': 1.275, 'eval_restore': 0.438, 'eval_expression': 6.966} compute 8.679 wall 12.329
+eval 13 {'route': 1.172, 'eval_restore': 0.456, 'eval_expression': 7.225} compute 8.853 wall 12.081
+repl 13 {'route': 0.294, 'repl_restore': 0.713, 'prompt': 0.291} compute 1.298 wall 10.495
+repl 14 {'route': 0.29, 'repl_restore': 0.653, 'prompt': 0.287} compute 1.23 wall 10.772
+eval 14 {'route': 1.171, 'eval_restore': 0.448, 'eval_expression': 6.7} compute 8.319 wall 12.18
+eval 15 {'route': 1.16, 'eval_restore': 0.458, 'eval_expression': 6.943} compute 8.561 wall 11.872
+repl 15 {'route': 0.284, 'repl_restore': 0.609, 'prompt': 0.28} compute 1.173 wall 10.801
+eval compute median 8.485 range 8.319 8.853 over 10 ms 0
+repl compute median 1.18 range 1.135 1.298 over 10 ms 0

@@ -266,17 +266,44 @@ impl<'a> Reader<'a> {
     }
 }
 
-fn cli_action(args: &[String], terminal: bool) -> Result<Value, String> {
+#[cfg(not(rbel_startup_images))]
+fn cli_runtime() -> Result<eval::Evaluator, String> {
     let mut evaluator = eval::Evaluator::bootstrap_core(source::Document::stdin()?)?;
     document::read_forms(include_str!("../../areas/rbel/base.bel"), None, |form| {
         evaluator.runtime_form(form).map(Some)
     })?;
     document::install_runtime_blocks(&mut evaluator, "cli.rbel.md")?;
+    Ok(evaluator)
+}
+
+fn cli_action(args: &[String], terminal: bool) -> Result<Value, String> {
+    #[cfg(not(rbel_startup_images))]
+    let mut evaluator = cli_runtime()?;
+    #[cfg(rbel_startup_images)]
+    let mut evaluator = eval::Evaluator::decode_startup(source::Document::stdin()?,
+        include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/router.rbs")))?.0;
     let args = Value::list(args.iter().map(|arg| eval::text_value(arg)), Value::Nil);
     let terminal = if terminal { eval::symbol("t") } else { Value::Nil };
     evaluator.runtime_call("cli-action", vec![args, terminal])
 }
 
+#[cfg(rbel_startup_builder)]
+fn main() -> Result<(), String> {
+    let directory = std::env::args_os().nth(1).ok_or("missing image output directory")?;
+    let directory = std::path::Path::new(&directory);
+    let write = |name: &str, evaluator: eval::Evaluator, state: Value| {
+        std::fs::write(directory.join(name), evaluator.encode_startup(&state)?)
+            .map_err(|error| format!("{name}: {error}"))
+    };
+    write("router.rbs", cli_runtime()?, Value::Nil)?;
+    write("eval.rbs", eval::Evaluator::bundled_document("scratch.rbel.md")?, Value::Nil)?;
+    let startup = source::Source::bundled("repl-start.rbel.md")?;
+    let text = startup.read()?;
+    let (evaluator, state) = document_repl::prepare(startup, &text)?;
+    write("repl.rbs", evaluator, state)
+}
+
+#[cfg(not(rbel_startup_builder))]
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let action = match cli_action(&args, io::stdin().is_terminal()) {
@@ -311,7 +338,15 @@ fn main() -> ExitCode {
             .map(|value| println!("{value}"))
             .map_err(String::from),
         ("eval", [_, sources @ ..]) => {
-            eval::Evaluator::bundled_document("scratch.rbel.md").and_then(|evaluator| print_evaluations(evaluator, sources))
+            #[cfg(not(rbel_startup_images))]
+            let evaluator = eval::Evaluator::bundled_document("scratch.rbel.md");
+            #[cfg(rbel_startup_images)]
+            let evaluator = source::Document::stdin().and_then(|document| {
+                eval::Evaluator::decode_startup(document,
+                    include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))
+                    .map(|(evaluator, _)| evaluator)
+            });
+            evaluator.and_then(|evaluator| print_evaluations(evaluator, sources))
         }
         ("eval-with", [_, path, sources @ ..]) => {
             load_document(path, |_| {}).and_then(|evaluator| print_evaluations(evaluator, sources))

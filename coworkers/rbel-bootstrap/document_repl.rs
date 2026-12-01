@@ -4,14 +4,28 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::process::{Command, Stdio};
 
-pub(super) fn run(startup: &str) -> Result<(), String> {
+pub(super) fn prepare(startup: Source, text: &str) -> Result<(Evaluator, Value), String> {
     let mut evaluator = Evaluator::for_stdin_document()?;
     evaluator.load_repl()?;
-    let startup = Source::bundled(startup)?;
-    let text = startup.read()?.into_owned();
     let state = evaluator.at_source(Some(Rc::new(startup)), |evaluator| {
-        evaluator.runtime_call("repl-init", vec![text_value(&text)])
+        evaluator.runtime_call("repl-init", vec![text_value(text)])
     })?;
+    Ok((evaluator, state))
+}
+
+pub(super) fn run(startup: &str) -> Result<(), String> {
+    let startup = Source::bundled(startup)?;
+    let text = startup.read()?;
+    #[cfg(not(rbel_startup_images))]
+    let (mut evaluator, state) = prepare(startup, &text)?;
+    #[cfg(rbel_startup_images)]
+    let (mut evaluator, state) = match startup {
+        Source::Bundled("repl-start.rbel.md") => Evaluator::decode_startup(
+            super::source::Document::stdin()?,
+            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
+        )?,
+        _ => prepare(startup, &text)?,
+    };
     let _terminal = Terminal::enter()?;
     interact(&mut evaluator, state, &text, &mut io::stdin().lock(), &mut io::stdout().lock())
         .map_err(|error| error.to_string())
