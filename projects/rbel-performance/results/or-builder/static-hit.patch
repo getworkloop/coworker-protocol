@@ -1,0 +1,94 @@
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -29,6 +29,7 @@
+     compiled_syntax: Cell<bool>,
+     // Cached lowering of trusted bootstrap instructions.
+     host_expansion: RefCell<Option<(u64, Value, Value)>>,
++    stable_expansion_shape: Cell<bool>,
+     // Only original source forms carry a location. Constructed lists inherit the call site.
+     source: Option<Rc<source::Source>>,
+ }
+@@ -41,7 +42,7 @@
+ impl Value {
+     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {
+         items.rev().fold(tail, |cdr, car| {
+-            Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), source: None }))
++            Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: None }))
+         })
+     }
+ }
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -38,7 +38,7 @@
+     Branch { yes: Value, no: Value },
+     HostFunction { arguments: Value },
+     HostArguments { callable: Value },
+-    Expansion { syntax: Rc<Pair>, callable: Value },
++    Expansion { syntax: Rc<Pair>, callable: Value, starting_revision: u64 },
+     Macro,
+     Source { body: Value },
+     RestoreSource(Option<Rc<Source>>),
+@@ -305,6 +305,22 @@
+         let (operator, operands) = pair.borrow().clone();
+         if matches!(&operator, Value::Symbol(name) if name.as_ref() == "lit") {
+             return Ok(Step::Done(Value::Pair(pair)));
++        }
++        // A previous static expansion can be reused before decoding its
++        // operands if the transformer did not change the syntax on that miss.
++        if pair.stable_expansion_shape.get() {
++            if let (Value::Symbol(name), Some((revision, previous, expansion))) =
++                (&operator, &*pair.host_expansion.borrow())
++            {
++                if *revision == self.expansion_revision &&
++                    self.lookup_symbol(&machine.scope, name).is_ok_and(|current| identical(previous, &current))
++                {
++                    if machine.depth + 1 >= 2048 {
++                        return Err("bootstrap evaluation depth exceeded".into());
++                    }
++                    return Ok(Step::Eval(expansion.clone()));
++                }
++            }
+         }
+         let operands = proper_list(operands)?;
+         if matches!(operator, Value::Character(_)) && operands.iter().all(|v| matches!(v, Value::Character(_))) {
+@@ -358,7 +374,7 @@
+                             }
+                             return Ok(machine.await_step(
+                                 Step::Call(transformer.clone(), operands),
+-                                Continuation::Expansion { syntax, callable },
++                                Continuation::Expansion { syntax, callable, starting_revision: self.expansion_revision },
+                             ));
+                         }
+                         "mac" => return Ok(Step::Call(callable, operands)),
+@@ -389,7 +405,8 @@
+                 Step::Eval(arguments), Continuation::HostArguments { callable: value },
+             ),
+             Continuation::HostArguments { callable } => Step::Call(callable, proper_list(value)?),
+-            Continuation::Expansion { syntax, callable } => {
++            Continuation::Expansion { syntax, callable, starting_revision } => {
++                syntax.stable_expansion_shape.set(starting_revision == self.expansion_revision);
+                 syntax.host_expansion.replace(Some((self.expansion_revision, callable, value.clone())));
+                 Step::Eval(value)
+             }
+@@ -546,3 +563,21 @@
+     }
+ 
+ }
++
++#[cfg(test)]
++#[test]
++fn changed_operand_list_still_gets_validated_on_static_cache_hit() {
++    let mut evaluator = Evaluator::for_stdin_document().unwrap();
++    let form = crate::Reader::new("(static-probe t)").read_one().unwrap();
++    evaluator.globals.insert("probe-body".into(), form.clone());
++    let transformer_source =
++        "(fn ignored (let changed (xdr probe-body 'dotted) '(quote first)))";
++    let transformer = evaluator.runtime_form(crate::Reader::new(transformer_source)
++        .read_one().unwrap()).unwrap();
++    evaluator.globals.insert("static-probe".into(), list([
++        symbol("lit"), symbol("static-mac"), transformer,
++    ]));
++
++    assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "first");
++    assert_eq!(evaluator.runtime_form(form).err().unwrap(), "expected a proper list");
++}

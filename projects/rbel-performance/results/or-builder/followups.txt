@@ -1,0 +1,12 @@
+cache 1 launch-cons-list 0.161618563
+immediate-arguments 1 launch-cons-list 0.156580677
+fused-primitive 1 launch-cons-list 0.168480104
+immediate-arguments 2 launch-cons-list 0.148670337
+fused-primitive 2 launch-cons-list 0.169978492
+cache 2 launch-cons-list 0.165558694
+fused-primitive 3 launch-cons-list 0.162345404
+cache 3 launch-cons-list 0.167046550
+immediate-arguments 3 launch-cons-list 0.154332756
+cache 165.5587 ms (161.6186 to 167.0465)
+immediate-arguments 154.3328 ms (148.6703 to 156.5807)
+fused-primitive 168.4801 ms (162.3454 to 169.9785)
