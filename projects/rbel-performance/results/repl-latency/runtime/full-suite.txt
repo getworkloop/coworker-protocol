@@ -1,0 +1,25 @@
+Five optimized suite runs (seconds, excluding compilation)
+Run 1: 7.54 s
+Run 2: 7.57 s
+Run 3: 7.26 s
+Run 4: 7.37 s
+Run 5: 7.35 s
+Suite median 7.37 s (range 7.26–7.57 s)
+bel-append-eight median 0.504075625 s/op (range 0.498547083–0.506905125 s/op)
+bel-list-allocation median 0.006011975 s/op (range 0.005995900–0.006162458 s/op)
+bel-list-traversal-16 median 0.107331889 s/op (range 0.106744792–0.108748208 s/op)
+bel-list-traversal-32 median 0.214194375 s/op (range 0.213246417–0.215416820 s/op)
+bel-list-traversal-8 median 0.054332431 s/op (range 0.053811236–0.055742444 s/op)
+bel-reader-checked-example median 0.000660900 s/op (range 0.000632767–0.000666667 s/op)
+bel-string-concatenation-25 median 0.515944042 s/op (range 0.512679125–0.517625375 s/op)
+bel-string-concatenation-5 median 0.114581458 s/op (range 0.113736458–0.138489167 s/op)
+bel-two-parameter-call median 0.004476692 s/op (range 0.004434275–0.004482742 s/op)
+bootstrap-closure-calls median 0.000000229 s/op (range 0.000000227–0.000000232 s/op)
+bootstrap-nested-arguments median 0.000104880 s/op (range 0.000104086–0.000108872 s/op)
+cold-startup median 0.006176958 s/op (range 0.005840917–0.006621459 s/op)
+launch-apply-or median 0.010490733 s/op (range 0.010253029–0.013489062 s/op)
+launch-cons-list median 0.048492429 s/op (range 0.047855158–0.049702542 s/op)
+launch-destructure median 0.009154279 s/op (range 0.009076387–0.009351021 s/op)
+repl-checked-submission median 0.002275625 s/op (range 0.002183708–0.002324833 s/op)
+repl-example-paste median 0.000662783 s/op (range 0.000652592–0.000723129 s/op)
+runtime-append-eight median 0.000033692 s/op (range 0.000033131–0.000034302 s/op)

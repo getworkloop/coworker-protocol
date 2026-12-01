@@ -261,6 +261,8 @@ impl<'a> Decoder<'a> {
                 let index = id as usize;
                 if let Some(value) = &self.closures[index] { return Ok(value.clone()); }
                 let value = Value::Closure(Rc::new(Closure {
+                    #[cfg(rbel_startup_images)]
+                    aot: std::cell::Cell::new(None),
                     parameters: self.value(*parameters)?,
                     body: self.value(*body)?,
                     lexical: self.scope(*scope)?,
@@ -368,10 +370,14 @@ impl Evaluator {
         }
         let state = decoder.value(state)?;
         let globals = GlobalBindings { values: decoder.bindings(&bindings)?, ..GlobalBindings::default() };
-        Ok((Self {
+        let evaluator = Self {
             globals, document, origin: None, block_kind: None, loaded_output: Vec::new(),
-            expansion_revision: 0, syntax_revision: 0, primitive_resolution: (0, Bindings::new()),
-        }, state))
+            expansion_revision: 0, bundled_compiler: None,
+            #[cfg(rbel_startup_images)]
+            compiled_literals: Vec::new(),
+            syntax_revision: 0, primitive_resolution: (0, Bindings::new()),
+        };
+        Ok((evaluator, state))
     }
 }
 

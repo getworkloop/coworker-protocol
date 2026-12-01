@@ -22,7 +22,7 @@
       in
       {
         default = pkgs.mkShell {
-          packages = [ rust pkgs.wasmtime ];
+          packages = [ rust pkgs.wasmtime pkgs.python3 ];
         };
       }
     );

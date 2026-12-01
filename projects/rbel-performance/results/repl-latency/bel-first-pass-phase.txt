@@ -1,0 +1,15 @@
+repl-checked-submission 0.266023834
+repl-profile scan=0.013286667 validate=0.165944583 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.060374615 evaluate_check_calls=256 evaluate=0.051222306 evaluate_calls=256
+repl-checked-submission 0.271707875
+repl-checked-submission 0.276017666
+repl-profile scan=0.012935458 validate=0.166355500 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.059833175 evaluate_check_calls=256 evaluate=0.050781694 evaluate_calls=256
+repl-checked-submission 0.271219542
+repl-checked-submission 0.267601833
+repl-profile scan=0.012506833 validate=0.164227333 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.059490164 evaluate_check_calls=256 evaluate=0.050412419 evaluate_calls=256
+repl-checked-submission 0.268054833
+repl-checked-submission 0.266858792
+repl-profile scan=0.013339417 validate=0.166104625 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.059390544 evaluate_check_calls=256 evaluate=0.050298926 evaluate_calls=256
+repl-checked-submission 0.270723458
+repl-checked-submission 0.270969625
+repl-profile scan=0.012581958 validate=0.163594959 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.059581262 evaluate_check_calls=256 evaluate=0.050464923 evaluate_calls=256
+repl-checked-submission 0.267618459

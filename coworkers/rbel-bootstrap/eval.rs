@@ -90,6 +90,8 @@ impl Scope {
 }
 
 pub(super) struct Closure {
+    #[cfg(rbel_startup_images)]
+    aot: std::cell::Cell<Option<base::aot::Plan>>,
     parameters: Value,
     body: Value,
     program: std::cell::OnceCell<base::Program>,
@@ -110,6 +112,11 @@ pub(super) enum Primitive {
     ReplHost,
 }
 
+struct BundledCompiler {
+    expansion: u64,
+    dependencies: Option<(u64, u64)>,
+}
+
 pub(super) struct Evaluator {
     globals: GlobalBindings,
     document: Document,
@@ -117,6 +124,9 @@ pub(super) struct Evaluator {
     pub(super) block_kind: Option<&'static str>,
     pub(super) loaded_output: Vec<Value>,
     expansion_revision: u64,
+    bundled_compiler: Option<BundledCompiler>,
+    #[cfg(rbel_startup_images)]
+    compiled_literals: Vec<Value>,
     syntax_revision: u64,
     primitive_resolution: (u64, Bindings),
 }
@@ -266,7 +276,40 @@ impl Evaluator {
     }
 
     pub(super) fn load_repl(&mut self) -> Result<()> {
-        self.evaluate_source(Source::Bundled("repl.rbel.md")).map(|_| ())
+        let trusted = self.has_bundled_compiler();
+        self.evaluate_source(Source::Bundled("repl.rbel.md"))?;
+        if trusted {
+            self.activate_bundled_compiler();
+        }
+        Ok(())
+    }
+
+    fn has_bundled_compiler(&self) -> bool {
+        self.bundled_compiler.as_ref().is_some_and(|initial| {
+            initial.expansion == self.expansion_revision
+                || initial.dependencies == Some(self.compiler_dependencies())
+        })
+    }
+
+    fn compiler_dependencies(&self) -> (u64, u64) {
+        (self.syntax_revision, self.globals.revision)
+    }
+
+    pub(super) fn protect_bundled_compiler(&mut self) {
+        #[cfg(rbel_startup_images)]
+        if self.has_bundled_compiler() && base::aot::protect_dependencies(self) {
+            let dependencies = self.compiler_dependencies();
+            self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
+        }
+    }
+
+    pub(super) fn activate_bundled_compiler(&mut self) {
+        self.bundled_compiler = Some(BundledCompiler {
+            expansion: self.expansion_revision,
+            dependencies: None,
+        });
+        #[cfg(rbel_startup_images)]
+        base::aot::attach(self);
     }
 
     pub(super) fn runtime_form(&mut self, form: Value) -> Result<Value> {

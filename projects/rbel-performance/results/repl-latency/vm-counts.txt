@@ -1,0 +1,18 @@
+repl-profile scan=0.013119167 validate=0.177378958 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.063125787 evaluate_check_calls=256 evaluate=0.053528669 evaluate_calls=256
+vm-counters scan total=167300 done=33500 eval-pair=90154 eval-other=4201 closure-call=28411 descriptor-call=6706 primitive-call=0 template=4328
+vm-counters validation total=2320686 done=519869 eval-pair=1161950 eval-other=62862 closure-call=406080 descriptor-call=115971 primitive-call=0 template=53954
+vm-counters evaluation-and-check total=812800 done=175360 eval-pair=430336 eval-other=27136 closure-call=145664 descriptor-call=34304 primitive-call=0 template=0
+vm-counters transcript-and-other total=304324 done=81041 eval-pair=134169 eval-other=10349 closure-call=46652 descriptor-call=16563 primitive-call=0 template=15550
+repl-checked-submission 0.278048833
+repl-profile scan=0.012913792 validate=0.166132041 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.060534791 evaluate_check_calls=256 evaluate=0.051277788 evaluate_calls=256
+vm-counters scan total=167300 done=33500 eval-pair=90154 eval-other=4201 closure-call=28411 descriptor-call=6706 primitive-call=0 template=4328
+vm-counters validation total=2320686 done=519869 eval-pair=1161950 eval-other=62862 closure-call=406080 descriptor-call=115971 primitive-call=0 template=53954
+vm-counters evaluation-and-check total=812800 done=175360 eval-pair=430336 eval-other=27136 closure-call=145664 descriptor-call=34304 primitive-call=0 template=0
+vm-counters transcript-and-other total=304324 done=81041 eval-pair=134169 eval-other=10349 closure-call=46652 descriptor-call=16563 primitive-call=0 template=15550
+repl-checked-submission 0.262920917
+repl-profile scan=0.014128667 validate=0.183105417 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.068595663 evaluate_check_calls=256 evaluate=0.058354050 evaluate_calls=256
+vm-counters scan total=167300 done=33500 eval-pair=90154 eval-other=4201 closure-call=28411 descriptor-call=6706 primitive-call=0 template=4328
+vm-counters validation total=2320686 done=519869 eval-pair=1161950 eval-other=62862 closure-call=406080 descriptor-call=115971 primitive-call=0 template=53954
+vm-counters evaluation-and-check total=812800 done=175360 eval-pair=430336 eval-other=27136 closure-call=145664 descriptor-call=34304 primitive-call=0 template=0
+vm-counters transcript-and-other total=304324 done=81041 eval-pair=134169 eval-other=10349 closure-call=46652 descriptor-call=16563 primitive-call=0 template=15550
+repl-checked-submission 0.292543875

@@ -25,7 +25,7 @@ A coworker can start RBel, evaluate small rules, and submit checked examples wit
 
 ## Constraints
 
-Apply the [RBel performance constraint](../../areas/rbel/INTENT.md#constraints): optimize only the VM implementation, keeping `areas/rbel/rbel.rbel.md` and `areas/rbel/bel.rbel.md` unchanged. Keep VM changes small and reusable across ordinary Bel programs. Benchmarks and regression tests may be added to verify those changes.
+Follow the [RBel performance policy](../../areas/rbel/INTENT.md#constraints). Prefer the VM, and use plain `.bel` implementation files where appropriate. Avoid changes to `.rbel.md` files for performance where possible. Keep `areas/rbel/rbel.rbel.md` and `areas/rbel/bel.rbel.md` unchanged. Benchmarks and regression tests may be added to verify performance and behavior.
 
 Keep the checked-in Bel source authoritative for language behavior, keep the repository launcher as the entry point, and preserve behavior on native and Wasm builds. Preserve document and REPL behavior, including binding precedence, redefinition, pair identity and mutation, continuation behavior, and source-relative loads. Keep benchmark expressions, expected results, and timed boundaries stable when comparing before and after. Treat crashes, stack overflows, and wrong results on valid workloads as correctness bugs. Fix the underlying scenario and verify it with the original workload at its original size.
 
@@ -44,7 +44,7 @@ Land startup and evaluator changes independently so their effects can be measure
 
 ## Judgement Guidance
 
-Prefer VM changes that reduce the cost of ordinary Bel code across workloads while preserving the unchanged language definitions. Treat shortcuts that bypass the evaluator for particular Bel functions or document operations as a host boundary decision to raise for review.
+Keep changes small and reusable across ordinary Bel programs. Consider VM and plain `.bel` changes first when a `.rbel.md` implementation file looks like a candidate. Treat shortcuts that bypass the evaluator for particular Bel functions or document operations as a host boundary decision to raise for review.
 
 Use the intermediate checkpoints to decide which work to continue. When a change falls within baseline variation, repeat the comparison under the same conditions before claiming a speedup. Keep the full warm workload as the acceptance measure when a narrow benchmark isolates an improvement.
 

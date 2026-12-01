@@ -1,0 +1,438 @@
+"""Compile audited bundled Bel closures during the startup image build.
+
+The emitter lowers a small first-order subset and leaves other routines in
+the VM. The runtime verifies the closure syntax and keeps live fallback calls.
+"""
+import hashlib
+import json
+import re
+import sys
+from itertools import chain
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbel/bel.rbel.md", "areas/rbel/rbel.rbel.md")
+compiled = frozenset("""
+repl-line repl-plain-run repl-text-word repl-words
+repl-run-example repl-finish-example repl-example-result repl-render-loaded
+repl-validate repl-validate-sections rbel-constant-result
+repl-reverse-onto repl-reverse repl-skip-space repl-space
+repl-break-character repl-break repl-word-span repl-consumed-text
+repl-expectation-marker repl-read-example repl-read-forms repl-read
+reader-ok reader-error reader-skip-comment reader-skip reader-word
+reader-more reader-done reader-accept reader-open reader-in-list reader-dispatch
+reader-step reader-iterate reader-form
+no atom cadr bootstrap-parameter-list-p bootstrap-expand-fn
+""".split())
+fallback = frozenset("""reader-close reader-deliver reader-character reader-string
+repl-render rbel-evaluate-form repl-finish-example""".split())
+named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
+
+def tokens(source):
+    i = 0
+    while i < len(source):
+        c = source[i]
+        if c.isspace():
+            i += 1
+        elif c == ";":
+            j = source.find("\n", i)
+            i = len(source) if j < 0 else j
+        elif c == chr(92) and i + 1 < len(source) and not source[i+1].isalpha():
+            yield source[i:i+2]
+            i += 2
+        elif c in "()":
+            yield c
+            i += 1
+        elif c == '"':
+            j = i + 1
+            while source[j] != '"':
+                j += 2 if source[j] == chr(92) else 1
+            yield source[i:j+1]
+            i = j + 1
+        else:
+            j = i + 1
+            while j < len(source) and not source[j].isspace() and source[j] not in "();":
+                j += 1
+            yield source[i:j]
+            i = j
+
+def parse(items):
+    tok = next(items)
+    if tok != "(":
+        assert tok != ")"
+        return tok
+    children = []
+    while (tok := next(items)) != ")":
+        children.append(parse(chain([tok], items)) if tok == "(" else tok)
+    return children
+
+def read_defs():
+    sources = [(root / file).read_text() for file in paths]
+    core = (root / "areas/rbel/bootstrap-core.bel").read_text()
+    for name in sorted(compiled | {"rbel-evaluate-form"}):
+        marker = "(rbel-bind (cdr (lit . " + name + "))"
+        if marker in core:
+            _, binder, (closure, params, body) = parse(iter(tokens(core[core.index(marker):])))
+            assert binder == ["cdr", ["lit", ".", name]] and closure == "rbel-closure"
+            yield name, params, body
+            continue
+        matches = [s[match.start():] for s in sources if (match := re.search(r"(?m)^\(def " + re.escape(name) + r"\s+\(", s))]
+        assert len(matches) == 1, name
+        definition, actual, params, body = parse(iter(tokens(matches[0])))
+        assert definition == "def" and actual == name
+        yield name, params, body
+
+def lower_if(clauses):
+    if len(clauses) <= 1:
+        return clauses[0] if clauses else "nil"
+    return ["rbel-branch", clauses[0], clauses[1], lower_if(clauses[2:])]
+
+def call_name(op):
+    return op.replace("-", "_")
+
+symbol_indices = {}
+literal_count = 0
+
+def syntax(form):
+    if isinstance(form, list):
+        return "(" + " ".join(map(syntax, form)) + ")"
+    return form
+
+def string_paths(form, path=""):
+    if isinstance(form, list):
+        for index, child in enumerate(form):
+            yield from string_paths(child, path + "d" * index + "a")
+    elif form.startswith('"'):
+        yield id(form), path
+
+def constant(name):
+    return f"constant({symbol_indices.setdefault(name, len(symbol_indices))})"
+
+def includes(form, value):
+    return any(includes(arg, value) for arg in form) if isinstance(form, list) else form == value
+
+def replace_form(form, old, new):
+    if form == old:
+        return new
+    return [replace_form(arg, old, new) for arg in form] if isinstance(form, list) else form
+
+class Lower:
+    def __init__(self, name, params):
+        self.name = name
+        self.params = {arg: f"v_{i}" for i, arg in enumerate(params)}
+        self.index = len(self.params)
+        self.literals = {}
+        self.paths = {}
+
+    def slot(self):
+        result = f"v_{self.index}"
+        self.index += 1
+        return result
+
+    def borrow(self, form, slots):
+        return "&" + slots[form] if isinstance(form, str) and form in slots else "&(" + self.expr(form, slots) + ")"
+
+    def expr(self, form, slots):
+        if isinstance(form, str):
+            if form in slots:
+                return slots[form] + ".clone()"
+            if form == "nil":
+                return "Value::Nil"
+            if form == "t":
+                return constant("t")
+            if form[0] == "'":
+                return constant(form[1:])
+            if form[0] == '"':
+                global literal_count
+                key = id(form)
+                if key not in self.literals:
+                    self.literals[key] = literal_count
+                    literal_count += 1
+                return f"evaluator.compiled_literals[{self.literals[key]}].clone()"
+            if form in named_chars:
+                return f"Value::Character('{named_chars[form]}')"
+            if form.startswith(chr(92)) and len(form) == 2:
+                char = form[1].replace(chr(92), chr(92)*2).replace("'", chr(92)+"'")
+                return f"Value::Character('{char}')"
+            raise ValueError(form)
+
+        op, *args = form
+        sub = lambda item: self.expr(item, slots)
+        ref = lambda item: self.borrow(item, slots)
+        cond = lambda item: self.test(item, slots)
+        if op == "if":
+            return sub(lower_if(args))
+        if op == "rbel-branch":
+            test, yes, no = args
+            return f"if {cond(test)} {{ {sub(yes)} }} else {{ {sub(no)} }}"
+        if op == "cdr" and isinstance(args[0], list) and args[0][:2] == ["lit", "."]:
+            return constant(args[0][2])
+        if op == "type":
+            return f"type_value(evaluator, {sub(args[0])})?"
+        if op == "err":
+            return f"return Err({sub(args[0])}.to_string())"
+        if op in ("car", "cdr"):
+            return f"{op}({ref(args[0])})?"
+        if op == "cadr":
+            return f"car(&cdr({ref(args[0])})?)?"
+        if op == "join":
+            return f"Value::pair({', '.join(map(sub, args))})"
+        if op == "list":
+            return f"list([{', '.join(map(sub, args))}])"
+        if op == "repl-host" and args[0] == "'space":
+            return f"space({ref(args[1])})"
+        if op == "repl-host":
+            if args[0] not in {
+                "'symbol", "'located", "'reader-budget", "'loaded-output",
+                "'profile-check-start", "'profile-check-end",
+            }:
+                raise ValueError(f"unsupported host operation {args[0]}")
+            vs = ", ".join(map(sub, args))
+            return f"host(evaluator, &[{vs}])?"
+        if (op in compiled or op == "repl-word-span-symbol") and op not in fallback and op not in slots:
+            vals = ", ".join(map(sub, args))
+            values = self.slot()
+            return f"{{ let {values} = [{vals}]; {call_name(op)}(evaluator, &{values})? }}"
+        if op in fallback and op not in slots:
+            vals = ", ".join(map(sub, args))
+            values = self.slot()
+            return f"{{ let {values} = vec![{vals}]; evaluator.runtime_call(\"{op}\", {values})? }}"
+        if op in ("no", "id"):
+            return f"if {cond(form)} {{ {constant('t')} }} else {{ Value::Nil }}"
+        raise ValueError((op, form))
+
+    def test(self, form, slots):
+        if isinstance(form,list):
+            op, *args = form
+            if op in ("and", "or"):
+                return "(" + (" && " if op=="and" else " || ").join(self.test(arg,slots) for arg in args) + ")"
+            if op == "no":
+                return f"!({self.test(args[0], slots)})"
+            if op == "repl-host" and args[0] == "'pair":
+                return f"matches!({self.borrow(args[1], slots)}, Value::Pair(_))"
+            if op == "id":
+                a, b = args
+                if isinstance(b, str) and b.startswith("'"):
+                    return f"matches!({self.borrow(a,slots)}, Value::Symbol(name) if name.as_ref() == {json.dumps(b[1:])})"
+                return f"identical({self.borrow(a,slots)}, {self.borrow(b,slots)})"
+        return f"!matches!({self.borrow(form,slots)}, Value::Nil)"
+
+    def emit(self, form, slots, indent):
+        line = lambda txt: "    " * indent + txt
+        if isinstance(form, list) and form[0] == "if":
+            form = lower_if(form[1:])
+        if isinstance(form, list) and form[0] == "let":
+            _, name, expression, body = form
+            slot = self.slot()
+            return [line(f"let {slot} = {self.expr(expression, slots)};"),
+                    *self.emit(body, {**slots, name: slot}, indent)]
+        if isinstance(form, list) and form[0] == "repl-let":
+            _, names, value, body = form
+            cursor = self.slot()
+            expression = self.expr(value, slots)
+            if len(names) == 2 and isinstance(value, list) and value[0] == "repl-word-span":
+                converted = ["repl-host", "'symbol", names[0]]
+                changed = replace_form(body, converted, "compiler-symbol-slot")
+                if changed != body and not includes(changed, names[0]):
+                    body = replace_form(changed, "compiler-symbol-slot", names[0])
+                    rewritten = ["repl-word-span-symbol", *value[1:]]
+                    expression = self.expr(rewritten, slots)
+            out = [line(f"let {cursor} = {expression};")]
+            nested = slots.copy()
+            for index, name in enumerate(names):
+                slot = self.slot()
+                nested[name] = slot
+                out.append(line(f"let {slot} = car(&{cursor})?;"))
+                if index+1 < len(names):
+                    rest = self.slot()
+                    out.append(line(f"let {rest} = cdr(&{cursor})?;"))
+                    cursor = rest
+            return out + self.emit(body, nested, indent)
+        if isinstance(form, list) and form[0] == "rbel-branch":
+            _, condition, yes, no = form
+            return [line("if " + self.test(condition, slots) + " {"),
+                    *self.emit(yes, slots, indent+1), line("} else {"),
+                    *self.emit(no, slots, indent+1), line("}")]
+        if isinstance(form, list) and form[0] == self.name:
+            values = [self.expr(arg,slots) for arg in form[1:]]
+            assert len(values) == len(self.params)
+            changed = [(k,v) for k,v in zip(self.params.values(),values) if v != k + ".clone()"]
+            if len(changed) == 1:
+                return [line(f"{changed[0][0]} = {changed[0][1]};"), line("continue;")]
+            names = ", ".join(k for k,v in changed)
+            data = ", ".join(v for k,v in changed)
+            return [line(f"({names}) = ({data});"), line("continue;")]
+        result = self.expr(form, slots)
+        if result.startswith("return "):
+            return [line(result + ";")]
+        return [line(f"return Ok({result});")]
+
+    def reversed_accumulator(self, form):
+        if isinstance(form, list) and form[0] == "if":
+            form = lower_if(form[1:])
+        if not isinstance(form, list) or form[0] != "rbel-branch":
+            return None
+        _, condition, stop, recur = form
+        if not isinstance(recur, list) or recur[0] != self.name:
+            return None
+        names = list(self.params)
+        args = recur[1:]
+        if len(args) != len(names) or not names:
+            return None
+        accumulator = names[-1]
+        terminal = ["repl-reverse", accumulator]
+        if not includes(stop, "repl-reverse") or includes(condition, accumulator):
+            return None
+        replacement = replace_form(stop, terminal, "captured-list")
+        if replacement == stop or includes(replacement, accumulator):
+            return None
+        join = args[-1]
+        if not isinstance(join, list) or len(join) != 3 or join[0] != "join" or join[2] != accumulator:
+            return None
+        item = join[1]
+        if includes(item, accumulator) or any(includes(arg, accumulator) for arg in args[:-1]):
+            return None
+        remaining = {name:self.params[name] for name in names[:-1]}
+        capture = self.slot()
+        pending = self.slot()
+        items = self.slot()
+        output = {**remaining, "captured-list": capture}
+        captures = []
+        for name, arg in zip(names[:-1], args[:-1]):
+            slot = self.params[name]
+            compiled = self.expr(arg, remaining)
+            if compiled != slot + ".clone()":
+                captures.append((slot, compiled))
+        bindings = ", ".join(slot for slot, _ in captures)
+        temporaries = [self.slot() for _ in captures]
+        operations = ", ".join(temporaries)
+        updates = [f"        let {slot} = {value};" for slot, (_, value) in zip(temporaries, captures)]
+        return [f"    let mut {pending} = Vec::with_capacity(16);",
+                "    loop {",
+                f"        if {self.test(condition, remaining)} {{",
+                f"            let {items} = Value::list({pending}.into_iter(), Value::Nil);",
+                f"            let {capture} = repl_reverse_onto(evaluator, &[{self.params[accumulator]}.clone(), {items}])?;",
+                *self.emit(replacement, output, 3),
+                "        }",
+                *updates,
+                f"        {pending}.push({self.expr(item, remaining)});",
+                f"        ({bindings}) = ({operations});",
+                "    }"]
+
+    def render(self, form):
+        self.paths = dict(string_paths(form))
+        body = self.reversed_accumulator(form) or ["    loop {", *self.emit(form, self.params, 2), "    }"]
+        out = ["#[allow(unused_variables, unused_mut, unused_parens, clippy::never_loop)]",
+               f"fn {call_name(self.name)}(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {{"]
+        for i, slot in enumerate(self.params.values()):
+            out.append(f"    let mut {slot} = args[{i}].clone();")
+        return out + body + ["}", ""]
+
+def lower_symbol_span(params, form):
+    assert len(params) == 2
+    source, reversed_chars = params
+    branch, condition, stop, continuation = lower_if(form[1:])
+    assert form[0] == "if" and branch == "rbel-branch"
+    assert stop == ["join", ["repl-reverse", reversed_chars], ["join", source, "nil"]]
+    assert continuation[0] == "repl-word-span" and continuation[2][0] == "join"
+    _, item, previous = continuation[2]
+    assert previous == reversed_chars and not includes(item, reversed_chars)
+    assert not includes(condition, reversed_chars) and not includes(continuation[1], reversed_chars)
+    env = Lower("repl-word-span-symbol", params)
+    slots = {source: "cursor"}
+    return [
+        "fn repl_word_span_symbol(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {",
+        "    let initial = match &args[1] {",
+        "        Value::Nil => None,",
+        "        Value::Pair(pair) => match &*pair.borrow() {",
+        "            (Value::Character(c), Value::Nil) => Some(*c),",
+        "            _ => return symbol_span_fallback(evaluator, args),",
+        "        },",
+        "        _ => return symbol_span_fallback(evaluator, args),",
+        "    };",
+        "    let mut chars = String::new();",
+        "    chars.extend(initial);",
+        "    let mut cursor = args[0].clone();",
+        f"    while !({env.test(condition, slots)}) {{",
+        f"        let next = {env.expr(continuation[1], slots)};",
+        f"        match {env.expr(item, slots)} {{",
+        "            Value::Character(c) => chars.push(c),",
+        "            _ => return symbol_span_fallback(evaluator, args),",
+        "        }",
+        "        cursor = next;",
+        "    }",
+        "    let symbol = super::super::super::document_repl::read_symbol(&chars);",
+        "    Ok(Value::pair(symbol, Value::pair(cursor, Value::Nil)))",
+        "}",
+        "fn symbol_span_fallback(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {",
+        "    let parsed = repl_word_span(evaluator, args)?;",
+        "    let word = car(&parsed)?;",
+        f"    let symbol = host(evaluator, &[{constant('symbol')}, word])?;",
+        "    Ok(Value::pair(symbol, cdr(&parsed)?))",
+        "}", "",
+    ]
+
+# The lowering rules use these macro and fallback semantics.
+REFERENCE_SOURCES = {
+    'bel.rbel.md': '6cfc7169c0bf2926f05c7e36ca4a95b3ba1abb747b699993bf2d4c2366e621ec',
+    'bootstrap-core.bel': 'b837afa82ad04076dc58ba868d1e4366c643f12b70a0eee544df12941eff6767',
+    'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
+}
+
+REFERENCE_FORMS = {
+    ('def', 'rbel-evaluate-form'): 'b676fb6997de2bc25ef82b05fe673b4137ad62b83e02c5ece08c7ee76bfbfcbd',
+    ('def', 'rbel-example-result'): 'cad6ba0b19ae1f55a7031cbcc8e6a70ea0727b8f7439923d65e441f164634531',
+    ('def', 'repl-render'): '4fd39d1ffd093292b9fd657af7e8d394d5f3fb8559d8f348fe629e4e576a26e6',
+    ('def', 'reader-close'): 'bbe1052f8bf0ad679330526587c58d2ee67200e90e1dffa30e6266499b37ad6b',
+    ('def', 'reader-deliver'): '8631e7f1c30e9782fb314b10e7ddef17926f58a453a56843990d9bd228ed28de',
+    ('def', 'reader-character'): 'cdc711b9efff5a28a7b0031103f7fa7e19cb175233cb49f7a9a30f42a3a05b6e',
+    ('def', 'reader-string'): '8cee6362346220cf428c458917ee9d24a22be7f26916d03b9b2244a37f4a0f38',
+    ('set', 'repl-bind-fields'): '09885413e69ddcbb21fb0aa74a2fe68b40ecbc5620024f22ad5f7cd8a723eb34',
+    ('set', 'repl-let'): '878f64e8fabea953a025445c135f94db394e81d405ee72315307a681f80e62bd',
+}
+
+
+def verify_reference():
+    for name, expected in REFERENCE_SOURCES.items():
+        actual = hashlib.sha256((root / "areas" / "rbel" / name).read_bytes()).hexdigest()
+        if actual != expected:
+            raise ValueError(f"{name} changed")
+    sources = [(root / path).read_text(encoding="utf-8") for path in paths]
+    for (operator, name), expected in REFERENCE_FORMS.items():
+        marker = f"({operator} {name}"
+        forms = [
+            parse(iter(tokens(s[match.start():])))
+            for s in sources
+            if (match := re.search(re.escape(marker) + r"(?=\s|\))", s))
+        ]
+        if len(forms) != 1 or hashlib.sha256(syntax(forms[0]).encode()).hexdigest() != expected:
+            raise ValueError(f"the compiler dependency {name} changed")
+
+
+def render():
+    verify_reference()
+    out, table = [], []
+    for name, params, body in read_defs():
+        lower = Lower(name, params)
+        if name != "rbel-evaluate-form":
+            out.extend(lower.render(body))
+        if name == "repl-word-span":
+            out.extend(lower_symbol_span(params, body))
+        refs = ", ".join(f"({slot}, {json.dumps(lower.paths[key])})" for key, slot in lower.literals.items())
+        routine = "rbel_constant_result" if name == "rbel-evaluate-form" else call_name(name)
+        guarded = str(name == "rbel-evaluate-form").lower()
+        metadata = [json.dumps(name), str(len(params)), json.dumps(syntax(params), ensure_ascii=False),
+                    json.dumps(syntax(body), ensure_ascii=False), routine, guarded, f"&[{refs}]"]
+        table.append("    (" + ", ".join(metadata) + "),")
+    symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
+    storage = [f"thread_local! {{ static CONSTANTS: [Value; {len(symbol_indices)}] = [{symbols}]; }}",
+               "fn constant(index: usize) -> Value { CONSTANTS.with(|values| values[index].clone()) }"]
+    return "\n".join(storage + [f"const LITERALS: usize = {literal_count};"] + out + ["const NATIVE: &[Entry] = &[", *table, "];", ""])
+
+if __name__ == "__main__":
+    output = Path(sys.argv[1])
+    try:
+        text = render()
+    except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
+        text = "const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\n"
+    output.write_text(text, encoding="utf-8")

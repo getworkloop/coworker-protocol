@@ -23,7 +23,7 @@ The stage budgets leave 15 minutes for setup and overruns within the overall cap
 
 ## Run one experiment
 
-Follow the [RBel performance constraint](../../areas/rbel/INTENT.md#constraints): optimize only the VM implementation and leave `areas/rbel/rbel.rbel.md` and `areas/rbel/bel.rbel.md` unchanged. For warm experiments, favor small, reusable VM changes that apply to ordinary Bel code. Use narrow workloads to test those changes. A shortcut for a specific Bel function or document operation requires a host boundary decision before prototyping.
+Follow the [RBel performance policy](../../areas/rbel/INTENT.md#constraints). Start with small, reusable VM changes. Plain `.bel` implementation files are also in scope. Avoid `.rbel.md` changes where possible, and keep `areas/rbel/rbel.rbel.md` and `areas/rbel/bel.rbel.md` unchanged. Use narrow workloads to test those changes. A shortcut for a specific Bel function or document operation requires a host boundary decision before prototyping.
 
 1. Write down the hypothesis, the primary benchmark, the expected direction and size of the change, and the behavior the change could affect. Pin the comparison revision. Start each candidate from that revision or name the previously accepted candidate it builds on.
 2. Make one reversible change. Build with the same optimized toolchain via `direnv exec .` and run the nearest correctness checks first. For warm evaluation, include the relevant language examples and check both results and errors. If a change reaches the time limit without passing those checks, save the evidence and move on.

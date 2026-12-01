@@ -19,7 +19,7 @@ Coworkers can change how the implementation executes a program without changing 
 ## Constraints
 
 - Apply the [coworkerprotocol.org intent](../../INTENT.md).
-- Performance optimizations must change only the VM implementation. Do not modify `areas/rbel/rbel.rbel.md` or `areas/rbel/bel.rbel.md` to improve performance; use their existing definitions and examples to verify that VM changes preserve behavior.
+- Prefer the VM for performance optimizations. Plain `.bel` implementation files, including the bootstrap, may also change. Avoid changing `.rbel.md` files for performance where possible. Keep `areas/rbel/rbel.rbel.md` and `areas/rbel/bel.rbel.md` unchanged in performance work, and use their definitions and examples to verify behavior.
 - Keep RBel grounded in Bel. Where RBel does not define behavior, use Bel; where neither defines it, exercise judgment and explain consequential choices.
 - Keep prose as guidance about purpose and design. Use executable blocks for computation and string blocks when text must be available to code.
 - Evaluate active code in document order. Run example blocks when checking examples, rather than during ordinary document execution. Do not evaluate blocks marked `pending`.

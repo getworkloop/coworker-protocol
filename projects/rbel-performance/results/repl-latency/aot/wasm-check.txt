@@ -1,0 +1,2 @@
+repl-profile lines=0.000525792 scan=0.001130417 validate=0.001248083 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.080356661 evaluate_check_calls=256 evaluate=0.069515876 evaluate_calls=256
+repl-checked-submission 0.083922833

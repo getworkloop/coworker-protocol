@@ -20,10 +20,14 @@ pub(super) fn run(startup: &str) -> Result<(), String> {
     let (mut evaluator, state) = prepare(startup, &text)?;
     #[cfg(rbel_startup_images)]
     let (mut evaluator, state) = match startup {
-        Source::Bundled("repl-start.rbel.md") => Evaluator::decode_startup(
-            super::source::Document::stdin()?,
-            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
-        )?,
+        Source::Bundled("repl-start.rbel.md") => {
+            let (mut evaluator, state) = Evaluator::decode_startup(
+                super::source::Document::stdin()?,
+                include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
+            )?;
+            evaluator.activate_bundled_compiler();
+            (evaluator, state)
+        }
         _ => prepare(startup, &text)?,
     };
     let _terminal = Terminal::enter()?;
@@ -138,13 +142,21 @@ fn diagnostic(error: &str) -> Value {
     text_value(error.strip_prefix("Bel evaluator: ").unwrap_or(error))
 }
 
+pub(super) fn read_symbol(word: &str) -> Value {
+    if word == "nil" { Value::Nil } else { symbol(word) }
+}
+
+pub(super) fn space(value: &Value) -> bool {
+    matches!(value, Value::Character(c) if c.is_whitespace())
+}
+
 pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, String> {
     let [Value::Symbol(operation), args @ ..] = args else {
         return Err("missing REPL host operation".into());
     };
     match (operation.as_ref(), args) {
         ("reader-budget", []) => Ok(reader_budget()),
-        ("space", [value]) => Ok(if matches!(value, Value::Character(c) if c.is_whitespace()) {
+        ("space", [value]) => Ok(if space(value) {
             symbol("t")
         } else {
             Value::Nil
@@ -166,10 +178,7 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
             Rc::get_mut(&mut located).expect("fresh reader pair").source = Some(source);
             Ok(Value::Pair(located))
         }
-        ("symbol", [word]) => {
-            let word = bel_text(word.clone())?;
-            Ok(if word == "nil" { Value::Nil } else { symbol(&word) })
-        }
+        ("symbol", [word]) => bel_text(word.clone()).map(|word| read_symbol(&word)),
         ("evaluate", [Value::Symbol(kind), form]) => {
             let kind = match kind.as_ref() {
                 "code" => "code",
@@ -441,6 +450,9 @@ mod tests {
         let source = concat!(
             " ; leading trivia\n'(a . b) => (a . b)\n",
             "[id _ nil] ~=> nil\n",
+            "left =>suffix right ~=>>\n",
+            "joined=>name =>(a)\n",
+            "read; before marker\n ~=> ; after marker\n nil\n",
             r#""café \"hi\"" \sp \; \é nil `(word ,item) .name word\a"#,
             "\n; trailing trivia\n",
         );
@@ -465,6 +477,12 @@ mod tests {
             }
         }
 
+        for source in ["value =>", "value ~=> ; comment through EOF"] {
+            let result = proper_list(read_section(&mut evaluator, "example", text_value(source)).unwrap()).unwrap();
+            assert_eq!(result[0].to_string(), "incomplete", "{source}");
+            assert_eq!(bel_text(result[1].clone()).unwrap(), "expected a Bel expression", "{source}");
+        }
+
         let deep = format!("{}nil{}", "(".repeat(128), ")".repeat(128));
         for (source, status) in [
             ("(incomplete", "incomplete"),
@@ -480,6 +498,54 @@ mod tests {
             assert_eq!(result[0].to_string(), status, "{source}");
             assert_eq!(bel_text(result[1].clone()).unwrap(), expected, "{source}");
         }
+    }
+
+    #[test]
+    fn submission_keeps_fence_like_text_and_a_final_line_without_newline() {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        evaluator.load_repl().unwrap();
+        let source = concat!(
+            "plain π\n",
+            "  ` stray\n",
+            "  ```rbel example\n",
+            "'value => value\n",
+            "\t````\n",
+            "after without newline",
+        );
+        let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(source)]).unwrap();
+        assert!(!matches!(result[0], Value::Nil));
+        assert!(matches!(result[1], Value::Nil));
+        let saved: String = proper_list(result[2].clone()).unwrap().into_iter().rev()
+            .map(|piece| bel_text(piece).unwrap()).collect();
+        assert_eq!(saved, source);
+        let output = proper_list(result[3].clone()).unwrap();
+        assert_eq!(output.len(), 1);
+        assert_eq!(fragments(output[0].clone()).unwrap(), "✓");
+    }
+
+    #[test]
+    fn submission_saves_checked_mismatching_and_generated_examples_in_order() {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        evaluator.load_repl().unwrap();
+        let source = concat!(
+            "```rbel example\n",
+            "'one => one 'two => wrong\n",
+            "(missing-function)\n",
+            "'last\n",
+            "```\n",
+        );
+        let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(source)]).unwrap();
+        assert!(!matches!(result[0], Value::Nil));
+        let saved: String = proper_list(result[2].clone()).unwrap().into_iter().rev()
+            .map(|piece| bel_text(piece).unwrap()).collect();
+        assert_eq!(saved, "```rbel example\n'one => one\n 'two => wrong\n'last\n=> last\n```\n");
+        let output: Vec<_> = proper_list(result[3].clone()).unwrap().into_iter()
+            .map(|line| fragments(line).unwrap()).collect();
+        assert_eq!(output.len(), 4);
+        assert_eq!(output[0], "✓");
+        assert_eq!(output[1], "err> Expected wrong\nActual   two");
+        assert!(output[2].starts_with("err> "));
+        assert_eq!(output[3], "=> last");
     }
 
     #[test]

@@ -5,6 +5,7 @@ pub(super) fn run(path: &str) -> Result<(), String> {
     let source = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
     let lines: Vec<_> = source.lines().collect();
     let mut evaluator = Evaluator::for_document(Path::new(path))?;
+    evaluator.protect_bundled_compiler();
     document::run_source(&mut evaluator, Path::new(path), &source, |_| {})?;
     let mut ids = HashSet::new();
     document::scan_document(&mut evaluator, &source, |evaluator, kind, line, body| {

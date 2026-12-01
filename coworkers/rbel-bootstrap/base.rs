@@ -11,6 +11,10 @@ use super::{
 
 use super::super::{source::Source, HostExpansion, ImmediateCall, Pair};
 
+#[cfg(rbel_startup_images)]
+#[path = "aot.rs"]
+pub(super) mod aot;
+
 pub(super) struct Program {
     pub(super) revision: u64,
     form: ControlForm,
@@ -248,14 +252,7 @@ impl Primitive {
                 Value::Character(_) => "char",
                 Value::Pair(_) | Value::Closure(_) | Value::Primitive(_) => "pair",
             }))),
-            Self::Car | Self::Cdr => match first {
-                Value::Nil => Ok(Value::Nil),
-                Value::Pair(pair) => {
-                    let pair = pair.borrow();
-                    Ok(if self == Self::Car { pair.0.clone() } else { pair.1.clone() })
-                }
-                _ => Err("expected a pair".into()),
-            },
+            Self::Car | Self::Cdr => pair_field(first, self == Self::Car),
             Self::Xdr => {
                 let Value::Pair(pair) = first else { return Err("expected a pair".into()) };
                 pair.borrow_mut().1 = second.clone();
@@ -277,6 +274,18 @@ impl Primitive {
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
             Self::Load | Self::ReplHost => unreachable!(),
         }
+    }
+}
+
+#[inline]
+fn pair_field(value: &Value, head: bool) -> Result<Value> {
+    match value {
+        Value::Nil => Ok(Value::Nil),
+        Value::Pair(pair) => {
+            let fields = pair.borrow();
+            Ok(if head { fields.0.clone() } else { fields.1.clone() })
+        }
+        _ => Err("expected a pair".into()),
     }
 }
 
@@ -331,7 +340,10 @@ impl Evaluator {
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
-        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0, primitive_resolution: (0, Bindings::new()) };
+        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, bundled_compiler: None,
+            #[cfg(rbel_startup_images)]
+            compiled_literals: Vec::new(),
+            syntax_revision: 0, primitive_resolution: (0, Bindings::new()) };
         for source in [
             include_str!("../../areas/rbel/bootstrap-core.bel"),
             include_str!("../../areas/rbel/bootstrap-control.bel"),
@@ -351,6 +363,10 @@ impl Evaluator {
         evaluator.start_bel()?;
         evaluator.install_reader()?;
         super::super::document::install_runtime_blocks(&mut evaluator, "rbel.rbel.md")?;
+        evaluator.bundled_compiler = Some(super::BundledCompiler {
+            expansion: evaluator.expansion_revision,
+            dependencies: None,
+        });
         Ok(evaluator)
     }
 
@@ -617,6 +633,8 @@ impl Evaluator {
                 }, machine),
                 ("rbel-closure", [parameters, body]) => {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
+                        #[cfg(rbel_startup_images)]
+                        aot: std::cell::Cell::new(None),
                         parameters: parameters.clone(),
                         body: body.clone(),
                         program: Program::compile(body, self.syntax_revision).map(std::cell::OnceCell::from).unwrap_or_default(),
@@ -813,6 +831,19 @@ impl Evaluator {
                     }
                 }
                 Step::Call(Value::Closure(closure), mut arguments) => {
+                    #[cfg(rbel_startup_images)]
+                    if let Some(plan) = closure.aot.get() {
+                        if plan.dependencies == self.compiler_dependencies()
+                            && arguments.len() == plan.arity && machine.depth < 1900
+                        {
+                            let result = (plan.code)(self, &arguments)?;
+                            if !plan.declines_nil || !matches!(result, Value::Nil) {
+                                machine.recycle_operands(arguments);
+                                step = Step::Done(result);
+                                continue;
+                            }
+                        }
+                    }
                     let bindings = if matches!(closure.parameters, Value::Nil) && arguments.is_empty() {
                         None
                     } else {

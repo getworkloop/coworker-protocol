@@ -15,6 +15,10 @@ As in `eatwhite` and `rdword`, a form begins after whitespace and comments.
 A word continues until the next break character. The reader shares its text
 operations with the session and uses the host Unicode whitespace predicate.
 
+In an example, `=>` and `~=>` are expectation markers when they end at
+the same boundaries as ordinary words. A longer word beginning with either
+marker remains a Bel form.
+
 ```rbel code runtime
 ; Build fresh binding syntax on each expansion from these fixed templates.
 (set repl-bind-fields
@@ -33,8 +37,8 @@ operations with the session and uses the host Unicode whitespace predicate.
         ,(repl-bind-fields names 'repl-fields body)))))
 
 (def repl-reverse-onto (items tail)
-  (if items (repl-reverse-onto (cdr items) (join (car items) tail))
-      tail))
+  (rbel-branch items (repl-reverse-onto (cdr items) (join (car items) tail))
+    tail))
 
 (def repl-reverse (items)
   (repl-reverse-onto items nil))
@@ -43,10 +47,13 @@ operations with the session and uses the host Unicode whitespace predicate.
   (if items (repl-fold function (function state (car items)) (cdr items))
       state))
 
+(def repl-iterate-result (step result)
+  (let value (cadr result)
+    (if (id (car result) 'done) value
+        (repl-iterate-result step (step value)))))
+
 (def repl-iterate (step state)
-  (repl-let (tag value) (step state)
-    (if (id tag 'done) value
-        (repl-iterate step value))))
+  (repl-iterate-result step (step state)))
 
 (def repl-prepend-text (reversed text)
   (repl-reverse-onto text reversed))
@@ -62,12 +69,30 @@ operations with the session and uses the host Unicode whitespace predicate.
 (def repl-space (c)
   (repl-host 'space c))
 
-(def repl-break (c)
-  (or (no c) (repl-space c) (repl-break-member c "()'\\\";[]`,¦#")))
+(def repl-skip-space (source)
+  (rbel-branch (repl-space (car source))
+    (repl-skip-space (cdr source))
+    source))
 
-(def repl-break-member (c breaks)
-  (if breaks
-      (if (id c (car breaks)) t (repl-break-member c (cdr breaks)))))
+; Classify a delimiter without walking a second list for each input character.
+(def repl-break-character (c)
+  (if (repl-space c) t
+      (id c \() t
+      (id c \)) t
+      (id c \') t
+      (id c \\) t
+      (id c \") t
+      (id c \;) t
+      (id c \[) t
+      (id c \]) t
+      (id c \`) t
+      (id c \,) t
+      (id c \¦) t
+      (id c \#) t
+      nil))
+
+(def repl-break (c)
+  (if c (repl-break-character c) t))
 
 (def repl-skip-while (predicate source)
   (if (and source (predicate (car source)))
@@ -79,7 +104,7 @@ operations with the session and uses the host Unicode whitespace predicate.
 
 (def repl-word-span (source reversed)
   (if (repl-break (car source))
-      (list (repl-reverse reversed) source)
+      (join (repl-reverse reversed) (join source nil))
       (repl-word-span (cdr source) (join (car source) reversed))))
 
 (def repl-named-character (word)
@@ -105,19 +130,27 @@ operations with the session and uses the host Unicode whitespace predicate.
   (if (id start end) (repl-reverse reversed)
       (repl-consumed-text (cdr start) end (join (car start) reversed))))
 
+; Return the comparison and the unread tail as a pair.
+(def repl-expectation-marker (start)
+  (let first (car start)
+    (let marker (if (id first \~) (cdr start) start)
+      (let arrow (cdr marker)
+        (let end (cdr arrow)
+          (if (and (id (car marker) \=)
+                   (id (car arrow) \>)
+                   (repl-break (car end)))
+              (join (if (id first \~) 'different 'equal) end)))))))
+
 (def repl-read-example (cursor budget form rest)
-  (let next (reader-skip rest)
-    (let marker (if (or (id (car next) \=) (id (car next) \~))
-                     (reader-form next budget))
-      (let comparison (cadr marker)
-        (if (or (id comparison '=>) (id comparison '~=>))
-            (repl-let (status value end) (reader-form (caddr marker) budget)
-              (if (id status 'ok)
-                  (list 'ok (list (repl-consumed-text cursor end nil) form
-                                  (list (if (id comparison '=>) 'equal 'different) value)) end)
-                  (id status 'eof) (list 'incomplete "expected a Bel expression")
-                  (list status value)))
-            (list 'ok (list (repl-consumed-text cursor rest nil) form nil) rest))))))
+  (let marker (repl-expectation-marker (reader-skip rest))
+    (if marker
+        (repl-let (status value end) (reader-form (cdr marker) budget)
+          (if (id status 'ok)
+              (list 'ok (list (repl-consumed-text cursor end nil) form
+                              (list (car marker) value)) end)
+              (id status 'eof) (list 'incomplete "expected a Bel expression")
+              (list status value)))
+        (list 'ok (list (repl-consumed-text cursor rest nil) form nil) rest))))
 
 (def repl-read-forms (kind cursor budget forms)
   (repl-let (status value rest) (reader-form cursor budget)
@@ -136,14 +169,16 @@ operations with the session and uses the host Unicode whitespace predicate.
 (def reader-ok (value rest) (list 'ok value rest))
 (def reader-error (status detail) (list status detail nil))
 
-(def reader-skip-step (source)
-  (let rest (repl-skip-while repl-space source)
-    (if (id (car rest) \;)
-        (list 'more (repl-skip-while repl-comment-character (cdr rest)))
-        (list 'done rest))))
+(def reader-skip-comment (source)
+  (if (and source (no (id (car source) \lf)))
+      (reader-skip-comment (cdr source))
+      source))
 
 (def reader-skip (source)
-  (repl-iterate reader-skip-step source))
+  (let rest (repl-skip-space source)
+    (if (id (car rest) \;)
+        (reader-skip (reader-skip-comment (cdr rest)))
+        rest)))
 
 (def reader-word (source)
   (repl-word-span source nil))
@@ -167,6 +202,9 @@ characters.
               (list 'more (list (cdr (cdr source)) (join (cadr source) chars)))
               (list 'done (reader-error 'incomplete "unterminated string escape")))
           (list 'more (list (cdr source) (join c chars)))))))
+
+(def reader-string (source)
+  (repl-iterate reader-string-step (list source nil)))
 
 (def reader-character (source)
   (if (no source) (reader-error 'incomplete "expected a character after backslash")
@@ -207,8 +245,8 @@ as shallow ones.
   (if (no frames) (list 'done (reader-ok value source))
       (let frame (car frames)
         (if (id (car frame) 'wrap)
-            (reader-more source (cdr frames) (join nil budget)
-              (list (repl-host 'located (list (cadr frame) value))))
+            (reader-accept source (cdr frames) (join nil budget)
+              (repl-host 'located (list (cadr frame) value)))
             (repl-let (kind end items bracket) frame
               (if (id kind 'dotted)
                   (let closing (reader-skip source)
@@ -241,7 +279,8 @@ as shallow ones.
 
 Like `rdex`, the reader dispatches on the opening character and falls
 back to reading a word. It uses the same syntax subset and nesting
-limit as the bootstrap reader.
+limit as the bootstrap reader. A word can be delivered as soon as its end
+cursor is known.
 
 ```rbel code runtime
 (def reader-dispatch (source frames budget)
@@ -259,11 +298,11 @@ limit as the bootstrap reader.
               (id c \`) (reader-open tail frames budget (list 'wrap 'quasiquote))
               (id c \,) (reader-open tail frames budget (list 'wrap 'unquote))
               (id c \\) (reader-deliver (reader-character tail) frames budget)
-              (id c \") (reader-deliver (repl-iterate reader-string-step (list tail nil)) frames budget)
+              (id c \") (reader-deliver (reader-string tail) frames budget)
               (repl-break c) (reader-done 'invalid "syntax is outside the bootstrap reader subset")
               (and (id c \.) (repl-break (car tail))) (reader-done 'invalid "unexpected dot")
-              (repl-let (word end) (reader-word source)
-                (reader-more end frames budget (list (repl-host 'symbol word)))))))))
+              (repl-let (word end) (repl-word-span tail (join c nil))
+                (reader-accept end frames budget (repl-host 'symbol word))))))))
 
 (def reader-step (state)
   (repl-let (source frames budget value) state
@@ -273,6 +312,10 @@ limit as the bootstrap reader.
             (if (id (car frame) 'list) (reader-in-list rest frames budget frame)
                 (reader-dispatch rest frames budget)))))))
 
+(def reader-iterate (state)
+  (repl-let (status value) (reader-step state)
+    (if (id status 'done) value (reader-iterate value))))
+
 (def reader-form (source budget)
-  (repl-iterate reader-step (list source nil budget nil)))
+  (reader-iterate (list source nil budget nil)))
 ```

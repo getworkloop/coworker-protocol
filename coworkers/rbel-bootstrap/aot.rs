@@ -1,0 +1,287 @@
+use super::{identical, list, pair_field, Evaluator, Primitive, Rc, Result, Value};
+
+pub(in super::super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Value>;
+
+#[derive(Clone, Copy)]
+pub(in super::super) struct Plan {
+    pub(super) dependencies: (u64, u64),
+    pub(super) arity: usize,
+    pub(super) code: Native,
+    pub(super) declines_nil: bool,
+}
+
+#[inline]
+fn car(value: &Value) -> Result<Value> { pair_field(value, true) }
+
+#[inline]
+fn cdr(value: &Value) -> Result<Value> { pair_field(value, false) }
+
+#[inline]
+fn space(value: &Value) -> Value {
+    if super::super::super::document_repl::space(value) {
+        super::symbol("t")
+    } else {
+        Value::Nil
+    }
+}
+
+use super::super::super::document_repl::host;
+
+#[allow(dead_code)]
+fn truth(value: bool) -> Value {
+    if value { super::symbol("t") } else { Value::Nil }
+}
+
+fn type_value(evaluator: &mut Evaluator, value: Value) -> Result<Value> {
+    Primitive::Type.call(evaluator, &[value])
+}
+
+type Entry = (&'static str, usize, &'static str, &'static str, Native, bool, &'static [(usize, &'static str)]);
+
+include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
+
+fn same_syntax(expected: &Value, actual: &Value) -> bool {
+    match (expected, actual) {
+        (Value::Pair(expected), Value::Pair(actual)) => {
+            let expected = expected.borrow();
+            let actual = actual.borrow();
+            same_syntax(&expected.0, &actual.0) && same_syntax(&expected.1, &actual.1)
+        }
+        (expected, actual) => identical(expected, actual),
+    }
+}
+
+fn literal_at(mut form: Value, path: &str) -> Option<Value> {
+    for step in path.bytes() {
+        let Value::Pair(pair) = form else { return None };
+        let fields = pair.borrow();
+        form = if step == b'a' { fields.0.clone() } else { fields.1.clone() };
+    }
+    Some(form)
+}
+
+pub(in super::super) fn protect_dependencies(evaluator: &Evaluator) -> bool {
+    use std::collections::HashSet;
+
+    if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+        return false;
+    }
+
+    // User bindings live in globe. Generated code reads runtime bindings
+    // and compiled syntax; live evaluation still receives the current globe.
+    let globe = evaluator.globals.get("globe").cloned().unwrap_or(Value::Nil);
+    let mut pending: Vec<_> = evaluator.globals.values().cloned().collect();
+    let mut pairs = HashSet::new();
+    let mut closures = HashSet::new();
+    while let Some(value) = pending.pop() {
+        if identical(&value, &globe) {
+            continue;
+        }
+        match value {
+            Value::Pair(pair) if pairs.insert(Rc::as_ptr(&pair)) => {
+                pair.compiled_syntax.set(true);
+                let fields = pair.borrow();
+                pending.extend([fields.0.clone(), fields.1.clone()]);
+            }
+            Value::Closure(closure) if closures.insert(Rc::as_ptr(&closure)) => {
+                pending.extend([closure.parameters.clone(), closure.body.clone()]);
+                let scope = &closure.lexical;
+                pending.extend(scope.local_pair.iter().flatten().map(|(_, value)| value.clone()));
+                pending.extend(scope.other_locals.values().cloned());
+            }
+            _ => {}
+        }
+    }
+    true
+}
+
+pub(in super::super) fn attach(evaluator: &mut Evaluator) {
+    use super::super::super::Reader;
+
+    if std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+        return;
+    }
+    // Attach the complete dependency group or leave all of it in the VM.
+    let mut plan = Vec::with_capacity(NATIVE.len());
+    let mut literals = vec![Value::Nil; LITERALS];
+    for &(name, arity, params, body, code, declines_nil, refs) in NATIVE {
+        let Some(Value::Closure(closure)) = evaluator.globals.get(name) else { return };
+        let Ok(expected_params) = Reader::new(params).read_one() else { return };
+        let Ok(expected_body) = Reader::new(body).read_one() else { return };
+        if !closure.lexical.local_pair.iter().all(Option::is_none)
+            || !closure.lexical.other_locals.is_empty()
+            || !same_syntax(&expected_params, &closure.parameters)
+            || !same_syntax(&expected_body, &closure.body)
+        {
+            return;
+        }
+        for &(index, path) in refs {
+            let Some(literal) = literal_at(closure.body.clone(), path) else { return };
+            literals[index] = literal;
+        }
+        plan.push((closure.clone(), arity, code, declines_nil));
+    }
+    for (name, expected) in [
+        ("car", Primitive::Car), ("cdr", Primitive::Cdr), ("join", Primitive::Join),
+        ("id", Primitive::Id), ("type", Primitive::Type), ("err", Primitive::Error),
+        ("repl-host", Primitive::ReplHost),
+    ] {
+        if !matches!(evaluator.globals.get(name), Some(Value::Primitive(actual)) if *actual == expected) {
+            return;
+        }
+    }
+    protect_dependencies(evaluator);
+    let dependencies = evaluator.compiler_dependencies();
+    evaluator.compiled_literals = literals;
+    for (closure, arity, code, declines_nil) in plan {
+        closure.aot.set(Some(Plan { dependencies, arity, code, declines_nil }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::super::super::super::Reader;
+    use crate::eval::{proper_list, symbol, text_value};
+
+    fn evaluator() -> Evaluator {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.load_repl().unwrap();
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            let Value::Closure(closure) = &evaluator.globals["rbel-evaluate-form"] else { unreachable!() };
+            assert!(closure.aot.get().is_some(), "the real bundled application must attach");
+        }
+        evaluator
+    }
+
+    fn eval_example(evaluator: &mut Evaluator, form: Value, expectation: Value) -> Value {
+        evaluator.runtime_call("rbel-evaluate-form", vec![symbol("example"), form, expectation]).unwrap()
+    }
+
+    #[test]
+    fn compiled_quote_returns_the_payload_pair_it_was_given() {
+        let mut evaluator = evaluator();
+        let payload = Reader::new("(ready . tail)").read_one().unwrap();
+        let form = list([symbol("quote"), payload.clone()]);
+        let result = proper_list(eval_example(&mut evaluator, form, Value::Nil)).unwrap();
+        assert!(identical(&result[0], &symbol("generated")));
+        assert!(identical(&result[1], &payload));
+    }
+
+    #[test]
+    fn declined_forms_match_the_reference_result() {
+        let mut reference = evaluator();
+        let mut evaluator = evaluator();
+        reference.syntax_revision += 1;
+        for (form, expectation) in [
+            ("(quote . ready)", "nil"),
+            ("(quote ready extra)", "nil"),
+            ("'ready", "(equal another)"),
+            ("'ready", "(different ready)"),
+            ("'nil", "(equal nil)"),
+            ("'(a b)", "(equal (a b))"),
+            ("(id 'x 'x)", "(equal t)"),
+            ("(not-bound 'x)", "nil"),
+        ] {
+            let form = Reader::new(form).read_one().unwrap();
+            let expectation = Reader::new(expectation).read_one().unwrap();
+            assert_eq!(
+                eval_example(&mut evaluator, form.clone(), expectation.clone()).to_string(),
+                eval_example(&mut reference, form, expectation).to_string()
+            );
+        }
+    }
+
+    #[test]
+    fn user_effect_runs_once_and_runtime_rebinding_disables_compilation() {
+        let mut evaluator = evaluator();
+        let source = text_value(concat!(
+            "```rbel example\n'probe => probe\n```\n",
+            "```rbel code\n(set seen nil)\n(set seen (cons 'once seen))\n```\n",
+            "```rbel example\nseen => (once)\n```\n",
+        ));
+        let result = evaluator.runtime_call("repl-submit", vec![Value::Nil, Value::Nil, source]).unwrap();
+        let fields = proper_list(result).unwrap();
+        assert!(identical(&fields[0], &symbol("t")));
+        let lines: Vec<_> = proper_list(fields[3].clone()).unwrap().into_iter()
+            .map(|line| crate::document_repl::fragments(line).unwrap()).collect();
+        assert_eq!(lines.iter().filter(|line| line.as_str() == "✓").count(), 2);
+        assert_eq!(evaluator.evaluate_bel(symbol("seen")).unwrap().to_string(), "(once)");
+        let Value::Closure(evaluate) = &evaluator.globals["rbel-evaluate-form"] else { unreachable!() };
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert_eq!(evaluate.aot.get().unwrap().dependencies, evaluator.compiler_dependencies());
+        }
+
+        let rebind = Reader::new("(rbel-bind '= (fn (x y) nil))").read_one().unwrap();
+        evaluator.runtime_form(rebind).unwrap();
+        let form = Reader::new("'ready").read_one().unwrap();
+        let expectation = Reader::new("(equal ready)").read_one().unwrap();
+        let result = proper_list(eval_example(&mut evaluator, form, expectation)).unwrap();
+        assert!(identical(&result[0], &symbol("mismatch")));
+    }
+
+    #[test]
+    fn earlier_user_data_changes_keep_the_compiler_available() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+            return;
+        }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.protect_bundled_compiler();
+        let before = evaluator.expansion_revision;
+        let setup = Reader::new("(set prior-user-value 'ready)").read_one().unwrap();
+        evaluator.evaluate_bel(setup).unwrap();
+        assert_ne!(evaluator.expansion_revision, before);
+        evaluator.load_repl().unwrap();
+        let Value::Closure(closure) = &evaluator.globals["rbel-evaluate-form"] else { unreachable!() };
+        assert!(closure.aot.get().is_some());
+    }
+
+    #[test]
+    fn earlier_runtime_rebinding_keeps_the_reference_path() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let rebind = Reader::new("(rbel-bind '= (fn (x y) nil))").read_one().unwrap();
+        evaluator.runtime_form(rebind).unwrap();
+        evaluator.load_repl().unwrap();
+        let Value::Closure(closure) = &evaluator.globals["rbel-evaluate-form"] else { unreachable!() };
+        assert!(closure.aot.get().is_none());
+
+        let form = Reader::new("'ready").read_one().unwrap();
+        let expectation = Reader::new("(equal ready)").read_one().unwrap();
+        let result = proper_list(eval_example(&mut evaluator, form, expectation)).unwrap();
+        assert!(identical(&result[0], &symbol("mismatch")));
+    }
+
+    #[test]
+    fn changing_the_live_quote_handler_invalidates_the_compiler() {
+        let mut evaluator = evaluator();
+        let form_registry = evaluator.globals["forms"].clone();
+        let quote = crate::eval::association(&symbol("quote"), form_registry).unwrap();
+        let handler = Reader::new("(fn (operands env stack results machine) 'replacement)").read_one().unwrap();
+        let handler = evaluator.runtime_form(handler).unwrap();
+        let before = evaluator.compiler_dependencies();
+        evaluator.call(Value::Primitive(Primitive::Xdr), vec![quote, handler], &crate::eval::Scope::default(), 0).unwrap();
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert_ne!(before, evaluator.compiler_dependencies());
+        }
+
+        let form = Reader::new("'ready").read_one().unwrap();
+        let expectation = Reader::new("(equal replacement)").read_one().unwrap();
+        let result = proper_list(eval_example(&mut evaluator, form, expectation)).unwrap();
+        assert!(identical(&result[0], &symbol("checked")));
+        assert!(identical(&result[1], &symbol("replacement")));
+    }
+
+    #[test]
+    fn compiled_literal_uses_the_original_pair() {
+        let mut evaluator = evaluator();
+        let mut run = || {
+            let outcome = evaluator.runtime_call("repl-example-result", vec![
+                Value::Nil, Value::Nil, Value::Nil, Value::Nil, symbol("checked"), Value::Nil,
+            ]).unwrap();
+            let output = proper_list(outcome).unwrap()[1].clone();
+            let line = proper_list(output).unwrap().remove(0);
+            proper_list(line).unwrap().remove(0)
+        };
+        assert!(identical(&run(), &run()));
+    }
+}
