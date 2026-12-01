@@ -1,0 +1,22 @@
+launch-cons-list 0.068792975
+launch-cons-list 0.069384208
+launch-cons-list 0.069551525
+count per cons | literal context | all contexts
+resume-argument          75372.0 178320.0
+resume-operator           2223.0   6604.0
+resume-branch            21104.0  46578.0
+resume-expansion          4952.0   9411.0
+resume-macro              4098.0  10057.0
+resume-other              4410.0  12000.0
+return-machine               0.0      1.0
+eval-pair               205560.0 480326.0
+eval-atom                11524.0  21736.0
+call-native              86295.0 209228.0
+call-closure             52347.0 125145.0
+call-pair                10537.0  26647.0
+call-other                   0.0      0.0
+template-step                0.0      0.0
+static-cache-hit         22677.0  51363.0
+static-transformer        4952.0   9411.0
+pure-branch-test         30651.0  60658.0
+total VM transitions 1126053.0

@@ -1,0 +1,55 @@
+
+running 11 tests
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test eval::base::closure_argument_binding_preserves_rest_lists_and_arity_errors ... ok
+test eval::base::symbol_operator_preserves_lexical_lookup_and_error_order ... ok
+test eval::base::unsupported_template_operand_preserves_every_macro_effect ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::compiled_template_preserves_evaluation_depth_limit ... ok
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+test eval::base::branch_test_preserves_live_macro_and_runs_only_selected_branch ... ok
+test eval::base::closures_keep_captured_bindings_and_ordered_rest_arguments ... ok
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 1.22s
+
+Stock, candidate and Wasm matched argument-order
+Stock, candidate and Wasm matched registry-mutation
+Stock, candidate and Wasm matched template-checks
+Stock, candidate and Wasm matched escaped-or-source
+Candidate counts per cons (1750, 10057, 9411)
+Five optimized suite runs (seconds, excluding compilation)
+Run 1: 5.02 s
+Run 2: 5.52 s
+Run 3: 5.57 s
+Run 4: 5.21 s
+Run 5: 5.06 s
+Suite median 5.21 s (range 5.02–5.57 s)
+bel-list-allocation median 0.007669358 s/op (range 0.007642875–0.007705925 s/op)
+bel-list-traversal-16 median 0.135972083 s/op (range 0.135408805–0.138743639 s/op)
+bel-list-traversal-32 median 0.272585625 s/op (range 0.270679917–0.274172917 s/op)
+bel-list-traversal-8 median 0.068245347 s/op (range 0.068016250–0.069049514 s/op)
+bel-reader-checked-example median 0.002026700 s/op (range 0.002013146–0.002035471 s/op)
+bel-string-concatenation-25 median 0.652259959 s/op (range 0.651673875–0.653125208 s/op)
+bel-string-concatenation-5 median 0.146160334 s/op (range 0.144824625–0.146757833 s/op)
+bootstrap-closure-calls median 0.000000245 s/op (range 0.000000240–0.000000248 s/op)
+bootstrap-nested-arguments median 0.000136242 s/op (range 0.000134664–0.000137477 s/op)
+cold-startup median 0.599773208 s/op (range 0.595600334–0.611485458 s/op)
+launch-apply-or median 0.013215692 s/op (range 0.013167058–0.013546329 s/op)
+launch-cons-list median 0.061427575 s/op (range 0.061194812–0.062060550 s/op)
+launch-destructure median 0.011689008 s/op (range 0.011603925–0.011739771 s/op)
+repl-checked-submission median 0.660766291 s/op (range 0.658778834–0.668016584 s/op)
+repl-example-paste median 0.000681387 s/op (range 0.000672917–0.000756796 s/op)
+pure-branch-timed 1 launch-cons-list 0.067252200 builder_ms 0.920739
+lazy-vm-buffers-timed 1 launch-cons-list 0.061207000 builder_ms 0.904954
+lazy-vm-buffers-timed 2 launch-cons-list 0.062580558 builder_ms 0.917032
+pure-branch-timed 2 launch-cons-list 0.067204600 builder_ms 0.921204
+pure-branch-timed 3 launch-cons-list 0.067240450 builder_ms 0.911151
+lazy-vm-buffers-timed 3 launch-cons-list 0.061003667 builder_ms 0.890563
+lazy-vm-buffers-timed 4 launch-cons-list 0.061010333 builder_ms 0.891648
+pure-branch-timed 4 launch-cons-list 0.067080383 builder_ms 0.921251
+pure-branch-timed 5 launch-cons-list 0.068815042 builder_ms 0.954842
+lazy-vm-buffers-timed 5 launch-cons-list 0.061450717 builder_ms 0.902260
+pure-branch-timed 0.921204 ms (range 0.911151–0.954842)
+lazy-vm-buffers-timed 0.902260 ms (range 0.890563–0.917032)

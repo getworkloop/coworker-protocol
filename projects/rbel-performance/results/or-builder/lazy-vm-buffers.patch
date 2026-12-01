@@ -1,0 +1,105 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -8 +8 @@
+-    entry, identical, list, proper_list, symbol, value_for,
++    entry, identical, list, proper_list, read_list_into, symbol, value_for,
+@@ -120,0 +121 @@
++    operand_buffers: Option<Vec<Vec<Value>>>,
+@@ -125,0 +127,15 @@
++    fn read_operands(&mut self, syntax: Value) -> Result<Vec<Value>> {
++        let buffers = self.operand_buffers.get_or_insert_with(Vec::new);
++        let mut operands = buffers.pop().unwrap_or_default();
++        read_list_into(syntax, &mut operands)?;
++        Ok(operands)
++    }
++
++    fn recycle_operands(&mut self, mut operands: Vec<Value>) {
++        let Some(buffers) = &mut self.operand_buffers else { return; };
++        if buffers.len() < 16 && (1..=8).contains(&operands.capacity()) {
++            operands.clear();
++            buffers.push(operands);
++        }
++    }
++
+@@ -522,2 +538,3 @@
+-        let (operator, operands) = pair.borrow().clone();
+-        if matches!(&operator, Value::Symbol(name) if name.as_ref() == "lit") {
++        let parts = pair.borrow();
++        if matches!(&parts.0, Value::Symbol(name) if name.as_ref() == "lit") {
++            drop(parts);
+@@ -531 +548 @@
+-                match (&operator, cache.as_ref()) {
++                match (&parts.0, cache.as_ref()) {
+@@ -549,0 +567 @@
++                    drop(parts);
+@@ -561 +579,3 @@
+-        let operands = proper_list(operands)?;
++        let (operator, operands) = parts.clone();
++        drop(parts);
++        let operands = machine.read_operands(operands)?;
+@@ -581 +601 @@
+-                        lexical: (*machine.scope).clone(),
++                        lexical: machine.scope.clone(),
+@@ -689,2 +709,2 @@
+-    fn bind_parameters(mut parameters: Value, arguments: Vec<Value>, bindings: &mut Scope) -> Result<()> {
+-        let mut arguments = arguments.into_iter();
++    fn bind_parameters(mut parameters: Value, arguments: &mut Vec<Value>, bindings: &mut Scope) -> Result<()> {
++        let mut arguments = arguments.drain(..);
+@@ -717,0 +738 @@
++            operand_buffers: None,
+@@ -748 +769,3 @@
+-                    Step::Done(primitive.call(self, &arguments)?)
++                    let value = primitive.call(self, &arguments)?;
++                    machine.recycle_operands(arguments);
++                    Step::Done(value)
+@@ -767,3 +790,8 @@
+-                Step::Call(Value::Closure(closure), arguments) => {
+-                    let mut bindings = closure.lexical.clone();
+-                    Self::bind_parameters(closure.parameters.clone(), arguments, &mut bindings)?;
++                Step::Call(Value::Closure(closure), mut arguments) => {
++                    let bindings = if matches!(closure.parameters, Value::Nil) && arguments.is_empty() {
++                        None
++                    } else {
++                        let mut bindings = (*closure.lexical).clone();
++                        Self::bind_parameters(closure.parameters.clone(), &mut arguments, &mut bindings)?;
++                        Some(bindings)
++                    };
+@@ -781 +809 @@
+-                                if let Some(value) = self.try_template(call, &bindings, &mut None)? {
++                                if let Some(value) = self.try_template(call, bindings.as_ref().unwrap_or(&closure.lexical), &mut None)? {
+@@ -788 +816,2 @@
+-                    machine.scope = Rc::new(bindings);
++                    machine.recycle_operands(arguments);
++                    machine.scope = bindings.map_or_else(|| closure.lexical.clone(), Rc::new);
+@@ -1042,0 +1072,14 @@
++
++#[cfg(test)]
++#[test]
++fn closures_keep_captured_bindings_and_ordered_rest_arguments() {
++    let mut evaluator = Evaluator::for_stdin_document().unwrap();
++    let parse = |source| crate::Reader::new(source).read_one().unwrap();
++    let captured = parse("((rbel-closure (saved)
++                             ((rbel-closure (read) ((rbel-closure (saved) (read)) 'changed))
++                              (rbel-closure nil saved))) 'original)");
++    assert_eq!(evaluator.runtime_form(captured).unwrap().to_string(), "original");
++    let arguments = parse("((rbel-closure (first second . rest) (list first second rest))
++                              (id t t) (join 'x nil) 'last)");
++    assert_eq!(evaluator.runtime_form(arguments).unwrap().to_string(), "(t (x) (last))");
++}
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -41 +41 @@
+-    lexical: Scope,
++    lexical: Rc<Scope>,
+@@ -96 +96 @@
+-pub(super) fn proper_list(mut value: Value) -> Result<Vec<Value>> {
++pub(super) fn proper_list(value: Value) -> Result<Vec<Value>> {
+@@ -97,0 +98,5 @@
++    read_list_into(value, &mut items)?;
++    Ok(items)
++}
++
++fn read_list_into(mut value: Value, items: &mut Vec<Value>) -> Result<()> {
+@@ -106 +111 @@
+-    Ok(items)
++    Ok(())
