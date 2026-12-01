@@ -1,0 +1,82 @@
+median/range (ms), plus the three samples
+stock 1 191.022 187.120–196.098 187.12 191.022 196.098
+owner 1 194.905 193.277–196.952 193.277 194.905 196.952
+joining 1 12.731 12.604–12.757 12.757 12.604 12.731
+joining 2 182.120 179.559–182.981 182.981 182.12 179.559
+run 1 9962 calls per eval {'public-cons': 1.0, 'public-reduce': 3.0, 'public-join': 2.0}
+run 2 10158 calls per eval {'public-cons': 1.0, 'public-reduce': 3.0, 'public-join': 2.0}
+run 3 10174 calls per eval {'public-cons': 1.0, 'public-reduce': 3.0, 'public-join': 2.0}
+phases
+literal 12886 42.54% 81.254 ms
+dispatch 4180 13.80% 26.357 ms
+lookup 4029 13.30% 25.405 ms
+marker 3451 11.39% 21.761 ms
+application 3165 10.45% 19.957 ms
+closure-binding 1182 3.90% 7.453 ms
+schedule 1167 3.85% 7.359 ms
+primitive 155 0.51% 0.977 ms
+variable 79 0.26% 0.498 ms
+phase range literal 42.30%–42.79%
+phase range dispatch 13.46%–14.10%
+phase range lookup 13.27%–13.33%
+phase range marker 10.98%–11.87%
+phase range application 10.26%–10.58%
+phase range closure-binding 3.71%–4.07%
+phase range schedule 3.74%–3.91%
+phase range primitive 0.46%–0.56%
+phase range variable 0.24%–0.28%
+transformer context
+outside-transformer 10908 36.01% 68.782 ms
+or 5609 18.52% 35.368 ms
+fn 4522 14.93% 28.514 ms
+apply 4458 14.72% 28.110 ms
+if 1656 5.47% 10.442 ms
+case 1470 4.85% 9.269 ms
+and 843 2.78% 5.316 ms
+let 715 2.36% 4.509 ms
+quasiquote 83 0.27% 0.523 ms
+quote 30 0.10% 0.189 ms
+nearest named runtime closure
+bootstrap-or-form 4736 15.63% 29.863 ms
+bootstrap-parameter-list-p 3357 11.08% 21.168 ms
+bootstrap-apply-join-form 1826 6.03% 11.514 ms
+bootstrap-expand-if 1656 5.47% 10.442 ms
+no 1500 4.95% 9.458 ms
+append 1417 4.68% 8.935 ms
+bootstrap-apply-form 1394 4.60% 8.790 ms
+some 1365 4.51% 8.607 ms
+bootstrap-expand-fn 1165 3.85% 7.346 ms
+reduce 889 2.93% 5.606 ms
+bootstrap-apply-arguments 880 2.90% 5.549 ms
+bootstrap-expand-or 873 2.88% 5.505 ms
+bootstrap-expand-and 843 2.78% 5.316 ms
+all 824 2.72% 5.196 ms
+atom 722 2.38% 4.553 ms
+overlapping transformer and phase
+('literal', 'outside-transformer') 4527 14.94% 28.546 ms
+('literal', 'or') 3656 12.07% 23.053 ms
+('literal', 'fn') 2404 7.94% 15.159 ms
+('lookup', 'outside-transformer') 2019 6.66% 12.731 ms
+('dispatch', 'or') 1327 4.38% 8.368 ms
+('dispatch', 'outside-transformer') 1228 4.05% 7.743 ms
+('marker', 'case') 1159 3.83% 7.308 ms
+('marker', 'apply') 1065 3.52% 6.715 ms
+('application', 'outside-transformer') 1009 3.33% 6.362 ms
+('literal', 'if') 981 3.24% 6.186 ms
+('marker', 'outside-transformer') 940 3.10% 5.927 ms
+('dispatch', 'fn') 826 2.73% 5.208 ms
+('lookup', 'apply') 809 2.67% 5.101 ms
+('application', 'apply') 806 2.66% 5.082 ms
+('schedule', 'apply') 675 2.23% 4.256 ms
+('lookup', 'fn') 564 1.86% 3.556 ms
+site timings [196.419205, 194.756336, 196.203857] median 196.203857 30419 total samples
+direct proper (or (no x) (and (pair x) (proper (cdr x)))) 3185 10.470% 20.001 ms 1022.000 expansions per evaluation
+tail literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e)) 1281 4.211% 8.044 ms 636.000 expansions per evaluation
+direct literal (or (in e t nil o (quote apply)) (in (type e) (quote char) (quote stream)) (caris e (quote lit)) (string e)) 640 2.104% 4.019 ms 215.000 expansions per evaluation
+tail lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g))) 170 0.559% 1.068 ms 54.000 expansions per evaluation
+tail proper (or (no x) (and (pair x) (proper (cdr x)))) 145 0.477% 0.911 ms 780.000 expansions per evaluation
+direct lookup (or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g))) 116 0.381% 0.728 ms 35.000 expansions per evaluation
+or call sites grouped by owner
+proper 3330 10.947% 20.911 ms 1802.000 expansions per evaluation
+literal 1921 6.315% 12.063 ms 851.000 expansions per evaluation
+lookup 286 0.940% 1.796 ms 89.000 expansions per evaluation

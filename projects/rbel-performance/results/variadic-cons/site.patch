@@ -1,0 +1,357 @@
+diff --git a/coworkers/rbel-bootstrap/base.rs b/coworkers/rbel-bootstrap/base.rs
+index 8c4aeb1..f0a36c5 100644
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -39,18 +39,21 @@ enum Continuation {
+     HostFunction { arguments: Value },
+     HostArguments { callable: Value },
+     Expansion { syntax: Rc<Pair>, callable: Value },
+-    Macro,
++    Macro { generated_or: u16 },
+     Source { body: Value },
+     RestoreSource(Option<Rc<Source>>),
+ }
+ 
+ struct Frame {
++    owner: u64,
+     continuation: Continuation,
+     scope: Rc<Scope>,
+     depth: usize,
+ }
+ 
+ struct Machine {
++    next_or: u16,
++    owner: u64,
+     frames: Vec<Frame>,
+     scope: Rc<Scope>,
+     depth: usize,
+@@ -59,6 +62,7 @@ struct Machine {
+ impl Machine {
+     fn await_step(&mut self, step: Step, continuation: Continuation) -> Step {
+         self.frames.push(Frame {
++            owner: self.owner,
+             continuation,
+             scope: self.scope.clone(),
+             depth: self.depth,
+@@ -290,6 +294,8 @@ impl Evaluator {
+                 }.start(machine)),
+                 ("rbel-closure", [parameters, body]) => {
+                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
++                        profile_tag: std::cell::Cell::new(0),
++                        count_literal: std::cell::Cell::new(false),
+                         parameters: parameters.clone(),
+                         body: body.clone(),
+                         program: Program::compile(body, self.syntax_revision),
+@@ -313,7 +319,7 @@ impl Evaluator {
+         operands: Vec<Value>,
+     ) -> Result<Step> {
+         match &callable {
+-            Value::Pair(_) => {
++            Value::Pair(pair) => {
+                 let fields = proper_list(callable.clone())?;
+                 if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
+                     match tag.as_ref() {
+@@ -328,7 +334,13 @@ impl Evaluator {
+                                 Continuation::Expansion { syntax, callable },
+                             ));
+                         }
+-                        "mac" => return Ok(Step::Call(callable, operands)),
++                        "mac" => {
++                            if pair.is_or.get() {
++                                machine.next_or=syntax.or_site.get().max(1);
++                                super::profile::count_or(machine.next_or);
++                            }
++                            return Ok(Step::Call(callable, operands))
++                        },
+                         _ => {}
+                     }
+                 }
+@@ -360,7 +372,10 @@ impl Evaluator {
+                 syntax.host_expansion.replace(Some((self.expansion_revision, callable, value.clone())));
+                 Step::Eval(value)
+             }
+-            Continuation::Macro => Step::Eval(value),
++            Continuation::Macro { generated_or } => {
++                if generated_or != 0 { super::profile::tag_generated_or(&value,generated_or); }
++                Step::Eval(value)
++            },
+             Continuation::Source { body } => {
+                 let origin = match value { Value::Pair(pair) => pair.source.clone(), _ => None };
+                 let previous = self.origin.clone();
+@@ -406,11 +421,15 @@ impl Evaluator {
+ 
+     fn run_step(&mut self, step: Step, lexical: &Scope, depth: usize) -> Result<Value> {
+         let origin = self.origin.clone();
++        let saved = super::profile::current();
+         let result = self.run_machine(step, Machine {
++            owner: saved,
++            next_or: 0,
+             frames: Vec::new(),
+             scope: Rc::new(lexical.clone()),
+             depth,
+         });
++        super::profile::publish(saved);
+         // Errors can skip pending source restoration frames.
+         self.origin = origin;
+         result
+@@ -421,6 +440,10 @@ impl Evaluator {
+             step = match step {
+                 Step::Done(value) => {
+                     let Some(frame) = machine.frames.pop() else { return Ok(value) };
++                    if machine.owner != frame.owner {
++                        machine.owner = frame.owner;
++                        super::profile::publish(machine.owner);
++                    }
+                     machine.scope = frame.scope;
+                     machine.depth = frame.depth;
+                     self.resume(&mut machine, frame.continuation, value)?
+@@ -440,13 +463,26 @@ impl Evaluator {
+                                 .ok_or("unsupported Bel primitive")?;
+                             Step::Call(primitive, arguments)
+                         }
+-                        ("lit", "mac") => machine.await_step(
+-                            Step::Call(value.clone(), arguments), Continuation::Macro,
+-                        ),
++                        ("lit", "mac") => {
++                            let site=std::mem::take(&mut machine.next_or);
++                            let generated_or=if site>0 && arguments.len()>1 {site} else {0};
++                            let step=machine.await_step(Step::Call(value.clone(), arguments), Continuation::Macro{generated_or});
++                            if site>0 {
++                                machine.owner=(machine.owner & 0xffff_ffff) | ((site as u64)<<32);
++                                super::profile::publish(machine.owner);
++                            }
++                            step
++                        },
+                         _ => return Err("expected a callable value".into()),
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), arguments) => {
++                    if closure.count_literal.get() { super::profile::count_literal(machine.owner,&arguments); }
++                    let tag = closure.profile_tag.get();
++                    if tag != 0 {
++                        let next = super::profile::enter(machine.owner, tag);
++                        if next != machine.owner { machine.owner=next; super::profile::publish(next); }
++                    }
+                     let mut bindings = closure.lexical.clone();
+                     let values = Value::list(arguments.into_iter(), Value::Nil);
+                     Self::bind_parameters(closure.parameters.clone(), values, &mut bindings)?;
+diff --git a/coworkers/rbel-bootstrap/benchmark.rs b/coworkers/rbel-bootstrap/benchmark.rs
+index 36cc9fb..5e08a0c 100644
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -102,9 +102,12 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
+         return Err(format!("unknown timing mode {timing}"));
+     }
+     document::check_expectation(evaluator, example.form.clone(), expected.clone(), true)?;
++    let sampler = super::eval::profile::Sampler::start(evaluator);
+     let start = Instant::now();
+     for _ in 0..calls {
+         black_box(evaluator.evaluate_bel(example.form.clone())?);
+     }
+-    Ok(start.elapsed().as_secs_f64() / f64::from(calls))
++    let elapsed = start.elapsed().as_secs_f64();
++    sampler.stop();
++    Ok(elapsed / f64::from(calls))
+ }
+diff --git a/coworkers/rbel-bootstrap/bootstrap.rs b/coworkers/rbel-bootstrap/bootstrap.rs
+index 893b99c..f6e67fe 100644
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -25,6 +25,8 @@ enum Value {
+ }
+ 
+ struct Pair {
++    or_site: Cell<u16>,
++    is_or: Cell<bool>,
+     parts: RefCell<(Value, Value)>,
+     compiled_syntax: Cell<bool>,
+     // Cached lowering of trusted bootstrap instructions.
+@@ -41,7 +43,7 @@ impl std::ops::Deref for Pair {
+ impl Value {
+     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {
+         items.rev().fold(tail, |cdr, car| {
+-            Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), source: None }))
++            Self::Pair(Rc::new(Pair { or_site: Cell::new(0), is_or: Cell::new(false), parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), source: None }))
+         })
+     }
+ }
+diff --git a/coworkers/rbel-bootstrap/eval.rs b/coworkers/rbel-bootstrap/eval.rs
+index bb6ace5..a27ad79 100644
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -1,5 +1,7 @@
+ #[path = "base.rs"]
+ mod base;
++#[path="eval_profile.rs"]
++pub(crate) mod profile;
+ 
+ use super::{source::{Document, Source}, Value};
+ use std::collections::HashMap;
+@@ -15,6 +17,8 @@ pub(super) struct Scope {
+ }
+ 
+ pub(super) struct Closure {
++    profile_tag: std::cell::Cell<u32>,
++    count_literal: std::cell::Cell<bool>,
+     parameters: Value,
+     body: Value,
+     program: Option<base::Program>,
+diff --git a/coworkers/rbel-bootstrap/eval_profile.rs b/coworkers/rbel-bootstrap/eval_profile.rs
+new file mode 100644
+index 0000000..46d0ab6
+--- /dev/null
++++ b/coworkers/rbel-bootstrap/eval_profile.rs
+@@ -0,0 +1,153 @@
++use super::{proper_list, Evaluator, Value};
++use std::{collections::HashMap, rc::Rc, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, Arc, Barrier}, thread, time::Duration};
++
++// Accessed by the interpreter writer and the sampler reader. One atomic word
++// keeps the three labels coherent even if dispatch changes during sampling.
++static CURRENT: AtomicU64 = AtomicU64::new(0);
++pub(super) fn current() -> u64 { CURRENT.load(Ordering::Relaxed) }
++pub(super) fn publish(value: u64) { CURRENT.store(value, Ordering::Relaxed); }
++pub(super) fn enter(previous: u64, tag: u32) -> u64 {
++    let tag=tag as u64;
++    const ANCHOR: u64 = 0x00ff0000;
++    const MACRO: u64 = 0xff000000;
++    let inherited_anchor = if tag & ANCHOR == 0 { previous & ANCHOR } else { 0 };
++    let inherited_macro = if tag & MACRO == 0 { previous & MACRO } else { 0 };
++    (previous & !0xffff_ffff) | tag | inherited_anchor | inherited_macro
++}
++
++const ANCHORS: [&str; 11] = ["other", "dispatch", "literal", "variable", "lookup", "schedule", "application", "closure-binding", "primitive", "marker", "macro-application"];
++fn anchor(name: &str) -> u32 {
++    match name {
++        "bel" | "bootstrap-evaluator" | "ev" => 1,
++        "literal" => 2,
++        "variable" => 3,
++        "vref" | "lookup" | "binding" | "inwhere" => 4,
++        "mev" | "sched" => 5,
++        "evcall" | "evcall2" | "applyf" | "applylit" => 6,
++        "applyclo" | "pass" | "destructure" | "typecheck" | "okenv" | "okparms" => 7,
++        "applyprim" => 8, "evmark" | "future-frame" => 9, "applym" => 10,
++        _=>0,
++    }
++}
++const SYNTAX: [&str; 11] = ["outside-transformer","quote","if","fn","let","quasiquote","apply","and","or","case","other"];
++fn syntax(name: &str) -> u32 {
++    if let Some(rest) = name.strip_prefix("bootstrap-expand-") {
++        SYNTAX.iter().position(|label| *label == rest).unwrap_or(10) as u32
++    } else { 0 }
++}
++
++pub(crate) struct Sampler {
++    names: Vec<String>,
++    sites: Vec<String>,
++    stop: Arc<AtomicBool>,
++    sampler: thread::JoinHandle<HashMap<u64,usize>>,
++}
++impl Sampler {
++    pub(crate) fn start(evaluator: &Evaluator) -> Self {
++        // Immutable, empty benchmark: names/aliases are stable across calls.
++        let mut by_ptr = HashMap::new();
++        let mut register = |name: &str, value: &Value| {
++            if let Value::Closure(f) = value {
++                let entry = by_ptr.entry(Rc::as_ptr(f)).or_insert_with(|| (f.clone(), Vec::<String>::new()));
++                entry.1.push(name.into());
++            }
++        };
++        for (k,v) in &evaluator.globals { register(k,v); }
++        for entry in proper_list(evaluator.globals["bootstrap-primitives"].clone()).unwrap() {
++            if let Value::Pair(cell) = entry {
++                let fields = cell.borrow();
++                if let Value::Symbol(name) = &fields.0 { register(name,&fields.1); }
++            }
++        }
++        let mut labels = vec!["<unassigned>".into()];
++        let mut sites=vec!["<outside-or>".to_string(),"<unknown-direct>".into(),"<unknown-tail>".into()];
++        if let Value::Pair(p)=&evaluator.globals["or"]{p.is_or.set(true);}
++        let mut seen=std::collections::HashSet::new();
++        for (_, (closure, mut aliases)) in by_ptr {
++            aliases.sort(); aliases.dedup();
++            let id=labels.len() as u32; assert!(id < 65536);
++            let a=aliases.iter().map(|s| anchor(s)).max().unwrap_or(0);
++            let m=aliases.iter().map(|s| syntax(s)).max().unwrap_or(0);
++            closure.profile_tag.set(id | (a<<16) | (m<<24));
++            let names=aliases.join("|");
++            if aliases.iter().any(|s| s=="literal"){closure.count_literal.set(true);}
++            label_syntax(&closure.body,&names,&mut sites,&mut seen);
++            labels.push(names);
++        }
++        let stop=Arc::new(AtomicBool::new(false));
++        let done=stop.clone();
++        let ready=Arc::new(Barrier::new(2));
++        let start=ready.clone();
++        let seed: u64 = std::env::var("RBEL_SAMPLE_SEED").unwrap().parse().unwrap();
++        let sampler=thread::spawn(move || {
++            let mut counts=HashMap::new();
++            let mut rng=seed;
++            start.wait();
++            loop {
++                rng^=rng<<13; rng^=rng>>7; rng^=rng<<17;
++                thread::sleep(Duration::from_micros(450 + rng%800));
++                if done.load(Ordering::Acquire) {break}
++                *counts.entry(current()).or_insert(0)+=1;
++            }
++            counts
++        });
++        publish(0);
++        ready.wait();
++        Self{names:labels,sites,stop,sampler}
++    }
++    pub(crate) fn stop(self) {
++        self.stop.store(true,Ordering::Release);
++        let samples=self.sampler.join().unwrap();
++        SITE_COUNTS.with(|c| for (i,n) in c.borrow().iter(){eprintln!("ORCOUNT\t{}\t{}",self.sites[*i as usize],n);});
++        LITS.with(|c| for ((caller,ty),n) in c.borrow().iter(){eprintln!("LITERAL\t{}\t{}\t{}",self.names[*caller as usize],ty,n);});
++        let total:usize=samples.values().sum();
++        eprintln!("SAMPLES\t{total}");
++        let mut rows:Vec<_>=samples.into_iter().collect();
++        rows.sort_by_key(|(_,n)| std::cmp::Reverse(*n));
++        for(k,n) in rows {
++            eprintln!("BIN\t{}\t{}\t{}\t{}\t{}", ANCHORS[((k>>16)&255) as usize],
++                SYNTAX[((k>>24)&255) as usize], self.names[(k&65535) as usize], self.sites[(k>>32) as usize], n);
++        }
++    }
++}
++
++thread_local! {
++    static SITE_COUNTS: std::cell::RefCell<HashMap<u16,usize>> = Default::default();
++    static LITS: std::cell::RefCell<HashMap<(u16,&'static str),usize>> = Default::default();
++}
++pub(super) fn count_or(site:u16){SITE_COUNTS.with(|c|*c.borrow_mut().entry(site).or_default()+=1);}
++pub(super) fn count_literal(owner:u64,args:&[Value]){
++    let ty=match args.first(){Some(Value::Pair(_))=>"pair",Some(Value::Symbol(_))=>"symbol",Some(Value::Nil)=>"nil",Some(Value::Character(_))=>"character",_=>"other"};
++    LITS.with(|c|*c.borrow_mut().entry(((owner&0xffff) as u16,ty)).or_default()+=1);
++}
++fn label_syntax(form:&Value,owner:&str,sites:&mut Vec<String>,seen:&mut std::collections::HashSet<*const super::super::Pair>){
++    let Value::Pair(root)=form else{return};
++    if !seen.insert(Rc::as_ptr(root)){return}
++    let (op,mut tail)=root.borrow().clone();
++    if let Value::Symbol(name)=&op{
++        if matches!(name.as_ref(),"quote"|"lit"|"quasiquote"){return}
++        if name.as_ref()=="or"{
++            assert!(sites.len()+2 <= u16::MAX as usize);
++            let label=format!("{owner} {form}");
++            root.or_site.set(sites.len() as u16);
++            sites.push(format!("direct {label}")); sites.push(format!("tail {label}"));
++        }
++    }
++    label_syntax(&op,owner,sites,seen);
++    while let Value::Pair(p)=tail{
++        let (value,rest)=p.borrow().clone();label_syntax(&value,owner,sites,seen);tail=rest;
++    }
++}
++fn nth(mut v:Value,n:usize)->Option<Value>{
++    for _ in 0..n {let Value::Pair(p)=v else{return None}; v=p.borrow().1.clone();}
++    let Value::Pair(p)=v else{return None};let result=p.borrow().0.clone();Some(result)
++}
++pub(super) fn tag_generated_or(expansion:&Value,site:u16){
++    // Established bootstrap-or-form emits ((fn ...) first (fn nil (or ...))).
++    let Some(thunk)=nth(expansion.clone(),2) else{return};
++    if !matches!(nth(thunk.clone(),0),Some(Value::Symbol(ref s)) if s.as_ref()=="fn"){return}
++    let Some(Value::Pair(rest))=nth(thunk,2) else{return};
++    if matches!(&rest.borrow().0,Value::Symbol(s) if s.as_ref()=="or"){
++        rest.or_site.set(if site%2==1 {site+1} else {site});
++    }
++}
