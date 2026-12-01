@@ -1,0 +1,60 @@
+{
+  "revision": "3c70a962b6a4f71bf1cc86488a7a67911b071288",
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "patch_sha256": "1eb51ffea6d0a62c7fe42c9ed22f16573fd89a76cbce7778cace7c804be4d2e3",
+  "build": [
+    "rustc",
+    "--edition=2021",
+    "-O",
+    "-g",
+    "-C",
+    "split-debuginfo=packed",
+    "coworkers/rbel-bootstrap/bootstrap.rs",
+    "-o",
+    "/private/tmp/rbel-prof.95ZhdgRr/rbel-profile"
+  ],
+  "run": [
+    "/private/tmp/rbel-prof.95ZhdgRr/rbel-profile",
+    "--benchmark",
+    "/private/tmp/rbel-prof.95ZhdgRr/public-call.rbel.md"
+  ],
+  "pid": 91169,
+  "begin": {
+    "utc": "2026-12-01T03:44:12.802011+00:00",
+    "monotonic": 913580.290440458,
+    "line": "PROFILE_BEGIN pid=91169 calls=1200"
+  },
+  "sample_command": [
+    "/usr/bin/sample",
+    "91169",
+    "5",
+    "2",
+    "-fullPaths",
+    "-file",
+    "/private/tmp/rbel-prof.95ZhdgRr/native.sample.txt"
+  ],
+  "sample_start": {
+    "utc": "2026-12-01T03:44:12.802321+00:00",
+    "monotonic": 913580.290515708
+  },
+  "sample_return": {
+    "utc": "2026-12-01T03:44:17.946326+00:00",
+    "monotonic": 913585.434530208,
+    "code": 0,
+    "stdout": "",
+    "stderr": "Sampling process 91169 for 5 seconds with 2 milliseconds of run time between samples\nSampling completed, processing symbols...\nSample analysis of process 91169 written to file /private/tmp/rbel-prof.95ZhdgRr/native.sample.txt\n",
+    "benchmark_still_alive": true
+  },
+  "end": {
+    "utc": "2026-12-01T03:44:34.212128+00:00",
+    "monotonic": 913601.700331541,
+    "line": "PROFILE_END pid=91169 calls=1200"
+  },
+  "exit": {
+    "utc": "2026-12-01T03:44:34.212760+00:00",
+    "monotonic": 913601.700954541,
+    "code": 0,
+    "stdout": "bel-two-parameter-call 0.017841776\n",
+    "stderr": ""
+  }
+}

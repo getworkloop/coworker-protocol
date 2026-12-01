@@ -1,0 +1,219 @@
+diff --git a/coworkers/rbel-bootstrap/base.rs b/coworkers/rbel-bootstrap/base.rs
+index 8c4aeb1..4147686 100644
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -45,12 +45,14 @@ enum Continuation {
+ }
+ 
+ struct Frame {
++    owner: u32,
+     continuation: Continuation,
+     scope: Rc<Scope>,
+     depth: usize,
+ }
+ 
+ struct Machine {
++    owner: u32,
+     frames: Vec<Frame>,
+     scope: Rc<Scope>,
+     depth: usize,
+@@ -59,6 +61,7 @@ struct Machine {
+ impl Machine {
+     fn await_step(&mut self, step: Step, continuation: Continuation) -> Step {
+         self.frames.push(Frame {
++            owner: self.owner,
+             continuation,
+             scope: self.scope.clone(),
+             depth: self.depth,
+@@ -290,6 +293,7 @@ impl Evaluator {
+                 }.start(machine)),
+                 ("rbel-closure", [parameters, body]) => {
+                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
++                        profile_tag: std::cell::Cell::new(0),
+                         parameters: parameters.clone(),
+                         body: body.clone(),
+                         program: Program::compile(body, self.syntax_revision),
+@@ -406,11 +410,14 @@ impl Evaluator {
+ 
+     fn run_step(&mut self, step: Step, lexical: &Scope, depth: usize) -> Result<Value> {
+         let origin = self.origin.clone();
++        let saved = super::profile::current();
+         let result = self.run_machine(step, Machine {
++            owner: saved,
+             frames: Vec::new(),
+             scope: Rc::new(lexical.clone()),
+             depth,
+         });
++        super::profile::publish(saved);
+         // Errors can skip pending source restoration frames.
+         self.origin = origin;
+         result
+@@ -421,6 +428,10 @@ impl Evaluator {
+             step = match step {
+                 Step::Done(value) => {
+                     let Some(frame) = machine.frames.pop() else { return Ok(value) };
++                    if machine.owner != frame.owner {
++                        machine.owner = frame.owner;
++                        super::profile::publish(machine.owner);
++                    }
+                     machine.scope = frame.scope;
+                     machine.depth = frame.depth;
+                     self.resume(&mut machine, frame.continuation, value)?
+@@ -447,6 +458,11 @@ impl Evaluator {
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), arguments) => {
++                    let tag = closure.profile_tag.get();
++                    if tag != 0 {
++                        let next = super::profile::enter(machine.owner, tag);
++                        if next != machine.owner { machine.owner=next; super::profile::publish(next); }
++                    }
+                     let mut bindings = closure.lexical.clone();
+                     let values = Value::list(arguments.into_iter(), Value::Nil);
+                     Self::bind_parameters(closure.parameters.clone(), values, &mut bindings)?;
+diff --git a/coworkers/rbel-bootstrap/benchmark.rs b/coworkers/rbel-bootstrap/benchmark.rs
+index 36cc9fb..5e08a0c 100644
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -102,9 +102,12 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
+         return Err(format!("unknown timing mode {timing}"));
+     }
+     document::check_expectation(evaluator, example.form.clone(), expected.clone(), true)?;
++    let sampler = super::eval::profile::Sampler::start(evaluator);
+     let start = Instant::now();
+     for _ in 0..calls {
+         black_box(evaluator.evaluate_bel(example.form.clone())?);
+     }
+-    Ok(start.elapsed().as_secs_f64() / f64::from(calls))
++    let elapsed = start.elapsed().as_secs_f64();
++    sampler.stop();
++    Ok(elapsed / f64::from(calls))
+ }
+diff --git a/coworkers/rbel-bootstrap/eval.rs b/coworkers/rbel-bootstrap/eval.rs
+index bb6ace5..af5fced 100644
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -1,5 +1,7 @@
+ #[path = "base.rs"]
+ mod base;
++#[path="eval_profile.rs"]
++pub(crate) mod profile;
+ 
+ use super::{source::{Document, Source}, Value};
+ use std::collections::HashMap;
+@@ -15,6 +17,7 @@ pub(super) struct Scope {
+ }
+ 
+ pub(super) struct Closure {
++    profile_tag: std::cell::Cell<u32>,
+     parameters: Value,
+     body: Value,
+     program: Option<base::Program>,
+diff --git a/coworkers/rbel-bootstrap/eval_profile.rs b/coworkers/rbel-bootstrap/eval_profile.rs
+new file mode 100644
+index 0000000..c72df37
+--- /dev/null
++++ b/coworkers/rbel-bootstrap/eval_profile.rs
+@@ -0,0 +1,102 @@
++use super::{proper_list, Evaluator, Value};
++use std::{collections::HashMap, rc::Rc, sync::{atomic::{AtomicBool, AtomicU32, Ordering}, Arc, Barrier}, thread, time::Duration};
++
++// Accessed by the interpreter writer and the sampler reader. One atomic word
++// keeps the three labels coherent even if dispatch changes during sampling.
++static CURRENT: AtomicU32 = AtomicU32::new(0);
++pub(super) fn current() -> u32 { CURRENT.load(Ordering::Relaxed) }
++pub(super) fn publish(value: u32) { CURRENT.store(value, Ordering::Relaxed); }
++pub(super) fn enter(previous: u32, tag: u32) -> u32 {
++    const ANCHOR: u32 = 0x00ff0000;
++    const MACRO: u32 = 0xff000000;
++    let inherited_anchor = if tag & ANCHOR == 0 { previous & ANCHOR } else { 0 };
++    let inherited_macro = if tag & MACRO == 0 { previous & MACRO } else { 0 };
++    tag | inherited_anchor | inherited_macro
++}
++
++const ANCHORS: [&str; 11] = ["other", "dispatch", "literal", "variable", "lookup", "schedule", "application", "closure-binding", "primitive", "marker", "macro-application"];
++fn anchor(name: &str) -> u32 {
++    match name {
++        "bel" | "bootstrap-evaluator" | "ev" => 1,
++        "literal" => 2,
++        "variable" => 3,
++        "vref" | "lookup" | "binding" | "inwhere" => 4,
++        "mev" | "sched" => 5,
++        "evcall" | "evcall2" | "applyf" | "applylit" => 6,
++        "applyclo" | "pass" | "destructure" | "typecheck" | "okenv" | "okparms" => 7,
++        "applyprim" => 8, "evmark" | "future-frame" => 9, "applym" => 10,
++        _=>0,
++    }
++}
++const SYNTAX: [&str; 11] = ["outside-transformer","quote","if","fn","let","quasiquote","apply","and","or","case","other"];
++fn syntax(name: &str) -> u32 {
++    if let Some(rest) = name.strip_prefix("bootstrap-expand-") {
++        SYNTAX.iter().position(|label| *label == rest).unwrap_or(10) as u32
++    } else { 0 }
++}
++
++pub(crate) struct Sampler {
++    names: Vec<String>,
++    stop: Arc<AtomicBool>,
++    sampler: thread::JoinHandle<HashMap<u32,usize>>,
++}
++impl Sampler {
++    pub(crate) fn start(evaluator: &Evaluator) -> Self {
++        // Immutable, empty benchmark: names/aliases are stable across calls.
++        let mut by_ptr = HashMap::new();
++        let mut register = |name: &str, value: &Value| {
++            if let Value::Closure(f) = value {
++                let entry = by_ptr.entry(Rc::as_ptr(f)).or_insert_with(|| (f.clone(), Vec::<String>::new()));
++                entry.1.push(name.into());
++            }
++        };
++        for (k,v) in &evaluator.globals { register(k,v); }
++        for entry in proper_list(evaluator.globals["bootstrap-primitives"].clone()).unwrap() {
++            if let Value::Pair(cell) = entry {
++                let fields = cell.borrow();
++                if let Value::Symbol(name) = &fields.0 { register(name,&fields.1); }
++            }
++        }
++        let mut labels = vec!["<unassigned>".into()];
++        for (_, (closure, mut aliases)) in by_ptr {
++            aliases.sort(); aliases.dedup();
++            let id=labels.len() as u32; assert!(id < 65536);
++            let a=aliases.iter().map(|s| anchor(s)).max().unwrap_or(0);
++            let m=aliases.iter().map(|s| syntax(s)).max().unwrap_or(0);
++            closure.profile_tag.set(id | (a<<16) | (m<<24));
++            labels.push(aliases.join("|"));
++        }
++        let stop=Arc::new(AtomicBool::new(false));
++        let done=stop.clone();
++        let ready=Arc::new(Barrier::new(2));
++        let start=ready.clone();
++        let seed: u64 = std::env::var("RBEL_SAMPLE_SEED").unwrap().parse().unwrap();
++        let sampler=thread::spawn(move || {
++            let mut counts=HashMap::new();
++            let mut rng=seed;
++            start.wait();
++            loop {
++                rng^=rng<<13; rng^=rng>>7; rng^=rng<<17;
++                thread::sleep(Duration::from_micros(450 + rng%800));
++                if done.load(Ordering::Acquire) {break}
++                *counts.entry(current()).or_insert(0)+=1;
++            }
++            counts
++        });
++        publish(0);
++        ready.wait();
++        Self{names:labels,stop,sampler}
++    }
++    pub(crate) fn stop(self) {
++        self.stop.store(true,Ordering::Release);
++        let samples=self.sampler.join().unwrap();
++        let total:usize=samples.values().sum();
++        eprintln!("SAMPLES\t{total}");
++        let mut rows:Vec<_>=samples.into_iter().collect();
++        rows.sort_by_key(|(_,n)| std::cmp::Reverse(*n));
++        for(k,n) in rows {
++            eprintln!("BIN\t{}\t{}\t{}\t{}", ANCHORS[((k>>16)&255) as usize],
++                SYNTAX[(k>>24) as usize], self.names[(k&65535) as usize], n);
++        }
++    }
++}

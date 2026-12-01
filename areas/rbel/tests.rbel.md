@@ -284,6 +284,35 @@ The bootstrap implementation also observes runtime replacements for `cons` and `
         (if (= observed '(a . custom-apply)) t (err 'runtime-apply-redefinition))))))
 ```
 
+## Proper-list checks
+
+The runtime `proper` predicate returns the first truthy value from `no`,
+including its identity when the value is a pair.
+
+```rbel code runtime
+(let saved no
+  (let marker (join 'finished nil)
+    (let installed (rbel-bind 'no (fn (x) marker))
+      (let observed (proper 'atom)
+        (let restored (rbel-bind 'no saved)
+          (if (id observed marker) t (err 'proper-lost-truthy-value)))))))
+```
+
+A replacement for `no` can install a new `or` before returning nil. The
+remaining operand sees that replacement during the same call.
+
+```rbel code runtime
+(let saved-no no
+  (let saved-or or
+    (let replacement (list 'lit 'mac (fn operands ''changed))
+      (let installed (rbel-bind 'no
+                       (fn (x) (let changed (rbel-bind 'or replacement) nil)))
+        (let observed (proper '(one))
+          (let restored-or (rbel-bind 'or saved-or)
+            (let restored-no (rbel-bind 'no saved-no)
+              (if (id observed 'changed) t (err 'proper-missed-or-replacement)))))))))
+```
+
 ## Recursive lookup
 
 `lookup-field` walks an association list and returns the value of the first entry whose key matches.

@@ -1,0 +1,17 @@
+diff --git a/areas/rbel/bel.rbel.md b/areas/rbel/bel.rbel.md
+index fde549c..075cd53 100644
+--- a/areas/rbel/bel.rbel.md
++++ b/areas/rbel/bel.rbel.md
+@@ -2309,8 +2309,10 @@ display.
+ 
+ ```rbel code runtime
+ (def proper (x)
+-  (or (no x)
+-      (and (pair x) (proper (cdr x)))))
++  ((fn (empty)
++     (if empty empty
++         (if (pair x) (proper (cdr x)))))
++   (no x)))
+ ```
+ 
+ ```rbel example pending

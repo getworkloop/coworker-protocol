@@ -1,0 +1,13 @@
+{
+  "revision": "3c70a962b6a4f71bf1cc86488a7a67911b071288",
+  "hostname": "Randalls-Mac-Studio.local",
+  "machine": "arm64",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "run_command": "direnv exec . python3 replay.py",
+  "input_sha256": "590a3eb947219453f245343da6c3c288d279df6084a6d7b8af57093fa5567a26",
+  "patch_sha256": "aac5e7122aedcf14a8f6b43f016667e30681dff3020c0cbd5fdca5a2fa4a8ac1",
+  "start_utc": "2026-12-01T03:42:16.108906+00:00",
+  "stock_binary_sha256": "a02e322a3eae62eea2c42ba2c81f4592f3fe4d852172a0a61a9b73926c58a94a",
+  "probed_binary_sha256": "ea99a9ed65af93bb5b9f34892153ee0c72ae1559c70814c681c4ba78176ad291",
+  "end_utc": "2026-12-01T03:42:54.186055+00:00"
+}

@@ -1,0 +1,14 @@
+direnv: loading /Volumes/Extra/code/getworkloop/coworker-protocol/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/escaped-or-source.rbel.md
+exit=0
+base-rbel /private/tmp/rbel-e15-confirm.P8Idk5tk/escaped-if-syntax.rbel.md
+rbel: /private/tmp/rbel-e15-confirm.P8Idk5tk/escaped-if-syntax.rbel.md:1: unbound symbol: e15-escaped-branch
+exit=1
+guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/escaped-or-source.rbel.md
+rbel: /private/tmp/rbel-proper-guard.VLeVCX/revised/escaped-or-source.rbel.md:7: skipped-dynamic-or-effects
+exit=1
+guarded-rbel /private/tmp/rbel-e15-confirm.P8Idk5tk/escaped-if-syntax.rbel.md
+rbel: /private/tmp/rbel-e15-confirm.P8Idk5tk/escaped-if-syntax.rbel.md:1: unbound symbol: e15-escaped-branch
+exit=1

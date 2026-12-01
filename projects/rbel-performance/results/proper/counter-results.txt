@@ -1,0 +1,6 @@
+Instrumented copy replaces the post-observation assertion with (err observed), so stderr prints the exact list for two consecutive calls. Status 1 is expected.
+fixture SHA256 557d87cc93fa9473493fbda3777b59320a50a29d727ac41420aa4abcb4837834
+base-rbel binary SHA256 51637658ab051658552b0b15ecad667171814248dbc802f62a6b4845dd2e1bcc
+$ /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel observed-counter.rbel.md exit 1 stdout '' stderr 'rbel: observed-counter.rbel.md:7: (t t)\n'
+guarded-rbel binary SHA256 ab85162d72a295c67bc6058ffaf0dcf876e21ac15e86e85a65aa6951a7ef9869
+$ /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel observed-counter.rbel.md exit 1 stdout '' stderr 'rbel: observed-counter.rbel.md:7: (t)\n'

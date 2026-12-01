@@ -1,0 +1,13 @@
+direnv exec . python3 /private/tmp/rbel-repl.NWaxqp/or-site-profile/replay.py 2026-12-01 03:46:21.502520+00:00
+rustc --edition=2021 -O /private/tmp/rbel-repl.NWaxqp/or-site-profile/probed/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-repl.NWaxqp/or-site-profile/site-rbel
+binary sha256 10da8b933006df5b87624bfc48f5717e1c421974919511e8d1be2597d191e941 input sha256 590a3eb947219453f245343da6c3c288d279df6084a6d7b8af57093fa5567a26 patch sha256 7f851aec51b7745d3e786e538e74ad7cc953cc6401e0486001880350a94b0277
+RBEL_SAMPLE_SEED=17540 /private/tmp/rbel-repl.NWaxqp/or-site-profile/site-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/or-site-profile/call.rbel.md
+1 bel-two-parameter-call 0.017924522
+RBEL_SAMPLE_SEED=30279 /private/tmp/rbel-repl.NWaxqp/or-site-profile/site-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/or-site-profile/call.rbel.md
+2 bel-two-parameter-call 0.018551924
+RBEL_SAMPLE_SEED=43018 /private/tmp/rbel-repl.NWaxqp/or-site-profile/site-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/or-site-profile/call.rbel.md
+3 bel-two-parameter-call 0.018066415
+RBEL_SAMPLE_SEED=55757 /private/tmp/rbel-repl.NWaxqp/or-site-profile/site-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/or-site-profile/call.rbel.md
+4 bel-two-parameter-call 0.017893383
+RBEL_SAMPLE_SEED=68496 /private/tmp/rbel-repl.NWaxqp/or-site-profile/site-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/or-site-profile/call.rbel.md
+5 bel-two-parameter-call 0.018029105

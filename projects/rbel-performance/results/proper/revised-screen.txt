@@ -1,0 +1,74 @@
+start 2026-12-01 10:38:45.805365+00:00 baseline 22ae6dd patch 7bc3733521f2b96c5e0effcadf7ba61dfa5df24a0d19259ce9ada14152be507c
+RUN rustc -Vv
+EXIT 0 OUT rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5 ERR
+RUN rustc --edition=2021 -O /private/tmp/rbel-proper-guard.VLeVCX/revised/base/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel
+EXIT 0 OUT  ERR
+binary SHA256 51637658ab051658552b0b15ecad667171814248dbc802f62a6b4845dd2e1bcc
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/entry.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/late-transitive-and.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/late.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/lexical-environment.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/ordinary.rbel.md
+EXIT 0 OUT t ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/original-source-sharing.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/transformers.rbel.md
+EXIT 0 OUT  ERR
+RUN rustc --edition=2021 -O /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel
+EXIT 0 OUT  ERR
+binary SHA256 ab85162d72a295c67bc6058ffaf0dcf876e21ac15e86e85a65aa6951a7ef9869
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/entry.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/late-transitive-and.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/late.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/lexical-environment.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/ordinary.rbel.md
+EXIT 0 OUT t ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/original-source-sharing.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/transformers.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/errors/failed-no.rbel.md
+EXIT 1 OUT  ERR rbel: /private/tmp/rbel-proper-guard.VLeVCX/revised/errors/failed-no.rbel.md:1: proper-no-error
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/errors/failed-no.rbel.md
+EXIT 1 OUT  ERR rbel: /private/tmp/rbel-proper-guard.VLeVCX/revised/errors/failed-no.rbel.md:1: proper-no-error
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/errors/failed-operator.rbel.md
+EXIT 1 OUT  ERR rbel: /private/tmp/rbel-proper-guard.VLeVCX/revised/errors/failed-operator.rbel.md:1: expected a callable value
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/errors/failed-operator.rbel.md
+EXIT 1 OUT  ERR rbel: /private/tmp/rbel-proper-guard.VLeVCX/revised/errors/failed-operator.rbel.md:1: expected a callable value
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/revised/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.017585408 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/revised/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.013774954 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/revised/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.013885442 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/revised/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.017565150 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/revised/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.017459067 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/revised/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.013783887 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/revised/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.013847287 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/revised/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.017499121 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/base-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/revised/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.017527171 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/revised/guarded-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/revised/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.014580567 ERR
+base-rbel [0.017585408, 0.01756515, 0.017459067, 0.017499121, 0.017527171] 0.017527171
+guarded-rbel [0.013774954, 0.013885442, 0.013783887, 0.013847287, 0.014580567] 0.013847287
+end 2026-12-01 10:39:38.978918+00:00
