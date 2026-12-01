@@ -1,0 +1,148 @@
+--- closure-hotness/coworkers/rbel-bootstrap/base.rs
++++ closure-hotness/coworkers/rbel-bootstrap/base.rs
+@@ -12,0 +13,31 @@
++
++#[derive(Default)]
++struct ClosureTraffic {
++    recording: bool,
++    sites: std::collections::HashMap<*const Closure, (std::rc::Weak<Closure>, usize, u8)>,
++}
++
++thread_local! {
++    static CLOSURE_TRAFFIC: std::cell::RefCell<ClosureTraffic> = Default::default();
++}
++
++pub(in super::super) fn trace_closures(enabled: bool) {
++    CLOSURE_TRAFFIC.with_borrow_mut(|traffic| {
++        traffic.recording = enabled;
++        if !enabled {
++            let mut buckets = [[0usize; 5]; 4];
++            for (_, calls, kind) in traffic.sites.values() {
++                let row = &mut buckets[*kind as usize];
++                row[0] += 1;
++                row[1] += calls;
++                row[2] += calls.saturating_sub(1);
++                row[3] += calls.saturating_sub(7);
++                row[4] += calls.saturating_sub(31);
++            }
++            for (kind, counts) in ["compiled-current", "compiled-stale", "uncompiled-symbol-call", "uncompiled-other"].iter().zip(buckets) {
++                eprintln!("CLOSURE_TRAFFIC {kind} {} {} {} {} {}", counts[0], counts[1], counts[2], counts[3], counts[4]);
++            }
++        }
++        traffic.sites.clear();
++    });
++}
+@@ -790,0 +822,17 @@
++                    CLOSURE_TRAFFIC.with_borrow_mut(|traffic| {
++                        if traffic.recording {
++                            let (_, calls, kind) = traffic.sites.entry(Rc::as_ptr(&closure)).or_insert_with(|| {
++                                let kind = match &closure.body {
++                                    Value::Pair(pair) if matches!(&pair.borrow().0, Value::Symbol(_)) => 2,
++                                    _ => 3,
++                                };
++                                (Rc::downgrade(&closure), 0, kind)
++                            });
++                            match &closure.program {
++                                Some(program) if program.revision == self.syntax_revision => *kind = 0,
++                                Some(_) => *kind = 1,
++                                None => {}
++                            }
++                            *calls += 1;
++                        }
++                    });
+--- closure-hotness/coworkers/rbel-bootstrap/eval.rs
++++ closure-hotness/coworkers/rbel-bootstrap/eval.rs
+@@ -2,0 +3 @@
++pub(super) use base::trace_closures;
+--- closure-hotness/coworkers/rbel-bootstrap/benchmark.rs
++++ closure-hotness/coworkers/rbel-bootstrap/benchmark.rs
+@@ -104,0 +105 @@
++    super::eval::trace_closures(true);
+@@ -109 +110,3 @@
+-    Ok(start.elapsed().as_secs_f64() / f64::from(calls))
++    let elapsed = start.elapsed();
++    super::eval::trace_closures(false);
++    Ok(elapsed.as_secs_f64() / f64::from(calls))
+--- lazy-symbol-body/coworkers/rbel-bootstrap/base.rs
++++ lazy-symbol-body/coworkers/rbel-bootstrap/base.rs
+@@ -23,0 +24 @@
++    SymbolCall { syntax: Rc<Pair>, operator: Rc<str>, operands: Rc<[Value]> },
+@@ -126,0 +128,4 @@
++    fn take_operand_buffer(&mut self) -> Vec<Value> {
++        self.operand_buffers.get_or_insert_with(Vec::new).pop().unwrap_or_default()
++    }
++
+@@ -128,2 +133 @@
+-        let buffers = self.operand_buffers.get_or_insert_with(Vec::new);
+-        let mut operands = buffers.pop().unwrap_or_default();
++        let mut operands = self.take_operand_buffer();
+@@ -162,0 +167 @@
++            Self::SymbolCall { syntax, .. } => Step::Eval(Value::Pair(syntax)),
+@@ -167,0 +173,23 @@
++    fn compile_symbol_call(body: &Value, revision: u64) -> Option<Self> {
++        let Value::Pair(root) = body else { return None; };
++        let (Value::Symbol(operator), mut tail) = root.borrow().clone() else { return None; };
++        if matches!(operator.as_ref(), "lit" | "rbel-closure" | "rbel-at-source" | "rbel-host-call" | "rbel-branch") {
++            return None;
++        }
++        let mut syntax = vec![root.clone()];
++        let mut operands = Vec::new();
++        for _ in 0..3 {
++            let Value::Pair(operand) = tail else { break; };
++            let (form, remaining) = operand.borrow().clone();
++            syntax.push(operand);
++            operands.push(form);
++            tail = remaining;
++        }
++        if !matches!(tail, Value::Nil) { return None; }
++        for pair in syntax { pair.compiled_syntax.set(true); }
++        Some(Self {
++            revision,
++            form: ControlForm::SymbolCall { syntax: root.clone(), operator, operands: operands.into() },
++        })
++    }
++
+@@ -517,0 +546,11 @@
++        if let ControlForm::SymbolCall { syntax, operator, operands } = &form {
++            if !syntax.stable_expansion_shape.get() {
++                if machine.depth + 1 >= 2048 {
++                    return Err("bootstrap evaluation depth exceeded".into());
++                }
++                let callable = self.lookup_symbol(&machine.scope, operator)?;
++                let mut arguments = machine.take_operand_buffer();
++                arguments.extend_from_slice(operands);
++                return self.apply_operator(machine, callable, syntax.clone(), arguments);
++            }
++        }
+@@ -600 +639,2 @@
+-                        program: Program::compile(body, self.syntax_revision),
++                        program: std::cell::RefCell::new(Program::compile(body, self.syntax_revision)),
++                        uncompiled_calls: std::cell::Cell::new(0),
+@@ -798,2 +838,10 @@
+-                    let program = closure.program.as_ref()
+-                        .filter(|program| program.revision == self.syntax_revision);
++                    const WARMUP_CALLS: u8 = 8;
++                    let calls = closure.uncompiled_calls.get();
++                    if calls < WARMUP_CALLS && closure.program.borrow().is_none() {
++                        closure.uncompiled_calls.set(calls + 1);
++                        if calls + 1 == WARMUP_CALLS {
++                            closure.program.replace(Program::compile_symbol_call(&closure.body, self.syntax_revision));
++                        }
++                    }
++                    let program = closure.program.borrow();
++                    let program = program.as_ref().filter(|program| program.revision == self.syntax_revision);
+@@ -860 +908 @@
+-        assert!(compiled.program.is_some());
++        assert!(compiled.program.borrow().is_some());
+@@ -950 +998 @@
+-    assert!(matches!(compiled.program.as_ref().unwrap().form, ControlForm::Template { .. }));
++    assert!(matches!(compiled.program.borrow().as_ref().unwrap().form, ControlForm::Template { .. }));
+@@ -971 +1019 @@
+-    assert!(matches!(compiled.program.as_ref().unwrap().form, ControlForm::Template { .. }));
++    assert!(matches!(compiled.program.borrow().as_ref().unwrap().form, ControlForm::Template { .. }));
+--- lazy-symbol-body/coworkers/rbel-bootstrap/eval.rs
++++ lazy-symbol-body/coworkers/rbel-bootstrap/eval.rs
+@@ -92 +92,2 @@
+-    program: Option<base::Program>,
++    program: std::cell::RefCell<Option<base::Program>>,
++    uncompiled_calls: std::cell::Cell<u8>,
