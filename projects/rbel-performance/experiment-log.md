@@ -361,6 +361,10 @@ The next diagnostic moves the existing static expansion cache-hit check ahead of
 
 **Reuse the decoded ordinary macro descriptor.** The existing operand dispatcher can start the macro's transformer using the descriptor it already reads. This avoids repeating the proper-list check while preserving the existing call and error paths. The screen moved from 76.15 ms to 75.86 ms with overlapping ranges, so this candidate stays out of the runtime. [Screen appended to full output](results/or-builder/pure-branch-full.txt)
 
+**Profile after branch tests.** In three instrumented samples, 11.1% of observations had the parameter validator as the closest named closure, down from 18.6%. The `fn` transformer and callees fell from 24.0% to 17.3%. The evaluator's literal context still accounted for 43.1% of 5,546 observations. These categories overlap. The public workload invoked `cons` once, `reduce` three times, and `join` twice per timed evaluation.
+
+**Extend the native path or cache symbol results.** Reusing the same scratch evaluator for nested operands of effect-free native calls measured 65.60 ms against 66.82 ms. Keeping primitive result symbols on the evaluator measured 66.09 ms against 67.78 ms. These screens missed the 10% gain threshold. Both patches stay out of the runtime. Replay these two screens by extracting `7da6e74` in the named candidate directories and applying the patch from their parent. Use the same public and builder fixtures under `direnv exec .`. [Profile and screens](results/or-builder/branch-followups.txt) · [Trial patches](results/or-builder/branch-followups.patch)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
