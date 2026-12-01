@@ -1,0 +1,35 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -867,3 +867,32 @@
+     assert_eq!(outputs[1].to_string(), "((item))");
+     assert!(!identical(&outputs[0], &outputs[1]));
+ }
++
++#[cfg(test)]
++#[test]
++fn measure_fresh_template_pair_construction() {
++    fn build_template(names: &[Value; 4], first: &Value, rest: &Value) -> Value {
++        let [function, value, next, conditional] = names;
++        let invoke = list([next.clone()]);
++        let body = list([conditional.clone(), value.clone(), value.clone(), invoke]);
++        let parameters = list([value.clone(), next.clone()]);
++        let operator = list([function.clone(), parameters, body]);
++        let fallback = list([function.clone(), Value::Nil, rest.clone()]);
++        list([operator, first.clone(), fallback])
++    }
++    let names = [symbol("fn"), symbol("value"), symbol("next"), symbol("if")];
++    let first = symbol("first");
++    let rest = list([symbol("or"), symbol("second"), symbol("third")]);
++    let built = build_template(&names, &first, &rest);
++    assert_eq!(built.to_string(), "((fn (value next) (if value value (next))) first (fn nil (or second third)))");
++    let repetitions = 1_000_000;
++    for i in 1..=5 {
++        let start = std::time::Instant::now();
++        for _ in 0..repetitions {
++            let built = build_template(std::hint::black_box(&names), &first, &rest);
++            std::hint::black_box(built);
++        }
++        let per_operation = start.elapsed().as_secs_f64() * 1_000_000.0 / f64::from(repetitions);
++        println!("fresh 16-pair tree {i} {per_operation:.6} us/call");
++    }
++}

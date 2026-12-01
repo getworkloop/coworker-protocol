@@ -1,0 +1,24 @@
+
+running 1 test
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 1.12s
+
+immediate-arguments 1 launch-cons-list 0.158167400
+static-hit 1 launch-cons-list 0.139307494
+static-hit 2 launch-cons-list 0.143240648
+immediate-arguments 2 launch-cons-list 0.158646606
+immediate-arguments 158.4070 ms (158.1674 to 158.6466)
+static-hit 141.2741 ms (139.3075 to 143.2406)
+immediate-arguments 1 launch-cons-list 0.150130002
+vector-scope 1 launch-cons-list 0.142258471
+direct-binding 1 launch-cons-list 0.153645440
+vector-scope 2 launch-cons-list 0.146247358
+direct-binding 2 launch-cons-list 0.147089692
+immediate-arguments 2 launch-cons-list 0.156255192
+direct-binding 3 launch-cons-list 0.153113823
+immediate-arguments 3 launch-cons-list 0.152078167
+vector-scope 3 launch-cons-list 0.148875394
+immediate-arguments 152.0782 ms (150.1300 to 156.2552)
+vector-scope 146.2474 ms (142.2585 to 148.8754)
+direct-binding 153.1138 ms (147.0897 to 153.6454)

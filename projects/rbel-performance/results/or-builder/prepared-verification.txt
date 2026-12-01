@@ -1,0 +1,14 @@
+
+running 4 tests
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 1.52s
+
+Stock, candidate and Wasm matched argument-order
+Stock, candidate and Wasm matched registry-mutation
+Stock, candidate and Wasm matched template-checks
+Stock, candidate and Wasm matched escaped-or-source
+Candidate counts per cons (1750, 10057, 9411)

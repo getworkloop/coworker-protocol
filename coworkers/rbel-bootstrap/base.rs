@@ -9,7 +9,7 @@ use super::{
     Bindings, Closure, Document, Evaluator, Primitive, Rc, Result, Scope, Value,
 };
 
-use super::super::{source::Source, Pair};
+use super::super::{source::Source, HostExpansion, ImmediateCall, Pair};
 
 pub(super) struct Program {
     pub(super) revision: u64,
@@ -20,12 +20,74 @@ pub(super) struct Program {
 pub(super) enum ControlForm {
     HostCall { function: Value, arguments: Value },
     Branch { test: Value, yes: Value, no: Value },
+    Template { call: Rc<TemplateCall>, revision: u64 },
+}
+
+struct TemplateCall {
+    source: Value,
+    callable: Value,
+    name: Rc<str>,
+    target: std::cell::Cell<Option<(u64, Primitive)>>,
+    left: TemplateOperand,
+    right: TemplateOperand,
+}
+
+struct TemplateOperand {
+    source: Value,
+    nested: Option<Rc<TemplateCall>>,
+}
+
+impl TemplateOperand {
+    fn compile(source: Value, fuel: &mut usize) -> Self {
+        let nested = TemplateCall::compile(&source, fuel);
+        Self { source, nested }
+    }
+
+    fn start(&self, revision: u64) -> Step {
+        if let Some(nested) = &self.nested {
+            Step::Template(nested.clone(), revision)
+        } else {
+            Step::Eval(self.source.clone())
+        }
+    }
+}
+
+impl TemplateCall {
+    fn compile(source: &Value, fuel: &mut usize) -> Option<Rc<Self>> {
+        if *fuel == 0 { return None; }
+        let split = |value: &Value| match value {
+            Value::Pair(pair) => {
+                let (head, tail) = pair.borrow().clone();
+                Some((head, tail, pair.clone()))
+            }
+            _ => None,
+        };
+        let (callable, operands, root) = split(source)?;
+        let (Value::Symbol(literal), fields, tag1) = split(&callable)? else { return None };
+        if literal.as_ref() != "lit" { return None; }
+        let (Value::Symbol(tag), fields, tag2) = split(&fields)? else { return None };
+        if tag.as_ref() != "prim" { return None; }
+        let (Value::Symbol(name), Value::Nil, tag3) = split(&fields)? else { return None };
+        let (left, operands, arg1) = split(&operands)?;
+        let (right, Value::Nil, arg2) = split(&operands)? else { return None; };
+        *fuel -= 1;
+        for pair in [root, tag1, tag2, tag3, arg1, arg2] {
+            pair.compiled_syntax.set(true);
+        }
+        Some(Rc::new(Self {
+            source: source.clone(), callable, name,
+            target: std::cell::Cell::new(None),
+            left: TemplateOperand::compile(left, fuel),
+            right: TemplateOperand::compile(right, fuel),
+        }))
+    }
 }
 
 enum Step {
     Done(Value),
     Eval(Value),
     Call(Value, Vec<Value>),
+    Template(Rc<TemplateCall>, u64),
 }
 
 enum Continuation {
@@ -36,9 +98,11 @@ enum Continuation {
         evaluated: Vec<Value>,
     },
     Branch { yes: Value, no: Value },
+    TemplateLeft { call: Rc<TemplateCall>, revision: u64 },
+    TemplateRight { call: Rc<TemplateCall>, revision: u64, left: Value },
     HostFunction { arguments: Value },
     HostArguments { callable: Value },
-    Expansion { syntax: Rc<Pair>, callable: Value },
+    Expansion { syntax: Rc<Pair>, callable: Value, starting_revision: u64 },
     Macro,
     Source { body: Value },
     RestoreSource(Option<Rc<Source>>),
@@ -77,6 +141,7 @@ impl ControlForm {
             Self::Branch { test, yes, no } => machine.await_step(
                 Step::Eval(test), Continuation::Branch { yes, no },
             ),
+            Self::Template { call, revision } => Step::Template(call, revision),
         }
     }
 }
@@ -85,7 +150,10 @@ impl Program {
     fn compile(body: &Value, revision: u64) -> Option<Self> {
         let Value::Pair(root) = body else { return None };
         let (operator, mut tail) = root.borrow().clone();
-        let Value::Symbol(name) = operator else { return None };
+        let Value::Symbol(name) = operator else {
+            let call = TemplateCall::compile(body, &mut 64)?;
+            return Some(Self { revision, form: ControlForm::Template { call, revision } });
+        };
         let arity = match name.as_ref() {
             "rbel-host-call" => 2,
             "rbel-branch" => 3,
@@ -183,9 +251,35 @@ impl Primitive {
                 Ok(value.clone())
             }
             Self::Error => Err(first.to_string()),
-            Self::Join => Ok(Value::list([first.clone()].into_iter(), second.clone())),
+            Self::Join => Ok(Value::pair(first.clone(), second.clone())),
             Self::Load | Self::ReplHost => unreachable!(),
         }
+    }
+}
+
+enum CachedStep {
+    Eval(Value),
+    CallPrimitive(Rc<str>, Value),
+}
+
+impl ImmediateCall {
+    // The operator and its single operand must both be explicit literals.
+    // Bounded reads let all other forms reach normal evaluation, including
+    // forms that contain malformed or cyclic lists.
+    fn from_form(form: &Value) -> Option<Box<Self>> {
+        fn split(value: &Value) -> Option<(Value, Value)> {
+            let Value::Pair(pair) = value else { return None };
+            Some(pair.borrow().clone())
+        }
+        let (callable, operands) = split(form)?;
+        let (operand, Value::Nil) = split(&operands)? else { return None };
+        let (Value::Symbol(operand_tag), _) = split(&operand)? else { return None };
+        if operand_tag.as_ref() != "lit" { return None; }
+        let (Value::Symbol(literal), fields) = split(&callable)? else { return None };
+        let (Value::Symbol(tag), fields) = split(&fields)? else { return None };
+        let (Value::Symbol(name), Value::Nil) = split(&fields)? else { return None };
+        if literal.as_ref() != "lit" || tag.as_ref() != "prim" { return None; }
+        Some(Box::new(Self { name, operand, target: std::cell::Cell::new(None) }))
     }
 }
 
@@ -292,6 +386,86 @@ impl Evaluator {
         Ok(Step::Call(callable, evaluated))
     }
 
+    // These native operations cannot run user code or mutate the evaluator.
+    // An unsupported leaf falls back to the normal plan before any effects.
+    fn resolve_template_primitive(&mut self, name: &Rc<str>) -> Option<Primitive> {
+        let Value::Primitive(primitive) = self.resolve_primitive(&Value::Symbol(name.clone()))? else {
+            return None;
+        };
+        match primitive {
+            Primitive::Id | Primitive::Type | Primitive::Car | Primitive::Cdr | Primitive::Join =>
+                Some(primitive),
+            _ => None,
+        }
+    }
+
+    fn try_template_operand(
+        &mut self, operand: &TemplateOperand, machine: &Machine, depth: usize,
+        previous_operator: &mut Option<(Rc<str>, Value)>,
+    ) -> Result<Option<Value>> {
+        if let Some(nested) = &operand.nested {
+            return self.try_template(nested, machine, depth, previous_operator);
+        }
+        if depth >= 2048 {
+            return Err("bootstrap evaluation depth exceeded".into());
+        }
+        let Value::Pair(pair) = &operand.source else {
+            return match &operand.source {
+                Value::Symbol(name) => self.lookup_symbol(&machine.scope, name).map(Some),
+                value => Ok(Some(value.clone())),
+            };
+        };
+        let Value::Symbol(operator) = &pair.borrow().0 else { return Ok(None) };
+        if operator.as_ref() == "lit" { return Ok(Some(operand.source.clone())); }
+        if !pair.stable_expansion_shape.get() { return Ok(None); }
+        let cache = pair.host_expansion.borrow();
+        let Some(cached) = cache.as_ref() else { return Ok(None); };
+        let Some(call) = cached.immediate_call.as_ref() else { return Ok(None); };
+        if cached.revision != self.expansion_revision { return Ok(None); }
+        if !matches!(previous_operator, Some((name, _)) if name == operator) {
+            let Ok(value) = self.lookup_symbol(&machine.scope, operator) else { return Ok(None); };
+            *previous_operator = Some((operator.clone(), value));
+        }
+        let Some((_, current)) = previous_operator else { return Ok(None); };
+        if !identical(&cached.callable, current) { return Ok(None); }
+        if depth + 1 >= 2048 {
+            return Err("bootstrap evaluation depth exceeded".into());
+        }
+        let target = match call.target.get() {
+            Some(target) => target,
+            None => {
+                let Some(target) = self.resolve_template_primitive(&call.name) else { return Ok(None); };
+                call.target.set(Some(target));
+                target
+            }
+        };
+        target.call(self, std::slice::from_ref(&call.operand)).map(Some)
+    }
+
+    fn try_template(
+        &mut self, call: &TemplateCall, machine: &Machine, depth: usize,
+        previous_operator: &mut Option<(Rc<str>, Value)>,
+    ) -> Result<Option<Value>> {
+        if depth + 1 >= 2048 {
+            return Err("bootstrap evaluation depth exceeded".into());
+        }
+        let Some(left) = self.try_template_operand(&call.left, machine, depth + 1, previous_operator)? else { return Ok(None); };
+        let Some(right) = self.try_template_operand(&call.right, machine, depth + 1, previous_operator)? else { return Ok(None); };
+        let target = match call.target.get() {
+            Some((revision, target)) if revision == self.expansion_revision => target,
+            _ => {
+                let Some(target) = self.resolve_template_primitive(&call.name) else { return Ok(None); };
+                call.target.set(Some((self.expansion_revision, target)));
+                target
+            }
+        };
+        if target == Primitive::Join {
+            Ok(Some(Value::pair(left, right)))
+        } else {
+            target.call(self, &[left, right]).map(Some)
+        }
+    }
+
     fn eval_step(&mut self, form: Value, machine: &mut Machine) -> Result<Step> {
         if machine.depth >= 2048 {
             return Err("bootstrap evaluation depth exceeded".into());
@@ -305,6 +479,41 @@ impl Evaluator {
         let (operator, operands) = pair.borrow().clone();
         if matches!(&operator, Value::Symbol(name) if name.as_ref() == "lit") {
             return Ok(Step::Done(Value::Pair(pair)));
+        }
+        // A previous static expansion can be reused before decoding its
+        // operands if the transformer did not change the syntax on that miss.
+        if pair.stable_expansion_shape.get() {
+            let cached_action = {
+                let cache = pair.host_expansion.borrow();
+                match (&operator, cache.as_ref()) {
+                    (Value::Symbol(name), Some(cached))
+                        if cached.revision == self.expansion_revision &&
+                            self.lookup_symbol(&machine.scope, name).is_ok_and(|current| identical(&cached.callable, &current)) =>
+                    {
+                        if machine.depth + 1 >= 2048 {
+                            return Err("bootstrap evaluation depth exceeded".into());
+                        }
+                        if let Some(call) = &cached.immediate_call {
+                            Some(CachedStep::CallPrimitive(call.name.clone(), call.operand.clone()))
+                        } else {
+                            Some(CachedStep::Eval(cached.form.clone()))
+                        }
+                    }
+                    _ => None,
+                }
+            };
+            match cached_action {
+                Some(CachedStep::CallPrimitive(name, operand)) => {
+                    let target = self.resolve_primitive(&Value::Symbol(name))
+                        .ok_or("unsupported Bel primitive")?;
+                    return match target {
+                        Value::Primitive(primitive) => primitive.call(self, &[operand]).map(Step::Done),
+                        other => Ok(Step::Call(other, vec![operand])),
+                    };
+                }
+                Some(CachedStep::Eval(form)) => return Ok(Step::Eval(form)),
+                None => {}
+            }
         }
         let operands = proper_list(operands)?;
         if matches!(operator, Value::Character(_)) && operands.iter().all(|v| matches!(v, Value::Character(_))) {
@@ -351,14 +560,14 @@ impl Evaluator {
                 if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
                     match tag.as_ref() {
                         "static-mac" => {
-                            if let Some((revision, previous, expansion)) = &*syntax.host_expansion.borrow() {
-                                if *revision == self.expansion_revision && identical(previous, &callable) {
-                                    return Ok(Step::Eval(expansion.clone()));
+                            if let Some(cached) = &*syntax.host_expansion.borrow() {
+                                if cached.revision == self.expansion_revision && identical(&cached.callable, &callable) {
+                                    return Ok(Step::Eval(cached.form.clone()));
                                 }
                             }
                             return Ok(machine.await_step(
                                 Step::Call(transformer.clone(), operands),
-                                Continuation::Expansion { syntax, callable },
+                                Continuation::Expansion { syntax, callable, starting_revision: self.expansion_revision },
                             ));
                         }
                         "mac" => return Ok(Step::Call(callable, operands)),
@@ -385,12 +594,31 @@ impl Evaluator {
             Continuation::Branch { yes, no } => {
                 Step::Eval(if matches!(value, Value::Nil) { no } else { yes })
             }
+            Continuation::TemplateLeft { call, revision } => {
+                machine.await_step(call.right.start(revision),
+                    Continuation::TemplateRight { call, revision, left: value })
+            }
+            Continuation::TemplateRight { call, revision, left } => {
+                if revision != self.syntax_revision {
+                    return Ok(Step::Call(call.callable.clone(), vec![left, value]));
+                }
+                let target = self.resolve_primitive(&Value::Symbol(call.name.clone()))
+                    .ok_or("unsupported Bel primitive")?;
+                match target {
+                    Value::Primitive(primitive) => Step::Done(primitive.call(self, &[left, value])?),
+                    other => Step::Call(other, vec![left, value]),
+                }
+            }
             Continuation::HostFunction { arguments } => machine.await_step(
                 Step::Eval(arguments), Continuation::HostArguments { callable: value },
             ),
             Continuation::HostArguments { callable } => Step::Call(callable, proper_list(value)?),
-            Continuation::Expansion { syntax, callable } => {
-                syntax.host_expansion.replace(Some((self.expansion_revision, callable, value.clone())));
+            Continuation::Expansion { syntax, callable, starting_revision } => {
+                syntax.stable_expansion_shape.set(starting_revision == self.expansion_revision);
+                let immediate_call = syntax.stable_expansion_shape.get().then(|| ImmediateCall::from_form(&value)).flatten();
+                syntax.host_expansion.replace(Some(HostExpansion {
+                    revision: self.expansion_revision, callable, form: value.clone(), immediate_call,
+                }));
                 Step::Eval(value)
             }
             Continuation::Macro => Step::Eval(value),
@@ -459,6 +687,17 @@ impl Evaluator {
                     self.resume(&mut machine, frame.continuation, value)?
                 }
                 Step::Eval(form) => self.eval_step(form, &mut machine)?,
+                Step::Template(call, revision) => {
+                    if revision != self.syntax_revision {
+                        Step::Eval(call.source.clone())
+                    } else {
+                        if machine.depth + 1 >= 2048 {
+                            return Err("bootstrap evaluation depth exceeded".into());
+                        }
+                        machine.await_step(call.left.start(revision),
+                            Continuation::TemplateLeft { call, revision })
+                    }
+                }
                 Step::Call(Value::Primitive(primitive), arguments) => {
                     Step::Done(primitive.call(self, &arguments)?)
                 }
@@ -488,6 +727,12 @@ impl Evaluator {
                         Some(program) if program.revision == self.syntax_revision => {
                             if machine.depth >= 2048 {
                                 return Err("bootstrap evaluation depth exceeded".into());
+                            }
+                            if let ControlForm::Template { call, .. } = &program.form {
+                                if let Some(value) = self.try_template(call, &machine, machine.depth, &mut None)? {
+                                    step = Step::Done(value);
+                                    continue;
+                                }
                             }
                             program.form.clone().start(&mut machine)
                         }
@@ -545,4 +790,110 @@ mod tests {
         );
     }
 
+}
+
+#[cfg(test)]
+#[test]
+fn changed_operand_list_still_gets_validated_on_static_cache_hit() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let form = crate::Reader::new("(static-probe t)").read_one().unwrap();
+    evaluator.globals.insert("probe-body".into(), form.clone());
+    let transformer_source =
+        "(fn ignored (let changed (xdr probe-body 'dotted) '(quote first)))";
+    let transformer = evaluator.runtime_form(crate::Reader::new(transformer_source)
+        .read_one().unwrap()).unwrap();
+    evaluator.globals.insert("static-probe".into(), list([
+        symbol("lit"), symbol("static-mac"), transformer,
+    ]));
+
+    assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "first");
+    assert_eq!(evaluator.runtime_form(form).err().unwrap(), "expected a proper list");
+}
+
+#[cfg(test)]
+#[test]
+fn prepared_expansion_calls_the_live_primitive() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let transformer = evaluator.runtime_form(parse(
+        "(fn ignored '((lit prim prepared-probe) (lit . original)))",
+    )).unwrap();
+    evaluator.globals.insert("static-probe".into(), list([
+        symbol("lit"), symbol("static-mac"), transformer,
+    ]));
+    let table = Value::list(
+        [entry(symbol("prepared-probe"), Value::Primitive(Primitive::Cdr))].into_iter(),
+        evaluator.globals["bootstrap-primitives"].clone(),
+    );
+    evaluator.call(Value::Primitive(Primitive::BindHost),
+        vec![symbol("bootstrap-primitives"), table], &Scope::default(), 0).unwrap();
+    let form = parse("(static-probe)");
+    for _ in 0..2 {
+        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "original");
+    }
+    let Value::Pair(pair) = &form else { unreachable!() };
+    assert!(pair.host_expansion.borrow().as_ref().unwrap().immediate_call.is_some());
+
+    let replacement = evaluator.runtime_form(parse("(fn (value) 'changed)")).unwrap();
+    let registry = Value::list(
+        [entry(symbol("prepared-probe"), replacement)].into_iter(),
+        evaluator.globals["bootstrap-primitives"].clone(),
+    );
+    evaluator.call(Value::Primitive(Primitive::BindHost),
+        vec![symbol("bootstrap-primitives"), registry], &Scope::default(), 0).unwrap();
+    for _ in 0..2 {
+        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "changed");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn template_plan_reads_callable_again_after_argument_mutates_it() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let before = evaluator.runtime_form(parse("(fn args 'before)")).unwrap();
+    let after = evaluator.runtime_form(parse("(fn args 'after)")).unwrap();
+    let registry = Value::list(
+        [entry(symbol("template-before"), before), entry(symbol("template-after"), after)].into_iter(),
+        evaluator.globals["bootstrap-primitives"].clone(),
+    );
+    evaluator.call(Value::Primitive(Primitive::BindHost),
+        vec![symbol("bootstrap-primitives"), registry], &Scope::default(), 0).unwrap();
+    let body = parse("((lit prim template-before) (xdr template-tag '(template-after)) nil)");
+    let fields = proper_list(body.clone()).unwrap();
+    let Value::Pair(operator) = &fields[0] else { unreachable!() };
+    let tag = operator.borrow().1.clone();
+    evaluator.globals.insert("template-tag".into(), tag);
+    let closure = evaluator.runtime_form(list([symbol("rbel-closure"), Value::Nil, body])).unwrap();
+    let Value::Closure(compiled) = &closure else { unreachable!() };
+    assert!(matches!(compiled.program.as_ref().unwrap().form, ControlForm::Template { .. }));
+    assert_eq!(evaluator.call(closure, vec![], &Scope::default(), 0).unwrap().to_string(), "after");
+}
+
+#[cfg(test)]
+#[test]
+fn unsupported_template_operand_preserves_every_macro_effect() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let hits = parse("(nil)");
+    evaluator.globals.insert("template-hits".into(), hits.clone());
+    let transformer = evaluator.runtime_form(parse(
+        "(fn (syntax) (let written (xdr template-hits (join 'hit (cdr template-hits))) syntax))",
+    )).unwrap();
+    evaluator.globals.insert("template-record".into(), list([
+        symbol("lit"), symbol("mac"), transformer,
+    ]));
+    let builder = evaluator.runtime_form(parse(
+        "(fn (x) ((lit prim join) ((lit prim join) x nil) (template-record nil)))",
+    )).unwrap();
+    let Value::Closure(compiled) = &builder else { unreachable!() };
+    assert!(matches!(compiled.program.as_ref().unwrap().form, ControlForm::Template { .. }));
+    let mut outputs = Vec::new();
+    for _ in 0..2 {
+        outputs.push(evaluator.call(builder.clone(), vec![symbol("item")], &Scope::default(), 0).unwrap());
+    }
+    assert_eq!(hits.to_string(), "(nil hit hit)");
+    assert_eq!(outputs[0].to_string(), "((item))");
+    assert_eq!(outputs[1].to_string(), "((item))");
+    assert!(!identical(&outputs[0], &outputs[1]));
 }

@@ -1,0 +1,104 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -251,7 +251,7 @@
+                 Ok(value.clone())
+             }
+             Self::Error => Err(first.to_string()),
+-            Self::Join => Ok(Value::list([first.clone()].into_iter(), second.clone())),
++            Self::Join => Ok(Value::pair(first.clone(), second.clone())),
+             Self::Load | Self::ReplHost => unreachable!(),
+         }
+     }
+@@ -399,9 +399,12 @@
+         }
+     }
+ 
+-    fn try_template_operand(&mut self, operand: &TemplateOperand, machine: &Machine, depth: usize) -> Result<Option<Value>> {
++    fn try_template_operand(
++        &mut self, operand: &TemplateOperand, machine: &Machine, depth: usize,
++        previous_operator: &mut Option<(Rc<str>, Value)>,
++    ) -> Result<Option<Value>> {
+         if let Some(nested) = &operand.nested {
+-            return self.try_template(nested, machine, depth);
++            return self.try_template(nested, machine, depth, previous_operator);
+         }
+         if depth >= 2048 {
+             return Err("bootstrap evaluation depth exceeded".into());
+@@ -418,11 +421,13 @@
+         let cache = pair.host_expansion.borrow();
+         let Some(cached) = cache.as_ref() else { return Ok(None); };
+         let Some(call) = cached.immediate_call.as_ref() else { return Ok(None); };
+-        if cached.revision != self.expansion_revision ||
+-            !self.lookup_symbol(&machine.scope, operator).is_ok_and(|current| identical(&cached.callable, &current))
+-        {
+-            return Ok(None);
+-        }
++        if cached.revision != self.expansion_revision { return Ok(None); }
++        if !matches!(previous_operator, Some((name, _)) if name == operator) {
++            let Ok(value) = self.lookup_symbol(&machine.scope, operator) else { return Ok(None); };
++            *previous_operator = Some((operator.clone(), value));
++        }
++        let Some((_, current)) = previous_operator else { return Ok(None); };
++        if !identical(&cached.callable, current) { return Ok(None); }
+         if depth + 1 >= 2048 {
+             return Err("bootstrap evaluation depth exceeded".into());
+         }
+@@ -437,12 +442,15 @@
+         target.call(self, std::slice::from_ref(&call.operand)).map(Some)
+     }
+ 
+-    fn try_template(&mut self, call: &TemplateCall, machine: &Machine, depth: usize) -> Result<Option<Value>> {
++    fn try_template(
++        &mut self, call: &TemplateCall, machine: &Machine, depth: usize,
++        previous_operator: &mut Option<(Rc<str>, Value)>,
++    ) -> Result<Option<Value>> {
+         if depth + 1 >= 2048 {
+             return Err("bootstrap evaluation depth exceeded".into());
+         }
+-        let Some(left) = self.try_template_operand(&call.left, machine, depth + 1)? else { return Ok(None); };
+-        let Some(right) = self.try_template_operand(&call.right, machine, depth + 1)? else { return Ok(None); };
++        let Some(left) = self.try_template_operand(&call.left, machine, depth + 1, previous_operator)? else { return Ok(None); };
++        let Some(right) = self.try_template_operand(&call.right, machine, depth + 1, previous_operator)? else { return Ok(None); };
+         let target = match call.target.get() {
+             Some((revision, target)) if revision == self.expansion_revision => target,
+             _ => {
+@@ -451,7 +459,11 @@
+                 target
+             }
+         };
+-        target.call(self, &[left, right]).map(Some)
++        if target == Primitive::Join {
++            Ok(Some(Value::pair(left, right)))
++        } else {
++            target.call(self, &[left, right]).map(Some)
++        }
+     }
+ 
+     fn eval_step(&mut self, form: Value, machine: &mut Machine) -> Result<Step> {
+@@ -717,7 +729,7 @@
+                                 return Err("bootstrap evaluation depth exceeded".into());
+                             }
+                             if let ControlForm::Template { call, .. } = &program.form {
+-                                if let Some(value) = self.try_template(call, &machine, machine.depth)? {
++                                if let Some(value) = self.try_template(call, &machine, machine.depth, &mut None)? {
+                                     step = Step::Done(value);
+                                     continue;
+                                 }
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -53,10 +53,12 @@
+ }
+ 
+ impl Value {
++    fn pair(car: Self, cdr: Self) -> Self {
++        Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: None }))
++    }
++
+     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {
+-        items.rev().fold(tail, |cdr, car| {
+-            Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: None }))
+-        })
++        items.rev().fold(tail, |cdr, car| Self::pair(car, cdr))
+     }
+ }
+ 

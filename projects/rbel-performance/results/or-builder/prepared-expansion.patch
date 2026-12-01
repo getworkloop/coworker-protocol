@@ -1,0 +1,183 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -9,7 +9,7 @@
+     Bindings, Closure, Document, Evaluator, Primitive, Rc, Result, Scope, Value,
+ };
+ 
+-use super::super::{source::Source, Pair};
++use super::super::{source::Source, HostExpansion, ImmediateCall, Pair};
+ 
+ pub(super) struct Program {
+     revision: u64,
+@@ -189,6 +189,32 @@
+     }
+ }
+ 
++enum CachedStep {
++    Eval(Value),
++    CallPrimitive(Rc<str>, Value),
++}
++
++impl ImmediateCall {
++    // The operator and its single operand must both be explicit literals.
++    // Bounded reads let all other forms reach normal evaluation, including
++    // forms that contain malformed or cyclic lists.
++    fn from_form(form: &Value) -> Option<Box<Self>> {
++        fn split(value: &Value) -> Option<(Value, Value)> {
++            let Value::Pair(pair) = value else { return None };
++            Some(pair.borrow().clone())
++        }
++        let (callable, operands) = split(form)?;
++        let (operand, Value::Nil) = split(&operands)? else { return None };
++        let (Value::Symbol(operand_tag), _) = split(&operand)? else { return None };
++        if operand_tag.as_ref() != "lit" { return None; }
++        let (Value::Symbol(literal), fields) = split(&callable)? else { return None };
++        let (Value::Symbol(tag), fields) = split(&fields)? else { return None };
++        let (Value::Symbol(name), Value::Nil) = split(&fields)? else { return None };
++        if literal.as_ref() != "lit" || tag.as_ref() != "prim" { return None; }
++        Some(Box::new(Self { name, operand }))
++    }
++}
++
+ impl Evaluator {
+     pub(in super::super) fn bootstrap_core(document: Document) -> Result<Self> {
+         let mut globals = Bindings::new();
+@@ -309,17 +335,36 @@
+         // A previous static expansion can be reused before decoding its
+         // operands if the transformer did not change the syntax on that miss.
+         if pair.stable_expansion_shape.get() {
+-            if let (Value::Symbol(name), Some((revision, previous, expansion))) =
+-                (&operator, &*pair.host_expansion.borrow())
+-            {
+-                if *revision == self.expansion_revision &&
+-                    self.lookup_symbol(&machine.scope, name).is_ok_and(|current| identical(previous, &current))
+-                {
+-                    if machine.depth + 1 >= 2048 {
+-                        return Err("bootstrap evaluation depth exceeded".into());
++            let cached_action = {
++                let cache = pair.host_expansion.borrow();
++                match (&operator, cache.as_ref()) {
++                    (Value::Symbol(name), Some(cached))
++                        if cached.revision == self.expansion_revision &&
++                            self.lookup_symbol(&machine.scope, name).is_ok_and(|current| identical(&cached.callable, &current)) =>
++                    {
++                        if machine.depth + 1 >= 2048 {
++                            return Err("bootstrap evaluation depth exceeded".into());
++                        }
++                        if let Some(call) = &cached.immediate_call {
++                            Some(CachedStep::CallPrimitive(call.name.clone(), call.operand.clone()))
++                        } else {
++                            Some(CachedStep::Eval(cached.form.clone()))
++                        }
+                     }
+-                    return Ok(Step::Eval(expansion.clone()));
+-                }
++                    _ => None,
++                }
++            };
++            match cached_action {
++                Some(CachedStep::CallPrimitive(name, operand)) => {
++                    let target = self.resolve_primitive(&Value::Symbol(name))
++                        .ok_or("unsupported Bel primitive")?;
++                    return match target {
++                        Value::Primitive(primitive) => primitive.call(self, &[operand]).map(Step::Done),
++                        other => Ok(Step::Call(other, vec![operand])),
++                    };
++                }
++                Some(CachedStep::Eval(form)) => return Ok(Step::Eval(form)),
++                None => {}
+             }
+         }
+         let operands = proper_list(operands)?;
+@@ -367,9 +412,9 @@
+                 if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
+                     match tag.as_ref() {
+                         "static-mac" => {
+-                            if let Some((revision, previous, expansion)) = &*syntax.host_expansion.borrow() {
+-                                if *revision == self.expansion_revision && identical(previous, &callable) {
+-                                    return Ok(Step::Eval(expansion.clone()));
++                            if let Some(cached) = &*syntax.host_expansion.borrow() {
++                                if cached.revision == self.expansion_revision && identical(&cached.callable, &callable) {
++                                    return Ok(Step::Eval(cached.form.clone()));
+                                 }
+                             }
+                             return Ok(machine.await_step(
+@@ -407,7 +452,10 @@
+             Continuation::HostArguments { callable } => Step::Call(callable, proper_list(value)?),
+             Continuation::Expansion { syntax, callable, starting_revision } => {
+                 syntax.stable_expansion_shape.set(starting_revision == self.expansion_revision);
+-                syntax.host_expansion.replace(Some((self.expansion_revision, callable, value.clone())));
++                let immediate_call = syntax.stable_expansion_shape.get().then(|| ImmediateCall::from_form(&value)).flatten();
++                syntax.host_expansion.replace(Some(HostExpansion {
++                    revision: self.expansion_revision, callable, form: value.clone(), immediate_call,
++                }));
+                 Step::Eval(value)
+             }
+             Continuation::Macro => Step::Eval(value),
+@@ -581,3 +629,39 @@
+     assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "first");
+     assert_eq!(evaluator.runtime_form(form).err().unwrap(), "expected a proper list");
+ }
++
++#[cfg(test)]
++#[test]
++fn prepared_expansion_calls_the_live_primitive() {
++    let mut evaluator = Evaluator::for_stdin_document().unwrap();
++    let parse = |source| crate::Reader::new(source).read_one().unwrap();
++    let transformer = evaluator.runtime_form(parse(
++        "(fn ignored '((lit prim prepared-probe) (lit . original)))",
++    )).unwrap();
++    evaluator.globals.insert("static-probe".into(), list([
++        symbol("lit"), symbol("static-mac"), transformer,
++    ]));
++    let table = Value::list(
++        [entry(symbol("prepared-probe"), Value::Primitive(Primitive::Cdr))].into_iter(),
++        evaluator.globals["bootstrap-primitives"].clone(),
++    );
++    evaluator.call(Value::Primitive(Primitive::BindHost),
++        vec![symbol("bootstrap-primitives"), table], &Scope::default(), 0).unwrap();
++    let form = parse("(static-probe)");
++    for _ in 0..2 {
++        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "original");
++    }
++    let Value::Pair(pair) = &form else { unreachable!() };
++    assert!(pair.host_expansion.borrow().as_ref().unwrap().immediate_call.is_some());
++
++    let replacement = evaluator.runtime_form(parse("(fn (value) 'changed)")).unwrap();
++    let registry = Value::list(
++        [entry(symbol("prepared-probe"), replacement)].into_iter(),
++        evaluator.globals["bootstrap-primitives"].clone(),
++    );
++    evaluator.call(Value::Primitive(Primitive::BindHost),
++        vec![symbol("bootstrap-primitives"), registry], &Scope::default(), 0).unwrap();
++    for _ in 0..2 {
++        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "changed");
++    }
++}
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -24,11 +24,23 @@
+     Pair(Rc<Pair>),
+ }
+ 
++struct HostExpansion {
++    revision: u64,
++    callable: Value,
++    form: Value,
++    immediate_call: Option<Box<ImmediateCall>>,
++}
++
++struct ImmediateCall {
++    name: Rc<str>,
++    operand: Value,
++}
++
+ struct Pair {
+     parts: RefCell<(Value, Value)>,
+     compiled_syntax: Cell<bool>,
+     // Cached lowering of trusted bootstrap instructions.
+-    host_expansion: RefCell<Option<(u64, Value, Value)>>,
++    host_expansion: RefCell<Option<HostExpansion>>,
+     stable_expansion_shape: Cell<bool>,
+     // Only original source forms carry a location. Constructed lists inherit the call site.
+     source: Option<Rc<source::Source>>,

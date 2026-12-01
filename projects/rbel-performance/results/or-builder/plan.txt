@@ -1,0 +1,22 @@
+
+running 1 test
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.99s
+
+static-hit 1 launch-cons-list 0.147423531
+template-plan 1 launch-cons-list 0.132073812
+template-plan 2 launch-cons-list 0.134444835
+static-hit 2 launch-cons-list 0.140847975
+static-hit 3 launch-cons-list 0.149848433
+template-plan 3 launch-cons-list 0.127900719
+SUMMARY cons.rbel.md static-hit 0.147423531 s (0.140847975 to 0.149848433)
+SUMMARY cons.rbel.md template-plan 0.132073812 s (0.127900719 to 0.134444835)
+static-hit 1 bootstrap-or-builder 0.000009036
+template-plan 1 bootstrap-or-builder 0.000005580
+template-plan 2 bootstrap-or-builder 0.000005694
+static-hit 2 bootstrap-or-builder 0.000009221
+static-hit 3 bootstrap-or-builder 0.000009526
+template-plan 3 bootstrap-or-builder 0.000005945
+SUMMARY builder-only.rbel.md static-hit 0.000009221 s (0.000009036 to 0.000009526)
+SUMMARY builder-only.rbel.md template-plan 0.000005694 s (0.000005580 to 0.000005945)
