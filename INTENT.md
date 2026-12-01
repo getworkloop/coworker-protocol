@@ -12,7 +12,7 @@ Make [Text Adventuring](areas/cwp/text-adventuring/pack.rbel.md), the Dungeons &
 
 Define the reusable game machinery in the [pack](areas/cwp/text-adventuring/pack.rbel.md), create a session in the [instance](areas/cwp/text-adventuring/instance.rbel.md), and run the turns in the [invocation example](areas/cwp/text-adventuring/invocation-example.rbel.md). The software-backed GM asks Roller for a repeatable dice roll and uses the outcome in its reply. Readers can inspect completed messages, invocations, and outcomes without replaying the work.
 
-The first adventure is **Pocket Monsters**, a Pokémon-like setting for creature collecting and exploration. Its starting prompt establishes the adventure; its saved graph records how play develops. Store that state as an RBel document at [instances/pocket-monsters.rbel.md](areas/cwp/text-adventuring/instances/pocket-monsters.rbel.md). Future adventures can supply other starting prompts while reusing the Text Adventuring coworkers and action contracts.
+The first adventure is **Pocket Monsters**, a Pokémon-like setting for creature collecting and exploration. Its starting prompt establishes the adventure, and the runtime holds its graph and game state in memory. Stopping the runtime loses that state. Saving and reopening adventures is a later milestone. Future adventures can supply other starting prompts while reusing the Text Adventuring coworkers and action contracts.
 
 ## Current State
 
@@ -20,7 +20,7 @@ The first adventure is **Pocket Monsters**, a Pokémon-like setting for creature
 - The RBel draft describes the literate language conventions and includes an executable document scanner with verification examples. The workspace also contains the Bel guide and source it builds on.
 - Text Adventuring has introductory prose and a structure split into pack, instance, and invocation example. Its executable definitions and turns still need to be built. The earlier runtime implementation has been cleared; integration switching and the owner/viewer distinction are recorded in the [scratchpad](areas/cwp/text-adventuring/scratchpad.rbel.md) for later.
 
-- The Pocket Monsters saved-instance file exists as a title-only placeholder. The saved-state format, persistence, and create/open operations remain to be implemented.
+- The [Pocket Monsters saved-instance file](areas/cwp/text-adventuring/instances/pocket-monsters.rbel.md) is a title-only placeholder for the later persistence milestone. Saved-state format and persistent create/open operations remain deferred.
 
 ## End State
 
@@ -50,10 +50,11 @@ Escalate when authority is unclear, when an action would exceed its granted scop
 
 ## Verification Steps
 
-- Create the Pocket Monsters instance with its starting prompt, save its graph records as RBel, and reopen it with the same identity and recorded state. Opening or inspecting it must not resend messages or rerun completed actions.
+- Create the runtime and assemble Pocket Monsters with its starting prompt and game state in memory. Verify that stopping the runtime discards that state.
 - Run the person-backed GM turn first, then the software-backed turn using Roller, then the AI-backed turn through the same GM action contract. Verify message authorship, addressing, and conversation membership.
 - Verify that the software-backed GM uses Roller’s repeatable result in its reply. Define the seed and expected result alongside the executable example.
 - Inspect the completed turn without replaying it. Follow the reply to the player’s message and roll outcome, then follow the outcome to its invocation and the invocation back to the player’s message.
+- In the later persistence milestone, save the graph records as RBel and reopen the instance with the same identity and recorded state. Reopening and inspection must not resend messages or rerun completed actions.
 - In the later document-edit walkthrough, trace the granted edit and verify that the runtime denies an edit outside the grant’s scope. [Launch notes](projects/cwp-launch/notes.md)
 
 ## Activation / Revalidation
@@ -63,6 +64,7 @@ Use this intent to guide work in this workspace. Revisit it when the cooperation
 ## Appendix
 
 - [Coworker Protocol intent](areas/cwp/INTENT.md)
+- [Text Adventuring intent](areas/cwp/text-adventuring/INTENT.md)
 - [Coworker Protocol draft](areas/cwp/cwp.rbel.md)
 - [RBel intent](areas/rbel/INTENT.md)
 - [RBel language draft](areas/rbel/rbel.rbel.md)
