@@ -297,6 +297,20 @@ The sampler records the current phase and transformer together. These are overla
 
 **Replay.** Copy the profile files to a scratch directory separate from the repository. Extract `32d2623` with `git archive` into subdirectories named `stock`, `owner`, `site` and `native`. Apply each corresponding patch in its subdirectory with `git apply`. Run `direnv exec . python3 /path/to/scratch/run.py` to build the paired binaries and collect comparison timings, followed by `run-site.py` and `sample.py` for the other captures. Run `summarize.py` to pool counts. On macOS, the native stack tool needs permission to sample its child process. [Profile files](results/variadic-cons/)
 
+## Profile the RBel or expansion builder
+
+**First screen, December 1.** This experiment changes RBel's bootstrap VM and keeps Graham's Bel definitions and the macro invocations intact. The comparator is `5eca9f2`. The checked `launch-cons-list` expression and expected result match the benchmark. Each screening sample parses and checks the form before timing 20 warmed evaluations.
+
+Three alternating stock and profiler runs measured medians of 186.38 ms and 193.43 ms. The innermost named context was `bootstrap-or-form` for 1,691 of 10,887 wall-time samples. Within those observations, 49.1% were in the callable-pair dispatch and registry-lookup step, 25.0% in continuation returns, 15.1% in pair-form evaluation, and 4.2% in actual `join` allocations. Each evaluation made 1,750 builder calls, 54,250 callable-pair dispatches and 28,000 `join` allocations in that context.
+
+**Primitive resolution cache.** Use the evaluator's existing expansion revision to retain resolved primitive targets until a binding or pair mutation changes that revision. Resolve at the normal call step, after argument evaluation, and call the resulting value every time. The build measured 157.23 ms (156.24–158.21 ms) against 186.38 ms (185.91–189.35 ms) on stock, a 15.6% reduction. The instrumented cache rerun retained the exact builder, callable-pair and allocation counts. Its 371 builder observations put 17.0% of samples in callable dispatch and lookup, down from 49.1% on stock. Treat the shares and the overall screen as separate measurements.
+
+A follow-up tried reading small callable records without allocating a temporary vector. It measured 158.81 ms against 172.33 ms in its three-pair screen. The third pair differed by only 0.15 ms, and the overall reduction missed 10%. That prototype stays in the experiment record while the first cache advances.
+
+The stock and both candidates passed checks for registry mutation during argument evaluation, shadowed and spliced registry entries, preserved quasiquote effects, fresh expansions and repeated effects of a mutated `or` transformer. The retained cache has a new regression example in the regular suite. Full five-sample confirmation is running. [Raw samples](results/or-builder/samples.txt.gz) · [Registry mutation](results/or-builder/registry-mutation.rbel.md) · [Escaped transformer](results/or-builder/escaped-or-source.rbel.md) · [Sampler patch](results/or-builder/builder-sampler.patch) · [Follow-up patch](results/or-builder/three-callable-fields.patch)
+
+**Replay.** Copy the case, patches and drivers to scratch storage. Extract `5eca9f2` into `stock` and `profile`, then apply the builder sampler patch in `profile`. Copy the retained revision into `cache`. From the enabled direnv checkout, run `direnv exec . python3 /path/to/scratch/run.py`. For the follow-up, apply the three-field patch on `cache` in `combined` and apply the sampler and retained cache changes in `cache-profile`. Run `more.py` under the same environment. A second follow-up prepares a patch that dispatches literal operators without an intermediate return frame. It retains the original depth check and current operator fields. Its serial screen is pending. [Literal-operator patch](results/or-builder/literal-operator.patch)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

@@ -313,6 +313,34 @@ remaining operand sees that replacement during the same call.
               (if (id observed 'changed) t (err 'proper-missed-or-replacement)))))))))
 ```
 
+## Primitive registry mutation
+
+A bootstrap primitive call uses the first matching registry entry.
+An argument can change that entry before the primitive is resolved.
+Splicing the registry or replacing its root changes the next call.
+
+```rbel code runtime
+(let saved bootstrap-primitives
+  (let old (join 'registry-probe (fn (ignored) 'old))
+    (let newer (join 'registry-probe (fn (ignored) 'new))
+      (let original-tail (join old saved)
+        (let newer-tail (join newer original-tail)
+          (let head (join (join 'registry-marker nil) newer-tail)
+            (let installed (rbel-bind 'bootstrap-primitives head)
+              (let call (fn (argument) ((lit prim registry-probe) argument))
+                (let first (call nil)
+                  (let hit (call nil)
+                    (let later (call (xdr newer (fn (ignored) 'edited)))
+                      (let spliced (xdr head original-tail)
+                        (let before-rebind (call nil)
+                          (let rebound (rbel-bind 'bootstrap-primitives newer-tail)
+                            (let after-rebind (call nil)
+                              (let restored (rbel-bind 'bootstrap-primitives saved)
+                                (if (= (list first hit later before-rebind after-rebind)
+                                       '(new new edited old edited))
+                                    t (err 'primitive-registry-mutation))))))))))))))))))
+```
+
 ## Recursive lookup
 
 `lookup-field` walks an association list and returns the value of the first entry whose key matches.
