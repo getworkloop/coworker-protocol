@@ -1,0 +1,36 @@
+--- a/areas/rbel/bel.rbel.md
++++ b/areas/rbel/bel.rbel.md
+@@ -2223,7 +2223,14 @@
+ 
+ ```rbel code runtime
+ (def = args
+-  (if (no (cdr args))  t
++  (if (no (cdr args)) t
++      (no (cdr (cdr args)))
++      ((fn (left right)
++         (if (atom left) (id right left)
++             (atom right) (id right left)
++             (if (= (car left) (car right))
++                 (= (cdr left) (cdr right)))))
++       (car args) (car (cdr args)))
+       (some atom args) (all [id _ (car args)] (cdr args))
+                        (and (apply = (map car args))
+                             (apply = (map cdr args)))))
+--- a/areas/rbel/base.bel
++++ b/areas/rbel/base.bel
+@@ -46,7 +46,14 @@
+                           (apply map f (map cdr ls)))))
+ 
+ (def = args
+-  (if (no (cdr args))  t
++  (if (no (cdr args)) t
++      (no (cdr (cdr args)))
++      ((fn (left right)
++         (if (atom left) (id right left)
++             (atom right) (id right left)
++             (if (= (car left) (car right))
++                 (= (cdr left) (cdr right)))))
++       (car args) (car (cdr args)))
+       (some atom args) (all [id _ (car args)] (cdr args))
+                        (and (apply = (map car args))
+                             (apply = (map cdr args)))))

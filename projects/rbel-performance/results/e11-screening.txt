@@ -1,0 +1,61 @@
+start UTC 2026-12-01T03:08:33.164907+00:00 machine arm64 revision 02f94f0
+RUN rustc -Vv
+exit 0 stdout rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5
+ stderr
+RUN rustc --edition=2021 -O /private/tmp/rbel-repl.NWaxqp/evmark-e11/baseline/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-repl.NWaxqp/evmark-e11/baseline-rbel
+exit 0 stdout  stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/baseline-rbel /private/tmp/rbel-repl.NWaxqp/evmark-e11/evmark-checks.rbel.md
+exit 0 stdout  stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/baseline-rbel /private/tmp/rbel-repl.NWaxqp/evmark-e11/semantic-checks.rbel.md
+exit 0 stdout  stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/baseline-rbel /private/tmp/rbel-repl.NWaxqp/evmark-e11/location.rbel.md
+exit 1 stdout  stderr rbel: /private/tmp/rbel-repl.NWaxqp/evmark-e11/location.rbel.md:1: unfindable
+
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/baseline-rbel /private/tmp/rbel-repl.NWaxqp/evmark-e11/unknown.rbel.md
+exit 1 stdout  stderr rbel: /private/tmp/rbel-repl.NWaxqp/evmark-e11/unknown.rbel.md:1: unknown-mark
+
+RUN rustc --edition=2021 -O /private/tmp/rbel-repl.NWaxqp/evmark-e11/candidate/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-repl.NWaxqp/evmark-e11/candidate-rbel
+exit 0 stdout  stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/candidate-rbel /private/tmp/rbel-repl.NWaxqp/evmark-e11/evmark-checks.rbel.md
+exit 0 stdout  stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/candidate-rbel /private/tmp/rbel-repl.NWaxqp/evmark-e11/semantic-checks.rbel.md
+exit 0 stdout  stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/candidate-rbel /private/tmp/rbel-repl.NWaxqp/evmark-e11/location.rbel.md
+exit 1 stdout  stderr rbel: /private/tmp/rbel-repl.NWaxqp/evmark-e11/location.rbel.md:1: unfindable
+
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/candidate-rbel /private/tmp/rbel-repl.NWaxqp/evmark-e11/unknown.rbel.md
+exit 1 stdout  stderr rbel: /private/tmp/rbel-repl.NWaxqp/evmark-e11/unknown.rbel.md:1: unknown-mark
+
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/baseline-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/evmark-e11/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.822229805
+bel-string-concatenation-25 1.960006292
+ stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/candidate-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/evmark-e11/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.778523569
+bel-string-concatenation-25 1.868171333
+ stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/candidate-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/evmark-e11/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.789850778
+bel-string-concatenation-25 1.899033875
+ stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/baseline-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/evmark-e11/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.828750056
+bel-string-concatenation-25 1.983155958
+ stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/baseline-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/evmark-e11/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.827075625
+bel-string-concatenation-25 2.053730792
+ stderr
+RUN /private/tmp/rbel-repl.NWaxqp/evmark-e11/candidate-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/evmark-e11/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.786502472
+bel-string-concatenation-25 1.881497292
+ stderr
+bel-list-traversal-32 baseline [0.822229805, 0.828750056, 0.827075625] candidate [0.778523569, 0.789850778, 0.786502472] medians 0.827075625 0.786502472 improvement% 4.905615855865653
+bel-string-concatenation-25 baseline [1.960006292, 1.983155958, 2.053730792] candidate [1.868171333, 1.899033875, 1.881497292] medians 1.983155958 1.881497292 improvement% 5.126105467898867
+end UTC 2026-12-01T03:09:43.548339+00:00
