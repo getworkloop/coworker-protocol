@@ -145,6 +145,19 @@ To reproduce, apply the [trial patch](results/trials/e10-binary-equality.patch) 
 
 Three paired optimized runs against `02f94f0` reduced median traversal from 827.1 to 786.5 ms (4.9%) and string concatenation from 1.983 to 1.881 s (5.1%). Both binaries passed the continuation argument-identity check, the binding and protection cases, custom marker dispatch, unknown-marker and location errors, and scheduler checks. The change missed the 10% threshold on the traversal. For reproduction, apply the [patch](results/trials/e11-marker-dispatch.patch) at the PR revision and repeat the E10 build and focused benchmark. [Raw samples and commands](results/e11-screening.txt) · [Marker cases](results/inputs/marker-checks.rbel.md) · [Scheduler checks](results/inputs/semantic-checks.rbel.md)
 
+## E12 Copying a list with two-argument append
+
+**Set aside, November 30.** The instrumented 32-item walk called bootstrap `append` 16,757 times. The runtime uses it when constructing a fresh list of arguments. The first trial handled two arguments with a direct recursive call and a pair allocation in Bel. The public `append` in `base.bel` stayed unchanged. Both trials used the same focused walk and concatenation, optimized toolchain, comparator `02f94f0`, and three paired runs per revision.
+
+| Trial | 32-item walk | Longer concatenation | Decision |
+| --- | ---: | ---: | --- |
+| Direct recursion and allocation | 824 → 683 ms (17.1%) | 1.986 → 1.603 s (19.3%) | Rejected. Two valid runtime overrides produced different return values. |
+| Preserve the installed allocation and application functions | 832 → 827 ms (0.6%) | 1.992 → 1.955 s (1.9%) | Passed the override cases and missed the 10% threshold. |
+
+Both trial revisions passed the standard list checks for a fresh prefix, shared final tail, nested pair identity, zero and variadic arguments, malformed prefixes, and public function redefinition. Replacing the private runtime's `cons` or `apply` exposed errors in the faster trial. The guarded trial called the installed `cons` and dispatched through a replacement `apply`, restoring the observed values. The public and runtime eight-item append cases now supplement the original workloads. The ordinary language suite also checks mutation and redefinition. Neither candidate advanced to full confirmation.
+
+To reproduce, apply either patch at the PR revision and run the same commands used in E10 against the [focused workloads](results/argument-binding/focused.rbel.md). Run the [conformance document](results/append/checks.rbel.md) with each binary, plus the [improper-prefix document](results/append/improper-prefix.rbel.md), which must exit 1 with `expected a pair`. [Direct trial patch](results/append/two-argument.patch) · [Direct trial measurements](results/append/two-argument-screening.txt) · [Override failures](results/append/override-failures.txt) · [Guarded patch](results/append/guarded.patch) · [Guarded measurements](results/append/guarded-screening.txt)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
