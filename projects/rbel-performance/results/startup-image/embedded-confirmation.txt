@@ -1,0 +1,17 @@
+eval 1 0.19672191597055644 {'route_us': 2.694, 'eval_restore_us': 0.993, 'eval_work_us': 12.187}
+LOAD 0.0165652499999851 [b'route_us 579', b'repl_in_memory_us 1115', b'repl_ready_no_terminal_us 1519']
+eval 2 0.014884667005389929 {'route_us': 1.609, 'eval_restore_us': 0.604, 'eval_work_us': 8.745}
+LOAD 0.01341058302205056 [b'route_us 440', b'repl_in_memory_us 750', b'repl_ready_no_terminal_us 1074']
+eval 3 0.013051916030235589 {'route_us': 1.422, 'eval_restore_us': 0.553, 'eval_work_us': 7.696}
+LOAD 0.011772791971452534 [b'route_us 414', b'repl_in_memory_us 733', b'repl_ready_no_terminal_us 1051']
+eval 4 0.011880375095643103 {'route_us': 1.263, 'eval_restore_us': 0.48, 'eval_work_us': 7.061}
+LOAD 0.011022708960808814 [b'route_us 453', b'repl_in_memory_us 722', b'repl_ready_no_terminal_us 1014']
+eval 5 0.01217741600703448 {'route_us': 1.278, 'eval_restore_us': 0.508, 'eval_work_us': 7.148}
+LOAD 0.01060262497048825 [b'route_us 367', b'repl_in_memory_us 663', b'repl_ready_no_terminal_us 942']
+eval 6 0.011907833977602422 {'route_us': 1.304, 'eval_restore_us': 0.513, 'eval_work_us': 6.905}
+LOAD 0.010754749993793666 [b'route_us 379', b'repl_in_memory_us 658', b'repl_ready_no_terminal_us 943']
+eval 7 0.012068625073879957 {'route_us': 1.426, 'eval_restore_us': 0.496, 'eval_work_us': 6.954}
+LOAD 0.010562666924670339 [b'route_us 364', b'repl_in_memory_us 624', b'repl_ready_no_terminal_us 913']
+Median eval wall ms: 12.17741600703448
+Median eval measured phases ms: {'route_us': 1.422, 'eval_restore_us': 0.513, 'eval_work_us': 7.148}
+Median repl wall ms: 11.022708960808814

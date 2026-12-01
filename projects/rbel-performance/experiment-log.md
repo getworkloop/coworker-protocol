@@ -115,6 +115,28 @@ Recorded on December 1 on the Apple Silicon reference machine at `cbf7ab9` with 
 
 To reproduce, build with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-launch-bench`. Run `direnv exec . /tmp/rbel-launch-bench --benchmark areas/rbel/benchmark.rbel.md` five times. The runner prints seconds per evaluation.
 
+## E16 Restore a bundled Bel startup image
+
+**Prototype, December 1.** Compare with `f780358`. The prebuilt REPL reached its first prompt in 4.854 s over three stock runs. Timers in a temporary build attributed 3.062 s to loading the bundled REPL definitions, 1.366 s to starting the evaluator and 0.356 s to running the scratch setup. About 3.033 s of the REPL load was spent in the Bel reader over 35 forms and 7.5 ms was spent evaluating them. A parser-only diagnostic cut startup to 1.791 s. The project target in this pass is under 10 ms per startup phase excluding I/O.
+
+The prototype ran the existing Bel bootstrap to produce an image of its initialized graph. Each process rebuilt the graph, preserving shared pairs, closures, origins and current static macro expansions. A fresh document context was supplied at restore time. Separate images contain the private CLI router, the `--eval` scratch evaluator, and the REPL evaluator with its session state. The temporary program selected these images with environment variables for the experiment. It did not ship them.
+
+| Seven fresh runs | Median |
+| --- | ---: |
+| REPL state restore | 0.635 ms |
+| REPL command routing | 0.422 ms |
+| REPL wall time to prompt, including process and terminal I/O | 10.832 ms |
+| Eval command routing | 1.283 ms |
+| Eval state restore | 0.491 ms |
+| Eval work, including printing the result | 6.994 ms |
+| Eval wall time through exit, including process and output I/O | 12.181 ms |
+
+In the REPL-only comparison, stock and restored runs produced the same prompt, checked example and exit transcript after removing diagnostic messages. The optimized executable was compiled before timing. The prototype accepted arbitrary image paths and did not restore compiled closure programs. The integration candidate needs to embed images generated from the same build, preserve the evaluator's mutation behavior, and verify both actual startup paths, source resolution, errors, REPL submissions and Native/Wasm parity. [Prototype patch](results/startup-image/prototype.patch) · [Seven-run transcript](results/startup-image/confirmation.txt)
+
+**Replay.** Apply the prototype patch on `f780358` in a disposable checkout. Put `replay.py` and `confirm.py` from this results directory at the disposable checkout root. Use `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o rbel`. Run `direnv exec . python3 replay.py` to generate the REPL image and check its transcript. Run `RBEL_SAVE_ROUTE_IMAGE=router.rbs ./rbel` and `RBEL_SAVE_EVAL_IMAGE=eval.rbs ./rbel` to generate the other two images. Then run `direnv exec . python3 confirm.py` for fresh-process timing. The files and environment variables are diagnostics for this patch.
+
+**Embedded-image probe.** Apply the [second patch](results/startup-image/embed-probe.patch) after generating the three images. Compile with the same command, setting `RBEL_IMAGE_ROUTER`, `RBEL_IMAGE_EVAL` and `RBEL_IMAGE_REPL` to the absolute paths of the generated images in the compiler environment. The executable restores the images from compiled-in bytes. Over seven runs, the median sum of `--eval` timers was 8.934 ms, including printing the result, and the median time to restore the REPL and compute and render its prompt to a sink, plus CLI routing, was 1.465 ms. End-to-end process medians including I/O were 12.177 and 11.023 ms, respectively. The first two eval measurements exceeded 10 ms. A Wasm build of the same probe returned `t` for the same checked eval under Wasmtime. The full runtime and startup-equivalence checks remain pending. [Embedded-image runs](results/startup-image/embedded-confirmation.txt)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
