@@ -1,0 +1,3 @@
+fork rbel startup OK; ICANON = False
+check mark seen, tail= bytearray(b"mple> \'ready => rea\r\x1b[Jrbel example> \'ready => read\r\x1b[Jrbel example> \'ready => ready\r\x1b[J\'ready => ready\r\n\xe2\x9c\x93\r\n")
+exited after Ctrl+D

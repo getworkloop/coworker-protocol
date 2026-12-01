@@ -1,0 +1,203 @@
+diagnostic ('--eval', "(id 'ready 'ready)") status=0 elapsed=14.617783
+t
+startup evaluator.start_bel()?; 3.456487541s
+startup evaluator.install_reader()?; 33.760541ms
+startup super::super::document::install_block_evaluator(&mut evaluator)?; 1.372828792s
+cli route 8.077300792s
+startup evaluator.start_bel()?; 3.46598425s
+startup evaluator.install_reader()?; 34.092584ms
+startup super::super::document::install_block_evaluator(&mut evaluator)?; 1.427062834s
+diagnostic ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/diag.rbel.md')) status=0 elapsed=76.908713
+bel-list-traversal-32 3.474717347
+bel-string-concatenation-25 8.839966834
+repl-checked-submission 8.683701917
+startup evaluator.start_bel()?; 3.4344085s
+startup evaluator.install_reader()?; 33.479417ms
+startup super::super::document::install_block_evaluator(&mut evaluator)?; 1.364137917s
+cli route 7.9752215s
+startup evaluator.start_bel()?; 3.430501583s
+startup evaluator.install_reader()?; 33.419334ms
+startup super::super::document::install_block_evaluator(&mut evaluator)?; 1.354763s
+warm calls ```rbel id=bel-list-traversal-32 example calls=3: [("pair:quote", 1918003), ("pair:if", 1383081), ("bootstrap-expand-quasiquote", 618891), ("no", 177527), ("bootstrap-parameter-list-p", 62837), ("pair:fn", 49199), ("pair:quasiquote", 45535), ("some", 33942), ("bootstrap-expand-fn", 32184), ("bootstrap-apply-arguments", 30829), ("reduce", 30046), ("bootstrap-expand-if", 27167), ("append", 25583), ("pair:apply", 19144), ("bootstrap-expand-apply", 19144), ("atom", 17260), ("all", 15263), ("cons", 14943), ("pair:let", 13353), ("bootstrap-expand-let", 13353), ("pair:or", 12380), ("=", 11253), ("pair:and", 9141), ("list", 6020), ("begins", 4694), ("proper", 4684), ("map", 4663), ("pair", 3560), ("cadr", 2663), ("keep", 2332)]
+warm calls ```rbel id=bel-string-concatenation-25 example: [("pair:quote", 4866759), ("pair:if", 3556848), ("bootstrap-expand-quasiquote", 1570494), ("no", 479660), ("bootstrap-parameter-list-p", 155331), ("pair:quasiquote", 119808), ("pair:fn", 119398), ("reduce", 87596), ("bootstrap-apply-arguments", 86499), ("some", 85556), ("bootstrap-expand-fn", 79337), ("append", 71517), ("bootstrap-expand-if", 62764), ("bootstrap-expand-apply", 53420), ("pair:apply", 53420), ("atom", 45148), ("cons", 43617), ("bootstrap-expand-let", 35845), ("pair:let", 35845), ("all", 35485), ("pair:or", 28836), ("=", 26568), ("pair:and", 20770), ("list", 16960), ("begins", 15443), ("map", 13708), ("proper", 10568), ("keep", 8430), ("pair", 8138), ("cadr", 5980)]
+repl-phase sample-scan-done elapsed=0.908612375 eval_check=0.000000000
+repl-phase sample-validate-done elapsed=7.469409500 eval_check=0.000000000
+repl-phase sample-done elapsed=8.728336167 eval_check=0.726050725
+repl-phase sample-scan-done elapsed=0.914122459 eval_check=0.000000000
+repl-phase sample-validate-done elapsed=7.421110500 eval_check=0.000000000
+repl-phase sample-done elapsed=8.683251000 eval_check=0.727007873
+original ('--eval', "(id 'ready 'ready)") status=0 elapsed=14.613394
+t
+
+startup ('--eval', "(id 'ready 'ready)") status=0 elapsed=6.573946
+t
+
+startup ('--eval', "(id 'ready 'ready)") status=0 elapsed=6.406607
+t
+
+original ('--eval', "(id 'ready 'ready)") status=0 elapsed=14.379602
+t
+
+original ('--eval', "(id 'ready 'ready)") status=0 elapsed=14.457710
+t
+
+startup ('--eval', "(id 'ready 'ready)") status=0 elapsed=6.447794
+t
+
+original ('--read', "'z") status=0 elapsed=8.050346
+(quote z)
+
+startup ('--read', "'z") status=0 elapsed=0.027335
+(quote z)
+
+original ('--eval', 'cli-action') status=1 elapsed=14.426080
+
+rbel: Bel evaluator: (unboundb cli-action)
+startup ('--eval', 'cli-action') status=1 elapsed=6.439304
+
+rbel: Bel evaluator: (unboundb cli-action)
+original ('--unknown',) status=2 elapsed=7.869774
+
+usage: rbel [<file>] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file>
+startup ('--unknown',) status=2 elapsed=0.026395
+
+usage: rbel [<file>] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file>
+original ('--read', '(') status=1 elapsed=8.088970
+
+rbel: unterminated list
+startup ('--read', '(') status=1 elapsed=0.027206
+
+rbel: unterminated list
+startup ('/private/tmp/rbel-warm-tmgr6_on/semantic-checks.rbel.md',) status=0 elapsed=7.149586
+
+
+binding ('/private/tmp/rbel-warm-tmgr6_on/semantic-checks.rbel.md',) status=0 elapsed=7.188001
+
+
+scheduler ('/private/tmp/rbel-warm-tmgr6_on/semantic-checks.rbel.md',) status=0 elapsed=7.012923
+
+
+identity-get ('/private/tmp/rbel-warm-tmgr6_on/semantic-checks.rbel.md',) status=0 elapsed=7.233729
+
+
+startup ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=19.588520
+bel-list-traversal-32 3.508604333
+
+binding ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=18.204654
+bel-list-traversal-32 3.205556722
+
+scheduler ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=17.631806
+bel-list-traversal-32 3.043257930
+
+identity-get ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=20.082941
+bel-list-traversal-32 3.594177945
+
+identity-get ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=19.779745
+bel-list-traversal-32 3.550175514
+
+scheduler ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=17.311405
+bel-list-traversal-32 2.993198292
+
+binding ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=18.198279
+bel-list-traversal-32 3.187369278
+
+startup ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=20.100545
+bel-list-traversal-32 3.581086736
+
+binding ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=18.145514
+bel-list-traversal-32 3.186910472
+
+scheduler ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=17.240441
+bel-list-traversal-32 2.969137750
+
+identity-get ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=19.639556
+bel-list-traversal-32 3.500980375
+
+startup ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=19.707128
+bel-list-traversal-32 3.529044389
+
+scheduler (PosixPath('/private/tmp/rbel-warm-tmgr6_on/template-checks.rbel.md'),) status=0 elapsed=8.447296
+(lit mac (lit clo nil (arg) (quasiquote (join (unquote arg) (quote tail)))))
+
+templates (PosixPath('/private/tmp/rbel-warm-tmgr6_on/template-checks.rbel.md'),) status=0 elapsed=3.797127
+(lit mac (lit clo nil (arg) (quasiquote (join (unquote arg) (quote tail)))))
+
+scheduler ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=17.853419
+bel-list-traversal-32 3.073400903
+
+templates ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=5.626157
+bel-list-traversal-32 0.863332167
+
+templates ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=5.679437
+bel-list-traversal-32 0.871191403
+
+scheduler ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=17.496111
+bel-list-traversal-32 2.996636028
+
+scheduler ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=17.370087
+bel-list-traversal-32 2.978167764
+
+templates ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/traverse.rbel.md')) status=0 elapsed=5.489990
+bel-list-traversal-32 0.841608514
+
+original ('--benchmark', PosixPath('/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/projects/rbel-performance/results/inputs/bel-reader.rbel.md')) status=0 elapsed=13.636707
+bel-reader-checked-example 0.028846442
+
+original ('--benchmark', PosixPath('/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/projects/rbel-performance/results/inputs/bel-reader.rbel.md')) status=0 elapsed=13.706018
+bel-reader-checked-example 0.028590342
+
+original ('--benchmark', PosixPath('/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/projects/rbel-performance/results/inputs/bel-reader.rbel.md')) status=0 elapsed=13.695041
+bel-reader-checked-example 0.028985142
+
+templates (PosixPath('/private/tmp/rbel-repl.NWaxqp/repl-template-checks.rbel.md'),) status=1 elapsed=2.630296
+
+rbel: /private/tmp/rbel-repl.NWaxqp/repl-template-checks.rbel.md:1: expected a proper list
+templates (PosixPath('/private/tmp/rbel-repl.NWaxqp/repl-template-checks.rbel.md'),) status=0 elapsed=2.836353
+
+
+repl-templates (PosixPath('/private/tmp/rbel-repl.NWaxqp/repl-template-checks.rbel.md'),) status=0 elapsed=1.992521
+
+
+templates ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/reader-compare.rbel.md')) status=0 elapsed=17.907794
+repl-checked-submission 4.120951709
+bel-reader-checked-example 0.013722800
+
+repl-templates ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/reader-compare.rbel.md')) status=0 elapsed=8.992181
+repl-checked-submission 2.103557166
+bel-reader-checked-example 0.006454317
+
+repl-templates ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/reader-compare.rbel.md')) status=0 elapsed=9.056610
+repl-checked-submission 2.114350500
+bel-reader-checked-example 0.006483146
+
+templates ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/reader-compare.rbel.md')) status=0 elapsed=17.746047
+repl-checked-submission 4.077661958
+bel-reader-checked-example 0.013927883
+
+templates ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/reader-compare.rbel.md')) status=0 elapsed=17.765947
+repl-checked-submission 4.118990292
+bel-reader-checked-example 0.013719479
+
+repl-templates ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/reader-compare.rbel.md')) status=0 elapsed=9.099050
+repl-checked-submission 2.133202167
+bel-reader-checked-example 0.006571758
+
+after-diagnostic ('--benchmark', PosixPath('/private/tmp/rbel-goal.uatLAz/diag.rbel.md')) status=0 elapsed=16.906105
+bel-list-traversal-32 0.843757500
+bel-string-concatenation-25 2.023748125
+repl-checked-submission 2.123140542
+warm calls ```rbel id=bel-list-traversal-32 example calls=3: [("pair:quote", 267284), ("pair:if", 170876), ("no", 136009), ("bootstrap-parameter-list-p", 54589), ("pair:fn", 43793), ("some", 29529), ("bootstrap-expand-fn", 28060), ("bootstrap-expand-if", 27173), ("bootstrap-apply-arguments", 20758), ("reduce", 20012), ("append", 16757), ("all", 15263), ("atom", 15059), ("bootstrap-apply-form", 12845), ("pair:apply", 12845), ("bootstrap-expand-apply", 12845), ("pair:or", 12380), ("=", 11253), ("cons", 9926), ("bootstrap-expand-let", 9229), ("pair:let", 9229), ("pair:and", 9141), ("bootstrap-apply-join-form", 7913), ("bootstrap-or-form", 7890), ("proper", 4684), ("list", 4134), ("pair", 3560), ("begins", 2493), ("bootstrap-case-select", 2240), ("bootstrap-thunk-form", 2240)]
+warm calls ```rbel id=bel-string-concatenation-25 example: [("pair:quote", 634132), ("pair:if", 414332), ("no", 334407), ("bootstrap-parameter-list-p", 129797), ("pair:fn", 103743), ("some", 70902), ("bootstrap-expand-fn", 66570), ("bootstrap-expand-if", 62764), ("bootstrap-apply-arguments", 52030), ("reduce", 50854), ("append", 42209), ("atom", 36713), ("all", 35485), ("pair:apply", 32161), ("bootstrap-apply-form", 32161), ("bootstrap-expand-apply", 32161), ("pair:or", 28836), ("=", 26568), ("cons", 25246), ("pair:let", 23078), ("bootstrap-expand-let", 23078), ("pair:and", 20770), ("bootstrap-apply-join-form", 19869), ("bootstrap-or-form", 18421), ("proper", 10568), ("list", 10355), ("pair", 8138), ("begins", 7008), ("map", 5659), ("bootstrap-case-select", 4895)]
+repl-phase sample-scan-done elapsed=0.274446291 eval_check=0.000000000
+repl-phase sample-validate-done elapsed=1.778821000 eval_check=0.000000000
+repl-phase sample-done elapsed=2.123911291 eval_check=0.224725422
+repl-phase sample-scan-done elapsed=0.271411166 eval_check=0.000000000
+repl-phase sample-validate-done elapsed=1.779473333 eval_check=0.000000000
+repl-phase sample-done elapsed=2.122712791 eval_check=0.223780208
+after-startup ('--eval', "(id 'ready 'ready)") status=0 elapsed=1.884683
+t
+cli route 23.560208ms
+startup core 9.197083ms
+startup Bel definitions 1.059734167s
+startup reader 21.367042ms
+startup document evaluator 320.570458ms
