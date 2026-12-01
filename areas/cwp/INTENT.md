@@ -40,7 +40,7 @@ Raise proposed changes to coworker identity, the meaning of authority, or guaran
 
 ## Verification Steps
 
-- Run the same GM response action with a person, software, and AI, preserving the GM’s identity and required inputs and results.
+- Run the same GM™ response action with a person, software, and AI, preserving the GM™’s identity and required inputs and results.
 - Follow a completed response to its source message, invocation, result, and applicable authority. Inspect the records again without repeating the action.
 - In the document-edit example, perform an edit within a grant and reject an edit outside its scope before dispatching it to the editor.
 - Check that each executable example produces the result described beside its protocol rule. Resolve differences between the rule and observed behavior before relying on the rule.

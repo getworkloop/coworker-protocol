@@ -21,6 +21,8 @@ The RBel REPL uses ordinary RBel function calls to create instances, open actor-
 - Supply a fixed set of adapter implementations. Packs name required bindings; each integration gets a separate session, configuration, and working state, including AI history.
 - Assemble instances all-or-nothing: validate the pack, resolve bindings, and construct adapter sessions before accepting work. Clean up on failure. Local readiness need not contact an AI provider before its first invocation.
 - Check action inputs and authority before dispatch and validate output before success, equally for people, software, and AI.
+- Resolve the execution integration at invocation time: use an explicit selection when supplied, otherwise the coworker’s default. Retain the resolved integration and settings with the invocation. Execution adapters run work; communication adapters deliver messages.
+- Let the person GM™ inspect pending invocations and fulfill one with a direct reply. Store the reply and complete its invocation together after the applicable checks.
 - Return an invocation ref independently of completion. Posting a message and invoking its recipient are distinct operations. Retain failed outcomes; retry only explicitly, creating a new invocation linked to the original.
 
 ## Tradeoffs

@@ -17,7 +17,7 @@ instances is deferred.
 The runtime is the final authority for authentication, authorization, decisions,
 and changes to the graph. Other participants, including adapters, submit
 requests; the runtime determines whether to accept them and applies accepted
-changes. For example, a GM adapter submits a reply message, and the runtime
+changes. For example, a GM™ adapter submits a reply message, and the runtime
 checks authority, stores the message, and connects it to the conversation.
 
 ## Graph storage and resolution

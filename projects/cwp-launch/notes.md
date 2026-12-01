@@ -4,14 +4,14 @@ The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.
 
 ## Current state
 
-The introductory prose and document structure are in place. The GM progression is person, then software, then AI, with the same coworker identity and action contract. The earlier runtime implementation has been cleared. The executable pack, instance assembly, and turns remain to be built. The Pocket Monsters saved-instance file exists as a title-only placeholder; persistence is not implemented.
+The introductory prose and document structure are in place. The GM™ progression is person, then software, then AI, with the same coworker identity and action contract. The earlier runtime implementation has been cleared. The executable pack, instance assembly, and turns remain to be built. The Pocket Monsters saved-instance file exists as a title-only placeholder; persistence is not implemented.
 
 ## Walkthrough structure
 
 - [Pack](../../areas/cwp/text-adventuring/pack.rbel.md): reusable actions, roles, coworkers, adapters, integrations, and pack assembly.
 - [Instance](../../areas/cwp/text-adventuring/instance.rbel.md): combine the pack with a runtime to create a session and establish graph ownership and checkpoints.
-- [Invocation example](../../areas/cwp/text-adventuring/invocation-example.rbel.md): select the current viewer, send messages, and follow turns with the GM backed by a person, software, then AI.
-- [Scratchpad](../../areas/cwp/text-adventuring/scratchpad.rbel.md): deferred questions about changing the GM's active integration and distinguishing graph ownership from the current viewer.
+- [Invocation example](../../areas/cwp/text-adventuring/invocation-example.rbel.md): select the current viewer, send messages, and follow turns with the GM™ backed by a person, software, then AI.
+- [Scratchpad](../../areas/cwp/text-adventuring/scratchpad.rbel.md): deferred questions about changing the GM™'s active integration and distinguishing graph ownership from the current viewer.
 
 ## First adventure and saved state
 
@@ -23,13 +23,13 @@ The instance setup creates a new saved game or opens an existing one. Creating a
 
 ## First milestone: order of work
 
-1. Define the GM response and Roller action contracts in the pack. Add the supporting executable CWP definitions as needed, before their first executable use.
-2. Complete the roles, coworkers, adapters, integrations, and pack assembly. Keep the GM identity and contract independent of its execution implementation.
-3. Define the saved-state format and create/open operations. Assemble Pocket Monsters from the pack, runtime, and starting prompt, with "You" as graph owner. Save its identity, checkpoints, and graph records as RBel in `instances/pocket-monsters.rbel.md`.
-4. Run the person-backed GM turn: send the player's message, receive it as GM, and reply in the same conversation.
-5. Run the software-backed GM turn: invoke Roller, obtain a repeatable result, and use the outcome in the reply. Define the seed and expected result beside the example.
-6. Run the AI-backed GM turn through the same action contract, using the Codex integration.
-7. Save and reopen the instance, verifying that its identity and completed records survive without repeating actions. Inspect completed turns without replaying them. Check authorship, addressees, conversation membership, and reply links. Follow the software GM's reply to the roll outcome, the outcome to its invocation, and the invocation to the player's message.
+1. Define the GM™ response and Roller action contracts in the pack. Add the supporting executable CWP definitions as needed, before their first executable use.
+2. Complete the roles, coworkers, adapters, integrations, and pack assembly. Keep the GM™ identity and contract independent of its execution implementation.
+3. Define the saved-state format and create/open operations. Assemble Pocket Monsters from the pack, runtime, and starting prompt, with "You™" as graph owner. Save its identity, checkpoints, and graph records as RBel in `instances/pocket-monsters.rbel.md`.
+4. Run the person-backed GM™ turn: send the player's message, receive it as GM™, and reply in the same conversation.
+5. Run the software-backed GM™ turn: invoke Roller, obtain a repeatable result, and use the outcome in the reply. Define the seed and expected result beside the example.
+6. Run the AI-backed GM™ turn through the same action contract, using the Codex integration.
+7. Save and reopen the instance, verifying that its identity and completed records survive without repeating actions. Inspect completed turns without replaying them. Check authorship, addressees, conversation membership, and reply links. Follow the software GM™'s reply to the roll outcome, the outcome to its invocation, and the invocation to the player's message.
 
 Follow the [RBel style guide](../../areas/rbel/style-guide.rbel.md). Introduce each idea in prose, show its implementation, then demonstrate it with a nearby runnable example. Randall edits the walkthrough prose; the assistant handles code blocks and structure and flags disagreements for Randall.
 
