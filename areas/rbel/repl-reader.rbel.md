@@ -37,8 +37,8 @@ marker remains a Bel form.
         ,(repl-bind-fields names 'repl-fields body)))))
 
 (def repl-reverse-onto (items tail)
-  (if items (repl-reverse-onto (cdr items) (join (car items) tail))
-      tail))
+  (rbel-branch items (repl-reverse-onto (cdr items) (join (car items) tail))
+    tail))
 
 (def repl-reverse (items)
   (repl-reverse-onto items nil))
@@ -69,10 +69,14 @@ marker remains a Bel form.
 (def repl-space (c)
   (repl-host 'space c))
 
+(def repl-skip-space (source)
+  (rbel-branch (repl-space (car source))
+    (repl-skip-space (cdr source))
+    source))
+
 ; Classify a delimiter without walking a second list for each input character.
-(def repl-break (c)
-  (if (no c) t
-      (repl-space c) t
+(def repl-break-character (c)
+  (if (repl-space c) t
       (id c \() t
       (id c \)) t
       (id c \') t
@@ -87,6 +91,9 @@ marker remains a Bel form.
       (id c \#) t
       nil))
 
+(def repl-break (c)
+  (if c (repl-break-character c) t))
+
 (def repl-skip-while (predicate source)
   (if (and source (predicate (car source)))
       (repl-skip-while predicate (cdr source))
@@ -97,7 +104,7 @@ marker remains a Bel form.
 
 (def repl-word-span (source reversed)
   (if (repl-break (car source))
-      (list (repl-reverse reversed) source)
+      (join (repl-reverse reversed) (join source nil))
       (repl-word-span (cdr source) (join (car source) reversed))))
 
 (def repl-named-character (word)
@@ -162,14 +169,16 @@ marker remains a Bel form.
 (def reader-ok (value rest) (list 'ok value rest))
 (def reader-error (status detail) (list status detail nil))
 
-(def reader-skip-step (source)
-  (let rest (repl-skip-while repl-space source)
-    (if (id (car rest) \;)
-        (list 'more (repl-skip-while repl-comment-character (cdr rest)))
-        (list 'done rest))))
+(def reader-skip-comment (source)
+  (if (and source (no (id (car source) \lf)))
+      (reader-skip-comment (cdr source))
+      source))
 
 (def reader-skip (source)
-  (repl-iterate reader-skip-step source))
+  (let rest (repl-skip-space source)
+    (if (id (car rest) \;)
+        (reader-skip (reader-skip-comment (cdr rest)))
+        rest)))
 
 (def reader-word (source)
   (repl-word-span source nil))
@@ -193,6 +202,9 @@ characters.
               (list 'more (list (cdr (cdr source)) (join (cadr source) chars)))
               (list 'done (reader-error 'incomplete "unterminated string escape")))
           (list 'more (list (cdr source) (join c chars)))))))
+
+(def reader-string (source)
+  (repl-iterate reader-string-step (list source nil)))
 
 (def reader-character (source)
   (if (no source) (reader-error 'incomplete "expected a character after backslash")
@@ -233,8 +245,8 @@ as shallow ones.
   (if (no frames) (list 'done (reader-ok value source))
       (let frame (car frames)
         (if (id (car frame) 'wrap)
-            (reader-more source (cdr frames) (join nil budget)
-              (list (repl-host 'located (list (cadr frame) value))))
+            (reader-accept source (cdr frames) (join nil budget)
+              (repl-host 'located (list (cadr frame) value)))
             (repl-let (kind end items bracket) frame
               (if (id kind 'dotted)
                   (let closing (reader-skip source)
@@ -286,10 +298,10 @@ cursor is known.
               (id c \`) (reader-open tail frames budget (list 'wrap 'quasiquote))
               (id c \,) (reader-open tail frames budget (list 'wrap 'unquote))
               (id c \\) (reader-deliver (reader-character tail) frames budget)
-              (id c \") (reader-deliver (repl-iterate reader-string-step (list tail nil)) frames budget)
+              (id c \") (reader-deliver (reader-string tail) frames budget)
               (repl-break c) (reader-done 'invalid "syntax is outside the bootstrap reader subset")
               (and (id c \.) (repl-break (car tail))) (reader-done 'invalid "unexpected dot")
-              (repl-let (word end) (reader-word source)
+              (repl-let (word end) (repl-word-span tail (join c nil))
                 (reader-accept end frames budget (repl-host 'symbol word))))))))
 
 (def reader-step (state)
@@ -300,6 +312,10 @@ cursor is known.
             (if (id (car frame) 'list) (reader-in-list rest frames budget frame)
                 (reader-dispatch rest frames budget)))))))
 
+(def reader-iterate (state)
+  (repl-let (status value) (reader-step state)
+    (if (id status 'done) value (reader-iterate value))))
+
 (def reader-form (source budget)
-  (repl-iterate reader-step (list source nil budget nil)))
+  (reader-iterate (list source nil budget nil)))
 ```

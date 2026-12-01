@@ -11,6 +11,7 @@ bootstrap="$repo/coworkers/rbel-bootstrap"
 sources=(
   "${0:A}"
   "$bootstrap/build.sh"
+  "$bootstrap/compile_bel.py"
   "$bootstrap"/**/*.rs
   "$repo"/areas/rbel/**/*.(bel|rbel.md)
   "$repo"/projects/cwp-launch/examples/document-edit/trace.rbel.md

@@ -6,7 +6,7 @@ shift
 bootstrap=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/rbel-images.XXXXXXXX")
 cleanup() {
-    rm -f -- "$work/builder" "$work/router.rbs" "$work/eval.rbs" "$work/repl.rbs"
+    rm -f -- "$work/builder" "$work/router.rbs" "$work/eval.rbs" "$work/repl.rbs" "$work/compiled.rs"
     rmdir -- "$work"
 }
 trap cleanup EXIT
@@ -14,5 +14,11 @@ trap cleanup EXIT
 rustc --edition=2021 -O --cfg rbel_startup_builder -A dead_code -A unused_imports \
     "$bootstrap/bootstrap.rs" -o "$work/builder"
 "$work/builder" "$work"
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -I "$bootstrap/compile_bel.py" "$work/compiled.rs"; then
+    cat > "$work/compiled.rs" <<'RUST'
+const LITERALS: usize = 0;
+const NATIVE: &[Entry] = &[];
+RUST
+fi
 RBEL_STARTUP_IMAGES="$work" rustc --edition=2021 -O --cfg rbel_startup_images \
     "$bootstrap/bootstrap.rs" -o "$output" "$@"

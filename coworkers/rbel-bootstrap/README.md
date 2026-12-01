@@ -9,7 +9,10 @@ The [RBel Hello World project](../../archive/rbel-hello-world/README.md) defines
 Run `./coworkers/rbel-bootstrap/build.sh /path/to/rbel` in the development
 shell. The build runs the bundled Bel initialization and embeds its results for
 the CLI router, scratch evaluator, and REPL. Each invocation restores a fresh
-evaluator and keeps its own document context. The launcher caches this
+evaluator and keeps its own document context. The build also uses Python 3 to
+compile supported bundled Bel routines. The runtime attaches them after
+checking their source and dependencies and falls back to interpretation when
+a dependency changes. The launcher caches this
 executable and regenerates it when the build inputs change.
 
 Pass `--target wasm32-wasip1` after the output path to build for Wasm. The

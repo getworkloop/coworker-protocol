@@ -106,41 +106,57 @@ lines as Markdown and groups the intervening text by fence kind.
 
 ```rbel code runtime
 (def repl-line (first rest reversed)
-  (if (id first \lf) (list (join first reversed) rest)
-      rest (repl-line (car rest) (cdr rest) (join first reversed))
-      (list (join first reversed) nil)))
+  (rbel-branch (id first \lf) (join (join first reversed) (join rest nil))
+    (rbel-branch rest
+      (repl-line (car rest) (cdr rest) (join first reversed))
+      (join (join first reversed) (join nil nil)))))
 
 (def repl-text-chunk (reversed chunks)
   (if reversed (join (list (repl-reverse reversed) nil) chunks)
       chunks))
 
 (def repl-text-word (source reversed)
-  (if (or (no source) (repl-space (car source)))
-      (list (repl-reverse reversed) source)
-      (repl-text-word (cdr source) (join (car source) reversed))))
+  (rbel-branch source
+    (rbel-branch (repl-space (car source))
+      (join (repl-reverse reversed) (join source nil))
+      (repl-text-word (cdr source) (join (car source) reversed)))
+    (join (repl-reverse reversed) (join nil nil))))
 
 (def repl-words (source words)
-  (let start (repl-skip-while repl-space source)
-    (if start
-        (repl-let (word rest) (repl-text-word start nil)
-          (repl-words rest (join word words)))
-        (repl-reverse words))))
+  (let start (repl-skip-space source)
+    (rbel-branch start
+      (let result (repl-text-word start nil)
+        (repl-words (car (cdr result)) (join (car result) words)))
+      (repl-reverse words))))
 
-(def repl-line-space (c)
-  (and (no (id c \lf)) (repl-space c)))
+; Keep the beginning of the current line and the text before it until its
+; first non-whitespace character tells us whether it might be a fence.
+(def repl-plain-run (source line before reversed leading)
+  (rbel-branch source
+    (let head (car source)
+      (let tail (cdr source)
+        (rbel-branch (id head \lf)
+          (let next (join head reversed)
+            (repl-plain-run tail tail next next t))
+          (rbel-branch leading
+            (rbel-branch (id head \`)
+              (join before (join line nil))
+              (repl-plain-run tail line before (join head reversed)
+                (repl-host 'space head)))
+            (repl-plain-run tail line before (join head reversed) nil)))))
+    (join reversed (join nil nil))))
 
-(def repl-split-lines (source plain chunks)
-  (if (no source) (repl-reverse (repl-text-chunk plain chunks))
-      (id (car (repl-skip-while repl-line-space source)) \`)
-      (repl-let (line rest) (repl-line (car source) (cdr source) nil)
-        (let text (repl-reverse line)
-          (repl-split-lines rest nil
-            (join (list text (repl-words text nil)) (repl-text-chunk plain chunks)))))
-      (repl-let (reversed rest) (repl-line (car source) (cdr source) plain)
-        (repl-split-lines rest reversed chunks))))
+(def repl-split-lines (source chunks)
+  (repl-let (plain candidate) (repl-plain-run source source nil nil t)
+    (if candidate
+        (repl-let (line rest) (repl-line (car candidate) (cdr candidate) nil)
+          (let text (repl-reverse line)
+            (repl-split-lines rest
+              (join (list text (repl-words text nil)) (repl-text-chunk plain chunks)))))
+        (repl-reverse (repl-text-chunk plain chunks)))))
 
 (def repl-lines (source)
-  (repl-split-lines source nil nil))
+  (repl-split-lines source nil))
 
 ; The scanner accumulates reversed text fragments and completed sections.
 ; A single captured fragment is already in source order.
@@ -179,6 +195,11 @@ or invalid form, before any section can change the user's bindings.
                 (if (id status 'ok)
                     (list 'ok (join (list kind source result) sections))
                     (list status result))))))))
+
+(def repl-validate-sections (state sections)
+  (if sections
+      (repl-validate-sections (repl-validate state (car sections)) (cdr sections))
+      state))
 ```
 
 ## Run the validated sections
@@ -255,13 +276,17 @@ lines as each example runs.
                   (id status 'visible) (join (list (repl-render value)) output)
                   output)))))))
 
-(def repl-run-example (state entry)
+(def repl-finish-example (state source outcome)
   (repl-let (transcript output separator) state
-    (repl-let (source form expectation) entry
-      (repl-let (status value) (rbel-evaluate-form 'example form expectation)
-        (let loaded (repl-render-loaded (repl-host 'loaded-output) output)
-          (repl-example-result transcript loaded source separator status
-            (if (id status 'generated) (repl-render value) value)))))))
+    (repl-let (status value) outcome
+      (let loaded (repl-render-loaded (repl-host 'loaded-output) output)
+        (repl-example-result transcript loaded source separator status
+          (if (id status 'generated) (repl-render value) value))))))
+
+(def repl-run-example (state entry)
+  (repl-let (source form expectation) entry
+    (let outcome (rbel-evaluate-form 'example form expectation)
+      (repl-finish-example state source outcome))))
 
 (def repl-run-section (state section)
   (repl-let (transcript output) state
@@ -287,8 +312,8 @@ updated fence and transcript with its display lines.
   (repl-let (next body sections)
        (repl-fold repl-scan (list fence nil nil) (repl-lines source))
     (repl-let (status result)
-         (repl-fold repl-validate (list 'ok nil)
-           (repl-reverse (join (repl-section (repl-fence-kind next) body) sections)))
+         (let ordered (repl-reverse (join (repl-section (repl-fence-kind next) body) sections))
+           (repl-validate-sections (list 'ok nil) ordered))
       (if (id status 'ok)
           (repl-let (saved output)
                (repl-fold repl-run-section (list transcript nil) (repl-reverse result))

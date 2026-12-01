@@ -20,10 +20,14 @@ pub(super) fn run(startup: &str) -> Result<(), String> {
     let (mut evaluator, state) = prepare(startup, &text)?;
     #[cfg(rbel_startup_images)]
     let (mut evaluator, state) = match startup {
-        Source::Bundled("repl-start.rbel.md") => Evaluator::decode_startup(
-            super::source::Document::stdin()?,
-            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
-        )?,
+        Source::Bundled("repl-start.rbel.md") => {
+            let (mut evaluator, state) = Evaluator::decode_startup(
+                super::source::Document::stdin()?,
+                include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
+            )?;
+            evaluator.activate_bundled_compiler();
+            (evaluator, state)
+        }
         _ => prepare(startup, &text)?,
     };
     let _terminal = Terminal::enter()?;
@@ -138,13 +142,21 @@ fn diagnostic(error: &str) -> Value {
     text_value(error.strip_prefix("Bel evaluator: ").unwrap_or(error))
 }
 
+pub(super) fn read_symbol(word: &str) -> Value {
+    if word == "nil" { Value::Nil } else { symbol(word) }
+}
+
+pub(super) fn space(value: &Value) -> bool {
+    matches!(value, Value::Character(c) if c.is_whitespace())
+}
+
 pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, String> {
     let [Value::Symbol(operation), args @ ..] = args else {
         return Err("missing REPL host operation".into());
     };
     match (operation.as_ref(), args) {
         ("reader-budget", []) => Ok(reader_budget()),
-        ("space", [value]) => Ok(if matches!(value, Value::Character(c) if c.is_whitespace()) {
+        ("space", [value]) => Ok(if space(value) {
             symbol("t")
         } else {
             Value::Nil
@@ -166,10 +178,7 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
             Rc::get_mut(&mut located).expect("fresh reader pair").source = Some(source);
             Ok(Value::Pair(located))
         }
-        ("symbol", [word]) => {
-            let word = bel_text(word.clone())?;
-            Ok(if word == "nil" { Value::Nil } else { symbol(&word) })
-        }
+        ("symbol", [word]) => bel_text(word.clone()).map(|word| read_symbol(&word)),
         ("evaluate", [Value::Symbol(kind), form]) => {
             let kind = match kind.as_ref() {
                 "code" => "code",
