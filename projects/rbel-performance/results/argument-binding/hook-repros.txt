@@ -1,0 +1,5 @@
+baseline hook status 0 stdout '' stderr ''
+bypassed-validator hook status 1 stdout '' stderr 'rbel: /private/tmp/rbel-args-e09/hook.rbel.md:1: okparms\n'
+baseline custom-scheduler status 0 stdout '' stderr ''
+candidate custom-scheduler status 1 stdout '' stderr 'rbel: /private/tmp/rbel-args-e09/custom-scheduler.rbel.md:1: scheduler-was-skipped\n'
+baseline queued-destructure status 0

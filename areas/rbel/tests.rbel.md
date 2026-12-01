@@ -59,6 +59,76 @@ An omitted optional parameter uses its default. An explicit `nil` supplies a val
 => (a b nil)
 ```
 
+Ordinary argument lists preserve left-to-right shadowing, lexical capture,
+and a dotted rest list. General parameter patterns see bindings established
+by earlier parameters.
+
+```rbel example=flat-closure-binding
+((fn (x x) x) 'first 'second)
+=> second
+
+(let saved 'outer ((fn (head . remain) (list saved head remain)) 'a 'b 'c))
+=> (outer a (b c))
+
+((fn (x (o y x)) y) 'first)
+=> first
+
+((fn () 'empty))
+=> empty
+
+((fn lit lit) 'a 'b)
+=> (a b)
+
+((fn (x . lit) lit) 'a 'b 'c)
+=> (b c)
+```
+
+A runtime document can replace the parameter validator and binding handlers.
+A closure call must consult those bindings. Each check restores the original
+handler before evaluating another form.
+
+```rbel code runtime
+(let check (fn (name saved replacement expected)
+             (let installed (rbel-bind name replacement)
+               (let result (repl-host 'evaluate 'code '((lit clo nil (x) x) 'argument))
+                 (let restored (rbel-bind name saved)
+                   (if (= result (list 'error expected)) t (err name))))))
+  (list (check 'okparms okparms (fn (parms) nil) "bad-clo")
+        (check 'applyclo applyclo (fn args (err 'custom-applyclo)) "custom-applyclo")
+        (check 'pass pass (fn args (err 'custom-pass)) "custom-pass")
+        (check 'destructure destructure (fn args (err 'custom-destructure)) "custom-destructure")))
+```
+
+Another runnable thread can mutate the argument list before the evaluator
+binds it. The queued continuation changes the second argument before binding.
+
+```rbel code runtime
+(let args (list 'x 'before)
+  (let worker (fu (s r m) (let changed (xdr args (list 'after)) (mev s r m)))
+    (let other (list (list (list worker) nil))
+      (if (id (applylit (list 'lit 'clo nil '(x y) 'y)
+                        args nil nil nil (list other globe))
+              'after)
+          t (err 'thread-bound-argument-too-early)))))
+```
+
+Destructuring yields before its first call to the parameter handler when
+another thread is queued. That handler observes the queued thread's mutation.
+
+```rbel code runtime
+(let state (join 'state nil)
+  (let worker (fu (s r m) (let changed (xdr state 'worker-ran) (mev s r m)))
+    (let original pass
+      (let installed (rbel-bind 'pass
+                       (fn (pattern value env s r m)
+                         (if (id (cdr state) 'worker-ran)
+                             (original pattern value env s r m)
+                             (err 'destructure-skipped-yield))))
+        (let bound (destructure '(x) '(value) nil nil nil (list (list (list (list worker) nil)) globe))
+          (let restored (rbel-bind 'pass original)
+            (if (= bound '((x . value))) t (err 'incorrect-bound-environment))))))))
+```
+
 ## Branching and scope
 
 `if` evaluates the selected branch. The skipped branches here would raise errors.

@@ -115,6 +115,22 @@ Recorded on December 1 on the Apple Silicon reference machine at `cbf7ab9` with 
 
 To reproduce, build with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-launch-bench`. Run `direnv exec . /tmp/rbel-launch-bench --benchmark areas/rbel/benchmark.rbel.md` five times. The runner prints seconds per evaluation.
 
+## E09 Single-threaded flat argument binding
+
+**Rejected.** No production evaluator changes were retained. E09 ran on November 30 from approximately 21:56 to 22:08 Eastern. Each screen alternated optimized binaries on the same machine with three samples per revision and the same checked inputs. The comparator was `02f94f0`. The primary benchmark was the 32-element traversal. The 25-character concatenation was secondary. The advance threshold was a 10% improvement or crossing a project checkpoint, with correctness required.
+
+| Trial | Traversal baseline → candidate | Concatenation baseline → candidate | Decision |
+| --- | ---: | ---: | --- |
+| Bind ordinary symbols in `applylit` | 838 → 640 ms (23.6%) | 2.001 → 1.469 s (26.6%) | Rejected. A list or suffix beginning with `lit` must signal `literal-parm`. |
+| Add a guard for literal patterns | 831 → 642 ms (22.8%) | 1.998 → 1.478 s (26.0%) | Rejected. An installed `okparms` validator could be bypassed. |
+| Start binding continuations directly with a single runnable thread | 830 → 767 ms (7.6%) | 1.994 → 1.829 s (8.3%) | Rejected. Below threshold and a custom `mev` observed the wrong initial result stack. |
+
+The third trial preserved the `okparms`, `applyclo`, `pass`, and `destructure` entry points and yielded before binding with another runnable thread. The single-thread path still skipped an observable scheduling step. Future binding work should first measure the cost inside the installed handlers separately from the cost of dispatching to them. [First trial and samples](results/argument-binding/rejected-screening.txt) · [Literal guard samples](results/argument-binding/validator-bypass-screening.txt) · [Continuation samples](results/argument-binding/screening.txt) · [Literal failure](results/argument-binding/literal-repro.txt) · [Runtime overrides](results/argument-binding/hook-repros.txt)
+
+Kept a public benchmark calling a named two-parameter Bel closure, language examples for capture, rest arguments and shadowing, two literal-pattern error checks, and runtime regression checks for validator replacement and queued-thread mutation. All 26 optimized native tests passed. The new benchmark returned its expected value at 18.16 ms on native and 18.00 ms on Wasm in a single smoke sample each. Both engines passed the four runtime checks. The first Wasm invocation used an inaccessible absolute guest path. Preopening the fixtures as the guest working directory and using relative paths succeeded. No candidate qualified for full five-sample confirmation. [Verification transcript](results/argument-binding/verification.txt)
+
+To reproduce a trial, apply the [early binder](results/argument-binding/early-binder.patch), optionally followed by the [literal guard](results/argument-binding/literal-guard.patch), or apply the independent [continuation patch](results/argument-binding/continuation.patch) at `02f94f0`. Build with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-e09` and run `direnv exec . /tmp/rbel-e09 --benchmark projects/rbel-performance/results/argument-binding/focused.rbel.md` with a copy of the [same focused workload](results/argument-binding/focused.rbel.md). The [scheduler fixture](results/argument-binding/custom-scheduler.rbel.md) reproduces the last rejection.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
