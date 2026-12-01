@@ -1,0 +1,434 @@
+--- decode-traffic/coworkers/rbel-bootstrap/base.rs
++++ decode-traffic/coworkers/rbel-bootstrap/base.rs
+@@ -12,0 +13,32 @@
++
++#[derive(Default)]
++struct DecodeTraffic {
++    live: bool,
++    sites: std::collections::HashMap<*const Pair, (std::rc::Weak<Pair>, usize, usize)>,
++}
++
++thread_local! {
++    static DECODE_TRAFFIC: std::cell::RefCell<DecodeTraffic> = Default::default();
++}
++
++pub(in super::super) fn trace_decodes(enabled: bool) {
++    DECODE_TRAFFIC.with_borrow_mut(|traffic| {
++        traffic.live = enabled;
++        if enabled {
++            traffic.sites.clear();
++        } else {
++            let mut all = [0usize; 6];
++            let mut repeat = [0usize; 6];
++            let mut distinct = [0usize; 6];
++            for (_, count, arity) in traffic.sites.values() {
++                all[*arity] += count;
++                distinct[*arity] += 1;
++                repeat[*arity] += count - 1;
++            }
++            for (arity, ((calls, repeats), sites)) in all.iter().zip(repeat).zip(distinct).enumerate() {
++                eprintln!("DECODE_TRAFFIC {arity} {calls} {repeats} {sites}");
++            }
++            traffic.sites.clear();
++        }
++    });
++}
+@@ -581,0 +614,8 @@
++        DECODE_TRAFFIC.with_borrow_mut(|traffic| {
++            if traffic.live {
++                let (_, count, arity) = traffic.sites.entry(Rc::as_ptr(&pair))
++                    .or_insert_with(|| (Rc::downgrade(&pair), 0, operands.len().min(5)));
++                *count += 1;
++                *arity = operands.len().min(5);
++            }
++        });
+--- decode-traffic/coworkers/rbel-bootstrap/eval.rs
++++ decode-traffic/coworkers/rbel-bootstrap/eval.rs
+@@ -2,0 +3 @@
++pub(super) use base::trace_decodes;
+--- decode-traffic/coworkers/rbel-bootstrap/benchmark.rs
++++ decode-traffic/coworkers/rbel-bootstrap/benchmark.rs
+@@ -104,0 +105 @@
++    super::eval::trace_decodes(true);
+@@ -109 +110,3 @@
+-    Ok(start.elapsed().as_secs_f64() / f64::from(calls))
++    let elapsed = start.elapsed();
++    super::eval::trace_decodes(false);
++    Ok(elapsed.as_secs_f64() / f64::from(calls))
+--- cache-operand-sites/coworkers/rbel-bootstrap/base.rs
++++ cache-operand-sites/coworkers/rbel-bootstrap/base.rs
+@@ -118,0 +119,7 @@
++const OPERAND_CACHE_SIZE: usize = 512;
++
++struct OperandSite {
++    syntax: std::rc::Weak<Pair>,
++    operands: Vec<Value>,
++}
++
+@@ -121,0 +129,3 @@
++    operand_sites: Vec<Option<OperandSite>>,
++    operand_revision: u64,
++    operand_reads: usize,
+@@ -127 +137 @@
+-    fn read_operands(&mut self, syntax: Value) -> Result<Vec<Value>> {
++    fn read_operands(&mut self, root: &Rc<Pair>, syntax: Value, revision: u64) -> Result<Vec<Value>> {
+@@ -130 +140,23 @@
+-        read_list_into(syntax, &mut operands)?;
++        if self.operand_sites.is_empty() {
++            self.operand_reads += 1;
++            if self.operand_reads < 64 {
++                read_list_into(syntax, &mut operands)?;
++                return Ok(operands);
++            }
++            self.operand_sites.resize_with(OPERAND_CACHE_SIZE, || None);
++            self.operand_revision = revision;
++        } else if self.operand_revision != revision {
++            self.operand_sites.fill_with(|| None);
++            self.operand_revision = revision;
++        }
++        let pointer = Rc::as_ptr(root);
++        let index = ((pointer as usize) >> 4) & (OPERAND_CACHE_SIZE - 1);
++        let site = &mut self.operand_sites[index];
++        if let Some(hit) = site.as_ref().filter(|hit| hit.syntax.as_ptr() == pointer) {
++            operands.extend_from_slice(&hit.operands);
++        } else {
++            read_list_into(syntax, &mut operands)?;
++            if (1..=3).contains(&operands.len()) {
++                *site = Some(OperandSite { syntax: Rc::downgrade(root), operands: operands.clone() });
++            }
++        }
+@@ -581 +613 @@
+-        let operands = machine.read_operands(operands)?;
++        let operands = machine.read_operands(&pair, operands, self.expansion_revision)?;
+@@ -738,0 +771,3 @@
++            operand_sites: Vec::new(),
++            operand_revision: 0,
++            operand_reads: 0,
+--- compiled-symbol-body/coworkers/rbel-bootstrap/base.rs
++++ compiled-symbol-body/coworkers/rbel-bootstrap/base.rs
+@@ -23,0 +24 @@
++    SymbolCall { syntax: Rc<Pair>, operator: Rc<str>, operands: Rc<[Value]> },
+@@ -126,0 +128,4 @@
++    fn take_operand_buffer(&mut self) -> Vec<Value> {
++        self.operand_buffers.get_or_insert_with(Vec::new).pop().unwrap_or_default()
++    }
++
+@@ -128,2 +133 @@
+-        let buffers = self.operand_buffers.get_or_insert_with(Vec::new);
+-        let mut operands = buffers.pop().unwrap_or_default();
++        let mut operands = self.take_operand_buffer();
+@@ -162,0 +167 @@
++            Self::SymbolCall { syntax, .. } => Step::Eval(Value::Pair(syntax)),
+@@ -179 +184,20 @@
+-            _ => return None,
++            "lit" | "rbel-closure" | "rbel-at-source" => return None,
++            _ => {
++                let mut syntax = vec![root.clone()];
++                let mut operands = Vec::new();
++                for _ in 0..3 {
++                    let Value::Pair(operand) = tail else { break; };
++                    let (form, remaining) = operand.borrow().clone();
++                    syntax.push(operand);
++                    operands.push(form);
++                    tail = remaining;
++                }
++                if !matches!(tail, Value::Nil) { return None; }
++                for pair in syntax { pair.compiled_syntax.set(true); }
++                return Some(Self {
++                    revision,
++                    form: ControlForm::SymbolCall {
++                        syntax: root.clone(), operator: name, operands: operands.into(),
++                    },
++                });
++            }
+@@ -517,0 +542,11 @@
++        if let ControlForm::SymbolCall { syntax, operator, operands } = &form {
++            if !syntax.stable_expansion_shape.get() {
++                if machine.depth + 1 >= 2048 {
++                    return Err("bootstrap evaluation depth exceeded".into());
++                }
++                let callable = self.lookup_symbol(&machine.scope, operator)?;
++                let mut arguments = machine.take_operand_buffer();
++                arguments.extend_from_slice(operands);
++                return self.apply_operator(machine, callable, syntax.clone(), arguments);
++            }
++        }
+--- finish-pure-results/coworkers/rbel-bootstrap/base.rs
++++ finish-pure-results/coworkers/rbel-bootstrap/base.rs
+@@ -521 +521,5 @@
+-                    return Ok(Step::Eval(if matches!(result, Value::Nil) { no } else { yes }.clone()));
++                    let selected = if matches!(result, Value::Nil) { no } else { yes };
++                    return match self.try_branch_test(selected, &machine.scope, 8)? {
++                        Some(value) => Ok(Step::Done(value)),
++                        None => Ok(Step::Eval(selected.clone())),
++                    };
+@@ -797,0 +802,12 @@
++                    if !matches!(closure.body, Value::Pair(_)) {
++                        if machine.depth >= 2048 {
++                            return Err("bootstrap evaluation depth exceeded".into());
++                        }
++                        let scope = bindings.as_ref().unwrap_or(&closure.lexical);
++                        let value = match &closure.body {
++                            Value::Symbol(name) => self.lookup_symbol(scope, name)?,
++                            value => value.clone(),
++                        };
++                        step = Step::Done(value);
++                        continue;
++                    }
+--- global-symbol-cache/coworkers/rbel-bootstrap/base.rs
++++ global-symbol-cache/coworkers/rbel-bootstrap/base.rs
+@@ -9 +9 @@
+-    Bindings, Closure, Document, Evaluator, Primitive, Rc, Result, Scope, Value,
++    Bindings, Closure, Document, Evaluator, GlobalBindings, Primitive, Rc, Result, Scope, Value,
+@@ -311 +311 @@
+-        let mut globals = Bindings::new();
++        let mut globals = GlobalBindings::default();
+@@ -378 +378 @@
+-    fn lookup_symbol(&self, scope: &Scope, name: &str) -> Result<Value> {
++    fn lookup_symbol(&self, scope: &Scope, name: &Rc<str>) -> Result<Value> {
+@@ -380 +380 @@
+-            .or_else(|| self.globals.get(name).cloned())
++            .or_else(|| self.globals.lookup(name))
+--- global-symbol-cache/coworkers/rbel-bootstrap/eval.rs
++++ global-symbol-cache/coworkers/rbel-bootstrap/eval.rs
+@@ -10,0 +11,52 @@
++
++const GLOBAL_CACHE_SLOTS: usize = 128;
++
++struct GlobalCacheEntry {
++    revision: u64,
++    name: Rc<str>,
++    value: Value,
++}
++
++struct GlobalBindings {
++    values: Bindings,
++    revision: u64,
++    cache: std::cell::RefCell<Box<[Option<GlobalCacheEntry>; GLOBAL_CACHE_SLOTS]>>,
++}
++
++impl Default for GlobalBindings {
++    fn default() -> Self {
++        Self {
++            values: Bindings::new(),
++            revision: 0,
++            cache: std::cell::RefCell::new(Box::new(std::array::from_fn(|_| None))),
++        }
++    }
++}
++
++impl std::ops::Deref for GlobalBindings {
++    type Target = Bindings;
++
++    fn deref(&self) -> &Self::Target { &self.values }
++}
++
++impl GlobalBindings {
++    fn insert(&mut self, name: Rc<str>, value: Value) {
++        self.values.insert(name, value);
++        self.revision += 1;
++    }
++
++    fn lookup(&self, name: &Rc<str>) -> Option<Value> {
++        let address = Rc::as_ptr(name) as *const () as usize;
++        let mut cache = self.cache.borrow_mut();
++        let slot = &mut cache[(address >> 4) & (GLOBAL_CACHE_SLOTS - 1)];
++        if let Some(hit) = slot.as_ref().filter(|item|
++            item.revision == self.revision && Rc::ptr_eq(&item.name, name))
++        {
++            return Some(hit.value.clone());
++        }
++        let value = self.values.get(name)?.clone();
++        *slot = Some(GlobalCacheEntry { revision: self.revision, name: name.clone(), value: value.clone() });
++        Some(value)
++    }
++}
++
+@@ -59 +111 @@
+-    globals: Bindings,
++    globals: GlobalBindings,
+--- shared-symbol-identity/coworkers/rbel-bootstrap/eval.rs
++++ shared-symbol-identity/coworkers/rbel-bootstrap/eval.rs
+@@ -21 +21 @@
+-            .find(|(key, _)| key.as_ref() == name)
++            .find(|(key, _)| std::ptr::eq(key.as_ref(), name) || key.as_ref() == name)
+@@ -28 +28 @@
+-            if slot.as_ref().is_none_or(|(key, _)| key == &name) {
++            if slot.as_ref().is_none_or(|(key, _)| Rc::ptr_eq(key, &name) || key == &name) {
+@@ -117 +117 @@
+-        (Value::Symbol(a), Value::Symbol(b)) => a == b,
++        (Value::Symbol(a), Value::Symbol(b)) => Rc::ptr_eq(a, b) || a == b,
+--- cache-and-symbol-identity/coworkers/rbel-bootstrap/base.rs
++++ cache-and-symbol-identity/coworkers/rbel-bootstrap/base.rs
+@@ -9 +9 @@
+-    Bindings, Closure, Document, Evaluator, Primitive, Rc, Result, Scope, Value,
++    Bindings, Closure, Document, Evaluator, GlobalBindings, Primitive, Rc, Result, Scope, Value,
+@@ -311 +311 @@
+-        let mut globals = Bindings::new();
++        let mut globals = GlobalBindings::default();
+@@ -378 +378 @@
+-    fn lookup_symbol(&self, scope: &Scope, name: &str) -> Result<Value> {
++    fn lookup_symbol(&self, scope: &Scope, name: &Rc<str>) -> Result<Value> {
+@@ -380 +380 @@
+-            .or_else(|| self.globals.get(name).cloned())
++            .or_else(|| self.globals.lookup(name))
+--- cache-and-symbol-identity/coworkers/rbel-bootstrap/eval.rs
++++ cache-and-symbol-identity/coworkers/rbel-bootstrap/eval.rs
+@@ -11,0 +12,52 @@
++const GLOBAL_CACHE_SLOTS: usize = 128;
++
++struct GlobalCacheEntry {
++    revision: u64,
++    name: Rc<str>,
++    value: Value,
++}
++
++struct GlobalBindings {
++    values: Bindings,
++    revision: u64,
++    cache: std::cell::RefCell<Box<[Option<GlobalCacheEntry>; GLOBAL_CACHE_SLOTS]>>,
++}
++
++impl Default for GlobalBindings {
++    fn default() -> Self {
++        Self {
++            values: Bindings::new(),
++            revision: 0,
++            cache: std::cell::RefCell::new(Box::new(std::array::from_fn(|_| None))),
++        }
++    }
++}
++
++impl std::ops::Deref for GlobalBindings {
++    type Target = Bindings;
++
++    fn deref(&self) -> &Self::Target { &self.values }
++}
++
++impl GlobalBindings {
++    fn insert(&mut self, name: Rc<str>, value: Value) {
++        self.values.insert(name, value);
++        self.revision += 1;
++    }
++
++    fn lookup(&self, name: &Rc<str>) -> Option<Value> {
++        let address = Rc::as_ptr(name) as *const () as usize;
++        let mut cache = self.cache.borrow_mut();
++        let slot = &mut cache[(address >> 4) & (GLOBAL_CACHE_SLOTS - 1)];
++        if let Some(hit) = slot.as_ref().filter(|item|
++            item.revision == self.revision && Rc::ptr_eq(&item.name, name))
++        {
++            return Some(hit.value.clone());
++        }
++        let value = self.values.get(name)?.clone();
++        *slot = Some(GlobalCacheEntry { revision: self.revision, name: name.clone(), value: value.clone() });
++        Some(value)
++    }
++}
++
++
+@@ -21 +73 @@
+-            .find(|(key, _)| key.as_ref() == name)
++            .find(|(key, _)| std::ptr::eq(key.as_ref(), name) || key.as_ref() == name)
+@@ -28 +80 @@
+-            if slot.as_ref().is_none_or(|(key, _)| key == &name) {
++            if slot.as_ref().is_none_or(|(key, _)| Rc::ptr_eq(key, &name) || key == &name) {
+@@ -59 +111 @@
+-    globals: Bindings,
++    globals: GlobalBindings,
+@@ -117 +169 @@
+-        (Value::Symbol(a), Value::Symbol(b)) => a == b,
++        (Value::Symbol(a), Value::Symbol(b)) => Rc::ptr_eq(a, b) || a == b,
+--- wider-global-cache/coworkers/rbel-bootstrap/base.rs
++++ wider-global-cache/coworkers/rbel-bootstrap/base.rs
+@@ -9 +9 @@
+-    Bindings, Closure, Document, Evaluator, Primitive, Rc, Result, Scope, Value,
++    Bindings, Closure, Document, Evaluator, GlobalBindings, Primitive, Rc, Result, Scope, Value,
+@@ -311 +311 @@
+-        let mut globals = Bindings::new();
++        let mut globals = GlobalBindings::default();
+@@ -378 +378 @@
+-    fn lookup_symbol(&self, scope: &Scope, name: &str) -> Result<Value> {
++    fn lookup_symbol(&self, scope: &Scope, name: &Rc<str>) -> Result<Value> {
+@@ -380 +380 @@
+-            .or_else(|| self.globals.get(name).cloned())
++            .or_else(|| self.globals.lookup(name))
+@@ -1085,0 +1086,20 @@
++
++
++#[cfg(test)]
++#[test]
++fn global_symbol_cache_preserves_lexical_shadowing_and_live_rebinding() {
++    let mut evaluator = Evaluator::for_stdin_document().unwrap();
++    let parse = |source| crate::Reader::new(source).read_one().unwrap();
++    let name = "cache-probe";
++    evaluator.runtime_form(parse("(rbel-bind 'cache-probe 'before)")).unwrap();
++    let form = parse(name);
++    assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "before");
++
++    let mut scope = Scope::default();
++    scope.insert(Rc::from(name), symbol("local"));
++    assert_eq!(evaluator.eval(form.clone(), &scope, 0).unwrap().to_string(), "local");
++
++    evaluator.runtime_form(parse("(rbel-bind 'cache-probe 'after)")).unwrap();
++    assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "after");
++    assert_eq!(evaluator.eval(form, &scope, 0).unwrap().to_string(), "local");
++}
+--- wider-global-cache/coworkers/rbel-bootstrap/eval.rs
++++ wider-global-cache/coworkers/rbel-bootstrap/eval.rs
+@@ -10,0 +11,52 @@
++
++const GLOBAL_CACHE_SLOTS: usize = 512;
++
++struct GlobalCacheEntry {
++    revision: u64,
++    name: Rc<str>,
++    value: Value,
++}
++
++struct GlobalBindings {
++    values: Bindings,
++    revision: u64,
++    cache: std::cell::RefCell<Box<[Option<GlobalCacheEntry>; GLOBAL_CACHE_SLOTS]>>,
++}
++
++impl Default for GlobalBindings {
++    fn default() -> Self {
++        Self {
++            values: Bindings::new(),
++            revision: 0,
++            cache: std::cell::RefCell::new(Box::new(std::array::from_fn(|_| None))),
++        }
++    }
++}
++
++impl std::ops::Deref for GlobalBindings {
++    type Target = Bindings;
++
++    fn deref(&self) -> &Self::Target { &self.values }
++}
++
++impl GlobalBindings {
++    fn insert(&mut self, name: Rc<str>, value: Value) {
++        self.values.insert(name, value);
++        self.revision += 1;
++    }
++
++    fn lookup(&self, name: &Rc<str>) -> Option<Value> {
++        let address = Rc::as_ptr(name) as *const () as usize;
++        let mut cache = self.cache.borrow_mut();
++        let slot = &mut cache[(address >> 4) & (GLOBAL_CACHE_SLOTS - 1)];
++        if let Some(hit) = slot.as_ref().filter(|item|
++            item.revision == self.revision && Rc::ptr_eq(&item.name, name))
++        {
++            return Some(hit.value.clone());
++        }
++        let value = self.values.get(name)?.clone();
++        *slot = Some(GlobalCacheEntry { revision: self.revision, name: name.clone(), value: value.clone() });
++        Some(value)
++    }
++}
++
+@@ -59 +111 @@
+-    globals: Bindings,
++    globals: GlobalBindings,

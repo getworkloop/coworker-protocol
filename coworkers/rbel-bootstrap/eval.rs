@@ -12,6 +12,58 @@ use std::rc::Rc;
 type Bindings = HashMap<Rc<str>, Value>;
 type Result<T> = std::result::Result<T, String>;
 
+const GLOBAL_CACHE_SLOTS: usize = 512;
+
+struct GlobalCacheEntry {
+    revision: u64,
+    name: Rc<str>,
+    value: Value,
+}
+
+struct GlobalBindings {
+    values: Bindings,
+    revision: u64,
+    cache: std::cell::RefCell<Box<[Option<GlobalCacheEntry>; GLOBAL_CACHE_SLOTS]>>,
+}
+
+impl Default for GlobalBindings {
+    fn default() -> Self {
+        Self {
+            values: Bindings::new(),
+            revision: 0,
+            cache: std::cell::RefCell::new(Box::new(std::array::from_fn(|_| None))),
+        }
+    }
+}
+
+impl std::ops::Deref for GlobalBindings {
+    type Target = Bindings;
+
+    fn deref(&self) -> &Self::Target { &self.values }
+}
+
+impl GlobalBindings {
+    fn insert(&mut self, name: Rc<str>, value: Value) {
+        self.values.insert(name, value);
+        self.revision += 1;
+    }
+
+    fn lookup(&self, name: &Rc<str>) -> Option<Value> {
+        let address = Rc::as_ptr(name) as *const () as usize;
+        let mut cache = self.cache.borrow_mut();
+        let slot = &mut cache[(address >> 4) & (GLOBAL_CACHE_SLOTS - 1)];
+        if let Some(hit) = slot.as_ref().filter(|item|
+            item.revision == self.revision && Rc::ptr_eq(&item.name, name))
+        {
+            return Some(hit.value.clone());
+        }
+        let value = self.values.get(name)?.clone();
+        *slot = Some(GlobalCacheEntry { revision: self.revision, name: name.clone(), value: value.clone() });
+        Some(value)
+    }
+}
+
+
 #[derive(Clone, Default)]
 pub(super) struct Scope {
     local_pair: [Option<(Rc<str>, Value)>; 2],
@@ -59,7 +111,7 @@ pub(super) enum Primitive {
 }
 
 pub(super) struct Evaluator {
-    globals: Bindings,
+    globals: GlobalBindings,
     document: Document,
     origin: Option<Rc<Source>>,
     pub(super) block_kind: Option<&'static str>,

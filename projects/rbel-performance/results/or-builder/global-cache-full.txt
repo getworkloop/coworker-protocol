@@ -1,0 +1,60 @@
+patching file coworkers/rbel-bootstrap/base.rs
+Hunk #2 succeeded at 333 (offset 23 lines).
+Hunk #3 succeeded at 400 (offset 23 lines).
+patching file coworkers/rbel-bootstrap/eval.rs
+
+running 12 tests
+test eval::base::closure_argument_binding_preserves_rest_lists_and_arity_errors ... ok
+test eval::base::closures_keep_captured_bindings_and_ordered_rest_arguments ... ok
+test eval::base::unsupported_template_operand_preserves_every_macro_effect ... ok
+test eval::base::symbol_operator_preserves_lexical_lookup_and_error_order ... ok
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+test eval::base::global_symbol_cache_preserves_lexical_shadowing_and_live_rebinding ... ok
+test eval::base::branch_test_preserves_live_macro_and_runs_only_selected_branch ... ok
+test eval::base::compiled_template_preserves_evaluation_depth_limit ... ok
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 1.10s
+
+Stock, candidate and Wasm matched argument-order
+Stock, candidate and Wasm matched registry-mutation
+Stock, candidate and Wasm matched template-checks
+Stock, candidate and Wasm matched escaped-or-source
+Candidate counts per cons (1750, 10057, 9411)
+Five optimized suite runs (seconds, excluding compilation)
+Run 1: 4.62 s
+Run 2: 4.74 s
+Run 3: 4.60 s
+Run 4: 4.66 s
+Run 5: 4.67 s
+Suite median 4.66 s (range 4.60–4.74 s)
+bel-list-allocation median 0.006610100 s/op (range 0.006539667–0.006717425 s/op)
+bel-list-traversal-16 median 0.117166167 s/op (range 0.116007681–0.119492042 s/op)
+bel-list-traversal-32 median 0.233073917 s/op (range 0.232699125–0.235738972 s/op)
+bel-list-traversal-8 median 0.058859667 s/op (range 0.058085625–0.059628570 s/op)
+bel-reader-checked-example median 0.001727571 s/op (range 0.001723158–0.001755721 s/op)
+bel-string-concatenation-25 median 0.559246292 s/op (range 0.556838333–0.559999500 s/op)
+bel-string-concatenation-5 median 0.124917208 s/op (range 0.124198584–0.126196500 s/op)
+bootstrap-closure-calls median 0.000000226 s/op (range 0.000000222–0.000000226 s/op)
+bootstrap-nested-arguments median 0.000118620 s/op (range 0.000117446–0.000119900 s/op)
+cold-startup median 0.518427375 s/op (range 0.517301042–0.530460833 s/op)
+launch-apply-or median 0.011365192 s/op (range 0.011161667–0.011450646 s/op)
+launch-cons-list median 0.052950996 s/op (range 0.052326987–0.053335358 s/op)
+launch-destructure median 0.010029379 s/op (range 0.009930679–0.010184850 s/op)
+repl-checked-submission median 0.577457167 s/op (range 0.570235541–0.578111625 s/op)
+repl-example-paste median 0.000642413 s/op (range 0.000636646–0.000653358 s/op)
+lazy-vm-buffers-timed 1 launch-cons-list 0.060071750 builder_ms 0.877452
+wider-global-cache-timed 1 launch-cons-list 0.053154342 builder_ms 0.911787
+wider-global-cache-timed 2 launch-cons-list 0.053324150 builder_ms 0.933731
+lazy-vm-buffers-timed 2 launch-cons-list 0.060354400 builder_ms 0.878000
+lazy-vm-buffers-timed 3 launch-cons-list 0.059801383 builder_ms 0.879037
+wider-global-cache-timed 3 launch-cons-list 0.053380967 builder_ms 0.930920
+wider-global-cache-timed 4 launch-cons-list 0.052608383 builder_ms 0.845853
+lazy-vm-buffers-timed 4 launch-cons-list 0.059532275 builder_ms 0.881390
+lazy-vm-buffers-timed 5 launch-cons-list 0.059590242 builder_ms 0.857686
+wider-global-cache-timed 5 launch-cons-list 0.052126958 builder_ms 0.876589
+lazy-vm-buffers-timed 0.878000 ms (range 0.857686–0.881390)
+wider-global-cache-timed 0.911787 ms (range 0.845853–0.933731)

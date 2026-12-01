@@ -1,0 +1,40 @@
+lazy-vm-buffers 1 launch-cons-list 0.059214575
+shared-symbol-identity 1 launch-cons-list 0.059102371
+shared-symbol-identity 2 launch-cons-list 0.060126875
+lazy-vm-buffers 2 launch-cons-list 0.059007281
+lazy-vm-buffers 3 launch-cons-list 0.058993167
+shared-symbol-identity 3 launch-cons-list 0.059781081
+shared-symbol-identity 4 launch-cons-list 0.059607081
+lazy-vm-buffers 4 launch-cons-list 0.059430348
+lazy-vm-buffers 5 launch-cons-list 0.058944129
+shared-symbol-identity 5 launch-cons-list 0.060070819
+SUMMARY cons.rbel.md lazy-vm-buffers 0.059007281 s (0.058944129 to 0.059430348)
+SUMMARY cons.rbel.md shared-symbol-identity 0.059781081 s (0.059102371 to 0.060126875)
+lazy-vm-buffers 1 bootstrap-or-builder 0.000000674
+shared-symbol-identity 1 bootstrap-or-builder 0.000000666
+shared-symbol-identity 2 bootstrap-or-builder 0.000000757
+lazy-vm-buffers 2 bootstrap-or-builder 0.000000672
+lazy-vm-buffers 3 bootstrap-or-builder 0.000000679
+shared-symbol-identity 3 bootstrap-or-builder 0.000000679
+SUMMARY builder-only.rbel.md lazy-vm-buffers 0.000000674 s (0.000000672 to 0.000000679)
+SUMMARY builder-only.rbel.md shared-symbol-identity 0.000000679 s (0.000000666 to 0.000000757)
+lazy-vm-buffers 1 launch-cons-list 0.060695167
+cache-and-symbol-identity 1 launch-cons-list 0.054705685
+cache-and-symbol-identity 2 launch-cons-list 0.053771044
+lazy-vm-buffers 2 launch-cons-list 0.060667273
+lazy-vm-buffers 3 launch-cons-list 0.060734717
+cache-and-symbol-identity 3 launch-cons-list 0.054144067
+cache-and-symbol-identity 4 launch-cons-list 0.054750400
+lazy-vm-buffers 4 launch-cons-list 0.059046050
+lazy-vm-buffers 5 launch-cons-list 0.059580417
+cache-and-symbol-identity 5 launch-cons-list 0.054649821
+SUMMARY cons.rbel.md lazy-vm-buffers 0.060667273 s (0.059046050 to 0.060734717)
+SUMMARY cons.rbel.md cache-and-symbol-identity 0.054649821 s (0.053771044 to 0.054750400)
+lazy-vm-buffers 1 bootstrap-or-builder 0.000000663
+cache-and-symbol-identity 1 bootstrap-or-builder 0.000000651
+cache-and-symbol-identity 2 bootstrap-or-builder 0.000000664
+lazy-vm-buffers 2 bootstrap-or-builder 0.000000652
+lazy-vm-buffers 3 bootstrap-or-builder 0.000000671
+cache-and-symbol-identity 3 bootstrap-or-builder 0.000000653
+SUMMARY builder-only.rbel.md lazy-vm-buffers 0.000000663 s (0.000000652 to 0.000000671)
+SUMMARY builder-only.rbel.md cache-and-symbol-identity 0.000000653 s (0.000000651 to 0.000000664)

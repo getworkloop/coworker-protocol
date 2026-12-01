@@ -1,0 +1,120 @@
+[decode-one.txt]
+[0mdirenv: loading /Volumes/Extra/code/getworkloop/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+DECODE_TRAFFIC 0 1565 0 1565
+DECODE_TRAFFIC 1 178024 173364 4660
+DECODE_TRAFFIC 2 155479 134664 20815
+DECODE_TRAFFIC 3 90917 85702 5215
+DECODE_TRAFFIC 4 285 282 3
+DECODE_TRAFFIC 5 660 549 111
+launch-cons-list 0.067404958
+DECODE_TRAFFIC 0 1565 0 1565
+DECODE_TRAFFIC 1 178024 173364 4660
+DECODE_TRAFFIC 2 155479 134664 20815
+DECODE_TRAFFIC 3 90917 85702 5215
+DECODE_TRAFFIC 4 285 282 3
+DECODE_TRAFFIC 5 660 549 111
+launch-cons-list 0.066967625
+DECODE_TRAFFIC 0 1565 0 1565
+DECODE_TRAFFIC 1 178024 173364 4660
+DECODE_TRAFFIC 2 155479 134664 20815
+DECODE_TRAFFIC 3 90917 85702 5215
+DECODE_TRAFFIC 4 285 282 3
+DECODE_TRAFFIC 5 660 549 111
+launch-cons-list 0.072334541
+
+[decode-traffic.txt]
+launch-cons-list 0.068132200
+launch-cons-list 0.068077225
+launch-cons-list 0.067680350
+
+[cache-operand-sites.txt]
+lazy-vm-buffers 1 launch-cons-list 0.059155275
+cache-operand-sites 1 launch-cons-list 0.067403275
+cache-operand-sites 2 launch-cons-list 0.066139354
+lazy-vm-buffers 2 launch-cons-list 0.059619477
+lazy-vm-buffers 3 launch-cons-list 0.059497919
+cache-operand-sites 3 launch-cons-list 0.068243400
+cache-operand-sites 4 launch-cons-list 0.069332304
+lazy-vm-buffers 4 launch-cons-list 0.060521508
+lazy-vm-buffers 5 launch-cons-list 0.060339660
+cache-operand-sites 5 launch-cons-list 0.067726310
+SUMMARY cons.rbel.md lazy-vm-buffers 0.059619477 s (0.059155275 to 0.060521508)
+SUMMARY cons.rbel.md cache-operand-sites 0.067726310 s (0.066139354 to 0.069332304)
+lazy-vm-buffers 1 bootstrap-or-builder 0.000000670
+cache-operand-sites 1 bootstrap-or-builder 0.000000675
+cache-operand-sites 2 bootstrap-or-builder 0.000000661
+lazy-vm-buffers 2 bootstrap-or-builder 0.000000676
+lazy-vm-buffers 3 bootstrap-or-builder 0.000000673
+cache-operand-sites 3 bootstrap-or-builder 0.000000672
+SUMMARY builder-only.rbel.md lazy-vm-buffers 0.000000673 s (0.000000670 to 0.000000676)
+SUMMARY builder-only.rbel.md cache-operand-sites 0.000000672 s (0.000000661 to 0.000000675)
+
+[compiled-symbol-body.txt]
+lazy-vm-buffers 1 launch-cons-list 0.060138356
+compiled-symbol-body 1 launch-cons-list 0.060992390
+compiled-symbol-body 2 launch-cons-list 0.059993379
+lazy-vm-buffers 2 launch-cons-list 0.059141227
+lazy-vm-buffers 3 launch-cons-list 0.058738852
+compiled-symbol-body 3 launch-cons-list 0.060817629
+compiled-symbol-body 4 launch-cons-list 0.060744363
+lazy-vm-buffers 4 launch-cons-list 0.060750715
+lazy-vm-buffers 5 launch-cons-list 0.060111396
+compiled-symbol-body 5 launch-cons-list 0.060873294
+SUMMARY cons.rbel.md lazy-vm-buffers 0.060111396 s (0.058738852 to 0.060750715)
+SUMMARY cons.rbel.md compiled-symbol-body 0.060817629 s (0.059993379 to 0.060992390)
+lazy-vm-buffers 1 bootstrap-or-builder 0.000000675
+compiled-symbol-body 1 bootstrap-or-builder 0.000000669
+compiled-symbol-body 2 bootstrap-or-builder 0.000000669
+lazy-vm-buffers 2 bootstrap-or-builder 0.000000709
+lazy-vm-buffers 3 bootstrap-or-builder 0.000000670
+compiled-symbol-body 3 bootstrap-or-builder 0.000000669
+SUMMARY builder-only.rbel.md lazy-vm-buffers 0.000000675 s (0.000000670 to 0.000000709)
+SUMMARY builder-only.rbel.md compiled-symbol-body 0.000000669 s (0.000000669 to 0.000000669)
+
+[finish-pure-results.txt]
+lazy-vm-buffers 1 launch-cons-list 0.060110521
+finish-pure-results 1 launch-cons-list 0.061963448
+finish-pure-results 2 launch-cons-list 0.061671956
+lazy-vm-buffers 2 launch-cons-list 0.060275973
+lazy-vm-buffers 3 launch-cons-list 0.059843488
+finish-pure-results 3 launch-cons-list 0.061939190
+finish-pure-results 4 launch-cons-list 0.062175152
+lazy-vm-buffers 4 launch-cons-list 0.059376475
+lazy-vm-buffers 5 launch-cons-list 0.060301290
+finish-pure-results 5 launch-cons-list 0.061900256
+SUMMARY cons.rbel.md lazy-vm-buffers 0.060110521 s (0.059376475 to 0.060301290)
+SUMMARY cons.rbel.md finish-pure-results 0.061939190 s (0.061671956 to 0.062175152)
+lazy-vm-buffers 1 bootstrap-or-builder 0.000000671
+finish-pure-results 1 bootstrap-or-builder 0.000000668
+finish-pure-results 2 bootstrap-or-builder 0.000000678
+lazy-vm-buffers 2 bootstrap-or-builder 0.000000662
+lazy-vm-buffers 3 bootstrap-or-builder 0.000000680
+finish-pure-results 3 bootstrap-or-builder 0.000000666
+SUMMARY builder-only.rbel.md lazy-vm-buffers 0.000000671 s (0.000000662 to 0.000000680)
+SUMMARY builder-only.rbel.md finish-pure-results 0.000000668 s (0.000000666 to 0.000000678)
+
+[global-symbol-cache.txt]
+lazy-vm-buffers 1 launch-cons-list 0.059314402
+global-symbol-cache 1 launch-cons-list 0.053752892
+global-symbol-cache 2 launch-cons-list 0.054820929
+lazy-vm-buffers 2 launch-cons-list 0.059204894
+lazy-vm-buffers 3 launch-cons-list 0.060142690
+global-symbol-cache 3 launch-cons-list 0.053874733
+global-symbol-cache 4 launch-cons-list 0.054193554
+lazy-vm-buffers 4 launch-cons-list 0.060115221
+lazy-vm-buffers 5 launch-cons-list 0.059788712
+global-symbol-cache 5 launch-cons-list 0.053933619
+SUMMARY cons.rbel.md lazy-vm-buffers 0.059788712 s (0.059204894 to 0.060142690)
+SUMMARY cons.rbel.md global-symbol-cache 0.053933619 s (0.053752892 to 0.054820929)
+lazy-vm-buffers 1 bootstrap-or-builder 0.000000661
+global-symbol-cache 1 bootstrap-or-builder 0.000000643
+global-symbol-cache 2 bootstrap-or-builder 0.000000639
+lazy-vm-buffers 2 bootstrap-or-builder 0.000000661
+lazy-vm-buffers 3 bootstrap-or-builder 0.000000674
+global-symbol-cache 3 bootstrap-or-builder 0.000000674
+SUMMARY builder-only.rbel.md lazy-vm-buffers 0.000000661 s (0.000000661 to 0.000000674)
+SUMMARY builder-only.rbel.md global-symbol-cache 0.000000643 s (0.000000639 to 0.000000674)
