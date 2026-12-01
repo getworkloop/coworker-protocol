@@ -267,17 +267,14 @@ impl<'a> Reader<'a> {
 }
 
 fn cli_action(args: &[String], terminal: bool) -> Result<Value, String> {
-    let mut evaluator = eval::Evaluator::bundled_document("cli.rbel.md")?;
-    let mut reader = Reader::new("");
-    let function = reader.symbol("cli-action");
-    let quote = reader.symbol("quote");
-    let args = Value::list(args.iter().map(|arg| {
-        Value::list(arg.chars().map(Value::Character), Value::Nil)
-    }), Value::Nil);
-    let quoted_args = Value::list([quote, args].into_iter(), Value::Nil);
-    let terminal = if terminal { reader.symbol("t") } else { Value::Nil };
-    let call = Value::list([function, quoted_args, terminal].into_iter(), Value::Nil);
-    evaluator.evaluate_bel(call)
+    let mut evaluator = eval::Evaluator::bootstrap_core(source::Document::stdin()?)?;
+    document::read_forms(include_str!("../../areas/rbel/base.bel"), None, |form| {
+        evaluator.runtime_form(form).map(Some)
+    })?;
+    document::install_runtime_blocks(&mut evaluator, "cli.rbel.md")?;
+    let args = Value::list(args.iter().map(|arg| eval::text_value(arg)), Value::Nil);
+    let terminal = if terminal { eval::symbol("t") } else { Value::Nil };
+    evaluator.runtime_call("cli-action", vec![args, terminal])
 }
 
 fn main() -> ExitCode {
@@ -373,6 +370,28 @@ fn print_evaluations(mut evaluator: eval::Evaluator, sources: &[String]) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bootstrap_router_handles_terminal_and_command_operands() {
+        let cases: &[(&[&str], bool, &str)] = &[
+            (&[], true, r#"(repl "repl-start.rbel.md")"#),
+            (&[], false, "stdin"),
+            (&["file.rbel.md"], false, "file"),
+            (&["--eval", "t", "nil"], true, "eval"),
+            (&["--eval-with", "file.rbel.md", "t"], false, "eval-with"),
+            (&["--eval-with", "file.rbel.md"], false, "usage"),
+            (&["--read", "(a b)"], false, "read"),
+            (&["--read", "t", "nil"], false, "usage"),
+            (&["--benchmark", "bench.rbel.md"], false, "benchmark"),
+            (&["--readable", "(a b)"], false, "usage"),
+        ];
+        for &(args, terminal, expected) in cases {
+            let strings = args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>();
+            let action = cli_action(&strings, terminal).unwrap();
+            let expected = Reader::new(expected).read_one().unwrap();
+            assert_eq!(action.to_string(), expected.to_string(), "{args:?}, terminal={terminal}");
+        }
+    }
 
     #[test]
     fn stdin_document_matches_file_with_relative_loads() {
