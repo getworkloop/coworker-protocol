@@ -131,6 +131,20 @@ Kept a public benchmark calling a named two-parameter Bel closure, language exam
 
 To reproduce a trial, apply the [early binder](results/argument-binding/early-binder.patch), optionally followed by the [literal guard](results/argument-binding/literal-guard.patch), or apply the independent [continuation patch](results/argument-binding/continuation.patch) at `02f94f0`. Build with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-e09` and run `direnv exec . /tmp/rbel-e09 --benchmark projects/rbel-performance/results/argument-binding/focused.rbel.md` with a copy of the [same focused workload](results/argument-binding/focused.rbel.md). The [scheduler fixture](results/argument-binding/custom-scheduler.rbel.md) reproduces the last rejection.
 
+## E10 Binary equality in Bel
+
+**Set aside, November 30.** The loaded evaluator called equality 11,253 times in the instrumented traversal. This trial tested whether handling exactly two values directly inside Bel's equality function could reduce the cost of the 32-item walk by 10%. Both bundled definitions used the same algorithm. Calls with three or more values retained the variadic implementation.
+
+On the same reference Mac and optimized direnv toolchain as the PR, three paired runs against `02f94f0` reduced median traversal time from 834.0 to 799.9 ms (4.1%) and the longer string concatenation from 1.989 to 1.921 s (3.4%). Sample order was baseline/candidate, candidate/baseline, baseline/candidate. Both versions passed the public and bootstrap-runtime checks, including mixed types, three-way equality, dotted pairs, and a shared tail mutated between comparisons. Neither workload cleared the 10% threshold. The candidate did not advance to full confirmation.
+
+To reproduce, apply the [trial patch](results/trials/e10-binary-equality.patch) to `02f94f0`, build both revisions with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs`, then run each binary with `--benchmark` and the [focused benchmark](results/argument-binding/focused.rbel.md). The [raw output](results/e10-screening.txt) includes each timing and the twelve public expressions passed to `--eval-with` alongside the [runtime fixture](results/inputs/equality-checks.rbel.md).
+
+## E11 Evaluator marker dispatch
+
+**Set aside, November 30.** The bootstrap case selector ran 2,240 times in the instrumented traversal. One caller, `evmark`, selects from a fixed set of four marker tags. This trial tested a direct comparison of those tags inside the registered handler. The outer expression dispatcher and registration table still selected the handler. The input tag was read once, and each comparison used the same identity predicate as the original case expression.
+
+Three paired optimized runs against `02f94f0` reduced median traversal from 827.1 to 786.5 ms (4.9%) and string concatenation from 1.983 to 1.881 s (5.1%). Both binaries passed the continuation argument-identity check, the binding and protection cases, custom marker dispatch, unknown-marker and location errors, and scheduler checks. The change missed the 10% threshold on the traversal. For reproduction, apply the [patch](results/trials/e11-marker-dispatch.patch) at the PR revision and repeat the E10 build and focused benchmark. [Raw samples and commands](results/e11-screening.txt) · [Marker cases](results/inputs/marker-checks.rbel.md) · [Scheduler checks](results/inputs/semantic-checks.rbel.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

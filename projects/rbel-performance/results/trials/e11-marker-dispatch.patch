@@ -1,0 +1,29 @@
+--- a/areas/rbel/bel.rbel.md
++++ b/areas/rbel/bel.rbel.md
+@@ -3437,16 +3437,16 @@
+ 
+ ```rbel code runtime
+ (def evmark (e a s r m)
+-  (case (car e)
+-    fut  ((cadr e) s r m)
+-    bind (mev s r m)
+-    loc  (sigerr 'unfindable s r m)
+-    prot (mev (cons (list (cadr e) a)
+-                    (fu (s r m) (mev s (cdr r) m))
+-                    s)
+-              r
+-              m)
+-         (sigerr 'unknown-mark s r m)))
++  (let mark (car e)
++    (if (id mark 'fut)  ((cadr e) s r m)
++        (id mark 'bind) (mev s r m)
++        (id mark 'loc)  (sigerr 'unfindable s r m)
++        (id mark 'prot) (mev (cons (list (cadr e) a)
++                                   (fu (s r m) (mev s (cdr r) m))
++                                   s)
++                             r
++                             m)
++                        (sigerr 'unknown-mark s r m))))
+ ```
+ 
+ ```rbel code runtime
