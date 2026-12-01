@@ -1,0 +1,175 @@
+--- a/areas/rbel/repl.rbel.md
++++ b/areas/rbel/repl.rbel.md
+@@ -257,7 +257,9 @@
+ (def repl-run-example (state entry)
+   (repl-let (transcript output separator) state
+     (repl-let (source form expectation) entry
+-      (repl-let (status value) (rbel-evaluate-form 'example form expectation)
++      (repl-let (status value) (let mark (repl-host 'sample-eval-start)
++        (let result (rbel-evaluate-form 'example form expectation)
++          (let mark (repl-host 'sample-eval-end) result)))
+         (let loaded (repl-render-loaded (repl-host 'loaded-output) output)
+           (repl-let (saved display)
+                (repl-example-result source separator status
+@@ -287,18 +289,22 @@
+ 
+ ```rbel code runtime
+ (def repl-submit (fence transcript source)
++  (let mark (repl-host 'sample-start)
+   (repl-let (next body sections)
+        (repl-fold repl-scan (list fence nil nil) (repl-lines source))
+     (repl-let (status result)
+-         (repl-fold repl-validate (list 'ok nil)
+-           (repl-reverse (join (repl-section (repl-fence-kind next) body) sections)))
++         (let ordered (repl-reverse (join (repl-section (repl-fence-kind next) body) sections))
++           (let mark (repl-host 'sample-scan-done)
++             (repl-fold repl-validate (list 'ok nil) ordered)))
++      (let mark (repl-host 'sample-validate-done)
+       (if (id status 'ok)
+           (repl-let (saved output)
+                (repl-fold repl-run-section (list transcript nil) (repl-reverse result))
+-            (list t next saved (repl-reverse output)))
++            (let result (list t next saved (repl-reverse output))
++              (let mark (repl-host 'sample-done) result)))
+           (list nil fence transcript
+             (list (if (id status 'incomplete) (list "Incomplete Bel form")
+-                      (list "err> " result))))))))
++                      (list "err> " result))))))))))
+ ```
+ 
+ ## Start a session and edit input
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -229,7 +229,7 @@
+         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
+         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
+         globals.insert(Rc::from("globe"), list(public));
+-        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0 };
++        let mut evaluator = Self { profile: None, globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0 };
+         super::super::document::load_bootstrap_bindings(&mut evaluator)
+             .expect("bundled bootstrap bindings evaluate");
+         for source in [
+@@ -242,9 +242,15 @@
+                 |form| evaluator.runtime_form(form).map(Some),
+             ).expect("bundled bootstrap forms evaluate");
+         }
++        let timer = std::time::Instant::now();
+         evaluator.start_bel()?;
++        eprintln!("startup evaluator.start_bel()?; {:?}", timer.elapsed());
++        let timer = std::time::Instant::now();
+         evaluator.install_reader()?;
++        eprintln!("startup evaluator.install_reader()?; {:?}", timer.elapsed());
++        let timer = std::time::Instant::now();
+         super::super::document::install_block_evaluator(&mut evaluator)?;
++        eprintln!("startup super::super::document::install_block_evaluator(&mut evaluator)?; {:?}", timer.elapsed());
+         Ok(evaluator)
+     }
+ 
+@@ -308,7 +314,8 @@
+         operands: Vec<Value>,
+     ) -> Result<Step> {
+         match &callable {
+-            Value::Pair(_) => {
++            Value::Pair(p) => {
++                if let Some(counts) = &mut self.profile { if let Some((_,n)) = counts.get_mut(&(Rc::as_ptr(p) as usize)) { *n += 1; } }
+                 let fields = proper_list(callable.clone())?;
+                 if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
+                     match tag.as_ref() {
+@@ -442,6 +449,7 @@
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), arguments) => {
++                    if let Some(counts) = &mut self.profile { if let Some((_,n)) = counts.get_mut(&(Rc::as_ptr(&closure) as usize)) { *n += 1; } }
+                     let mut bindings = closure.lexical.clone();
+                     let values = Value::list(arguments.into_iter(), Value::Nil);
+                     Self::bind_parameters(closure.parameters.clone(), values, &mut bindings)?;
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -101,7 +101,9 @@
+     if timing != "eval" {
+         return Err(format!("unknown timing mode {timing}"));
+     }
++    evaluator.start_counts();
+     document::check_expectation(evaluator, example.form.clone(), expected.clone(), true)?;
++    evaluator.end_counts(header);
+     let start = Instant::now();
+     for _ in 0..calls {
+         black_box(evaluator.evaluate_bel(example.form.clone())?);
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -282,6 +282,7 @@
+ 
+ fn main() -> ExitCode {
+     let args: Vec<_> = std::env::args().skip(1).collect();
++    let timer = std::time::Instant::now();
+     let action = match cli_action(&args, io::stdin().is_terminal()) {
+         Ok(action) => action,
+         Err(error) => {
+@@ -289,6 +290,7 @@
+             return ExitCode::FAILURE;
+         }
+     };
++    eprintln!("cli route {:?}", timer.elapsed());
+     let action = if let Value::Pair(_) = action {
+         let startup = eval::proper_list(action).and_then(|fields| match fields.as_slice() {
+             [Value::Symbol(tag), source] if tag.as_ref() == "repl" => document_repl::bel_text(source.clone()),
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -129,6 +129,28 @@
+         return Err("missing REPL host operation".into());
+     };
+     match (operation.as_ref(), args) {
++        (name @ ("sample-start" | "sample-scan-done" | "sample-validate-done"
++                  | "sample-eval-start" | "sample-eval-end" | "sample-done"), []) => {
++            use std::{cell::RefCell, time::{Duration, Instant}};
++            thread_local! {
++                static MARKS: RefCell<(Instant, Instant, Duration)> =
++                    RefCell::new((Instant::now(), Instant::now(), Duration::ZERO));
++            }
++            MARKS.with(|marks| {
++                let mut marks = marks.borrow_mut();
++                let now = Instant::now();
++                match name {
++                    "sample-start" => *marks = (now, now, Duration::ZERO),
++                    "sample-eval-start" => marks.1 = now,
++                    "sample-eval-end" => { let elapsed = now - marks.1; marks.2 += elapsed; },
++                    event => {
++                        eprintln!("repl-phase {} elapsed={:.9} eval_check={:.9}",
++                                  event, (now - marks.0).as_secs_f64(), marks.2.as_secs_f64());
++                    }
++                }
++            });
++            Ok(Value::Nil)
++        }
+         ("reader-budget", []) => Ok(reader_budget()),
+         ("space", [value]) => Ok(if matches!(value, Value::Character(c) if c.is_whitespace()) {
+             symbol("t")
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -41,6 +41,7 @@
+     origin: Option<Rc<Source>>,
+     pub(super) block_kind: Option<&'static str>,
+     pub(super) loaded_output: Vec<Value>,
++    pub(super) profile: Option<HashMap<usize, (String, u64)>>,
+     expansion_revision: u64,
+     syntax_revision: u64,
+ }
+@@ -198,6 +199,18 @@
+             .map(|value| !matches!(value, Value::Nil))
+     }
+ 
++    pub(super) fn start_counts(&mut self) {
++        self.profile = Some(self.globals.iter().filter_map(|(k,v)| match v {
++            Value::Closure(c) => Some((Rc::as_ptr(c) as usize, (k.to_string(),0))),
++            Value::Pair(c) => Some((Rc::as_ptr(c) as usize,(format!("pair:{k}"),0))),
++            _ => None
++        }).collect());
++    }
++    pub(super) fn end_counts(&mut self, name: &str) {
++        let mut counts: Vec<_> = self.profile.take().unwrap().into_values().collect();
++        counts.sort_unstable_by_key(|(_,count)| std::cmp::Reverse(*count));
++        eprintln!("warm calls {name}: {:?}", &counts[..counts.len().min(30)]);
++    }
+     pub(super) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {
+         let evaluator = self.globals.get("bootstrap-evaluator").cloned()
+             .ok_or("bundled Bel evaluator was not installed")?;
