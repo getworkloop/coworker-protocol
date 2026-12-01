@@ -1,0 +1,85 @@
+[inline-scope-followups.txt]
+inline-scope 1 launch-cons-list 0.098627265
+direct-inline-scope 1 launch-cons-list 0.094793142
+direct-inline-scope 2 launch-cons-list 0.095264246
+inline-scope 2 launch-cons-list 0.098484465
+inline-scope 3 launch-cons-list 0.104019429
+direct-inline-scope 3 launch-cons-list 0.095634550
+direct-inline-scope 4 launch-cons-list 0.094362744
+inline-scope 4 launch-cons-list 0.099170738
+inline-scope 5 launch-cons-list 0.098615252
+direct-inline-scope 5 launch-cons-list 0.096070744
+SUMMARY cons.rbel.md inline-scope 0.098627265 s (0.098484465 to 0.104019429)
+SUMMARY cons.rbel.md direct-inline-scope 0.095264246 s (0.094362744 to 0.096070744)
+inline-scope 1 bootstrap-or-builder 0.000000792
+direct-inline-scope 1 bootstrap-or-builder 0.000000759
+direct-inline-scope 2 bootstrap-or-builder 0.000000852
+inline-scope 2 bootstrap-or-builder 0.000000792
+inline-scope 3 bootstrap-or-builder 0.000000817
+direct-inline-scope 3 bootstrap-or-builder 0.000000739
+SUMMARY builder-only.rbel.md inline-scope 0.000000792 s (0.000000792 to 0.000000817)
+SUMMARY builder-only.rbel.md direct-inline-scope 0.000000759 s (0.000000739 to 0.000000852)
+inline-scope 1 launch-cons-list 0.098888840
+template-leaves 1 launch-cons-list 0.099556617
+template-leaves 2 launch-cons-list 0.098691279
+inline-scope 2 launch-cons-list 0.098751423
+inline-scope 3 launch-cons-list 0.098220681
+template-leaves 3 launch-cons-list 0.099109308
+template-leaves 4 launch-cons-list 0.098542381
+inline-scope 4 launch-cons-list 0.102305662
+inline-scope 5 launch-cons-list 0.099151683
+template-leaves 5 launch-cons-list 0.098860300
+SUMMARY cons.rbel.md inline-scope 0.098888840 s (0.098220681 to 0.102305662)
+SUMMARY cons.rbel.md template-leaves 0.098860300 s (0.098542381 to 0.099556617)
+inline-scope 1 bootstrap-or-builder 0.000000797
+template-leaves 1 bootstrap-or-builder 0.000000766
+template-leaves 2 bootstrap-or-builder 0.000000780
+inline-scope 2 bootstrap-or-builder 0.000000776
+inline-scope 3 bootstrap-or-builder 0.000000796
+template-leaves 3 bootstrap-or-builder 0.000000777
+SUMMARY builder-only.rbel.md inline-scope 0.000000796 s (0.000000776 to 0.000000797)
+SUMMARY builder-only.rbel.md template-leaves 0.000000777 s (0.000000766 to 0.000000780)
+
+[borrowed-template-scope.txt]
+inline-scope 1 launch-cons-list 0.097948590
+borrowed-template-scope 1 launch-cons-list 0.098020392
+borrowed-template-scope 2 launch-cons-list 0.097894917
+inline-scope 2 launch-cons-list 0.099832977
+inline-scope 3 launch-cons-list 0.099004312
+borrowed-template-scope 3 launch-cons-list 0.097737523
+borrowed-template-scope 4 launch-cons-list 0.101469835
+inline-scope 4 launch-cons-list 0.098455279
+inline-scope 5 launch-cons-list 0.097803169
+borrowed-template-scope 5 launch-cons-list 0.098394342
+SUMMARY cons.rbel.md inline-scope 0.098455279 s (0.097803169 to 0.099832977)
+SUMMARY cons.rbel.md borrowed-template-scope 0.098020392 s (0.097737523 to 0.101469835)
+inline-scope 1 bootstrap-or-builder 0.000000774
+borrowed-template-scope 1 bootstrap-or-builder 0.000000771
+borrowed-template-scope 2 bootstrap-or-builder 0.000000837
+inline-scope 2 bootstrap-or-builder 0.000000807
+inline-scope 3 bootstrap-or-builder 0.000000829
+borrowed-template-scope 3 bootstrap-or-builder 0.000000796
+SUMMARY builder-only.rbel.md inline-scope 0.000000807 s (0.000000774 to 0.000000829)
+SUMMARY builder-only.rbel.md borrowed-template-scope 0.000000796 s (0.000000771 to 0.000000837)
+
+[argument-buffer.txt]
+inline-scope 1 launch-cons-list 0.098563512
+argument-buffer 1 launch-cons-list 0.086460669
+argument-buffer 2 launch-cons-list 0.085929783
+inline-scope 2 launch-cons-list 0.098092960
+inline-scope 3 launch-cons-list 0.097491185
+argument-buffer 3 launch-cons-list 0.085977560
+argument-buffer 4 launch-cons-list 0.091458092
+inline-scope 4 launch-cons-list 0.098263069
+inline-scope 5 launch-cons-list 0.099151594
+argument-buffer 5 launch-cons-list 0.086447240
+SUMMARY cons.rbel.md inline-scope 0.098263069 s (0.097491185 to 0.099151594)
+SUMMARY cons.rbel.md argument-buffer 0.086447240 s (0.085929783 to 0.091458092)
+inline-scope 1 bootstrap-or-builder 0.000000809
+argument-buffer 1 bootstrap-or-builder 0.000000746
+argument-buffer 2 bootstrap-or-builder 0.000000805
+inline-scope 2 bootstrap-or-builder 0.000000886
+inline-scope 3 bootstrap-or-builder 0.000000842
+argument-buffer 3 bootstrap-or-builder 0.000000726
+SUMMARY builder-only.rbel.md inline-scope 0.000000842 s (0.000000809 to 0.000000886)
+SUMMARY builder-only.rbel.md argument-buffer 0.000000746 s (0.000000726 to 0.000000805)

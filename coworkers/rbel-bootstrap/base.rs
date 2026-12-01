@@ -94,8 +94,8 @@ enum Continuation {
     Operator { syntax: Rc<Pair>, operands: Vec<Value> },
     Arguments {
         callable: Value,
-        pending: std::vec::IntoIter<Value>,
-        evaluated: Vec<Value>,
+        operands: Vec<Value>,
+        index: usize,
     },
     Branch { yes: Value, no: Value },
     TemplateLeft { call: Rc<TemplateCall>, revision: u64 },
@@ -362,28 +362,29 @@ impl Evaluator {
         &self,
         machine: &mut Machine,
         callable: Value,
-        mut pending: std::vec::IntoIter<Value>,
-        mut evaluated: Vec<Value>,
+        mut operands: Vec<Value>,
+        mut index: usize,
     ) -> Result<Step> {
-        while let Some(form) = pending.next() {
+        while index < operands.len() {
             if machine.depth + 1 >= 2048 {
                 return Err("bootstrap evaluation depth exceeded".into());
             }
-            let value = match form {
+            let form = std::mem::replace(&mut operands[index], Value::Nil);
+            operands[index] = match form {
                 Value::Symbol(name) => self.lookup_symbol(&machine.scope, &name)?,
                 Value::Pair(ref pair) if !matches!(&pair.borrow().0,
                     Value::Symbol(tag) if tag.as_ref() == "lit") =>
                 {
                     return Ok(machine.await_step(
                         Step::Eval(form),
-                        Continuation::Arguments { callable, pending, evaluated },
+                        Continuation::Arguments { callable, operands, index },
                     ));
                 }
                 value => value,
             };
-            evaluated.push(value);
+            index += 1;
         }
-        Ok(Step::Call(callable, evaluated))
+        Ok(Step::Call(callable, operands))
     }
 
     // These native operations cannot run user code or mutate the evaluator.
@@ -578,8 +579,7 @@ impl Evaluator {
             Value::Closure(_) | Value::Primitive(_) => {}
             _ => return Err("expected a callable value".into()),
         }
-        let evaluated = Vec::with_capacity(operands.len());
-        self.next_argument(machine, callable, operands.into_iter(), evaluated)
+        self.next_argument(machine, callable, operands, 0)
     }
 
     fn resume(&mut self, machine: &mut Machine, next: Continuation, value: Value) -> Result<Step> {
@@ -587,9 +587,9 @@ impl Evaluator {
             Continuation::Operator { syntax, operands } => {
                 return self.apply_operator(machine, value, syntax, operands);
             }
-            Continuation::Arguments { callable, pending, mut evaluated } => {
-                evaluated.push(value);
-                self.next_argument(machine, callable, pending, evaluated)?
+            Continuation::Arguments { callable, mut operands, index } => {
+                operands[index] = value;
+                self.next_argument(machine, callable, operands, index + 1)?
             }
             Continuation::Branch { yes, no } => {
                 Step::Eval(if matches!(value, Value::Nil) { no } else { yes })
@@ -637,26 +637,23 @@ impl Evaluator {
         })
     }
 
-    fn bind_parameters(mut parameters: Value, mut arguments: Value, bindings: &mut Scope) -> Result<()> {
+    fn bind_parameters(mut parameters: Value, arguments: Vec<Value>, bindings: &mut Scope) -> Result<()> {
+        let mut arguments = arguments.into_iter();
         while let Value::Pair(parameter) = parameters {
             let (name, remaining) = parameter.borrow().clone();
             let Value::Symbol(name) = name else {
                 return Err("bootstrap parameter must be a symbol".into());
             };
-            let Value::Pair(argument) = arguments else {
-                return Err("not enough bootstrap arguments".into());
-            };
-            let (value, tail) = argument.borrow().clone();
+            let value = arguments.next().ok_or("not enough bootstrap arguments")?;
             bindings.insert(name, value);
             parameters = remaining;
-            arguments = tail;
         }
         match parameters {
             Value::Symbol(rest) => {
-                bindings.insert(rest, arguments);
+                bindings.insert(rest, Value::list(arguments, Value::Nil));
                 Ok(())
             }
-            Value::Nil if matches!(arguments, Value::Nil) => Ok(()),
+            Value::Nil if arguments.len() == 0 => Ok(()),
             _ => Err("invalid bootstrap argument list".into()),
         }
     }
@@ -720,8 +717,7 @@ impl Evaluator {
                 }
                 Step::Call(Value::Closure(closure), arguments) => {
                     let mut bindings = closure.lexical.clone();
-                    let values = Value::list(arguments.into_iter(), Value::Nil);
-                    Self::bind_parameters(closure.parameters.clone(), values, &mut bindings)?;
+                    Self::bind_parameters(closure.parameters.clone(), arguments, &mut bindings)?;
                     machine.scope = Rc::new(bindings);
                     match &closure.program {
                         Some(program) if program.revision == self.syntax_revision => {
@@ -896,4 +892,22 @@ fn unsupported_template_operand_preserves_every_macro_effect() {
     assert_eq!(outputs[0].to_string(), "((item))");
     assert_eq!(outputs[1].to_string(), "((item))");
     assert!(!identical(&outputs[0], &outputs[1]));
+}
+
+#[cfg(test)]
+#[test]
+fn closure_argument_binding_preserves_rest_lists_and_arity_errors() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+
+    let form = parse("((rbel-closure (head . rest) rest) 'first 'second 'third)");
+    assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "(second third)");
+
+    for (source, error) in [
+        ("((rbel-closure (item) item))", "not enough bootstrap arguments"),
+        ("((rbel-closure nil nil) 'extra)", "invalid bootstrap argument list"),
+        ("((rbel-closure ((invalid)) nil))", "bootstrap parameter must be a symbol"),
+    ] {
+        assert_eq!(evaluator.runtime_form(parse(source)).err().unwrap(), error, "{source}");
+    }
 }
