@@ -41,7 +41,7 @@ pub(super) struct Closure {
     parameters: Value,
     body: Value,
     program: Option<base::Program>,
-    lexical: Scope,
+    lexical: Rc<Scope>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -96,8 +96,13 @@ fn value_for(key: &Value, entries: Value) -> Option<Value> {
     Some(value)
 }
 
-pub(super) fn proper_list(mut value: Value) -> Result<Vec<Value>> {
+pub(super) fn proper_list(value: Value) -> Result<Vec<Value>> {
     let mut items = Vec::new();
+    read_list_into(value, &mut items)?;
+    Ok(items)
+}
+
+fn read_list_into(mut value: Value, items: &mut Vec<Value>) -> Result<()> {
     while let Value::Pair(pair) = value {
         let (head, tail) = &*pair.borrow();
         items.push(head.clone());
@@ -106,7 +111,7 @@ pub(super) fn proper_list(mut value: Value) -> Result<Vec<Value>> {
     if !matches!(value, Value::Nil) {
         return Err("expected a proper list".into());
     }
-    Ok(items)
+    Ok(())
 }
 
 pub(super) fn identical(left: &Value, right: &Value) -> bool {

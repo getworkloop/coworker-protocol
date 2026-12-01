@@ -5,7 +5,7 @@
 //! startup forms and the closures that implement the Bel evaluator.
 
 use super::{
-    entry, identical, list, proper_list, symbol, value_for,
+    entry, identical, list, proper_list, read_list_into, symbol, value_for,
     Bindings, Closure, Document, Evaluator, Primitive, Rc, Result, Scope, Value,
 };
 
@@ -118,11 +118,27 @@ struct Frame {
 
 struct Machine {
     frames: Vec<Frame>,
+    operand_buffers: Option<Vec<Vec<Value>>>,
     scope: Rc<Scope>,
     depth: usize,
 }
 
 impl Machine {
+    fn read_operands(&mut self, syntax: Value) -> Result<Vec<Value>> {
+        let buffers = self.operand_buffers.get_or_insert_with(Vec::new);
+        let mut operands = buffers.pop().unwrap_or_default();
+        read_list_into(syntax, &mut operands)?;
+        Ok(operands)
+    }
+
+    fn recycle_operands(&mut self, mut operands: Vec<Value>) {
+        let Some(buffers) = &mut self.operand_buffers else { return; };
+        if buffers.len() < 16 && (1..=8).contains(&operands.capacity()) {
+            operands.clear();
+            buffers.push(operands);
+        }
+    }
+
     fn await_step(&mut self, step: Step, continuation: Continuation) -> Step {
         self.frames.push(Frame {
             continuation,
@@ -519,8 +535,9 @@ impl Evaluator {
                 value => Ok(value),
             }.map(Step::Done);
         };
-        let (operator, operands) = pair.borrow().clone();
-        if matches!(&operator, Value::Symbol(name) if name.as_ref() == "lit") {
+        let parts = pair.borrow();
+        if matches!(&parts.0, Value::Symbol(name) if name.as_ref() == "lit") {
+            drop(parts);
             return Ok(Step::Done(Value::Pair(pair)));
         }
         // A previous static expansion can be reused before decoding its
@@ -528,7 +545,7 @@ impl Evaluator {
         if pair.stable_expansion_shape.get() {
             let cached_action = {
                 let cache = pair.host_expansion.borrow();
-                match (&operator, cache.as_ref()) {
+                match (&parts.0, cache.as_ref()) {
                     (Value::Symbol(name), Some(cached))
                         if cached.revision == self.expansion_revision &&
                             self.lookup_symbol(&machine.scope, name).is_ok_and(|current| identical(&cached.callable, &current)) =>
@@ -547,6 +564,7 @@ impl Evaluator {
             };
             match cached_action {
                 Some(CachedStep::CallPrimitive(name, operand)) => {
+                    drop(parts);
                     let target = self.resolve_primitive(&Value::Symbol(name))
                         .ok_or("unsupported Bel primitive")?;
                     return match target {
@@ -558,7 +576,9 @@ impl Evaluator {
                 None => {}
             }
         }
-        let operands = proper_list(operands)?;
+        let (operator, operands) = parts.clone();
+        drop(parts);
+        let operands = machine.read_operands(operands)?;
         if matches!(operator, Value::Character(_)) && operands.iter().all(|v| matches!(v, Value::Character(_))) {
             return Ok(Step::Done(Value::Pair(pair)));
         }
@@ -578,7 +598,7 @@ impl Evaluator {
                         parameters: parameters.clone(),
                         body: body.clone(),
                         program: Program::compile(body, self.syntax_revision),
-                        lexical: (*machine.scope).clone(),
+                        lexical: machine.scope.clone(),
                     }))));
                 }
                 ("rbel-closure", _) => return Err(format!("invalid {name} form")),
@@ -686,8 +706,8 @@ impl Evaluator {
         })
     }
 
-    fn bind_parameters(mut parameters: Value, arguments: Vec<Value>, bindings: &mut Scope) -> Result<()> {
-        let mut arguments = arguments.into_iter();
+    fn bind_parameters(mut parameters: Value, arguments: &mut Vec<Value>, bindings: &mut Scope) -> Result<()> {
+        let mut arguments = arguments.drain(..);
         while let Value::Pair(parameter) = parameters {
             let (name, remaining) = parameter.borrow().clone();
             let Value::Symbol(name) = name else {
@@ -715,6 +735,7 @@ impl Evaluator {
         let origin = self.origin.clone();
         let result = self.run_machine(step, Machine {
             frames: Vec::new(),
+            operand_buffers: None,
             scope: Rc::new(lexical.clone()),
             depth,
         });
@@ -745,7 +766,9 @@ impl Evaluator {
                     }
                 }
                 Step::Call(Value::Primitive(primitive), arguments) => {
-                    Step::Done(primitive.call(self, &arguments)?)
+                    let value = primitive.call(self, &arguments)?;
+                    machine.recycle_operands(arguments);
+                    Step::Done(value)
                 }
                 Step::Call(callable @ Value::Pair(_), arguments) => {
                     let fields = proper_list(callable)?;
@@ -764,9 +787,14 @@ impl Evaluator {
                         _ => return Err("expected a callable value".into()),
                     }
                 }
-                Step::Call(Value::Closure(closure), arguments) => {
-                    let mut bindings = closure.lexical.clone();
-                    Self::bind_parameters(closure.parameters.clone(), arguments, &mut bindings)?;
+                Step::Call(Value::Closure(closure), mut arguments) => {
+                    let bindings = if matches!(closure.parameters, Value::Nil) && arguments.is_empty() {
+                        None
+                    } else {
+                        let mut bindings = (*closure.lexical).clone();
+                        Self::bind_parameters(closure.parameters.clone(), &mut arguments, &mut bindings)?;
+                        Some(bindings)
+                    };
                     let program = closure.program.as_ref()
                         .filter(|program| program.revision == self.syntax_revision);
                     if let Some(program) = program {
@@ -778,14 +806,15 @@ impl Evaluator {
                         // limit, the normal VM checks each step in source order.
                         if machine.depth < 2048 - (TEMPLATE_CALL_LIMIT + 1) {
                             if let ControlForm::Template { call, .. } = &program.form {
-                                if let Some(value) = self.try_template(call, &bindings, &mut None)? {
+                                if let Some(value) = self.try_template(call, bindings.as_ref().unwrap_or(&closure.lexical), &mut None)? {
                                     step = Step::Done(value);
                                     continue;
                                 }
                             }
                         }
                     }
-                    machine.scope = Rc::new(bindings);
+                    machine.recycle_operands(arguments);
+                    machine.scope = bindings.map_or_else(|| closure.lexical.clone(), Rc::new);
                     match program {
                         Some(program) => self.start_control(program.form.clone(), &mut machine)?,
                         None => Step::Eval(closure.body.clone()),
@@ -1039,4 +1068,18 @@ fn branch_test_preserves_live_macro_and_runs_only_selected_branch() {
         assert_eq!(value.to_string(), "(lit . chosen)");
     }
     assert_eq!(hits.to_string(), "(nil hit hit)");
+}
+
+#[cfg(test)]
+#[test]
+fn closures_keep_captured_bindings_and_ordered_rest_arguments() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let captured = parse("((rbel-closure (saved)
+                             ((rbel-closure (read) ((rbel-closure (saved) (read)) 'changed))
+                              (rbel-closure nil saved))) 'original)");
+    assert_eq!(evaluator.runtime_form(captured).unwrap().to_string(), "original");
+    let arguments = parse("((rbel-closure (first second . rest) (list first second rest))
+                              (id t t) (join 'x nil) 'last)");
+    assert_eq!(evaluator.runtime_form(arguments).unwrap().to_string(), "(t (x) (last))");
 }
