@@ -23,6 +23,8 @@ pub(super) enum ControlForm {
     Template { call: Rc<TemplateCall>, revision: u64 },
 }
 
+const TEMPLATE_CALL_LIMIT: usize = 64;
+
 struct TemplateCall {
     source: Value,
     callable: Value,
@@ -151,7 +153,8 @@ impl Program {
         let Value::Pair(root) = body else { return None };
         let (operator, mut tail) = root.borrow().clone();
         let Value::Symbol(name) = operator else {
-            let call = TemplateCall::compile(body, &mut 64)?;
+            let mut fuel = TEMPLATE_CALL_LIMIT;
+            let call = TemplateCall::compile(body, &mut fuel)?;
             return Some(Self { revision, form: ControlForm::Template { call, revision } });
         };
         let arity = match name.as_ref() {
@@ -401,18 +404,15 @@ impl Evaluator {
     }
 
     fn try_template_operand(
-        &mut self, operand: &TemplateOperand, machine: &Machine, depth: usize,
+        &mut self, operand: &TemplateOperand, scope: &Scope,
         previous_operator: &mut Option<(Rc<str>, Value)>,
     ) -> Result<Option<Value>> {
         if let Some(nested) = &operand.nested {
-            return self.try_template(nested, machine, depth, previous_operator);
-        }
-        if depth >= 2048 {
-            return Err("bootstrap evaluation depth exceeded".into());
+            return self.try_template(nested, scope, previous_operator);
         }
         let Value::Pair(pair) = &operand.source else {
             return match &operand.source {
-                Value::Symbol(name) => self.lookup_symbol(&machine.scope, name).map(Some),
+                Value::Symbol(name) => self.lookup_symbol(scope, name).map(Some),
                 value => Ok(Some(value.clone())),
             };
         };
@@ -424,14 +424,11 @@ impl Evaluator {
         let Some(call) = cached.immediate_call.as_ref() else { return Ok(None); };
         if cached.revision != self.expansion_revision { return Ok(None); }
         if !matches!(previous_operator, Some((name, _)) if name == operator) {
-            let Ok(value) = self.lookup_symbol(&machine.scope, operator) else { return Ok(None); };
+            let Ok(value) = self.lookup_symbol(scope, operator) else { return Ok(None); };
             *previous_operator = Some((operator.clone(), value));
         }
         let Some((_, current)) = previous_operator else { return Ok(None); };
         if !identical(&cached.callable, current) { return Ok(None); }
-        if depth + 1 >= 2048 {
-            return Err("bootstrap evaluation depth exceeded".into());
-        }
         let target = match call.target.get() {
             Some(target) => target,
             None => {
@@ -444,14 +441,11 @@ impl Evaluator {
     }
 
     fn try_template(
-        &mut self, call: &TemplateCall, machine: &Machine, depth: usize,
+        &mut self, call: &TemplateCall, scope: &Scope,
         previous_operator: &mut Option<(Rc<str>, Value)>,
     ) -> Result<Option<Value>> {
-        if depth + 1 >= 2048 {
-            return Err("bootstrap evaluation depth exceeded".into());
-        }
-        let Some(left) = self.try_template_operand(&call.left, machine, depth + 1, previous_operator)? else { return Ok(None); };
-        let Some(right) = self.try_template_operand(&call.right, machine, depth + 1, previous_operator)? else { return Ok(None); };
+        let Some(left) = self.try_template_operand(&call.left, scope, previous_operator)? else { return Ok(None); };
+        let Some(right) = self.try_template_operand(&call.right, scope, previous_operator)? else { return Ok(None); };
         let target = match call.target.get() {
             Some((revision, target)) if revision == self.expansion_revision => target,
             _ => {
@@ -718,21 +712,28 @@ impl Evaluator {
                 Step::Call(Value::Closure(closure), arguments) => {
                     let mut bindings = closure.lexical.clone();
                     Self::bind_parameters(closure.parameters.clone(), arguments, &mut bindings)?;
-                    machine.scope = Rc::new(bindings);
-                    match &closure.program {
-                        Some(program) if program.revision == self.syntax_revision => {
-                            if machine.depth >= 2048 {
-                                return Err("bootstrap evaluation depth exceeded".into());
-                            }
+                    let program = closure.program.as_ref()
+                        .filter(|program| program.revision == self.syntax_revision);
+                    if let Some(program) = program {
+                        if machine.depth >= 2048 {
+                            return Err("bootstrap evaluation depth exceeded".into());
+                        }
+                        // A template has at most this many nested calls and one
+                        // extra step for a prepared expansion. Near the depth
+                        // limit, the normal VM checks each step in source order.
+                        if machine.depth < 2048 - (TEMPLATE_CALL_LIMIT + 1) {
                             if let ControlForm::Template { call, .. } = &program.form {
-                                if let Some(value) = self.try_template(call, &machine, machine.depth, &mut None)? {
+                                if let Some(value) = self.try_template(call, &bindings, &mut None)? {
                                     step = Step::Done(value);
                                     continue;
                                 }
                             }
-                            program.form.clone().start(&mut machine)
                         }
-                        _ => Step::Eval(closure.body.clone()),
+                    }
+                    machine.scope = Rc::new(bindings);
+                    match program {
+                        Some(program) => program.form.clone().start(&mut machine),
+                        None => Step::Eval(closure.body.clone()),
                     }
                 }
                 Step::Call(_, _) => return Err("expected a callable value".into()),
@@ -910,4 +911,34 @@ fn closure_argument_binding_preserves_rest_lists_and_arity_errors() {
     ] {
         assert_eq!(evaluator.runtime_form(parse(source)).err().unwrap(), error, "{source}");
     }
+}
+
+#[cfg(test)]
+#[test]
+fn compiled_template_preserves_evaluation_depth_limit() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let mut body = String::from("t");
+    for _ in 0..64 {
+        body = format!("((lit prim join) {body} nil)");
+    }
+    let source = format!("(rbel-closure nil {body})");
+    let form = crate::Reader::new(&source).read_one().unwrap();
+    let callable = evaluator.runtime_form(form).unwrap();
+    let scope = Scope::default();
+
+    let compiled = evaluator.call(callable.clone(), vec![], &scope, 1982).unwrap();
+    let fallback = evaluator.call(callable.clone(), vec![], &scope, 1983).unwrap();
+    assert_eq!(compiled.to_string(), fallback.to_string());
+    assert_eq!(
+        evaluator.call(callable, vec![], &scope, 1984).err().unwrap(),
+        "bootstrap evaluation depth exceeded",
+    );
+
+    let source = "(rbel-closure nil ((lit prim join) missing ((lit prim join) t nil)))";
+    let form = crate::Reader::new(source).read_one().unwrap();
+    let callable = evaluator.runtime_form(form).unwrap();
+    assert_eq!(
+        evaluator.call(callable, vec![], &scope, 2046).err().unwrap(),
+        "unbound symbol: missing",
+    );
 }

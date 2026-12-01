@@ -1,0 +1,105 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -12,0 +13,9 @@
++
++use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
++
++static TARGET: AtomicUsize = AtomicUsize::new(0);
++static BUILDER: AtomicUsize = AtomicUsize::new(0);
++static BUILDER_FAST: AtomicUsize = AtomicUsize::new(0);
++static BUILDER_NANOS: AtomicUsize = AtomicUsize::new(0);
++static MACRO: AtomicUsize = AtomicUsize::new(0);
++static STATIC_MISS: AtomicUsize = AtomicUsize::new(0);
+@@ -289,0 +299,14 @@
++    pub(in super::super) fn start_call_counts(&self) {
++        let Value::Closure(closure) = &self.globals["bootstrap-or-form"] else { panic!() };
++        TARGET.store(Rc::as_ptr(closure) as usize, Relaxed);
++        for counter in [&BUILDER, &BUILDER_FAST, &BUILDER_NANOS, &MACRO, &STATIC_MISS] { counter.store(0, Relaxed); }
++    }
++
++    pub(in super::super) fn end_call_counts(&self) {
++        eprintln!("CALL_COUNTS {} {} {}", BUILDER.load(Relaxed), MACRO.load(Relaxed), STATIC_MISS.load(Relaxed));
++        eprintln!("BUILDER_TIMING {} {} {}", BUILDER.load(Relaxed), BUILDER_FAST.load(Relaxed), BUILDER_NANOS.load(Relaxed));
++        TARGET.store(0, Relaxed);
++    }
++
++
++
+@@ -393,2 +415,0 @@
+-    // These native operations cannot run user code or mutate the evaluator.
+-    // An unsupported leaf falls back to the normal plan before any effects.
+@@ -562,0 +584 @@
++                            STATIC_MISS.fetch_add(1, Relaxed);
+@@ -706,3 +728,4 @@
+-                        ("lit", "mac") => machine.await_step(
+-                            Step::Call(value.clone(), arguments), Continuation::Macro,
+-                        ),
++                        ("lit", "mac") => {
++                            MACRO.fetch_add(1, Relaxed);
++                            machine.await_step(Step::Call(value.clone(), arguments), Continuation::Macro)
++                        }
+@@ -712,0 +736,4 @@
++                    let builder = (Rc::as_ptr(&closure) as usize == TARGET.load(Relaxed)).then(std::time::Instant::now);
++                    if builder.is_some() {
++                        BUILDER.fetch_add(1, Relaxed);
++                    }
+@@ -726,0 +754,4 @@
++                                    if let Some(start) = builder {
++                                        BUILDER_NANOS.fetch_add(start.elapsed().as_nanos() as usize, Relaxed);
++                                        BUILDER_FAST.fetch_add(1, Relaxed);
++                                    }
+@@ -897,48 +927,0 @@
+-
+-#[cfg(test)]
+-#[test]
+-fn closure_argument_binding_preserves_rest_lists_and_arity_errors() {
+-    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+-    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+-
+-    let form = parse("((rbel-closure (head . rest) rest) 'first 'second 'third)");
+-    assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "(second third)");
+-
+-    for (source, error) in [
+-        ("((rbel-closure (item) item))", "not enough bootstrap arguments"),
+-        ("((rbel-closure nil nil) 'extra)", "invalid bootstrap argument list"),
+-        ("((rbel-closure ((invalid)) nil))", "bootstrap parameter must be a symbol"),
+-    ] {
+-        assert_eq!(evaluator.runtime_form(parse(source)).err().unwrap(), error, "{source}");
+-    }
+-}
+-
+-#[cfg(test)]
+-#[test]
+-fn compiled_template_preserves_evaluation_depth_limit() {
+-    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+-    let mut body = String::from("t");
+-    for _ in 0..64 {
+-        body = format!("((lit prim join) {body} nil)");
+-    }
+-    let source = format!("(rbel-closure nil {body})");
+-    let form = crate::Reader::new(&source).read_one().unwrap();
+-    let callable = evaluator.runtime_form(form).unwrap();
+-    let scope = Scope::default();
+-
+-    let compiled = evaluator.call(callable.clone(), vec![], &scope, 1982).unwrap();
+-    let fallback = evaluator.call(callable.clone(), vec![], &scope, 1983).unwrap();
+-    assert_eq!(compiled.to_string(), fallback.to_string());
+-    assert_eq!(
+-        evaluator.call(callable, vec![], &scope, 1984).err().unwrap(),
+-        "bootstrap evaluation depth exceeded",
+-    );
+-
+-    let source = "(rbel-closure nil ((lit prim join) missing ((lit prim join) t nil)))";
+-    let form = crate::Reader::new(source).read_one().unwrap();
+-    let callable = evaluator.runtime_form(form).unwrap();
+-    assert_eq!(
+-        evaluator.call(callable, vec![], &scope, 2046).err().unwrap(),
+-        "unbound symbol: missing",
+-    );
+-}
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -104,0 +105 @@
++    evaluator.start_call_counts();
+@@ -108,0 +110 @@
++    evaluator.end_call_counts();
