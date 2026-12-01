@@ -2,9 +2,11 @@
 //! Allocate mutable pairs before linking their fields so aliases and cycles survive a restore.
 //! Cached expansions and compiled forms are retained only when their original revisions match.
 use super::*;
-use super::super::Pair;
-use super::base::{ControlForm, Program};
-use std::cell::{Cell, RefCell};
+use super::super::{HostExpansion, ImmediateCall, Pair};
+use super::base::Program;
+use std::cell::{Cell, OnceCell, RefCell};
+
+const MAGIC: &[u8; 4] = b"RBS3";
 
 #[cfg(any(rbel_startup_builder, test))]
 #[derive(Eq, Hash, PartialEq)]
@@ -22,6 +24,7 @@ enum Key {
 struct Encoder {
     ids: HashMap<Key, u32>,
     values: Vec<Value>,
+    scopes: HashMap<*const Scope, u32>,
     expansion_revision: u64,
     syntax_revision: u64,
 }
@@ -44,14 +47,36 @@ impl Encoder {
         id
     }
 
+    fn binding(&mut self, bytes: &mut Vec<u8>, key: &Rc<str>, value: &Value) {
+        word(bytes, self.id(&Value::Symbol(key.clone())));
+        word(bytes, self.id(value));
+    }
+
     fn bindings(&mut self, bytes: &mut Vec<u8>, bindings: &Bindings) {
         let mut ordered: Vec<_> = bindings.iter().collect();
         ordered.sort_unstable_by_key(|(key, _)| *key);
         word(bytes, ordered.len() as u32);
         for (key, value) in ordered {
-            word(bytes, self.id(&Value::Symbol(key.clone())));
-            word(bytes, self.id(value));
+            self.binding(bytes, key, value);
         }
+    }
+
+    fn scope(&mut self, bytes: &mut Vec<u8>, scope: &Rc<Scope>) {
+        let key = Rc::as_ptr(scope);
+        if let Some(&id) = self.scopes.get(&key) {
+            word(bytes, id);
+            return;
+        }
+        let id = self.scopes.len() as u32;
+        self.scopes.insert(key, id);
+        word(bytes, id);
+        for binding in &scope.local_pair {
+            bytes.push(u8::from(binding.is_some()));
+            if let Some((name, value)) = binding {
+                self.binding(bytes, name, value);
+            }
+        }
+        self.bindings(bytes, &scope.other_locals);
     }
 
     fn value(&mut self, bytes: &mut Vec<u8>, value: Value) -> Result<()> {
@@ -72,33 +97,21 @@ impl Encoder {
                     Some(Source::File(_)) => return Err("startup image contains a file source".into()),
                 }
                 let expansion = pair.host_expansion.borrow();
-                if let Some((_, callable, expanded)) = expansion.as_ref().filter(|(revision, _, _)| *revision == self.expansion_revision) {
-                    bytes.push(1);
-                    word(bytes, self.id(callable));
-                    word(bytes, self.id(expanded));
-                } else {
-                    bytes.push(0);
+                let expansion = expansion.as_ref().filter(|cache| cache.revision == self.expansion_revision);
+                bytes.push(u8::from(expansion.is_some()));
+                if let Some(cache) = expansion {
+                    bytes.push(u8::from(pair.stable_expansion_shape.get()));
+                    bytes.push(u8::from(cache.immediate_call.is_some()));
+                    word(bytes, self.id(&cache.callable));
+                    word(bytes, self.id(&cache.form));
                 }
             }
             Value::Closure(closure) => {
                 bytes.push(5);
                 word(bytes, self.id(&closure.parameters));
                 word(bytes, self.id(&closure.body));
-                self.bindings(bytes, &closure.lexical.locals);
-                match closure.program.as_ref().filter(|program| program.revision == self.syntax_revision).map(|program| &program.form) {
-                    Some(ControlForm::HostCall { function, arguments }) => {
-                        bytes.push(1);
-                        word(bytes, self.id(function));
-                        word(bytes, self.id(arguments));
-                    }
-                    Some(ControlForm::Branch { test, yes, no }) => {
-                        bytes.push(2);
-                        word(bytes, self.id(test));
-                        word(bytes, self.id(yes));
-                        word(bytes, self.id(no));
-                    }
-                    None => bytes.push(0),
-                }
+                self.scope(bytes, &closure.lexical);
+                bytes.push(u8::from(closure.program.get().is_some_and(|program| program.revision == self.syntax_revision)));
             }
         }
         Ok(())
@@ -113,14 +126,24 @@ fn text(bytes: &mut Vec<u8>, value: &str) {
     bytes.extend(value.as_bytes());
 }
 
-enum StoredProgram {
-    HostCall(u32, u32),
-    Branch(u32, u32, u32),
+type StoredBinding = (u32, u32);
+
+struct StoredScope {
+    local_pair: [Option<StoredBinding>; 2],
+    other_locals: Vec<StoredBinding>,
 }
+
+struct StoredExpansion {
+    stable_shape: bool,
+    immediate: bool,
+    callable: u32,
+    form: u32,
+}
+
 enum Node {
     Ready(Value),
-    Pair(Rc<Pair>, u32, u32, Option<(u32, u32)>),
-    Closure(u32, u32, Vec<(u32, u32)>, Option<StoredProgram>),
+    Pair(Rc<Pair>, u32, u32, Option<StoredExpansion>),
+    Closure { parameters: u32, body: u32, scope: u32, compiled: bool },
 }
 
 struct Input<'a>(&'a [u8]);
@@ -142,7 +165,28 @@ impl<'a> Input<'a> {
         if count as usize > self.0.len() / 8 { return Err("truncated startup bindings".into()); }
         (0..count).map(|_| Ok((self.word()?, self.word()?))).collect()
     }
-    fn node(&mut self) -> Result<Node> {
+    fn binding(&mut self) -> Result<StoredBinding> {
+        Ok((self.word()?, self.word()?))
+    }
+
+    fn scope(&mut self, scopes: &mut Vec<StoredScope>) -> Result<u32> {
+        let id = self.word()?;
+        match (id as usize).cmp(&scopes.len()) {
+            std::cmp::Ordering::Less => {}
+            std::cmp::Ordering::Equal => {
+                let mut local_pair = [None; 2];
+                for slot in &mut local_pair {
+                    if self.byte()? != 0 { *slot = Some(self.binding()?); }
+                }
+                let other_locals = self.bindings()?;
+                scopes.push(StoredScope { local_pair, other_locals });
+            }
+            std::cmp::Ordering::Greater => return Err("missing startup scope".into()),
+        }
+        Ok(id)
+    }
+
+    fn node(&mut self, scopes: &mut Vec<StoredScope>) -> Result<Node> {
         let value = match self.byte()? {
             0 => Value::Nil,
             1 => symbol(self.text()?),
@@ -161,25 +205,30 @@ impl<'a> Input<'a> {
                     "" => None,
                     name => Some(Rc::new(Source::bundled(name)?)),
                 };
-                let expansion = if self.byte()? != 0 { Some((self.word()?, self.word()?)) } else { None };
+                let expansion = if self.byte()? != 0 {
+                    Some(StoredExpansion {
+                        stable_shape: self.byte()? != 0,
+                        immediate: self.byte()? != 0,
+                        callable: self.word()?,
+                        form: self.word()?,
+                    })
+                } else {
+                    None
+                };
                 return Ok(Node::Pair(Rc::new(Pair {
                     parts: RefCell::new((Value::Nil, Value::Nil)),
                     compiled_syntax: Cell::new(compiled),
                     host_expansion: RefCell::new(None),
+                    stable_expansion_shape: Cell::new(false),
                     source,
                 }), head, tail, expansion));
             }
             5 => {
                 let parameters = self.word()?;
                 let body = self.word()?;
-                let bindings = self.bindings()?;
-                let program = match self.byte()? {
-                    0 => None,
-                    1 => Some(StoredProgram::HostCall(self.word()?, self.word()?)),
-                    2 => Some(StoredProgram::Branch(self.word()?, self.word()?, self.word()?)),
-                    _ => return Err("bad startup image program".into()),
-                };
-                return Ok(Node::Closure(parameters, body, bindings, program));
+                let scope = self.scope(scopes)?;
+                let compiled = self.byte()? != 0;
+                return Ok(Node::Closure { parameters, body, scope, compiled });
             }
             _ => return Err("bad startup image tag".into()),
         };
@@ -187,46 +236,63 @@ impl<'a> Input<'a> {
     }
 }
 
-fn decode(id: u32, nodes: &[Node], closures: &mut [Option<Value>]) -> Result<Value> {
-    Ok(match nodes.get(id as usize).ok_or("missing startup image node")? {
-        Node::Ready(value) => value.clone(),
-        Node::Pair(pair, ..) => Value::Pair(pair.clone()),
-        Node::Closure(parameters, body, bindings, program) => {
-            if let Some(value) = &closures[id as usize] { return Ok(value.clone()); }
-            let value = Value::Closure(Rc::new(Closure {
-                parameters: decode(*parameters, nodes, closures)?,
-                body: decode(*body, nodes, closures)?,
-                lexical: Scope { locals: decode_bindings(bindings, nodes, closures)? },
-                program: match program {
-                    Some(StoredProgram::HostCall(function, arguments)) => Some(Program {
-                        revision: 0,
-                        form: ControlForm::HostCall {
-                            function: decode(*function, nodes, closures)?,
-                            arguments: decode(*arguments, nodes, closures)?,
-                        },
-                    }),
-                    Some(StoredProgram::Branch(test, yes, no)) => Some(Program {
-                        revision: 0,
-                        form: ControlForm::Branch {
-                            test: decode(*test, nodes, closures)?,
-                            yes: decode(*yes, nodes, closures)?,
-                            no: decode(*no, nodes, closures)?,
-                        },
-                    }),
-                    None => None,
-                },
-            }));
-            closures[id as usize] = Some(value.clone());
-            value
-        }
-    })
+struct Decoder<'a> {
+    nodes: &'a [Node],
+    scopes: &'a [StoredScope],
+    closures: Vec<Option<Value>>,
+    lexical: Vec<Option<Rc<Scope>>>,
 }
 
-fn decode_bindings(bindings: &[(u32, u32)], nodes: &[Node], closures: &mut [Option<Value>]) -> Result<Bindings> {
-    bindings.iter().map(|&(key, value)| {
-        let Value::Symbol(key) = decode(key, nodes, closures)? else { return Err("bad binding".into()); };
-        Ok((key, decode(value, nodes, closures)?))
-    }).collect()
+impl<'a> Decoder<'a> {
+    fn new(nodes: &'a [Node], scopes: &'a [StoredScope]) -> Self {
+        Self {
+            nodes,
+            scopes,
+            closures: vec![None; nodes.len()],
+            lexical: vec![None; scopes.len()],
+        }
+    }
+
+    fn value(&mut self, id: u32) -> Result<Value> {
+        Ok(match self.nodes.get(id as usize).ok_or("missing startup image node")? {
+            Node::Ready(value) => value.clone(),
+            Node::Pair(pair, ..) => Value::Pair(pair.clone()),
+            Node::Closure { parameters, body, scope, .. } => {
+                let index = id as usize;
+                if let Some(value) = &self.closures[index] { return Ok(value.clone()); }
+                let value = Value::Closure(Rc::new(Closure {
+                    parameters: self.value(*parameters)?,
+                    body: self.value(*body)?,
+                    lexical: self.scope(*scope)?,
+                    program: OnceCell::new(),
+                }));
+                self.closures[index] = Some(value.clone());
+                value
+            }
+        })
+    }
+
+    fn binding(&mut self, (key, value): StoredBinding) -> Result<(Rc<str>, Value)> {
+        let Value::Symbol(key) = self.value(key)? else { return Err("bad binding".into()); };
+        Ok((key, self.value(value)?))
+    }
+
+    fn bindings(&mut self, bindings: &[StoredBinding]) -> Result<Bindings> {
+        bindings.iter().map(|&binding| self.binding(binding)).collect()
+    }
+
+    fn scope(&mut self, id: u32) -> Result<Rc<Scope>> {
+        let index = id as usize;
+        let stored = self.scopes.get(index).ok_or("missing startup scope")?;
+        if let Some(scope) = &self.lexical[index] { return Ok(scope.clone()); }
+        let mut local_pair = [None, None];
+        for (slot, binding) in local_pair.iter_mut().zip(stored.local_pair) {
+            *slot = binding.map(|binding| self.binding(binding)).transpose()?;
+        }
+        let scope = Rc::new(Scope { local_pair, other_locals: self.bindings(&stored.other_locals)? });
+        self.lexical[index] = Some(scope.clone());
+        Ok(scope)
+    }
 }
 
 impl Evaluator {
@@ -237,7 +303,7 @@ impl Evaluator {
             syntax_revision: self.syntax_revision,
             ..Encoder::default()
         };
-        let mut bytes = b"RBS2".to_vec();
+        let mut bytes = MAGIC.to_vec();
         if !self.loaded_output.is_empty() || !self.document.chain.is_empty() ||
             self.origin.is_some() || self.block_kind.is_some() {
             return Err("cannot export an evaluator with active document state".into());
@@ -259,27 +325,52 @@ impl Evaluator {
 
     pub(in super::super) fn decode_startup(document: Document, bytes: &[u8]) -> Result<(Self, Value)> {
         let mut input = Input(bytes);
-        if input.take(4)? != b"RBS2" { return Err("bad startup image magic".into()); }
+        if input.take(MAGIC.len())? != MAGIC { return Err("bad startup image magic".into()); }
         let state = input.word()?;
         let bindings = input.bindings()?;
         let count = input.word()? as usize;
         if count > input.0.len() { return Err("truncated startup nodes".into()); }
-        let nodes = (0..count).map(|_| input.node()).collect::<Result<Vec<_>>>()?;
+        let mut scopes = Vec::new();
+        let nodes = (0..count).map(|_| input.node(&mut scopes)).collect::<Result<Vec<_>>>()?;
         if !input.0.is_empty() { return Err("unused startup image data".into()); }
-        let mut closures = vec![None; count];
+        let mut decoder = Decoder::new(&nodes, &scopes);
+        // Value references can point at pairs that occur later in the image.
+        // Link every pair before reconstructing plans that inspect syntax.
         for node in &nodes {
-            if let Node::Pair(pair, head, tail, expansion) = node {
-                pair.parts.replace((decode(*head, &nodes, &mut closures)?, decode(*tail, &nodes, &mut closures)?));
-                if let Some((callable, value)) = expansion {
-                    pair.host_expansion.replace(Some((0, decode(*callable, &nodes, &mut closures)?, decode(*value, &nodes, &mut closures)?)));
-                }
+            if let Node::Pair(pair, head, tail, _) = node {
+                pair.parts.replace((decoder.value(*head)?, decoder.value(*tail)?));
             }
         }
-        let state = decode(state, &nodes, &mut closures)?;
-        let globals = decode_bindings(&bindings, &nodes, &mut closures)?;
+        for (index, node) in nodes.iter().enumerate() {
+            match node {
+                Node::Pair(pair, _, _, Some(cache)) => {
+                    let form = decoder.value(cache.form)?;
+                    let immediate_call = if cache.immediate {
+                        Some(ImmediateCall::from_form(&form).ok_or("bad startup immediate call")?)
+                    } else {
+                        None
+                    };
+                    pair.stable_expansion_shape.set(cache.stable_shape);
+                    pair.host_expansion.replace(Some(HostExpansion {
+                        revision: 0,
+                        callable: decoder.value(cache.callable)?,
+                        form,
+                        immediate_call,
+                    }));
+                }
+                Node::Closure { compiled: true, .. } => {
+                    let Value::Closure(closure) = decoder.value(index as u32)? else { unreachable!() };
+                    let program = Program::compile(&closure.body, 0).ok_or("bad startup compiled body")?;
+                    closure.program.set(program).map_err(|_| "duplicate startup compiled body")?;
+                }
+                _ => {}
+            }
+        }
+        let state = decoder.value(state)?;
+        let globals = GlobalBindings { values: decoder.bindings(&bindings)?, ..GlobalBindings::default() };
         Ok((Self {
             globals, document, origin: None, block_kind: None, loaded_output: Vec::new(),
-            expansion_revision: 0, syntax_revision: 0,
+            expansion_revision: 0, syntax_revision: 0, primitive_resolution: (0, Bindings::new()),
         }, state))
     }
 }
@@ -303,11 +394,116 @@ mod tests {
         let Value::Closure(closure) = &state[0] else { panic!("expected restored closure") };
         assert!(identical(&closure.body, &state[1]));
         assert!(identical(&restored.globals["probe"], &state[0]));
-        assert!(closure.program.is_some());
+        assert!(closure.program.get().is_some());
         assert_eq!(restored.runtime_call("probe", vec![]).unwrap().to_string(), "(lit . before)");
 
         let operands = Reader::new("(nil (lit . before) (lit . after))").read_one().unwrap();
         restored.runtime_call("xdr", vec![state[1].clone(), operands]).unwrap();
         assert_eq!(restored.runtime_call("probe", vec![]).unwrap().to_string(), "(lit . after)");
+    }
+
+    #[test]
+    fn image_rebuilds_templates_and_keeps_captured_scopes_shared_and_fresh() {
+        let mut evaluator = Evaluator::bootstrap_core(Document::stdin().unwrap()).unwrap();
+        let parse = |source| Reader::new(source).read_one().unwrap();
+        let shared = parse("(shared)");
+        let mut scope = Scope::default();
+        scope.insert("first".into(), shared.clone());
+        scope.insert("second".into(), Value::Nil);
+        scope.insert("third".into(), symbol("overflow"));
+        let pair = evaluator.eval(parse(
+            "(join (rbel-closure nil ((lit prim join) first ((lit prim join) third nil)))
+                   (rbel-closure nil third))",
+        ), &scope, 0).unwrap();
+        let Value::Pair(pair) = &pair else { panic!("expected closures") };
+        let (first, second) = pair.borrow().clone();
+        let Value::Closure(template) = &first else { panic!("expected template closure") };
+        assert!(template.program.get().is_some());
+        let image = evaluator.encode_startup(&list([
+            first.clone(), second, template.body.clone(), shared,
+        ])).unwrap();
+
+        let (mut restored, state) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
+        let (mut fresh, separate) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
+        let values = proper_list(state).unwrap();
+        let separate = proper_list(separate).unwrap();
+        let (Value::Closure(first), Value::Closure(second)) = (&values[0], &values[1])
+            else { panic!("expected restored closures") };
+        assert!(Rc::ptr_eq(&first.lexical, &second.lexical));
+        assert_eq!(first.lexical.local_pair[0].as_ref().unwrap().0.as_ref(), "first");
+        assert!(identical(&first.lexical.local_pair[0].as_ref().unwrap().1, &values[3]));
+        assert!(identical(&first.lexical.other_locals["third"], &symbol("overflow")));
+        assert!(identical(&first.body, &values[2]));
+        assert!(first.program.get().is_some());
+
+        let call = |evaluator: &mut Evaluator, closure: &Value| {
+            evaluator.call(closure.clone(), vec![], &Scope::default(), 0).unwrap().to_string()
+        };
+        assert_eq!(call(&mut restored, &values[0]), "((shared) overflow)");
+        assert_eq!(call(&mut restored, &values[1]), "overflow");
+        restored.runtime_call("xdr", vec![values[2].clone(), parse("(third nil)")]).unwrap();
+        assert_eq!(call(&mut restored, &values[0]), "(overflow)");
+        assert_eq!(call(&mut fresh, &separate[0]), "((shared) overflow)");
+    }
+
+    #[test]
+    fn image_restores_prepared_static_expansion_and_uses_live_registry() {
+        let mut evaluator = Evaluator::bootstrap_core(Document::stdin().unwrap()).unwrap();
+        let parse = |source| Reader::new(source).read_one().unwrap();
+        let transformer = evaluator.runtime_form(parse(
+            "(fn ignored '((lit prim prepared-probe) (lit . original)))",
+        )).unwrap();
+        evaluator.globals.insert("static-probe".into(), list([
+            symbol("lit"), symbol("static-mac"), transformer,
+        ]));
+        let registry = Value::list(
+            [entry(symbol("prepared-probe"), Value::Primitive(Primitive::Cdr))].into_iter(),
+            evaluator.globals["bootstrap-primitives"].clone(),
+        );
+        evaluator.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        let form = parse("(static-probe)");
+        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "original");
+
+        let image = evaluator.encode_startup(&form).unwrap();
+        let (mut restored, form) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
+        let Value::Pair(pair) = &form else { panic!("expected restored syntax") };
+        assert!(pair.stable_expansion_shape.get());
+        {
+            let cached = pair.host_expansion.borrow();
+            let cached = cached.as_ref().unwrap();
+            assert!(identical(&cached.callable, &restored.globals["static-probe"]));
+            assert!(cached.immediate_call.as_ref().unwrap().target.get().is_none());
+        }
+        assert!(restored.primitive_resolution.1.is_empty());
+        assert!(restored.globals.cache.borrow().iter().all(Option::is_none));
+        assert_eq!(restored.runtime_form(form.clone()).unwrap().to_string(), "original");
+
+        let registry = Value::list(
+            [entry(symbol("prepared-probe"), Value::Primitive(Primitive::Car))].into_iter(),
+            restored.globals["bootstrap-primitives"].clone(),
+        );
+        restored.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        assert_eq!(restored.runtime_form(form).unwrap().to_string(), "lit");
+    }
+
+    #[test]
+    fn image_does_not_use_early_cache_for_changed_operand_shape() {
+        let mut evaluator = Evaluator::bootstrap_core(Document::stdin().unwrap()).unwrap();
+        let parse = |source| Reader::new(source).read_one().unwrap();
+        let form = parse("(static-probe t)");
+        evaluator.globals.insert("probe-body".into(), form.clone());
+        let transformer = evaluator.runtime_form(parse(
+            "(fn ignored (let changed (xdr probe-body 'dotted) '(quote first)))",
+        )).unwrap();
+        evaluator.globals.insert("static-probe".into(), list([
+            symbol("lit"), symbol("static-mac"), transformer,
+        ]));
+        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "first");
+        let image = evaluator.encode_startup(&form).unwrap();
+        let (mut restored, form) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
+        let Value::Pair(pair) = &form else { panic!("expected restored syntax") };
+        assert!(pair.host_expansion.borrow().is_some());
+        assert!(!pair.stable_expansion_shape.get());
+        assert_eq!(restored.runtime_form(form).err().unwrap(), "expected a proper list");
     }
 }

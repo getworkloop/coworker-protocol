@@ -13,11 +13,11 @@ use super::super::{source::Source, HostExpansion, ImmediateCall, Pair};
 
 pub(super) struct Program {
     pub(super) revision: u64,
-    pub(super) form: ControlForm,
+    form: ControlForm,
 }
 
 #[derive(Clone)]
-pub(super) enum ControlForm {
+enum ControlForm {
     HostCall { function: Value, arguments: Value },
     Branch { test: Value, yes: Value, no: Value },
     Template { call: Rc<TemplateCall>, revision: u64 },
@@ -165,7 +165,7 @@ impl ControlForm {
 }
 
 impl Program {
-    fn compile(body: &Value, revision: u64) -> Option<Self> {
+    pub(super) fn compile(body: &Value, revision: u64) -> Option<Self> {
         let Value::Pair(root) = body else { return None };
         let (operator, mut tail) = root.borrow().clone();
         let Value::Symbol(name) = operator else {
@@ -289,7 +289,7 @@ impl ImmediateCall {
     // The operator and its single operand must both be explicit literals.
     // Bounded reads let all other forms reach normal evaluation, including
     // forms that contain malformed or cyclic lists.
-    fn from_form(form: &Value) -> Option<Box<Self>> {
+    pub(super) fn from_form(form: &Value) -> Option<Box<Self>> {
         fn split(value: &Value) -> Option<(Value, Value)> {
             let Value::Pair(pair) = value else { return None };
             Some(pair.borrow().clone())
@@ -619,7 +619,7 @@ impl Evaluator {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
                         parameters: parameters.clone(),
                         body: body.clone(),
-                        program: Program::compile(body, self.syntax_revision),
+                        program: Program::compile(body, self.syntax_revision).map(std::cell::OnceCell::from).unwrap_or_default(),
                         lexical: machine.scope.clone(),
                     }))));
                 }
@@ -820,7 +820,7 @@ impl Evaluator {
                         Self::bind_parameters(closure.parameters.clone(), &mut arguments, &mut bindings)?;
                         Some(bindings)
                     };
-                    let program = closure.program.as_ref()
+                    let program = closure.program.get()
                         .filter(|program| program.revision == self.syntax_revision);
                     if let Some(program) = program {
                         if machine.depth >= 2048 {
@@ -882,7 +882,7 @@ mod tests {
             symbol("rbel-closure"), Value::Nil, body.clone(),
         ])).unwrap();
         let Value::Closure(compiled) = &closure else { panic!("expected closure") };
-        assert!(compiled.program.is_some());
+        assert!(compiled.program.get().is_some());
         assert_eq!(
             evaluator.call(closure.clone(), vec![], &lexical, 0).unwrap().to_string(),
             "(lit . before)",
@@ -972,7 +972,7 @@ fn template_plan_reads_callable_again_after_argument_mutates_it() {
     evaluator.globals.insert("template-tag".into(), tag);
     let closure = evaluator.runtime_form(list([symbol("rbel-closure"), Value::Nil, body])).unwrap();
     let Value::Closure(compiled) = &closure else { unreachable!() };
-    assert!(matches!(compiled.program.as_ref().unwrap().form, ControlForm::Template { .. }));
+    assert!(matches!(compiled.program.get().unwrap().form, ControlForm::Template { .. }));
     assert_eq!(evaluator.call(closure, vec![], &Scope::default(), 0).unwrap().to_string(), "after");
 }
 
@@ -993,7 +993,7 @@ fn unsupported_template_operand_preserves_every_macro_effect() {
         "(fn (x) ((lit prim join) ((lit prim join) x nil) (template-record nil)))",
     )).unwrap();
     let Value::Closure(compiled) = &builder else { unreachable!() };
-    assert!(matches!(compiled.program.as_ref().unwrap().form, ControlForm::Template { .. }));
+    assert!(matches!(compiled.program.get().unwrap().form, ControlForm::Template { .. }));
     let mut outputs = Vec::new();
     for _ in 0..2 {
         outputs.push(evaluator.call(builder.clone(), vec![symbol("item")], &Scope::default(), 0).unwrap());

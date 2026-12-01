@@ -92,7 +92,7 @@ impl Scope {
 pub(super) struct Closure {
     parameters: Value,
     body: Value,
-    program: Option<base::Program>,
+    program: std::cell::OnceCell<base::Program>,
     lexical: Rc<Scope>,
 }
 
