@@ -1,0 +1,17 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -365 +365 @@
+-        &self,
++        &mut self,
+@@ -390 +390,4 @@
+-        Ok(Step::Call(callable, operands))
++        match callable {
++            Value::Primitive(primitive) => primitive.call(self, &operands).map(Step::Done),
++            callable => Ok(Step::Call(callable, operands)),
++        }
+@@ -711 +714,4 @@
+-                            Step::Call(primitive, arguments)
++                            match primitive {
++                                Value::Primitive(primitive) => Step::Done(primitive.call(self, &arguments)?),
++                                callable => Step::Call(callable, arguments),
++                            }
