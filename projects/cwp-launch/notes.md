@@ -1,10 +1,14 @@
 # Coworker Protocol walkthrough notes
 
-The first milestone is one collaboration among a person, an AI coworker, and a deterministic software coworker. A reviewer should be able to trace the outcome to the original request, the actors involved, and the authority behind each action. [Workspace intent](../../INTENT.md)
+The first milestone is [Stuck Door](../../areas/cwp/stuck-door/MAIN.rbel.md), a Dungeons & Dragons–style adventure that demonstrates one turn across a player, a game master, and a software dice roller. [Workspace intent](../../INTENT.md)
 
-## First walkthrough
+## First milestone
 
-The work is tracked in [Bel execution](../../archive/bel-execution/INTENT.md), [RBel document checking](../../archive/rbel-document-checking/INTENT.md), and the [CWP document edit walkthrough](document-edit-walkthrough/INTENT.md).
+Run the turn with the scripted game master and a fixed roll of 4. The game master’s reply should link to the player’s original message and to the recorded roll outcome. A reviewer can follow the outcome to the Roller invocation and back to the player’s message. Once that proof is in place, exercise the same action contract with the Codex-powered game master. [Proof notes](../../areas/cwp/stuck-door/sketch-notes.rbel.md) · [Runtime examples](../../areas/cwp/stuck-door/scratchpad.rbel.md)
+
+## Later walkthrough for delegated authority
+
+The [document-edit walkthrough](document-edit-walkthrough/INTENT.md) demonstrates whether the runtime applies or denies an edit under a direct grant. It builds on [Bel execution](../../archive/bel-execution/INTENT.md) and [RBel document checking](../../archive/rbel-document-checking/INTENT.md).
 
 The [runnable document-edit walkthrough](examples/document-edit/trace.rbel.md) shows both outcomes and checks the grant against the matching edit and a mismatch in each input.
 

@@ -4,11 +4,17 @@
 
 Build the Coworker Protocol (CWP) so people, AI, and deterministic software can work together as coworkers. Give them a common way to understand the purpose of work, delegate and receive authority, use judgment within that authority, and verify what happened.
 
+## First Priority
+
+Make [Stuck Door](areas/cwp/stuck-door/MAIN.rbel.md), the Dungeons & Dragons–style example, the first CWP milestone. A player tries to open a stuck door, the game master calls Roller, and Roller returns a fixed roll of 4. The player gets a reply in the same conversation and can inspect the records that connect it to their message and the roll.
+
+Use the scripted game master for the repeatable proof. Then exercise the same action contract with the Codex-powered game master. [Proof notes](areas/cwp/stuck-door/sketch-notes.rbel.md) · [Runtime examples](areas/cwp/stuck-door/scratchpad.rbel.md)
+
 ## Current State
 
 - The CWP draft explains the cooperation model, introduces resource addressing, and outlines the core protocol definitions. Several of those definitions are still stubs.
 - The RBel draft describes the literate language conventions and includes an executable document scanner with verification examples. The workspace also contains the Bel guide and source it builds on.
-- The end-to-end walkthrough of a person, an AI coworker, and a software coworker working together under delegated authority is still pending.
+- The Stuck Door pack has a scripted turn and runtime examples for posting the player’s message, dispatching the roll, and linking the game master’s reply to both. The Codex game master integration is still planned.
 
 ## End State
 
@@ -37,9 +43,9 @@ Escalate when authority is unclear, when an action would exceed its granted scop
 
 ## Verification Steps
 
-- Walk through one collaboration involving a person, an AI coworker, and a software coworker. Trace the request, delegated authority, action, and outcome.
-- Check that an action outside the granted scope is denied and that the denial can be attributed to the relevant authority decision.
-- Run the RBel examples for the behavior used in the walkthrough. Check that their results match what the surrounding prose leads a reader to expect.
+- Run the Stuck Door turn and confirm that Roller returns 4 and the game master narrates the door opening in the same conversation.
+- Inspect the completed turn without replaying it. Follow the reply to the player’s message and roll outcome, then follow the outcome to its invocation and the invocation back to the player’s message.
+- In the later document-edit walkthrough, trace the granted edit and verify that the runtime denies an edit outside the grant’s scope. [Launch notes](projects/cwp-launch/notes.md)
 
 ## Activation / Revalidation
 
