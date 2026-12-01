@@ -1,0 +1,108 @@
+[simple-host-call.txt]
+wider-global-cache 1 launch-cons-list 0.050887942
+simple-host-call 1 launch-cons-list 0.051182037
+simple-host-call 2 launch-cons-list 0.051207985
+wider-global-cache 2 launch-cons-list 0.051147821
+wider-global-cache 3 launch-cons-list 0.051049202
+simple-host-call 3 launch-cons-list 0.051692902
+simple-host-call 4 launch-cons-list 0.051890975
+wider-global-cache 4 launch-cons-list 0.052002275
+wider-global-cache 5 launch-cons-list 0.052125338
+simple-host-call 5 launch-cons-list 0.051771640
+SUMMARY cons.rbel.md wider-global-cache 0.051147821 s (0.050887942 to 0.052125338)
+SUMMARY cons.rbel.md simple-host-call 0.051692902 s (0.051182037 to 0.051890975)
+wider-global-cache 1 bootstrap-or-builder 0.000000637
+simple-host-call 1 bootstrap-or-builder 0.000000629
+simple-host-call 2 bootstrap-or-builder 0.000000637
+wider-global-cache 2 bootstrap-or-builder 0.000000638
+wider-global-cache 3 bootstrap-or-builder 0.000000637
+simple-host-call 3 bootstrap-or-builder 0.000000638
+SUMMARY builder-only.rbel.md wider-global-cache 0.000000637 s (0.000000637 to 0.000000638)
+SUMMARY builder-only.rbel.md simple-host-call 0.000000637 s (0.000000629 to 0.000000638)
+
+[native-call-followups.txt]
+wider-global-cache 1 launch-cons-list 0.051251940
+native-argument-trees 1 launch-cons-list 0.046487569
+native-argument-trees 2 launch-cons-list 0.047372769
+wider-global-cache 2 launch-cons-list 0.051412550
+wider-global-cache 3 launch-cons-list 0.050833246
+native-argument-trees 3 launch-cons-list 0.046501710
+native-argument-trees 4 launch-cons-list 0.046822369
+wider-global-cache 4 launch-cons-list 0.052419615
+wider-global-cache 5 launch-cons-list 0.051077452
+native-argument-trees 5 launch-cons-list 0.046603454
+SUMMARY cons.rbel.md wider-global-cache 0.051251940 s (0.050833246 to 0.052419615)
+SUMMARY cons.rbel.md native-argument-trees 0.046603454 s (0.046487569 to 0.047372769)
+wider-global-cache 1 bootstrap-or-builder 0.000000734
+native-argument-trees 1 bootstrap-or-builder 0.000000638
+native-argument-trees 2 bootstrap-or-builder 0.000000639
+wider-global-cache 2 bootstrap-or-builder 0.000000637
+wider-global-cache 3 bootstrap-or-builder 0.000000622
+native-argument-trees 3 bootstrap-or-builder 0.000000652
+SUMMARY builder-only.rbel.md wider-global-cache 0.000000637 s (0.000000622 to 0.000000734)
+SUMMARY builder-only.rbel.md native-argument-trees 0.000000639 s (0.000000638 to 0.000000652)
+wider-global-cache 1 launch-cons-list 0.051242217
+primitive-name-cache 1 launch-cons-list 0.052510333
+primitive-name-cache 2 launch-cons-list 0.053334890
+wider-global-cache 2 launch-cons-list 0.051519165
+wider-global-cache 3 launch-cons-list 0.052115410
+primitive-name-cache 3 launch-cons-list 0.052370402
+primitive-name-cache 4 launch-cons-list 0.053247090
+wider-global-cache 4 launch-cons-list 0.051485806
+wider-global-cache 5 launch-cons-list 0.051092567
+primitive-name-cache 5 launch-cons-list 0.053361304
+SUMMARY cons.rbel.md wider-global-cache 0.051485806 s (0.051092567 to 0.052115410)
+SUMMARY cons.rbel.md primitive-name-cache 0.053247090 s (0.052370402 to 0.053361304)
+wider-global-cache 1 bootstrap-or-builder 0.000000639
+primitive-name-cache 1 bootstrap-or-builder 0.000000648
+primitive-name-cache 2 bootstrap-or-builder 0.000000659
+wider-global-cache 2 bootstrap-or-builder 0.000000643
+wider-global-cache 3 bootstrap-or-builder 0.000000638
+primitive-name-cache 3 bootstrap-or-builder 0.000000647
+SUMMARY builder-only.rbel.md wider-global-cache 0.000000639 s (0.000000638 to 0.000000643)
+SUMMARY builder-only.rbel.md primitive-name-cache 0.000000648 s (0.000000647 to 0.000000659)
+
+[native-dispatch-and-events.txt]
+[0mdirenv: loading /Volumes/Extra/code/getworkloop/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+wider-global-cache 1 launch-cons-list 0.051392846
+fixed-descriptor-dispatch 1 launch-cons-list 0.050701712
+fixed-descriptor-dispatch 2 launch-cons-list 0.050009383
+wider-global-cache 2 launch-cons-list 0.051176262
+wider-global-cache 3 launch-cons-list 0.051222129
+fixed-descriptor-dispatch 3 launch-cons-list 0.050563644
+fixed-descriptor-dispatch 4 launch-cons-list 0.050850138
+wider-global-cache 4 launch-cons-list 0.051634546
+wider-global-cache 5 launch-cons-list 0.051884021
+fixed-descriptor-dispatch 5 launch-cons-list 0.051074827
+SUMMARY cons.rbel.md wider-global-cache 0.051392846 s (0.051176262 to 0.051884021)
+SUMMARY cons.rbel.md fixed-descriptor-dispatch 0.050701712 s (0.050009383 to 0.051074827)
+wider-global-cache 1 bootstrap-or-builder 0.000000638
+fixed-descriptor-dispatch 1 bootstrap-or-builder 0.000000638
+fixed-descriptor-dispatch 2 bootstrap-or-builder 0.000000626
+wider-global-cache 2 bootstrap-or-builder 0.000000636
+wider-global-cache 3 bootstrap-or-builder 0.000000636
+fixed-descriptor-dispatch 3 bootstrap-or-builder 0.000000634
+SUMMARY builder-only.rbel.md wider-global-cache 0.000000636 s (0.000000636 to 0.000000638)
+SUMMARY builder-only.rbel.md fixed-descriptor-dispatch 0.000000634 s (0.000000626 to 0.000000638)
+ARGUMENT_TRAFFIC symbol 102101
+ARGUMENT_TRAFFIC immediate 37053
+ARGUMENT_TRAFFIC compound 158527
+ARGUMENT_TRAFFIC pure-result 100858
+ARGUMENT_TRAFFIC forwarded-call 188273
+launch-cons-list 0.046860084
+ARGUMENT_TRAFFIC symbol 102101
+ARGUMENT_TRAFFIC immediate 37053
+ARGUMENT_TRAFFIC compound 158527
+ARGUMENT_TRAFFIC pure-result 100858
+ARGUMENT_TRAFFIC forwarded-call 188273
+launch-cons-list 0.046859834
+ARGUMENT_TRAFFIC symbol 102101
+ARGUMENT_TRAFFIC immediate 37053
+ARGUMENT_TRAFFIC compound 158527
+ARGUMENT_TRAFFIC pure-result 100858
+ARGUMENT_TRAFFIC forwarded-call 188273
+launch-cons-list 0.046710750

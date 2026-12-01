@@ -1,7 +1,19 @@
-[closure-hotness.txt]
-launch-cons-list 0.056660167
-launch-cons-list 0.057567750
-launch-cons-list 0.056421958
+[closure-hotness-complete.txt]
+CLOSURE_TRAFFIC compiled-current 11 32510 32499 32433 32169
+CLOSURE_TRAFFIC compiled-stale 0 0 0 0 0
+CLOSURE_TRAFFIC uncompiled-symbol-call 9067 92242 83175 81313 79678
+CLOSURE_TRAFFIC uncompiled-other 86 393 307 283 220
+launch-cons-list 0.056934792
+CLOSURE_TRAFFIC compiled-current 11 32510 32499 32433 32169
+CLOSURE_TRAFFIC compiled-stale 0 0 0 0 0
+CLOSURE_TRAFFIC uncompiled-symbol-call 9067 92242 83175 81313 79678
+CLOSURE_TRAFFIC uncompiled-other 86 393 307 283 220
+launch-cons-list 0.056697916
+CLOSURE_TRAFFIC compiled-current 11 32510 32499 32433 32169
+CLOSURE_TRAFFIC compiled-stale 0 0 0 0 0
+CLOSURE_TRAFFIC uncompiled-symbol-call 9067 92242 83175 81313 79678
+CLOSURE_TRAFFIC uncompiled-other 86 393 307 283 220
+launch-cons-list 0.055981958
 
 [lazy-symbol-body.txt]
 wider-global-cache 1 launch-cons-list 0.051259415

@@ -1,0 +1,40 @@
+wider-global-cache 1 launch-cons-list 0.051172044
+pure-closure-bodies 1 launch-cons-list 0.049648158
+pure-closure-bodies 2 launch-cons-list 0.050140600
+wider-global-cache 2 launch-cons-list 0.051027958
+wider-global-cache 3 launch-cons-list 0.051508838
+pure-closure-bodies 3 launch-cons-list 0.049755206
+pure-closure-bodies 4 launch-cons-list 0.049989190
+wider-global-cache 4 launch-cons-list 0.052027413
+wider-global-cache 5 launch-cons-list 0.051316767
+pure-closure-bodies 5 launch-cons-list 0.049783779
+SUMMARY cons.rbel.md wider-global-cache 0.051316767 s (0.051027958 to 0.052027413)
+SUMMARY cons.rbel.md pure-closure-bodies 0.049783779 s (0.049648158 to 0.050140600)
+wider-global-cache 1 bootstrap-or-builder 0.000000638
+pure-closure-bodies 1 bootstrap-or-builder 0.000000641
+pure-closure-bodies 2 bootstrap-or-builder 0.000000624
+wider-global-cache 2 bootstrap-or-builder 0.000000633
+wider-global-cache 3 bootstrap-or-builder 0.000000623
+pure-closure-bodies 3 bootstrap-or-builder 0.000000642
+SUMMARY builder-only.rbel.md wider-global-cache 0.000000633 s (0.000000623 to 0.000000638)
+SUMMARY builder-only.rbel.md pure-closure-bodies 0.000000641 s (0.000000624 to 0.000000642)
+wider-global-cache 1 launch-cons-list 0.051439542
+fused-argument-native 1 launch-cons-list 0.046059852
+fused-argument-native 2 launch-cons-list 0.045894958
+wider-global-cache 2 launch-cons-list 0.052122006
+wider-global-cache 3 launch-cons-list 0.051662215
+fused-argument-native 3 launch-cons-list 0.046156583
+fused-argument-native 4 launch-cons-list 0.045740335
+wider-global-cache 4 launch-cons-list 0.051434290
+wider-global-cache 5 launch-cons-list 0.051567065
+fused-argument-native 5 launch-cons-list 0.046470392
+SUMMARY cons.rbel.md wider-global-cache 0.051567065 s (0.051434290 to 0.052122006)
+SUMMARY cons.rbel.md fused-argument-native 0.046059852 s (0.045740335 to 0.046470392)
+wider-global-cache 1 bootstrap-or-builder 0.000000635
+fused-argument-native 1 bootstrap-or-builder 0.000000638
+fused-argument-native 2 bootstrap-or-builder 0.000000723
+wider-global-cache 2 bootstrap-or-builder 0.000000637
+wider-global-cache 3 bootstrap-or-builder 0.000000646
+fused-argument-native 3 bootstrap-or-builder 0.000000638
+SUMMARY builder-only.rbel.md wider-global-cache 0.000000637 s (0.000000635 to 0.000000646)
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000638 s (0.000000638 to 0.000000723)
