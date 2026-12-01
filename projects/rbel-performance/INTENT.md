@@ -25,7 +25,7 @@ A coworker can start RBel, evaluate small rules, and submit checked examples wit
 
 ## Constraints
 
-Keep Rust additions to the minimum needed for shared execution machinery, bootstrap, or host I/O. Express optimizations in Bel wherever practical. Any Rust addition should have a specific purpose that applies beyond an individual benchmark or Bel function.
+Apply the [RBel performance constraint](../../areas/rbel/INTENT.md#constraints): optimize only the VM implementation, keeping `areas/rbel/rbel.rbel.md` and `areas/rbel/bel.rbel.md` unchanged. Keep VM changes small and reusable across ordinary Bel programs. Benchmarks and regression tests may be added to verify those changes.
 
 Keep the checked-in Bel source authoritative for language behavior, keep the repository launcher as the entry point, and preserve behavior on native and Wasm builds. Preserve document and REPL behavior, including binding precedence, redefinition, pair identity and mutation, continuation behavior, and source-relative loads. Keep benchmark expressions, expected results, and timed boundaries stable when comparing before and after. Treat crashes, stack overflows, and wrong results on valid workloads as correctness bugs. Fix the underlying scenario and verify it with the original workload at its original size.
 
@@ -35,7 +35,7 @@ Use the [experiment protocol](experiment-protocol.md) for unattended passes. It 
 
 1. **Establish the baseline and split the timings.** Run the existing suite on an idle machine with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh`. Record the revision, machine, compiler, medians, and ranges. Time CLI routing, Bel initialization, reader installation, and the first evaluation separately. Profile a warm 32-element traversal and 25-character concatenation. For the REPL, separate scanning and validation, evaluation and expectation checks, and transcript assembly.
 2. **Bootstrap once per CLI invocation.** Start with `--eval`, which initializes Bel for command routing and again for the requested evaluation. Preserve the document's own bindings and source context when sharing initialization. Remeasure before changing the next startup component. Use the timing breakdown to decide whether to defer setup that a command does not use or reduce the cost of loading the bundled runtime. Check the file, stdin, read, eval, and REPL entry points as the change applies to them.
-3. **Reduce the cost of warm evaluation.** Use the warm profiles to choose a narrow first change. Candidates include walking the dynamic binding stack once, reducing list-to-vector conversions and temporary allocations, and reducing dispatch and parameter binding work. Measure the affected workload and the other warm cases after each change. If these changes leave a large gap to 1 ms, prototype a general evaluator or VM improvement using common forms and the checked-in Bel evaluator as the reference. Compare results and errors on the same forms before extending coverage.
+3. **Reduce the cost of warm evaluation.** Use the warm profiles to choose a narrow first change. Candidates include walking the dynamic binding stack once, reducing list-to-vector conversions and temporary allocations, and reducing dispatch and parameter binding work. Measure the affected workload and the other warm cases after each change. If these changes leave a large gap to 1 ms, prototype a general VM improvement using common forms and the checked-in Bel evaluator as the reference. Compare results and errors on the same forms before extending coverage.
 4. **Bring the checked REPL submission within budget.** Remeasure after the warm evaluator changes. Optimize the dominant remaining phase, using the timing breakdown from step 1. Keep validation before evaluation and verify that the same input produces the same transcript and display lines.
 
 ## Tradeoffs
@@ -44,7 +44,7 @@ Land startup and evaluator changes independently so their effects can be measure
 
 ## Judgement Guidance
 
-Prefer changes to the Bel evaluator, compiler, or VM that reduce the cost of ordinary Bel code across workloads. For an improvement that needs Rust, explain why Bel alone is insufficient and keep the change small and reusable. Treat Rust shortcuts that bypass the evaluator for particular Bel functions or document operations as a host boundary decision to raise for review.
+Prefer VM changes that reduce the cost of ordinary Bel code across workloads while preserving the unchanged language definitions. Treat shortcuts that bypass the evaluator for particular Bel functions or document operations as a host boundary decision to raise for review.
 
 Use the intermediate checkpoints to decide which work to continue. When a change falls within baseline variation, repeat the comparison under the same conditions before claiming a speedup. Keep the full warm workload as the acceptance measure when a narrow benchmark isolates an improvement.
 
