@@ -1,4 +1,4 @@
-use super::{eval::{Evaluator, proper_list, symbol, text_value}, document_repl::{bel_text, read_section, reader_budget, reader_result}, source::Source, Reader, Value};
+use super::{eval::{Evaluator, fence_words, proper_list, symbol, text_value}, document_repl::{bel_text, fragments, read_section, reader_budget, reader_result}, source::Source, Reader, Value};
 use std::{path::Path, rc::Rc};
 
 pub(super) enum BlockKind {
@@ -102,31 +102,32 @@ pub(super) fn scan_document(
     mut execute: impl FnMut(&mut Evaluator, BlockKind, usize, String) -> Result<Option<Value>, String>,
 ) -> Result<Option<Value>, String> {
     let mut last = None;
-    let mut lines = source.lines().enumerate();
-    while let Some((offset, line)) = lines.next() {
-        let Value::Pair(opening) = evaluator.scan_fence_line(line, Value::Nil)? else { continue };
-        let (ticks, descriptor) = opening.borrow().clone();
-        let kind = block_kind(descriptor)?;
-        let mut body = String::new();
-        let mut closed = false;
-        for (_, line) in lines.by_ref() {
-            if !matches!(evaluator.scan_fence_line(line, ticks.clone())?, Value::Nil) {
-                closed = true;
-                break;
+    let mut state = Value::Nil;
+    let lines = source.lines().enumerate().map(Some).chain(std::iter::once(None));
+    for line in lines {
+        let (text, words, number) = match line {
+            Some((offset, line)) => {
+                let words = if line.trim_start().starts_with('`') { fence_words(line) } else { Value::Nil };
+                let text = Value::list(line.chars().chain(['\n']).map(Value::Character), Value::Nil);
+                (text, words, text_value(&(offset + 1).to_string()))
             }
-            if kind.is_some() {
-                body.push_str(line);
-                body.push('\n');
-            }
-        }
-        let Some(kind) = kind else { continue };
-        if !closed {
-            return Err(format!("{}: unclosed RBel block", offset + 1));
-        }
-        if matches!(&kind, BlockKind::Runtime(Some(name)) if name == "bootstrap-bindings") {
-            continue;
-        }
-        if let Some(value) = execute(evaluator, kind, offset + 1, body)? {
+            None => (Value::Nil, Value::Nil, Value::Nil),
+        };
+        let outcome = proper_list(evaluator.runtime_call("rbel-document-line", vec![state, text, words, number])?)?;
+        let [next, event] = outcome.as_slice() else {
+            return Err("invalid document scan result".into());
+        };
+        state = next.clone();
+        if matches!(event, Value::Nil) { continue }
+        let Value::Pair(event) = event else { return Err("invalid document scan event".into()) };
+        let (descriptor, block) = event.borrow().clone();
+        let Value::Pair(block) = block else { return Err("invalid document scan block".into()) };
+        let (number, lines) = block.borrow().clone();
+        let line = bel_text(number)?.parse::<usize>().map_err(|_| "invalid document line number")?;
+        let Some(kind) = block_kind(descriptor)? else {
+            return Err(format!("{line}: unclosed RBel block"));
+        };
+        if let Some(value) = execute(evaluator, kind, line, fragments(lines)?)? {
             last = Some(value);
         }
     }
@@ -297,13 +298,10 @@ pub(super) fn check_value(evaluator: &mut Evaluator, actual: Value, expected: Va
     if evaluator.values_equal(actual.clone(), expected.clone())? == should_equal {
         Ok(())
     } else {
-        Err(expectation_error(&actual, &expected, should_equal))
+        let expectation = super::eval::list([symbol(if should_equal { "equal" } else { "different" }), expected]);
+        let message = evaluator.runtime_call("rbel-expectation-error", vec![actual, expectation])?;
+        Err(bel_text(message)?)
     }
-}
-
-pub(super) fn expectation_error(actual: &Value, expected: &Value, should_equal: bool) -> String {
-    let expectation = if should_equal { "Expected" } else { "Expected a value different from" };
-    format!("{expectation} {expected}\nActual   {actual}")
 }
 
 #[cfg(test)]
@@ -358,7 +356,11 @@ answer
         let mut values = Vec::new();
         load_document_code(&mut evaluator, source, |value| values.push(value.to_string())).unwrap();
         assert_eq!(values, ["loaded"]);
-        let error = load_document_code(&mut evaluator, "\n```rbel code\n", |_| {}).err().unwrap();
-        assert_eq!(error, "2: unclosed RBel block");
+        let source = "\r\n```rbel code\r\n'closed\r\n```\r\n```rbel code\r\n'never-run";
+        values.clear();
+        let error = load_document_code(&mut evaluator, source, |value| values.push(value.to_string()))
+            .err().unwrap();
+        assert_eq!(values, ["closed"]);
+        assert_eq!(error, "5: unclosed RBel block");
     }
 }

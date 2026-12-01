@@ -75,13 +75,20 @@ Here's our actual reader for blocks.
 (def rbel-run-example-p (context)
   (id context 'example))
 
+(def rbel-expectation-error (actual expectation)
+  (repl-flatten
+    (list (if (id (car expectation) 'equal) "Expected " "Expected a value different from ")
+          (repl-host 'display-text (cadr expectation))
+          (join \lf "Actual   ")
+          (repl-host 'display-text actual))))
+
 (def rbel-example-result (value expectation)
   (if (no expectation)
         (list 'generated value)
-      (id (repl-host 'equal value (cadr expectation))
+      (id (if (= value (cadr expectation)) t nil)
           (id (car expectation) 'equal))
         (list 'checked value)
-      (list 'mismatch (repl-host 'expectation-error value expectation))))
+      (list 'mismatch (rbel-expectation-error value expectation))))
 
 (def rbel-evaluate-form (kind form expectation)
   (let show (and (id kind 'code) (document-output-p form))

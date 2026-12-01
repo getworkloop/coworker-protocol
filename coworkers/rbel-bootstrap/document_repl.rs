@@ -1,4 +1,4 @@
-use super::{document, eval::{Evaluator, Scope, fence_words, identical, list, proper_list, symbol, text_value}, source::Source, Reader, Value};
+use super::{eval::{Evaluator, list, proper_list, symbol, text_value}, source::Source, Reader, Value};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -116,116 +116,12 @@ pub(super) fn reader_result(evaluator: &mut Evaluator, cursor: Value, budget: &V
     }
 }
 
-fn consumed_text(mut start: Value, end: &Value) -> Result<Value, String> {
-    let mut chars = Vec::new();
-    while !identical(&start, end) {
-        let Value::Pair(pair) = start else { return Err("reader cursor is outside its input".into()); };
-        let (head, tail) = pair.borrow().clone();
-        chars.push(head);
-        start = tail;
-    }
-    Ok(list(chars))
-}
-
-pub(super) fn read_section(evaluator: &mut Evaluator, kind: &str, mut cursor: Value) -> Result<Value, String> {
-    let budget = reader_budget();
-    let mut forms = Vec::new();
-    loop {
-        let (status, form, mut rest) = reader_result(evaluator, cursor.clone(), &budget)?;
-        match status.as_str() {
-            "eof" => {
-                let trailing = if kind == "example" { cursor } else { Value::Nil };
-                return Ok(list([symbol("ok"), list([list(forms), trailing])]));
-            }
-            "ok" => {}
-            "invalid" | "incomplete" => return Ok(list([symbol(&status), form])),
-            _ => return Err("invalid interactive reader status".into()),
-        }
-        if kind == "example" {
-            let mut expectation = Value::Nil;
-            // Inspect only a word at the next form boundary, without rereading the next form.
-            let next = evaluator.runtime_call("reader-skip", vec![rest.clone()])?;
-            let may_be_marker = matches!(&next, Value::Pair(pair)
-                if matches!(&pair.borrow().0, Value::Character('=' | '~')));
-            if may_be_marker {
-                let (_, marker, after) = reader_result(evaluator, next, &budget)?;
-                if let Value::Symbol(marker) = marker {
-                    if matches!(marker.as_ref(), "=>" | "~=>") {
-                        let (status, value, end) = reader_result(evaluator, after, &budget)?;
-                        match status.as_str() {
-                            "ok" => {
-                                expectation = list([symbol(if marker.as_ref() == "=>" { "equal" } else { "different" }), value]);
-                                rest = end;
-                            }
-                            "eof" => return Ok(list([symbol("incomplete"), text_value("expected a Bel expression")])),
-                            _ => return Ok(list([symbol(&status), value])),
-                        }
-                    }
-                }
-            }
-            forms.push(list([consumed_text(cursor, &rest)?, form, expectation]));
-        } else {
-            forms.push(form);
-        }
-        cursor = rest;
-    }
+pub(super) fn read_section(evaluator: &mut Evaluator, kind: &str, cursor: Value) -> Result<Value, String> {
+    evaluator.runtime_call("repl-read", vec![symbol(kind), cursor])
 }
 
 fn diagnostic(error: &str) -> Value {
     text_value(error.strip_prefix("Bel evaluator: ").unwrap_or(error))
-}
-
-fn render_result(evaluator: &mut Evaluator, value: Value) -> Result<Value, String> {
-    Ok(text_value(&render_value(evaluator, value, 0)?))
-}
-
-fn render_string(evaluator: &mut Evaluator, value: &Value) -> Result<Option<String>, String> {
-    let Value::Pair(pair) = value else { return Ok(None) };
-    if !matches!(pair.borrow().0, Value::Character(_)) {
-        return Ok(None);
-    }
-    match evaluator.runtime_call("prstring-text", vec![value.clone()])? {
-        Value::Nil => Ok(None),
-        rendered => bel_text(rendered).map(Some),
-    }
-}
-
-fn render_value(evaluator: &mut Evaluator, value: Value, indent: usize) -> Result<String, String> {
-    if let Some(string) = render_string(evaluator, &value)? {
-        return Ok(string);
-    }
-    let Value::Pair(mut pair) = value else {
-        return Ok(value.to_string());
-    };
-
-    let mut items = Vec::new();
-    loop {
-        let (head, tail) = pair.borrow().clone();
-        items.push(render_value(evaluator, head, indent + 1)?);
-        match tail {
-            Value::Pair(next) => {
-                if let Some(string) = render_string(evaluator, &Value::Pair(next.clone()))? {
-                    items.push(format!(". {string}"));
-                    break;
-                }
-                pair = next;
-            }
-            Value::Nil => break,
-            other => {
-                items.push(format!(". {other}"));
-                break;
-            }
-        }
-    }
-    // Leave four columns for the REPL's result marker and a little margin.
-    const RESULT_WIDTH: usize = 76;
-    let width = indent + 1 + items.len() + items.iter().map(|item| item.chars().count()).sum::<usize>();
-    let separator = if width > RESULT_WIDTH || items.iter().any(|item| item.contains('\n')) {
-        format!("\n{}", " ".repeat(indent + 1))
-    } else {
-        " ".to_owned()
-    };
-    Ok(format!("({})", items.join(&separator)))
 }
 
 pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, String> {
@@ -233,45 +129,20 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
         return Err("missing REPL host operation".into());
     };
     match (operation.as_ref(), args) {
-        ("single-line-string", [value]) => {
-            let mut cursor = value.clone();
-            let mut visited = std::collections::HashSet::new();
-            while let Value::Pair(pair) = cursor {
-                if !visited.insert(Rc::as_ptr(&pair)) { return Ok(Value::Nil); }
-                let (head, tail) = pair.borrow().clone();
-                if !matches!(head, Value::Character(c) if !c.is_control() && !matches!(c, '\u{2028}' | '\u{2029}')) {
-                    return Ok(Value::Nil);
-                }
-                cursor = tail;
-            }
-            Ok(if matches!(cursor, Value::Nil) { value.clone() } else { Value::Nil })
-        }
-        ("fold", [function, initial, values]) => {
-            proper_list(values.clone())?.into_iter().try_fold(initial.clone(), |state, value| {
-                evaluator.call(function.clone(), vec![state, value], &Scope::default(), 0)
-            })
-        }
-        ("reverse", [values]) => Ok(list(proper_list(values.clone())?.into_iter().rev())),
-        ("flatten", [parts]) => Ok(text_value(&fragments(parts.clone())?)),
-        ("lines", [source]) => {
-            let mut lines = Vec::new();
-            let source = bel_text(source.clone())?;
-            let mut plain = String::new();
-            for line in source.split_inclusive('\n') {
-                if line.trim_start().starts_with('`') {
-                    if !plain.is_empty() {
-                        lines.push(list([text_value(&plain), Value::Nil]));
-                        plain.clear();
-                    }
-                    lines.push(list([text_value(line), fence_words(line)]));
-                } else {
-                    plain.push_str(line);
-                }
-            }
-            if !plain.is_empty() { lines.push(list([text_value(&plain), Value::Nil])); }
-            Ok(list(lines))
-        }
-        ("read", [Value::Symbol(kind), source]) => read_section(evaluator, kind, source.clone()),
+        ("reader-budget", []) => Ok(reader_budget()),
+        ("space", [value]) => Ok(if matches!(value, Value::Character(c) if c.is_whitespace()) {
+            symbol("t")
+        } else {
+            Value::Nil
+        }),
+        ("printable-head", [value]) => Ok(if matches!(value, Value::Pair(pair)
+            if matches!(pair.borrow().0, Value::Character(c)
+                if !c.is_control() && !matches!(c, '\u{2028}' | '\u{2029}')))
+        {
+            symbol("t")
+        } else {
+            Value::Nil
+        }),
         ("located", [value]) => {
             let (Value::Pair(pair), Some(source)) = (value, evaluator.source()) else {
                 return Ok(value.clone());
@@ -281,53 +152,10 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
             Rc::get_mut(&mut located).expect("fresh reader pair").source = Some(source);
             Ok(Value::Pair(located))
         }
-        ("iterate", [step, initial]) => {
-            let mut state = initial.clone();
-            loop {
-                let result = evaluator.call(step.clone(), vec![state], &Scope::default(), 0)?;
-                match proper_list(result)?.as_slice() {
-                    [Value::Symbol(tag), value] if tag.as_ref() == "done" => return Ok(value.clone()),
-                    [Value::Symbol(tag), value] if tag.as_ref() == "more" => state = value.clone(),
-                    _ => return Err("invalid REPL iteration step".into()),
-                }
-            }
-        }
-        ("break", [character]) => Ok(match character {
-            Value::Nil => symbol("t"),
-            Value::Character(character) if Reader::is_break(*character) => symbol("t"),
-            _ => Value::Nil,
-        }),
-        ("span", [Value::Symbol(kind), source]) => {
-            let mut rest = source.clone();
-            let mut prefix = Vec::new();
-            while let Value::Pair(pair) = rest {
-                let (head, tail) = pair.borrow().clone();
-                let Value::Character(c) = head else { return Err("reader input must be text".into()); };
-                let take = match kind.as_ref() {
-                    "space" => c.is_whitespace(),
-                    "comment" => c != '\n',
-                    "word" => !Reader::is_break(c),
-                    _ => return Err("unknown reader span kind".into()),
-                };
-                if !take {
-                    rest = Value::Pair(pair);
-                    break;
-                }
-                if kind.as_ref() == "word" { prefix.push(head); }
-                rest = tail;
-            }
-            Ok(list([list(prefix), rest]))
-        }
         ("symbol", [word]) => {
             let word = bel_text(word.clone())?;
             Ok(if word == "nil" { Value::Nil } else { symbol(&word) })
         }
-        ("named-character", [word]) => {
-            let word = bel_text(word.clone())?;
-            Ok(super::NAMED_CHARACTERS.iter().find(|(name, _)| *name == word)
-                .map_or(Value::Nil, |(_, character)| Value::Character(*character)))
-        }
-        ("reverse-onto", [items, tail]) => Ok(Value::list(proper_list(items.clone())?.into_iter().rev(), tail.clone())),
         ("evaluate", [Value::Symbol(kind), form]) => {
             let kind = match kind.as_ref() {
                 "code" => "code",
@@ -339,38 +167,11 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
                 Err(error) => list([symbol("error"), diagnostic(&error)]),
             })
         }
-        ("equal", [actual, expected]) => Ok(if evaluator.values_equal(actual.clone(), expected.clone())? {
-            symbol("t")
-        } else {
-            Value::Nil
-        }),
-        ("expectation-error", [actual, expectation]) => {
-            let fields = proper_list(expectation.clone())?;
-            let [Value::Symbol(kind), expected] = fields.as_slice() else {
-                return Err("invalid RBel expectation".into());
-            };
-            Ok(text_value(&document::expectation_error(actual, expected, kind.as_ref() == "equal")))
-        }
-        ("render", [value]) => render_result(evaluator, value.clone()),
-        ("loaded-output", []) => {
-            let values = std::mem::take(&mut evaluator.loaded_output);
-            values.into_iter().map(|value| render_result(evaluator, value).map(|text| list([text])))
-                .collect::<Result<Vec<_>, _>>().map(list)
-        }
+        ("display-text", [value]) => Ok(text_value(&value.to_string())),
+        ("pair", [value]) => Ok(if matches!(value, Value::Pair(_)) { symbol("t") } else { Value::Nil }),
+        ("loaded-output", []) => Ok(list(std::mem::take(&mut evaluator.loaded_output))),
         ("bytes-text", [bytes]) => Ok(text_value(&String::from_utf8_lossy(&editing_bytes(bytes.clone())?))),
-        ("command", [bytes]) => {
-            let bytes = editing_bytes(bytes.clone())?;
-            let text = String::from_utf8_lossy(&bytes);
-            let text = text.trim();
-            let (verb, path) = text.split_once(char::is_whitespace).unwrap_or((text, ""));
-            Ok(list([symbol(verb), text_value(path.trim())]))
-        }
         ("continuation-byte", [Value::Character(byte)]) => Ok(if (*byte as u32 & 0xc0) == 0x80 { symbol("t") } else { Value::Nil }),
-        ("same-text", [left, right]) => Ok(if bel_text(left.clone())? == bel_text(right.clone())? {
-            symbol("t")
-        } else {
-            Value::Nil
-        }),
         _ => Err(format!("invalid REPL host call: {operation}")),
     }
 }
@@ -564,6 +365,7 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::document;
 
     #[test]
     fn ctrl_d_exits_in_raw_and_extended_terminal_modes() {
@@ -625,7 +427,7 @@ mod tests {
         let source = concat!(
             " ; leading trivia\n'(a . b) => (a . b)\n",
             "[id _ nil] ~=> nil\n",
-            r#""café \"hi\"" \sp \; \é nil `(word ,item) .name"#,
+            r#""café \"hi\"" \sp \; \é nil `(word ,item) .name word\a"#,
             "\n; trailing trivia\n",
         );
         let (expected, trailing) = examples(source).unwrap();

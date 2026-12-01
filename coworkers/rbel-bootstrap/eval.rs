@@ -157,14 +157,6 @@ impl Evaluator {
         result
     }
 
-    pub(super) fn scan_fence_line(&mut self, line: &str, opening: Value) -> Result<Value> {
-        let line = line.trim_start();
-        if !line.starts_with('`') {
-            return Ok(Value::Nil);
-        }
-        self.runtime_call("rbel-fence-line", vec![fence_words(line), opening])
-    }
-
     pub(super) fn runtime_call(&mut self, name: &str, arguments: Vec<Value>) -> Result<Value> {
         let function = self.globals.get(name).cloned()
             .ok_or_else(|| format!("missing runtime function: {name}"))?;

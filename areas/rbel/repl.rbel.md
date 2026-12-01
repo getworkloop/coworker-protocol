@@ -49,8 +49,8 @@ Display lines come back in the order they should appear. The echo flag
 asks the adapter to redraw submitted text without its prompt.
 
 These helpers run in the host evaluator alongside the shared fence
-scanner. The [Bel reader](repl-reader.rbel.md) parses forms. The host
-assembles their source spans and calls the user evaluator.
+scanner. The [Bel reader](repl-reader.rbel.md) parses forms and captures
+their source spans. The host calls the user evaluator.
 The terminal adapter decodes keys and performs redraws and writes.
 
 ## Classify the open fence
@@ -97,14 +97,52 @@ from the transcript.
 
 ## Split the submission into sections
 
-The host supplies text and tokens for possible fence lines. The shared
-scanner recognizes opening and closing lines. The REPL keeps those
+The shared scanner recognizes opening and closing lines. The REPL keeps those
 lines as Markdown and groups the intervening text by fence kind.
 
 ```rbel code runtime
+(def repl-line (source reversed)
+  (let tail (cdr source)
+    (let text (join (car source) reversed)
+      (if (or (no tail) (id (car source) \lf))
+          (list text tail)
+          (repl-line tail text)))))
+
+(def repl-text-chunk (reversed chunks)
+  (if reversed (join (list (repl-reverse reversed) nil) chunks)
+      chunks))
+
+(def repl-text-word (source reversed)
+  (if (or (no source) (repl-space (car source)))
+      (list (repl-reverse reversed) source)
+      (repl-text-word (cdr source) (join (car source) reversed))))
+
+(def repl-words (source words)
+  (let start (repl-skip-while repl-space source)
+    (if start
+        (repl-let (word rest) (repl-text-word start nil)
+          (repl-words rest (join word words)))
+        (repl-reverse words))))
+
+(def repl-line-space (c)
+  (and (no (id c \lf)) (repl-space c)))
+
+(def repl-split-lines (source plain chunks)
+  (if (no source) (repl-reverse (repl-text-chunk plain chunks))
+      (id (car (repl-skip-while repl-line-space source)) \`)
+      (repl-let (line rest) (repl-line source nil)
+        (let text (repl-reverse line)
+          (repl-split-lines rest nil
+            (join (list text (repl-words text nil)) (repl-text-chunk plain chunks)))))
+      (repl-let (reversed rest) (repl-line source plain)
+        (repl-split-lines rest reversed chunks))))
+
+(def repl-lines (source)
+  (repl-split-lines source nil nil))
+
 ; The scanner accumulates reversed text fragments and completed sections.
 (def repl-section (kind fragments)
-  (list kind (repl-host 'flatten (repl-host 'reverse fragments))))
+  (list kind (repl-flatten (repl-reverse fragments))))
 
 (def repl-scan (state chunk)
   (repl-let (fence body sections) state
@@ -133,7 +171,7 @@ or invalid form, before any section can change the user's bindings.
     (if (no (id status 'ok)) state
         (repl-let (kind source) section
           (if (id kind 'text) (list 'ok (join section sections))
-              (repl-let (status result) (repl-host 'read kind source)
+              (repl-let (status result) (repl-read kind source)
                 (if (id status 'ok)
                     (list 'ok (join (list kind source result) sections))
                     (list status result))))))))
@@ -154,28 +192,78 @@ lines as each example runs.
 (def repl-push (base item) (join item base))
 
 (def repl-push-all (base pieces)
-  (repl-host 'fold repl-push base pieces))
+  (repl-fold repl-push base pieces))
+
+(def repl-render-columns (text columns)
+  (if (no text) (list columns)
+      (or (no columns) (id (car text) \lf)) nil
+      (repl-render-columns (cdr text) (cdr columns))))
+
+(def repl-render-fits (items columns)
+  (if (no items) t
+      (no columns) nil
+      (let remaining (repl-render-columns (car items) (cdr columns))
+        (and remaining (repl-render-fits (cdr items) (car remaining))))))
+
+(def repl-render-join (items separator reversed)
+  (let next (repl-reverse-onto (car items) reversed)
+    (if (cdr items)
+        (repl-render-join (cdr items) separator (repl-reverse-onto separator next))
+        (repl-reverse-onto (join \) next) nil))))
+
+(def repl-render-items (value indent columns items)
+  (let head (repl-render-value (car value) indent columns)
+    (let items (join head items)
+      (let tail (cdr value)
+        (if (no tail) (repl-reverse items)
+            (repl-host 'pair tail)
+            (let quoted (prstring-text tail)
+              (if quoted (repl-reverse (join (join \. (join \sp quoted)) items))
+                  (repl-render-items tail indent columns items)))
+            (repl-reverse (join (join \. (join \sp (repl-host 'display-text tail))) items)))))))
+
+(def repl-render-value (value indent columns)
+  (let quoted (prstring-text value)
+    (if quoted quoted
+        (repl-host 'pair value)
+        (let inner (join \sp indent)
+          (let items (repl-render-items value inner (cdr columns) nil)
+            (repl-render-join items
+              (if (repl-render-fits items (cdr columns))
+                  " " (join \lf inner))
+              (list \())))
+        (repl-host 'display-text value))))
+
+(def repl-render (value)
+  ; The result marker and a margin leave 76 columns for the value.
+  (repl-render-value value nil
+    "                                                                            "))
+
+(def repl-render-loaded (values output)
+  (if values
+      (repl-render-loaded (cdr values) (join (list (repl-render (car values))) output))
+      output))
 
 (def repl-code-form (state form)
   (repl-let (status output) state
     (if (id status 'error) state
         (repl-let (status value) (rbel-evaluate-form 'code form nil)
-          (let output (repl-push-all output (repl-host 'loaded-output))
+          (let output (repl-render-loaded (repl-host 'loaded-output) output)
             (list status
               (if (id status 'error) (join (list "err> " value) output)
-                  (id status 'visible) (join (list (repl-host 'render value)) output)
+                  (id status 'visible) (join (list (repl-render value)) output)
                   output)))))))
 
 (def repl-run-example (state entry)
   (repl-let (transcript output separator) state
     (repl-let (source form expectation) entry
       (repl-let (status value) (rbel-evaluate-form 'example form expectation)
-        (let loaded (repl-host 'loaded-output)
+        (let loaded (repl-render-loaded (repl-host 'loaded-output) output)
           (repl-let (saved display)
                (repl-example-result source separator status
-                 (if (id status 'generated) (repl-host 'render value) value))
+                 (if (id status 'generated) (repl-render value) value))
             (list (repl-push-all transcript saved)
-                  (join display (repl-push-all output loaded))
+                  (join display loaded)
                   t)))))))
 
 (def repl-run-section (state section)
@@ -184,9 +272,9 @@ lines as each example runs.
       (if (id kind 'text) (list (join source transcript) output)
           (id kind 'code)
           (list (join source transcript)
-                (cadr (repl-host 'fold repl-code-form (list 'ok output) (car parsed))))
+                (cadr (repl-fold repl-code-form (list 'ok output) (car parsed))))
           (repl-let (saved displayed separator)
-               (repl-host 'fold repl-run-example (list transcript output nil) (car parsed))
+               (repl-fold repl-run-example (list transcript output nil) (car parsed))
             (list (join (cadr parsed) saved) displayed))))))
 ```
 
@@ -200,14 +288,14 @@ updated fence and transcript with its display lines.
 ```rbel code runtime
 (def repl-submit (fence transcript source)
   (repl-let (next body sections)
-       (repl-host 'fold repl-scan (list fence nil nil) (repl-host 'lines source))
+       (repl-fold repl-scan (list fence nil nil) (repl-lines source))
     (repl-let (status result)
-         (repl-host 'fold repl-validate (list 'ok nil)
-           (repl-host 'reverse (join (repl-section (repl-fence-kind next) body) sections)))
+         (repl-fold repl-validate (list 'ok nil)
+           (repl-reverse (join (repl-section (repl-fence-kind next) body) sections)))
       (if (id status 'ok)
           (repl-let (saved output)
-               (repl-host 'fold repl-run-section (list transcript nil) (repl-host 'reverse result))
-            (list t next saved (repl-host 'reverse output)))
+               (repl-fold repl-run-section (list transcript nil) (repl-reverse result))
+            (list t next saved (repl-reverse output)))
           (list nil fence transcript
             (list (if (id status 'incomplete) (list "Incomplete Bel form")
                       (list "err> " result))))))))
@@ -229,15 +317,15 @@ continuation bytes before removing the leading byte of the last character.
       (cdr bytes)))
 
 (def repl-init-check (ignored line)
-  (if (repl-host 'same-text (car line) "err> ")
-      (err (repl-host 'flatten line))))
+  (if (repl-same-text (car line) "err> ")
+      (err (repl-flatten line))))
 
 (def repl-init (source)
   (repl-let (accepted fence transcript output) (repl-submit nil nil source)
     (if accepted
-        (let checked (repl-host 'fold repl-init-check nil output)
+        (let checked (repl-fold repl-init-check nil output)
           (list fence transcript nil nil nil nil))
-        (err (repl-host 'flatten (car output))))))
+        (err (repl-flatten (car output))))))
 ```
 
 ## Turn input events into terminal actions
@@ -250,6 +338,14 @@ save, the transcript, and the closing line. The adapter writes the
 file and reports the outcome.
 
 ```rbel code runtime
+(def repl-trim (text)
+  (repl-reverse (repl-skip-while repl-space
+    (repl-reverse (repl-skip-while repl-space text)))))
+
+(def repl-command (bytes)
+  (repl-let (verb path) (repl-text-word (repl-trim (repl-host 'bytes-text bytes)) nil)
+    (list (repl-host 'symbol verb) (repl-skip-while repl-space path))))
+
 ; Session state holds fence, transcript, saved path, input, command mode,
 ; and command input. The event result carries a terminal action and output.
 (def repl-event (state event data)
@@ -259,7 +355,7 @@ file and reports the outcome.
           (id event 'escape)
           (list (list fence transcript path input (no command) nil) 'draw nil nil)
           (and (id event 'enter) command)
-          (repl-let (verb target) (repl-host 'command editing)
+          (repl-let (verb target) (repl-command editing)
             (let next (list fence transcript path input nil nil)
               (if (id verb ':q) (list next 'quit nil nil)
                   (id verb ':clear) (list next 'clear nil nil)
@@ -267,7 +363,7 @@ file and reports the outcome.
                   (let destination (or target path)
                     (if destination
                         (list next 'write
-                              (list destination (repl-host 'same-text destination path)
+                              (list destination (repl-same-text destination path)
                                     transcript (repl-closing-line fence))
                               nil)
                         (list next 'newline (list (list "err> write needs a file path")) nil)))
@@ -280,7 +376,7 @@ file and reports the outcome.
                   'newline output (id (repl-fence-kind fence) 'example)))
           (and command (or (id event 'paste) (id event 'newline))) (list state 'ignore nil nil)
           (let updated (if (id event 'backspace) (repl-backspace buffer)
-                           (id event 'paste) (repl-host 'fold repl-push buffer data)
+                           (id event 'paste) (repl-fold repl-push buffer data)
                            (id event 'newline) (join \lf buffer)
                            (join data buffer))
             (list (if command (list fence transcript path input command updated)

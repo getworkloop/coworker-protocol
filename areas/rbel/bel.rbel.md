@@ -6800,8 +6800,8 @@ is a double quote in the string).
 ```
 
 The REPL uses the same escaping rule for standalone, single-line strings.
-The host checks whether the value is a nonempty character list that can be
-shown on one line. The formatter adds quotes and escapes a quote or
+The formatter checks whether the value is a nonempty character list that can
+be shown on one line. The formatter adds quotes and escapes a quote or
 backslash so a saved example can be read back.
 
 ```rbel code runtime
@@ -6811,10 +6811,10 @@ backslash so a saved example can be read back.
       (join c reversed)))
 
 (def prstring-text (value)
-  (let chars (repl-host 'single-line-string value)
+  (let chars (repl-single-line-string value)
     (if chars
-        (repl-host 'reverse
-          (join \" (repl-host 'fold prstring-escape (list \") chars))))))
+        (repl-reverse
+          (join \" (repl-fold prstring-escape (list \") chars))))))
 ```
 
 The next clause in `print` checks whether the thing we're printing is 

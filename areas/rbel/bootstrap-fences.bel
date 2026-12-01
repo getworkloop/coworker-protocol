@@ -73,3 +73,45 @@
   (fn (word)
     (if (id word nil) t
         (id (car word) \`) (fence-only-ticks (cdr word)))))
+
+; A document scan keeps the opening fence, its descriptor and line number,
+; and the body lines in reverse order. Nil state means no fence is open.
+(set document-reverse-lines
+  (fn (lines ordered)
+    (if lines
+        (document-reverse-lines (cdr lines) (join (car lines) ordered))
+        ordered)))
+
+(set document-scan-result
+  (fn (state event)
+    (join state (join event nil))))
+
+(set document-bootstrap-bindings-p
+  (fn (descriptor)
+    (and (id (car descriptor) 'runtime)
+         (fence-word-is (cdr (car (cdr descriptor))) "bootstrap-bindings"))))
+
+(set document-open-block
+  (fn (ticks descriptor number buffered text words)
+    (if (id number nil)
+        (document-scan-result nil (if descriptor (join nil (join (car buffered) nil))))
+        (rbel-fence-line words ticks)
+        (document-scan-result nil
+          (if (and descriptor (id (document-bootstrap-bindings-p descriptor) nil))
+              (join descriptor (join (car buffered) (document-reverse-lines (cdr buffered) nil)))))
+        (document-scan-result
+          (join ticks (join descriptor
+            (if descriptor (join (car buffered) (join text (cdr buffered))) buffered)))
+          nil))))
+
+; Return (next-state event). An event has a descriptor and opening line
+; followed by body lines. A nil descriptor marks an unclosed active block.
+; A nil input line number marks EOF.
+(set rbel-document-line
+  (fn (state text words number)
+    (if state
+        (document-open-block (car state) (car (cdr state)) number (cdr (cdr state)) text words)
+        (let opening (if number (rbel-fence-line words nil))
+          (document-scan-result
+            (if opening (join (car opening) (join (cdr opening) (join number nil))))
+            nil)))))
