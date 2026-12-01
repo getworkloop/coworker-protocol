@@ -134,15 +134,6 @@ pub(super) fn scan_document(
     Ok(last)
 }
 
-// This bundled fence supplies the macros needed to run the Bel fence scanner.
-pub(super) fn load_bootstrap_bindings(evaluator: &mut Evaluator) -> Result<(), String> {
-    let source = Source::Bundled("bel.rbel.md").read()?;
-    let (_, tail) = source.split_once("\n```rbel code=bootstrap-bindings runtime\n")
-        .ok_or("missing bootstrap-bindings fence")?;
-    let (body, _) = tail.split_once("\n```\n").ok_or("unclosed bootstrap-bindings fence")?;
-    read_forms(body, None, |form| evaluator.runtime_form(form).map(Some)).map(|_| ())
-}
-
 pub(super) fn run_source(evaluator: &mut Evaluator, path: &Path, source: &str,
                          mut report: impl FnMut(Value)) -> Result<Option<Value>, String> {
     if path.extension().is_some_and(|extension| extension == "bel") {

@@ -86,18 +86,13 @@
   (fn (state event)
     (join state (join event nil))))
 
-(set document-bootstrap-bindings-p
-  (fn (descriptor)
-    (and (id (car descriptor) 'runtime)
-         (fence-word-is (cdr (car (cdr descriptor))) "bootstrap-bindings"))))
-
 (set document-open-block
   (fn (ticks descriptor number buffered text words)
     (if (id number nil)
         (document-scan-result nil (if descriptor (join nil (join (car buffered) nil))))
         (rbel-fence-line words ticks)
         (document-scan-result nil
-          (if (and descriptor (id (document-bootstrap-bindings-p descriptor) nil))
+          (if descriptor
               (join descriptor (join (car buffered) (document-reverse-lines (cdr buffered) nil)))))
         (document-scan-result
           (join ticks (join descriptor

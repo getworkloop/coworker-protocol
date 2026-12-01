@@ -1,0 +1,166 @@
+; RBel VM bootstrap
+;
+; The bootstrap installs `let`, quasiquote, `def`, `mac`, and symbol assignment
+; before loading the list library. The binding list is shared with any evaluator already
+; running during a nested `load`. Mutating an existing binding or linking
+; a new one into that list keeps both evaluators on the same environment.
+; The evaluator calls the Bel functions below through its existing primitive
+; bridge.
+
+; Lower Bel's flat if clauses to binary branches. The host executes
+; the selected branch.
+(rbel-bind (cdr (lit . bootstrap-expand-if))
+  (rbel-closure clauses
+    (rbel-branch (id clauses nil) nil
+      (rbel-branch (id (cdr clauses) nil) (car clauses)
+        (join (cdr (lit . rbel-branch))
+              (join (car clauses)
+                    (join (car (cdr clauses))
+                          (join (rbel-host-call bootstrap-expand-if (cdr (cdr clauses))) nil))))))))
+(rbel-bind (cdr (lit . bootstrap-primitives))
+  (join (join (cdr (lit . bootstrap-expand-if)) bootstrap-expand-if)
+        bootstrap-primitives))
+(rbel-bind (cdr (lit . if)) (lit static-mac (lit prim bootstrap-expand-if)))
+
+(rbel-bind (cdr (lit . bootstrap-parameter-list-p))
+  (rbel-closure (parameters)
+    (rbel-branch (id (type parameters) (cdr (lit . symbol))) t
+      (rbel-branch (id (type parameters) (cdr (lit . pair)))
+        (rbel-branch (id (car parameters) nil) nil
+          (rbel-branch (id (type (car parameters)) (cdr (lit . symbol)))
+            (bootstrap-parameter-list-p (cdr parameters))
+            nil))
+        nil))))
+(rbel-bind (cdr (lit . bootstrap-expand-fn))
+  (rbel-closure (parameters body)
+    (rbel-branch (bootstrap-parameter-list-p parameters)
+      (join (cdr (lit . rbel-closure)) (join parameters (join body nil)))
+      (err (cdr (lit . invalid-bootstrap-parameters))))))
+(rbel-bind (cdr (lit . bootstrap-primitives))
+  (join (join (cdr (lit . bootstrap-expand-fn)) bootstrap-expand-fn)
+        bootstrap-primitives))
+(rbel-bind (cdr (lit . fn)) (lit static-mac (lit prim bootstrap-expand-fn)))
+
+; A literal pair can carry an unevaluated payload even before quote is installed.
+(rbel-bind (cdr (lit . bootstrap-primitives))
+  (join (join (cdr (lit . bootstrap-expand-quote))
+              (fn (value)
+                (join (lit prim cdr)
+                      (join (join (car (lit)) value) nil))))
+        bootstrap-primitives))
+(rbel-bind (cdr (lit . quote)) (lit static-mac (lit prim bootstrap-expand-quote)))
+
+(rbel-bind 'bootstrap-expand-let
+  (fn (pattern value body)
+    (join (join 'fn (join (join pattern nil) (join body nil)))
+          (join value nil))))
+(rbel-bind 'bootstrap-expand-quasiquote
+  (fn (template)
+    (if (id (type template) 'pair)
+        (if (id (car template) 'unquote)
+            (if (id (type (cdr template)) 'pair)
+                (if (id (cdr (cdr template)) nil)
+                    (car (cdr template))
+                    (err 'invalid-unquote))
+                (err 'invalid-unquote))
+            (join '(lit prim join)
+                  (join (bootstrap-expand-quasiquote (car template))
+                        (join (bootstrap-expand-quasiquote (cdr template)) nil))))
+        (join 'quote (join template nil)))))
+(rbel-bind 'bootstrap-primitives
+  (join (join 'bootstrap-expand-let bootstrap-expand-let)
+        (join (join 'bootstrap-expand-quasiquote bootstrap-expand-quasiquote)
+              bootstrap-primitives)))
+(rbel-bind 'let '(lit mac (lit prim bootstrap-expand-let)))
+(rbel-bind 'quasiquote '(lit mac (lit prim bootstrap-expand-quasiquote)))
+
+(rbel-bind 'bootstrap-set-even-p
+  (fn (operands)
+    (if (id operands nil) t
+        (id (cdr operands) nil) nil
+        (bootstrap-set-even-p (cdr (cdr operands))))))
+(rbel-bind 'bootstrap-host-assignments
+  (fn (operands)
+    (if (id operands nil) nil
+        (let name (car operands)
+          (if (id name nil) '(err 'set-expects-a-symbol)
+              (id (type name) 'symbol)
+              (let assignment `(rbel-bind ',name ,(car (cdr operands)))
+                (let rest (cdr (cdr operands))
+                  (if rest
+                      `(cdr (join ,assignment ,(bootstrap-host-assignments rest)))
+                      assignment)))
+              '(err 'set-expects-a-symbol))))))
+(rbel-bind 'bootstrap-primitives
+  (join (join 'bootstrap-expand-host-set
+              (fn operands
+                (if (bootstrap-set-even-p operands)
+                    (bootstrap-host-assignments operands)
+                    (err 'invalid-set-form))))
+        bootstrap-primitives))
+(rbel-bind 'set '(lit mac (lit prim bootstrap-expand-host-set)))
+
+(set bootstrap-global-cell
+     (fn (name bindings)
+       (if (id bindings nil) nil
+           (id name (car (car bindings))) (car bindings)
+           (bootstrap-global-cell name (cdr bindings))))
+     bootstrap-bind-global
+     (fn (bindings name value)
+       (let cell (bootstrap-global-cell name bindings)
+         (if cell (xdr cell value)
+                  (let updated (xdr bindings (join (join name value) (cdr bindings)))
+                    value))))
+     bootstrap-expand-def
+     (fn (name parameters body)
+       `(set ,name (fn ,parameters ,body)))
+     bootstrap-expand-mac
+     (fn (name parameters body)
+       `(set ,name ((lit prim join) 'lit
+                     ((lit prim join) 'mac ((lit prim join) (fn ,parameters ,body) nil)))))
+     bootstrap-expand-set
+     (fn (name expression . rest)
+       (if (id name nil) (err 'set-expects-a-symbol)
+           (id (type name) 'symbol)
+           (let assignment `((lit prim bootstrap-bind-global) globe ',name ,expression)
+             (if rest
+                 `(cdr (join ,assignment ,(join 'set rest)))
+                 assignment))
+           (err 'set-expects-a-symbol)))
+     bootstrap-primitives
+     (join (join 'bootstrap-bind-global bootstrap-bind-global)
+           (join (join 'bootstrap-expand-def bootstrap-expand-def)
+                 (join (join 'bootstrap-expand-set bootstrap-expand-set)
+                       (join (join 'bootstrap-expand-mac bootstrap-expand-mac) bootstrap-primitives))))
+     def '(lit mac (lit prim bootstrap-expand-def))
+     mac '(lit mac (lit prim bootstrap-expand-mac)))
+
+; Compile the bundled control syntax templates while installing their builders.
+; Each builder still allocates its result and evaluates the holes on every call.
+(mac bootstrap-template (parameters template)
+  (join 'fn (join parameters (join (bootstrap-expand-quasiquote template) nil))))
+
+(set bootstrap-apply-join-form
+       (bootstrap-template (head remaining) ((lit prim join) ,head ,remaining))
+     bootstrap-apply-form
+       (bootstrap-template (function arguments) (rbel-host-call ,function ,arguments)))
+
+(set bootstrap-apply-arguments
+     (fn (arguments)
+       (if (id (cdr arguments) nil)
+           (car arguments)
+           (bootstrap-apply-join-form
+             (car arguments) (bootstrap-apply-arguments (cdr arguments)))))
+     bootstrap-expand-apply
+     (fn (function first . rest)
+       (bootstrap-apply-form function (bootstrap-apply-arguments (join first rest))))
+     bootstrap-primitives
+     (join (join 'bootstrap-expand-apply bootstrap-expand-apply) bootstrap-primitives)
+     apply '(lit mac (lit prim bootstrap-expand-apply)))
+
+(bootstrap-bind-global globe 'apply apply)
+(bootstrap-bind-global globe 'let let)
+(bootstrap-bind-global globe 'quasiquote quasiquote)
+(bootstrap-bind-global globe 'def def)
+(bootstrap-bind-global globe 'mac mac)
+(bootstrap-bind-global globe 'set '(lit mac (lit prim bootstrap-expand-set)))

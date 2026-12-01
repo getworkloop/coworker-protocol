@@ -230,9 +230,8 @@ impl Evaluator {
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
         let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0 };
-        super::super::document::load_bootstrap_bindings(&mut evaluator)
-            .expect("bundled bootstrap bindings evaluate");
         for source in [
+            include_str!("../../areas/rbel/rbelvm.bel"),
             include_str!("../../areas/rbel/bootstrap-control.bel"),
             include_str!("../../areas/rbel/bootstrap-fences.bel"),
         ] {
