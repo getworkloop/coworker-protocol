@@ -299,6 +299,8 @@ The sampler records the current phase and transformer together. These are overla
 
 ## Profile the RBel or expansion builder
 
+**Retained result.** Compiled templates, cheaper scope and argument handling, cached global lookup, and direct native dispatch brought the public variadic `cons` benchmark from **185.93 ms to 47.40 ms**. Within that call, all 1,750 `bootstrap-or-form` invocations took **0.848 ms** total. The builder meets the 1 ms target, and the full call still exceeds it. [Full benchmark and builder measurements](results/or-builder/fused-argument-full.txt)
+
 **First screen, December 1.** This experiment changes RBel's bootstrap VM and keeps Graham's Bel definitions and the macro invocations intact. The comparator is `5eca9f2`. The checked `launch-cons-list` expression and expected result match the benchmark. Each screening sample parses and checks the form before timing 20 warmed evaluations.
 
 Three alternating stock and profiler runs measured medians of 186.38 ms and 193.43 ms. The innermost named context was `bootstrap-or-form` for 1,691 of 10,887 wall-time samples. Within those observations, 49.1% were in the callable-pair dispatch and registry-lookup step, 25.0% in continuation returns, 15.1% in pair-form evaluation, and 4.2% in actual `join` allocations. Each evaluation made 1,750 builder calls, 54,250 callable-pair dispatches and 28,000 `join` allocations in that context.
