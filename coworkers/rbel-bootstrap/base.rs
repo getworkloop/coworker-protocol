@@ -537,6 +537,13 @@ impl Evaluator {
                 _ => {}
             }
         }
+        if let Value::Symbol(name) = &operator {
+            if machine.depth + 1 >= 2048 {
+                return Err("bootstrap evaluation depth exceeded".into());
+            }
+            let callable = self.lookup_symbol(&machine.scope, name)?;
+            return self.apply_operator(machine, callable, pair, operands);
+        }
         Ok(machine.await_step(
             Step::Eval(operator), Continuation::Operator { syntax: pair, operands },
         ))
@@ -941,4 +948,24 @@ fn compiled_template_preserves_evaluation_depth_limit() {
         evaluator.call(callable, vec![], &scope, 2046).err().unwrap(),
         "unbound symbol: missing",
     );
+}
+
+#[cfg(test)]
+#[test]
+fn symbol_operator_preserves_lexical_lookup_and_error_order() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let source = "((rbel-closure (action) (action t))
+                   (rbel-closure (ignored) (lit . local)))";
+    assert_eq!(evaluator.runtime_form(parse(source)).unwrap().to_string(), "(lit . local)");
+
+    let scope = Scope::default();
+    let cases = [
+        ("(missing)", 0, "unbound symbol: missing"),
+        ("(missing)", 2047, "bootstrap evaluation depth exceeded"),
+        ("(missing . tail)", 2047, "expected a proper list"),
+    ];
+    for (source, depth, error) in cases {
+        assert_eq!(evaluator.eval(parse(source), &scope, depth).err().unwrap(), error);
+    }
 }
