@@ -158,6 +158,16 @@ Both trial revisions passed the standard list checks for a fresh prefix, shared 
 
 To reproduce, apply either patch at the PR revision and run the same commands used in E10 against the [focused workloads](results/argument-binding/focused.rbel.md). Run the [conformance document](results/append/checks.rbel.md) with each binary, plus the [improper-prefix document](results/append/improper-prefix.rbel.md), which must exit 1 with `expected a pair`. [Direct trial patch](results/append/two-argument.patch) · [Direct trial measurements](results/append/two-argument-screening.txt) · [Override failures](results/append/override-failures.txt) · [Guarded patch](results/append/guarded.patch) · [Guarded measurements](results/append/guarded-screening.txt)
 
+## E13 Binding VM closures from the existing argument vector
+
+**Set aside, November 30.** The VM builds an argument vector before calling a closure, converts it to a linked list, then walks that list to fill positional parameter bindings. The trial consumed the vector directly and allocated a fresh list only for a rest parameter. Construction of the temporary list happens inside the Rust VM before the Bel body can run. Changing that shared call path removed four net lines of Rust and introduced no operator-specific behavior.
+
+Three serial paired runs of the optimized binaries against `02f94f0` reduced median 32-item traversal from 822.0 to 810.7 ms (1.4%) and longer concatenation from 1.974 to 1.948 s (1.3%). The change missed the 10% traversal threshold. Both binaries gave the same error in five malformed parameter or argument cases. Duplicate parameters, live parameter-list mutation, rest-spine freshness, and sharing of argument elements agreed between revisions.
+
+An initial assertion assumed both evaluator layers copy the supplied argument list. It failed on the unchanged comparator. Public Bel `apply` shares that list with a rest parameter, while the bootstrap VM gives the callee a fresh list. The revised fixture independently checks both behaviors, including mutation. The benchmark inputs and comparison binaries stayed fixed. [Initial fixture](results/vm-arguments/first-vm-args.rbel.md) · [Baseline failure](results/vm-arguments/fixture-development.txt)
+
+Apply the [VM patch](results/vm-arguments/e13.patch) at the PR revision and use the E10 build and focused benchmark. Run the [conformance document](results/vm-arguments/vm-args.rbel.md) and the five single-expression documents alongside it. All five must exit 1 with the errors in the [screening transcript](results/vm-arguments/screening.txt).
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
