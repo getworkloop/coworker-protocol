@@ -125,7 +125,16 @@ examples.
 => ready
 ```
 
-The second case measures a complete submission of 256 checked examples,
+The Bel reader validates examples for a full submission. Time one checked
+example through that reader with the input already prepared. The expected
+result checks the source span, parsed form, expectation, and unread tail.
+
+```rbel id=bel-reader-checked-example example timing=closure calls=10
+((rbel-closure (source) (repl-read 'example source)) "'ready => ready")
+=> (ok ((("'ready => ready" (quote ready) (equal ready))) nil))
+```
+
+The final case measures a complete submission of 256 checked examples,
 including validation, evaluation, and transcript assembly.
 
 ```rbel id=repl-checked-submission example timing=repl-submit lines=256
