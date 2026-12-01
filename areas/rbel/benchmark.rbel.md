@@ -20,6 +20,36 @@ Create one bootstrap closure and prepare its arguments before starting the clock
 => result
 ```
 
+## Nested bootstrap arguments
+
+Keep 384 pending calls to `id` while a bootstrap closure walks a list.
+The runner prepares the closure and list, then checks the result before timing.
+
+```rbel id=bootstrap-nested-arguments example timing=closure calls=100
+((rbel-closure (self items)
+   (rbel-branch items (id t (self self (cdr items))) t))
+ (rbel-closure (self items)
+   (rbel-branch items (id t (self self (cdr items))) t))
+ (quote (
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil
+        nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil)))
+=> t
+```
+
 ## Bel list traversal
 
 Walk to the last element of a quoted list through the public Bel evaluator.
@@ -56,6 +86,32 @@ Build a fresh list of singleton lists on each call and discard the result.
 ```rbel id=bel-list-allocation example calls=5
 (join (join 'a nil) (join (join 'b nil) nil))
 => ((a) (b))
+```
+
+## Bel string concatenation
+
+Concatenate two character lists by reversing the prefix, then prepending
+its characters to the suffix in the original order. The two cases keep
+the suffix fixed and vary the prefix from 5 to 25 characters.
+
+```rbel code
+(def benchmark-reverse-onto (items tail)
+  (if items
+      (benchmark-reverse-onto (cdr items) (join (car items) tail))
+      tail))
+
+(def benchmark-concatenate (prefix suffix)
+  (benchmark-reverse-onto (benchmark-reverse-onto prefix nil) suffix))
+```
+
+```rbel id=bel-string-concatenation-5 example
+(benchmark-concatenate "abcde" " tail")
+=> "abcde tail"
+```
+
+```rbel id=bel-string-concatenation-25 example
+(benchmark-concatenate "abcdefghijklmnopqrstuvwxy" " tail")
+=> "abcdefghijklmnopqrstuvwxy tail"
 ```
 
 ## REPL example pastes
