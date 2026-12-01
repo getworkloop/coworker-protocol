@@ -6,7 +6,7 @@ Provide the host behavior that makes a Text Adventuring pack executable, with tr
 
 ## Current State
 
-The [runtime design](./runtime-demo.rbel.md) records the agreed behavior. Its host functions and execution machinery remain to be implemented.
+The [runtime design notes](./runtime-scratchpad.rbel.md) records the agreed behavior. Its host functions and execution machinery remain to be implemented.
 
 ## End State
 
@@ -51,6 +51,6 @@ Applies to the demo runtime and REPL interface. Revalidate when another host, pe
 ## Appendix
 
 - [Parent Text Adventuring intent](./INTENT.md)
-- [Runtime design](./runtime-demo.rbel.md)
+- [Runtime design notes](./runtime-scratchpad.rbel.md)
 - [Instance intent](./instance-intent.md)
 - [Invocation intent](./invocation-intent.md)
