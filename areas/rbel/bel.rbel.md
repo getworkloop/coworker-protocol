@@ -1657,6 +1657,7 @@ features, the local environment and a body of more than one
 expression.
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (mac fn (parms . body)
   (if (no (cdr body))
       `(list 'lit 'clo scope ',parms ',(car body))
@@ -1795,6 +1796,7 @@ this, it's usually for the purpose of creating a fresh pair to mark
 the identity of something.
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (set vmark (join))
 ```
 
@@ -1883,6 +1885,7 @@ If you want to establish a lexical binding for some variable, you do
 it with let, which is a very simple macro upon `fn`.
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (mac let (parms val . body)
   `((fn (,parms) ,@body) ,val))
 ```
@@ -1924,6 +1927,7 @@ than `set` its first argument to a `fn` made using the rest of the
 arguments, and also of `mac`, which does the same with macro.
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (mac def (n . rest)
   `(set ,n (fn ,@rest)))
 
@@ -1949,6 +1953,7 @@ needs to, which means you can use it for control flow as well as
 logical disjunction.
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (mac or args
   (if (no args)
       nil
@@ -2022,6 +2027,7 @@ implementation. Whereas or uses recursion to generate its expansion,
 and uses `reduce`. Since 
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (mac and args
   (reduce (fn es (cons 'if es))
           (or args '(t))))
@@ -2277,6 +2283,7 @@ If `case` is given an even number of arguments, the last one is the
 default. Otherwise the default is `nil`.
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (mac case (expr . args)
   (if (no (cdr args))
       (car args)
@@ -2335,6 +2342,7 @@ We use `iflet` to define `aif`, which implicitly binds the variable `it`
 to the value of the preceding test expression.
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (mac aif args
   `(iflet it ,@args))
 ```
@@ -3092,6 +3100,7 @@ from the interpreter running in Bel to the Bel program it's
 evaluating.
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (set smark (join))
 ```
 
@@ -3135,6 +3144,7 @@ isn't a binding for `err`, then there's an error in the interpreter
 itself, and we call `err` about it. 
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (def sigerr (msg s r m)
   (aif (binding 'err s)
        (applyf (cdr it) (list msg) nil s r m)
@@ -3297,6 +3307,7 @@ general definition below additionally destructures and validates the
 operands.
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (set forms (list (cons smark evmark)))
 
 (mac form (name parms . body)
@@ -3731,6 +3742,7 @@ matches, and if so we call the corresponding function on the function
 and its arguments. 
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (set virfns nil)
 
 (mac vir (tag . rest)
@@ -3812,6 +3824,7 @@ get around not having numbers yet; we can use `udrop` with the position
 of the prim in `prims` to detect calls with too many arguments.
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (set prims '((id join xar xdr wrb ops)
              (car cdr type sym nom rdb cls stat sys)
              (coin)))
@@ -5393,6 +5406,7 @@ appropriate half of the resulting pair is set to the value of e.
 So e.g. 
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (mac set args
   (cons 'do
         (map (fn ((p (o e t)))
@@ -7602,6 +7616,7 @@ The `load` function reads all the objects in a file and also evaluates
 them. This is how you load a file of code. 
 
 ```rbel code pending
+; (rbel: used in bootstrap so disabled here)
 (def load (name)
   (let eof (join)
     (withfile s name 'in
