@@ -2,7 +2,7 @@
 
 Notes here are sketches and ideas for team northfield.
 
-## First CWP proof — the stuck door
+## First CWP proof — Text Adventuring
 
 One player tells the game master, “I push the door open.” The game master invokes the dice-roller coworker in response to that message. The roller returns a fixed result of 4. The game master replies in the same conversation, “The door sticks for a moment, then swings open.”
 

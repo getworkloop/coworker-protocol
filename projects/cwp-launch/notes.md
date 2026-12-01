@@ -1,10 +1,37 @@
-# Coworker Protocol walkthrough notes
+# Coworker Protocol walkthrough plan
 
-The first milestone is [Stuck Door](../../areas/cwp/stuck-door/MAIN.rbel.md), a Dungeons & Dragons–style adventure that demonstrates one turn across a player, a game master, and a software dice roller. [Workspace intent](../../INTENT.md)
+The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.rbel.md), an introduction to people, software, and AI working through the same protocol. [Workspace intent](../../INTENT.md)
 
-## First milestone
+## Current state
 
-Run the turn with the scripted game master and a fixed roll of 4. The game master’s reply should link to the player’s original message and to the recorded roll outcome. A reviewer can follow the outcome to the Roller invocation and back to the player’s message. Once that proof is in place, exercise the same action contract with the Codex-powered game master. [Proof notes](../../areas/cwp/stuck-door/sketch-notes.rbel.md) · [Runtime examples](../../areas/cwp/stuck-door/scratchpad.rbel.md)
+The introductory prose and document structure are in place. The GM progression is person, then software, then AI, with the same coworker identity and action contract. The earlier runtime implementation has been cleared. The executable pack, instance assembly, and turns remain to be built. The Pocket Monsters saved-instance file exists as a title-only placeholder; persistence is not implemented.
+
+## Walkthrough structure
+
+- [Pack](../../areas/cwp/text-adventuring/pack.rbel.md): reusable actions, roles, coworkers, adapters, integrations, and pack assembly.
+- [Instance](../../areas/cwp/text-adventuring/instance.rbel.md): combine the pack with a runtime to create a session and establish graph ownership and checkpoints.
+- [Invocation example](../../areas/cwp/text-adventuring/invocation-example.rbel.md): select the current viewer, send messages, and follow turns with the GM backed by a person, software, then AI.
+- [Scratchpad](../../areas/cwp/text-adventuring/scratchpad.rbel.md): deferred questions about changing the GM's active integration and distinguishing graph ownership from the current viewer.
+
+## First adventure and saved state
+
+Pocket Monsters is the first adventure: Pokémon-like creature collecting and exploration. Its starting prompt establishes the setting and initial situation. Future adventures can supply different starting prompts with the same Text Adventuring coworkers and action contracts.
+
+The host will store the saved graph in [instances/pocket-monsters.rbel.md](../../areas/cwp/text-adventuring/instances/pocket-monsters.rbel.md). This document will contain the instance identity, pack reference, starting prompt, current checkpoint, and graph records. The runtime saves state as play develops. The saved-state representation and retention of earlier checkpoints still need to be defined.
+
+The instance setup creates a new saved game or opens an existing one. Creating assigns a new identity; opening restores the saved identity and records without replaying completed actions. The invocation example operates on that saved instance.
+
+## First milestone: order of work
+
+1. Define the GM response and Roller action contracts in the pack. Add the supporting executable CWP definitions as needed, before their first executable use.
+2. Complete the roles, coworkers, adapters, integrations, and pack assembly. Keep the GM identity and contract independent of its execution implementation.
+3. Define the saved-state format and create/open operations. Assemble Pocket Monsters from the pack, runtime, and starting prompt, with "You" as graph owner. Save its identity, checkpoints, and graph records as RBel in `instances/pocket-monsters.rbel.md`.
+4. Run the person-backed GM turn: send the player's message, receive it as GM, and reply in the same conversation.
+5. Run the software-backed GM turn: invoke Roller, obtain a repeatable result, and use the outcome in the reply. Define the seed and expected result beside the example.
+6. Run the AI-backed GM turn through the same action contract, using the Codex integration.
+7. Save and reopen the instance, verifying that its identity and completed records survive without repeating actions. Inspect completed turns without replaying them. Check authorship, addressees, conversation membership, and reply links. Follow the software GM's reply to the roll outcome, the outcome to its invocation, and the invocation to the player's message.
+
+Follow the [RBel style guide](../../areas/rbel/style-guide.rbel.md). Introduce each idea in prose, show its implementation, then demonstrate it with a nearby runnable example. Randall edits the walkthrough prose; the assistant handles code blocks and structure and flags disagreements for Randall.
 
 ## Later walkthrough for delegated authority
 
@@ -26,12 +53,12 @@ The AI drafts the patch and submits it to the editor. The invocation identifies 
 
 In a separate test, the AI submits a well-formed patch targeting `other-meeting.md` under the same request and grant. The authority check denies the attempt before any write because the grant names `team-meeting.md`. The trace records the caller, attempted target, and reason for denial. The reviewer compares the second document’s contents before and after the attempt to verify that the write was prevented.
 
-## Questions to settle first
+## Document-edit questions
 
 - How does the grant identify the target document so the editor and reviewer agree on which resource it covers?
 - Where does a denial appear in the trace if the authority check stops the edit before the editor runs?
 
-## Order of work
+## Document-edit order of work
 
 1. Use the written traces to fill the relevant gaps in the CWP draft, starting with Policy Grant, Invocation, and Outcome. [CWP core definitions](../../areas/cwp/cwp.rbel.md#cwp-core-definitions)
 2. Run both cases end to end. Use RBel where an executable rule and its examples help pin down the expected behavior.

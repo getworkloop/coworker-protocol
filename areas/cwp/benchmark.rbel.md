@@ -13,7 +13,7 @@ each expected result before timing.
 ## URL construction
 
 Use the same runtime path with two host lengths. The longer case uses the
-host from the Stuck Door scratchpad. This isolates character-list
+host from the Text Adventuring scratchpad. This isolates character-list
 concatenation from runtime allocation and registration.
 
 ```rbel id=cwp-url-join-short example
