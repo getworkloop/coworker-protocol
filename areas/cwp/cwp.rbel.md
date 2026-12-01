@@ -130,7 +130,7 @@ A capability names the kind of work that a policy can govern. Multiple actions c
 
 ## CWP Action
 
-An action declares operations that an actor can perform. The action has a name, and strongly typed inputs and outputs. Actions declare any capabilities that they exercise so that the runtime can evaluate applicable policies.
+An action declares operations that an actor can perform. The action has a name, and strongly typed inputs and outputs. Actions declare any capabilities that they exercise so that the runtime can evaluate applicable policies. Actions are usually created using the format actor--verb--object.
 
 ## CWP Role
 
@@ -195,3 +195,7 @@ A secret disclosure is a record of when a secret was disclosed and to whom. and 
 ## CWP Pack
 
 A pack is a complete reusable definition of a CWP graph. Packs can contain other packs.
+
+## CWP Runtime
+
+The current instance of the cwp graph to be operated against. The runtime is the addressable unit, and each runtime produces a "checkpoint."

@@ -71,10 +71,18 @@ and read that message through its live URL and its new checkpoint URL.
 
 ```rbel example=runtime-urls
 (set door-host (cwp-host "local.randalls-macbook-pro"))
-(set first-door (cwp-init door-host door-pack))
+(set hosted-door-pack
+     (join (list 'bindings
+                 (list 'roller 'roll
+                       (fn (input)
+                         (let pinned (cwp-pin door-host first-door)
+                           (let captured (set during-roll-url pinned)
+                             (list (join 'face (stuck-door-roll))))))))
+           door-pack))
+(set first-door (cwp-init door-host hosted-door-pack))
 first-door
 => "cwp://local.randalls-macbook-pro/runtimes/1"
-(set second-door (cwp-init door-host door-pack))
+(set second-door (cwp-init door-host hosted-door-pack))
 (= first-door second-door)
 => nil
 (set url-scene (cwp-open (cwp-runtime-at door-host first-door) 'stuck-door))
@@ -108,6 +116,20 @@ url-attempt
 (set url-reply (cwp-reply url-runtime 'gm '(player) url-attempt url-outcome "The door opens."))
 (cwp-field 'reply-to (cwp-read door-host url-reply))
 => "cwp://local.randalls-macbook-pro/runtimes/1/messages/1"
+(set linked-outcome (cwp-field 'based-on (cwp-read door-host url-reply)))
+linked-outcome
+=> "cwp://local.randalls-macbook-pro/runtimes/1/outcomes/1"
+(set linked-invocation (cwp-field 'invocation (cwp-read door-host linked-outcome)))
+linked-invocation
+=> "cwp://local.randalls-macbook-pro/runtimes/1/invocations/1"
+(cwp-field 'body (cwp-read door-host (cwp-field 'trigger (cwp-read door-host linked-invocation))))
+=> "Open the door."
+during-roll-url
+=> "cwp://local.randalls-macbook-pro@5/runtimes/1"
+(cwp-field 'type (cwp-read door-host "cwp://local.randalls-macbook-pro@5/runtimes/1/invocations/1"))
+=> invocation
+(cwp-read door-host "cwp://local.randalls-macbook-pro@5/runtimes/1/outcomes/1")
+=> nil
 ```
 
 ## Dispatch an inventory lookup

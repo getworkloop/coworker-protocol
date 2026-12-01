@@ -45,16 +45,25 @@ References and checkpoints are opaque Bel values in this in-memory host.
       (cwp-record ref (car checkpoint))
       (err 'unknown-checkpoint)))
 
-(def cwp-commit (runtime kind fields)
+(def cwp-record-path (kind)
+  (if (id kind 'message) "/messages/"
+      (id kind 'invocation) "/invocations/"
+      (id kind 'outcome) "/outcomes/"))
+
+(def cwp-record-ref (runtime kind)
   (let address (cwp-field 'runtime-address (car runtime))
-    (let ref (if (and address (id kind 'message))
-                 (cwp-url-join (car address)
-                   (cwp-url-join "/messages/" (cwp-issue-id (cdr address))))
-                 (list kind))
-      (let record (join (join 'ref ref) (join (join 'type kind) fields))
-        (let previous (cwp-checkpoint runtime)
-          (let committed (xdr runtime (join (join record (car previous)) previous))
-            ref))))))
+    (let path (cwp-record-path kind)
+      (if (and address path)
+          (cwp-url-join (car address)
+            (cwp-url-join path (cwp-issue-id (cwp-field kind (cdr address)))))
+          (list kind)))))
+
+(def cwp-commit (runtime kind fields)
+  (let ref (cwp-record-ref runtime kind)
+    (let record (join (join 'ref ref) (join (join 'type kind) fields))
+      (let previous (cwp-checkpoint runtime)
+        (let committed (xdr runtime (join (join record (car previous)) previous))
+          ref)))))
 ```
 
 Opening a conversation and posting a message add records to the graph.
@@ -151,8 +160,8 @@ successful outcome after checking its output.
 The in-memory host issues CWP URLs under its root. A live URL resolves
 to the same runtime as its graph advances. A pinned URL uses the
 `@checkpoint` suffix on the root and reads the graph state captured when
-the URL was issued. A hosted message gets a URL below the runtime's
-`/messages/` path. Read it directly with `cwp-read`, using a live or pinned
+the URL was issued. Hosted messages, invocations, and outcomes get URLs below the
+runtime. Read them directly with `cwp-read`, using a live or pinned
 runtime prefix.
 
 ```rbel code
@@ -185,15 +194,20 @@ runtime prefix.
     (let updated (xdr counter (cwp-next-id digits))
       digits)))
 
+(def cwp-url-reverse-onto (chars tail)
+  (if chars
+      (cwp-url-reverse-onto (cdr chars) (join (car chars) tail))
+      tail))
+
 (def cwp-url-join (prefix suffix)
-  (if prefix
-      (join (car prefix) (cwp-url-join (cdr prefix) suffix))
-      suffix))
+  (cwp-url-reverse-onto (cwp-url-reverse-onto prefix nil) suffix))
 
 (def cwp-init (host pack)
   (let path (cwp-url-join "/runtimes/" (cwp-issue-id (car (cdr host))))
     (let url (cwp-url-join "cwp://" (cwp-url-join (car host) path))
-      (let address (join url (join nil "1"))
+      (let address (list url (join 'message (join nil "1"))
+                              (join 'invocation (join nil "1"))
+                              (join 'outcome (join nil "1")))
         (cwp-address host url
           (cwp-runtime (join (join 'runtime-address address) pack)) nil path)))))
 
@@ -222,23 +236,23 @@ runtime prefix.
       (and url (id (car prefix) (car url)))
         (cwp-url-tail (cdr prefix) (cdr url))))
 
-(def cwp-read-message (url entries)
+(def cwp-read-resource (url entries)
   (if entries
       (let entry (car entries)
         (let suffix (cwp-url-tail (car entry) url)
-          (if (cwp-url-tail "/messages/" suffix)
+          (if (id (car suffix) \/)
               (let addressed (cdr entry)
                 (let address (cwp-field 'runtime-address (car (car addressed)))
                   (cwp-read-entry addressed
                     (if (car (cdr addressed))
                         (cwp-url-join (car address) suffix)
                         url))))
-              (cwp-read-message url (cdr entries)))))))
+              (cwp-read-resource url (cdr entries)))))))
 
 (def cwp-read (host url . refs)
   (let entries (cdr (car (cdr (cdr host))))
     (if refs
         (let entry (cwp-host-entry url entries)
           (if entry (cwp-read-entry entry (car refs))))
-        (cwp-read-message url entries))))
+        (cwp-read-resource url entries))))
 ```
