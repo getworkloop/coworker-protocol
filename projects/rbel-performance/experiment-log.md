@@ -2,6 +2,34 @@
 
 Record trials as they happen, including failed, inconclusive, and time-limited attempts. Keep raw results or durable links alongside the decision. Use the [experiment protocol](experiment-protocol.md) to decide when to keep a candidate and how to confirm it.
 
+## November 30 unattended pass
+
+**Confirmed on the native reference machine.** The retained changes run the 32-element list walk 4.20× faster and cold evaluation 8.13× faster. Five optimized correctness runs passed. The warm operations, cold launch, and full interactive submission still exceed their project checkpoints. The reader-only paste remains under its 1 ms median budget.
+
+| Workload | Original median | Combined median |
+| --- | ---: | ---: |
+| cold-startup | 14.62 s | 1.798 s |
+| bel-list-traversal-8 | 0.895 s | 0.213 s |
+| bel-list-traversal-16 | 1.798 s | 0.428 s |
+| bel-list-traversal-32 | 3.570 s | 0.849 s |
+| bel-list-allocation | 0.110 s | 23.86 ms |
+| bel-string-concatenation-5 | 2.016 s | 0.454 s |
+| bel-string-concatenation-25 | 9.050 s | 2.038 s |
+| repl-checked-submission | 8.811 s | 2.146 s |
+| bel-reader-checked-example | 28.85 ms | 6.59 ms |
+| repl-example-paste | 696.7 µs | 689.5 µs |
+| bootstrap-closure-calls | 290 ns | 291 ns |
+| bootstrap-nested-arguments | 296.1 µs | 299.6 µs |
+| suite | 51.42 s | 14.17 s |
+
+The new checked-reader case has three original samples and five confirmation samples. Other medians use five each. Compilation precedes timing. The cold measurement starts the built CLI. Absolute timings are for this machine. [Original ranges](results/baseline-summary.txt) · [Combined ranges](results/confirmation-summary.txt) · [Per-trial samples and diagnostic output](results/screening.log)
+
+**Changes to review.** The private CLI router is commit `904b36e`, single-thread scheduling is `e8317f7`, the Bel template compiler is `5fa87de`, and REPL reader adoption and its benchmark are `cc63fe8`. Production Rust grew by two net lines across the pass. The evaluator, compiler, and reader optimizations are written in Bel.
+
+**Next experiment.** Profile ordinary function application in the loaded evaluator, then try binding fixed symbol parameters directly in Bel for the single-runnable-thread case. Compare the same 32-element walk and longer concatenation against `cc63fe8`. The final checked walk still made 54,589 calls to validate bootstrap parameter lists and 28,060 to expand function syntax. Counts locate repeated work but do not establish its share of elapsed time. Preserve shadowing, mutation, capture, arity errors, scheduling, and the general handler for optional and destructured arguments. For startup, isolate the 1.06 s spent installing Bel definitions. For the REPL, validation still took about 1.51 s of a 2.12 s instrumented submission.
+
+**Reproduce.** From the repository root run `direnv exec . ./coworkers/rbel-bootstrap/bench.sh`. For a focused comparison, build once with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-perf-check`, then run `direnv exec . /tmp/rbel-perf-check --benchmark projects/rbel-performance/results/inputs/traverse.rbel.md`. Use the same checked input for both revisions. The original can consume a copy of the later fixture. [Toolchain](results/toolchain.txt) · [Baseline revision](results/baseline-revision.txt) · [Confirmed revision](results/confirmation-revision.txt)
+
 ## E01 Initial benchmark survey
 
 **Date and status:** November 30, 2026. Completed. Preliminary baseline.
@@ -35,6 +63,46 @@ All five correctness suite runs passed. Samples in run order were **69.51, 84.14
 - Warm traversal time roughly doubled as the list length doubled. Dynamic binding lookup currently maps and filters the expression stack before searching it. A single walk is a candidate if the warm profile supports it. Preserve binding order and shadowing. [Bel lookup](../../areas/rbel/bel.rbel.md#L3259)
 - The reader-only paste and full checked submission use different paths. Split the full submission into scan and validation, evaluation and expectation checking, and transcript assembly before choosing a REPL optimization. [REPL submission](../../areas/rbel/repl.rbel.md#L289)
 
+## E03 Serial baseline and profiles
+
+Clean baseline at 21327ec, Mac14,13 (12 logical cores), optimized aarch64 Darwin build. No other RBel test or benchmark executable was running at launch. The 12-hour pass uses one elapsed clock and reserves two hours for confirmation. Run the benchmark-runner shell block under direnv, with its EXIT cleanup copying the two raw timing files before removal. The measured regions and correctness checks are unchanged. See the [toolchain](results/toolchain.txt) and [start time](results/baseline-start.txt). Collect standalone phase timings and warm closure counts after the baseline.
+
+E03 baseline completed in about 13.5 minutes. All five correctness runs passed. The 32-element walk took 3.570 s, longer concatenation 9.050 s, cold startup 14.622 s, and checked REPL submission 8.811 s (medians). Use this baseline for final comparisons. [All medians and ranges](results/baseline-summary.txt), [55 workload measurements](results/baseline-examples.times), [suite samples](results/baseline-suite.times). For diagnostic reproduction apply [the temporary patch](results/diagnostic.patch) at 21327ec, build with rustc --edition=2021 -O, and run the [focused workload document](results/inputs/diag.rbel.md) with --benchmark. The counters include the untimed expectation check. Instrumented elapsed times are diagnostic only.
+
+E03 warm diagnostic: one checked 32-item traversal invoked bootstrap-expand-quasiquote 618,891 times. The 25-character concatenation invoked it 1,570,494 times. The standard REPL sample took 0.91 s to scan, 6.51 s more to finish validation, 0.73 s evaluating and checking examples, and about 0.54 s in remaining submission work. These counts and instrumented boundaries support investigating Bel code generation and the Bel reader separately.
+
+## E04 Private CLI router
+
+Hypothesis: routing in a private bootstrap environment can remove one public initialization per CLI process. Primary workload: cold startup. Keep command selection in Bel and preserve isolation and relative loads. Compare the original command, then check CLI routing, stdout and status on file, stdin, read, eval, and usage paths.
+
+E04 advanced to confirmation. Alternating optimized binaries on the exact cold expression gave original 14.613, 14.380, 14.458 s and candidate 6.574, 6.407, 6.448 s. Median improvement 55.4%. One read-only CLI spot check fell from 8.050 s to 0.027 s. Both versions returned the same value for the trivial expression and the same unbound-name error for private router definitions in the public environment. The startup sample attributed 8.08 s to total command selection. Each of the two full initializations spent about 3.46 s loading Bel and 1.4 s installing document evaluation. The candidate shares the bootstrap construction already used by Rust and keeps command policy in Bel. The private router needs only the bootstrap, list library, and routing definitions. File and REPL paths keep their own document-aware evaluators. Added focused cases for terminal routing and command operands.
+
+## E05 Warm evaluator candidates
+
+Profile repeated closure calls during an already-loaded traversal and concatenation. Screen the following Bel changes separately and retain only confirmed wins: single-pass dynamic binding lookup, direct scheduling for a single runnable thread, and reuse of the existing identity lookup loop. Dynamic shadowing (including nil), scheduler order and lock semantics, and identity versus structural equality are at risk. The 32-element traversal is the primary workload.
+
+E05 screened on E04, whose comparator median was 3.529 s for a 32-item walk. The single-pass binding walk took 3.187 s (9.7% improvement), below the preset 10% threshold. The identity comparison loop took 3.550 s (0.6% slower). Set both aside. With one runnable thread, resuming the evaluator directly and preserving a fresh machine record took 2.993 s (15.2% improvement). Keep that change for confirmation. All three candidates passed the same dynamic shadowing, identity, and scheduler-order checks. Added the single-thread, competing-thread, and lock-order cases to the language suite. The two set-aside patches are in results/trials. Serial timings and checks are in results/screening.log.
+
+## E07 Compile fixed bootstrap syntax templates in Bel
+
+The profile counted over 600,000 recursive transformer calls to process quasiquote templates during one traversal. Test compiling the fixed syntax builders for the bundled apply, or, and case implementations when the runtime loads. Generate fresh syntax each time and leave ordinary user macro expansion dynamic. Compare against E05's scheduler on the original 32-item traversal. Check lexical scope, fresh syntax, unquote effects, input mutation, and public macro redefinition.
+
+E07 advanced. The compiler prototype took 0.863 s (0.842–0.871 s) versus 2.997 s (2.978–3.073 s) on the scheduler revision for the same walk, a 71.2% reduction. Both binaries passed the template probe. Retain its full [fixture](results/inputs/template-checks.rbel.md) and run targeted freshness and control-flow checks in the suite. The ordinary runtime and public quasiquote operators stay dynamic. The bundled apply, or, and case builders now explicitly compile their own fixed templates, so an extension intercepting their former internal calls to quasiquote would no longer see those calls. No additional Rust in this candidate.
+
+## E06 Bel reader validation
+
+The diagnostic located about three quarters of checked submission time in validation. The preexisting reader-only benchmark measures the Rust scanner. Added a separate Bel-reader workload for a checked example. It checks the source, form, expected value, and remaining input. Screen a Bel-only simplification in the reader on the full 256-example submission after the warm evaluator work. Compare the new case on both old and new binaries.
+
+E06 advanced. With compiler templates already enabled, compiling the reader's fixed destructuring syntax improved full 256-example submission from 4.119 s to 2.114 s (48.7%). Reading a single checked example fell from 13.72 ms to 6.48 ms. The original revision took 28.85 ms on the new case. Fresh syntax, missing/extra fields, evaluation exactly once, and helper redefinition passed on both comparison binaries. The first test fixture intentionally replaced the reader helper in one top-level form and waited for a subsequent form to restore it. This interfered with the reader parsing that next form on the unchanged comparator. The corrected fixture replaces, exercises, and restores the helper within one parsed form. It retains all assertions and the original 256-example workload. [REPL checks](results/inputs/repl-template-checks.rbel.md)
+
+## E08 Combined confirmation
+
+Confirmed the stack at `cc63fe8` against `21327ec`. The runner retained raw samples and its binaries after timing. All five native suite runs passed, including the expanded Bel language tests. Seven native/Wasm entry-point comparisons agreed on stdout, stderr, and exit status, including the expected private-name error. Both engines also passed the new checked-reader benchmark. Native full-suite timing fell from 51.42 s to 14.17 s. The two bootstrap guardrail medians moved by +0.3% and +1.2%, with overlapping ranges. [Native and Wasm checks](results/native-wasm-checks.txt) · [60 confirmation workload samples](results/confirmation-examples.times) · [Suite samples](results/confirmation-suite.times)
+
+Interactive verification submitted the same checked example and sent Ctrl+D. The first driver timed out waiting for the launcher after it stopped reading PTY output. With output drained through shutdown, the baseline and candidate both exited, including the candidate run through the repository launcher. [Baseline and candidate terminal sessions](results/terminal-check.txt) · [Launcher check](results/launcher-check.txt)
+
+The final instrumentation was run separately from the five timed samples. On the trivial cold expression, routing took 24 ms, bootstrap core 9 ms, Bel definitions 1.06 s, reader installation 21 ms and document evaluator installation 321 ms. The complete instrumented command took 1.885 s. On the 32-item checked walk, invocations of quote fell from 1,918,003 to 267,284. Lowering fixed templates removed most of those repeated calls. REPL scanning took 0.27 s, validation 1.51 s, evaluation and checking 0.22 s, and the remaining submission work about 0.12 s. The phase data are single diagnostic samples.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
@@ -48,39 +116,3 @@ Copy this template for each new trial. Start the entry before editing and update
 - **Decision and follow-up:** What the evidence supports, where the patch lives, what could change the decision, and the next experiment it suggests.
 
 At the end of each pass, summarize which changes held up under confirmation, which ideas were ruled out under the tested conditions, and which uncertainty is worth the next budget.
-
-## E03 Serial baseline and profiles
-
-Clean baseline at 21327ec, Mac14,13 (12 logical cores), optimized aarch64 Darwin build. No other RBel test or benchmark executable was running at launch. The 12-hour pass uses one elapsed clock and reserves two hours for confirmation. Run the benchmark-runner shell block under direnv, with its EXIT cleanup copying the two raw timing files before removal. The measured regions and correctness checks are unchanged. See the [toolchain](results/toolchain.txt) and [start time](results/baseline-start.txt). Collect standalone phase timings and warm closure counts after the baseline.
-
-## E04 Private CLI router
-
-Hypothesis: routing in a private bootstrap environment can remove one public initialization per CLI process. Primary workload: cold startup. Keep command selection in Bel and preserve isolation and relative loads. Compare the original command, then check CLI routing, stdout and status on file, stdin, read, eval, and usage paths.
-
-## E05 Warm evaluator candidates
-
-Profile repeated closure calls during an already-loaded traversal and concatenation. Screen the following Bel changes separately and retain only confirmed wins: single-pass dynamic binding lookup, direct scheduling for a single runnable thread, and reuse of the existing identity lookup loop. Dynamic shadowing (including nil), scheduler order and lock semantics, and identity versus structural equality are at risk. The 32-element traversal is the primary workload.
-
-E03 baseline completed in about 13.5 minutes. All five correctness runs passed. The 32-element walk took 3.570 s, longer concatenation 9.050 s, cold startup 14.622 s, and checked REPL submission 8.811 s (medians). Use this baseline for final comparisons. [All medians and ranges](results/baseline-summary.txt), [55 workload measurements](results/baseline-examples.times), [suite samples](results/baseline-suite.times). For diagnostic reproduction apply [the temporary patch](results/diagnostic.patch) at 21327ec, build with rustc --edition=2021 -O, and run the [focused workload document](results/inputs/diag.rbel.md) with --benchmark. The counters include the untimed expectation check. Instrumented elapsed times are diagnostic only.
-
-E04 advanced to confirmation. Alternating optimized binaries on the exact cold expression gave original 14.613, 14.380, 14.458 s and candidate 6.574, 6.407, 6.448 s. Median improvement 55.4%. One read-only CLI spot check fell from 8.050 s to 0.027 s. Both versions returned the same value for the trivial expression and the same unbound-name error for private router definitions in the public environment. The startup sample attributed 8.08 s to total command selection. Each of the two full initializations spent about 3.46 s loading Bel and 1.4 s installing document evaluation. The candidate shares the bootstrap construction already used by Rust and keeps command policy in Bel. The private router needs only the bootstrap, list library, and routing definitions. File and REPL paths keep their own document-aware evaluators. Added focused cases for terminal routing and command operands.
-
-E03 warm diagnostic: one checked 32-item traversal invoked bootstrap-expand-quasiquote 618,891 times. The 25-character concatenation invoked it 1,570,494 times. The standard REPL sample took 0.91 s to scan, 6.51 s more to finish validation, 0.73 s evaluating and checking examples, and about 0.54 s in remaining submission work. These counts and instrumented boundaries support investigating Bel code generation and the Bel reader separately.
-
-## E06 Bel reader validation
-
-The diagnostic located about three quarters of checked submission time in validation. The preexisting reader-only benchmark measures the Rust scanner. Added a separate Bel-reader workload for a checked example. It checks the source, form, expected value, and remaining input. Screen a Bel-only simplification in the reader on the full 256-example submission after the warm evaluator work. Compare the new case on both old and new binaries.
-
-E05 screened on E04, whose comparator median was 3.529 s for a 32-item walk. The single-pass binding walk took 3.187 s (9.7% improvement), below the preset 10% threshold. The identity comparison loop took 3.550 s (0.6% slower). Set both aside. With one runnable thread, resuming the evaluator directly and preserving a fresh machine record took 2.993 s (15.2% improvement). Keep that change for confirmation. All three candidates passed the same dynamic shadowing, identity, and scheduler-order checks. Added the single-thread, competing-thread, and lock-order cases to the language suite. The two set-aside patches are in results/trials. Serial timings and checks are in results/screening.log.
-
-## E07 Compile fixed bootstrap syntax templates in Bel
-
-The profile counted over 600,000 recursive transformer calls to process quasiquote templates during one traversal. Test compiling the fixed syntax builders for the bundled apply, or, and case implementations when the runtime loads. Generate fresh syntax each time and leave ordinary user macro expansion dynamic. Compare against E05's scheduler on the original 32-item traversal. Check lexical scope, fresh syntax, unquote effects, input mutation, and public macro redefinition.
-
-E07 advanced. The compiler prototype took 0.863 s (0.842–0.871 s) versus 2.997 s (2.978–3.073 s) on the scheduler revision for the same walk, a 71.2% reduction. Both binaries passed the template probe. Retain its full [fixture](results/inputs/template-checks.rbel.md) and run targeted freshness and control-flow checks in the suite. The ordinary runtime and public quasiquote operators stay dynamic. The bundled apply, or, and case builders now explicitly compile their own fixed templates, so an extension intercepting their former internal calls to quasiquote would no longer see those calls. No additional Rust in this candidate.
-
-E06 advanced. With compiler templates already enabled, compiling the reader's fixed destructuring syntax improved full 256-example submission from 4.119 s to 2.114 s (48.7%). Reading a single checked example fell from 13.72 ms to 6.48 ms. The original revision took 28.85 ms on the new case. Fresh syntax, missing/extra fields, evaluation exactly once, and helper redefinition passed on both comparison binaries. The first test fixture intentionally replaced the reader helper in one top-level form and waited for a subsequent form to restore it. This interfered with the reader parsing that next form on the unchanged comparator. The corrected fixture replaces, exercises, and restores the helper within one parsed form. It retains all assertions and the original 256-example workload. [REPL checks](results/inputs/repl-template-checks.rbel.md)
-
-## E08 Combined confirmation
-
-Run all five suite and benchmark samples on the accepted changes, with the original workload boundaries and the additional checked-reader case. Retain binaries from the runner for native/Wasm result and error comparisons. Reprofile once outside timing to identify the remaining startup and evaluation work.

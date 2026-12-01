@@ -1,0 +1,17 @@
+rbel ['--read', "'example"] exit 0 stdout '(quote example)\n' stderr ''
+wasmtime ['--read', "'example"] exit 0 stdout '(quote example)\n' stderr ''
+rbel ['--eval', "(apply (fn (x . rest) (or x (case (car rest) yes 'ok 'wrong))) nil '(yes))"] exit 0 stdout 'ok\n' stderr ''
+wasmtime ['--eval', "(apply (fn (x . rest) (or x (case (car rest) yes 'ok 'wrong))) nil '(yes))"] exit 0 stdout 'ok\n' stderr ''
+rbel ['--eval', 'cli-action'] exit 1 stdout '' stderr 'rbel: Bel evaluator: (unboundb cli-action)\n'
+wasmtime ['--eval', 'cli-action'] exit 1 stdout '' stderr 'rbel: Bel evaluator: (unboundb cli-action)\n'
+rbel ['--eval-with', 'areas/rbel/scratch.rbel.md', "(id 'loaded 'loaded)"] exit 0 stdout 't\n' stderr ''
+wasmtime ['--eval-with', 'areas/rbel/scratch.rbel.md', "(id 'loaded 'loaded)"] exit 0 stdout 't\n' stderr ''
+rbel [] exit 0 stdout 'from-stdin\n' stderr ''
+wasmtime [] exit 0 stdout 'from-stdin\n' stderr ''
+rbel ['projects/rbel-performance/results/inputs/semantic-checks.rbel.md'] exit 0 stdout '' stderr ''
+wasmtime ['projects/rbel-performance/results/inputs/semantic-checks.rbel.md'] exit 0 stdout '' stderr ''
+rbel ['projects/rbel-performance/results/inputs/template-checks.rbel.md'] exit 0 stdout '(lit mac (lit clo nil (arg) (quasiquote (join (unquote arg) (quote tail)))))\n' stderr ''
+wasmtime ['projects/rbel-performance/results/inputs/template-checks.rbel.md'] exit 0 stdout '(lit mac (lit clo nil (arg) (quasiquote (join (unquote arg) (quote tail)))))\n' stderr ''
+rbel checked reader workload 0 bel-reader-checked-example 0.006610196
+
+wasmtime checked reader workload 0 bel-reader-checked-example 0.006769458
