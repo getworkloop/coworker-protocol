@@ -80,19 +80,23 @@ A successful example without an expectation gets a generated `=>` line.
 An example with an expectation keeps its original source and displays
 a check mark or diagnostic. If an example without an expectation fails
 during evaluation, the REPL displays the error and omits the failed form
-from the transcript.
+from the transcript. Add saved fragments directly to the reversed transcript.
 
 ```rbel code runtime
-(def repl-example-result (source separator status detail)
-  (let prefix (if (and separator (no (id (car source) \lf))) (list (list \lf)) nil)
+(def repl-example-result (transcript output source separator status detail)
+  (let prefix (if (and separator (no (id (car source) \lf)))
+                (join (list \lf) transcript)
+                transcript)
     (if (id status 'generated)
         (let result (list "=> " detail)
-          (list (append prefix (list source (list \lf)) result) result))
+          (list (repl-reverse-onto result (join (list \lf) (join source prefix)))
+                (join result output)
+                t))
         (id status 'checked)
-        (list (append prefix (list source)) (list "✓"))
+        (list (join source prefix) (join (list "✓") output) t)
         (id status 'mismatch)
-        (list (append prefix (list source)) (list "err> " detail))
-        (list prefix (list "err> " detail)))))
+        (list (join source prefix) (join (list "err> " detail) output) t)
+        (list prefix (join (list "err> " detail) output) t))))
 ```
 
 ## Split the submission into sections
@@ -101,12 +105,10 @@ The shared scanner recognizes opening and closing lines. The REPL keeps those
 lines as Markdown and groups the intervening text by fence kind.
 
 ```rbel code runtime
-(def repl-line (source reversed)
-  (let tail (cdr source)
-    (let text (join (car source) reversed)
-      (if (or (no tail) (id (car source) \lf))
-          (list text tail)
-          (repl-line tail text)))))
+(def repl-line (first rest reversed)
+  (if (id first \lf) (list (join first reversed) rest)
+      rest (repl-line (car rest) (cdr rest) (join first reversed))
+      (list (join first reversed) nil)))
 
 (def repl-text-chunk (reversed chunks)
   (if reversed (join (list (repl-reverse reversed) nil) chunks)
@@ -130,19 +132,21 @@ lines as Markdown and groups the intervening text by fence kind.
 (def repl-split-lines (source plain chunks)
   (if (no source) (repl-reverse (repl-text-chunk plain chunks))
       (id (car (repl-skip-while repl-line-space source)) \`)
-      (repl-let (line rest) (repl-line source nil)
+      (repl-let (line rest) (repl-line (car source) (cdr source) nil)
         (let text (repl-reverse line)
           (repl-split-lines rest nil
             (join (list text (repl-words text nil)) (repl-text-chunk plain chunks)))))
-      (repl-let (reversed rest) (repl-line source plain)
+      (repl-let (reversed rest) (repl-line (car source) (cdr source) plain)
         (repl-split-lines rest reversed chunks))))
 
 (def repl-lines (source)
   (repl-split-lines source nil nil))
 
 ; The scanner accumulates reversed text fragments and completed sections.
+; A single captured fragment is already in source order.
 (def repl-section (kind fragments)
-  (list kind (repl-flatten (repl-reverse fragments))))
+  (list kind (if (cdr fragments) (repl-flatten (repl-reverse fragments))
+                 (car fragments))))
 
 (def repl-scan (state chunk)
   (repl-let (fence body sections) state
@@ -190,9 +194,6 @@ lines as each example runs.
 
 ```rbel code runtime
 (def repl-push (base item) (join item base))
-
-(def repl-push-all (base pieces)
-  (repl-fold repl-push base pieces))
 
 (def repl-render-columns (text columns)
   (if (no text) (list columns)
@@ -259,12 +260,8 @@ lines as each example runs.
     (repl-let (source form expectation) entry
       (repl-let (status value) (rbel-evaluate-form 'example form expectation)
         (let loaded (repl-render-loaded (repl-host 'loaded-output) output)
-          (repl-let (saved display)
-               (repl-example-result source separator status
-                 (if (id status 'generated) (repl-render value) value))
-            (list (repl-push-all transcript saved)
-                  (join display loaded)
-                  t)))))))
+          (repl-example-result transcript loaded source separator status
+            (if (id status 'generated) (repl-render value) value)))))))
 
 (def repl-run-section (state section)
   (repl-let (transcript output) state

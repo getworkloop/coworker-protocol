@@ -1,0 +1,1 @@
+Native terminal accepted the 256-example paste and printed all 256 check marks.
