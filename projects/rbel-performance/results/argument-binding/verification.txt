@@ -1,0 +1,82 @@
+2026-12-01T03:07:22.636027+00:00
+$ rustc --edition=2021 -O --test coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-args-e09/evidence-tests
+status 0
+
+$ /private/tmp/rbel-args-e09/evidence-tests
+status 0
+
+running 26 tests
+test document_repl::tests::ctrl_d_exits_in_raw_and_extended_terminal_modes ... ok
+test loader_tests::cyclic_or_failed_loads_restore_the_source_stack ... ok
+test loader_tests::file_load_keeps_earlier_definitions_when_later_syntax_is_invalid ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test source::tests::local_loads_stay_within_the_canonical_read_boundary ... ok
+test document::tests::fence_scanner_respects_width_language_and_directives ... ok
+test document::tests::named_code_runs_in_order_without_binding_the_label ... ok
+test loader_tests::explicit_library_preserves_user_closures_and_loads_from_the_issuing_file ... ok
+test loader_tests::local_layers_replace_definitions_in_source_order ... ok
+test tests::bootstrap_router_handles_terminal_and_command_operands ... ok
+test loader_tests::plain_document_runs_in_bel_and_sees_definitions_from_a_nested_load ... ok
+test tests::bootstrap_lowers_lazy_branches_and_flat_closures ... ok
+test tests::pairs_preserve_identity_and_share_mutations ... ok
+test tests::bootstrap_quote_preserves_dotted_data_without_evaluating_it ... ok
+test tests::bootstrap_set_runs_assignments_in_order_and_rejects_odd_arity_before_writing ... ok
+test tests::bel_reports_call_and_syntax_errors ... ok
+test tests::fu_preserves_the_frame_marker_and_lexical_capture ... ok
+test document_repl::tests::quoted_string_output_round_trips_as_a_saved_example ... ok
+test document_repl::tests::interactive_reader_matches_bootstrap_forms_and_example_spans ... ok
+test document_repl::tests::long_results_indent_records_and_round_trip ... ok
+test document_repl::tests::nested_string_output_round_trips_as_a_saved_example ... ok
+test document_repl::tests::submission_validates_before_evaluation_and_preserves_transcript ... ok
+test loader_tests::repl_example_loads_run_examples_and_restore_the_calling_block ... ok
+test tests::stdin_document_matches_file_with_relative_loads ... ok
+test tests::bel_language_examples ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.50s
+
+
+$ rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-args-e09/evidence-cli
+status 0
+
+$ rustc --edition=2021 -O --target wasm32-wasip1 coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-args-e09/evidence.wasm
+status 0
+
+$ /private/tmp/rbel-args-e09/evidence-cli --benchmark /private/tmp/rbel-args-e09/public-call.rbel.md
+status 0
+bel-two-parameter-call 0.018159650
+
+$ /private/tmp/rbel-args-e09/evidence-cli /private/tmp/rbel-args-e09/hook.rbel.md
+status 0
+
+$ /private/tmp/rbel-args-e09/evidence-cli /private/tmp/rbel-args-e09/schedule.rbel.md
+status 0
+
+$ /private/tmp/rbel-args-e09/evidence-cli /private/tmp/rbel-args-e09/queued-destructure.rbel.md
+status 0
+
+$ /private/tmp/rbel-args-e09/evidence-cli /private/tmp/rbel-args-e09/custom-scheduler.rbel.md
+status 0
+
+$ wasmtime run --dir /private/tmp/rbel-args-e09 --dir . /private/tmp/rbel-args-e09/evidence.wasm --benchmark /private/tmp/rbel-args-e09/public-call.rbel.md
+status 1
+ rbel: /private/tmp/rbel-args-e09/public-call.rbel.md: No such file or directory (os error 44)
+
+Retry with fixture directory preopened as the WASI guest working directory and relative fixture arguments.
+$ wasmtime run --dir . /private/tmp/rbel-args-e09/evidence.wasm --benchmark public-call.rbel.md
+status 0
+bel-two-parameter-call 0.018003333
+
+$ wasmtime run --dir . /private/tmp/rbel-args-e09/evidence.wasm hook.rbel.md
+status 0
+
+$ wasmtime run --dir . /private/tmp/rbel-args-e09/evidence.wasm schedule.rbel.md
+status 0
+
+$ wasmtime run --dir . /private/tmp/rbel-args-e09/evidence.wasm queued-destructure.rbel.md
+status 0
+
+$ wasmtime run --dir . /private/tmp/rbel-args-e09/evidence.wasm custom-scheduler.rbel.md
+status 0
+
+2026-12-01T03:08:14.641603+00:00

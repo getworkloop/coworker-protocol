@@ -115,6 +115,123 @@ Recorded on December 1 on the Apple Silicon reference machine at `cbf7ab9` with 
 
 To reproduce, build with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-launch-bench`. Run `direnv exec . /tmp/rbel-launch-bench --benchmark areas/rbel/benchmark.rbel.md` five times. The runner prints seconds per evaluation.
 
+## Follow-up after PR #2
+
+Five experiments tested ordinary calls, equality, evaluator dispatch, list copying and the VM's argument representation against `02f94f0`. The 10% screening threshold and the correctness checks ruled out all five. The two fastest prototypes changed results for valid programs. The follow-up keeps the three new benchmark cases, regression tests and replayable evidence. The first pass's production changes merged in [PR #2](https://github.com/getworkloop/coworker-protocol/pull/2) at `2e25b18`.
+
+| New workload on the PR code | Native time per operation | Measurement |
+| --- | ---: | --- |
+| Public call returning its second argument | 18.16 ms | One warmed sample of ten calls |
+| Public append of eight items to a dotted tail | 1.925 s | One warmed call |
+| Same append inside the bootstrap runtime | 155.5 µs | One warmed sample of 1,000 calls with prepared arguments |
+
+These smoke samples use different entry points. They locate a large gap between public evaluation and runtime execution. A diagnostic of the two-parameter call counted 5,813 quote dispatches, 3,491 conditional dispatches and 618 function-syntax expansions during **one evaluation and its expectation check**. Quote dispatches include cache hits. The counters were disabled for the subsequent timed calls. [New append samples on all three builds](results/append/new-benchmark-samples.txt) · [Call profile and measurement window](results/argument-binding/public-call-profile.txt)
+
+**Final verification.** At `8222318`, all 26 optimized native tests passed. Native and Wasm matched on stdout, stderr and exit status for all ten append and VM fixtures, including error cases. The [three new benchmarks](results/inputs/follow-up-benchmarks.rbel.md) returned their expected results on both engines. One smoke sample on native put the public call at 17.49 ms, public append at 1.943 s and runtime append at 155.3 µs. On Wasm these were 17.91 ms, 2.023 s, and 154.8 µs. No follow-up runtime candidate qualified for a five-sample confirmation. [Verification transcript and revision](results/follow-up-verification.txt)
+
+**Next experiment.** Sample the warmed public two-parameter call in its timed region with the expectation check excluded. Separate time spent expanding fresh function syntax, looking up names and advancing the evaluator. Use that breakdown to choose the next change. The current counts show how often those paths run, and the unsuccessful binding trials show why elapsed time on the original workload should decide.
+
+## E09 Single-threaded flat argument binding
+
+**Rejected.** No production evaluator changes were retained. E09 ran on November 30 from approximately 21:56 to 22:08 Eastern. Each screen alternated optimized binaries on the same machine with three samples per revision and the same checked inputs. The comparator was `02f94f0`. The primary benchmark was the 32-element traversal. The 25-character concatenation was secondary. The advance threshold was a 10% improvement or crossing a project checkpoint, with correctness required.
+
+| Trial | Traversal baseline → candidate | Concatenation baseline → candidate | Decision |
+| --- | ---: | ---: | --- |
+| Bind ordinary symbols in `applylit` | 838 → 640 ms (23.6%) | 2.001 → 1.469 s (26.6%) | Rejected. A list or suffix beginning with `lit` must signal `literal-parm`. |
+| Add a guard for literal patterns | 831 → 642 ms (22.8%) | 1.998 → 1.478 s (26.0%) | Rejected. An installed `okparms` validator could be bypassed. |
+| Start binding continuations directly with a single runnable thread | 830 → 767 ms (7.6%) | 1.994 → 1.829 s (8.3%) | Rejected. Below threshold and a custom `mev` observed the wrong initial result stack. |
+
+The third trial preserved the `okparms`, `applyclo`, `pass`, and `destructure` entry points and yielded before binding with another runnable thread. The single-thread path still skipped an observable scheduling step. Future binding work should first measure the cost inside the installed handlers separately from the cost of dispatching to them. [First trial and samples](results/argument-binding/rejected-screening.txt) · [Literal guard samples](results/argument-binding/validator-bypass-screening.txt) · [Continuation samples](results/argument-binding/screening.txt) · [Literal failure](results/argument-binding/literal-repro.txt) · [Runtime overrides](results/argument-binding/hook-repros.txt)
+
+Kept a public benchmark calling a named two-parameter Bel closure, language examples for capture, rest arguments and shadowing, two literal-pattern error checks, and runtime regression checks for validator replacement and queued-thread mutation. All 26 optimized native tests passed. The new benchmark returned its expected value at 18.16 ms on native and 18.00 ms on Wasm in a single smoke sample each. Both engines passed the four runtime checks. The first Wasm invocation used an inaccessible absolute guest path. Preopening the fixtures as the guest working directory and using relative paths succeeded. No candidate qualified for full five-sample confirmation. [Verification transcript](results/argument-binding/verification.txt)
+
+To reproduce a trial, apply the [early binder](results/argument-binding/early-binder.patch), optionally followed by the [literal guard](results/argument-binding/literal-guard.patch), or apply the independent [continuation patch](results/argument-binding/continuation.patch) at `02f94f0`. Build with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-e09` and run `direnv exec . /tmp/rbel-e09 --benchmark projects/rbel-performance/results/argument-binding/focused.rbel.md` with a copy of the [same focused workload](results/argument-binding/focused.rbel.md). The [scheduler fixture](results/argument-binding/custom-scheduler.rbel.md) reproduces the last rejection.
+
+## E10 Binary equality in Bel
+
+**Set aside, November 30.** The loaded evaluator called equality 11,253 times in the instrumented traversal. This trial tested whether handling exactly two values directly inside Bel's equality function could reduce the cost of the 32-item walk by 10%. Both bundled definitions used the same algorithm. Calls with three or more values retained the variadic implementation.
+
+On the same reference Mac and optimized direnv toolchain as the PR, three paired runs against `02f94f0` reduced median traversal time from 834.0 to 799.9 ms (4.1%) and the longer string concatenation from 1.989 to 1.921 s (3.4%). Sample order was baseline/candidate, candidate/baseline, baseline/candidate. Both versions passed the public and bootstrap-runtime checks, including mixed types, three-way equality, dotted pairs, and a shared tail mutated between comparisons. Neither workload cleared the 10% threshold. The candidate did not advance to full confirmation.
+
+To reproduce, apply the [trial patch](results/trials/e10-binary-equality.patch) to `02f94f0`, build both revisions with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs`, then run each binary with `--benchmark` and the [focused benchmark](results/argument-binding/focused.rbel.md). The [raw output](results/e10-screening.txt) includes each timing and the twelve public expressions passed to `--eval-with` alongside the [runtime fixture](results/inputs/equality-checks.rbel.md).
+
+## E11 Evaluator marker dispatch
+
+**Set aside, November 30.** The bootstrap case selector ran 2,240 times in the instrumented traversal. One caller, `evmark`, selects from a fixed set of four marker tags. This trial tested a direct comparison of those tags inside the registered handler. The outer expression dispatcher and registration table still selected the handler. The input tag was read once, and each comparison used the same identity predicate as the original case expression.
+
+Three paired optimized runs against `02f94f0` reduced median traversal from 827.1 to 786.5 ms (4.9%) and string concatenation from 1.983 to 1.881 s (5.1%). Both binaries passed the continuation argument-identity check, the binding and protection cases, custom marker dispatch, unknown-marker and location errors, and scheduler checks. The change missed the 10% threshold on the traversal. For reproduction, apply the [patch](results/trials/e11-marker-dispatch.patch) at the PR revision and repeat the E10 build and focused benchmark. [Raw samples and commands](results/e11-screening.txt) · [Marker cases](results/inputs/marker-checks.rbel.md) · [Scheduler checks](results/inputs/semantic-checks.rbel.md)
+
+## E12 Copying a list with two-argument append
+
+**Set aside, November 30.** The instrumented 32-item walk called bootstrap `append` 16,757 times. The runtime uses it when constructing a fresh list of arguments. The first trial handled two arguments with a direct recursive call and a pair allocation in Bel. The public `append` in `base.bel` stayed unchanged. Both trials used the same focused walk and concatenation, optimized toolchain, comparator `02f94f0`, and three paired runs per revision.
+
+| Trial | 32-item walk | Longer concatenation | Decision |
+| --- | ---: | ---: | --- |
+| Direct recursion and allocation | 824 → 683 ms (17.1%) | 1.986 → 1.603 s (19.3%) | Rejected. Two valid runtime overrides produced different return values. |
+| Preserve the installed allocation and application functions | 832 → 827 ms (0.6%) | 1.992 → 1.955 s (1.9%) | Passed the override cases and missed the 10% threshold. |
+
+Both trial revisions passed the standard list checks for a fresh prefix, shared final tail, nested pair identity, zero and variadic arguments, malformed prefixes, and public function redefinition. Replacing the private runtime's `cons` or `apply` exposed errors in the faster trial. The guarded trial called the installed `cons` and dispatched through a replacement `apply`, restoring the observed values. The public and runtime eight-item append cases now supplement the original workloads. The ordinary language suite also checks mutation and redefinition. Neither candidate advanced to full confirmation.
+
+To reproduce, apply either patch at the PR revision and run the same commands used in E10 against the [focused workloads](results/argument-binding/focused.rbel.md). Run the [conformance document](results/append/checks.rbel.md) with each binary, plus the [improper-prefix document](results/append/improper-prefix.rbel.md), which must exit 1 with `expected a pair`. [Direct trial patch](results/append/two-argument.patch) · [Direct trial measurements](results/append/two-argument-screening.txt) · [Override failures](results/append/override-failures.txt) · [Guarded patch](results/append/guarded.patch) · [Guarded measurements](results/append/guarded-screening.txt)
+
+## E13 Binding VM closures from the existing argument vector
+
+**Set aside, November 30.** The VM builds an argument vector before calling a closure, converts it to a linked list, then walks that list to fill positional parameter bindings. The trial consumed the vector directly and allocated a fresh list only for a rest parameter. Construction of the temporary list happens inside the Rust VM before the Bel body can run. Changing that shared call path removed four net lines of Rust and introduced no operator-specific behavior.
+
+Three serial paired runs of the optimized binaries against `02f94f0` reduced median 32-item traversal from 822.0 to 810.7 ms (1.4%) and longer concatenation from 1.974 to 1.948 s (1.3%). The change missed the 10% traversal threshold. Both binaries gave the same error in five malformed parameter or argument cases. Duplicate parameters, live parameter-list mutation, rest-spine freshness, and sharing of argument elements agreed between revisions.
+
+An initial assertion assumed both evaluator layers copy the supplied argument list. It failed on the unchanged comparator. Public Bel `apply` shares that list with a rest parameter, while the bootstrap VM gives the callee a fresh list. The revised fixture independently checks both behaviors, including mutation. The benchmark inputs and comparison binaries stayed fixed. [Initial fixture](results/vm-arguments/first-vm-args.rbel.md) · [Baseline failure](results/vm-arguments/fixture-development.txt)
+
+Apply the [VM patch](results/vm-arguments/e13.patch) at the PR revision and use the E10 build and focused benchmark. Run the [conformance document](results/vm-arguments/vm-args.rbel.md) and the five single-expression documents alongside it. All five must exit 1 with the errors in the [screening transcript](results/vm-arguments/screening.txt).
+
+## E14 Time profile of the public two-parameter call
+
+**Completed, November 30. Next trial selected: lower the fixed short-circuit expression in Bel’s private `proper` predicate.** The two-parameter call spent about half its time deciding whether expressions evaluate to themselves. The largest single source of repeated `or` expansion was the recursive proper-list check, used in both literal classification and evaluator dispatch.
+
+**Measurement.** At [benchmark PR #3](https://github.com/getworkloop/coworker-protocol/pull/3), revision `3c70a96`, the program loaded `benchmark-second`, parsed `(benchmark-second 'left 'right)` and checked that it returned `right`. The sampler then observed 100 calls to the normal public `evaluate_bel` entry point on that prepared form. Five stock processes and five instrumented processes ran serially in alternating order using the optimized direnv build. The stock median was **17.642 ms** (17.498–17.800), and the instrumented median was **17.952 ms** (17.765–18.158), a 1.76% difference. None of the expectation check ran inside collection. [Measurement input](results/public-call-profile/public-call.rbel.md) · [Paired timings](results/public-call-profile/timings.tsv) · [Replay instructions](results/public-call-profile/REPLAY.md)
+
+| Evaluator phase | Share of 8,422 wall-time samples | Approximate ms of a stock call |
+| --- | ---: | ---: |
+| Literal classification and its helpers | 49.4% | 8.71 |
+| General evaluator dispatch | 16.4% | 2.90 |
+| Handling internal stack markers | 12.2% | 2.15 |
+| Closure binding and validation | 7.6% | 1.34 |
+| Function application | 6.2% | 1.09 |
+| Name lookup | 4.4% | 0.78 |
+| Scheduling and variable classification | 3.8% | 0.68 |
+
+Each sample belongs to its innermost labeled evaluator phase, including helpers and VM work executed there. The last column scales those fractions by the stock median. Literal classification accounted for 48.0–51.0% in every run. An independent five-second macOS stack sample observed 1,918 main-thread stacks inside the evaluation loop. Its commonest native leaves were the VM loop with inlined work (33.6%) and the system allocator (21.7%). Native frames offer a second view of the same work and do not identify the responsible Bel call site. [Per-run phase ranges](results/public-call-profile/phases.tsv) · [Sample counts](results/public-call-profile/sample-counts.tsv) · [Native stacks](results/public-call-profile/native/stacks.txt.gz)
+
+**Source attribution.** A second probe tagged `or` expansion by the Bel source expression that requested it and stopped attributing time to the transformer before the resulting expression executed. On each public call, `proper` initiated 106 direct expansions and 80 expansions of the remaining operands. They accounted for 884 of 7,117 wall-time samples, **12.42%** of the whole call (10.68–13.65% per run). The four-clause `or` directly inside `literal` accounted for **7.92%**, and the one in `lookup` for **0.48%**. Every observed `or` site was identified. These shares overlap the evaluator phases above. Ordinary expression tests and executing the generated thunks have additional cost outside the expansion interval. [Call-site timings](results/public-call-profile/site-timings.tsv) · [Exact expansion counts](results/public-call-profile/site-events.tsv) · [Wall-time samples by source](results/public-call-profile/site-samples.tsv)
+
+**Next experiment.** The private [`proper` definition](../../areas/rbel/bel.rbel.md#L2311) tests each list cell with `(or (no x) (and (pair x) (proper (cdr x))))`. Try expressing that fixed logic once in Bel using lazy branches. Evaluate `no` once, preserve its exact truthy return value, and call the installed pair predicate and recursive binding on the other path. Keep the dynamic expansion path for replaced control operators. This aims to avoid building fresh control syntax at every cell while preserving the evaluator’s extension behavior. The profile measures the opportunity. A speedup still needs a trial.
+
+Screen the uninstrumented candidate against the same checked public call in three alternating pairs. A 10% improvement means a median at or below **15.88 ms** on this baseline. Check nil, proper and dotted lists, character lists, mutation of a previously tested tail, long lists, lazy evaluation and runtime replacements for `or`, `and`, `no`, `pair` and `proper`. Preserve returned values, errors and observable effects. A qualifier proceeds to the full five-sample benchmark, including the original 32-item walk and longer concatenation, and native/Wasm verification.
+
+## E15 Short-circuit evaluation in Bel’s private proper-list check
+
+**Rejected, December 1.** Three Bel implementations cleared the 10% speed threshold on the warmed public two-parameter call. Each changed behavior a Bel program could observe. The original evaluator stays in place.
+
+| Change to `proper` | Stock median | Trial median | Saved per call | Paired samples |
+| --- | ---: | ---: | ---: | ---: |
+| Direct lazy branches | 17.586 ms | 12.888 ms | 4.697 ms (26.7%) | 3 |
+| Guard the choice between lazy branches and ordinary expansion | 17.804 ms | 13.961 ms | 3.843 ms (21.6%) | 5 |
+| Cache the stock expansion, sharing its original operands | 17.527 ms | 13.847 ms | 3.680 ms (21.0%) | 5 |
+
+**Measurement.** E14 attributed 12.42% of samples to building `or` expansions for `proper`. The primary workload was the same public call at `22ae6dd`. Each fresh process loaded the evaluator, defined the function, parsed the call and checked the expected result, then timed ten evaluations. Stock and candidate processes ran serially, reversing order each pair. Each percentage uses that trial’s stock median. On the last trial, the stock range was 17.459–17.585 ms and the candidate range was 13.775–14.581 ms. Screens ran from 05:31 to 05:40 Eastern on the reference Apple Silicon Mac with optimized rustc 1.100.0. [Checked workload](results/proper/call.rbel.md) · [Direct samples](results/proper/direct-screen.txt) · [First guard samples](results/proper/guarded-screen.txt) · [Revised guard samples](results/proper/revised-screen.txt)
+
+**Direct rewrite.** Evaluating `no` once and branching on its result preserved its exact truthy return value. Ordinary inputs, a mutated tail, proper and dotted lists of 384 elements, and the public call passed. A program that installed a replacement `or` got its custom value on stock. The direct branches bypassed that replacement. [Patch](results/proper/direct.patch) · [Ordinary and mutation checks](results/proper/checks/ordinary.rbel.md) · [Override reproducer](results/proper/replaced-or.rbel.md)
+
+**First guard.** The cached decision checked the installed operators and primitive-table entries, and fell back to ordinary expansion if those changed. A replacement macro could then see the guard’s private lexical bindings. A separate macro mutated an operand, and a subsequent call used a different copy of that operand. Both programs passed on stock and failed on the first guard. [Patch](results/proper/guarded.patch) · [Lexical-scope reproducer](results/proper/checks/lexical-environment.rbel.md) · [Operand-sharing reproducer](results/proper/checks/original-source-sharing.rbel.md) · [Differential output](results/proper/guarded-review.txt)
+
+**Revised guard.** The fallback and cached paths shared the same source operands and the generated closure bound only `x`. This fixed both earlier failures and matched stock on the error cases. The decisive test temporarily installed a helper that captured a piece of the original `or` transformer’s code. It restored the helper, then edited the captured code to count expansions. The installed transformer still had its original identity. After two calls to `proper nil`, stock recorded `(t t)` and the revised candidate recorded `(t)`. Reusing the first expansion skipped the second effect. Checking binding and pair identities therefore failed to establish that expanding `or` was safe to skip. [Revised patch](results/proper/revised.patch) · [Counter reproducer](results/proper/escaped-or-source.rbel.md) · [Observed counts](results/proper/counter-results.txt) · [Escaped conditional error case](results/proper/escaped-if-syntax.rbel.md) · [Differential output](results/proper/revised-review.txt)
+
+**Decision.** The behavior gate stopped the full benchmark run. Two regression checks in the regular [language test suite](../../areas/rbel/tests.rbel.md#proper-list-checks) preserve truthy value identity and observe a control operator replaced during the same call. The counter reproducer runs separately because it edits the installed transformer’s source. Future work on this site can measure the cost of constructing a fresh expansion while preserving each invocation.
+
+**Retained tests.** All 26 optimized native tests passed. The stock native and Wasm executables both passed the counter reproducer. On Wasm the language suite and 19 other tests passed with the original harness. The first loader fixture stopped in Rust’s unsupported WASI `std::env::temp_dir`. A disposable test build created its scratch directories under the preopened working directory and passed all 26 tests with the original assertions. [Verification commands and output](results/proper/verification.txt)
+
+**Replay.** In separate copies of `22ae6dd`, keep one stock and apply one linked patch per candidate. From the project’s enabled direnv checkout, build each with `direnv exec . rustc --edition=2021 -O /path/to/copy/coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-variant`. Run `direnv exec . /tmp/rbel-variant --benchmark projects/rbel-performance/results/proper/call.rbel.md` in the recorded order. Omit `--benchmark` and pass a reproducer path to check behavior. Each correctness fixture runs in its own fresh process.
+
 ## E16 Restore a bundled Bel startup image
 
 **Prototype, December 1.** Compare with `f780358`. The prebuilt REPL reached its first prompt in 4.854 s over three stock runs. Timers in a temporary build attributed 3.062 s to loading the bundled REPL definitions, 1.366 s to starting the evaluator and 0.356 s to running the scratch setup. About 3.033 s of the REPL load was spent in the Bel reader over 35 forms and 7.5 ms was spent evaluating them. A parser-only diagnostic cut startup to 1.791 s. The project target in this pass is under 10 ms per startup phase excluding I/O.

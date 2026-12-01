@@ -50,6 +50,21 @@ The runner prepares the closure and list, then checks the result before timing.
 => t
 ```
 
+## Public Bel closure call
+
+Call a named closure with two ordinary parameters in the loaded evaluator.
+The body returns its second argument so the timed work is in evaluation,
+application, and binding.
+
+```rbel code
+(def benchmark-second (first second) second)
+```
+
+```rbel id=bel-two-parameter-call example calls=10
+(benchmark-second 'left 'right)
+=> right
+```
+
 ## Bel list traversal
 
 Walk to the last element of a quoted list through the public Bel evaluator.
@@ -86,6 +101,24 @@ Build a fresh list of singleton lists on each call and discard the result.
 ```rbel id=bel-list-allocation example calls=5
 (join (join 'a nil) (join (join 'b nil) nil))
 => ((a) (b))
+```
+
+## Appending an eight-item list
+
+Copy eight pairs onto a dotted tail through the public evaluator.
+
+```rbel id=bel-append-eight example
+(append '(a b c d e f g h) 'last)
+=> (a b c d e f g h . last)
+```
+
+Time the same copy inside the bootstrap runtime with the arguments already
+prepared. The evaluator uses this operation when constructing fresh lists.
+
+```rbel id=runtime-append-eight example timing=closure calls=1000
+((rbel-closure (items tail) (append items tail))
+ (quote (a b c d e f g h)) (quote last))
+=> (a b c d e f g h . last)
 ```
 
 ## Bel string concatenation

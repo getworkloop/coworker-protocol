@@ -1,0 +1,82 @@
+start UTC 2026-12-01T03:01:47.030677+00:00 machine arm64
+baseline revision 02f94f0bb81504bf7c8e193b84acce1e02eb75cd
+RUN rustc -Vv
+exit 0 stdout rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5
+ stderr
+RUN rustc --edition=2021 -O /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel
+exit 0 stdout  stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --eval-with /private/tmp/rbel-repl.NWaxqp/equality-e10/equality-checks.rbel.md (=) (= '(x . y)) (= nil 'x) (= 'x nil) (= \a \a \a) (= 'x (join 'x nil)) (= (join 'x nil) 'x) (= (join '(a b) 'tail) (join '(a b) 'tail)) (= '(a (b . c)) '(a (b . d))) (= '(x (y . z)) '(x (y . z)) '(x (y . different))) (= '(x (y . z)) '(x (y . z)) '(x (y . z))) (let tail (join 'b 'c)
+  (let left (join 'a tail)
+    (let right (join 'a (join 'b 'c))
+      (let before (= left right)
+        (let changed (xdr tail 'different)
+          (list before (= left right) (= left (join 'a tail))))))))
+exit 0 stdout t
+t
+nil
+nil
+t
+nil
+nil
+t
+nil
+nil
+t
+(t nil t)
+ stderr
+baseline 12 public equality assertions and bundled runtime fixture passed
+RUN rustc --edition=2021 -O /private/tmp/rbel-repl.NWaxqp/equality-e10/candidate/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-repl.NWaxqp/equality-e10/candidate-rbel
+exit 0 stdout  stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/candidate-rbel --eval-with /private/tmp/rbel-repl.NWaxqp/equality-e10/equality-checks.rbel.md (=) (= '(x . y)) (= nil 'x) (= 'x nil) (= \a \a \a) (= 'x (join 'x nil)) (= (join 'x nil) 'x) (= (join '(a b) 'tail) (join '(a b) 'tail)) (= '(a (b . c)) '(a (b . d))) (= '(x (y . z)) '(x (y . z)) '(x (y . different))) (= '(x (y . z)) '(x (y . z)) '(x (y . z))) (let tail (join 'b 'c)
+  (let left (join 'a tail)
+    (let right (join 'a (join 'b 'c))
+      (let before (= left right)
+        (let changed (xdr tail 'different)
+          (list before (= left right) (= left (join 'a tail))))))))
+exit 0 stdout t
+t
+nil
+nil
+t
+nil
+nil
+t
+nil
+nil
+t
+(t nil t)
+ stderr
+candidate 12 public equality assertions and bundled runtime fixture passed
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/equality-e10/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.834128722
+bel-string-concatenation-25 2.039330500
+ stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/candidate-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/equality-e10/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.799920181
+bel-string-concatenation-25 1.921316667
+ stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/candidate-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/equality-e10/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.794442542
+bel-string-concatenation-25 1.915956792
+ stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/equality-e10/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.834030820
+bel-string-concatenation-25 1.988831875
+ stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/equality-e10/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.826229889
+bel-string-concatenation-25 1.975179250
+ stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/candidate-rbel --benchmark /private/tmp/rbel-repl.NWaxqp/equality-e10/focused.rbel.md
+exit 0 stdout bel-list-traversal-32 0.813246583
+bel-string-concatenation-25 1.929715542
+ stderr
+bel-list-traversal-32 baseline [0.834128722, 0.83403082, 0.826229889] candidate [0.799920181, 0.794442542, 0.813246583] medians 0.83403082 0.799920181 improvement% 4.0898535380263334
+bel-string-concatenation-25 baseline [2.0393305, 1.988831875, 1.97517925] candidate [1.921316667, 1.915956792, 1.929715542] medians 1.988831875 1.921316667 improvement% 3.394716710279999
+end UTC 2026-12-01T03:02:48.451384+00:00

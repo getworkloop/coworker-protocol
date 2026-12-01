@@ -1,0 +1,4 @@
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/lexical-environment.rbel.md exit 0 out '' err ''
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/lexical-environment.rbel.md exit 1 out '' err 'rbel: /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/lexical-environment.rbel.md:1: captured-same\n'
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/original-source-sharing.rbel.md exit 0 out '' err ''
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/original-source-sharing.rbel.md exit 1 out '' err 'rbel: /private/tmp/rbel-proper-guard.VLeVCX/revised/checks/original-source-sharing.rbel.md:1: lost-mutated-proper-operand\n'

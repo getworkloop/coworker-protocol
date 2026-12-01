@@ -1,0 +1,58 @@
+start 2026-12-01 10:35:42.201946+00:00 baseline 22ae6dd patch d840d7d5e0be32d0b52b15b57d7f2740a8b35d4ab46a8b5c79bf33ba55b3310e
+RUN rustc -Vv
+EXIT 0 OUT rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5 ERR
+RUN rustc --edition=2021 -O /private/tmp/rbel-proper-guard.VLeVCX/base/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-proper-guard.VLeVCX/base-rbel
+EXIT 0 OUT  ERR
+binary SHA256 3b81fdf9ae436ee8065c195152461c946d84d7efbab55876d88c75af0581fb55
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/checks/entry.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/checks/late-transitive-and.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/checks/late.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/checks/ordinary.rbel.md
+EXIT 0 OUT t ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel /private/tmp/rbel-proper-guard.VLeVCX/checks/transformers.rbel.md
+EXIT 0 OUT  ERR
+RUN rustc --edition=2021 -O /private/tmp/rbel-proper-guard.VLeVCX/guarded/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel
+EXIT 0 OUT  ERR
+binary SHA256 2737d35914070eca85abc5efc2d87dcc4436c510c5aa5970976cfb979973ff42
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/checks/entry.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/checks/late-transitive-and.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/checks/late.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/checks/ordinary.rbel.md
+EXIT 0 OUT t ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel /private/tmp/rbel-proper-guard.VLeVCX/checks/transformers.rbel.md
+EXIT 0 OUT  ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.017970479 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.013818550 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.013961083 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.018207571 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.017623400 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.013889646 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.013978763 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.017496088 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/base-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.017803700 ERR
+RUN /private/tmp/rbel-proper-guard.VLeVCX/guarded-rbel --benchmark /private/tmp/rbel-proper-guard.VLeVCX/call.rbel.md
+EXIT 0 OUT bel-two-parameter-call 0.013960958 ERR
+base-rbel [0.017970479, 0.018207571, 0.0176234, 0.017496088, 0.0178037] 0.0178037
+guarded-rbel [0.01381855, 0.013961083, 0.013889646, 0.013978763, 0.013960958] 0.013960958
+end 2026-12-01 10:36:23.338048+00:00

@@ -1,0 +1,42 @@
+diff --git a/areas/rbel/bel.rbel.md b/areas/rbel/bel.rbel.md
+index fde549c..642e9ab 100644
+--- a/areas/rbel/bel.rbel.md
++++ b/areas/rbel/bel.rbel.md
+@@ -1526,12 +1526,17 @@ and so on. The definition of `append` in the Bel source is the same
+ principle applied to any number of arguments.
+ 
+ ```rbel code runtime
+-(def append args
+-  (if (no (cdr args)) (car args)
+-      (no (car args)) (apply append (cdr args))
+-                      (cons (car (car args))
+-                            (apply append (cdr (car args))
+-                                          (cdr args)))))
++(set append
++  (let installed-apply apply
++    (fn args
++      (if (no (cdr args)) (car args)
++          (and (id apply installed-apply) (no (cdr (cdr args))))
++          (if (car args)
++              (cons (car (car args)) (append (cdr (car args)) (car (cdr args))))
++              (append (car (cdr args))))
++          (no (car args)) (apply append (cdr args))
++                          (cons (car (car args))
++                                (apply append (cdr (car args)) (cdr args)))))))
+ ```
+ 
+ In it we see the first use of `apply`. Like `if`, `apply` is a special
+@@ -1575,9 +1580,10 @@ Now let's look at `append`. It takes any number of arguments.
+ Collectively (i.e. as a list) they'll be the value of `args`. If `args` 
+ is empty or only has one element, then the result is `(car args)`. We 
+ saw the same sort of test in the first clause of `reduce`. That's two
+-base cases, and there is also a third: when `args` has more than one
+-element but the first element is `nil`. In that case we can ignore it,
+-and `apply` `append` to the rest of `args`.
++base cases. With exactly two arguments and the original `apply` binding,
++each recursive call has a known arity. An ordinary call can pass the
++arguments directly. When the caller replaces `apply`, or supplies more
++arguments, the function uses `apply` to spread the remaining arguments.
+ 
+ Finally in the last clause we see the general case. It uses the 
+ same strategy we saw in `append2`: `cons` the first element of the

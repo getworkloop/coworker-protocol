@@ -1,0 +1,29 @@
+diff --git a/areas/rbel/bel.rbel.md b/areas/rbel/bel.rbel.md
+index fde549c..299a920 100644
+--- a/areas/rbel/bel.rbel.md
++++ b/areas/rbel/bel.rbel.md
+@@ -1528,6 +1528,10 @@ principle applied to any number of arguments.
+ ```rbel code runtime
+ (def append args
+   (if (no (cdr args)) (car args)
++      (no (cdr (cdr args)))
++      (if (car args)
++          (join (car (car args)) (append (cdr (car args)) (car (cdr args))))
++          (car (cdr args)))
+       (no (car args)) (apply append (cdr args))
+                       (cons (car (car args))
+                             (apply append (cdr (car args))
+@@ -1575,9 +1579,10 @@ Now let's look at `append`. It takes any number of arguments.
+ Collectively (i.e. as a list) they'll be the value of `args`. If `args` 
+ is empty or only has one element, then the result is `(car args)`. We 
+ saw the same sort of test in the first clause of `reduce`. That's two
+-base cases, and there is also a third: when `args` has more than one
+-element but the first element is `nil`. In that case we can ignore it,
+-and `apply` `append` to the rest of `args`.
++base cases. With exactly two arguments, each recursive call has a known
++arity. Copy one pair from the first list with `join`, stopping at its end
++and using the second argument as the tail. With more arguments, an empty
++first list can be skipped by applying `append` to the remaining arguments.
+ 
+ Finally in the last clause we see the general case. It uses the 
+ same strategy we saw in `append2`: `cons` the first element of the

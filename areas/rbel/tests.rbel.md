@@ -49,6 +49,30 @@ Function calls evaluate their arguments before calling the function. The nested 
 => (a . b)
 ```
 
+A public `apply` shares the supplied rest list with the called function.
+Mutating that tail changes the caller's list.
+
+```rbel example=apply-rest-identity
+(let args (list 'head 'middle 'last)
+  (let tail (apply (fn (head . rest) rest) args)
+    (let changed (xdr tail nil)
+      (list (id tail (cdr args)) args))))
+=> (t (head middle))
+```
+
+A bootstrap call allocates a fresh rest list. Its elements keep their identity.
+
+```rbel code runtime
+(let item (join 'shared nil)
+  (let args (list 'head item 'last)
+    (let rest (apply (fn (head . tail) tail) args)
+      (let changed (xdr rest nil)
+        (if (and (no (id rest (cdr args)))
+                 (id (car rest) item)
+                 (id (car (cdr (cdr args))) 'last))
+            t (err 'bootstrap-rest-identity))))))
+```
+
 An omitted optional parameter uses its default. An explicit `nil` supplies a value and skips the default expression.
 
 ```rbel example=parameter-binding
@@ -57,6 +81,97 @@ An omitted optional parameter uses its default. An explicit `nil` supplies a val
 
 ((fn ((x . y) (o z (err 'unexpected))) (list x y z)) '(a . b) nil)
 => (a b nil)
+```
+
+When a parameter name appears twice, the later argument's binding wins.
+
+```rbel example=flat-closure-binding
+((fn (x x) x) 'first 'second)
+=> second
+```
+
+A closure keeps its captured bindings while binding a fixed parameter and
+collecting the remaining arguments in a dotted rest list.
+
+```rbel example=closure-capture-and-rest
+(let saved 'outer ((fn (head . remain) (list saved head remain)) 'a 'b 'c))
+=> (outer a (b c))
+```
+
+An optional parameter's default can read an earlier parameter.
+
+```rbel example=earlier-parameter-binding
+((fn (x (o y x)) y) 'first)
+=> first
+```
+
+An empty parameter list accepts a call with no arguments.
+
+```rbel example=empty-parameter-list
+((fn () 'empty))
+=> empty
+```
+
+A symbol-only parameter pattern binds the entire argument list to that
+symbol. Here `fn lit` binds both arguments to `lit`.
+
+```rbel example=symbol-only-parameter
+((fn lit lit) 'a 'b)
+=> (a b)
+```
+
+A dotted pattern binds its fixed parameters first. In `(x . lit)`, `x`
+gets the first argument and `lit` gets the rest.
+
+```rbel example=dotted-rest-parameter
+((fn (x . lit) lit) 'a 'b 'c)
+=> (b c)
+```
+
+A runtime document can replace the parameter validator and binding handlers.
+A closure call must consult those bindings. Each check restores the original
+handler before evaluating another form.
+
+```rbel code runtime
+(let check (fn (name saved replacement expected)
+             (let installed (rbel-bind name replacement)
+               (let result (repl-host 'evaluate 'code '((lit clo nil (x) x) 'argument))
+                 (let restored (rbel-bind name saved)
+                   (if (= result (list 'error expected)) t (err name))))))
+  (list (check 'okparms okparms (fn (parms) nil) "bad-clo")
+        (check 'applyclo applyclo (fn args (err 'custom-applyclo)) "custom-applyclo")
+        (check 'pass pass (fn args (err 'custom-pass)) "custom-pass")
+        (check 'destructure destructure (fn args (err 'custom-destructure)) "custom-destructure")))
+```
+
+Another runnable thread can mutate the argument list before the evaluator
+binds it. The queued continuation changes the second argument before binding.
+
+```rbel code runtime
+(let args (list 'x 'before)
+  (let worker (fu (s r m) (let changed (xdr args (list 'after)) (mev s r m)))
+    (let other (list (list (list worker) nil))
+      (if (id (applylit (list 'lit 'clo nil '(x y) 'y)
+                        args nil nil nil (list other globe))
+              'after)
+          t (err 'thread-bound-argument-too-early)))))
+```
+
+Destructuring yields before its first call to the parameter handler when
+another thread is queued. That handler observes the queued thread's mutation.
+
+```rbel code runtime
+(let state (join 'state nil)
+  (let worker (fu (s r m) (let changed (xdr state 'worker-ran) (mev s r m)))
+    (let original pass
+      (let installed (rbel-bind 'pass
+                       (fn (pattern value env s r m)
+                         (if (id (cdr state) 'worker-ran)
+                             (original pattern value env s r m)
+                             (err 'destructure-skipped-yield))))
+        (let bound (destructure '(x) '(value) nil nil nil (list (list (list (list worker) nil)) globe))
+          (let restored (rbel-bind 'pass original)
+            (if (= bound '((x . value))) t (err 'incorrect-bound-environment))))))))
 ```
 
 ## Branching and scope
@@ -120,6 +235,82 @@ The `quote-form` macro expands to a quoted form, so its argument can contain an 
 ```rbel example=macro-expansion
 (quote-form (err 'unexpected))
 => (err (quote unexpected))
+```
+
+## Append and list identity
+
+Appending copies each pair in the first list and links the last copy to the
+original tail. An element that is itself a pair keeps its identity. Check the
+same operation in the bootstrap runtime and the public evaluator.
+
+```rbel code bootstrap
+(let element (join 'shared nil)
+  (let left (list element 'second)
+    (let right (list 'last)
+      (let copied (append left right)
+        (let changed (xdr (cdr left) (list 'changed))
+          (if (and (no (id left copied))
+                   (no (id (cdr left) (cdr copied)))
+                   (id (car copied) element)
+                   (id (cdr (cdr copied)) right)
+                   (id (append nil right) right)
+                   (= (append nil '(a) nil '(b) 'tail) '(a b . tail)))
+              t (err 'append-spine)))))))
+```
+
+The public definition of `append` observes a replacement for `cons`.
+
+```rbel code
+(let saved cons
+  (let installed (set cons (fn args 'custom-cons))
+    (let observed (append '(a) 'tail)
+      (let restored (set cons saved)
+        (if (id observed 'custom-cons) t (err 'append-cons-redefinition))))))
+```
+
+The bootstrap implementation also observes runtime replacements for `cons` and `apply`.
+
+```rbel code runtime
+(let saved cons
+  (let installed (rbel-bind 'cons (fn (first rest) 'custom-cons))
+    (let observed (append '(a) 'tail)
+      (let restored (rbel-bind 'cons saved)
+        (if (id observed 'custom-cons) t (err 'runtime-cons-redefinition))))))
+
+(let saved apply
+  (let installed (rbel-bind 'apply (fn args 'custom-apply))
+    (let observed (append '(a) 'tail)
+      (let restored (rbel-bind 'apply saved)
+        (if (= observed '(a . custom-apply)) t (err 'runtime-apply-redefinition))))))
+```
+
+## Proper-list checks
+
+The runtime `proper` predicate returns the first truthy value from `no`,
+including its identity when the value is a pair.
+
+```rbel code runtime
+(let saved no
+  (let marker (join 'finished nil)
+    (let installed (rbel-bind 'no (fn (x) marker))
+      (let observed (proper 'atom)
+        (let restored (rbel-bind 'no saved)
+          (if (id observed marker) t (err 'proper-lost-truthy-value)))))))
+```
+
+A replacement for `no` can install a new `or` before returning nil. The
+remaining operand sees that replacement during the same call.
+
+```rbel code runtime
+(let saved-no no
+  (let saved-or or
+    (let replacement (list 'lit 'mac (fn operands ''changed))
+      (let installed (rbel-bind 'no
+                       (fn (x) (let changed (rbel-bind 'or replacement) nil)))
+        (let observed (proper '(one))
+          (let restored-or (rbel-bind 'or saved-or)
+            (let restored-no (rbel-bind 'no saved-no)
+              (if (id observed 'changed) t (err 'proper-missed-or-replacement)))))))))
 ```
 
 ## Recursive lookup

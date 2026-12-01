@@ -1,0 +1,70 @@
+--- a/areas/rbel/bel.rbel.md
++++ b/areas/rbel/bel.rbel.md
+@@ -4292,6 +4292,67 @@
+                                         (join 'bootstrap-expand-aif bootstrap-expand-aif))
+                                   bootstrap-primitives)
+      bootstrap-evaluator bel)
++
++; Compile the stock two-arm or at this site. Select the live source again
++; after a mutation or host rebind if the lowering dependencies have changed.
++(set proper
++  ((fn (same head tail values)
++     (let read-controls
++          (fn () (values or if fn quote no id type car cdr join t
++                         bootstrap-or-form bootstrap-expand-if
++                         bootstrap-parameter-list-p bootstrap-primitives))
++       (let stock (read-controls)
++         (let save-spine
++              (fn (self cells saved)
++                (if cells
++                    (self self (tail cells) (join (join cells (tail cells)) saved))
++                    saved))
++           (let save-controls
++                (fn (self macros saved)
++                  (if macros
++                      (let op (head macros)
++                        (let transformer (head (tail (tail op)))
++                          (self self (tail macros)
++                            (save-spine save-spine op
++                              (if (id (head (tail op)) 'static-mac)
++                                  (save-spine save-spine transformer saved)
++                                  saved)))))
++                      saved))
++             (let save-bridges
++                  (fn (self table saved)
++                    (if table
++                        (let cell (head table)
++                          (self self (tail table)
++                            (join (join cell (tail cell)) (join (join table (tail table)) saved))))
++                        saved))
++               (let links
++                    (save-controls save-controls (values or if fn quote)
++                      (save-bridges save-bridges bootstrap-primitives nil))
++                 (let same-bindings
++                      (rbel-closure (self xs ys)
++                        (rbel-branch xs
++                          (rbel-branch (same (head xs) (head ys))
++                            (self self (tail xs) (tail ys)) nil)
++                          (lit)))
++                   (let unchanged-links
++                        (rbel-closure (self saved)
++                          (rbel-branch saved
++                            (rbel-branch (same (tail (head (head saved))) (tail (head saved)))
++                              (self self (tail saved)) nil)
++                            (lit)))
++                     (let choose
++                          (list 'lit 'static-mac
++                            (rbel-closure (live lowered)
++                              (rbel-branch (same-bindings same-bindings (read-controls) stock)
++                                (rbel-branch (unchanged-links unchanged-links links) lowered live)
++                                live)))
++                       (fn (x)
++                         (choose
++                           (or (no x) (and (pair x) (proper (cdr x))))
++                           ((rbel-closure (empty)
++                              (rbel-branch empty empty (or (and (pair x) (proper (cdr x))))))
++                            (no x))))))))))))))
++   id car cdr (fn xs xs)))
+ ```
+ 
+ ```rbel code

@@ -1,0 +1,13 @@
+--- a/areas/rbel/bel.rbel.md
++++ b/areas/rbel/bel.rbel.md
+@@ -3864,7 +3864,9 @@
+       (id (type parms) 'symbol)
+       (if (plain-parameter parms) (join (join parms args) env) 'use-pass)
+       (id (type parms) 'pair)
+-      (if (and (id (type args) 'pair) (plain-parameter (car parms)))
++      (if (and (id (type args) 'pair)
++               (no (id (car parms) 'lit))
++               (plain-parameter (car parms)))
+           (bind-flat (cdr parms) (cdr args) (join (join (car parms) (car args)) env))
+           'use-pass)
+       'use-pass))

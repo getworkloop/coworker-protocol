@@ -1,0 +1,16 @@
+Start UTC 2026-12-01T03:18:44.489262+00:00 arm64
+One sample of each new fence per build. Command: direnv exec . python3 /private/tmp/rbel-repl.NWaxqp/append-supplement/run.py
+Benchmark input SHA256 45a8b43e589718ac7e5685586d686ba256b0a557de80eab72f23bec08edee715
+baseline 02f94f0 binary SHA256 7dbc23c1358e90f764c203ea67aa39a6389bc5a2ea29f9a718cab98d7c7ac63e
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --benchmark /private/tmp/rbel-e12.4taNr8ke/suite-benchmark.md
+EXIT 0 stdout bel-append-eight 1.924941416
+runtime-append-eight 0.000155459 stderr
+unguarded E12 binary SHA256 74f6e527e5509aa98020b54ff7044b5f58788a7f5ec5dbc8521c60796f7e14bd
+RUN /private/tmp/rbel-e12.4taNr8ke/candidate-rbel --benchmark /private/tmp/rbel-e12.4taNr8ke/suite-benchmark.md
+EXIT 0 stdout bel-append-eight 1.545431750
+runtime-append-eight 0.000030191 stderr
+guarded E12 binary SHA256 1a6b73253a79103018ea21257f619f3117e21c856d8bec290e5c978b95996a7f
+RUN /private/tmp/rbel-e12.4taNr8ke/refined/candidate-rbel --benchmark /private/tmp/rbel-e12.4taNr8ke/suite-benchmark.md
+EXIT 0 stdout bel-append-eight 1.927141792
+runtime-append-eight 0.000141774 stderr
+End UTC 2026-12-01T03:18:59.734693+00:00

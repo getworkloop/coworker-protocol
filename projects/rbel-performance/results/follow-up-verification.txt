@@ -1,0 +1,112 @@
+8222318eff6e3abf8ddd3332dfd6445769e03d8c
+24 files under areas/rbel and coworkers/rbel-bootstrap byte match the tested snapshot, including language tests, benchmark inputs and runtime. The standalone VM fixture also matches.
+
+2026-12-01T03:19:25.143374+00:00 revision 8222318eff6e3abf8ddd3332dfd6445769e03d8c language test sha256 4720cbcc58d50547007ef098d5e11bbe346f51c94c28b50c070ab688e37da780
+$ rustc -Vv
+exit 0 stdout rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5 stderr
+$ wasmtime --version
+exit 0 stdout wasmtime 50.0.1 stderr
+$ rustc --edition=2021 -O --test coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-final-evidence-check/tests
+exit 0 stdout  stderr
+$ /private/tmp/rbel-final-evidence-check/tests
+exit 0 stdout
+running 26 tests
+test document_repl::tests::ctrl_d_exits_in_raw_and_extended_terminal_modes ... ok
+test loader_tests::cyclic_or_failed_loads_restore_the_source_stack ... ok
+test loader_tests::file_load_keeps_earlier_definitions_when_later_syntax_is_invalid ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test source::tests::local_loads_stay_within_the_canonical_read_boundary ... ok
+test document::tests::named_code_runs_in_order_without_binding_the_label ... ok
+test document::tests::fence_scanner_respects_width_language_and_directives ... ok
+test loader_tests::explicit_library_preserves_user_closures_and_loads_from_the_issuing_file ... ok
+test loader_tests::local_layers_replace_definitions_in_source_order ... ok
+test tests::bootstrap_router_handles_terminal_and_command_operands ... ok
+test loader_tests::plain_document_runs_in_bel_and_sees_definitions_from_a_nested_load ... ok
+test tests::bootstrap_lowers_lazy_branches_and_flat_closures ... ok
+test tests::pairs_preserve_identity_and_share_mutations ... ok
+test tests::bootstrap_quote_preserves_dotted_data_without_evaluating_it ... ok
+test tests::bootstrap_set_runs_assignments_in_order_and_rejects_odd_arity_before_writing ... ok
+test document_repl::tests::interactive_reader_matches_bootstrap_forms_and_example_spans ... ok
+test tests::bel_reports_call_and_syntax_errors ... ok
+test document_repl::tests::quoted_string_output_round_trips_as_a_saved_example ... ok
+test tests::fu_preserves_the_frame_marker_and_lexical_capture ... ok
+test document_repl::tests::long_results_indent_records_and_round_trip ... ok
+test document_repl::tests::submission_validates_before_evaluation_and_preserves_transcript ... ok
+test document_repl::tests::nested_string_output_round_trips_as_a_saved_example ... ok
+test loader_tests::repl_example_loads_run_examples_and_restore_the_calling_block ... ok
+test tests::stdin_document_matches_file_with_relative_loads ... ok
+test tests::bel_language_examples ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.41s stderr
+$ rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-final-evidence-check/rbel
+exit 0 stdout  stderr
+$ rustc --edition=2021 -O --target wasm32-wasip1 coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-final-evidence-check/rbel.wasm
+exit 0 stdout  stderr
+$ /private/tmp/rbel-final-evidence-check/rbel --benchmark new-benchmark-smoke.rbel.md
+exit 0 stdout bel-two-parameter-call 0.017487042
+bel-append-eight 1.942635167
+runtime-append-eight 0.000155330 stderr
+$ /private/tmp/rbel-final-evidence-check/rbel projects/rbel-performance/results/append/checks.rbel.md
+exit 0 stdout t
+t
+t
+t stderr
+$ /private/tmp/rbel-final-evidence-check/rbel projects/rbel-performance/results/append/cons-override.rbel.md
+exit 0 stdout  stderr
+$ /private/tmp/rbel-final-evidence-check/rbel projects/rbel-performance/results/append/apply-override.rbel.md
+exit 0 stdout  stderr
+$ /private/tmp/rbel-final-evidence-check/rbel projects/rbel-performance/results/append/improper-prefix.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/append/improper-prefix.rbel.md:1: expected a pair
+$ /private/tmp/rbel-final-evidence-check/rbel projects/rbel-performance/results/vm-smoke-inputs/vm-args.rbel.md
+exit 0 stdout t
+t
+t
+t stderr
+$ /private/tmp/rbel-final-evidence-check/rbel projects/rbel-performance/results/vm-smoke-inputs/extra-argument.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/vm-smoke-inputs/extra-argument.rbel.md:1: invalid bootstrap argument list
+$ /private/tmp/rbel-final-evidence-check/rbel projects/rbel-performance/results/vm-smoke-inputs/malformed-after-bound.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/vm-smoke-inputs/malformed-after-bound.rbel.md:1: bootstrap parameter must be a symbol
+$ /private/tmp/rbel-final-evidence-check/rbel projects/rbel-performance/results/vm-smoke-inputs/malformed-before-missing.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/vm-smoke-inputs/malformed-before-missing.rbel.md:1: bootstrap parameter must be a symbol
+$ /private/tmp/rbel-final-evidence-check/rbel projects/rbel-performance/results/vm-smoke-inputs/malformed-tail.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/vm-smoke-inputs/malformed-tail.rbel.md:1: invalid bootstrap argument list
+$ /private/tmp/rbel-final-evidence-check/rbel projects/rbel-performance/results/vm-smoke-inputs/missing-before-malformed.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/vm-smoke-inputs/missing-before-malformed.rbel.md:1: not enough bootstrap arguments
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm --benchmark new-benchmark-smoke.rbel.md
+exit 0 stdout bel-two-parameter-call 0.017905354
+bel-append-eight 2.023156541
+runtime-append-eight 0.000154819 stderr
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm projects/rbel-performance/results/append/checks.rbel.md
+exit 0 stdout t
+t
+t
+t stderr
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm projects/rbel-performance/results/append/cons-override.rbel.md
+exit 0 stdout  stderr
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm projects/rbel-performance/results/append/apply-override.rbel.md
+exit 0 stdout  stderr
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm projects/rbel-performance/results/append/improper-prefix.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/append/improper-prefix.rbel.md:1: expected a pair
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm projects/rbel-performance/results/vm-smoke-inputs/vm-args.rbel.md
+exit 0 stdout t
+t
+t
+t stderr
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm projects/rbel-performance/results/vm-smoke-inputs/extra-argument.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/vm-smoke-inputs/extra-argument.rbel.md:1: invalid bootstrap argument list
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm projects/rbel-performance/results/vm-smoke-inputs/malformed-after-bound.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/vm-smoke-inputs/malformed-after-bound.rbel.md:1: bootstrap parameter must be a symbol
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm projects/rbel-performance/results/vm-smoke-inputs/malformed-before-missing.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/vm-smoke-inputs/malformed-before-missing.rbel.md:1: bootstrap parameter must be a symbol
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm projects/rbel-performance/results/vm-smoke-inputs/malformed-tail.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/vm-smoke-inputs/malformed-tail.rbel.md:1: invalid bootstrap argument list
+$ wasmtime run --dir . /private/tmp/rbel-final-evidence-check/rbel.wasm projects/rbel-performance/results/vm-smoke-inputs/missing-before-malformed.rbel.md
+exit 1 stdout  stderr rbel: projects/rbel-performance/results/vm-smoke-inputs/missing-before-malformed.rbel.md:1: not enough bootstrap arguments
+2026-12-01T03:20:46.843880+00:00 all checks passed

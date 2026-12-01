@@ -469,6 +469,8 @@ mod tests {
                 ("(unknown nil)", "(unboundb unknown)"),
                 ("(no)", "underargs"),
                 ("(no nil nil)", "overargs"),
+                ("((fn (lit x) x) 'a 'b)", "literal-parm"),
+                ("((fn (x lit y) y) 'a 'b 'c)", "literal-parm"),
                 ("`(unquote a b)", "invalid-unquote"),
                 ("(quote)", "bad-form"),
                 ("(quote a b)", "bad-form"),
