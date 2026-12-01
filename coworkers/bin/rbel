@@ -4,7 +4,54 @@ if ! command -v rustc >/dev/null; then
   exit 1
 fi
 
-build_dir=$(mktemp -d "${TMPDIR:-/tmp}/rbel-bootstrap.XXXXXXXX") || exit 1
+repo=${0:A:h:h:h}
+bootstrap="$repo/coworkers/rbel-bootstrap"
+flags=(--edition=2021 -O)
+
+# Hash the Rust modules and the sources embedded by the bootstrap.
+sources=(
+  "$bootstrap"/**/*.rs
+  "$repo"/areas/rbel/**/*.(bel|rbel.md)
+  "$repo"/projects/cwp-launch/examples/document-edit/trace.rbel.md
+)
+if command -v sha256sum >/dev/null; then
+  checksum=(sha256sum)
+else
+  checksum=(shasum -a 256)
+fi
+
+build_key() {
+  setopt localoptions pipefail
+  {
+    print -r -- "$commands[rustc]" "${flags[@]}"
+    rustc -vV || return 1
+    "${checksum[@]}" "${sources[@]}" || return 1
+  } | "${checksum[@]}"
+}
+
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/coworker-protocol/rbel"
+build_dir=
+if fingerprint=$(build_key) && (umask 077; mkdir -p "$cache_dir") 2>/dev/null; then
+  binary="$cache_dir/${fingerprint%% *}"
+  if [[ -f "$binary" && -x "$binary" ]]; then
+    exec "$binary" "$@"
+  fi
+
+  # Build beside the final path so concurrent launches see only complete binaries.
+  build_dir=$(mktemp -d "$cache_dir/.build.XXXXXXXX" 2>/dev/null)
+fi
+
+if [[ -z "$build_dir" ]]; then
+  build_dir=$(mktemp -d "${TMPDIR:-/tmp}/rbel-bootstrap.XXXXXXXX") || exit 1
+  binary=
+fi
 trap 'unlink "$build_dir/rbel" 2>/dev/null; rmdir "$build_dir"' EXIT
-rustc --edition=2021 -O "${0:A:h}/../rbel-bootstrap/bootstrap.rs" -o "$build_dir/rbel" || exit 1
+rustc "${flags[@]}" "$bootstrap/bootstrap.rs" -o "$build_dir/rbel" || exit 1
+
+if [[ -n "$binary" && $(build_key) == "$fingerprint" ]] &&
+    mv -f "$build_dir/rbel" "$binary"; then
+  rmdir "$build_dir"
+  trap - EXIT
+  exec "$binary" "$@"
+fi
 "$build_dir/rbel" "$@"
