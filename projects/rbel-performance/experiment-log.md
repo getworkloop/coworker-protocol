@@ -115,6 +115,22 @@ Recorded on December 1 on the Apple Silicon reference machine at `cbf7ab9` with 
 
 To reproduce, build with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-launch-bench`. Run `direnv exec . /tmp/rbel-launch-bench --benchmark areas/rbel/benchmark.rbel.md` five times. The runner prints seconds per evaluation.
 
+## Follow-up after PR #2
+
+Five experiments tested ordinary calls, equality, evaluator dispatch, list copying and the VM's argument representation against `02f94f0`. The 10% screening threshold and the correctness checks ruled out all five. The two fastest prototypes changed results for valid programs. The follow-up keeps the three new benchmark cases, regression tests and replayable evidence. The first pass's production changes merged in [PR #2](https://github.com/getworkloop/coworker-protocol/pull/2) at `2e25b18`.
+
+| New workload on the PR code | Native time per operation | Measurement |
+| --- | ---: | --- |
+| Public call returning its second argument | 18.16 ms | One warmed sample of ten calls |
+| Public append of eight items to a dotted tail | 1.925 s | One warmed call |
+| Same append inside the bootstrap runtime | 155.5 µs | One warmed sample of 1,000 calls with prepared arguments |
+
+These smoke samples use different entry points. They locate a large gap between public evaluation and runtime execution. A diagnostic of the two-parameter call counted 5,813 quote dispatches, 3,491 conditional dispatches and 618 function-syntax expansions during **one evaluation and its expectation check**. Quote dispatches include cache hits. The counters were disabled for the subsequent timed calls. [New append samples on all three builds](results/append/new-benchmark-samples.txt) · [Call profile and measurement window](results/argument-binding/public-call-profile.txt)
+
+**Final verification.** At `8222318`, all 26 optimized native tests passed. Native and Wasm matched on stdout, stderr and exit status for all ten append and VM fixtures, including error cases. The [three new benchmarks](results/inputs/follow-up-benchmarks.rbel.md) returned their expected results on both engines. One smoke sample on native put the public call at 17.49 ms, public append at 1.943 s and runtime append at 155.3 µs. On Wasm these were 17.91 ms, 2.023 s, and 154.8 µs. No follow-up runtime candidate qualified for a five-sample confirmation. [Verification transcript and revision](results/follow-up-verification.txt)
+
+**Next experiment.** Sample the warmed public two-parameter call in its timed region with the expectation check excluded. Separate time spent expanding fresh function syntax, looking up names and advancing the evaluator. Use that breakdown to choose the next change. The current counts show how often those paths run, and the unsuccessful binding trials show why elapsed time on the original workload should decide.
+
 ## E09 Single-threaded flat argument binding
 
 **Rejected.** No production evaluator changes were retained. E09 ran on November 30 from approximately 21:56 to 22:08 Eastern. Each screen alternated optimized binaries on the same machine with three samples per revision and the same checked inputs. The comparator was `02f94f0`. The primary benchmark was the 32-element traversal. The 25-character concatenation was secondary. The advance threshold was a 10% improvement or crossing a project checkpoint, with correctness required.
