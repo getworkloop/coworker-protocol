@@ -1,0 +1,14 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -454,7 +454,10 @@
+                         ("lit", "prim") => {
+                             let primitive = self.resolve_primitive(value)
+                                 .ok_or("unsupported Bel primitive")?;
+-                            Step::Call(primitive, arguments)
++                            match primitive {
++                                Value::Primitive(primitive) => Step::Done(primitive.call(self, &arguments)?),
++                                other => Step::Call(other, arguments),
++                            }
+                         }
+                         ("lit", "mac") => machine.await_step(
+                             Step::Call(value.clone(), arguments), Continuation::Macro,

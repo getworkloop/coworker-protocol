@@ -341,6 +341,25 @@ Splicing the registry or replacing its root changes the next call.
                                     t (err 'primitive-registry-mutation))))))))))))))))))
 ```
 
+## Bootstrap argument order
+
+A call evaluates arguments in order. After one argument changes a global
+binding, a later symbol argument reads the new value. A literal argument
+still passes through as the same value.
+
+```rbel code runtime
+(let initial (rbel-bind 'argument-probe 'before)
+  (let collect (fn (before write after literal)
+                  (list before write after literal))
+    (let observed (collect argument-probe
+                           (rbel-bind 'argument-probe 'after)
+                           argument-probe
+                           (lit . boxed))
+      (if (= observed '(before after after (lit . boxed)))
+          t
+          (err 'bootstrap-argument-order)))))
+```
+
 ## Recursive lookup
 
 `lookup-field` walks an association list and returns the value of the first entry whose key matches.

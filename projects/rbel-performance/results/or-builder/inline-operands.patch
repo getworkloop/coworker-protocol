@@ -1,0 +1,171 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -22,18 +22,97 @@
+     Branch { test: Value, yes: Value, no: Value },
+ }
+ 
++// Most VM calls have zero, one, or two arguments. Retain the owned values
++// across continuation frames without allocating an argument vector for them.
++enum Arguments {
++    Inline([Value; 2], usize),
++    Heap(Vec<Value>),
++}
++
++impl Arguments {
++    fn new() -> Self { Self::Inline([Value::Nil, Value::Nil], 0) }
++
++    fn push(&mut self, value: Value) {
++        match self {
++            Self::Inline(values, len) if *len < values.len() => {
++                values[*len] = value;
++                *len += 1;
++            }
++            Self::Inline(_, _) => {
++                let old = std::mem::replace(self, Self::new());
++                let mut values = Vec::with_capacity(4);
++                values.extend(old.into_iter());
++                values.push(value);
++                *self = Self::Heap(values);
++            }
++            Self::Heap(values) => values.push(value),
++        }
++    }
++
++    fn from_list(mut list: Value) -> Result<Self> {
++        let mut values = Self::new();
++        while let Value::Pair(pair) = list {
++            let (value, tail) = &*pair.borrow();
++            values.push(value.clone());
++            list = tail.clone();
++        }
++        if !matches!(list, Value::Nil) {
++            return Err("expected a proper list".into());
++        }
++        Ok(values)
++    }
++
++    fn as_slice(&self) -> &[Value] {
++        match self {
++            Self::Inline(values, len) => &values[..*len],
++            Self::Heap(values) => values,
++        }
++    }
++
++    fn into_iter(self) -> ArgumentIter {
++        match self {
++            Self::Inline(values, len) => ArgumentIter::Inline(values.into_iter().take(len)),
++            Self::Heap(values) => ArgumentIter::Heap(values.into_iter()),
++        }
++    }
++}
++
++enum ArgumentIter {
++    Inline(std::iter::Take<std::array::IntoIter<Value, 2>>),
++    Heap(std::vec::IntoIter<Value>),
++}
++
++impl Iterator for ArgumentIter {
++    type Item = Value;
++    fn next(&mut self) -> Option<Value> {
++        match self {
++            Self::Inline(values) => values.next(),
++            Self::Heap(values) => values.next(),
++        }
++    }
++}
++
++impl DoubleEndedIterator for ArgumentIter {
++    fn next_back(&mut self) -> Option<Value> {
++        match self {
++            Self::Inline(values) => values.next_back(),
++            Self::Heap(values) => values.next_back(),
++        }
++    }
++}
++
+ enum Step {
+     Done(Value),
+     Eval(Value),
+-    Call(Value, Vec<Value>),
++    Call(Value, Arguments),
+ }
+ 
+ enum Continuation {
+-    Operator { syntax: Rc<Pair>, operands: Vec<Value> },
++    Operator { syntax: Rc<Pair>, operands: Arguments },
+     Arguments {
+         callable: Value,
+-        pending: std::vec::IntoIter<Value>,
+-        evaluated: Vec<Value>,
++        pending: ArgumentIter,
++        evaluated: Arguments,
+     },
+     Branch { yes: Value, no: Value },
+     HostFunction { arguments: Value },
+@@ -268,8 +347,8 @@
+         &self,
+         machine: &mut Machine,
+         callable: Value,
+-        mut pending: std::vec::IntoIter<Value>,
+-        mut evaluated: Vec<Value>,
++        mut pending: ArgumentIter,
++        mut evaluated: Arguments,
+     ) -> Result<Step> {
+         while let Some(form) = pending.next() {
+             if machine.depth + 1 >= 2048 {
+@@ -306,8 +385,8 @@
+         if matches!(&operator, Value::Symbol(name) if name.as_ref() == "lit") {
+             return Ok(Step::Done(Value::Pair(pair)));
+         }
+-        let operands = proper_list(operands)?;
+-        if matches!(operator, Value::Character(_)) && operands.iter().all(|v| matches!(v, Value::Character(_))) {
++        let operands = Arguments::from_list(operands)?;
++        if matches!(operator, Value::Character(_)) && operands.as_slice().iter().all(|v| matches!(v, Value::Character(_))) {
+             return Ok(Step::Done(Value::Pair(pair)));
+         }
+         if let Value::Symbol(name) = &operator {
+@@ -343,7 +422,7 @@
+         machine: &mut Machine,
+         callable: Value,
+         syntax: Rc<Pair>,
+-        operands: Vec<Value>,
++        operands: Arguments,
+     ) -> Result<Step> {
+         match &callable {
+             Value::Pair(_) => {
+@@ -369,7 +448,7 @@
+             Value::Closure(_) | Value::Primitive(_) => {}
+             _ => return Err("expected a callable value".into()),
+         }
+-        let evaluated = Vec::with_capacity(operands.len());
++        let evaluated = Arguments::new();
+         self.next_argument(machine, callable, operands.into_iter(), evaluated)
+     }
+ 
+@@ -388,7 +467,7 @@
+             Continuation::HostFunction { arguments } => machine.await_step(
+                 Step::Eval(arguments), Continuation::HostArguments { callable: value },
+             ),
+-            Continuation::HostArguments { callable } => Step::Call(callable, proper_list(value)?),
++            Continuation::HostArguments { callable } => Step::Call(callable, Arguments::from_list(value)?),
+             Continuation::Expansion { syntax, callable } => {
+                 syntax.host_expansion.replace(Some((self.expansion_revision, callable, value.clone())));
+                 Step::Eval(value)
+@@ -434,7 +513,7 @@
+     }
+ 
+     pub(crate) fn call(&mut self, callable: Value, arguments: Vec<Value>, lexical: &Scope, depth: usize) -> Result<Value> {
+-        self.run_step(Step::Call(callable, arguments), lexical, depth)
++        self.run_step(Step::Call(callable, Arguments::Heap(arguments)), lexical, depth)
+     }
+ 
+     fn run_step(&mut self, step: Step, lexical: &Scope, depth: usize) -> Result<Value> {
+@@ -460,7 +539,7 @@
+                 }
+                 Step::Eval(form) => self.eval_step(form, &mut machine)?,
+                 Step::Call(Value::Primitive(primitive), arguments) => {
+-                    Step::Done(primitive.call(self, &arguments)?)
++                    Step::Done(primitive.call(self, arguments.as_slice())?)
+                 }
+                 Step::Call(callable @ Value::Pair(_), arguments) => {
+                     let fields = proper_list(callable)?;

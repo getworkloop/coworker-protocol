@@ -66,21 +66,6 @@ impl Machine {
         self.depth += 1;
         step
     }
-
-    fn next_argument(
-        &mut self,
-        callable: Value,
-        mut pending: std::vec::IntoIter<Value>,
-        evaluated: Vec<Value>,
-    ) -> Step {
-        match pending.next() {
-            Some(form) => self.await_step(
-                Step::Eval(form),
-                Continuation::Arguments { callable, pending, evaluated },
-            ),
-            None => Step::Call(callable, evaluated),
-        }
-    }
 }
 
 impl ControlForm {
@@ -273,15 +258,47 @@ impl Evaluator {
         Some(callable)
     }
 
+    fn lookup_symbol(&self, scope: &Scope, name: &str) -> Result<Value> {
+        scope.locals.get(name).cloned()
+            .or_else(|| self.globals.get(name).cloned())
+            .ok_or_else(|| format!("unbound symbol: {name}"))
+    }
+
+    fn next_argument(
+        &self,
+        machine: &mut Machine,
+        callable: Value,
+        mut pending: std::vec::IntoIter<Value>,
+        mut evaluated: Vec<Value>,
+    ) -> Result<Step> {
+        while let Some(form) = pending.next() {
+            if machine.depth + 1 >= 2048 {
+                return Err("bootstrap evaluation depth exceeded".into());
+            }
+            let value = match form {
+                Value::Symbol(name) => self.lookup_symbol(&machine.scope, &name)?,
+                Value::Pair(ref pair) if !matches!(&pair.borrow().0,
+                    Value::Symbol(tag) if tag.as_ref() == "lit") =>
+                {
+                    return Ok(machine.await_step(
+                        Step::Eval(form),
+                        Continuation::Arguments { callable, pending, evaluated },
+                    ));
+                }
+                value => value,
+            };
+            evaluated.push(value);
+        }
+        Ok(Step::Call(callable, evaluated))
+    }
+
     fn eval_step(&mut self, form: Value, machine: &mut Machine) -> Result<Step> {
         if machine.depth >= 2048 {
             return Err("bootstrap evaluation depth exceeded".into());
         }
         let Value::Pair(pair) = form else {
             return match form {
-                Value::Symbol(name) => machine.scope.locals.get(&name).cloned()
-                    .or_else(|| self.globals.get(&name).cloned())
-                    .ok_or_else(|| format!("unbound symbol: {name}")),
+                Value::Symbol(name) => self.lookup_symbol(&machine.scope, &name),
                 value => Ok(value),
             }.map(Step::Done);
         };
@@ -353,7 +370,7 @@ impl Evaluator {
             _ => return Err("expected a callable value".into()),
         }
         let evaluated = Vec::with_capacity(operands.len());
-        Ok(machine.next_argument(callable, operands.into_iter(), evaluated))
+        self.next_argument(machine, callable, operands.into_iter(), evaluated)
     }
 
     fn resume(&mut self, machine: &mut Machine, next: Continuation, value: Value) -> Result<Step> {
@@ -363,7 +380,7 @@ impl Evaluator {
             }
             Continuation::Arguments { callable, pending, mut evaluated } => {
                 evaluated.push(value);
-                machine.next_argument(callable, pending, evaluated)
+                self.next_argument(machine, callable, pending, evaluated)?
             }
             Continuation::Branch { yes, no } => {
                 Step::Eval(if matches!(value, Value::Nil) { no } else { yes })
