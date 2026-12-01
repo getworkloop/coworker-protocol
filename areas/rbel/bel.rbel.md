@@ -472,7 +472,7 @@ first because so many code examples use it.
 It returns its argument without evaluating it. Its purpose is to 
 prevent evaluation.
 
-```rbel example pending
+```rbel example
 (quote a)
 => a
 ```
@@ -480,7 +480,7 @@ prevent evaluation.
 Prepending ' to an expression is equivalent to wrapping a `quote`
 around it.
 
-```rbel example pending
+```rbel example
 'a
 => a
 ```
@@ -494,7 +494,7 @@ value. E.g. if `a` has been set to 10:
 > a
 10
 ```
-```rbel example pending
+```rbel example
 'a
 => a
 ```
@@ -516,11 +516,11 @@ be signalled.
 
 Returns true iff x and y are identical. 
 
-```rbel example pending
+```rbel example
 (id 'a 'a)
 => t
 ```
-```rbel example pending
+```rbel example
 (id 'a 'b)
 => nil
 ```
@@ -530,7 +530,7 @@ symbol and character, there can be any number of different pairs with
 the same elements. So two pairs can look the same without being
 identical:
 
-```rbel example pending
+```rbel example
 (id '(a b) '(a b))
 => nil
 ```
@@ -543,18 +543,18 @@ test for equality. Usually you'd use =.
 
 Returns a new pair whose first half is x and second half is y.
 
-```rbel example pending
+```rbel example
 (join 'a 'b)
 => (a . b)
 ```
-```rbel example pending
+```rbel example
 (join 'a)
 => (a)
 ```
 
 A pair returned by `join` will not be `id` to any existing pair.
 
-```rbel example pending
+```rbel example
 (id (join 'a 'b) (join 'a 'b))
 => nil
 ```
@@ -564,18 +564,18 @@ A pair returned by `join` will not be `id` to any existing pair.
 
 Returns the first half of a pair:
 
-```rbel example pending
+```rbel example
 (car '(a . b))
 => a
 ```
-```rbel example pending
+```rbel example
 (car '(a b))
 => a
 ```
 
 The `car` of `nil` is `nil`,
 
-```rbel example pending
+```rbel example
 (car nil)
 => nil
 ```
@@ -592,11 +592,11 @@ change it.
 
 Returns the second half of a pair:
 
-```rbel example pending
+```rbel example
 (cdr '(a . b))
 => b
 ```
-```rbel example pending
+```rbel example
 (cdr '(a b))
 => (b)
 ```
@@ -613,15 +613,15 @@ the first element and the rest of the list respectively.
 Returns either `symbol`, `pair`, `char`, or `stream` depending on the type
 of x.
 
-```rbel example pending
+```rbel example
 (type 'a)
 => symbol
 ```
-```rbel example pending
+```rbel example
 (type '(a))
 => pair
 ```
-```rbel example pending
+```rbel example
 (type \a)
 => char
 ```
@@ -741,11 +741,11 @@ Returns the whole `lit` expression without evaluating it. A `lit` is like
 a persistent quote; evaluation strips the quote off a `quote` 
 expression, but leaves a `lit` expression intact.
 
-```rbel example pending
+```rbel example
 (quote a)
 => a
 ```
-```rbel example pending
+```rbel example
 (lit a)
 => (lit a)
 ```
@@ -757,7 +757,7 @@ numbers.
 
 The value of a primitive p is `(lit prim p)`. 
 
-```rbel example pending
+```rbel example
 car
 => (lit prim car)
 ```
@@ -819,15 +819,15 @@ is equivalent to
 where a is the value of x, b the value of y, and the ci the elements 
 of the value of z.
 
-```rbel example pending
+```rbel example
 (join 'a 'b)
 => (a . b)
 ```
-```rbel example pending
+```rbel example
 (apply join '(a b))
 => (a . b)
 ```
-```rbel example pending
+```rbel example
 (apply join 'a '(b))
 => (a . b)
 ```
@@ -1049,17 +1049,17 @@ its second,
 
 
 
-```rbel example pending
+```rbel example
 (all atom '(a b))
 => t
 ```
 
-```rbel example pending
+```rbel example
 (all atom nil)
 => t
 ```
 
-```rbel example pending
+```rbel example
 (all atom '(a (b c) d))
 => nil
 ```
@@ -1080,12 +1080,12 @@ However, when `some` returns true, it
 doesn't simply return `t`. It returns the remainder of the list 
 starting from the point where `f` was true of the first element. 
 
-```rbel example pending
+```rbel example
 (some atom '((a b) (c d)))
 => nil
 ```
 
-```rbel example pending
+```rbel example
 (some atom '((a b) c (d e)))
 => (c (d e))
 ```
@@ -1169,7 +1169,7 @@ element and `reduce` of `f` and the remaining elements.
       (f (car xs) (reduce f (cdr xs)))))
 ```
 
-```rbel example pending
+```rbel example
 (reduce join '(a b c))
 => (a b . c)
 ```
@@ -1221,7 +1221,7 @@ Lisp. It's the function you use to put things on the front of a list.
   (reduce join args))
 ```
 
-```rbel example pending
+```rbel example
 (cons 'a '(b c))
 => (a b c)
 ```
@@ -1229,7 +1229,7 @@ Lisp. It's the function you use to put things on the front of a list.
 If you only want to put one thing on the front of a list, you could
 use `join`.
 
-```rbel example pending
+```rbel example
 (join 'a '(b c))
 => (a b c)
 ```
@@ -1237,7 +1237,7 @@ use `join`.
 With `cons`, however, you can supply more than one thing to put on the
 front:
 
-```rbel example pending
+```rbel example
 (cons 'a 'b 'c '(d e f))
 => (a b c d e f)
 ```
@@ -1322,11 +1322,11 @@ you'll get an error because there is no parameter for `c`.
 
 The next function, `append`, joins lists together:
 
-```rbel example pending
+```rbel example
 (append '(a b c) '(d e f))
 => (a b c d e f)
 ```
-```rbel example pending
+```rbel example
 (append '(a) nil '(b c) '(d e f))
 => (a b c d e f)
 ```
@@ -1427,7 +1427,7 @@ suggests is like a reverse `cons`,
   (append (car args) (cdr args)))
 ```
 
-```rbel example pending
+```rbel example
 (snoc '(a b c) 'd 'e)
 => (a b c d e)
 ```
@@ -1439,15 +1439,15 @@ and `list`, which returns a list of its arguments.
   (append args nil))
 ```
 
-```rbel example pending
+```rbel example
 (list)
 => nil
 ```
-```rbel example pending
+```rbel example
 (list 'a)
 => (a)
 ```
-```rbel example pending
+```rbel example
 (list 'a 'b) 
 => (a b)
 ```
@@ -1487,7 +1487,7 @@ calling its first argument on each element of its second.
                           (apply map f (map cdr ls)))))
 ```
 
-```rbel example pending
+```rbel example
 (map car '((a b) (c d) (e f)))
 => (a c e)
 ```
@@ -1890,7 +1890,7 @@ it with let, which is a very simple macro upon `fn`.
   `((fn (,parms) ,@body) ,val))
 ```
 
-```rbel example pending
+```rbel example
 (let x 'a 
     (cons x 'b))
 => (a . b)
@@ -1899,7 +1899,7 @@ it with let, which is a very simple macro upon `fn`.
 Since let expands into a `fn`, you have the full power of Bel parameter 
 lists in the first argument.
 
-```rbel example pending
+```rbel example
 (let (x . y) '(a b c) 
     (list x y))
 => (a (b c))
