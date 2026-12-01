@@ -1,0 +1,59 @@
+# Text Adventuring intent
+
+## Purpose
+
+Show how a person, software, and AI can each run the same adventure through Coworker Protocol (CWP). Give new readers a game they can play and a way to follow a player’s request through another coworker’s action to its result.
+
+## Current State
+
+The walkthrough describes the adventure, but readers cannot yet run a complete turn. The next step is to sketch the commands and results for one full interaction in the RBel REPL, the interactive environment for running RBel code, before implementing the functions it needs.
+
+## End State
+
+Readers play Pocket Monsters, a creature-collecting and exploration adventure. They act as the coworker named You. The Game Master (GM) describes the world and decides what happens after the player acts; Roller is a software coworker that supplies repeatable dice rolls.
+
+From the RBel REPL, readers create a runtime, the software that connects CWP to its host, and assemble an instance, one adventure with its own resources and game state. They send a message as You and ask the GM to respond. A person backs the GM first, then software that asks Roller for a dice roll, then AI. The GM keeps the same identity and action contract—the required inputs and results of the action—through all three turns.
+
+Readers can inspect who sent each message, which request started the work, and what result the coworker produced. Reading those records does not repeat the turn.
+
+## Constraints
+
+- Apply the [Coworker Protocol intent](../INTENT.md) and keep Text Adventuring small enough to introduce CWP to a new reader.
+- Keep the GM’s identity and action contract stable when changing the integration that connects it to a person, software, or AI.
+- Put reusable game definitions in the pack. Let the runtime execute requests, the instance hold one adventure’s resources and state, and the invocation example show the turns.
+- Keep the first runtime in memory: stopping it loses the adventure’s state. Saving and reopening Pocket Monsters remains later work.
+- Follow the [RBel style guide](../../rbel/style-guide.rbel.md). Randall edits walkthrough prose; the assistant handles code blocks and structure. Resolve disagreements between prose and executable behavior with Randall.
+
+## Tradeoffs
+
+Prefer a short adventure in which readers can follow a complete turn over more game features. Add an interface or infrastructure only when it helps readers play the adventure or understand how coworkers cooperate.
+
+## Judgement Guidance
+
+Choose designs that let readers follow a player’s request through the GM’s action to its result. Use the same names in prose, code, and recorded results so readers can recognize each coworker and action. Introduce a concept when the adventure first needs it, with a runnable example that shows what it does.
+
+## Escalation Conditions
+
+Ask Randall before changing what the adventure teaches, the GM’s shared action contract, or the boundary between the first in-memory adventure and later saved-state work. If implementation requires resolving the conflicting runtime and graph-instance definitions in the CWP draft, raise that decision with Randall using the distinction recorded in the [scratchpad](./scratchpad.rbel.md).
+
+## Verification Steps
+
+- Create the runtime, assemble Pocket Monsters, open You’s session, send a message, request the GM’s response, and read its result through the REPL functions introduced in the walkthrough.
+- Complete a turn with a person backing the GM, then software, then AI. Confirm that each uses the same GM identity and action contract.
+- Confirm that the software GM asks Roller for a roll and uses the expected result for the example’s defined seed in its reply.
+- Inspect the messages to confirm their authors, recipients, and conversation membership. Follow the GM’s reply to the player’s message and the roll result, then follow the result to the invocation that requested the work.
+- Read the completed records again and confirm that no additional messages, invocations, or dice rolls occur.
+
+## Activation / Revalidation
+
+Use this intent while building the first playable Text Adventuring example. Revisit it when a reader cannot follow a complete turn, a turn reveals a missing CWP behavior, or the adventure needs capabilities beyond this milestone.
+
+## Appendix
+
+- [Parent Coworker Protocol intent](../INTENT.md)
+- [Runtime intent](./runtime-intent.md)
+- [Instance intent](./instance-intent.md)
+- [Pack intent](./pack-intent.md)
+- [Invocation intent](./invocation-intent.md)
+- [Deferred decisions](./scratchpad.rbel.md)
+- [RBel style guide](../../rbel/style-guide.rbel.md)

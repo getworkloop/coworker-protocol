@@ -53,7 +53,7 @@ Use this intent when defining CWP resources, actions, authority, and the behavio
 
 - [Parent coworkerprotocol.org intent](../../INTENT.md)
 - [Coworker Protocol draft](./cwp.rbel.md)
-- [Text Adventuring example](./text-adventuring/pack.rbel.md)
+- [Text Adventuring intent](./text-adventuring/INTENT.md)
 - [Document-edit walkthrough intent](../../projects/cwp-launch/document-edit-walkthrough/INTENT.md)
 - [Writing style](../../memos/policies/writing-style.md)
 - [RBel style guide](../rbel/style-guide.rbel.md)

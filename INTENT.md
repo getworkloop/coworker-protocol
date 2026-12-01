@@ -63,6 +63,7 @@ Use this intent to guide work in this workspace. Revisit it when the cooperation
 ## Appendix
 
 - [Coworker Protocol intent](areas/cwp/INTENT.md)
+- [Text Adventuring intent](areas/cwp/text-adventuring/INTENT.md)
 - [Coworker Protocol draft](areas/cwp/cwp.rbel.md)
 - [RBel intent](areas/rbel/INTENT.md)
 - [RBel language draft](areas/rbel/rbel.rbel.md)

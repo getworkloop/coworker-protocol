@@ -1,0 +1,52 @@
+# Text Adventuring pack intent
+
+## Purpose
+
+Define reusable coworkers, actions, roles, adapters, and integrations for a small adventure. Let different scenarios and GM implementations share the same cooperation model.
+
+## Current State
+
+The pack introduces You, GM, and Roller, with pending RBel definitions for the response action and part of the pack assembly. Executable game machinery remains incomplete.
+
+## End State
+
+The pack supplies the definitions needed to assemble an adventure with You, a GM, and a repeatable software Roller. The same GM identity and response action support person, software, and AI integrations.
+
+## Constraints
+
+- Inherit the [Text Adventuring root intent](./INTENT.md).
+- Define dependencies before executable uses and introduce each idea before its code.
+- Keep scenario-specific state in the instance and host implementation behavior in the runtime.
+- Packs name adapter bindings; the runtime supplies implementations.
+- Treat coworkers equally; integrations select how work is performed.
+- Define the dice action and repeatable seed behavior clearly enough to verify the software GM’s use of its result.
+
+## Tradeoffs
+
+Prefer a small set of definitions that supports the complete walkthrough. Avoid general game machinery that the example does not need.
+
+## Judgement Guidance
+
+Choose resource structure and supporting definitions to keep the pack readable and reusable. Preserve coworker identity and action meaning across integrations.
+
+## Escalation Conditions
+
+Raise changes to shared action contracts or coworker identity. Resolve prose/code disagreements with Randall.
+
+## Verification Steps
+
+- Assemble the pack with resolvable resources and required adapter bindings.
+- Verify the instance can reuse the definitions without embedding its scenario state in the pack.
+- Verify person, software, and AI integrations use the same GM identity and response contract.
+- Verify Roller produces the defined result for the example’s seed.
+
+## Activation / Revalidation
+
+Applies to reusable Text Adventuring definitions. Revalidate when another scenario or integration reveals a missing shared capability.
+
+## Appendix
+
+- [Parent Text Adventuring intent](./INTENT.md)
+- [Pack walkthrough](./pack.rbel.md)
+- [CWP definitions](../cwp.rbel.md)
+- [Instance intent](./instance-intent.md)
