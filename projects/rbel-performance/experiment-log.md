@@ -103,6 +103,18 @@ Interactive verification submitted the same checked example and sent Ctrl+D. The
 
 The final instrumentation was run separately from the five timed samples. On the trivial cold expression, routing took 24 ms, bootstrap core 9 ms, Bel definitions 1.06 s, reader installation 21 ms and document evaluator installation 321 ms. The complete instrumented command took 1.885 s. On the 32-item checked walk, invocations of quote fell from 1,918,003 to 267,284. Lowering fixed templates removed most of those repeated calls. REPL scanning took 0.27 s, validation 1.51 s, evaluation and checking 0.22 s, and the remaining submission work about 0.12 s. The phase data are single diagnostic samples.
 
+## Bel launch example benchmarks
+
+Recorded on December 1 on the Apple Silicon reference machine at `cbf7ab9` with the three new [launch workloads](../../areas/rbel/benchmark.rbel.md#bel-launch-examples). Built once under `direnv exec .` with rustc 1.100.0 and `--edition=2021 -O`, then ran the full benchmark document in five serial processes. Each sample checks the expected result before timing ten evaluations of the prepared expression in the loaded evaluator. The results are milliseconds per evaluation.
+
+| Workload | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Median | Range |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `launch-cons-list` | 187.524608 | 186.964246 | 185.650542 | 185.874962 | 185.931413 | 185.931413 | 185.650542–187.524608 |
+| `launch-destructure` | 36.063550 | 36.046667 | 36.845458 | 35.747117 | 35.851804 | 36.046667 | 35.747117–36.845458 |
+| `launch-apply-or` | 41.026917 | 40.993208 | 44.535496 | 41.897554 | 40.657246 | 41.026917 | 40.657246–44.535496 |
+
+To reproduce, build with `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-launch-bench`. Run `direnv exec . /tmp/rbel-launch-bench --benchmark areas/rbel/benchmark.rbel.md` five times. The runner prints seconds per evaluation.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

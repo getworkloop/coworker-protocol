@@ -114,6 +114,36 @@ the suffix fixed and vary the prefix from 5 to 25 characters.
 => "abcdefghijklmnopqrstuvwxy tail"
 ```
 
+## Bel launch examples
+
+These cases come from the [launch examples](examples.rbel.md). Each sample
+repeats the prepared expression ten times in the loaded evaluator.
+
+Variadic `cons` prepends two values to an existing tail. The result checks
+that the elements appear in order.
+
+```rbel id=launch-cons-list example calls=10
+(cons 'red 'green '(blue gold silver))
+=> (red green blue gold silver)
+```
+
+The nested pattern binds two fields from the first item and collects the
+remaining items in `tags`.
+
+```rbel id=launch-destructure example calls=10
+(let ((host port) . tags) '((local 80) ready)
+  (list host port tags))
+=> (local 80 (ready))
+```
+
+`apply` passes a prepared list of operands to `or`. The second operand
+supplies the result after the first evaluates to nil.
+
+```rbel id=launch-apply-or example calls=10
+(apply or '(nil t))
+=> t
+```
+
 ## REPL example pastes
 
 A large paste previously rescanned and copied the unread tail for each example.
