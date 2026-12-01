@@ -1,0 +1,85 @@
+template-owned 1 0.111589661
+reprofile 1 0.114481542
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+reprofile 2 0.112849973
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+template-owned 2 0.109730410
+template-owned 3 0.109856975
+reprofile 3 0.112835677
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+time template-owned 109.85697499999999 109.73041 111.589661
+time reprofile 112.849973 112.83567699999999 114.481542
+phase 9317
+literal 4050 43.469% 47.754 ms
+lookup 1410 15.134% 16.625 ms
+dispatch 1308 14.039% 15.423 ms
+application 886 9.509% 10.447 ms
+marker 876 9.402% 10.329 ms
+closure-binding 358 3.842% 4.221 ms
+schedule 341 3.660% 4.021 ms
+primitive 57 0.612% 0.672 ms
+variable 31 0.333% 0.366 ms
+owner 9317
+bootstrap-parameter-list-p 1667 17.892% 19.656 ms
+bootstrap-expand-if 794 8.522% 9.362 ms
+no 672 7.213% 7.924 ms
+append 599 6.429% 7.063 ms
+bootstrap-expand-fn 563 6.043% 6.638 ms
+some 543 5.828% 6.403 ms
+reduce 425 4.562% 5.011 ms
+bootstrap-apply-arguments 340 3.649% 4.009 ms
+all 337 3.617% 3.974 ms
+proper 298 3.198% 3.514 ms
+bootstrap-expand-or 292 3.134% 3.443 ms
+bootstrap-expand-and 277 2.973% 3.266 ms
+= 260 2.791% 3.066 ms
+bootstrap-expand-let 259 2.780% 3.054 ms
+transformer 9317
+outside-transformer 4464 47.912% 52.635 ms
+fn 2230 23.935% 26.294 ms
+if 794 8.522% 9.362 ms
+apply 679 7.288% 8.006 ms
+or 395 4.240% 4.657 ms
+and 277 2.973% 3.266 ms
+let 259 2.780% 3.054 ms
+case 197 2.114% 2.323 ms
+quasiquote 19 0.204% 0.224 ms
+quote 3 0.032% 0.035 ms
+template-owned 1 launch-cons-list 0.109645354
+boxed-pair-metadata 1 launch-cons-list 0.111760950
+boxed-pair-metadata 2 launch-cons-list 0.110324023
+template-owned 2 launch-cons-list 0.112964635
+template-owned 3 launch-cons-list 0.111706738
+boxed-pair-metadata 3 launch-cons-list 0.110828356
+SUMMARY cons.rbel.md template-owned 0.111706738 s (0.109645354 to 0.112964635)
+SUMMARY cons.rbel.md boxed-pair-metadata 0.110828356 s (0.110324023 to 0.111760950)
+template-owned 1 bootstrap-or-builder 0.000000835
+boxed-pair-metadata 1 bootstrap-or-builder 0.000000873
+boxed-pair-metadata 2 bootstrap-or-builder 0.000000869
+template-owned 2 bootstrap-or-builder 0.000000833
+template-owned 3 bootstrap-or-builder 0.000000841
+boxed-pair-metadata 3 bootstrap-or-builder 0.000000840
+SUMMARY builder-only.rbel.md template-owned 0.000000835 s (0.000000833 to 0.000000841)
+SUMMARY builder-only.rbel.md boxed-pair-metadata 0.000000869 s (0.000000840 to 0.000000873)
+template-owned 1 launch-cons-list 0.109730873
+argument-vector 1 launch-cons-list 0.102733283
+argument-vector 2 launch-cons-list 0.102593360
+template-owned 2 launch-cons-list 0.110364869
+template-owned 3 launch-cons-list 0.110199563
+argument-vector 3 launch-cons-list 0.102571798
+SUMMARY cons.rbel.md template-owned 0.110199563 s (0.109730873 to 0.110364869)
+SUMMARY cons.rbel.md argument-vector 0.102593360 s (0.102571798 to 0.102733283)
+template-owned 1 bootstrap-or-builder 0.000000857
+argument-vector 1 bootstrap-or-builder 0.000000819
+argument-vector 2 bootstrap-or-builder 0.000000834
+template-owned 2 bootstrap-or-builder 0.000000845
+template-owned 3 bootstrap-or-builder 0.000000828
+argument-vector 3 bootstrap-or-builder 0.000000834
+SUMMARY builder-only.rbel.md template-owned 0.000000845 s (0.000000828 to 0.000000857)
+SUMMARY builder-only.rbel.md argument-vector 0.000000834 s (0.000000819 to 0.000000834)
