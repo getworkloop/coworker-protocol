@@ -276,6 +276,27 @@ All five runs of the 27-test native suite and all five workload samples passed. 
 
 To repeat the in-process profile, apply the timing-only patch to this implementation in a disposable checkout. Run `direnv exec . coworkers/rbel-bootstrap/build.sh /tmp/rbel-startup-profile`, then run `direnv exec . python3 projects/rbel-performance/results/startup-image/measure-integrated.py /tmp/rbel-startup-profile`. For the standard five-sample suite and workloads, run `direnv exec . coworkers/rbel-bootstrap/bench.sh` on the uninstrumented source.
 
+## Profile the variadic cons launch example
+
+**Measured December 1.** The launch expression at `32d2623` returns the same checked five-element list as the 185.93 ms benchmark. The stock and diagnostic binaries were built under `direnv exec .` using optimized rustc 1.100.0. It increased the batch from ten to 55 calls so the sampler could collect enough observations. Each process parsed and checked the expression before timing. Three alternating pairs gave 191.02 ms median on stock (187.12–196.10) and 194.90 ms with phase sampling (193.28–196.95), about 2.0% overhead. [Summary and run timings](results/variadic-cons/summary.txt) · [Raw samples](results/variadic-cons/samples.txt.gz)
+
+| Innermost evaluator phase | Share of 30,294 samples | Approximate share of the 185.93 ms baseline |
+| --- | ---: | ---: |
+| Literal classification and helpers | 42.54% | 79.1 ms |
+| General evaluator dispatch | 13.80% | 25.7 ms |
+| Name lookup | 13.30% | 24.7 ms |
+| Stack markers and continuations | 11.39% | 21.2 ms |
+| Application | 10.45% | 19.4 ms |
+| Binding, scheduling, primitive dispatch and variable checks | 8.52% | 15.8 ms |
+
+The sampler records the current phase and transformer together. These are overlapping views. About 64% of observations occurred while expanding macros, led by the bootstrap transformers for `or` (18.52% of all samples), `fn` (14.93%) and `apply` (14.72%). Literal classification accounted for 42.30–42.79% in every run. An independent macOS stack capture observed 2,079 main-thread stacks in the timed loop. VM execution, native `proper_list`, continuation handling and allocator calls were frequent leaves. [Native stack trace](results/variadic-cons/native-stacks.txt.gz) · [Capture boundaries](results/variadic-cons/native.json)
+
+**Source attribution.** Each call invoked public `cons` once, public `reduce` three times and public `join` twice. In a separate source-site profile, the `or` inside private `proper` and its generated tails expanded 1,802 times per call and accounted for 10.95% of all observations. The `or` in `literal` expanded 851 times and accounted for 6.32%. These two sites together explain about 32 ms of the original baseline. [Profiled workload](results/variadic-cons/cons.rbel.md) · [Site counts and timings](results/variadic-cons/summary.txt)
+
+**Cross-check.** Three smoke samples on the same stock executable timed `(reduce join '(red green (blue gold silver)))` at 182.12 ms and `(join 'red (join 'green '(blue gold silver)))` at 12.73 ms. Both returned the same checked result. These forms have different dispatch and argument construction paths. Their timings point to the work incurred by recursive Bel evaluation in `reduce`, and the phase samples locate much of that work in repeatedly classifying expressions and expanding control forms. [Comparison inputs](results/variadic-cons/joins.rbel.md)
+
+**Replay.** Copy the profile files to a scratch directory separate from the repository. Extract `32d2623` with `git archive` into subdirectories named `stock`, `owner`, `site` and `native`. Apply each corresponding patch in its subdirectory with `git apply`. Run `direnv exec . python3 /path/to/scratch/run.py` to build the paired binaries and collect comparison timings, followed by `run-site.py` and `sample.py` for the other captures. Run `summarize.py` to pool counts. On macOS, the native stack tool needs permission to sample its child process. [Profile files](results/variadic-cons/)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
