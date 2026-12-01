@@ -1,4 +1,4 @@
-; RBel VM bootstrap
+; Core forms for the RBel bootstrap evaluator.
 ;
 ; The bootstrap installs `let`, quasiquote, `def`, `mac`, and symbol assignment
 ; before loading the list library. The binding list is shared with any evaluator already
