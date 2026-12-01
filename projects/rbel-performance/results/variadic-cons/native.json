@@ -1,0 +1,23 @@
+{
+  "benchmark": [
+    "/tmp/rbel-variadic-cons-profile.BSlnhY/native/rbel",
+    "--benchmark",
+    "/tmp/rbel-variadic-cons-profile.BSlnhY/native-cons.rbel.md"
+  ],
+  "benchmark_begin": 962927.090714958,
+  "sample_command": [
+    "/usr/bin/sample",
+    "42115",
+    "5",
+    "2",
+    "-fullPaths",
+    "-file",
+    "/tmp/rbel-variadic-cons-profile.BSlnhY/native-stacks.txt"
+  ],
+  "sample_end": 962932.249407958,
+  "sample_status": 0,
+  "sample_stderr": "Sampling process 42115 for 5 seconds with 2 milliseconds of run time between samples\nSampling completed, processing symbols...\nSample analysis of process 42115 written to file /tmp/rbel-variadic-cons-profile.BSlnhY/native-stacks.txt\n",
+  "measured_process_alive": true,
+  "benchmark_end": 962939.711548083,
+  "benchmark_result": "launch-cons-list 0.194166941"
+}

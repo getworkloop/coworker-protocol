@@ -1,0 +1,106 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -382,6 +382,58 @@
+             evaluated.push(value);
+         }
+         Ok(Step::Call(callable, evaluated))
++    }
++
++    // These native operations cannot run user code or mutate the evaluator.
++    // An unsupported leaf falls back to the normal plan before any effects.
++    fn eval_template_primitive(&mut self, name: Rc<str>, arguments: &[Value]) -> Result<Option<Value>> {
++        let Some(Value::Primitive(primitive)) = self.resolve_primitive(&Value::Symbol(name)) else {
++            return Ok(None);
++        };
++        match primitive {
++            Primitive::Id | Primitive::Type | Primitive::Car | Primitive::Cdr | Primitive::Join =>
++                primitive.call(self, arguments).map(Some),
++            _ => Ok(None),
++        }
++    }
++
++    fn try_template_operand(&mut self, operand: &TemplateOperand, machine: &Machine, depth: usize) -> Result<Option<Value>> {
++        if let Some(nested) = &operand.nested {
++            return self.try_template(nested, machine, depth);
++        }
++        if depth >= 2048 {
++            return Err("bootstrap evaluation depth exceeded".into());
++        }
++        let Value::Pair(pair) = &operand.source else {
++            return match &operand.source {
++                Value::Symbol(name) => self.lookup_symbol(&machine.scope, name).map(Some),
++                value => Ok(Some(value.clone())),
++            };
++        };
++        let Value::Symbol(operator) = &pair.borrow().0 else { return Ok(None) };
++        if operator.as_ref() == "lit" { return Ok(Some(operand.source.clone())); }
++        if !pair.stable_expansion_shape.get() { return Ok(None); }
++        let cache = pair.host_expansion.borrow();
++        let Some(cached) = cache.as_ref() else { return Ok(None); };
++        let Some(call) = cached.immediate_call.as_ref() else { return Ok(None); };
++        if cached.revision != self.expansion_revision ||
++            !self.lookup_symbol(&machine.scope, operator).is_ok_and(|current| identical(&cached.callable, &current))
++        {
++            return Ok(None);
++        }
++        if depth + 1 >= 2048 {
++            return Err("bootstrap evaluation depth exceeded".into());
++        }
++        self.eval_template_primitive(call.name.clone(), std::slice::from_ref(&call.operand))
++    }
++
++    fn try_template(&mut self, call: &TemplateCall, machine: &Machine, depth: usize) -> Result<Option<Value>> {
++        if depth + 1 >= 2048 {
++            return Err("bootstrap evaluation depth exceeded".into());
++        }
++        let Some(left) = self.try_template_operand(&call.left, machine, depth + 1)? else { return Ok(None); };
++        let Some(right) = self.try_template_operand(&call.right, machine, depth + 1)? else { return Ok(None); };
++        self.eval_template_primitive(call.name.clone(), &[left, right])
+     }
+ 
+     fn eval_step(&mut self, form: Value, machine: &mut Machine) -> Result<Step> {
+@@ -646,6 +698,12 @@
+                             if machine.depth >= 2048 {
+                                 return Err("bootstrap evaluation depth exceeded".into());
+                             }
++                            if let ControlForm::Template { call, .. } = &program.form {
++                                if let Some(value) = self.try_template(call, &machine, machine.depth)? {
++                                    step = Step::Done(value);
++                                    continue;
++                                }
++                            }
+                             program.form.clone().start(&mut machine)
+                         }
+                         _ => Step::Eval(closure.body.clone()),
+@@ -781,3 +839,31 @@
+     assert!(matches!(compiled.program.as_ref().unwrap().form, ControlForm::Template { .. }));
+     assert_eq!(evaluator.call(closure, vec![], &Scope::default(), 0).unwrap().to_string(), "after");
+ }
++
++#[cfg(test)]
++#[test]
++fn unsupported_template_operand_preserves_every_macro_effect() {
++    let mut evaluator = Evaluator::for_stdin_document().unwrap();
++    let parse = |source| crate::Reader::new(source).read_one().unwrap();
++    let hits = parse("(nil)");
++    evaluator.globals.insert("template-hits".into(), hits.clone());
++    let transformer = evaluator.runtime_form(parse(
++        "(fn (syntax) (let written (xdr template-hits (join 'hit (cdr template-hits))) syntax))",
++    )).unwrap();
++    evaluator.globals.insert("template-record".into(), list([
++        symbol("lit"), symbol("mac"), transformer,
++    ]));
++    let builder = evaluator.runtime_form(parse(
++        "(fn (x) ((lit prim join) ((lit prim join) x nil) (template-record nil)))",
++    )).unwrap();
++    let Value::Closure(compiled) = &builder else { unreachable!() };
++    assert!(matches!(compiled.program.as_ref().unwrap().form, ControlForm::Template { .. }));
++    let mut outputs = Vec::new();
++    for _ in 0..2 {
++        outputs.push(evaluator.call(builder.clone(), vec![symbol("item")], &Scope::default(), 0).unwrap());
++    }
++    assert_eq!(hits.to_string(), "(nil hit hit)");
++    assert_eq!(outputs[0].to_string(), "((item))");
++    assert_eq!(outputs[1].to_string(), "((item))");
++    assert!(!identical(&outputs[0], &outputs[1]));
++}

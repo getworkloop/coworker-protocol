@@ -1,0 +1,21 @@
+launch-cons-list 0.093196125
+CALL_COUNTS 8750 50285 47055
+BUILDER_TIMING 8750 8750 5799046
+100.000% of builder calls took the timed path. That path took 1.159809 ms per cons.
+launch-cons-list 0.088087333
+CALL_COUNTS 8750 50285 47055
+BUILDER_TIMING 8750 8750 5350827
+100.000% of builder calls took the timed path. That path took 1.070165 ms per cons.
+launch-cons-list 0.087957925
+CALL_COUNTS 8750 50285 47055
+BUILDER_TIMING 8750 8750 5391230
+100.000% of builder calls took the timed path. That path took 1.078246 ms per cons.
+launch-cons-list 0.087360033
+CALL_COUNTS 8750 50285 47055
+BUILDER_TIMING 8750 8750 5285490
+100.000% of builder calls took the timed path. That path took 1.057098 ms per cons.
+launch-cons-list 0.086959642
+CALL_COUNTS 8750 50285 47055
+BUILDER_TIMING 8750 8750 5355389
+100.000% of builder calls took the timed path. That path took 1.071078 ms per cons.
+All builder invocations per cons median 1.071078 ms (range 1.057098–1.159809 ms)

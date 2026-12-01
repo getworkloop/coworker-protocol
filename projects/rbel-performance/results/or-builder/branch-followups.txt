@@ -1,0 +1,98 @@
+[reprofile-after-branch.txt]
+pure-branch-test 1 0.067527006
+reprofile-after-branch 1 0.067654475
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+reprofile-after-branch 2 0.067595613
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+pure-branch-test 2 0.069962552
+pure-branch-test 3 0.067258557
+reprofile-after-branch 3 0.067751736
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+time pure-branch-test 67.527006 67.258557 69.962552
+time reprofile-after-branch 67.654475 67.595613 67.75173600000001
+phase 5546
+literal 2393 43.148% 29.137 ms
+lookup 890 16.048% 10.836 ms
+dispatch 699 12.604% 8.511 ms
+application 580 10.458% 7.062 ms
+marker 487 8.781% 5.930 ms
+closure-binding 238 4.291% 2.898 ms
+schedule 188 3.390% 2.289 ms
+primitive 42 0.757% 0.511 ms
+variable 29 0.523% 0.353 ms
+owner 5546
+bootstrap-parameter-list-p 617 11.125% 7.512 ms
+append 475 8.565% 5.784 ms
+bootstrap-expand-if 457 8.240% 5.564 ms
+some 380 6.852% 4.627 ms
+no 349 6.293% 4.249 ms
+bootstrap-expand-fn 340 6.131% 4.140 ms
+reduce 265 4.778% 3.227 ms
+proper 242 4.364% 2.947 ms
+all 197 3.552% 2.399 ms
+bootstrap-apply-arguments 196 3.534% 2.386 ms
+bootstrap-expand-let 189 3.408% 2.301 ms
+= 188 3.390% 2.289 ms
+bootstrap-expand-and 176 3.173% 2.143 ms
+bootstrap-expand-or 171 3.083% 2.082 ms
+transformer 5546
+outside-transformer 3011 54.291% 36.661 ms
+fn 957 17.256% 11.652 ms
+if 457 8.240% 5.564 ms
+apply 386 6.960% 4.700 ms
+or 250 4.508% 3.044 ms
+let 189 3.408% 2.301 ms
+and 176 3.173% 2.143 ms
+case 104 1.875% 1.266 ms
+quasiquote 10 0.180% 0.122 ms
+quote 6 0.108% 0.073 ms
+
+[primitive-return-symbols.txt]
+pure-branch-test 1 launch-cons-list 0.067796521
+primitive-return-symbols 1 launch-cons-list 0.066144531
+primitive-return-symbols 2 launch-cons-list 0.066089375
+pure-branch-test 2 launch-cons-list 0.071721856
+pure-branch-test 3 launch-cons-list 0.067632846
+primitive-return-symbols 3 launch-cons-list 0.066419096
+primitive-return-symbols 4 launch-cons-list 0.065975823
+pure-branch-test 4 launch-cons-list 0.067655513
+pure-branch-test 5 launch-cons-list 0.067782894
+primitive-return-symbols 5 launch-cons-list 0.065619356
+SUMMARY cons.rbel.md pure-branch-test 0.067782894 s (0.067632846 to 0.071721856)
+SUMMARY cons.rbel.md primitive-return-symbols 0.066089375 s (0.065619356 to 0.066419096)
+pure-branch-test 1 bootstrap-or-builder 0.000000734
+primitive-return-symbols 1 bootstrap-or-builder 0.000000705
+primitive-return-symbols 2 bootstrap-or-builder 0.000000703
+pure-branch-test 2 bootstrap-or-builder 0.000000752
+pure-branch-test 3 bootstrap-or-builder 0.000000683
+primitive-return-symbols 3 bootstrap-or-builder 0.000000709
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000734 s (0.000000683 to 0.000000752)
+SUMMARY builder-only.rbel.md primitive-return-symbols 0.000000705 s (0.000000703 to 0.000000709)
+
+[native-operand-tree.txt]
+pure-branch-test 1 launch-cons-list 0.066800335
+native-operand-tree 1 launch-cons-list 0.065106977
+native-operand-tree 2 launch-cons-list 0.065529963
+pure-branch-test 2 launch-cons-list 0.066823317
+pure-branch-test 3 launch-cons-list 0.066731010
+native-operand-tree 3 launch-cons-list 0.066057621
+native-operand-tree 4 launch-cons-list 0.067640067
+pure-branch-test 4 launch-cons-list 0.068738735
+pure-branch-test 5 launch-cons-list 0.067002860
+native-operand-tree 5 launch-cons-list 0.065599273
+SUMMARY cons.rbel.md pure-branch-test 0.066823317 s (0.066731010 to 0.068738735)
+SUMMARY cons.rbel.md native-operand-tree 0.065599273 s (0.065106977 to 0.067640067)
+pure-branch-test 1 bootstrap-or-builder 0.000000780
+native-operand-tree 1 bootstrap-or-builder 0.000000704
+native-operand-tree 2 bootstrap-or-builder 0.000000702
+pure-branch-test 2 bootstrap-or-builder 0.000000695
+pure-branch-test 3 bootstrap-or-builder 0.000000687
+native-operand-tree 3 bootstrap-or-builder 0.000000699
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000695 s (0.000000687 to 0.000000780)
+SUMMARY builder-only.rbel.md native-operand-tree 0.000000702 s (0.000000699 to 0.000000704)

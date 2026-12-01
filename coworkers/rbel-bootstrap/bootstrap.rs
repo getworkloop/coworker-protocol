@@ -24,11 +24,25 @@ enum Value {
     Pair(Rc<Pair>),
 }
 
+struct HostExpansion {
+    revision: u64,
+    callable: Value,
+    form: Value,
+    immediate_call: Option<Box<ImmediateCall>>,
+}
+
+struct ImmediateCall {
+    name: Rc<str>,
+    operand: Value,
+    target: Cell<Option<eval::Primitive>>,
+}
+
 struct Pair {
     parts: RefCell<(Value, Value)>,
     compiled_syntax: Cell<bool>,
     // Cached lowering of trusted bootstrap instructions.
-    host_expansion: RefCell<Option<(u64, Value, Value)>>,
+    host_expansion: RefCell<Option<HostExpansion>>,
+    stable_expansion_shape: Cell<bool>,
     // Only original source forms carry a location. Constructed lists inherit the call site.
     source: Option<Rc<source::Source>>,
 }
@@ -39,10 +53,12 @@ impl std::ops::Deref for Pair {
 }
 
 impl Value {
+    fn pair(car: Self, cdr: Self) -> Self {
+        Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: None }))
+    }
+
     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {
-        items.rev().fold(tail, |cdr, car| {
-            Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), source: None }))
-        })
+        items.rev().fold(tail, |cdr, car| Self::pair(car, cdr))
     }
 }
 

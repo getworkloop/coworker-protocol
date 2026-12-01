@@ -1,0 +1,22 @@
+
+running 1 test
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 1.04s
+
+static-hit 1 launch-cons-list 0.142773060
+prepared-expansion 1 launch-cons-list 0.132783629
+prepared-expansion 2 launch-cons-list 0.129322010
+static-hit 2 launch-cons-list 0.147255152
+static-hit 3 launch-cons-list 0.139006558
+prepared-expansion 3 launch-cons-list 0.127327165
+SUMMARY cons.rbel.md static-hit 0.142773060 s (0.139006558 to 0.147255152)
+SUMMARY cons.rbel.md prepared-expansion 0.129322010 s (0.127327165 to 0.132783629)
+static-hit 1 bootstrap-or-builder 0.000008629
+prepared-expansion 1 bootstrap-or-builder 0.000006703
+prepared-expansion 2 bootstrap-or-builder 0.000006369
+static-hit 2 bootstrap-or-builder 0.000009467
+static-hit 3 bootstrap-or-builder 0.000009542
+prepared-expansion 3 bootstrap-or-builder 0.000006299
+SUMMARY builder-only.rbel.md static-hit 0.000009467 s (0.000008629 to 0.000009542)
+SUMMARY builder-only.rbel.md prepared-expansion 0.000006369 s (0.000006299 to 0.000006703)

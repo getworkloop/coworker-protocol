@@ -1,0 +1,130 @@
+--- pair-first/areas/rbel/bootstrap-core.bel
++++ pair-first/areas/rbel/bootstrap-core.bel
+@@ -27,7 +27,6 @@
+-    (rbel-branch (id (type parameters) (cdr (lit . symbol))) t
+-      (rbel-branch (id (type parameters) (cdr (lit . pair)))
+-        (rbel-branch (id (car parameters) nil) nil
+-          (rbel-branch (id (type (car parameters)) (cdr (lit . symbol)))
+-            (bootstrap-parameter-list-p (cdr parameters))
+-            nil))
+-        nil))))
++    (rbel-branch (id (type parameters) (cdr (lit . pair)))
++      (rbel-branch (id (car parameters) nil) nil
++        (rbel-branch (id (type (car parameters)) (cdr (lit . symbol)))
++          (bootstrap-parameter-list-p (cdr parameters))
++          nil))
++      (id (type parameters) (cdr (lit . symbol))))))
+--- callable-fields/coworkers/rbel-bootstrap/base.rs
++++ callable-fields/coworkers/rbel-bootstrap/base.rs
+@@ -283,0 +284,13 @@
++}
++
++// Recognize the runtime's three-field callable descriptors without a vector.
++// Other pairs still go through proper-list validation at the call site.
++fn callable_fields(callable: &Value) -> Option<[Value; 3]> {
++    let Value::Pair(first) = callable else { return None; };
++    let first = first.borrow();
++    let Value::Pair(second) = &first.1 else { return None; };
++    let second = second.borrow();
++    let Value::Pair(third) = &second.1 else { return None; };
++    let third = third.borrow();
++    if !matches!(third.1, Value::Nil) { return None; }
++    Some([first.0.clone(), second.0.clone(), third.0.clone()])
+@@ -559,2 +572,3 @@
+-                let fields = proper_list(callable.clone())?;
+-                if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
++                let fields = callable_fields(&callable);
++                if fields.is_none() { proper_list(callable.clone())?; }
++                if let Some([_, Value::Symbol(tag), transformer]) = fields {
+@@ -569 +583 @@
+-                                Step::Call(transformer.clone(), operands),
++                                Step::Call(transformer, operands),
+@@ -705,2 +719,3 @@
+-                    let fields = proper_list(callable)?;
+-                    let [Value::Symbol(lit), Value::Symbol(tag), value] = fields.as_slice() else {
++                    let fields = callable_fields(&callable);
++                    if fields.is_none() { proper_list(callable)?; }
++                    let Some([Value::Symbol(lit), Value::Symbol(tag), value]) = fields else {
+@@ -711 +726 @@
+-                            let primitive = self.resolve_primitive(value)
++                            let primitive = self.resolve_primitive(&value)
+@@ -716 +731 @@
+-                            Step::Call(value.clone(), arguments), Continuation::Macro,
++                            Step::Call(value, arguments), Continuation::Macro,
+--- primitive-symbols/coworkers/rbel-bootstrap/base.rs
++++ primitive-symbols/coworkers/rbel-bootstrap/base.rs
+@@ -191,0 +192,7 @@
++thread_local! {
++    static TRUE_SYMBOL: Value = symbol("t");
++    static SYMBOL_TYPE: Value = symbol("symbol");
++    static CHARACTER_TYPE: Value = symbol("char");
++    static PAIR_TYPE: Value = symbol("pair");
++}
++
+@@ -219 +226 @@
+-                Value::Symbol(Rc::from("t"))
++                TRUE_SYMBOL.with(Clone::clone)
+@@ -223,5 +230,5 @@
+-            Self::Type => Ok(Value::Symbol(Rc::from(match first {
+-                Value::Nil | Value::Symbol(_) => "symbol",
+-                Value::Character(_) => "char",
+-                Value::Pair(_) | Value::Closure(_) | Value::Primitive(_) => "pair",
+-            }))),
++            Self::Type => Ok(match first {
++                Value::Nil | Value::Symbol(_) => SYMBOL_TYPE.with(Clone::clone),
++                Value::Character(_) => CHARACTER_TYPE.with(Clone::clone),
++                Value::Pair(_) | Value::Closure(_) | Value::Primitive(_) => PAIR_TYPE.with(Clone::clone),
++            }),
+--- inline-scope/coworkers/rbel-bootstrap/base.rs
++++ inline-scope/coworkers/rbel-bootstrap/base.rs
+@@ -356 +356 @@
+-        scope.locals.get(name).cloned()
++        scope.get(name).cloned()
+@@ -650 +650 @@
+-            bindings.locals.insert(name, value);
++            bindings.insert(name, value);
+@@ -656 +656 @@
+-                bindings.locals.insert(rest, arguments);
++                bindings.insert(rest, arguments);
+--- inline-scope/coworkers/rbel-bootstrap/eval.rs
++++ inline-scope/coworkers/rbel-bootstrap/eval.rs
+@@ -14 +14,21 @@
+-    locals: Bindings,
++    local_pair: [Option<(Rc<str>, Value)>; 2],
++    other_locals: Bindings,
++}
++
++impl Scope {
++    fn get(&self, name: &str) -> Option<&Value> {
++        self.local_pair.iter().flatten()
++            .find(|(key, _)| key.as_ref() == name)
++            .map(|(_, value)| value)
++            .or_else(|| self.other_locals.get(name))
++    }
++
++    fn insert(&mut self, name: Rc<str>, value: Value) {
++        for slot in &mut self.local_pair {
++            if slot.as_ref().is_none_or(|(key, _)| key == &name) {
++                *slot = Some((name, value));
++                return;
++            }
++        }
++        self.other_locals.insert(name, value);
++    }
+@@ -232,0 +253,16 @@
++
++#[cfg(test)]
++#[test]
++fn cloned_scope_preserves_and_shadows_local_bindings() {
++    let mut captured = Scope::default();
++    for name in ["first", "second", "third"] {
++        captured.insert(Rc::from(name), symbol("old"));
++    }
++    let mut child = captured.clone();
++    for name in ["first", "second", "third"] {
++        child.insert(Rc::from(name), symbol("new"));
++        assert!(identical(captured.get(name).unwrap(), &symbol("old")));
++        assert!(identical(child.get(name).unwrap(), &symbol("new")));
++    }
++    assert!(child.get("missing").is_none());
++}

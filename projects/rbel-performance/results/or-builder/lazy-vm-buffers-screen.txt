@@ -1,0 +1,62 @@
+pure-branch-test 1 launch-cons-list 0.068338350
+lazy-vm-buffers 1 launch-cons-list 0.065472683
+lazy-vm-buffers 2 launch-cons-list 0.066173102
+pure-branch-test 2 launch-cons-list 0.068506100
+pure-branch-test 3 launch-cons-list 0.068655825
+lazy-vm-buffers 3 launch-cons-list 0.061386917
+lazy-vm-buffers 4 launch-cons-list 0.060854917
+pure-branch-test 4 launch-cons-list 0.068335948
+pure-branch-test 5 launch-cons-list 0.068081037
+lazy-vm-buffers 5 launch-cons-list 0.061431563
+SUMMARY cons.rbel.md pure-branch-test 0.068338350 s (0.068081037 to 0.068655825)
+SUMMARY cons.rbel.md lazy-vm-buffers 0.061431563 s (0.060854917 to 0.066173102)
+pure-branch-test 1 bootstrap-or-builder 0.000000689
+lazy-vm-buffers 1 bootstrap-or-builder 0.000000693
+lazy-vm-buffers 2 bootstrap-or-builder 0.000000678
+pure-branch-test 2 bootstrap-or-builder 0.000000739
+pure-branch-test 3 bootstrap-or-builder 0.000000768
+lazy-vm-buffers 3 bootstrap-or-builder 0.000000738
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000739 s (0.000000689 to 0.000000768)
+SUMMARY builder-only.rbel.md lazy-vm-buffers 0.000000693 s (0.000000678 to 0.000000738)
+pure-branch-test 1 bootstrap-closure-calls 0.000000251
+pure-branch-test 1 bootstrap-nested-arguments 0.000158242
+vm-buffer-scope 1 bootstrap-closure-calls 0.000000297
+vm-buffer-scope 1 bootstrap-nested-arguments 0.000144908
+lazy-vm-buffers 1 bootstrap-closure-calls 0.000000265
+lazy-vm-buffers 1 bootstrap-nested-arguments 0.000142454
+vm-buffer-scope 2 bootstrap-closure-calls 0.000000289
+vm-buffer-scope 2 bootstrap-nested-arguments 0.000144052
+lazy-vm-buffers 2 bootstrap-closure-calls 0.000000269
+lazy-vm-buffers 2 bootstrap-nested-arguments 0.000142134
+pure-branch-test 2 bootstrap-closure-calls 0.000000256
+pure-branch-test 2 bootstrap-nested-arguments 0.000159287
+lazy-vm-buffers 3 bootstrap-closure-calls 0.000000257
+lazy-vm-buffers 3 bootstrap-nested-arguments 0.000153175
+pure-branch-test 3 bootstrap-closure-calls 0.000000256
+pure-branch-test 3 bootstrap-nested-arguments 0.000163829
+vm-buffer-scope 3 bootstrap-closure-calls 0.000000293
+vm-buffer-scope 3 bootstrap-nested-arguments 0.000148672
+pure-branch-test 4 bootstrap-closure-calls 0.000000249
+pure-branch-test 4 bootstrap-nested-arguments 0.000162434
+vm-buffer-scope 4 bootstrap-closure-calls 0.000000278
+vm-buffer-scope 4 bootstrap-nested-arguments 0.000137144
+lazy-vm-buffers 4 bootstrap-closure-calls 0.000000244
+lazy-vm-buffers 4 bootstrap-nested-arguments 0.000136783
+vm-buffer-scope 5 bootstrap-closure-calls 0.000000288
+vm-buffer-scope 5 bootstrap-nested-arguments 0.000152320
+lazy-vm-buffers 5 bootstrap-closure-calls 0.000000247
+lazy-vm-buffers 5 bootstrap-nested-arguments 0.000137229
+pure-branch-test 5 bootstrap-closure-calls 0.000000250
+pure-branch-test 5 bootstrap-nested-arguments 0.000144703
+lazy-vm-buffers 6 bootstrap-closure-calls 0.000000245
+lazy-vm-buffers 6 bootstrap-nested-arguments 0.000136722
+pure-branch-test 6 bootstrap-closure-calls 0.000000240
+pure-branch-test 6 bootstrap-nested-arguments 0.000150272
+vm-buffer-scope 6 bootstrap-closure-calls 0.000000278
+vm-buffer-scope 6 bootstrap-nested-arguments 0.000134082
+SUMMARY pure-branch-test bootstrap-closure-calls 0.000000250 s (0.000000240 to 0.000000256)
+SUMMARY pure-branch-test bootstrap-nested-arguments 0.000158764 s (0.000144703 to 0.000163829)
+SUMMARY vm-buffer-scope bootstrap-closure-calls 0.000000288 s (0.000000278 to 0.000000297)
+SUMMARY vm-buffer-scope bootstrap-nested-arguments 0.000144480 s (0.000134082 to 0.000152320)
+SUMMARY lazy-vm-buffers bootstrap-closure-calls 0.000000252 s (0.000000244 to 0.000000269)
+SUMMARY lazy-vm-buffers bootstrap-nested-arguments 0.000139682 s (0.000136722 to 0.000153175)

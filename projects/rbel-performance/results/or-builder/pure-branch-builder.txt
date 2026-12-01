@@ -1,0 +1,12 @@
+symbol-call-timed 1 launch-cons-list 0.075301592 builder_ms 0.899578
+pure-branch-timed 1 launch-cons-list 0.067244300 builder_ms 0.934020
+pure-branch-timed 2 launch-cons-list 0.067435400 builder_ms 0.911394
+symbol-call-timed 2 launch-cons-list 0.076093875 builder_ms 0.909504
+symbol-call-timed 3 launch-cons-list 0.074832600 builder_ms 0.906599
+pure-branch-timed 3 launch-cons-list 0.067236167 builder_ms 0.912304
+pure-branch-timed 4 launch-cons-list 0.067112675 builder_ms 0.913998
+symbol-call-timed 4 launch-cons-list 0.075467567 builder_ms 0.922879
+symbol-call-timed 5 launch-cons-list 0.075336092 builder_ms 0.909336
+pure-branch-timed 5 launch-cons-list 0.066962450 builder_ms 0.912843
+symbol-call-timed 0.909336 ms (range 0.899578–0.922879)
+pure-branch-timed 0.912843 ms (range 0.911394–0.934020)

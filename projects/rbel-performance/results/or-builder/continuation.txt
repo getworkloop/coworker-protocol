@@ -1,0 +1,21 @@
+Native and Wasm matched registry-mutation.rbel.md
+Native and Wasm matched template-checks.rbel.md
+Native and Wasm matched escaped-or-source.rbel.md
+stock 1 bootstrap-or-builder 0.000016806
+cache 1 bootstrap-or-builder 0.000010256
+cache 2 bootstrap-or-builder 0.000011004
+stock 2 bootstrap-or-builder 0.000016757
+stock 3 bootstrap-or-builder 0.000018427
+cache 3 bootstrap-or-builder 0.000010203
+cache 1 launch-cons-list 0.160775790
+literal-operator 1 launch-cons-list 0.172398446
+literal-operator 2 launch-cons-list 0.167602354
+cache 2 launch-cons-list 0.167836517
+cache 3 launch-cons-list 0.164018590
+literal-operator 3 launch-cons-list 0.168289465
+literal-operator 4 launch-cons-list 0.169267490
+cache 4 launch-cons-list 0.162040325
+cache 5 launch-cons-list 0.168181462
+literal-operator 5 launch-cons-list 0.160884877
+cache 164.0186 ms (160.7758 to 168.1815)
+literal-operator 168.2895 ms (160.8849 to 172.3984)

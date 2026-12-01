@@ -1,0 +1,69 @@
+--- primitive-return-symbols/coworkers/rbel-bootstrap/base.rs
++++ primitive-return-symbols/coworkers/rbel-bootstrap/base.rs
+@@ -226 +226 @@
+-                Value::Symbol(Rc::from("t"))
++                evaluator.primitive_symbols[0].clone()
+@@ -230,5 +230,5 @@
+-            Self::Type => Ok(Value::Symbol(Rc::from(match first {
+-                Value::Nil | Value::Symbol(_) => "symbol",
+-                Value::Character(_) => "char",
+-                Value::Pair(_) | Value::Closure(_) | Value::Primitive(_) => "pair",
+-            }))),
++            Self::Type => Ok(evaluator.primitive_symbols[match first {
++                Value::Nil | Value::Symbol(_) => 1,
++                Value::Character(_) => 2,
++                Value::Pair(_) | Value::Closure(_) | Value::Primitive(_) => 3,
++            }].clone()),
+@@ -318 +318 @@
+-        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0, primitive_resolution: (0, Bindings::new()) };
++        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0, primitive_resolution: (0, Bindings::new()), primitive_symbols: ["t", "symbol", "char", "pair"].map(symbol) };
+--- primitive-return-symbols/coworkers/rbel-bootstrap/eval.rs
++++ primitive-return-symbols/coworkers/rbel-bootstrap/eval.rs
+@@ -66,0 +67 @@
++    primitive_symbols: [Value; 4],
+--- native-operand-tree/coworkers/rbel-bootstrap/base.rs
++++ native-operand-tree/coworkers/rbel-bootstrap/base.rs
+@@ -466 +466 @@
+-    fn try_branch_test(&mut self, form: &Value, scope: &Scope, depth: usize) -> Result<Option<Value>> {
++    fn try_native_expression(&mut self, form: &Value, scope: &Scope, depth: usize) -> Result<Option<Value>> {
+@@ -492 +492 @@
+-        let Some(left) = self.try_branch_test(&first.0, scope, depth - 1)? else { return Ok(None); };
++        let Some(left) = self.try_native_expression(&first.0, scope, depth - 1)? else { return Ok(None); };
+@@ -494 +494 @@
+-            let Some(right) = self.try_branch_test(&right.0, scope, depth - 1)? else { return Ok(None); };
++            let Some(right) = self.try_native_expression(&right.0, scope, depth - 1)? else { return Ok(None); };
+@@ -504 +504 @@
+-                if let Some(result) = self.try_branch_test(test, &machine.scope, 8)? {
++                if let Some(result) = self.try_native_expression(test, &machine.scope, 8)? {
+@@ -630,0 +631,7 @@
++        if let Value::Primitive(primitive) = callable {
++            if primitive.is_effect_free() && machine.depth < 2048 - 10 {
++                if let Some(result) = self.try_native_operands(primitive, &operands, &machine.scope)? {
++                    return Ok(Step::Done(result));
++                }
++            }
++        }
+@@ -631,0 +639,23 @@
++    }
++
++    fn try_native_operands(
++        &mut self, primitive: Primitive, operands: &[Value], scope: &Scope,
++    ) -> Result<Option<Value>> {
++        // The regular argument loop already handles atoms without scheduling.
++        if !operands.iter().any(|form| matches!(form, Value::Pair(pair)
++            if !matches!(&pair.borrow().0, Value::Symbol(name) if name.as_ref() == "lit")))
++        {
++            return Ok(None);
++        }
++        match operands {
++            [left] => {
++                let Some(left) = self.try_native_expression(left, scope, 8)? else { return Ok(None); };
++                primitive.call(self, &[left]).map(Some)
++            }
++            [left, right] => {
++                let Some(left) = self.try_native_expression(left, scope, 8)? else { return Ok(None); };
++                let Some(right) = self.try_native_expression(right, scope, 8)? else { return Ok(None); };
++                primitive.call(self, &[left, right]).map(Some)
++            }
++            _ => Ok(None),
++        }

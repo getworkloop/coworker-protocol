@@ -1,0 +1,175 @@
+[branch-chain.txt]
+pure-branch-test 1 launch-cons-list 0.072430940
+branch-chain 1 launch-cons-list 0.071458104
+branch-chain 2 launch-cons-list 0.067874073
+pure-branch-test 2 launch-cons-list 0.067194600
+pure-branch-test 3 launch-cons-list 0.067468450
+branch-chain 3 launch-cons-list 0.070901042
+branch-chain 4 launch-cons-list 0.067865250
+pure-branch-test 4 launch-cons-list 0.066510121
+pure-branch-test 5 launch-cons-list 0.069792177
+branch-chain 5 launch-cons-list 0.067552325
+SUMMARY cons.rbel.md pure-branch-test 0.067468450 s (0.066510121 to 0.072430940)
+SUMMARY cons.rbel.md branch-chain 0.067874073 s (0.067552325 to 0.071458104)
+pure-branch-test 1 bootstrap-or-builder 0.000000696
+branch-chain 1 bootstrap-or-builder 0.000000695
+branch-chain 2 bootstrap-or-builder 0.000000696
+pure-branch-test 2 bootstrap-or-builder 0.000000693
+pure-branch-test 3 bootstrap-or-builder 0.000000769
+branch-chain 3 bootstrap-or-builder 0.000000688
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000696 s (0.000000693 to 0.000000769)
+SUMMARY builder-only.rbel.md branch-chain 0.000000695 s (0.000000688 to 0.000000696)
+
+[prepared-target-cache.txt]
+pure-branch-test 1 launch-cons-list 0.073512277
+prepared-target-cache 1 launch-cons-list 0.067977935
+prepared-target-cache 2 launch-cons-list 0.071693198
+pure-branch-test 2 launch-cons-list 0.073258954
+pure-branch-test 3 launch-cons-list 0.070170556
+prepared-target-cache 3 launch-cons-list 0.069435212
+prepared-target-cache 4 launch-cons-list 0.072137696
+pure-branch-test 4 launch-cons-list 0.069339665
+pure-branch-test 5 launch-cons-list 0.067037810
+prepared-target-cache 5 launch-cons-list 0.065940669
+SUMMARY cons.rbel.md pure-branch-test 0.070170556 s (0.067037810 to 0.073512277)
+SUMMARY cons.rbel.md prepared-target-cache 0.069435212 s (0.065940669 to 0.072137696)
+pure-branch-test 1 bootstrap-or-builder 0.000000717
+prepared-target-cache 1 bootstrap-or-builder 0.000000725
+prepared-target-cache 2 bootstrap-or-builder 0.000000708
+pure-branch-test 2 bootstrap-or-builder 0.000000781
+pure-branch-test 3 bootstrap-or-builder 0.000000783
+prepared-target-cache 3 bootstrap-or-builder 0.000000739
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000781 s (0.000000717 to 0.000000783)
+SUMMARY builder-only.rbel.md prepared-target-cache 0.000000725 s (0.000000708 to 0.000000739)
+
+[share-captured-scope.txt]
+pure-branch-test 1 launch-cons-list 0.067510565
+share-captured-scope 1 launch-cons-list 0.064745008
+share-captured-scope 2 launch-cons-list 0.064495665
+pure-branch-test 2 launch-cons-list 0.066925771
+pure-branch-test 3 launch-cons-list 0.067975665
+share-captured-scope 3 launch-cons-list 0.064924762
+share-captured-scope 4 launch-cons-list 0.064314687
+pure-branch-test 4 launch-cons-list 0.073860023
+pure-branch-test 5 launch-cons-list 0.073415406
+share-captured-scope 5 launch-cons-list 0.070763656
+SUMMARY cons.rbel.md pure-branch-test 0.067975665 s (0.066925771 to 0.073860023)
+SUMMARY cons.rbel.md share-captured-scope 0.064745008 s (0.064314687 to 0.070763656)
+pure-branch-test 1 bootstrap-or-builder 0.000000695
+share-captured-scope 1 bootstrap-or-builder 0.000000682
+share-captured-scope 2 bootstrap-or-builder 0.000000700
+pure-branch-test 2 bootstrap-or-builder 0.000000794
+pure-branch-test 3 bootstrap-or-builder 0.000000707
+share-captured-scope 3 bootstrap-or-builder 0.000000750
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000707 s (0.000000695 to 0.000000794)
+SUMMARY builder-only.rbel.md share-captured-scope 0.000000700 s (0.000000682 to 0.000000750)
+
+[borrow-syntax.txt]
+pure-branch-test 1 launch-cons-list 0.072810273
+borrow-syntax 1 launch-cons-list 0.067974765
+borrow-syntax 2 launch-cons-list 0.066815273
+pure-branch-test 2 launch-cons-list 0.073278308
+pure-branch-test 3 launch-cons-list 0.073340652
+borrow-syntax 3 launch-cons-list 0.071689567
+borrow-syntax 4 launch-cons-list 0.068350879
+pure-branch-test 4 launch-cons-list 0.069458237
+pure-branch-test 5 launch-cons-list 0.072166244
+borrow-syntax 5 launch-cons-list 0.070434617
+SUMMARY cons.rbel.md pure-branch-test 0.072810273 s (0.069458237 to 0.073340652)
+SUMMARY cons.rbel.md borrow-syntax 0.068350879 s (0.066815273 to 0.071689567)
+pure-branch-test 1 bootstrap-or-builder 0.000000764
+borrow-syntax 1 bootstrap-or-builder 0.000000696
+borrow-syntax 2 bootstrap-or-builder 0.000000704
+pure-branch-test 2 bootstrap-or-builder 0.000000751
+pure-branch-test 3 bootstrap-or-builder 0.000000693
+borrow-syntax 3 bootstrap-or-builder 0.000000782
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000751 s (0.000000693 to 0.000000764)
+SUMMARY builder-only.rbel.md borrow-syntax 0.000000704 s (0.000000696 to 0.000000782)
+
+[reuse-vm-operands.txt]
+pure-branch-test 1 launch-cons-list 0.072348419
+reuse-vm-operands 1 launch-cons-list 0.066807435
+reuse-vm-operands 2 launch-cons-list 0.063836706
+pure-branch-test 2 launch-cons-list 0.068030771
+pure-branch-test 3 launch-cons-list 0.073098802
+reuse-vm-operands 3 launch-cons-list 0.066239919
+reuse-vm-operands 4 launch-cons-list 0.068310048
+pure-branch-test 4 launch-cons-list 0.073223669
+pure-branch-test 5 launch-cons-list 0.068457404
+reuse-vm-operands 5 launch-cons-list 0.063283802
+SUMMARY cons.rbel.md pure-branch-test 0.072348419 s (0.068030771 to 0.073223669)
+SUMMARY cons.rbel.md reuse-vm-operands 0.066239919 s (0.063283802 to 0.068310048)
+pure-branch-test 1 bootstrap-or-builder 0.000000699
+reuse-vm-operands 1 bootstrap-or-builder 0.000000800
+reuse-vm-operands 2 bootstrap-or-builder 0.000000751
+pure-branch-test 2 bootstrap-or-builder 0.000000704
+pure-branch-test 3 bootstrap-or-builder 0.000000685
+reuse-vm-operands 3 bootstrap-or-builder 0.000000771
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000699 s (0.000000685 to 0.000000704)
+SUMMARY builder-only.rbel.md reuse-vm-operands 0.000000771 s (0.000000751 to 0.000000800)
+
+[share-and-borrow.txt]
+pure-branch-test 1 launch-cons-list 0.067047933
+share-and-borrow 1 launch-cons-list 0.065425708
+share-and-borrow 2 launch-cons-list 0.064630400
+pure-branch-test 2 launch-cons-list 0.067835925
+pure-branch-test 3 launch-cons-list 0.066829050
+share-and-borrow 3 launch-cons-list 0.064150229
+share-and-borrow 4 launch-cons-list 0.064334154
+pure-branch-test 4 launch-cons-list 0.067257750
+pure-branch-test 5 launch-cons-list 0.068243692
+share-and-borrow 5 launch-cons-list 0.065078867
+SUMMARY cons.rbel.md pure-branch-test 0.067257750 s (0.066829050 to 0.068243692)
+SUMMARY cons.rbel.md share-and-borrow 0.064630400 s (0.064150229 to 0.065425708)
+pure-branch-test 1 bootstrap-or-builder 0.000000722
+share-and-borrow 1 bootstrap-or-builder 0.000000691
+share-and-borrow 2 bootstrap-or-builder 0.000000677
+pure-branch-test 2 bootstrap-or-builder 0.000000697
+pure-branch-test 3 bootstrap-or-builder 0.000000706
+share-and-borrow 3 bootstrap-or-builder 0.000000672
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000706 s (0.000000697 to 0.000000722)
+SUMMARY builder-only.rbel.md share-and-borrow 0.000000677 s (0.000000672 to 0.000000691)
+
+[inline-native-operands.txt]
+pure-branch-test 1 launch-cons-list 0.068659735
+inline-native-operands 1 launch-cons-list 0.063962156
+inline-native-operands 2 launch-cons-list 0.063680413
+pure-branch-test 2 launch-cons-list 0.072099325
+pure-branch-test 3 launch-cons-list 0.071768417
+inline-native-operands 3 launch-cons-list 0.069764729
+inline-native-operands 4 launch-cons-list 0.069308135
+pure-branch-test 4 launch-cons-list 0.073333340
+pure-branch-test 5 launch-cons-list 0.071058773
+inline-native-operands 5 launch-cons-list 0.069105719
+SUMMARY cons.rbel.md pure-branch-test 0.071768417 s (0.068659735 to 0.073333340)
+SUMMARY cons.rbel.md inline-native-operands 0.069105719 s (0.063680413 to 0.069764729)
+pure-branch-test 1 bootstrap-or-builder 0.000000714
+inline-native-operands 1 bootstrap-or-builder 0.000000699
+inline-native-operands 2 bootstrap-or-builder 0.000000724
+pure-branch-test 2 bootstrap-or-builder 0.000000714
+pure-branch-test 3 bootstrap-or-builder 0.000000746
+inline-native-operands 3 bootstrap-or-builder 0.000000715
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000714 s (0.000000714 to 0.000000746)
+SUMMARY builder-only.rbel.md inline-native-operands 0.000000715 s (0.000000699 to 0.000000724)
+
+[vm-buffer-scope.txt]
+pure-branch-test 1 launch-cons-list 0.067500200
+vm-buffer-scope 1 launch-cons-list 0.060520890
+vm-buffer-scope 2 launch-cons-list 0.061308329
+pure-branch-test 2 launch-cons-list 0.071193912
+pure-branch-test 3 launch-cons-list 0.070877065
+vm-buffer-scope 3 launch-cons-list 0.063838515
+vm-buffer-scope 4 launch-cons-list 0.062958006
+pure-branch-test 4 launch-cons-list 0.071120627
+pure-branch-test 5 launch-cons-list 0.072283210
+vm-buffer-scope 5 launch-cons-list 0.065416621
+SUMMARY cons.rbel.md pure-branch-test 0.071120627 s (0.067500200 to 0.072283210)
+SUMMARY cons.rbel.md vm-buffer-scope 0.062958006 s (0.060520890 to 0.065416621)
+pure-branch-test 1 bootstrap-or-builder 0.000000843
+vm-buffer-scope 1 bootstrap-or-builder 0.000000775
+vm-buffer-scope 2 bootstrap-or-builder 0.000000729
+pure-branch-test 2 bootstrap-or-builder 0.000000769
+pure-branch-test 3 bootstrap-or-builder 0.000000734
+vm-buffer-scope 3 bootstrap-or-builder 0.000000686
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000769 s (0.000000734 to 0.000000843)
+SUMMARY builder-only.rbel.md vm-buffer-scope 0.000000729 s (0.000000686 to 0.000000775)

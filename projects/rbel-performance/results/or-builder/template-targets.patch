@@ -1,0 +1,91 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -27,6 +27,7 @@
+     source: Value,
+     callable: Value,
+     name: Rc<str>,
++    target: std::cell::Cell<Option<(u64, Primitive)>>,
+     left: TemplateOperand,
+     right: TemplateOperand,
+ }
+@@ -75,6 +76,7 @@
+         }
+         Some(Rc::new(Self {
+             source: source.clone(), callable, name,
++            target: std::cell::Cell::new(None),
+             left: TemplateOperand::compile(left, fuel),
+             right: TemplateOperand::compile(right, fuel),
+         }))
+@@ -277,7 +279,7 @@
+         let (Value::Symbol(tag), fields) = split(&fields)? else { return None };
+         let (Value::Symbol(name), Value::Nil) = split(&fields)? else { return None };
+         if literal.as_ref() != "lit" || tag.as_ref() != "prim" { return None; }
+-        Some(Box::new(Self { name, operand }))
++        Some(Box::new(Self { name, operand, target: std::cell::Cell::new(None) }))
+     }
+ }
+ 
+@@ -386,14 +388,14 @@
+ 
+     // These native operations cannot run user code or mutate the evaluator.
+     // An unsupported leaf falls back to the normal plan before any effects.
+-    fn eval_template_primitive(&mut self, name: Rc<str>, arguments: &[Value]) -> Result<Option<Value>> {
+-        let Some(Value::Primitive(primitive)) = self.resolve_primitive(&Value::Symbol(name)) else {
+-            return Ok(None);
++    fn resolve_template_primitive(&mut self, name: &Rc<str>) -> Option<Primitive> {
++        let Value::Primitive(primitive) = self.resolve_primitive(&Value::Symbol(name.clone()))? else {
++            return None;
+         };
+         match primitive {
+             Primitive::Id | Primitive::Type | Primitive::Car | Primitive::Cdr | Primitive::Join =>
+-                primitive.call(self, arguments).map(Some),
+-            _ => Ok(None),
++                Some(primitive),
++            _ => None,
+         }
+     }
+ 
+@@ -424,7 +426,15 @@
+         if depth + 1 >= 2048 {
+             return Err("bootstrap evaluation depth exceeded".into());
+         }
+-        self.eval_template_primitive(call.name.clone(), std::slice::from_ref(&call.operand))
++        let target = match call.target.get() {
++            Some(target) => target,
++            None => {
++                let Some(target) = self.resolve_template_primitive(&call.name) else { return Ok(None); };
++                call.target.set(Some(target));
++                target
++            }
++        };
++        target.call(self, std::slice::from_ref(&call.operand)).map(Some)
+     }
+ 
+     fn try_template(&mut self, call: &TemplateCall, machine: &Machine, depth: usize) -> Result<Option<Value>> {
+@@ -433,7 +443,15 @@
+         }
+         let Some(left) = self.try_template_operand(&call.left, machine, depth + 1)? else { return Ok(None); };
+         let Some(right) = self.try_template_operand(&call.right, machine, depth + 1)? else { return Ok(None); };
+-        self.eval_template_primitive(call.name.clone(), &[left, right])
++        let target = match call.target.get() {
++            Some((revision, target)) if revision == self.expansion_revision => target,
++            _ => {
++                let Some(target) = self.resolve_template_primitive(&call.name) else { return Ok(None); };
++                call.target.set(Some((self.expansion_revision, target)));
++                target
++            }
++        };
++        target.call(self, &[left, right]).map(Some)
+     }
+ 
+     fn eval_step(&mut self, form: Value, machine: &mut Machine) -> Result<Step> {
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -34,6 +34,7 @@
+ struct ImmediateCall {
+     name: Rc<str>,
+     operand: Value,
++    target: Cell<Option<eval::Primitive>>,
+ }
+ 
+ struct Pair {

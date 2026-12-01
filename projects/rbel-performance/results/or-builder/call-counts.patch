@@ -1,0 +1,79 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -10,6 +10,13 @@
+ };
+ 
+ use super::super::{source::Source, HostExpansion, ImmediateCall, Pair};
++
++use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
++
++static TARGET: AtomicUsize = AtomicUsize::new(0);
++static BUILDER: AtomicUsize = AtomicUsize::new(0);
++static MACRO: AtomicUsize = AtomicUsize::new(0);
++static STATIC_MISS: AtomicUsize = AtomicUsize::new(0);
+ 
+ pub(super) struct Program {
+     revision: u64,
+@@ -282,6 +289,19 @@
+ }
+ 
+ impl Evaluator {
++    pub(in super::super) fn start_call_counts(&self) {
++        let Value::Closure(closure) = &self.globals["bootstrap-or-form"] else { panic!() };
++        TARGET.store(Rc::as_ptr(closure) as usize, Relaxed);
++        for counter in [&BUILDER, &MACRO, &STATIC_MISS] { counter.store(0, Relaxed); }
++    }
++
++    pub(in super::super) fn end_call_counts(&self) {
++        eprintln!("CALL_COUNTS {} {} {}", BUILDER.load(Relaxed), MACRO.load(Relaxed), STATIC_MISS.load(Relaxed));
++        TARGET.store(0, Relaxed);
++    }
++
++
++
+     pub(in super::super) fn bootstrap_core(document: Document) -> Result<Self> {
+         let mut globals = Bindings::new();
+         let mut primitives = Vec::new();
+@@ -535,6 +555,7 @@
+                                     return Ok(Step::Eval(cached.form.clone()));
+                                 }
+                             }
++                            STATIC_MISS.fetch_add(1, Relaxed);
+                             return Ok(machine.await_step(
+                                 Step::Call(transformer.clone(), operands),
+                                 Continuation::Expansion { syntax, callable, starting_revision: self.expansion_revision },
+@@ -682,13 +703,17 @@
+                                 .ok_or("unsupported Bel primitive")?;
+                             Step::Call(primitive, arguments)
+                         }
+-                        ("lit", "mac") => machine.await_step(
+-                            Step::Call(value.clone(), arguments), Continuation::Macro,
+-                        ),
++                        ("lit", "mac") => {
++                            MACRO.fetch_add(1, Relaxed);
++                            machine.await_step(Step::Call(value.clone(), arguments), Continuation::Macro)
++                        }
+                         _ => return Err("expected a callable value".into()),
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), arguments) => {
++                    if Rc::as_ptr(&closure) as usize == TARGET.load(Relaxed) {
++                        BUILDER.fetch_add(1, Relaxed);
++                    }
+                     let mut bindings = closure.lexical.clone();
+                     let values = Value::list(arguments.into_iter(), Value::Nil);
+                     Self::bind_parameters(closure.parameters.clone(), values, &mut bindings)?;
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -102,9 +102,11 @@
+         return Err(format!("unknown timing mode {timing}"));
+     }
+     document::check_expectation(evaluator, example.form.clone(), expected.clone(), true)?;
++    evaluator.start_call_counts();
+     let start = Instant::now();
+     for _ in 0..calls {
+         black_box(evaluator.evaluate_bel(example.form.clone())?);
+     }
++    evaluator.end_call_counts();
+     Ok(start.elapsed().as_secs_f64() / f64::from(calls))
+ }

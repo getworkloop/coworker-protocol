@@ -1,0 +1,57 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -204,6 +204,28 @@
+     }
+ }
+ 
++// Callables with three fields are common. Inspect the live list at each dispatch
++// without constructing an intermediate argument vector.
++fn callable_fields(callable: &Value) -> Result<Option<[Value; 3]>> {
++    let mut fields = [Value::Nil, Value::Nil, Value::Nil];
++    let mut cursor = callable.clone();
++    for field in &mut fields {
++        match cursor {
++            Value::Pair(pair) => {
++                let (value, rest) = &*pair.borrow();
++                *field = value.clone();
++                cursor = rest.clone();
++            }
++            Value::Nil => return Ok(None),
++            _ => return Err("expected a proper list".into()),
++        }
++    }
++    match cursor {
++        Value::Nil => Ok(Some(fields)),
++        tail => proper_list(tail).map(|_| None),
++    }
++}
++
+ impl Evaluator {
+     pub(in super::super) fn bootstrap_core(document: Document) -> Result<Self> {
+         let mut globals = Bindings::new();
+@@ -330,8 +352,7 @@
+     ) -> Result<Step> {
+         match &callable {
+             Value::Pair(_) => {
+-                let fields = proper_list(callable.clone())?;
+-                if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
++                if let Some([_, Value::Symbol(tag), transformer]) = callable_fields(&callable)? {
+                     match tag.as_ref() {
+                         "static-mac" => {
+                             if let Some((revision, previous, expansion)) = &*syntax.host_expansion.borrow() {
+@@ -446,13 +467,12 @@
+                     Step::Done(primitive.call(self, &arguments)?)
+                 }
+                 Step::Call(callable @ Value::Pair(_), arguments) => {
+-                    let fields = proper_list(callable)?;
+-                    let [Value::Symbol(lit), Value::Symbol(tag), value] = fields.as_slice() else {
++                    let Some([Value::Symbol(lit), Value::Symbol(tag), value]) = callable_fields(&callable)? else {
+                         return Err("expected a callable value".into());
+                     };
+                     match (lit.as_ref(), tag.as_ref()) {
+                         ("lit", "prim") => {
+-                            let primitive = self.resolve_primitive(value)
++                            let primitive = self.resolve_primitive(&value)
+                                 .ok_or("unsupported Bel primitive")?;
+                             Step::Call(primitive, arguments)
+                         }

@@ -1,0 +1,53 @@
+
+running 9 tests
+test eval::base::unsupported_template_operand_preserves_every_macro_effect ... ok
+test eval::base::symbol_operator_preserves_lexical_lookup_and_error_order ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test eval::base::compiled_template_preserves_evaluation_depth_limit ... ok
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+test eval::base::closure_argument_binding_preserves_rest_lists_and_arity_errors ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 1.30s
+
+Stock, candidate and Wasm matched argument-order
+Stock, candidate and Wasm matched registry-mutation
+Stock, candidate and Wasm matched template-checks
+Stock, candidate and Wasm matched escaped-or-source
+Candidate counts per cons (1750, 10057, 9411)
+Five optimized suite runs (seconds, excluding compilation)
+Run 1: 7.27 s
+Run 2: 6.60 s
+Run 3: 7.77 s
+Run 4: 6.82 s
+Run 5: 6.77 s
+Suite median 6.82 s (range 6.60–7.77 s)
+bel-list-allocation median 0.010116150 s/op (range 0.009692075–0.010383808 s/op)
+bel-list-traversal-16 median 0.176180278 s/op (range 0.168041930–0.181668278 s/op)
+bel-list-traversal-32 median 0.355204639 s/op (range 0.339050055–0.365085389 s/op)
+bel-list-traversal-8 median 0.085398278 s/op (range 0.084552639–0.092088930 s/op)
+bel-reader-checked-example median 0.002583479 s/op (range 0.002525096–0.002688775 s/op)
+bel-string-concatenation-25 median 0.853391791 s/op (range 0.839211042–0.878061167 s/op)
+bel-string-concatenation-5 median 0.195257125 s/op (range 0.182650166–0.198739750 s/op)
+bootstrap-closure-calls median 0.000000236 s/op (range 0.000000235–0.000000244 s/op)
+bootstrap-nested-arguments median 0.000156743 s/op (range 0.000155662–0.000168350 s/op)
+cold-startup median 0.769762125 s/op (range 0.758384541–0.829142167 s/op)
+launch-apply-or median 0.017113163 s/op (range 0.016619658–0.017654629 s/op)
+launch-cons-list median 0.079127108 s/op (range 0.077212225–0.083023529 s/op)
+launch-destructure median 0.015102187 s/op (range 0.014707650–0.015790721 s/op)
+repl-checked-submission median 0.881543041 s/op (range 0.829247292–0.895929000 s/op)
+repl-example-paste median 0.000716721 s/op (range 0.000699912–0.000762408 s/op)
+template-depth-timed 1 launch-cons-list 0.092320592 builder_ms 1.036773
+symbol-call-timed 1 launch-cons-list 0.080832042 builder_ms 0.979509
+symbol-call-timed 2 launch-cons-list 0.076876117 builder_ms 0.930582
+template-depth-timed 2 launch-cons-list 0.085169708 builder_ms 0.936695
+template-depth-timed 3 launch-cons-list 0.091441925 builder_ms 1.023479
+symbol-call-timed 3 launch-cons-list 0.081677292 builder_ms 0.995224
+symbol-call-timed 4 launch-cons-list 0.080488100 builder_ms 0.974361
+template-depth-timed 4 launch-cons-list 0.092519117 builder_ms 1.104117
+template-depth-timed 5 launch-cons-list 0.090340033 builder_ms 0.977823
+symbol-call-timed 5 launch-cons-list 0.076030758 builder_ms 0.925164
+template-depth-timed 1.023479 ms (range 0.936695–1.104117)
+symbol-call-timed 0.974361 ms (range 0.925164–0.995224)

@@ -1,0 +1,25 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -616,9 +616,9 @@
+             Continuation::Expansion { syntax, callable, starting_revision } => {
+                 syntax.stable_expansion_shape.set(starting_revision == self.expansion_revision);
+                 let immediate_call = syntax.stable_expansion_shape.get().then(|| ImmediateCall::from_form(&value)).flatten();
+-                syntax.host_expansion.replace(Some(HostExpansion {
++                syntax.host_expansion.replace(Some(Box::new(HostExpansion {
+                     revision: self.expansion_revision, callable, form: value.clone(), immediate_call,
+-                }));
++                })));
+                 Step::Eval(value)
+             }
+             Continuation::Macro => Step::Eval(value),
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -41,7 +41,7 @@
+     parts: RefCell<(Value, Value)>,
+     compiled_syntax: Cell<bool>,
+     // Cached lowering of trusted bootstrap instructions.
+-    host_expansion: RefCell<Option<HostExpansion>>,
++    host_expansion: RefCell<Option<Box<HostExpansion>>>,
+     stable_expansion_shape: Cell<bool>,
+     // Only original source forms carry a location. Constructed lists inherit the call site.
+     source: Option<Rc<source::Source>>,

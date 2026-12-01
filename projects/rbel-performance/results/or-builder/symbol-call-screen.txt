@@ -1,0 +1,20 @@
+template-depth 1 launch-cons-list 0.088857829
+symbol-call 1 launch-cons-list 0.077150350
+symbol-call 2 launch-cons-list 0.076933369
+template-depth 2 launch-cons-list 0.088188523
+template-depth 3 launch-cons-list 0.089760479
+symbol-call 3 launch-cons-list 0.079977565
+symbol-call 4 launch-cons-list 0.076453408
+template-depth 4 launch-cons-list 0.085095098
+template-depth 5 launch-cons-list 0.085408490
+symbol-call 5 launch-cons-list 0.075673685
+SUMMARY cons.rbel.md template-depth 0.088188523 s (0.085095098 to 0.089760479)
+SUMMARY cons.rbel.md symbol-call 0.076933369 s (0.075673685 to 0.079977565)
+template-depth 1 bootstrap-or-builder 0.000000715
+symbol-call 1 bootstrap-or-builder 0.000000700
+symbol-call 2 bootstrap-or-builder 0.000000705
+template-depth 2 bootstrap-or-builder 0.000000771
+template-depth 3 bootstrap-or-builder 0.000000715
+symbol-call 3 bootstrap-or-builder 0.000000698
+SUMMARY builder-only.rbel.md template-depth 0.000000715 s (0.000000715 to 0.000000771)
+SUMMARY builder-only.rbel.md symbol-call 0.000000700 s (0.000000698 to 0.000000705)

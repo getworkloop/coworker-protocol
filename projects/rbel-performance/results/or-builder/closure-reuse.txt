@@ -1,0 +1,38 @@
+[closure-hotness-complete.txt]
+CLOSURE_TRAFFIC compiled-current 11 32510 32499 32433 32169
+CLOSURE_TRAFFIC compiled-stale 0 0 0 0 0
+CLOSURE_TRAFFIC uncompiled-symbol-call 9067 92242 83175 81313 79678
+CLOSURE_TRAFFIC uncompiled-other 86 393 307 283 220
+launch-cons-list 0.056934792
+CLOSURE_TRAFFIC compiled-current 11 32510 32499 32433 32169
+CLOSURE_TRAFFIC compiled-stale 0 0 0 0 0
+CLOSURE_TRAFFIC uncompiled-symbol-call 9067 92242 83175 81313 79678
+CLOSURE_TRAFFIC uncompiled-other 86 393 307 283 220
+launch-cons-list 0.056697916
+CLOSURE_TRAFFIC compiled-current 11 32510 32499 32433 32169
+CLOSURE_TRAFFIC compiled-stale 0 0 0 0 0
+CLOSURE_TRAFFIC uncompiled-symbol-call 9067 92242 83175 81313 79678
+CLOSURE_TRAFFIC uncompiled-other 86 393 307 283 220
+launch-cons-list 0.055981958
+
+[lazy-symbol-body.txt]
+wider-global-cache 1 launch-cons-list 0.051259415
+lazy-symbol-body 1 launch-cons-list 0.051424581
+lazy-symbol-body 2 launch-cons-list 0.051408804
+wider-global-cache 2 launch-cons-list 0.051922408
+wider-global-cache 3 launch-cons-list 0.051707248
+lazy-symbol-body 3 launch-cons-list 0.051909065
+lazy-symbol-body 4 launch-cons-list 0.051696806
+wider-global-cache 4 launch-cons-list 0.051609521
+wider-global-cache 5 launch-cons-list 0.051105237
+lazy-symbol-body 5 launch-cons-list 0.051427833
+SUMMARY cons.rbel.md wider-global-cache 0.051609521 s (0.051105237 to 0.051922408)
+SUMMARY cons.rbel.md lazy-symbol-body 0.051427833 s (0.051408804 to 0.051909065)
+wider-global-cache 1 bootstrap-or-builder 0.000000636
+lazy-symbol-body 1 bootstrap-or-builder 0.000000635
+lazy-symbol-body 2 bootstrap-or-builder 0.000000645
+wider-global-cache 2 bootstrap-or-builder 0.000000637
+wider-global-cache 3 bootstrap-or-builder 0.000000638
+lazy-symbol-body 3 bootstrap-or-builder 0.000000645
+SUMMARY builder-only.rbel.md wider-global-cache 0.000000637 s (0.000000636 to 0.000000638)
+SUMMARY builder-only.rbel.md lazy-symbol-body 0.000000645 s (0.000000635 to 0.000000645)

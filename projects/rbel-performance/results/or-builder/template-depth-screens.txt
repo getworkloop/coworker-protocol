@@ -1,0 +1,49 @@
+[pair-access.txt]
+argument-buffer-timed 1 launch-cons-list 0.086124258 builder_ms 1.071199
+template-pair-access 1 launch-cons-list 0.087055717 builder_ms 1.052760
+template-pair-access 2 launch-cons-list 0.087089808 builder_ms 1.044453
+argument-buffer-timed 2 launch-cons-list 0.086629758 builder_ms 1.061543
+argument-buffer-timed 3 launch-cons-list 0.087305808 builder_ms 1.076826
+template-pair-access 3 launch-cons-list 0.087793400 builder_ms 1.078963
+template-pair-access 4 launch-cons-list 0.087650383 builder_ms 1.075490
+argument-buffer-timed 4 launch-cons-list 0.086649417 builder_ms 1.058955
+argument-buffer-timed 5 launch-cons-list 0.086729258 builder_ms 1.057709
+template-pair-access 5 launch-cons-list 0.086529242 builder_ms 1.030233
+argument-buffer-timed 1.061543 ms (range 1.057709–1.076826)
+template-pair-access 1.052760 ms (range 1.030233–1.078963)
+
+[control-operands.txt]
+argument-buffer 1 launch-cons-list 0.086358004
+control-operands 1 launch-cons-list 0.085892585
+control-operands 2 launch-cons-list 0.085472821
+argument-buffer 2 launch-cons-list 0.086548992
+argument-buffer 3 launch-cons-list 0.085846521
+control-operands 3 launch-cons-list 0.086306977
+control-operands 4 launch-cons-list 0.085599548
+argument-buffer 4 launch-cons-list 0.086502463
+argument-buffer 5 launch-cons-list 0.085626887
+control-operands 5 launch-cons-list 0.088914896
+SUMMARY cons.rbel.md argument-buffer 0.086358004 s (0.085626887 to 0.086548992)
+SUMMARY cons.rbel.md control-operands 0.085892585 s (0.085472821 to 0.088914896)
+argument-buffer 1 bootstrap-or-builder 0.000000749
+control-operands 1 bootstrap-or-builder 0.000000742
+control-operands 2 bootstrap-or-builder 0.000000755
+argument-buffer 2 bootstrap-or-builder 0.000000714
+argument-buffer 3 bootstrap-or-builder 0.000000720
+control-operands 3 bootstrap-or-builder 0.000000755
+SUMMARY builder-only.rbel.md argument-buffer 0.000000720 s (0.000000714 to 0.000000749)
+SUMMARY builder-only.rbel.md control-operands 0.000000755 s (0.000000742 to 0.000000755)
+
+[template-depth.txt]
+argument-buffer-timed 1 launch-cons-list 0.086872342 builder_ms 1.054122
+template-depth-timed 1 launch-cons-list 0.086234250 builder_ms 0.934723
+template-depth-timed 2 launch-cons-list 0.086607042 builder_ms 0.944672
+argument-buffer-timed 2 launch-cons-list 0.087811425 builder_ms 1.074262
+argument-buffer-timed 3 launch-cons-list 0.085526858 builder_ms 1.028300
+template-depth-timed 3 launch-cons-list 0.086908300 builder_ms 1.037859
+template-depth-timed 4 launch-cons-list 0.086258892 builder_ms 1.024065
+argument-buffer-timed 4 launch-cons-list 0.087476567 builder_ms 1.064617
+argument-buffer-timed 5 launch-cons-list 0.087284033 builder_ms 1.066607
+template-depth-timed 5 launch-cons-list 0.086298267 builder_ms 0.955554
+argument-buffer-timed 1.064617 ms (range 1.028300–1.074262)
+template-depth-timed 0.955554 ms (range 0.934723–1.037859)

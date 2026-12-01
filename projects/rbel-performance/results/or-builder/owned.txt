@@ -1,0 +1,27 @@
+
+running 6 tests
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+test eval::base::unsupported_template_operand_preserves_every_macro_effect ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 1.66s
+
+template-targets 1 launch-cons-list 0.121900198
+template-owned 1 launch-cons-list 0.117604335
+template-owned 2 launch-cons-list 0.113465523
+template-targets 2 launch-cons-list 0.113559446
+template-targets 3 launch-cons-list 0.119655717
+template-owned 3 launch-cons-list 0.116689558
+SUMMARY cons.rbel.md template-targets 0.119655717 s (0.113559446 to 0.121900198)
+SUMMARY cons.rbel.md template-owned 0.116689558 s (0.113465523 to 0.117604335)
+template-targets 1 bootstrap-or-builder 0.000001388
+template-owned 1 bootstrap-or-builder 0.000000877
+template-owned 2 bootstrap-or-builder 0.000000916
+template-targets 2 bootstrap-or-builder 0.000001455
+template-targets 3 bootstrap-or-builder 0.000001449
+template-owned 3 bootstrap-or-builder 0.000000872
+SUMMARY builder-only.rbel.md template-targets 0.000001449 s (0.000001388 to 0.000001455)
+SUMMARY builder-only.rbel.md template-owned 0.000000877 s (0.000000872 to 0.000000916)

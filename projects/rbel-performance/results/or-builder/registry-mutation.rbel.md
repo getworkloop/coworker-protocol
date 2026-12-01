@@ -1,0 +1,21 @@
+```rbel code runtime
+(let saved bootstrap-primitives
+  (let old (join 'registry-probe (fn (ignored) 'old))
+    (let newer (join 'registry-probe (fn (ignored) 'new))
+      (let original-tail (join old saved)
+        (let newer-tail (join newer original-tail)
+          (let head (join (join 'registry-marker nil) newer-tail)
+            (let installed (rbel-bind 'bootstrap-primitives head)
+              (let call (fn (argument) ((lit prim registry-probe) argument))
+                (let first (call nil)
+                  (let hit (call nil)
+                    (let later (call (xdr newer (fn (ignored) 'edited)))
+                      (let spliced (xdr head original-tail)
+                        (let before-rebind (call nil)
+                          (let rebound (rbel-bind 'bootstrap-primitives newer-tail)
+                            (let after-rebind (call nil)
+                              (let restored (rbel-bind 'bootstrap-primitives saved)
+                                (if (= (list first hit later before-rebind after-rebind)
+                                       '(new new edited old edited))
+                                    t (err 'primitive-registry-mutation))))))))))))))))))
+```

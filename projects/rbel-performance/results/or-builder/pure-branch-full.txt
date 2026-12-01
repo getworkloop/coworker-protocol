@@ -1,0 +1,62 @@
+
+running 10 tests
+test eval::base::closure_argument_binding_preserves_rest_lists_and_arity_errors ... ok
+test eval::base::symbol_operator_preserves_lexical_lookup_and_error_order ... ok
+test eval::base::branch_test_preserves_live_macro_and_runs_only_selected_branch ... ok
+test eval::base::unsupported_template_operand_preserves_every_macro_effect ... ok
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test eval::base::compiled_template_preserves_evaluation_depth_limit ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 1.47s
+
+Stock, candidate and Wasm matched argument-order
+Stock, candidate and Wasm matched registry-mutation
+Stock, candidate and Wasm matched template-checks
+Stock, candidate and Wasm matched escaped-or-source
+Candidate counts per cons (1750, 10057, 9411)
+Five optimized suite runs (seconds, excluding compilation)
+Run 1: 6.58 s
+Run 2: 5.73 s
+Run 3: 6.26 s
+Run 4: 5.30 s
+Run 5: 5.91 s
+Suite median 5.91 s (range 5.30–6.58 s)
+bel-list-allocation median 0.008468875 s/op (range 0.008446858–0.008553483 s/op)
+bel-list-traversal-16 median 0.151464306 s/op (range 0.149175472–0.160648583 s/op)
+bel-list-traversal-32 median 0.301822792 s/op (range 0.298168917–0.304174639 s/op)
+bel-list-traversal-8 median 0.075947125 s/op (range 0.074842750–0.079514305 s/op)
+bel-reader-checked-example median 0.002209221 s/op (range 0.002188212–0.002347437 s/op)
+bel-string-concatenation-25 median 0.723885458 s/op (range 0.715716833–0.724237625 s/op)
+bel-string-concatenation-5 median 0.162431083 s/op (range 0.160097250–0.162993042 s/op)
+bootstrap-closure-calls median 0.000000241 s/op (range 0.000000236–0.000000256 s/op)
+bootstrap-nested-arguments median 0.000152882 s/op (range 0.000150630–0.000162082 s/op)
+cold-startup median 0.657880333 s/op (range 0.648700458–0.679025375 s/op)
+launch-apply-or median 0.014627904 s/op (range 0.014512808–0.014712346 s/op)
+launch-cons-list median 0.067829354 s/op (range 0.067385117–0.068186050 s/op)
+launch-destructure median 0.012946267 s/op (range 0.012790413–0.013003679 s/op)
+repl-checked-submission median 0.729063667 s/op (range 0.722600916–0.731740000 s/op)
+repl-example-paste median 0.000688779 s/op (range 0.000682679–0.000712383 s/op)
+symbol-call 1 launch-cons-list 0.076415644
+single-decode-macro 1 launch-cons-list 0.076507504
+single-decode-macro 2 launch-cons-list 0.076203935
+symbol-call 2 launch-cons-list 0.076147690
+symbol-call 3 launch-cons-list 0.076237400
+single-decode-macro 3 launch-cons-list 0.075855096
+single-decode-macro 4 launch-cons-list 0.075525625
+symbol-call 4 launch-cons-list 0.075948000
+symbol-call 5 launch-cons-list 0.075791935
+single-decode-macro 5 launch-cons-list 0.075801885
+SUMMARY cons.rbel.md symbol-call 0.076147690 s (0.075791935 to 0.076415644)
+SUMMARY cons.rbel.md single-decode-macro 0.075855096 s (0.075525625 to 0.076507504)
+symbol-call 1 bootstrap-or-builder 0.000000774
+single-decode-macro 1 bootstrap-or-builder 0.000000707
+single-decode-macro 2 bootstrap-or-builder 0.000000705
+symbol-call 2 bootstrap-or-builder 0.000000700
+symbol-call 3 bootstrap-or-builder 0.000000796
+single-decode-macro 3 bootstrap-or-builder 0.000000721
+SUMMARY builder-only.rbel.md symbol-call 0.000000774 s (0.000000700 to 0.000000796)
+SUMMARY builder-only.rbel.md single-decode-macro 0.000000707 s (0.000000705 to 0.000000721)

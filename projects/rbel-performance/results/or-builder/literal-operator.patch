@@ -1,0 +1,19 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -315,6 +315,16 @@
+                 ("rbel-closure", _) => return Err(format!("invalid {name} form")),
+                 _ => {}
+             }
++        }
++        // Evaluating an explicit literal returns the same pair without effects.
++        // Preserve the depth check for the operator evaluation that this avoids.
++        if matches!(&operator, Value::Pair(literal)
++            if matches!(&literal.borrow().0, Value::Symbol(name) if name.as_ref() == "lit"))
++        {
++            if machine.depth + 1 >= 2048 {
++                return Err("bootstrap evaluation depth exceeded".into());
++            }
++            return self.apply_operator(machine, operator, pair, operands);
+         }
+         Ok(machine.await_step(
+             Step::Eval(operator), Continuation::Operator { syntax: pair, operands },

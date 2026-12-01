@@ -1,0 +1,23 @@
+{
+  "benchmark": [
+    "/private/tmp/rbel-or-builder.57H9sS/native-after-buffer/native/rbel",
+    "--benchmark",
+    "/private/tmp/rbel-or-builder.57H9sS/native-after-buffer/native-cons.rbel.md"
+  ],
+  "benchmark_begin": 968980.413381708,
+  "sample_command": [
+    "/usr/bin/sample",
+    "71989",
+    "5",
+    "2",
+    "-fullPaths",
+    "-file",
+    "/private/tmp/rbel-or-builder.57H9sS/native-after-buffer/native-stacks.txt"
+  ],
+  "sample_end": 968985.528044083,
+  "sample_status": 0,
+  "sample_stderr": "Sampling process 71989 for 5 seconds with 2 milliseconds of run time between samples\nSampling completed, processing symbols...\nSample analysis of process 71989 written to file /private/tmp/rbel-or-builder.57H9sS/native-after-buffer/native-stacks.txt\n",
+  "measured_process_alive": true,
+  "benchmark_end": 968988.289382666,
+  "benchmark_result": "launch-cons-list 0.063007773"
+}

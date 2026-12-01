@@ -1,0 +1,179 @@
+--- direct-inline-scope/coworkers/rbel-bootstrap/base.rs
++++ direct-inline-scope/coworkers/rbel-bootstrap/base.rs
+@@ -640 +640,2 @@
+-    fn bind_parameters(mut parameters: Value, mut arguments: Value, bindings: &mut Scope) -> Result<()> {
++    fn bind_parameters(mut parameters: Value, arguments: Vec<Value>, bindings: &mut Scope) -> Result<()> {
++        let mut arguments = arguments.into_iter();
+@@ -646,4 +647 @@
+-            let Value::Pair(argument) = arguments else {
+-                return Err("not enough bootstrap arguments".into());
+-            };
+-            let (value, tail) = argument.borrow().clone();
++            let value = arguments.next().ok_or("not enough bootstrap arguments")?;
+@@ -652 +649,0 @@
+-            arguments = tail;
+@@ -656 +653 @@
+-                bindings.insert(rest, arguments);
++                bindings.insert(rest, Value::list(arguments, Value::Nil));
+@@ -659 +656 @@
+-            Value::Nil if matches!(arguments, Value::Nil) => Ok(()),
++            Value::Nil if arguments.len() == 0 => Ok(()),
+@@ -723,2 +720 @@
+-                    let values = Value::list(arguments.into_iter(), Value::Nil);
+-                    Self::bind_parameters(closure.parameters.clone(), values, &mut bindings)?;
++                    Self::bind_parameters(closure.parameters.clone(), arguments, &mut bindings)?;
+--- template-leaves/coworkers/rbel-bootstrap/base.rs
++++ template-leaves/coworkers/rbel-bootstrap/base.rs
+@@ -37,0 +38 @@
++    operator: Option<Rc<str>>,
+@@ -43 +44,11 @@
+-        Self { source, nested }
++        let operator = match (&source, &nested) {
++            (Value::Pair(pair), None) => match &pair.borrow().0 {
++                Value::Symbol(name) => {
++                    pair.compiled_syntax.set(true);
++                    Some(name.clone())
++                }
++                _ => None,
++            },
++            _ => None,
++        };
++        Self { source, nested, operator }
+@@ -418 +429 @@
+-        let Value::Symbol(operator) = &pair.borrow().0 else { return Ok(None) };
++        let Some(operator) = &operand.operator else { return Ok(None) };
+--- borrowed-template-scope/coworkers/rbel-bootstrap/base.rs
++++ borrowed-template-scope/coworkers/rbel-bootstrap/base.rs
+@@ -403 +403 @@
+-        &mut self, operand: &TemplateOperand, machine: &Machine, depth: usize,
++        &mut self, operand: &TemplateOperand, scope: &Scope, depth: usize,
+@@ -407 +407 @@
+-            return self.try_template(nested, machine, depth, previous_operator);
++            return self.try_template(nested, scope, depth, previous_operator);
+@@ -414 +414 @@
+-                Value::Symbol(name) => self.lookup_symbol(&machine.scope, name).map(Some),
++                Value::Symbol(name) => self.lookup_symbol(scope, name).map(Some),
+@@ -426 +426 @@
+-            let Ok(value) = self.lookup_symbol(&machine.scope, operator) else { return Ok(None); };
++            let Ok(value) = self.lookup_symbol(scope, operator) else { return Ok(None); };
+@@ -446 +446 @@
+-        &mut self, call: &TemplateCall, machine: &Machine, depth: usize,
++        &mut self, call: &TemplateCall, scope: &Scope, depth: usize,
+@@ -452,2 +452,2 @@
+-        let Some(left) = self.try_template_operand(&call.left, machine, depth + 1, previous_operator)? else { return Ok(None); };
+-        let Some(right) = self.try_template_operand(&call.right, machine, depth + 1, previous_operator)? else { return Ok(None); };
++        let Some(left) = self.try_template_operand(&call.left, scope, depth + 1, previous_operator)? else { return Ok(None); };
++        let Some(right) = self.try_template_operand(&call.right, scope, depth + 1, previous_operator)? else { return Ok(None); };
+@@ -724,0 +725,13 @@
++                    let program = closure.program.as_ref()
++                        .filter(|program| program.revision == self.syntax_revision);
++                    if let Some(program) = program {
++                        if machine.depth >= 2048 {
++                            return Err("bootstrap evaluation depth exceeded".into());
++                        }
++                        if let ControlForm::Template { call, .. } = &program.form {
++                            if let Some(value) = self.try_template(call, &bindings, machine.depth, &mut None)? {
++                                step = Step::Done(value);
++                                continue;
++                            }
++                        }
++                    }
+@@ -726,14 +739,3 @@
+-                    match &closure.program {
+-                        Some(program) if program.revision == self.syntax_revision => {
+-                            if machine.depth >= 2048 {
+-                                return Err("bootstrap evaluation depth exceeded".into());
+-                            }
+-                            if let ControlForm::Template { call, .. } = &program.form {
+-                                if let Some(value) = self.try_template(call, &machine, machine.depth, &mut None)? {
+-                                    step = Step::Done(value);
+-                                    continue;
+-                                }
+-                            }
+-                            program.form.clone().start(&mut machine)
+-                        }
+-                        _ => Step::Eval(closure.body.clone()),
++                    match program {
++                        Some(program) => program.form.clone().start(&mut machine),
++                        None => Step::Eval(closure.body.clone()),
+--- argument-buffer/coworkers/rbel-bootstrap/base.rs
++++ argument-buffer/coworkers/rbel-bootstrap/base.rs
+@@ -97,2 +97,2 @@
+-        pending: std::vec::IntoIter<Value>,
+-        evaluated: Vec<Value>,
++        operands: Vec<Value>,
++        index: usize,
+@@ -365,2 +365,2 @@
+-        mut pending: std::vec::IntoIter<Value>,
+-        mut evaluated: Vec<Value>,
++        mut operands: Vec<Value>,
++        mut index: usize,
+@@ -368 +368 @@
+-        while let Some(form) = pending.next() {
++        while index < operands.len() {
+@@ -372 +372,2 @@
+-            let value = match form {
++            let form = std::mem::replace(&mut operands[index], Value::Nil);
++            operands[index] = match form {
+@@ -379 +380 @@
+-                        Continuation::Arguments { callable, pending, evaluated },
++                        Continuation::Arguments { callable, operands, index },
+@@ -384,3 +385,3 @@
+-            evaluated.push(value);
+-        }
+-        Ok(Step::Call(callable, evaluated))
++            index += 1;
++        }
++        Ok(Step::Call(callable, operands))
+@@ -581,2 +582 @@
+-        let evaluated = Vec::with_capacity(operands.len());
+-        self.next_argument(machine, callable, operands.into_iter(), evaluated)
++        self.next_argument(machine, callable, operands, 0)
+@@ -590,3 +590,3 @@
+-            Continuation::Arguments { callable, pending, mut evaluated } => {
+-                evaluated.push(value);
+-                self.next_argument(machine, callable, pending, evaluated)?
++            Continuation::Arguments { callable, mut operands, index } => {
++                operands[index] = value;
++                self.next_argument(machine, callable, operands, index + 1)?
+@@ -640 +640,2 @@
+-    fn bind_parameters(mut parameters: Value, mut arguments: Value, bindings: &mut Scope) -> Result<()> {
++    fn bind_parameters(mut parameters: Value, arguments: Vec<Value>, bindings: &mut Scope) -> Result<()> {
++        let mut arguments = arguments.into_iter();
+@@ -646,4 +647 @@
+-            let Value::Pair(argument) = arguments else {
+-                return Err("not enough bootstrap arguments".into());
+-            };
+-            let (value, tail) = argument.borrow().clone();
++            let value = arguments.next().ok_or("not enough bootstrap arguments")?;
+@@ -652 +649,0 @@
+-            arguments = tail;
+@@ -656 +653 @@
+-                bindings.insert(rest, arguments);
++                bindings.insert(rest, Value::list(arguments, Value::Nil));
+@@ -659 +656 @@
+-            Value::Nil if matches!(arguments, Value::Nil) => Ok(()),
++            Value::Nil if arguments.len() == 0 => Ok(()),
+@@ -723,2 +720 @@
+-                    let values = Value::list(arguments.into_iter(), Value::Nil);
+-                    Self::bind_parameters(closure.parameters.clone(), values, &mut bindings)?;
++                    Self::bind_parameters(closure.parameters.clone(), arguments, &mut bindings)?;
+@@ -899,0 +896,18 @@
++
++#[cfg(test)]
++#[test]
++fn closure_argument_binding_preserves_rest_lists_and_arity_errors() {
++    let mut evaluator = Evaluator::for_stdin_document().unwrap();
++    let parse = |source| crate::Reader::new(source).read_one().unwrap();
++
++    let form = parse("((rbel-closure (head . rest) rest) 'first 'second 'third)");
++    assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "(second third)");
++
++    for (source, error) in [
++        ("((rbel-closure (item) item))", "not enough bootstrap arguments"),
++        ("((rbel-closure nil nil) 'extra)", "invalid bootstrap argument list"),
++        ("((rbel-closure ((invalid)) nil))", "bootstrap parameter must be a symbol"),
++    ] {
++        assert_eq!(evaluator.runtime_form(parse(source)).err().unwrap(), error, "{source}");
++    }
++}
