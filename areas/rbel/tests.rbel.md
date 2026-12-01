@@ -83,26 +83,47 @@ An omitted optional parameter uses its default. An explicit `nil` supplies a val
 => (a b nil)
 ```
 
-Ordinary argument lists preserve left-to-right shadowing, lexical capture,
-and a dotted rest list. General parameter patterns see bindings established
-by earlier parameters.
+When a parameter name appears twice, the later argument's binding wins.
 
 ```rbel example=flat-closure-binding
 ((fn (x x) x) 'first 'second)
 => second
+```
 
+A closure keeps its captured bindings while binding a fixed parameter and
+collecting the remaining arguments in a dotted rest list.
+
+```rbel example=closure-capture-and-rest
 (let saved 'outer ((fn (head . remain) (list saved head remain)) 'a 'b 'c))
 => (outer a (b c))
+```
 
+An optional parameter's default can read an earlier parameter.
+
+```rbel example=earlier-parameter-binding
 ((fn (x (o y x)) y) 'first)
 => first
+```
 
+An empty parameter list accepts a call with no arguments.
+
+```rbel example=empty-parameter-list
 ((fn () 'empty))
 => empty
+```
 
+A symbol-only parameter pattern binds the entire argument list to that
+symbol. Here `fn lit` binds both arguments to `lit`.
+
+```rbel example=symbol-only-parameter
 ((fn lit lit) 'a 'b)
 => (a b)
+```
 
+A dotted pattern binds its fixed parameters first. In `(x . lit)`, `x`
+gets the first argument and `lit` gets the rest.
+
+```rbel example=dotted-rest-parameter
 ((fn (x . lit) lit) 'a 'b 'c)
 => (b c)
 ```
