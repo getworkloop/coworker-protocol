@@ -21,4 +21,4 @@ The fast path for the timed examples handles a well-formed quotation and an atom
 
 ## Review status
 
-This draft records the measured implementation. The VM-only policy merged in #12 requires performance changes to stay in the VM and preserve the language definitions. This branch also changes `rbel.rbel.md`, `repl-reader.rbel.md`, and `repl.rbel.md`. Bringing the implementation into that policy is a merge blocker. [RBel performance policy](../areas/rbel/INTENT.md#constraints)
+The quotation and expectation fast path lives in the REPL runtime, alongside the code that runs examples. The draft keeps the language document `rbel.rbel.md` and Paul Graham's `bel.rbel.md` at the `main` versions. Review of the REPL source changes under the VM-only policy is still open. The phase results above are from the original measured commit. After the move, the normal launcher measured a five-run median of 2.246 ms (2.191–2.347 ms). [REPL runtime](../areas/rbel/repl.rbel.md) · [RBel performance policy](../areas/rbel/INTENT.md#constraints)

@@ -90,24 +90,6 @@ Here's our actual reader for blocks.
         (list 'checked value)
       (list 'mismatch (rbel-expectation-error value expectation))))
 
-; The compiler only uses this region with the original evaluator and
-; primitive bindings. Nil asks the caller to evaluate through the VM.
-(def rbel-constant-result (kind form expectation)
-  (if (and (id kind 'example)
-           (repl-host 'pair form)
-           (id (car form) 'quote))
-      (let operands (cdr form)
-        (if (and (repl-host 'pair operands) (no (cdr operands)))
-            (let value (car operands)
-              (if (no expectation)
-                  (list 'generated value)
-                  (let expected (cadr expectation)
-                    (if (and (no (id (type value) 'pair))
-                             (no (id (type expected) 'pair))
-                             (id (if (id value expected) t nil)
-                                 (if (id (car expectation) 'equal) t nil)))
-                        (list 'checked value)))))))))
-
 (def rbel-evaluate-form (kind form expectation)
   (let show (and (id kind 'code) (document-output-p form))
     (let outcome (repl-host 'evaluate kind form)
