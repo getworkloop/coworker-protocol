@@ -49,6 +49,30 @@ Function calls evaluate their arguments before calling the function. The nested 
 => (a . b)
 ```
 
+A public `apply` shares the supplied rest list with the called function.
+Mutating that tail changes the caller's list.
+
+```rbel example=apply-rest-identity
+(let args (list 'head 'middle 'last)
+  (let tail (apply (fn (head . rest) rest) args)
+    (let changed (xdr tail nil)
+      (list (id tail (cdr args)) args))))
+=> (t (head middle))
+```
+
+A bootstrap call allocates a fresh rest list. Its elements keep their identity.
+
+```rbel code runtime
+(let item (join 'shared nil)
+  (let args (list 'head item 'last)
+    (let rest (apply (fn (head . tail) tail) args)
+      (let changed (xdr rest nil)
+        (if (and (no (id rest (cdr args)))
+                 (id (car rest) item)
+                 (id (car (cdr (cdr args))) 'last))
+            t (err 'bootstrap-rest-identity))))))
+```
+
 An omitted optional parameter uses its default. An explicit `nil` supplies a value and skips the default expression.
 
 ```rbel example=parameter-binding

@@ -1,0 +1,46 @@
+diff --git a/coworkers/rbel-bootstrap/base.rs b/coworkers/rbel-bootstrap/base.rs
+index 8c4aeb1..42add13 100644
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -376,26 +376,23 @@ impl Evaluator {
+         })
+     }
+ 
+-    fn bind_parameters(mut parameters: Value, mut arguments: Value, bindings: &mut Scope) -> Result<()> {
++    fn bind_parameters(mut parameters: Value, arguments: Vec<Value>, bindings: &mut Scope) -> Result<()> {
++        let mut arguments = arguments.into_iter();
+         while let Value::Pair(parameter) = parameters {
+             let (name, remaining) = parameter.borrow().clone();
+             let Value::Symbol(name) = name else {
+                 return Err("bootstrap parameter must be a symbol".into());
+             };
+-            let Value::Pair(argument) = arguments else {
+-                return Err("not enough bootstrap arguments".into());
+-            };
+-            let (value, tail) = argument.borrow().clone();
++            let value = arguments.next().ok_or("not enough bootstrap arguments")?;
+             bindings.locals.insert(name, value);
+             parameters = remaining;
+-            arguments = tail;
+         }
+         match parameters {
+             Value::Symbol(rest) => {
+-                bindings.locals.insert(rest, arguments);
++                bindings.locals.insert(rest, Value::list(arguments, Value::Nil));
+                 Ok(())
+             }
+-            Value::Nil if matches!(arguments, Value::Nil) => Ok(()),
++            Value::Nil if arguments.len() == 0 => Ok(()),
+             _ => Err("invalid bootstrap argument list".into()),
+         }
+     }
+@@ -448,8 +445,7 @@ impl Evaluator {
+                 }
+                 Step::Call(Value::Closure(closure), arguments) => {
+                     let mut bindings = closure.lexical.clone();
+-                    let values = Value::list(arguments.into_iter(), Value::Nil);
+-                    Self::bind_parameters(closure.parameters.clone(), values, &mut bindings)?;
++                    Self::bind_parameters(closure.parameters.clone(), arguments, &mut bindings)?;
+                     machine.scope = Rc::new(bindings);
+                     match &closure.program {
+                         Some(program) if program.revision == self.syntax_revision => {

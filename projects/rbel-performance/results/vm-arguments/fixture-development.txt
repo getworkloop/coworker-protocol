@@ -1,0 +1,17 @@
+Start 2026-12-01T03:16:21.784558+00:00 arm64
+Base revision 02f94f0; patch SHA256 86172fa617429c7e67dbea2bb5917985b8ca074d8e3130f1b91b78d96e63bc3f baseline binary SHA256 7dbc23c1358e90f764c203ea67aa39a6389bc5a2ea29f9a718cab98d7c7ac63e
+RUN rustc -Vv
+EXIT 0 stdout rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5 stderr
+RUN rustc --edition=2021 -O /private/tmp/rbel-e13.DCBjEICp/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-e13.DCBjEICp/candidate-rbel
+EXIT 0 stdout  stderr
+baseline 7dbc23c1358e90f764c203ea67aa39a6389bc5a2ea29f9a718cab98d7c7ac63e
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel /private/tmp/rbel-e13.DCBjEICp/vm-args.rbel.md
+EXIT 1 stdout t
+t
+t stderr rbel: /private/tmp/rbel-e13.DCBjEICp/vm-args.rbel.md:5: Bel evaluator: rest-identity

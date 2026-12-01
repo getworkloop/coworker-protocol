@@ -1,0 +1,67 @@
+Start 2026-12-01T03:17:04.029170+00:00 arm64
+Base revision 02f94f0; patch SHA256 86172fa617429c7e67dbea2bb5917985b8ca074d8e3130f1b91b78d96e63bc3f baseline binary SHA256 7dbc23c1358e90f764c203ea67aa39a6389bc5a2ea29f9a718cab98d7c7ac63e
+RUN rustc -Vv
+EXIT 0 stdout rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5 stderr
+RUN rustc --edition=2021 -O /private/tmp/rbel-e13.DCBjEICp/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-e13.DCBjEICp/candidate-rbel
+EXIT 0 stdout  stderr
+baseline 7dbc23c1358e90f764c203ea67aa39a6389bc5a2ea29f9a718cab98d7c7ac63e
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel /private/tmp/rbel-e13.DCBjEICp/vm-args.rbel.md
+EXIT 0 stdout t
+t
+t
+t stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel /private/tmp/rbel-e13.DCBjEICp/malformed-before-missing.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e13.DCBjEICp/malformed-before-missing.rbel.md:1: bootstrap parameter must be a symbol
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel /private/tmp/rbel-e13.DCBjEICp/missing-before-malformed.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e13.DCBjEICp/missing-before-malformed.rbel.md:1: not enough bootstrap arguments
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel /private/tmp/rbel-e13.DCBjEICp/malformed-after-bound.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e13.DCBjEICp/malformed-after-bound.rbel.md:1: bootstrap parameter must be a symbol
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel /private/tmp/rbel-e13.DCBjEICp/extra-argument.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e13.DCBjEICp/extra-argument.rbel.md:1: invalid bootstrap argument list
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel /private/tmp/rbel-e13.DCBjEICp/malformed-tail.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e13.DCBjEICp/malformed-tail.rbel.md:1: invalid bootstrap argument list
+candidate dfd204d6f5b17ae9f8fb44a6f7a3aa01d55520f9aecc71e3774fc1567f6ce519
+RUN /private/tmp/rbel-e13.DCBjEICp/candidate-rbel /private/tmp/rbel-e13.DCBjEICp/vm-args.rbel.md
+EXIT 0 stdout t
+t
+t
+t stderr
+RUN /private/tmp/rbel-e13.DCBjEICp/candidate-rbel /private/tmp/rbel-e13.DCBjEICp/malformed-before-missing.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e13.DCBjEICp/malformed-before-missing.rbel.md:1: bootstrap parameter must be a symbol
+RUN /private/tmp/rbel-e13.DCBjEICp/candidate-rbel /private/tmp/rbel-e13.DCBjEICp/missing-before-malformed.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e13.DCBjEICp/missing-before-malformed.rbel.md:1: not enough bootstrap arguments
+RUN /private/tmp/rbel-e13.DCBjEICp/candidate-rbel /private/tmp/rbel-e13.DCBjEICp/malformed-after-bound.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e13.DCBjEICp/malformed-after-bound.rbel.md:1: bootstrap parameter must be a symbol
+RUN /private/tmp/rbel-e13.DCBjEICp/candidate-rbel /private/tmp/rbel-e13.DCBjEICp/extra-argument.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e13.DCBjEICp/extra-argument.rbel.md:1: invalid bootstrap argument list
+RUN /private/tmp/rbel-e13.DCBjEICp/candidate-rbel /private/tmp/rbel-e13.DCBjEICp/malformed-tail.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e13.DCBjEICp/malformed-tail.rbel.md:1: invalid bootstrap argument list
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --benchmark /private/tmp/rbel-e13.DCBjEICp/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.818533319
+bel-string-concatenation-25 1.960568958 stderr
+RUN /private/tmp/rbel-e13.DCBjEICp/candidate-rbel --benchmark /private/tmp/rbel-e13.DCBjEICp/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.810736472
+bel-string-concatenation-25 1.984181875 stderr
+RUN /private/tmp/rbel-e13.DCBjEICp/candidate-rbel --benchmark /private/tmp/rbel-e13.DCBjEICp/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.811408875
+bel-string-concatenation-25 1.919723000 stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --benchmark /private/tmp/rbel-e13.DCBjEICp/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.822018653
+bel-string-concatenation-25 2.028843916 stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --benchmark /private/tmp/rbel-e13.DCBjEICp/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.832033764
+bel-string-concatenation-25 1.974481459 stderr
+RUN /private/tmp/rbel-e13.DCBjEICp/candidate-rbel --benchmark /private/tmp/rbel-e13.DCBjEICp/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.805426986
+bel-string-concatenation-25 1.948291500 stderr
+baseline bel-list-traversal-32 median 0.822018653 range 0.818533319 0.832033764
+baseline bel-string-concatenation-25 median 1.974481459 range 1.960568958 2.028843916
+candidate bel-list-traversal-32 median 0.810736472 range 0.805426986 0.811408875
+candidate bel-string-concatenation-25 median 1.9482915 range 1.919723 1.984181875
+Elapsed 73.89805120800156 seconds
