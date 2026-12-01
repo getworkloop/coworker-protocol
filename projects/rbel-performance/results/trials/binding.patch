@@ -1,0 +1,23 @@
+--- a/areas/rbel/bel.rbel.md
++++ b/areas/rbel/bel.rbel.md
+@@ -3276,10 +3276,16 @@
+ 
+ ```rbel code runtime
+ (def binding (v s)
+-  (get v
+-       (map caddr (keep [begins _ (list smark 'bind) id]
+-                        (map car s)))
+-       id))
++  (if s
++      (let expr (car (car s))
++        (if (and (id (type expr) 'pair)
++                 (id (car expr) smark)
++                 (id (type (cdr expr)) 'pair)
++                 (id (cadr expr) 'bind)
++                 (id (car (caddr expr)) v))
++            (caddr expr)
++            (binding v (cdr s))))
++      nil))
+ ```
+ 
+ While we're here, let's look at `sigerr`. This is how the interpreter

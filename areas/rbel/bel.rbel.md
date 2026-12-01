@@ -3127,6 +3127,8 @@ expression can be:
          (if p
              (sched p g)
              (car r))
+         (no p)
+         (ev s r (list nil g))
          (sched (if (cdr (binding 'lock s))
                     (cons (list s r) p)
                     (snoc p (list s r)))

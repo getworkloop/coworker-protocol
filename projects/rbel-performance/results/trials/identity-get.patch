@@ -1,0 +1,13 @@
+--- a/areas/rbel/bel.rbel.md
++++ b/areas/rbel/bel.rbel.md
+@@ -2668,7 +2668,9 @@
+ ```rbel code runtime
+ (def get (k kvs . options)
+   (let f (if options (car options) =)
+-    (find [f (car _) k] kvs)))
++    (if (id f id)
++        (bootstrap-global-cell k kvs)
++        (find [f (car _) k] kvs))))
+ ```
+ 
+ ```rbel example=association-lists pending

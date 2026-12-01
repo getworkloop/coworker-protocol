@@ -147,3 +147,20 @@ Both calls look up `status` in a six-entry record. The first finds it immediatel
     (ref . result) (id . roll-result) (status . succeeded)))
 => succeeded
 ```
+
+## Scheduling
+
+The scheduler runs a lone continuation directly. With another runnable thread
+it yields unless the current stack dynamically binds lock to a true value.
+
+```rbel code runtime
+(let current (fu (stack results machine) 'current)
+  (let queued (list (list (list (fu (stack results machine) 'queued)) nil))
+    (let lock-frame (fn (value) (list (list smark 'bind (join 'lock value)) nil))
+      (if (and (id (mev (list current) nil (list nil globe)) 'current)
+               (id (mev (list current) nil (list queued globe)) 'queued)
+               (id (mev (list current (lock-frame t)) nil (list queued globe)) 'current)
+               (id (mev (list current (lock-frame nil)) nil (list queued globe)) 'queued)
+               (id (mev nil nil (list queued globe)) 'queued))
+          t (err 'scheduler-order)))))
+```
