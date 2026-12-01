@@ -1,0 +1,62 @@
+repl-profile scan=0.013003958 validate=0.174278292 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.064717084 evaluate_check_calls=256 evaluate=0.054814041 evaluate_calls=256
+vm-counters scan total=167300 done=33500 eval-pair=90154 eval-other=4201 closure-call=28411 descriptor-call=6706 primitive-call=0 template=4328
+vm-counters validation total=2320686 done=519869 eval-pair=1161950 eval-other=62862 closure-call=406080 descriptor-call=115971 primitive-call=0 template=53954
+vm-counters evaluation-and-check total=812800 done=175360 eval-pair=430336 eval-other=27136 closure-call=145664 descriptor-call=34304 primitive-call=0 template=0
+vm-counters transcript-and-other total=304324 done=81041 eval-pair=134169 eval-other=10349 closure-call=46652 descriptor-call=16563 primitive-call=0 template=15550
+vm-closure evaluation no 29440
+vm-closure evaluation anonymous 19200
+vm-closure evaluation bootstrap-parameter-list-p 13312
+vm-closure evaluation bootstrap-expand-if 7680
+vm-closure evaluation bootstrap-expand-fn 6656
+vm-closure evaluation some 6144
+vm-closure evaluation all 4352
+vm-closure evaluation bootstrap-apply-arguments 4096
+vm-closure evaluation append 3584
+vm-closure evaluation atom 3584
+vm-closure evaluation reduce 3584
+vm-closure evaluation = 3072
+vm-closure evaluation bootstrap-apply-form 2560
+vm-closure evaluation bootstrap-expand-apply 2560
+vm-closure evaluation bootstrap-or-form 2304
+vm-closure evaluation bootstrap-expand-let 2048
+vm-closure evaluation cons 1792
+vm-closure evaluation bootstrap-apply-join-form 1536
+vm-closure evaluation proper 1536
+vm-closure evaluation list 1024
+vm-closure evaluation pair 1024
+vm-closure evaluation cadr 512
+vm-closure evaluation in 512
+vm-closure evaluation mem 512
+vm-closure evaluation begins 256
+vm-closure evaluation bel/bootstrap-evaluator 256
+vm-closure evaluation caris 256
+vm-closure evaluation char 256
+vm-closure evaluation ev 256
+vm-closure evaluation find 256
+vm-closure evaluation get 256
+vm-closure evaluation literal 256
+vm-closure evaluation mev 256
+vm-closure evaluation string 256
+vm-closure evaluation variable 256
+vm-closure check-and-wrapper no 4352
+vm-closure check-and-wrapper bootstrap-parameter-list-p 2560
+vm-closure check-and-wrapper anonymous 1792
+vm-closure check-and-wrapper bootstrap-apply-arguments 1280
+vm-closure check-and-wrapper bootstrap-expand-fn 1280
+vm-closure check-and-wrapper bootstrap-expand-let 1280
+vm-closure check-and-wrapper append 1024
+vm-closure check-and-wrapper reduce 1024
+vm-closure check-and-wrapper bootstrap-apply-form 768
+vm-closure check-and-wrapper bootstrap-expand-apply 768
+vm-closure check-and-wrapper all 512
+vm-closure check-and-wrapper bootstrap-apply-join-form 512
+vm-closure check-and-wrapper bootstrap-expand-if 512
+vm-closure check-and-wrapper cadr 512
+vm-closure check-and-wrapper cons 512
+vm-closure check-and-wrapper = 256
+vm-closure check-and-wrapper atom 256
+vm-closure check-and-wrapper list 256
+vm-closure check-and-wrapper rbel-evaluate-form 256
+vm-closure check-and-wrapper rbel-example-result 256
+vm-closure check-and-wrapper some 256
+repl-checked-submission 0.275975834

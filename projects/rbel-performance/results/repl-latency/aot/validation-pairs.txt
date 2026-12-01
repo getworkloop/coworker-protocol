@@ -1,0 +1,20 @@
+repl-profile lines=0.000440291 scan=0.000892875 validate=0.137069166 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.058308156 evaluate_check_calls=256 evaluate=0.049461049 evaluate_calls=256
+repl-checked-submission 0.218788333
+repl-profile lines=0.000495792 scan=0.001018167 validate=0.001541208 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.058518367 evaluate_check_calls=256 evaluate=0.049536951 evaluate_calls=256
+repl-checked-submission 0.083836792
+repl-profile lines=0.000455375 scan=0.000905917 validate=0.136926667 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.057933002 evaluate_check_calls=256 evaluate=0.049131296 evaluate_calls=256
+repl-checked-submission 0.218217667
+repl-profile lines=0.000442291 scan=0.000873625 validate=0.001459666 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.059246037 evaluate_check_calls=256 evaluate=0.050013844 evaluate_calls=256
+repl-checked-submission 0.085508083
+repl-profile lines=0.000451000 scan=0.000929333 validate=0.137005167 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.060292879 evaluate_check_calls=256 evaluate=0.051168333 evaluate_calls=256
+repl-checked-submission 0.221362125
+repl-profile lines=0.000496041 scan=0.000937208 validate=0.001540125 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.058160714 evaluate_check_calls=256 evaluate=0.049313039 evaluate_calls=256
+repl-checked-submission 0.083328208
+repl-profile lines=0.000468958 scan=0.001018458 validate=0.136327167 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.058920465 evaluate_check_calls=256 evaluate=0.050053034 evaluate_calls=256
+repl-checked-submission 0.218837417
+repl-profile lines=0.000473916 scan=0.000897625 validate=0.001454750 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.057793550 evaluate_check_calls=256 evaluate=0.049090672 evaluate_calls=256
+repl-checked-submission 0.082336583
+repl-profile lines=0.000455375 scan=0.000883584 validate=0.136775166 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.058866915 evaluate_check_calls=256 evaluate=0.050009539 evaluate_calls=256
+repl-checked-submission 0.219178375
+repl-profile lines=0.000436084 scan=0.000850292 validate=0.001454333 reader=0.000000000 reader_calls=0 span=0.000000000 span_calls=0 evaluate_check=0.057612422 evaluate_check_calls=256 evaluate=0.048824699 evaluate_calls=256
+repl-checked-submission 0.082252916
