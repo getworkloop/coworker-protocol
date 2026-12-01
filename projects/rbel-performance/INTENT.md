@@ -1,0 +1,71 @@
+# RBel performance project intent
+
+## Purpose
+
+Make RBel fast enough to use interactively and to run small protocol rules repeatedly. A loaded evaluator should finish a small, in-memory Bel operation within 1 ms on the reference machine.
+
+## Current State
+
+The existing benchmark runner takes five optimized samples per workload. The November 30, 2026 run provides the starting measurements below. Another RBel benchmark process overlapped the run, so repeat the baseline with the machine idle before attributing a change to an optimization.
+
+| Workload | Observed median | First checkpoint | Project target |
+| --- | ---: | ---: | ---: |
+| Cold CLI evaluation of a trivial form | 15.70 s | ≤250 ms | ≤100 ms |
+| Warm list traversal, 8 / 16 / 32 elements | 0.965 / 1.940 / 4.012 s | ≤10 ms each | ≤1 ms each |
+| Warm list allocation | 128.7 ms | ≤10 ms | ≤1 ms |
+| Warm string concatenation, 5 / 25 character prefixes | 2.308 / 9.899 s | ≤10 ms each | ≤1 ms each |
+| Warm REPL submission, 256 checked examples | 9.65 s | ≤250 ms | ≤100 ms |
+| Reader-only paste, 2,000 examples | 0.762 ms | ≤1 ms | ≤1 ms |
+
+Bootstrap closure calls took 308 ns. The optimized correctness suite took 71.35 s, with a 52.57–84.14 s range. Track both as regression checks. Targets are medians for these specific inputs, with the executable built before timing. Cold CLI timing includes process launch and runtime initialization. Warm timing starts with a loaded evaluator and prepared input. The full REPL submission includes scanning, validation, evaluation, and transcript assembly.
+
+## End State
+
+A coworker can start RBel, evaluate small rules, and submit checked examples within the project targets. The existing benchmark and correctness suite demonstrate the improvement through the supported entry points.
+
+## Constraints
+
+Keep Rust additions to the minimum needed for shared execution machinery, bootstrap, or host I/O. Express optimizations in Bel wherever practical. Any Rust addition should have a specific purpose that applies beyond an individual benchmark or Bel function.
+
+Keep the checked-in Bel source authoritative for language behavior, keep the repository launcher as the entry point, and preserve behavior on native and Wasm builds. Preserve document and REPL behavior, including binding precedence, redefinition, pair identity and mutation, continuation behavior, and source-relative loads. Keep benchmark expressions, expected results, and timed boundaries stable when comparing before and after. Treat crashes, stack overflows, and wrong results on valid workloads as correctness bugs. Fix the underlying scenario and verify it with the original workload at its original size.
+
+## Work Sequence
+
+Use the [experiment protocol](experiment-protocol.md) for unattended passes. It sets time and trial limits, defines the evidence needed to retain a candidate, and gives the run a stopping point.
+
+1. **Establish the baseline and split the timings.** Run the existing suite on an idle machine with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh`. Record the revision, machine, compiler, medians, and ranges. Time CLI routing, Bel initialization, reader installation, and the first evaluation separately. Profile a warm 32-element traversal and 25-character concatenation. For the REPL, separate scanning and validation, evaluation and expectation checks, and transcript assembly.
+2. **Bootstrap once per CLI invocation.** Start with `--eval`, which initializes Bel for command routing and again for the requested evaluation. Preserve the document's own bindings and source context when sharing initialization. Remeasure before changing the next startup component. Use the timing breakdown to decide whether to defer setup that a command does not use or reduce the cost of loading the bundled runtime. Check the file, stdin, read, eval, and REPL entry points as the change applies to them.
+3. **Reduce the cost of warm evaluation.** Use the warm profiles to choose a narrow first change. Candidates include walking the dynamic binding stack once, reducing list-to-vector conversions and temporary allocations, and reducing dispatch and parameter binding work. Measure the affected workload and the other warm cases after each change. If these changes leave a large gap to 1 ms, prototype a general evaluator or VM improvement using common forms and the checked-in Bel evaluator as the reference. Compare results and errors on the same forms before extending coverage.
+4. **Bring the checked REPL submission within budget.** Remeasure after the warm evaluator changes. Optimize the dominant remaining phase, using the timing breakdown from step 1. Keep validation before evaluation and verify that the same input produces the same transcript and display lines.
+
+## Tradeoffs
+
+Land startup and evaluator changes independently so their effects can be measured. A faster execution path adds maintenance cost. Pursue it when the profile and the remaining gap justify it.
+
+## Judgement Guidance
+
+Prefer changes to the Bel evaluator, compiler, or VM that reduce the cost of ordinary Bel code across workloads. For an improvement that needs Rust, explain why Bel alone is insufficient and keep the change small and reusable. Treat Rust shortcuts that bypass the evaluator for particular Bel functions or document operations as a host boundary decision to raise for review.
+
+Use the intermediate checkpoints to decide which work to continue. When a change falls within baseline variation, repeat the comparison under the same conditions before claiming a speedup. Keep the full warm workload as the acceptance measure when a narrow benchmark isolates an improvement.
+
+## Escalation Conditions
+
+Raise decisions that would change observable Bel behavior, move language policy into the host, or make native and Wasm execution diverge. If the 1 ms target requires a larger execution change, use the warm profiles and the prototype comparison to define that work.
+
+## Verification Steps
+
+- Run the existing five-sample benchmark and correctness suite on the same machine and optimized toolchain before and after each milestone. Report medians and ranges against the table, with compilation excluded.
+- Exercise the affected CLI and REPL paths. For evaluator changes, use the language examples to check results and errors, including the semantics the change touches. Check matching native and Wasm results when the change affects shared execution.
+- Keep the reader-only benchmark under 1 ms and compare the bootstrap closure and full-suite timings with the baseline for regressions.
+
+## Activation / Revalidation
+
+Use this intent for RBel startup, warm evaluation, and checked REPL performance. Revisit the work sequence after the clean baseline and after each checkpoint. Update the budgets explicitly if the reference workloads or machine change.
+
+## Appendix
+
+- [Workspace intent](../../INTENT.md)
+- [Benchmark workloads and runner](../../areas/rbel/benchmark.rbel.md)
+- [Language correctness examples](../../areas/rbel/tests.rbel.md)
+- [CLI bootstrap and dispatch](../../coworkers/rbel-bootstrap/bootstrap.rs)
+- [Bel evaluator](../../areas/rbel/bel.rbel.md)
