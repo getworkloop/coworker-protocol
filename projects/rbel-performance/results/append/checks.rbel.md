@@ -5,14 +5,27 @@ The bootstrap directive runs each assertion both in the private runtime and thro
 ```rbel code bootstrap
 (def assert-append (ok label)
   (if ok t (err label)))
+```
 
+With no arguments, `append` returns `nil`. A single argument is returned
+as is. In longer calls, empty prefixes contribute no elements and the final
+argument can be a dotted tail.
+
+```rbel code bootstrap
 (assert-append (and (id (append) nil)
                     (id (append 'only) 'only)
                     (id (append nil 'tail) 'tail)
                     (= (append '(a b) 'tail) '(a b . tail))
                     (= (append nil '(a) nil '(b) 'tail) '(a b . tail)))
                'append-arity-and-tails)
+```
 
+`append` copies the pairs that form each prefix's spine. The copy keeps
+the original elements and shares the final tail. Mutating a prefix pair
+leaves the copied spine intact, and mutating the shared tail is visible
+through the result.
+
+```rbel code bootstrap
 (let element (join 'shared nil)
   (let left (list element 'second)
     (let right (list 'last)
@@ -30,7 +43,12 @@ The bootstrap directive runs each assertion both in the private runtime and thro
                (let changed (xdr right (list 'changed))
                  (= copied '((shared) second last changed))))
           'append-sharing)))))
+```
 
+`list` allocates a fresh spine from its arguments. Applying it to an
+existing argument list leaves the result intact when that list is shortened.
+
+```rbel code bootstrap
 (let args (list 'a 'b)
   (let fresh (apply list args)
     (assert-append
