@@ -1,0 +1,73 @@
+template-depth 1 0.091514712
+reprofile-after-depth 1 0.091826388
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+reprofile-after-depth 2 0.086340414
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+template-depth 2 0.087348355
+template-depth 3 0.089392006
+reprofile-after-depth 3 0.089762419
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+time template-depth 89.392006 87.348355 91.514712
+time reprofile-after-depth 89.762419 86.34041400000001 91.826388
+phase 7521
+literal 3302 43.904% 39.246 ms
+lookup 1155 15.357% 13.728 ms
+dispatch 1053 14.001% 12.516 ms
+application 765 10.172% 9.093 ms
+marker 607 8.071% 7.215 ms
+closure-binding 311 4.135% 3.696 ms
+schedule 261 3.470% 3.102 ms
+primitive 48 0.638% 0.571 ms
+variable 19 0.253% 0.226 ms
+owner 7521
+bootstrap-parameter-list-p 1402 18.641% 16.664 ms
+bootstrap-expand-if 636 8.456% 7.559 ms
+append 537 7.140% 6.383 ms
+some 444 5.903% 5.277 ms
+no 443 5.890% 5.265 ms
+bootstrap-expand-fn 400 5.318% 4.754 ms
+bootstrap-apply-arguments 306 4.069% 3.637 ms
+proper 290 3.856% 3.447 ms
+reduce 285 3.789% 3.387 ms
+all 265 3.523% 3.150 ms
+bootstrap-expand-or 258 3.430% 3.066 ms
+bootstrap-expand-let 228 3.032% 2.710 ms
+= 219 2.912% 2.603 ms
+bootstrap-expand-and 219 2.912% 2.603 ms
+transformer 7521
+outside-transformer 3576 47.547% 42.503 ms
+fn 1802 23.960% 21.418 ms
+if 636 8.456% 7.559 ms
+apply 537 7.140% 6.383 ms
+or 350 4.654% 4.160 ms
+let 228 3.032% 2.710 ms
+and 219 2.912% 2.603 ms
+case 141 1.875% 1.676 ms
+quote 18 0.239% 0.214 ms
+quasiquote 14 0.186% 0.166 ms
+template-depth 1 launch-cons-list 0.087196088
+shared-scope-map 1 launch-cons-list 0.086970267
+shared-scope-map 2 launch-cons-list 0.090851790
+template-depth 2 launch-cons-list 0.088839475
+template-depth 3 launch-cons-list 0.089797765
+shared-scope-map 3 launch-cons-list 0.087735265
+shared-scope-map 4 launch-cons-list 0.091949504
+template-depth 4 launch-cons-list 0.091408302
+template-depth 5 launch-cons-list 0.089988981
+shared-scope-map 5 launch-cons-list 0.091162529
+SUMMARY cons.rbel.md template-depth 0.089797765 s (0.087196088 to 0.091408302)
+SUMMARY cons.rbel.md shared-scope-map 0.090851790 s (0.086970267 to 0.091949504)
+template-depth 1 bootstrap-or-builder 0.000000705
+shared-scope-map 1 bootstrap-or-builder 0.000000667
+shared-scope-map 2 bootstrap-or-builder 0.000000679
+template-depth 2 bootstrap-or-builder 0.000000729
+template-depth 3 bootstrap-or-builder 0.000000705
+shared-scope-map 3 bootstrap-or-builder 0.000000737
+SUMMARY builder-only.rbel.md template-depth 0.000000705 s (0.000000705 to 0.000000729)
+SUMMARY builder-only.rbel.md shared-scope-map 0.000000679 s (0.000000667 to 0.000000737)
