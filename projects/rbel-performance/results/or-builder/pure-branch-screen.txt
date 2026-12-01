@@ -1,0 +1,20 @@
+symbol-call 1 launch-cons-list 0.081063823
+pure-branch-test 1 launch-cons-list 0.070723010
+pure-branch-test 2 launch-cons-list 0.067682758
+symbol-call 2 launch-cons-list 0.078365052
+symbol-call 3 launch-cons-list 0.082180129
+pure-branch-test 3 launch-cons-list 0.070842062
+pure-branch-test 4 launch-cons-list 0.072567935
+symbol-call 4 launch-cons-list 0.077375575
+symbol-call 5 launch-cons-list 0.081129560
+pure-branch-test 5 launch-cons-list 0.072665169
+SUMMARY cons.rbel.md symbol-call 0.081063823 s (0.077375575 to 0.082180129)
+SUMMARY cons.rbel.md pure-branch-test 0.070842062 s (0.067682758 to 0.072665169)
+symbol-call 1 bootstrap-or-builder 0.000000709
+pure-branch-test 1 bootstrap-or-builder 0.000000712
+pure-branch-test 2 bootstrap-or-builder 0.000000699
+symbol-call 2 bootstrap-or-builder 0.000000768
+symbol-call 3 bootstrap-or-builder 0.000000744
+pure-branch-test 3 bootstrap-or-builder 0.000000724
+SUMMARY builder-only.rbel.md symbol-call 0.000000744 s (0.000000709 to 0.000000768)
+SUMMARY builder-only.rbel.md pure-branch-test 0.000000712 s (0.000000699 to 0.000000724)

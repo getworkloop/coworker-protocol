@@ -193,6 +193,10 @@ impl Program {
 }
 
 impl Primitive {
+    fn is_effect_free(self) -> bool {
+        matches!(self, Self::Id | Self::Type | Self::Car | Self::Cdr | Self::Join)
+    }
+
     fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
         if self == Self::Load {
             let [reference] = args else { return Err("load expects one path string".into()) };
@@ -396,11 +400,7 @@ impl Evaluator {
         let Value::Primitive(primitive) = self.resolve_primitive(&Value::Symbol(name.clone()))? else {
             return None;
         };
-        match primitive {
-            Primitive::Id | Primitive::Type | Primitive::Car | Primitive::Cdr | Primitive::Join =>
-                Some(primitive),
-            _ => None,
-        }
+        primitive.is_effect_free().then_some(primitive)
     }
 
     fn try_template_operand(
@@ -459,6 +459,54 @@ impl Evaluator {
         } else {
             target.call(self, &[left, right]).map(Some)
         }
+    }
+
+    // Only immutable native calls can enter this path. Every other callable
+    // uses ordinary dispatch, including rebinding a name to a macro.
+    fn try_branch_test(&mut self, form: &Value, scope: &Scope, depth: usize) -> Result<Option<Value>> {
+        if depth == 0 { return Ok(None); }
+        let Value::Pair(pair) = form else {
+            return match form {
+                Value::Symbol(name) => self.lookup_symbol(scope, name).map(Some),
+                constant => Ok(Some(constant.clone())),
+            };
+        };
+        let pair = pair.borrow();
+        let Value::Symbol(name) = &pair.0 else { return Ok(None); };
+        match name.as_ref() {
+            "lit" => return Ok(Some(form.clone())),
+            "rbel-at-source" | "rbel-host-call" | "rbel-branch" | "rbel-closure" => return Ok(None),
+            _ => {}
+        }
+        let Ok(Value::Primitive(primitive)) = self.lookup_symbol(scope, name) else { return Ok(None); };
+        if !primitive.is_effect_free() {
+            return Ok(None);
+        }
+        let Value::Pair(first) = &pair.1 else { return Ok(None); };
+        let first = first.borrow();
+        let tail = match &first.1 {
+            Value::Nil => None,
+            Value::Pair(second) if matches!(second.borrow().1, Value::Nil) => Some(second.borrow()),
+            _ => return Ok(None),
+        };
+        let Some(left) = self.try_branch_test(&first.0, scope, depth - 1)? else { return Ok(None); };
+        if let Some(right) = tail {
+            let Some(right) = self.try_branch_test(&right.0, scope, depth - 1)? else { return Ok(None); };
+            primitive.call(self, &[left, right]).map(Some)
+        } else {
+            primitive.call(self, &[left]).map(Some)
+        }
+    }
+
+    fn start_control(&mut self, form: ControlForm, machine: &mut Machine) -> Result<Step> {
+        if machine.depth < 2048 - 10 {
+            if let ControlForm::Branch { test, yes, no } = &form {
+                if let Some(result) = self.try_branch_test(test, &machine.scope, 8)? {
+                    return Ok(Step::Eval(if matches!(result, Value::Nil) { no } else { yes }.clone()));
+                }
+            }
+        }
+        Ok(form.start(machine))
     }
 
     fn eval_step(&mut self, form: Value, machine: &mut Machine) -> Result<Step> {
@@ -522,9 +570,9 @@ impl Evaluator {
                 ("rbel-host-call", [function, arguments]) => return Ok(ControlForm::HostCall {
                     function: function.clone(), arguments: arguments.clone(),
                 }.start(machine)),
-                ("rbel-branch", [test, yes, no]) => return Ok(ControlForm::Branch {
+                ("rbel-branch", [test, yes, no]) => return self.start_control(ControlForm::Branch {
                     test: test.clone(), yes: yes.clone(), no: no.clone(),
-                }.start(machine)),
+                }, machine),
                 ("rbel-closure", [parameters, body]) => {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
                         parameters: parameters.clone(),
@@ -739,7 +787,7 @@ impl Evaluator {
                     }
                     machine.scope = Rc::new(bindings);
                     match program {
-                        Some(program) => program.form.clone().start(&mut machine),
+                        Some(program) => self.start_control(program.form.clone(), &mut machine)?,
                         None => Step::Eval(closure.body.clone()),
                     }
                 }
@@ -968,4 +1016,27 @@ fn symbol_operator_preserves_lexical_lookup_and_error_order() {
     for (source, depth, error) in cases {
         assert_eq!(evaluator.eval(parse(source), &scope, depth).err().unwrap(), error);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn branch_test_preserves_live_macro_and_runs_only_selected_branch() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let hits = parse("(nil)");
+    let transformer = evaluator.runtime_form(parse(
+        "(fn (syntax) (let written (xdr branch-hits (join 'hit (cdr branch-hits))) syntax))",
+    )).unwrap();
+    let branch = parse("(rbel-branch (id t (branch-probe t)) (lit . chosen) (err 'wrong-branch))");
+    let callable = evaluator.runtime_form(list([symbol("rbel-closure"), Value::Nil, branch])).unwrap();
+
+    evaluator.globals.insert("branch-hits".into(), hits.clone());
+    evaluator.globals.insert("branch-probe".into(), list([
+        symbol("lit"), symbol("mac"), transformer,
+    ]));
+    for _ in 0..2 {
+        let value = evaluator.call(callable.clone(), vec![], &Scope::default(), 0).unwrap();
+        assert_eq!(value.to_string(), "(lit . chosen)");
+    }
+    assert_eq!(hits.to_string(), "(nil hit hit)");
 }
