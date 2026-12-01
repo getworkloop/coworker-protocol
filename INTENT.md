@@ -1,8 +1,10 @@
-# Coworker Protocol workspace intent
+# coworkerprotocol.org intent
 
 ## Purpose
 
-Build the Coworker Protocol (CWP) so people, AI, and deterministic software can work together as coworkers. Give them a common way to understand the purpose of work, delegate and receive authority, use judgment within that authority, and verify what happened.
+Make coworkerprotocol.org a place where people can understand, run, and build on Coworker Protocol (CWP). Bring the protocol, the RBel language, and working examples together so readers can follow an idea into executable behavior and verify its result.
+
+The [Coworker Protocol intent](areas/cwp/INTENT.md) governs how coworkers cooperate. This intent guides the work that makes the protocol accessible and usable through this project.
 
 ## First Priority
 
@@ -22,9 +24,9 @@ The first adventure is **Pocket Monsters**, a Pokémon-like setting for creature
 
 ## End State
 
-People, AI, and software can collaborate through the same protocol. A coworker can receive a request, understand the intent and scope of its authority, choose an approach within that scope, and produce an outcome that others can verify. Another coworker can trace that outcome to the actor, the request, and the authority under which the action was taken.
+A new reader can learn what Coworker Protocol enables, play through a working example, and follow its results back to the rules that produced them. Someone building a host or integration can find the protocol definitions and runnable examples needed to understand the behavior they must support.
 
-RBel gives coworkers a shared source for the reasoning behind protocol definitions, their executable behavior, and examples that check that behavior.
+RBel keeps explanations, executable definitions, and checks together so people, AI, and software can work from the same source.
 
 ## Constraints
 
@@ -60,6 +62,8 @@ Use this intent to guide work in this workspace. Revisit it when the cooperation
 
 ## Appendix
 
+- [Coworker Protocol intent](areas/cwp/INTENT.md)
 - [Coworker Protocol draft](areas/cwp/cwp.rbel.md)
+- [RBel intent](areas/rbel/INTENT.md)
 - [RBel language draft](areas/rbel/rbel.rbel.md)
 - [Bel guide and source](areas/rbel/bel.rbel.md)
