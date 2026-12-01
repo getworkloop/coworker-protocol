@@ -1,0 +1,40 @@
+
+running 8 tests
+test eval::base::unsupported_template_operand_preserves_every_macro_effect ... ok
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test eval::base::closure_argument_binding_preserves_rest_lists_and_arity_errors ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+test eval::base::compiled_template_preserves_evaluation_depth_limit ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 1.26s
+
+Stock, candidate and Wasm matched argument-order
+Stock, candidate and Wasm matched registry-mutation
+Stock, candidate and Wasm matched template-checks
+Stock, candidate and Wasm matched escaped-or-source
+Candidate counts per cons (1750, 10057, 9411)
+Five optimized suite runs (seconds, excluding compilation)
+Run 1: 6.78 s
+Run 2: 6.76 s
+Run 3: 6.97 s
+Run 4: 6.50 s
+Run 5: 6.97 s
+Suite median 6.78 s (range 6.50–6.97 s)
+bel-list-allocation median 0.010701825 s/op (range 0.010630225–0.011156375 s/op)
+bel-list-traversal-16 median 0.192804597 s/op (range 0.190762931–0.203326222 s/op)
+bel-list-traversal-32 median 0.383947375 s/op (range 0.380457000–0.395424569 s/op)
+bel-list-traversal-8 median 0.096583764 s/op (range 0.095339653–0.096919611 s/op)
+bel-reader-checked-example median 0.002863204 s/op (range 0.002823100–0.002909296 s/op)
+bel-string-concatenation-25 median 0.919800084 s/op (range 0.914229417–0.925629209 s/op)
+bel-string-concatenation-5 median 0.205420167 s/op (range 0.204313500–0.219640417 s/op)
+bootstrap-closure-calls median 0.000000238 s/op (range 0.000000232–0.000000243 s/op)
+bootstrap-nested-arguments median 0.000182896 s/op (range 0.000181486–0.000190975 s/op)
+cold-startup median 0.860994834 s/op (range 0.857234792–0.870467958 s/op)
+launch-apply-or median 0.018661083 s/op (range 0.018652225–0.018795513 s/op)
+launch-cons-list median 0.086279200 s/op (range 0.085992017–0.086872054 s/op)
+launch-destructure median 0.016504996 s/op (range 0.016429842–0.016999337 s/op)
+repl-checked-submission median 0.942522333 s/op (range 0.937496625–0.980838709 s/op)
+repl-example-paste median 0.000663987 s/op (range 0.000650275–0.000681079 s/op)
