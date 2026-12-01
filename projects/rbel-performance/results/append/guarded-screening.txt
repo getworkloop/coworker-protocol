@@ -1,0 +1,51 @@
+Start 2026-12-01T03:13:20.467828+00:00 arm64
+Base revision 02f94f0; patch SHA256 55549e65d2650989391a8834f2b73d3ef05db61551d9675f8db121c81268481a baseline binary SHA256 7dbc23c1358e90f764c203ea67aa39a6389bc5a2ea29f9a718cab98d7c7ac63e
+RUN rustc -Vv
+EXIT 0 stdout rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5 stderr
+RUN rustc --edition=2021 -O /private/tmp/rbel-e12.4taNr8ke/coworkers/rbel-bootstrap/bootstrap.rs -o /private/tmp/rbel-e12.4taNr8ke/refined/candidate-rbel
+EXIT 0 stdout  stderr
+baseline 7dbc23c1358e90f764c203ea67aa39a6389bc5a2ea29f9a718cab98d7c7ac63e
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel /private/tmp/rbel-e12.4taNr8ke/refined/append-checks.rbel.md
+EXIT 0 stdout t
+t
+t
+t stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel /private/tmp/rbel-e12.4taNr8ke/refined/append-runtime-error.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e12.4taNr8ke/refined/append-runtime-error.rbel.md:1: expected a pair
+candidate 1a6b73253a79103018ea21257f619f3117e21c856d8bec290e5c978b95996a7f
+RUN /private/tmp/rbel-e12.4taNr8ke/refined/candidate-rbel /private/tmp/rbel-e12.4taNr8ke/refined/append-checks.rbel.md
+EXIT 0 stdout t
+t
+t
+t stderr
+RUN /private/tmp/rbel-e12.4taNr8ke/refined/candidate-rbel /private/tmp/rbel-e12.4taNr8ke/refined/append-runtime-error.rbel.md
+EXIT 1 stdout  stderr rbel: /private/tmp/rbel-e12.4taNr8ke/refined/append-runtime-error.rbel.md:1: expected a pair
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --benchmark /private/tmp/rbel-e12.4taNr8ke/refined/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.829535208
+bel-string-concatenation-25 1.979218959 stderr
+RUN /private/tmp/rbel-e12.4taNr8ke/refined/candidate-rbel --benchmark /private/tmp/rbel-e12.4taNr8ke/refined/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.817061778
+bel-string-concatenation-25 1.937753375 stderr
+RUN /private/tmp/rbel-e12.4taNr8ke/refined/candidate-rbel --benchmark /private/tmp/rbel-e12.4taNr8ke/refined/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.827067430
+bel-string-concatenation-25 1.955070166 stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --benchmark /private/tmp/rbel-e12.4taNr8ke/refined/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.848033250
+bel-string-concatenation-25 1.995485750 stderr
+RUN /private/tmp/rbel-repl.NWaxqp/equality-e10/baseline-rbel --benchmark /private/tmp/rbel-e12.4taNr8ke/refined/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.831705042
+bel-string-concatenation-25 1.992370500 stderr
+RUN /private/tmp/rbel-e12.4taNr8ke/refined/candidate-rbel --benchmark /private/tmp/rbel-e12.4taNr8ke/refined/workloads.rbel.md
+EXIT 0 stdout bel-list-traversal-32 0.832789542
+bel-string-concatenation-25 1.971461167 stderr
+baseline bel-list-traversal-32 median 0.831705042 range 0.829535208 0.84803325
+baseline bel-string-concatenation-25 median 1.9923705 range 1.979218959 1.99548575
+candidate bel-list-traversal-32 median 0.82706743 range 0.817061778 0.832789542
+candidate bel-string-concatenation-25 median 1.955070166 range 1.937753375 1.971461167
+Elapsed 70.79534458299167 seconds

@@ -103,6 +103,24 @@ Build a fresh list of singleton lists on each call and discard the result.
 => ((a) (b))
 ```
 
+## Appending an eight-item list
+
+Copy eight pairs onto a dotted tail through the public evaluator.
+
+```rbel id=bel-append-eight example
+(append '(a b c d e f g h) 'last)
+=> (a b c d e f g h . last)
+```
+
+Time the same copy inside the bootstrap runtime with the arguments already
+prepared. The evaluator uses this operation when constructing fresh lists.
+
+```rbel id=runtime-append-eight example timing=closure calls=1000
+((rbel-closure (items tail) (append items tail))
+ (quote (a b c d e f g h)) (quote last))
+=> (a b c d e f g h . last)
+```
+
 ## Bel string concatenation
 
 Concatenate two character lists by reversing the prefix, then prepending

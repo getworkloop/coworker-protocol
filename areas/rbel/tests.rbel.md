@@ -192,6 +192,53 @@ The `quote-form` macro expands to a quoted form, so its argument can contain an 
 => (err (quote unexpected))
 ```
 
+## Append and list identity
+
+Appending copies each pair in the first list and links the last copy to the
+original tail. An element that is itself a pair keeps its identity. Check the
+same operation in the bootstrap runtime and the public evaluator.
+
+```rbel code bootstrap
+(let element (join 'shared nil)
+  (let left (list element 'second)
+    (let right (list 'last)
+      (let copied (append left right)
+        (let changed (xdr (cdr left) (list 'changed))
+          (if (and (no (id left copied))
+                   (no (id (cdr left) (cdr copied)))
+                   (id (car copied) element)
+                   (id (cdr (cdr copied)) right)
+                   (id (append nil right) right)
+                   (= (append nil '(a) nil '(b) 'tail) '(a b . tail)))
+              t (err 'append-spine)))))))
+```
+
+The public definition of `append` observes a replacement for `cons`.
+
+```rbel code
+(let saved cons
+  (let installed (set cons (fn args 'custom-cons))
+    (let observed (append '(a) 'tail)
+      (let restored (set cons saved)
+        (if (id observed 'custom-cons) t (err 'append-cons-redefinition))))))
+```
+
+The bootstrap implementation also observes runtime replacements for `cons` and `apply`.
+
+```rbel code runtime
+(let saved cons
+  (let installed (rbel-bind 'cons (fn (first rest) 'custom-cons))
+    (let observed (append '(a) 'tail)
+      (let restored (rbel-bind 'cons saved)
+        (if (id observed 'custom-cons) t (err 'runtime-cons-redefinition))))))
+
+(let saved apply
+  (let installed (rbel-bind 'apply (fn args 'custom-apply))
+    (let observed (append '(a) 'tail)
+      (let restored (rbel-bind 'apply saved)
+        (if (= observed '(a . custom-apply)) t (err 'runtime-apply-redefinition))))))
+```
+
 ## Recursive lookup
 
 `lookup-field` walks an association list and returns the value of the first entry whose key matches.
