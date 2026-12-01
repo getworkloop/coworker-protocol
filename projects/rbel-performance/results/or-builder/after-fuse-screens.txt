@@ -1,0 +1,264 @@
+[pure-expression-extension.txt]
+fused-argument-native 1 launch-cons-list 0.047180521
+nested-pure-branches 1 launch-cons-list 0.047400254
+nested-pure-branches 2 launch-cons-list 0.047559154
+fused-argument-native 2 launch-cons-list 0.047547619
+fused-argument-native 3 launch-cons-list 0.047059498
+nested-pure-branches 3 launch-cons-list 0.047099894
+nested-pure-branches 4 launch-cons-list 0.047410646
+fused-argument-native 4 launch-cons-list 0.047363540
+fused-argument-native 5 launch-cons-list 0.047736046
+nested-pure-branches 5 launch-cons-list 0.047305604
+SUMMARY cons.rbel.md fused-argument-native 0.047363540 s (0.047059498 to 0.047736046)
+SUMMARY cons.rbel.md nested-pure-branches 0.047400254 s (0.047099894 to 0.047559154)
+fused-argument-native 1 bootstrap-or-builder 0.000000656
+nested-pure-branches 1 bootstrap-or-builder 0.000000655
+nested-pure-branches 2 bootstrap-or-builder 0.000000636
+fused-argument-native 2 bootstrap-or-builder 0.000000632
+fused-argument-native 3 bootstrap-or-builder 0.000000630
+nested-pure-branches 3 bootstrap-or-builder 0.000000657
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000632 s (0.000000630 to 0.000000656)
+SUMMARY builder-only.rbel.md nested-pure-branches 0.000000655 s (0.000000636 to 0.000000657)
+fused-argument-native 1 launch-cons-list 0.047516167
+fixed-pure-closures 1 launch-cons-list 0.047784462
+fixed-pure-closures 2 launch-cons-list 0.048653463
+fused-argument-native 2 launch-cons-list 0.047640950
+fused-argument-native 3 launch-cons-list 0.047473535
+fixed-pure-closures 3 launch-cons-list 0.046754160
+fixed-pure-closures 4 launch-cons-list 0.046830494
+fused-argument-native 4 launch-cons-list 0.047978854
+fused-argument-native 5 launch-cons-list 0.047105617
+fixed-pure-closures 5 launch-cons-list 0.046821342
+SUMMARY cons.rbel.md fused-argument-native 0.047516167 s (0.047105617 to 0.047978854)
+SUMMARY cons.rbel.md fixed-pure-closures 0.046830494 s (0.046754160 to 0.048653463)
+fused-argument-native 1 bootstrap-or-builder 0.000000648
+fixed-pure-closures 1 bootstrap-or-builder 0.000000634
+fixed-pure-closures 2 bootstrap-or-builder 0.000000655
+fused-argument-native 2 bootstrap-or-builder 0.000000626
+fused-argument-native 3 bootstrap-or-builder 0.000000645
+fixed-pure-closures 3 bootstrap-or-builder 0.000000635
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000645 s (0.000000626 to 0.000000648)
+SUMMARY builder-only.rbel.md fixed-pure-closures 0.000000635 s (0.000000634 to 0.000000655)
+
+[after-fuse-profile-and-literals.txt]
+fused-argument-native 1 0.046866048
+reprofile-after-fuse 1 0.048058838
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+reprofile-after-fuse 2 0.048727896
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+fused-argument-native 2 0.047736151
+fused-argument-native 3 0.046809373
+reprofile-after-fuse 3 0.048688345
+CALLS	public-cons	35
+CALLS	public-reduce	105
+CALLS	public-join	70
+time fused-argument-native 46.866048 46.809373 47.736151
+time reprofile-after-fuse 48.688345 48.058838 48.727896
+phase 4778
+literal 2074 43.407% 20.343 ms
+lookup 719 15.048% 7.052 ms
+dispatch 691 14.462% 6.778 ms
+application 450 9.418% 4.414 ms
+marker 427 8.937% 4.188 ms
+closure-binding 199 4.165% 1.952 ms
+schedule 166 3.474% 1.628 ms
+variable 26 0.544% 0.255 ms
+primitive 26 0.544% 0.255 ms
+owner 4778
+bootstrap-parameter-list-p 486 10.172% 4.767 ms
+bootstrap-expand-if 399 8.351% 3.914 ms
+append 347 7.262% 3.404 ms
+some 337 7.053% 3.306 ms
+no 280 5.860% 2.746 ms
+proper 253 5.295% 2.482 ms
+bootstrap-expand-fn 211 4.416% 2.070 ms
+reduce 183 3.830% 1.795 ms
+all 173 3.621% 1.697 ms
+= 153 3.202% 1.501 ms
+atom 151 3.160% 1.481 ms
+bootstrap-expand-or 148 3.098% 1.452 ms
+bootstrap-expand-let 147 3.077% 1.442 ms
+bootstrap-expand-and 146 3.056% 1.432 ms
+transformer 4778
+outside-transformer 2709 56.697% 26.572 ms
+fn 697 14.588% 6.837 ms
+if 399 8.351% 3.914 ms
+apply 338 7.074% 3.315 ms
+or 229 4.793% 2.246 ms
+let 147 3.077% 1.442 ms
+and 146 3.056% 1.432 ms
+case 102 2.135% 1.000 ms
+quasiquote 9 0.188% 0.088 ms
+quote 2 0.042% 0.020 ms
+fused-argument-native 1 launch-cons-list 0.050158879
+pure-literal-operators 1 launch-cons-list 0.047602744
+pure-literal-operators 2 launch-cons-list 0.047798892
+fused-argument-native 2 launch-cons-list 0.047507125
+fused-argument-native 3 launch-cons-list 0.048266042
+pure-literal-operators 3 launch-cons-list 0.047465921
+pure-literal-operators 4 launch-cons-list 0.047440044
+fused-argument-native 4 launch-cons-list 0.047849175
+fused-argument-native 5 launch-cons-list 0.047473906
+pure-literal-operators 5 launch-cons-list 0.047484587
+SUMMARY cons.rbel.md fused-argument-native 0.047849175 s (0.047473906 to 0.050158879)
+SUMMARY cons.rbel.md pure-literal-operators 0.047484587 s (0.047440044 to 0.047798892)
+fused-argument-native 1 bootstrap-or-builder 0.000000706
+pure-literal-operators 1 bootstrap-or-builder 0.000000728
+pure-literal-operators 2 bootstrap-or-builder 0.000000650
+fused-argument-native 2 bootstrap-or-builder 0.000000623
+fused-argument-native 3 bootstrap-or-builder 0.000000625
+pure-literal-operators 3 bootstrap-or-builder 0.000000635
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000625 s (0.000000623 to 0.000000706)
+SUMMARY builder-only.rbel.md pure-literal-operators 0.000000650 s (0.000000635 to 0.000000728)
+
+[scope-layout-screens.txt]
+fused-argument-native 1 launch-cons-list 0.047128600
+reuse-unique-scope 1 launch-cons-list 0.047888031
+reuse-unique-scope 2 launch-cons-list 0.047175300
+fused-argument-native 2 launch-cons-list 0.046362023
+fused-argument-native 3 launch-cons-list 0.047225121
+reuse-unique-scope 3 launch-cons-list 0.047429246
+reuse-unique-scope 4 launch-cons-list 0.047660173
+fused-argument-native 4 launch-cons-list 0.046819527
+fused-argument-native 5 launch-cons-list 0.047433042
+reuse-unique-scope 5 launch-cons-list 0.048239281
+SUMMARY cons.rbel.md fused-argument-native 0.047128600 s (0.046362023 to 0.047433042)
+SUMMARY cons.rbel.md reuse-unique-scope 0.047660173 s (0.047175300 to 0.048239281)
+fused-argument-native 1 bootstrap-or-builder 0.000000621
+reuse-unique-scope 1 bootstrap-or-builder 0.000000673
+reuse-unique-scope 2 bootstrap-or-builder 0.000000638
+fused-argument-native 2 bootstrap-or-builder 0.000000635
+fused-argument-native 3 bootstrap-or-builder 0.000000646
+reuse-unique-scope 3 bootstrap-or-builder 0.000000658
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000635 s (0.000000621 to 0.000000646)
+SUMMARY builder-only.rbel.md reuse-unique-scope 0.000000658 s (0.000000638 to 0.000000673)
+fused-argument-native 1 launch-cons-list 0.047175919
+wider-inline-scope 1 launch-cons-list 0.048318883
+wider-inline-scope 2 launch-cons-list 0.047213673
+fused-argument-native 2 launch-cons-list 0.047175921
+fused-argument-native 3 launch-cons-list 0.047151671
+wider-inline-scope 3 launch-cons-list 0.047625535
+wider-inline-scope 4 launch-cons-list 0.047113300
+fused-argument-native 4 launch-cons-list 0.047244308
+fused-argument-native 5 launch-cons-list 0.047015075
+wider-inline-scope 5 launch-cons-list 0.046801277
+SUMMARY cons.rbel.md fused-argument-native 0.047175919 s (0.047015075 to 0.047244308)
+SUMMARY cons.rbel.md wider-inline-scope 0.047213673 s (0.046801277 to 0.048318883)
+fused-argument-native 1 bootstrap-or-builder 0.000000646
+wider-inline-scope 1 bootstrap-or-builder 0.000000630
+wider-inline-scope 2 bootstrap-or-builder 0.000000663
+fused-argument-native 2 bootstrap-or-builder 0.000000647
+fused-argument-native 3 bootstrap-or-builder 0.000000626
+wider-inline-scope 3 bootstrap-or-builder 0.000000660
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000646 s (0.000000626 to 0.000000647)
+SUMMARY builder-only.rbel.md wider-inline-scope 0.000000660 s (0.000000630 to 0.000000663)
+
+[control-and-parameter-screens.txt]
+fused-argument-native 1 launch-cons-list 0.047194717
+recycle-control-buffers 1 launch-cons-list 0.045580317
+recycle-control-buffers 2 launch-cons-list 0.045643021
+fused-argument-native 2 launch-cons-list 0.047068169
+fused-argument-native 3 launch-cons-list 0.047160698
+recycle-control-buffers 3 launch-cons-list 0.045519475
+recycle-control-buffers 4 launch-cons-list 0.045050554
+fused-argument-native 4 launch-cons-list 0.046965433
+fused-argument-native 5 launch-cons-list 0.046977846
+recycle-control-buffers 5 launch-cons-list 0.045486540
+SUMMARY cons.rbel.md fused-argument-native 0.047068169 s (0.046965433 to 0.047194717)
+SUMMARY cons.rbel.md recycle-control-buffers 0.045519475 s (0.045050554 to 0.045643021)
+fused-argument-native 1 bootstrap-or-builder 0.000000626
+recycle-control-buffers 1 bootstrap-or-builder 0.000000651
+recycle-control-buffers 2 bootstrap-or-builder 0.000000628
+fused-argument-native 2 bootstrap-or-builder 0.000000647
+fused-argument-native 3 bootstrap-or-builder 0.000000645
+recycle-control-buffers 3 bootstrap-or-builder 0.000000696
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000645 s (0.000000626 to 0.000000647)
+SUMMARY builder-only.rbel.md recycle-control-buffers 0.000000651 s (0.000000628 to 0.000000696)
+fused-argument-native 1 launch-cons-list 0.049140296
+compiled-closure-parameters 1 launch-cons-list 0.046698721
+compiled-closure-parameters 2 launch-cons-list 0.046725696
+fused-argument-native 2 launch-cons-list 0.047300131
+fused-argument-native 3 launch-cons-list 0.047645771
+compiled-closure-parameters 3 launch-cons-list 0.046804679
+compiled-closure-parameters 4 launch-cons-list 0.047261954
+fused-argument-native 4 launch-cons-list 0.047289002
+fused-argument-native 5 launch-cons-list 0.047782423
+compiled-closure-parameters 5 launch-cons-list 0.047394254
+SUMMARY cons.rbel.md fused-argument-native 0.047645771 s (0.047289002 to 0.049140296)
+SUMMARY cons.rbel.md compiled-closure-parameters 0.046804679 s (0.046698721 to 0.047394254)
+fused-argument-native 1 bootstrap-or-builder 0.000000660
+compiled-closure-parameters 1 bootstrap-or-builder 0.000000621
+compiled-closure-parameters 2 bootstrap-or-builder 0.000000649
+fused-argument-native 2 bootstrap-or-builder 0.000000629
+fused-argument-native 3 bootstrap-or-builder 0.000000640
+compiled-closure-parameters 3 bootstrap-or-builder 0.000000624
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000640 s (0.000000629 to 0.000000660)
+SUMMARY builder-only.rbel.md compiled-closure-parameters 0.000000624 s (0.000000621 to 0.000000649)
+
+[frame-storage-screens.txt]
+fused-argument-native 1 launch-cons-list 0.047194881
+lazy-scope-snapshots 1 launch-cons-list 0.046266463
+lazy-scope-snapshots 2 launch-cons-list 0.046387029
+fused-argument-native 2 launch-cons-list 0.047274775
+fused-argument-native 3 launch-cons-list 0.047107827
+lazy-scope-snapshots 3 launch-cons-list 0.047425504
+lazy-scope-snapshots 4 launch-cons-list 0.047996875
+fused-argument-native 4 launch-cons-list 0.046954367
+fused-argument-native 5 launch-cons-list 0.047347823
+lazy-scope-snapshots 5 launch-cons-list 0.046567487
+SUMMARY cons.rbel.md fused-argument-native 0.047194881 s (0.046954367 to 0.047347823)
+SUMMARY cons.rbel.md lazy-scope-snapshots 0.046567487 s (0.046266463 to 0.047996875)
+fused-argument-native 1 bootstrap-or-builder 0.000000682
+lazy-scope-snapshots 1 bootstrap-or-builder 0.000000642
+lazy-scope-snapshots 2 bootstrap-or-builder 0.000000630
+fused-argument-native 2 bootstrap-or-builder 0.000000655
+fused-argument-native 3 bootstrap-or-builder 0.000000628
+lazy-scope-snapshots 3 bootstrap-or-builder 0.000000646
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000655 s (0.000000628 to 0.000000682)
+SUMMARY builder-only.rbel.md lazy-scope-snapshots 0.000000642 s (0.000000630 to 0.000000646)
+fused-argument-native 1 launch-cons-list 0.047334750
+derive-frame-depth 1 launch-cons-list 0.047382533
+derive-frame-depth 2 launch-cons-list 0.047082840
+fused-argument-native 2 launch-cons-list 0.047892154
+fused-argument-native 3 launch-cons-list 0.047480858
+derive-frame-depth 3 launch-cons-list 0.047501154
+derive-frame-depth 4 launch-cons-list 0.046482765
+fused-argument-native 4 launch-cons-list 0.049092044
+fused-argument-native 5 launch-cons-list 0.047802075
+derive-frame-depth 5 launch-cons-list 0.046763338
+SUMMARY cons.rbel.md fused-argument-native 0.047802075 s (0.047334750 to 0.049092044)
+SUMMARY cons.rbel.md derive-frame-depth 0.047082840 s (0.046482765 to 0.047501154)
+fused-argument-native 1 bootstrap-or-builder 0.000000663
+derive-frame-depth 1 bootstrap-or-builder 0.000000657
+derive-frame-depth 2 bootstrap-or-builder 0.000000666
+fused-argument-native 2 bootstrap-or-builder 0.000000637
+fused-argument-native 3 bootstrap-or-builder 0.000000651
+derive-frame-depth 3 bootstrap-or-builder 0.000000714
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000651 s (0.000000637 to 0.000000663)
+SUMMARY builder-only.rbel.md derive-frame-depth 0.000000666 s (0.000000657 to 0.000000714)
+
+[compact-control-frames.txt]
+fused-argument-native 1 launch-cons-list 0.047586112
+compact-control-frames 1 launch-cons-list 0.045034656
+compact-control-frames 2 launch-cons-list 0.045007713
+fused-argument-native 2 launch-cons-list 0.046954333
+fused-argument-native 3 launch-cons-list 0.047805619
+compact-control-frames 3 launch-cons-list 0.045498233
+compact-control-frames 4 launch-cons-list 0.044996877
+fused-argument-native 4 launch-cons-list 0.047749900
+fused-argument-native 5 launch-cons-list 0.047547823
+compact-control-frames 5 launch-cons-list 0.045650025
+SUMMARY cons.rbel.md fused-argument-native 0.047586112 s (0.046954333 to 0.047805619)
+SUMMARY cons.rbel.md compact-control-frames 0.045034656 s (0.044996877 to 0.045650025)
+fused-argument-native 1 bootstrap-or-builder 0.000000663
+compact-control-frames 1 bootstrap-or-builder 0.000000641
+compact-control-frames 2 bootstrap-or-builder 0.000000740
+fused-argument-native 2 bootstrap-or-builder 0.000000641
+fused-argument-native 3 bootstrap-or-builder 0.000000619
+compact-control-frames 3 bootstrap-or-builder 0.000000648
+SUMMARY builder-only.rbel.md fused-argument-native 0.000000641 s (0.000000619 to 0.000000663)
+SUMMARY builder-only.rbel.md compact-control-frames 0.000000648 s (0.000000641 to 0.000000740)
