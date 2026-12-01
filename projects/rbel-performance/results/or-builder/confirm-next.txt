@@ -1,0 +1,58 @@
+counts per call immediate-counts (1750, 10057, 9411)
+counts per call static-counts (1750, 10057, 9411)
+cons.rbel.md immediate-arguments 1 launch-cons-list 0.157563296
+cons.rbel.md static-hit 1 launch-cons-list 0.141090877
+cons.rbel.md static-hit 2 launch-cons-list 0.144537850
+cons.rbel.md immediate-arguments 2 launch-cons-list 0.157163429
+cons.rbel.md immediate-arguments 3 launch-cons-list 0.160093729
+cons.rbel.md static-hit 3 launch-cons-list 0.147212762
+cons.rbel.md static-hit 4 launch-cons-list 0.138518087
+cons.rbel.md immediate-arguments 4 launch-cons-list 0.156305029
+cons.rbel.md immediate-arguments 5 launch-cons-list 0.155363129
+cons.rbel.md static-hit 5 launch-cons-list 0.148197969
+builder-only.rbel.md immediate-arguments 1 bootstrap-or-builder 0.000009899
+builder-only.rbel.md static-hit 1 bootstrap-or-builder 0.000008822
+builder-only.rbel.md static-hit 2 bootstrap-or-builder 0.000009318
+builder-only.rbel.md immediate-arguments 2 bootstrap-or-builder 0.000009923
+builder-only.rbel.md immediate-arguments 3 bootstrap-or-builder 0.000010088
+builder-only.rbel.md static-hit 3 bootstrap-or-builder 0.000009412
+guardrails.rbel.md stock 1 bootstrap-closure-calls 0.000000290
+bootstrap-nested-arguments 0.000294365
+guardrails.rbel.md immediate-arguments 1 bootstrap-closure-calls 0.000000298
+bootstrap-nested-arguments 0.000274450
+guardrails.rbel.md static-hit 1 bootstrap-closure-calls 0.000000295
+bootstrap-nested-arguments 0.000273217
+guardrails.rbel.md immediate-arguments 2 bootstrap-closure-calls 0.000000302
+bootstrap-nested-arguments 0.000273442
+guardrails.rbel.md static-hit 2 bootstrap-closure-calls 0.000000297
+bootstrap-nested-arguments 0.000269102
+guardrails.rbel.md stock 2 bootstrap-closure-calls 0.000000294
+bootstrap-nested-arguments 0.000291375
+guardrails.rbel.md static-hit 3 bootstrap-closure-calls 0.000000296
+bootstrap-nested-arguments 0.000269221
+guardrails.rbel.md stock 3 bootstrap-closure-calls 0.000000322
+bootstrap-nested-arguments 0.000326986
+guardrails.rbel.md immediate-arguments 3 bootstrap-closure-calls 0.000000314
+bootstrap-nested-arguments 0.000283683
+guardrails.rbel.md stock 4 bootstrap-closure-calls 0.000000308
+bootstrap-nested-arguments 0.000310418
+guardrails.rbel.md immediate-arguments 4 bootstrap-closure-calls 0.000000298
+bootstrap-nested-arguments 0.000271230
+guardrails.rbel.md static-hit 4 bootstrap-closure-calls 0.000000298
+bootstrap-nested-arguments 0.000275597
+guardrails.rbel.md immediate-arguments 5 bootstrap-closure-calls 0.000000303
+bootstrap-nested-arguments 0.000301147
+guardrails.rbel.md static-hit 5 bootstrap-closure-calls 0.000000321
+bootstrap-nested-arguments 0.000295140
+guardrails.rbel.md stock 5 bootstrap-closure-calls 0.000000316
+bootstrap-nested-arguments 0.000315342
+SUMMARY launch-cons-list immediate-arguments 0.157163429 s (0.155363129 to 0.160093729)
+SUMMARY launch-cons-list static-hit 0.144537850 s (0.138518087 to 0.148197969)
+SUMMARY bootstrap-or-builder immediate-arguments 0.000009923 s (0.000009899 to 0.000010088)
+SUMMARY bootstrap-or-builder static-hit 0.000009318 s (0.000008822 to 0.000009412)
+SUMMARY bootstrap-closure-calls stock 0.000000308 s (0.000000290 to 0.000000322)
+SUMMARY bootstrap-nested-arguments stock 0.000310418 s (0.000291375 to 0.000326986)
+SUMMARY bootstrap-closure-calls immediate-arguments 0.000000302 s (0.000000298 to 0.000000314)
+SUMMARY bootstrap-nested-arguments immediate-arguments 0.000274450 s (0.000271230 to 0.000301147)
+SUMMARY bootstrap-closure-calls static-hit 0.000000297 s (0.000000295 to 0.000000321)
+SUMMARY bootstrap-nested-arguments static-hit 0.000273217 s (0.000269102 to 0.000295140)

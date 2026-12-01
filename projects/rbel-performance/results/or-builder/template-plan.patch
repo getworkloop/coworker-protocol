@@ -1,0 +1,172 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -20,12 +20,72 @@
+ enum ControlForm {
+     HostCall { function: Value, arguments: Value },
+     Branch { test: Value, yes: Value, no: Value },
++    Template { call: Rc<TemplateCall>, revision: u64 },
++}
++
++struct TemplateCall {
++    source: Value,
++    callable: Value,
++    name: Rc<str>,
++    left: TemplateOperand,
++    right: TemplateOperand,
++}
++
++struct TemplateOperand {
++    source: Value,
++    nested: Option<Rc<TemplateCall>>,
++}
++
++impl TemplateOperand {
++    fn compile(source: Value, fuel: &mut usize) -> Self {
++        let nested = TemplateCall::compile(&source, fuel);
++        Self { source, nested }
++    }
++
++    fn start(&self, revision: u64) -> Step {
++        if let Some(nested) = &self.nested {
++            Step::Template(nested.clone(), revision)
++        } else {
++            Step::Eval(self.source.clone())
++        }
++    }
++}
++
++impl TemplateCall {
++    fn compile(source: &Value, fuel: &mut usize) -> Option<Rc<Self>> {
++        if *fuel == 0 { return None; }
++        let split = |value: &Value| match value {
++            Value::Pair(pair) => {
++                let (head, tail) = pair.borrow().clone();
++                Some((head, tail, pair.clone()))
++            }
++            _ => None,
++        };
++        let (callable, operands, root) = split(source)?;
++        let (Value::Symbol(literal), fields, tag1) = split(&callable)? else { return None };
++        if literal.as_ref() != "lit" { return None; }
++        let (Value::Symbol(tag), fields, tag2) = split(&fields)? else { return None };
++        if tag.as_ref() != "prim" { return None; }
++        let (Value::Symbol(name), Value::Nil, tag3) = split(&fields)? else { return None };
++        let (left, operands, arg1) = split(&operands)?;
++        let (right, Value::Nil, arg2) = split(&operands)? else { return None; };
++        *fuel -= 1;
++        for pair in [root, tag1, tag2, tag3, arg1, arg2] {
++            pair.compiled_syntax.set(true);
++        }
++        Some(Rc::new(Self {
++            source: source.clone(), callable, name,
++            left: TemplateOperand::compile(left, fuel),
++            right: TemplateOperand::compile(right, fuel),
++        }))
++    }
+ }
+ 
+ enum Step {
+     Done(Value),
+     Eval(Value),
+     Call(Value, Vec<Value>),
++    Template(Rc<TemplateCall>, u64),
+ }
+ 
+ enum Continuation {
+@@ -36,6 +96,8 @@
+         evaluated: Vec<Value>,
+     },
+     Branch { yes: Value, no: Value },
++    TemplateLeft { call: Rc<TemplateCall>, revision: u64 },
++    TemplateRight { call: Rc<TemplateCall>, revision: u64, left: Value },
+     HostFunction { arguments: Value },
+     HostArguments { callable: Value },
+     Expansion { syntax: Rc<Pair>, callable: Value, starting_revision: u64 },
+@@ -77,6 +139,7 @@
+             Self::Branch { test, yes, no } => machine.await_step(
+                 Step::Eval(test), Continuation::Branch { yes, no },
+             ),
++            Self::Template { call, revision } => Step::Template(call, revision),
+         }
+     }
+ }
+@@ -85,7 +148,10 @@
+     fn compile(body: &Value, revision: u64) -> Option<Self> {
+         let Value::Pair(root) = body else { return None };
+         let (operator, mut tail) = root.borrow().clone();
+-        let Value::Symbol(name) = operator else { return None };
++        let Value::Symbol(name) = operator else {
++            let call = TemplateCall::compile(body, &mut 64)?;
++            return Some(Self { revision, form: ControlForm::Template { call, revision } });
++        };
+         let arity = match name.as_ref() {
+             "rbel-host-call" => 2,
+             "rbel-branch" => 3,
+@@ -401,6 +467,21 @@
+             Continuation::Branch { yes, no } => {
+                 Step::Eval(if matches!(value, Value::Nil) { no } else { yes })
+             }
++            Continuation::TemplateLeft { call, revision } => {
++                machine.await_step(call.right.start(revision),
++                    Continuation::TemplateRight { call, revision, left: value })
++            }
++            Continuation::TemplateRight { call, revision, left } => {
++                if revision != self.syntax_revision {
++                    return Ok(Step::Call(call.callable.clone(), vec![left, value]));
++                }
++                let target = self.resolve_primitive(&Value::Symbol(call.name.clone()))
++                    .ok_or("unsupported Bel primitive")?;
++                match target {
++                    Value::Primitive(primitive) => Step::Done(primitive.call(self, &[left, value])?),
++                    other => Step::Call(other, vec![left, value]),
++                }
++            }
+             Continuation::HostFunction { arguments } => machine.await_step(
+                 Step::Eval(arguments), Continuation::HostArguments { callable: value },
+             ),
+@@ -476,6 +557,17 @@
+                     self.resume(&mut machine, frame.continuation, value)?
+                 }
+                 Step::Eval(form) => self.eval_step(form, &mut machine)?,
++                Step::Template(call, revision) => {
++                    if revision != self.syntax_revision {
++                        Step::Eval(call.source.clone())
++                    } else {
++                        if machine.depth + 1 >= 2048 {
++                            return Err("bootstrap evaluation depth exceeded".into());
++                        }
++                        machine.await_step(call.left.start(revision),
++                            Continuation::TemplateLeft { call, revision })
++                    }
++                }
+                 Step::Call(Value::Primitive(primitive), arguments) => {
+                     Step::Done(primitive.call(self, &arguments)?)
+                 }
+@@ -581,3 +673,27 @@
+     assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "first");
+     assert_eq!(evaluator.runtime_form(form).err().unwrap(), "expected a proper list");
+ }
++
++#[cfg(test)]
++#[test]
++fn template_plan_reads_callable_again_after_argument_mutates_it() {
++    let mut evaluator = Evaluator::for_stdin_document().unwrap();
++    let parse = |source| crate::Reader::new(source).read_one().unwrap();
++    let before = evaluator.runtime_form(parse("(fn args 'before)")).unwrap();
++    let after = evaluator.runtime_form(parse("(fn args 'after)")).unwrap();
++    let registry = Value::list(
++        [entry(symbol("template-before"), before), entry(symbol("template-after"), after)].into_iter(),
++        evaluator.globals["bootstrap-primitives"].clone(),
++    );
++    evaluator.call(Value::Primitive(Primitive::BindHost),
++        vec![symbol("bootstrap-primitives"), registry], &Scope::default(), 0).unwrap();
++    let body = parse("((lit prim template-before) (xdr template-tag '(template-after)) nil)");
++    let fields = proper_list(body.clone()).unwrap();
++    let Value::Pair(operator) = &fields[0] else { unreachable!() };
++    let tag = operator.borrow().1.clone();
++    evaluator.globals.insert("template-tag".into(), tag);
++    let closure = evaluator.runtime_form(list([symbol("rbel-closure"), Value::Nil, body])).unwrap();
++    let Value::Closure(compiled) = &closure else { unreachable!() };
++    assert!(matches!(compiled.program.as_ref().unwrap().form, ControlForm::Template { .. }));
++    assert_eq!(evaluator.call(closure, vec![], &Scope::default(), 0).unwrap().to_string(), "after");
++}

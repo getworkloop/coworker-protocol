@@ -1,0 +1,26 @@
+
+running 5 tests
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 1.56s
+
+prepared-expansion 1 launch-cons-list 0.127320806
+combined-plan 1 launch-cons-list 0.117408450
+combined-plan 2 launch-cons-list 0.117030988
+prepared-expansion 2 launch-cons-list 0.127394546
+prepared-expansion 3 launch-cons-list 0.127600763
+combined-plan 3 launch-cons-list 0.116915012
+SUMMARY cons.rbel.md prepared-expansion 0.127394546 s (0.127320806 to 0.127600763)
+SUMMARY cons.rbel.md combined-plan 0.117030988 s (0.116915012 to 0.117408450)
+prepared-expansion 1 bootstrap-or-builder 0.000006103
+combined-plan 1 bootstrap-or-builder 0.000002880
+combined-plan 2 bootstrap-or-builder 0.000002945
+prepared-expansion 2 bootstrap-or-builder 0.000006656
+prepared-expansion 3 bootstrap-or-builder 0.000006360
+combined-plan 3 bootstrap-or-builder 0.000002911
+SUMMARY builder-only.rbel.md prepared-expansion 0.000006360 s (0.000006103 to 0.000006656)
+SUMMARY builder-only.rbel.md combined-plan 0.000002911 s (0.000002880 to 0.000002945)
