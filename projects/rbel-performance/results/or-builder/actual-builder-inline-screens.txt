@@ -1,0 +1,27 @@
+[inline-template-operand.txt]
+argument-buffer-timed 1 launch-cons-list 0.092599667 builder_ms 1.143353
+inline-template-operand 1 launch-cons-list 0.087862325 builder_ms 0.993410
+inline-template-operand 2 launch-cons-list 0.093845150 builder_ms 1.055526
+argument-buffer-timed 2 launch-cons-list 0.093519650 builder_ms 1.164759
+argument-buffer-timed 3 launch-cons-list 0.091420367 builder_ms 1.131046
+inline-template-operand 3 launch-cons-list 0.095111367 builder_ms 1.070729
+inline-template-operand 4 launch-cons-list 0.093863975 builder_ms 1.055653
+argument-buffer-timed 4 launch-cons-list 0.091391008 builder_ms 1.142006
+argument-buffer-timed 5 launch-cons-list 0.088394617 builder_ms 1.062262
+inline-template-operand 5 launch-cons-list 0.087603933 builder_ms 0.991544
+argument-buffer-timed 1.142006 ms (range 1.062262–1.164759)
+inline-template-operand 1.055526 ms (range 0.991544–1.070729)
+
+[inline-template-pair.txt]
+inline-template-operand 1 launch-cons-list 0.094076208 builder_ms 1.063749
+inline-template-pair 1 launch-cons-list 0.092921775 builder_ms 1.134699
+inline-template-pair 2 launch-cons-list 0.088335525 builder_ms 1.050134
+inline-template-operand 2 launch-cons-list 0.092720050 builder_ms 1.058990
+inline-template-operand 3 launch-cons-list 0.093060767 builder_ms 1.049377
+inline-template-pair 3 launch-cons-list 0.096290650 builder_ms 1.182005
+inline-template-pair 4 launch-cons-list 0.089672575 builder_ms 1.062269
+inline-template-operand 4 launch-cons-list 0.087226692 builder_ms 0.971428
+inline-template-operand 5 launch-cons-list 0.091009417 builder_ms 1.042085
+inline-template-pair 5 launch-cons-list 0.092757325 builder_ms 1.034782
+inline-template-operand 1.049377 ms (range 0.971428–1.063749)
+inline-template-pair 1.062269 ms (range 1.034782–1.182005)

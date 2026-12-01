@@ -1,0 +1,75 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -12,0 +13,9 @@
++
++use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
++
++static TARGET: AtomicUsize = AtomicUsize::new(0);
++static BUILDER: AtomicUsize = AtomicUsize::new(0);
++static BUILDER_FAST: AtomicUsize = AtomicUsize::new(0);
++static BUILDER_NANOS: AtomicUsize = AtomicUsize::new(0);
++static MACRO: AtomicUsize = AtomicUsize::new(0);
++static STATIC_MISS: AtomicUsize = AtomicUsize::new(0);
+@@ -286,0 +296,14 @@
++    pub(in super::super) fn start_call_counts(&self) {
++        let Value::Closure(closure) = &self.globals["bootstrap-or-form"] else { panic!() };
++        TARGET.store(Rc::as_ptr(closure) as usize, Relaxed);
++        for counter in [&BUILDER, &BUILDER_FAST, &BUILDER_NANOS, &MACRO, &STATIC_MISS] { counter.store(0, Relaxed); }
++    }
++
++    pub(in super::super) fn end_call_counts(&self) {
++        eprintln!("CALL_COUNTS {} {} {}", BUILDER.load(Relaxed), MACRO.load(Relaxed), STATIC_MISS.load(Relaxed));
++        eprintln!("BUILDER_TIMING {} {} {}", BUILDER.load(Relaxed), BUILDER_FAST.load(Relaxed), BUILDER_NANOS.load(Relaxed));
++        TARGET.store(0, Relaxed);
++    }
++
++
++
+@@ -390,2 +412,0 @@
+-    // These native operations cannot run user code or mutate the evaluator.
+-    // An unsupported leaf falls back to the normal plan before any effects.
+@@ -568,0 +590 @@
++                            STATIC_MISS.fetch_add(1, Relaxed);
+@@ -712,3 +734,4 @@
+-                        ("lit", "mac") => machine.await_step(
+-                            Step::Call(value.clone(), arguments), Continuation::Macro,
+-                        ),
++                        ("lit", "mac") => {
++                            MACRO.fetch_add(1, Relaxed);
++                            machine.await_step(Step::Call(value.clone(), arguments), Continuation::Macro)
++                        }
+@@ -718,0 +742,4 @@
++                    let builder = (Rc::as_ptr(&closure) as usize == TARGET.load(Relaxed)).then(std::time::Instant::now);
++                    if builder.is_some() {
++                        BUILDER.fetch_add(1, Relaxed);
++                    }
+@@ -728,0 +756,4 @@
++                                    if let Some(start) = builder {
++                                        BUILDER_NANOS.fetch_add(start.elapsed().as_nanos() as usize, Relaxed);
++                                        BUILDER_FAST.fetch_add(1, Relaxed);
++                                    }
+@@ -896,18 +926,0 @@
+-
+-#[cfg(test)]
+-#[test]
+-fn closure_argument_binding_preserves_rest_lists_and_arity_errors() {
+-    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+-    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+-
+-    let form = parse("((rbel-closure (head . rest) rest) 'first 'second 'third)");
+-    assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "(second third)");
+-
+-    for (source, error) in [
+-        ("((rbel-closure (item) item))", "not enough bootstrap arguments"),
+-        ("((rbel-closure nil nil) 'extra)", "invalid bootstrap argument list"),
+-        ("((rbel-closure ((invalid)) nil))", "bootstrap parameter must be a symbol"),
+-    ] {
+-        assert_eq!(evaluator.runtime_form(parse(source)).err().unwrap(), error, "{source}");
+-    }
+-}
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -104,0 +105 @@
++    evaluator.start_call_counts();
+@@ -108,0 +110 @@
++    evaluator.end_call_counts();
