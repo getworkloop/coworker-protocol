@@ -208,6 +208,30 @@ Each sample belongs to its innermost labeled evaluator phase, including helpers 
 
 Screen the uninstrumented candidate against the same checked public call in three alternating pairs. A 10% improvement means a median at or below **15.88 ms** on this baseline. Check nil, proper and dotted lists, character lists, mutation of a previously tested tail, long lists, lazy evaluation and runtime replacements for `or`, `and`, `no`, `pair` and `proper`. Preserve returned values, errors and observable effects. A qualifier proceeds to the full five-sample benchmark, including the original 32-item walk and longer concatenation, and native/Wasm verification.
 
+## E15 Short-circuit evaluation in Bel’s private proper-list check
+
+**Rejected, December 1.** Three Bel implementations cleared the 10% speed threshold on the warmed public two-parameter call. Each changed behavior a Bel program could observe. The original evaluator stays in place.
+
+| Change to `proper` | Stock median | Trial median | Saved per call | Paired samples |
+| --- | ---: | ---: | ---: | ---: |
+| Direct lazy branches | 17.586 ms | 12.888 ms | 4.697 ms (26.7%) | 3 |
+| Guard the choice between lazy branches and ordinary expansion | 17.804 ms | 13.961 ms | 3.843 ms (21.6%) | 5 |
+| Cache the stock expansion, sharing its original operands | 17.527 ms | 13.847 ms | 3.680 ms (21.0%) | 5 |
+
+**Measurement.** E14 attributed 12.42% of samples to building `or` expansions for `proper`. The primary workload was the same public call at `22ae6dd`. Each fresh process loaded the evaluator, defined the function, parsed the call and checked the expected result, then timed ten evaluations. Stock and candidate processes ran serially, reversing order each pair. Each percentage uses that trial’s stock median. On the last trial, the stock range was 17.459–17.585 ms and the candidate range was 13.775–14.581 ms. Screens ran from 05:31 to 05:40 Eastern on the reference Apple Silicon Mac with optimized rustc 1.100.0. [Checked workload](results/proper/call.rbel.md) · [Direct samples](results/proper/direct-screen.txt) · [First guard samples](results/proper/guarded-screen.txt) · [Revised guard samples](results/proper/revised-screen.txt)
+
+**Direct rewrite.** Evaluating `no` once and branching on its result preserved its exact truthy return value. Ordinary inputs, a mutated tail, proper and dotted lists of 384 elements, and the public call passed. A program that installed a replacement `or` got its custom value on stock. The direct branches bypassed that replacement. [Patch](results/proper/direct.patch) · [Ordinary and mutation checks](results/proper/checks/ordinary.rbel.md) · [Override reproducer](results/proper/replaced-or.rbel.md)
+
+**First guard.** The cached decision checked the installed operators and primitive-table entries, and fell back to ordinary expansion if those changed. A replacement macro could then see the guard’s private lexical bindings. A separate macro mutated an operand, and a subsequent call used a different copy of that operand. Both programs passed on stock and failed on the first guard. [Patch](results/proper/guarded.patch) · [Lexical-scope reproducer](results/proper/checks/lexical-environment.rbel.md) · [Operand-sharing reproducer](results/proper/checks/original-source-sharing.rbel.md) · [Differential output](results/proper/guarded-review.txt)
+
+**Revised guard.** The fallback and cached paths shared the same source operands and the generated closure bound only `x`. This fixed both earlier failures and matched stock on the error cases. The decisive test temporarily installed a helper that captured a piece of the original `or` transformer’s code. It restored the helper, then edited the captured code to count expansions. The installed transformer still had its original identity. After two calls to `proper nil`, stock recorded `(t t)` and the revised candidate recorded `(t)`. Reusing the first expansion skipped the second effect. Checking binding and pair identities therefore failed to establish that expanding `or` was safe to skip. [Revised patch](results/proper/revised.patch) · [Counter reproducer](results/proper/escaped-or-source.rbel.md) · [Observed counts](results/proper/counter-results.txt) · [Escaped conditional error case](results/proper/escaped-if-syntax.rbel.md) · [Differential output](results/proper/revised-review.txt)
+
+**Decision.** The behavior gate stopped the full benchmark run. Two regression checks in the regular [language test suite](../../areas/rbel/tests.rbel.md#proper-list-checks) preserve truthy value identity and observe a control operator replaced during the same call. The counter reproducer runs separately because it edits the installed transformer’s source. Future work on this site can measure the cost of constructing a fresh expansion while preserving each invocation.
+
+**Retained tests.** All 26 optimized native tests passed. The stock native and Wasm executables both passed the counter reproducer. On Wasm the language suite and 19 other tests passed with the original harness. The first loader fixture stopped in Rust’s unsupported WASI `std::env::temp_dir`. A disposable test build created its scratch directories under the preopened working directory and passed all 26 tests with the original assertions. [Verification commands and output](results/proper/verification.txt)
+
+**Replay.** In separate copies of `22ae6dd`, keep one stock and apply one linked patch per candidate. From the project’s enabled direnv checkout, build each with `direnv exec . rustc --edition=2021 -O /path/to/copy/coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-variant`. Run `direnv exec . /tmp/rbel-variant --benchmark projects/rbel-performance/results/proper/call.rbel.md` in the recorded order. Omit `--benchmark` and pass a reproducer path to check behavior. Each correctness fixture runs in its own fresh process.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

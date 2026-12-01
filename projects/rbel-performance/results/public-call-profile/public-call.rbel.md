@@ -11,4 +11,3 @@ application, and binding.
 (benchmark-second 'left 'right)
 => right
 ```
-
