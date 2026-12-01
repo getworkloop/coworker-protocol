@@ -5,30 +5,40 @@
       (id (cdr args) nil) (car args)
       (join 'if (join (car args) (join (join 'and (cdr args)) nil)))))
 
+(set bootstrap-or-form
+  (bootstrap-template (first rest)
+    ((fn (value next) (if value value (next))) ,first (fn nil ,rest))))
+
 (mac or args
   (if (id args nil) nil
       (id (cdr args) nil) (car args)
-      `((fn (value next) (if value value (next)))
-        ,(car args)
-        (fn nil ,(join 'or (cdr args))))))
+      (bootstrap-or-form (car args) (join 'or (cdr args)))))
+
+(set bootstrap-thunk-form (bootstrap-template (body) (fn nil ,body))
+     bootstrap-case-value (bootstrap-template (remaining) (car ,remaining))
+     bootstrap-case-tail (bootstrap-template (remaining) (cdr ,remaining))
+     bootstrap-case-arm
+       (bootstrap-template (name remaining next)
+         (if (id key ',name) (car ,remaining) ,next))
+     bootstrap-case-function
+       (bootstrap-template (body) (fn (key . alternatives) ,body)))
 
 (set bootstrap-case-thunks
   (fn (clauses)
     (if (id clauses nil) (join '(fn nil nil) nil)
-        (id (cdr clauses) nil) (join `(fn nil ,(car clauses)) nil)
-        (join `(fn nil ,(car (cdr clauses)))
+        (id (cdr clauses) nil) (join (bootstrap-thunk-form (car clauses)) nil)
+        (join (bootstrap-thunk-form (car (cdr clauses)))
               (bootstrap-case-thunks (cdr (cdr clauses)))))))
 
 (set bootstrap-case-select
   (fn (clauses remaining)
-    (if (id (cdr clauses) nil) `(car ,remaining)
-        `(if (id key ',(car clauses))
-             (car ,remaining)
-             ,(bootstrap-case-select (cdr (cdr clauses)) `(cdr ,remaining))))))
+    (if (id (cdr clauses) nil) (bootstrap-case-value remaining)
+        (bootstrap-case-arm
+          (car clauses) remaining
+          (bootstrap-case-select (cdr (cdr clauses)) (bootstrap-case-tail remaining))))))
 
 (mac case (expression . clauses)
-  (join (join `(fn (key . alternatives)
-                 ,(bootstrap-case-select clauses 'alternatives))
+  (join (join (bootstrap-case-function (bootstrap-case-select clauses 'alternatives))
               (join expression (bootstrap-case-thunks clauses)))
         nil))
 

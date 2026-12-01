@@ -1115,15 +1115,25 @@ bridge.
      def '(lit mac (lit prim bootstrap-expand-def))
      mac '(lit mac (lit prim bootstrap-expand-mac)))
 
+; Compile the bundled control syntax templates while installing their builders.
+; Each builder still allocates its result and evaluates the holes on every call.
+(mac bootstrap-template (parameters template)
+  (join 'fn (join parameters (join (bootstrap-expand-quasiquote template) nil))))
+
+(set bootstrap-apply-join-form
+       (bootstrap-template (head remaining) ((lit prim join) ,head ,remaining))
+     bootstrap-apply-form
+       (bootstrap-template (function arguments) (rbel-host-call ,function ,arguments)))
+
 (set bootstrap-apply-arguments
      (fn (arguments)
        (if (id (cdr arguments) nil)
            (car arguments)
-           `((lit prim join) ,(car arguments)
-                             ,(bootstrap-apply-arguments (cdr arguments)))))
+           (bootstrap-apply-join-form
+             (car arguments) (bootstrap-apply-arguments (cdr arguments)))))
      bootstrap-expand-apply
      (fn (function first . rest)
-       `(rbel-host-call ,function ,(bootstrap-apply-arguments (join first rest))))
+       (bootstrap-apply-form function (bootstrap-apply-arguments (join first rest))))
      bootstrap-primitives
      (join (join 'bootstrap-expand-apply bootstrap-expand-apply) bootstrap-primitives)
      apply '(lit mac (lit prim bootstrap-expand-apply)))
