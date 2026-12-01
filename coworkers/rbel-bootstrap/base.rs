@@ -382,7 +382,7 @@ impl Evaluator {
     }
 
     fn next_argument(
-        &self,
+        &mut self,
         machine: &mut Machine,
         callable: Value,
         mut operands: Vec<Value>,
@@ -398,16 +398,38 @@ impl Evaluator {
                 Value::Pair(ref pair) if !matches!(&pair.borrow().0,
                     Value::Symbol(tag) if tag.as_ref() == "lit") =>
                 {
-                    return Ok(machine.await_step(
-                        Step::Eval(form),
-                        Continuation::Arguments { callable, operands, index },
-                    ));
+                    let immediate = if machine.depth < 2048 - 10 {
+                        self.try_native_expression(&form, &machine.scope, 8)?
+                    } else {
+                        None
+                    };
+                    match immediate {
+                        Some(value) => value,
+                        None => return Ok(machine.await_step(
+                            Step::Eval(form),
+                            Continuation::Arguments { callable, operands, index },
+                        )),
+                    }
                 }
                 value => value,
             };
             index += 1;
         }
-        Ok(Step::Call(callable, operands))
+        match callable {
+            Value::Primitive(primitive) => {
+                self.finish_native_call(machine, primitive, operands)
+            }
+            callable => Ok(Step::Call(callable, operands)),
+        }
+    }
+
+    #[inline]
+    fn finish_native_call(
+        &mut self, machine: &mut Machine, primitive: Primitive, arguments: Vec<Value>,
+    ) -> Result<Step> {
+        let value = primitive.call(self, &arguments)?;
+        machine.recycle_operands(arguments);
+        Ok(Step::Done(value))
     }
 
     // These native operations cannot run user code or mutate the evaluator.
@@ -479,7 +501,7 @@ impl Evaluator {
 
     // Only immutable native calls can enter this path. Every other callable
     // uses ordinary dispatch, including rebinding a name to a macro.
-    fn try_branch_test(&mut self, form: &Value, scope: &Scope, depth: usize) -> Result<Option<Value>> {
+    fn try_native_expression(&mut self, form: &Value, scope: &Scope, depth: usize) -> Result<Option<Value>> {
         if depth == 0 { return Ok(None); }
         let Value::Pair(pair) = form else {
             return match form {
@@ -505,9 +527,9 @@ impl Evaluator {
             Value::Pair(second) if matches!(second.borrow().1, Value::Nil) => Some(second.borrow()),
             _ => return Ok(None),
         };
-        let Some(left) = self.try_branch_test(&first.0, scope, depth - 1)? else { return Ok(None); };
+        let Some(left) = self.try_native_expression(&first.0, scope, depth - 1)? else { return Ok(None); };
         if let Some(right) = tail {
-            let Some(right) = self.try_branch_test(&right.0, scope, depth - 1)? else { return Ok(None); };
+            let Some(right) = self.try_native_expression(&right.0, scope, depth - 1)? else { return Ok(None); };
             primitive.call(self, &[left, right]).map(Some)
         } else {
             primitive.call(self, &[left]).map(Some)
@@ -517,7 +539,7 @@ impl Evaluator {
     fn start_control(&mut self, form: ControlForm, machine: &mut Machine) -> Result<Step> {
         if machine.depth < 2048 - 10 {
             if let ControlForm::Branch { test, yes, no } = &form {
-                if let Some(result) = self.try_branch_test(test, &machine.scope, 8)? {
+                if let Some(result) = self.try_native_expression(test, &machine.scope, 8)? {
                     return Ok(Step::Eval(if matches!(result, Value::Nil) { no } else { yes }.clone()));
                 }
             }
@@ -766,9 +788,7 @@ impl Evaluator {
                     }
                 }
                 Step::Call(Value::Primitive(primitive), arguments) => {
-                    let value = primitive.call(self, &arguments)?;
-                    machine.recycle_operands(arguments);
-                    Step::Done(value)
+                    self.finish_native_call(&mut machine, primitive, arguments)?
                 }
                 Step::Call(callable @ Value::Pair(_), arguments) => {
                     let fields = proper_list(callable)?;
@@ -779,7 +799,12 @@ impl Evaluator {
                         ("lit", "prim") => {
                             let primitive = self.resolve_primitive(value)
                                 .ok_or("unsupported Bel primitive")?;
-                            Step::Call(primitive, arguments)
+                            match primitive {
+                                Value::Primitive(primitive) => {
+                                    self.finish_native_call(&mut machine, primitive, arguments)?
+                                }
+                                callable => Step::Call(callable, arguments),
+                            }
                         }
                         ("lit", "mac") => machine.await_step(
                             Step::Call(value.clone(), arguments), Continuation::Macro,
@@ -1102,4 +1127,27 @@ fn global_symbol_cache_preserves_lexical_shadowing_and_live_rebinding() {
     evaluator.runtime_form(parse("(rbel-bind 'cache-probe 'after)")).unwrap();
     assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "after");
     assert_eq!(evaluator.eval(form, &scope, 0).unwrap().to_string(), "local");
+}
+
+#[cfg(test)]
+#[test]
+fn native_argument_tree_preserves_effects_and_error_order_on_fallback() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let hits = parse("(nil)");
+    let transformer = evaluator.runtime_form(parse(
+        "(fn (syntax) (let changed (xdr argument-hits (join 'hit (cdr argument-hits))) syntax))",
+    )).unwrap();
+    evaluator.globals.insert("argument-hits".into(), hits.clone());
+    evaluator.globals.insert("argument-probe".into(), list([
+        symbol("lit"), symbol("mac"), transformer,
+    ]));
+
+    let form = parse("(list (id t t) (id (id t t) (argument-probe t)) (id t t))");
+    for _ in 0..2 {
+        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "(t t t)");
+    }
+    let error = parse("(list (id missing (argument-probe t)))");
+    assert_eq!(evaluator.runtime_form(error).err().unwrap(), "unbound symbol: missing");
+    assert_eq!(hits.to_string(), "(nil hit hit)");
 }

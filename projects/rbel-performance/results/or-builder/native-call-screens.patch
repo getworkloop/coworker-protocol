@@ -1,0 +1,307 @@
+--- simple-host-call/coworkers/rbel-bootstrap/base.rs
++++ simple-host-call/coworkers/rbel-bootstrap/base.rs
+@@ -517,0 +518,17 @@
++        if machine.depth + 1 < 2048 {
++            if let ControlForm::HostCall { function, arguments } = &form {
++                let immediate = |form: &Value| match form {
++                    Value::Pair(pair) => matches!(&pair.borrow().0, Value::Symbol(tag) if tag.as_ref() == "lit"),
++                    _ => true,
++                };
++                if immediate(function) && immediate(arguments) {
++                    let resolve = |form: &Value| match form {
++                        Value::Symbol(name) => self.lookup_symbol(&machine.scope, name),
++                        value => Ok(value.clone()),
++                    };
++                    let callable = resolve(function)?;
++                    let arguments = proper_list(resolve(arguments)?)?;
++                    return Ok(Step::Call(callable, arguments));
++                }
++            }
++        }
+@@ -590 +607 @@
+-                ("rbel-host-call", [function, arguments]) => return Ok(ControlForm::HostCall {
++                ("rbel-host-call", [function, arguments]) => return self.start_control(ControlForm::HostCall {
+@@ -592 +609 @@
+-                }.start(machine)),
++                }, machine),
+--- native-argument-trees/coworkers/rbel-bootstrap/base.rs
++++ native-argument-trees/coworkers/rbel-bootstrap/base.rs
+@@ -385 +385 @@
+-        &self,
++        &mut self,
+@@ -401,4 +401,12 @@
+-                    return Ok(machine.await_step(
+-                        Step::Eval(form),
+-                        Continuation::Arguments { callable, operands, index },
+-                    ));
++                    let immediate = if machine.depth < 2048 - 10 {
++                        self.try_branch_test(&form, &machine.scope, 8)?
++                    } else {
++                        None
++                    };
++                    match immediate {
++                        Some(value) => value,
++                        None => return Ok(machine.await_step(
++                            Step::Eval(form),
++                            Continuation::Arguments { callable, operands, index },
++                        )),
++                    }
+--- primitive-name-cache/coworkers/rbel-bootstrap/base.rs
++++ primitive-name-cache/coworkers/rbel-bootstrap/base.rs
+@@ -9 +9 @@
+-    Bindings, Closure, Document, Evaluator, GlobalBindings, Primitive, Rc, Result, Scope, Value,
++    Closure, Document, Evaluator, GlobalBindings, Primitive, Rc, Result, Scope, Value,
+@@ -334 +334 @@
+-        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0, primitive_resolution: (0, Bindings::new()) };
++        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0, primitive_resolution: (0, GlobalBindings::default()) };
+@@ -370,2 +370,2 @@
+-        if let Some(callable) = bindings.get(name) {
+-            return Some(callable.clone());
++        if let Some(callable) = bindings.lookup(name) {
++            return Some(callable);
+@@ -374 +374 @@
+-        bindings.insert(name.clone(), callable.clone());
++        bindings.remember(name.clone(), callable.clone());
+--- primitive-name-cache/coworkers/rbel-bootstrap/eval.rs
++++ primitive-name-cache/coworkers/rbel-bootstrap/eval.rs
+@@ -45,0 +46,9 @@
++    }
++
++    fn clear(&mut self) {
++        self.values.clear();
++        self.revision += 1;
++    }
++
++    fn remember(&mut self, name: Rc<str>, value: Value) {
++        self.values.insert(name, value);
+@@ -118 +127 @@
+-    primitive_resolution: (u64, Bindings),
++    primitive_resolution: (u64, GlobalBindings),
+--- fixed-descriptor-dispatch/coworkers/rbel-bootstrap/base.rs
++++ fixed-descriptor-dispatch/coworkers/rbel-bootstrap/base.rs
+@@ -279,0 +280,18 @@
++    }
++}
++
++// Callable descriptors have three fields. Preserve proper-list validation on
++// the fallback so a malformed descriptor still fails at the same point.
++fn callable_fields(callable: &Value) -> Result<Option<[Value; 3]>> {
++    let fixed = || {
++        let Value::Pair(first) = callable else { return None; };
++        let first = first.borrow();
++        let Value::Pair(second) = &first.1 else { return None; };
++        let second = second.borrow();
++        let Value::Pair(third) = &second.1 else { return None; };
++        let third = third.borrow();
++        matches!(third.1, Value::Nil).then(|| [first.0.clone(), second.0.clone(), third.0.clone()])
++    };
++    match fixed() {
++        Some(fields) => Ok(Some(fields)),
++        None => proper_list(callable.clone()).map(|_| None),
+@@ -629,2 +647 @@
+-                let fields = proper_list(callable.clone())?;
+-                if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
++                if let Some([literal, Value::Symbol(tag), transformer]) = callable_fields(&callable)? {
+@@ -639 +656 @@
+-                                Step::Call(transformer.clone(), operands),
++                                Step::Call(transformer, operands),
+@@ -643 +660,6 @@
+-                        "mac" => return Ok(Step::Call(callable, operands)),
++                        "mac" if matches!(literal, Value::Symbol(name) if name.as_ref() == "lit") => {
++                            return Ok(machine.await_step(
++                                Step::Call(transformer, operands), Continuation::Macro,
++                            ));
++                        }
++                        "mac" => return Err("expected a callable value".into()),
+@@ -774,2 +796 @@
+-                    let fields = proper_list(callable)?;
+-                    let [Value::Symbol(lit), Value::Symbol(tag), value] = fields.as_slice() else {
++                    let Some([Value::Symbol(lit), Value::Symbol(tag), value]) = callable_fields(&callable)? else {
+@@ -780 +801 @@
+-                            let primitive = self.resolve_primitive(value)
++                            let primitive = self.resolve_primitive(&value)
+@@ -785 +806 @@
+-                            Step::Call(value.clone(), arguments), Continuation::Macro,
++                            Step::Call(value, arguments), Continuation::Macro,
+--- native-argument-events/coworkers/rbel-bootstrap/base.rs
++++ native-argument-events/coworkers/rbel-bootstrap/base.rs
+@@ -12,0 +13,25 @@
++
++use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
++
++static COUNT_NATIVE_ARGUMENTS: AtomicBool = AtomicBool::new(false);
++static NATIVE_ARGUMENTS: [AtomicUsize; 5] = [const { AtomicUsize::new(0) }; 5];
++
++fn note_argument(index: usize) {
++    if COUNT_NATIVE_ARGUMENTS.load(Relaxed) {
++        NATIVE_ARGUMENTS[index].fetch_add(1, Relaxed);
++    }
++}
++
++pub(in super::super) fn trace_native_arguments(enabled: bool) {
++    if enabled {
++        for count in &NATIVE_ARGUMENTS { count.store(0, Relaxed); }
++    }
++    COUNT_NATIVE_ARGUMENTS.store(enabled, Relaxed);
++    if !enabled {
++        for (label, count) in [
++            "symbol", "immediate", "compound", "pure-result", "forwarded-call",
++        ].iter().zip(&NATIVE_ARGUMENTS) {
++            eprintln!("ARGUMENT_TRAFFIC {label} {}", count.load(Relaxed));
++        }
++    }
++}
+@@ -385 +410 @@
+-        &self,
++        &mut self,
+@@ -397 +422,4 @@
+-                Value::Symbol(name) => self.lookup_symbol(&machine.scope, &name)?,
++                Value::Symbol(name) => {
++                    note_argument(0);
++                    self.lookup_symbol(&machine.scope, &name)?
++                },
+@@ -401,6 +429,15 @@
+-                    return Ok(machine.await_step(
+-                        Step::Eval(form),
+-                        Continuation::Arguments { callable, operands, index },
+-                    ));
+-                }
+-                value => value,
++                    note_argument(2);
++                    let immediate = if machine.depth < 2048 - 10 {
++                        self.try_branch_test(&form, &machine.scope, 8)?
++                    } else {
++                        None
++                    };
++                    match immediate {
++                        Some(value) => { note_argument(3); value },
++                        None => return Ok(machine.await_step(
++                            Step::Eval(form),
++                            Continuation::Arguments { callable, operands, index },
++                        )),
++                    }
++                }
++                value => { note_argument(1); value },
+@@ -409,0 +447 @@
++        note_argument(4);
+--- native-argument-events/coworkers/rbel-bootstrap/eval.rs
++++ native-argument-events/coworkers/rbel-bootstrap/eval.rs
+@@ -2,0 +3 @@
++pub(super) use base::trace_native_arguments;
+--- native-argument-events/coworkers/rbel-bootstrap/benchmark.rs
++++ native-argument-events/coworkers/rbel-bootstrap/benchmark.rs
+@@ -104,0 +105 @@
++    super::eval::trace_native_arguments(true);
+@@ -109 +110,3 @@
+-    Ok(start.elapsed().as_secs_f64() / f64::from(calls))
++    let elapsed = start.elapsed();
++    super::eval::trace_native_arguments(false);
++    Ok(elapsed.as_secs_f64() / f64::from(calls))
+--- pure-closure-bodies/coworkers/rbel-bootstrap/base.rs
++++ pure-closure-bodies/coworkers/rbel-bootstrap/base.rs
+@@ -815,0 +816,17 @@
++                    // Short native expression bodies can use the prepared bindings
++                    // directly. Any user callable still takes the normal VM path.
++                    if program.is_none() && machine.depth < 2048 - 10 {
++                        let simple_body = match &closure.body {
++                            Value::Pair(pair) => matches!(&pair.borrow().0, Value::Symbol(name)
++                                if matches!(name.as_ref(), "id" | "type" | "car" | "cdr" | "join")),
++                            _ => false,
++                        };
++                        if simple_body {
++                            let scope = bindings.as_ref().unwrap_or(&closure.lexical);
++                            if let Some(value) = self.try_branch_test(&closure.body, scope, 8)? {
++                                machine.recycle_operands(arguments);
++                                step = Step::Done(value);
++                                continue;
++                            }
++                        }
++                    }
+--- fused-argument-native/coworkers/rbel-bootstrap/base.rs
++++ fused-argument-native/coworkers/rbel-bootstrap/base.rs
+@@ -385 +385 @@
+-        &self,
++        &mut self,
+@@ -401,4 +401,12 @@
+-                    return Ok(machine.await_step(
+-                        Step::Eval(form),
+-                        Continuation::Arguments { callable, operands, index },
+-                    ));
++                    let immediate = if machine.depth < 2048 - 10 {
++                        self.try_native_expression(&form, &machine.scope, 8)?
++                    } else {
++                        None
++                    };
++                    match immediate {
++                        Some(value) => value,
++                        None => return Ok(machine.await_step(
++                            Step::Eval(form),
++                            Continuation::Arguments { callable, operands, index },
++                        )),
++                    }
+@@ -410 +418,15 @@
+-        Ok(Step::Call(callable, operands))
++        match callable {
++            Value::Primitive(primitive) => {
++                self.finish_native_call(machine, primitive, operands)
++            }
++            callable => Ok(Step::Call(callable, operands)),
++        }
++    }
++
++    #[inline]
++    fn finish_native_call(
++        &mut self, machine: &mut Machine, primitive: Primitive, arguments: Vec<Value>,
++    ) -> Result<Step> {
++        let value = primitive.call(self, &arguments)?;
++        machine.recycle_operands(arguments);
++        Ok(Step::Done(value))
+@@ -482 +504 @@
+-    fn try_branch_test(&mut self, form: &Value, scope: &Scope, depth: usize) -> Result<Option<Value>> {
++    fn try_native_expression(&mut self, form: &Value, scope: &Scope, depth: usize) -> Result<Option<Value>> {
+@@ -508 +530 @@
+-        let Some(left) = self.try_branch_test(&first.0, scope, depth - 1)? else { return Ok(None); };
++        let Some(left) = self.try_native_expression(&first.0, scope, depth - 1)? else { return Ok(None); };
+@@ -510 +532 @@
+-            let Some(right) = self.try_branch_test(&right.0, scope, depth - 1)? else { return Ok(None); };
++            let Some(right) = self.try_native_expression(&right.0, scope, depth - 1)? else { return Ok(None); };
+@@ -520 +542 @@
+-                if let Some(result) = self.try_branch_test(test, &machine.scope, 8)? {
++                if let Some(result) = self.try_native_expression(test, &machine.scope, 8)? {
+@@ -769,3 +791 @@
+-                    let value = primitive.call(self, &arguments)?;
+-                    machine.recycle_operands(arguments);
+-                    Step::Done(value)
++                    self.finish_native_call(&mut machine, primitive, arguments)?
+@@ -782 +802,6 @@
+-                            Step::Call(primitive, arguments)
++                            match primitive {
++                                Value::Primitive(primitive) => {
++                                    self.finish_native_call(&mut machine, primitive, arguments)?
++                                }
++                                callable => Step::Call(callable, arguments),
++                            }
+@@ -1105,0 +1131,23 @@
++
++#[cfg(test)]
++#[test]
++fn native_argument_tree_preserves_effects_and_error_order_on_fallback() {
++    let mut evaluator = Evaluator::for_stdin_document().unwrap();
++    let parse = |source| crate::Reader::new(source).read_one().unwrap();
++    let hits = parse("(nil)");
++    let transformer = evaluator.runtime_form(parse(
++        "(fn (syntax) (let changed (xdr argument-hits (join 'hit (cdr argument-hits))) syntax))",
++    )).unwrap();
++    evaluator.globals.insert("argument-hits".into(), hits.clone());
++    evaluator.globals.insert("argument-probe".into(), list([
++        symbol("lit"), symbol("mac"), transformer,
++    ]));
++
++    let form = parse("(list (id t t) (id (id t t) (argument-probe t)) (id t t))");
++    for _ in 0..2 {
++        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "(t t t)");
++    }
++    let error = parse("(list (id missing (argument-probe t)))");
++    assert_eq!(evaluator.runtime_form(error).err().unwrap(), "unbound symbol: missing");
++    assert_eq!(hits.to_string(), "(nil hit hit)");
++}
