@@ -1,0 +1,102 @@
+[pair-first]
+template-owned 1 launch-cons-list 0.110611144
+pair-first 1 launch-cons-list 0.109349556
+pair-first 2 launch-cons-list 0.114577315
+template-owned 2 launch-cons-list 0.118083475
+template-owned 3 launch-cons-list 0.111861629
+pair-first 3 launch-cons-list 0.116265748
+pair-first 4 launch-cons-list 0.111993700
+template-owned 4 launch-cons-list 0.118546473
+template-owned 5 launch-cons-list 0.119224573
+pair-first 5 launch-cons-list 0.110583137
+SUMMARY cons.rbel.md template-owned 0.118083475 s (0.110611144 to 0.119224573)
+SUMMARY cons.rbel.md pair-first 0.111993700 s (0.109349556 to 0.116265748)
+template-owned 1 bootstrap-or-builder 0.000000913
+pair-first 1 bootstrap-or-builder 0.000000890
+pair-first 2 bootstrap-or-builder 0.000000923
+template-owned 2 bootstrap-or-builder 0.000000904
+template-owned 3 bootstrap-or-builder 0.000000900
+pair-first 3 bootstrap-or-builder 0.000000899
+SUMMARY builder-only.rbel.md template-owned 0.000000904 s (0.000000900 to 0.000000913)
+SUMMARY builder-only.rbel.md pair-first 0.000000899 s (0.000000890 to 0.000000923)
+
+[callable-fields]
+template-owned 1 launch-cons-list 0.117519631
+callable-fields 1 launch-cons-list 0.110035277
+callable-fields 2 launch-cons-list 0.111188710
+template-owned 2 launch-cons-list 0.119565194
+template-owned 3 launch-cons-list 0.110979433
+callable-fields 3 launch-cons-list 0.119299746
+callable-fields 4 launch-cons-list 0.118968733
+template-owned 4 launch-cons-list 0.119239931
+template-owned 5 launch-cons-list 0.110892002
+callable-fields 5 launch-cons-list 0.109904460
+SUMMARY cons.rbel.md template-owned 0.117519631 s (0.110892002 to 0.119565194)
+SUMMARY cons.rbel.md callable-fields 0.111188710 s (0.109904460 to 0.119299746)
+template-owned 1 bootstrap-or-builder 0.000000864
+callable-fields 1 bootstrap-or-builder 0.000000872
+callable-fields 2 bootstrap-or-builder 0.000000880
+template-owned 2 bootstrap-or-builder 0.000000864
+template-owned 3 bootstrap-or-builder 0.000000921
+callable-fields 3 bootstrap-or-builder 0.000000838
+SUMMARY builder-only.rbel.md template-owned 0.000000864 s (0.000000864 to 0.000000921)
+SUMMARY builder-only.rbel.md callable-fields 0.000000872 s (0.000000838 to 0.000000880)
+
+[primitive-symbols]
+template-owned 1 launch-cons-list 0.110607608
+primitive-symbols 1 launch-cons-list 0.117254869
+primitive-symbols 2 launch-cons-list 0.114493012
+template-owned 2 launch-cons-list 0.110239087
+template-owned 3 launch-cons-list 0.113869187
+primitive-symbols 3 launch-cons-list 0.118893446
+primitive-symbols 4 launch-cons-list 0.116574290
+template-owned 4 launch-cons-list 0.119958367
+template-owned 5 launch-cons-list 0.111762385
+primitive-symbols 5 launch-cons-list 0.108906058
+SUMMARY cons.rbel.md template-owned 0.111762385 s (0.110239087 to 0.119958367)
+SUMMARY cons.rbel.md primitive-symbols 0.116574290 s (0.108906058 to 0.118893446)
+template-owned 1 bootstrap-or-builder 0.000000898
+primitive-symbols 1 bootstrap-or-builder 0.000000968
+primitive-symbols 2 bootstrap-or-builder 0.000000887
+template-owned 2 bootstrap-or-builder 0.000000882
+template-owned 3 bootstrap-or-builder 0.000000893
+primitive-symbols 3 bootstrap-or-builder 0.000001008
+SUMMARY builder-only.rbel.md template-owned 0.000000893 s (0.000000882 to 0.000000898)
+SUMMARY builder-only.rbel.md primitive-symbols 0.000000968 s (0.000000887 to 0.000001008)
+
+[inline-scope]
+template-owned 1 launch-cons-list 0.119142000
+inline-scope 1 launch-cons-list 0.101971663
+inline-scope 2 launch-cons-list 0.100493367
+template-owned 2 launch-cons-list 0.118886979
+template-owned 3 launch-cons-list 0.117686350
+inline-scope 3 launch-cons-list 0.100164813
+inline-scope 4 launch-cons-list 0.106838065
+template-owned 4 launch-cons-list 0.111311129
+template-owned 5 launch-cons-list 0.111968144
+inline-scope 5 launch-cons-list 0.102005033
+SUMMARY cons.rbel.md template-owned 0.117686350 s (0.111311129 to 0.119142000)
+SUMMARY cons.rbel.md inline-scope 0.101971663 s (0.100164813 to 0.106838065)
+template-owned 1 bootstrap-or-builder 0.000000873
+inline-scope 1 bootstrap-or-builder 0.000000834
+inline-scope 2 bootstrap-or-builder 0.000000957
+template-owned 2 bootstrap-or-builder 0.000000927
+template-owned 3 bootstrap-or-builder 0.000000873
+inline-scope 3 bootstrap-or-builder 0.000000800
+SUMMARY builder-only.rbel.md template-owned 0.000000873 s (0.000000873 to 0.000000927)
+SUMMARY builder-only.rbel.md inline-scope 0.000000834 s (0.000000800 to 0.000000957)
+
+[parameter-shapes]
+outcomes-stock
+
+running 1 test
+test eval::base::bootstrap_validator_parameter_shapes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.88s
+
+outcomes-pair-first
+
+running 1 test
+test eval::base::bootstrap_validator_parameter_shapes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.86s

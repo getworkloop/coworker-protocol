@@ -14,7 +14,27 @@ type Result<T> = std::result::Result<T, String>;
 
 #[derive(Clone, Default)]
 pub(super) struct Scope {
-    locals: Bindings,
+    local_pair: [Option<(Rc<str>, Value)>; 2],
+    other_locals: Bindings,
+}
+
+impl Scope {
+    fn get(&self, name: &str) -> Option<&Value> {
+        self.local_pair.iter().flatten()
+            .find(|(key, _)| key.as_ref() == name)
+            .map(|(_, value)| value)
+            .or_else(|| self.other_locals.get(name))
+    }
+
+    fn insert(&mut self, name: Rc<str>, value: Value) {
+        for slot in &mut self.local_pair {
+            if slot.as_ref().is_none_or(|(key, _)| key == &name) {
+                *slot = Some((name, value));
+                return;
+            }
+        }
+        self.other_locals.insert(name, value);
+    }
 }
 
 pub(super) struct Closure {
@@ -233,4 +253,20 @@ pub(super) fn text_value(text: &str) -> Value {
 
 pub(super) fn fence_words(line: &str) -> Value {
     list(line.split_whitespace().map(text_value).collect::<Vec<_>>())
+}
+
+#[cfg(test)]
+#[test]
+fn cloned_scope_preserves_and_shadows_local_bindings() {
+    let mut captured = Scope::default();
+    for name in ["first", "second", "third"] {
+        captured.insert(Rc::from(name), symbol("old"));
+    }
+    let mut child = captured.clone();
+    for name in ["first", "second", "third"] {
+        child.insert(Rc::from(name), symbol("new"));
+        assert!(identical(captured.get(name).unwrap(), &symbol("old")));
+        assert!(identical(child.get(name).unwrap(), &symbol("new")));
+    }
+    assert!(child.get("missing").is_none());
 }

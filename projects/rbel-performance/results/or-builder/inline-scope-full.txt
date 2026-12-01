@@ -1,0 +1,38 @@
+
+running 6 tests
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test eval::base::unsupported_template_operand_preserves_every_macro_effect ... ok
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 1.58s
+
+Stock, candidate and Wasm matched argument-order
+Stock, candidate and Wasm matched registry-mutation
+Stock, candidate and Wasm matched template-checks
+Stock, candidate and Wasm matched escaped-or-source
+Candidate counts per cons (1750, 10057, 9411)
+Five optimized suite runs (seconds, excluding compilation)
+Run 1: 7.91 s
+Run 2: 8.45 s
+Run 3: 10.01 s
+Run 4: 8.85 s
+Run 5: 8.26 s
+Suite median 8.45 s (range 7.91–10.01 s)
+bel-list-allocation median 0.012475942 s/op (range 0.012222858–0.013260883 s/op)
+bel-list-traversal-16 median 0.218598903 s/op (range 0.218470750–0.220359819 s/op)
+bel-list-traversal-32 median 0.440877611 s/op (range 0.440539056–0.457317930 s/op)
+bel-list-traversal-8 median 0.109744820 s/op (range 0.108976500–0.110953375 s/op)
+bel-reader-checked-example median 0.003269313 s/op (range 0.003221517–0.003383367 s/op)
+bel-string-concatenation-25 median 1.053811083 s/op (range 1.047992208–1.082749417 s/op)
+bel-string-concatenation-5 median 0.235839917 s/op (range 0.235326625–0.246825959 s/op)
+bootstrap-closure-calls median 0.000000264 s/op (range 0.000000257–0.000000267 s/op)
+bootstrap-nested-arguments median 0.000221663 s/op (range 0.000215110–0.000224382 s/op)
+cold-startup median 0.976633834 s/op (range 0.970266792–0.987497500 s/op)
+launch-apply-or median 0.021406883 s/op (range 0.021238800–0.021463017 s/op)
+launch-cons-list median 0.099361517 s/op (range 0.098779192–0.099754296 s/op)
+launch-destructure median 0.018946392 s/op (range 0.018857671–0.019010317 s/op)
+repl-checked-submission median 1.071566667 s/op (range 1.065445375–1.072938292 s/op)
+repl-example-paste median 0.000670800 s/op (range 0.000645383–0.000686621 s/op)

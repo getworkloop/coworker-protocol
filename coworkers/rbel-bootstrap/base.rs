@@ -353,7 +353,7 @@ impl Evaluator {
     }
 
     fn lookup_symbol(&self, scope: &Scope, name: &str) -> Result<Value> {
-        scope.locals.get(name).cloned()
+        scope.get(name).cloned()
             .or_else(|| self.globals.get(name).cloned())
             .ok_or_else(|| format!("unbound symbol: {name}"))
     }
@@ -647,13 +647,13 @@ impl Evaluator {
                 return Err("not enough bootstrap arguments".into());
             };
             let (value, tail) = argument.borrow().clone();
-            bindings.locals.insert(name, value);
+            bindings.insert(name, value);
             parameters = remaining;
             arguments = tail;
         }
         match parameters {
             Value::Symbol(rest) => {
-                bindings.locals.insert(rest, arguments);
+                bindings.insert(rest, arguments);
                 Ok(())
             }
             Value::Nil if matches!(arguments, Value::Nil) => Ok(()),

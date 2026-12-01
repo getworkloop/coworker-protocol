@@ -1,0 +1,38 @@
+Five optimized suite runs (seconds, excluding compilation)
+Run 1: 8.50 s
+Run 2: 8.97 s
+Run 3: 9.30 s
+Run 4: 9.87 s
+Run 5: 9.84 s
+Suite median 9.30 s (range 8.50–9.87 s)
+bel-list-allocation median 0.013890967 s/op (range 0.013695250–0.014751092 s/op)
+bel-list-traversal-16 median 0.244938931 s/op (range 0.244335819–0.246461931 s/op)
+bel-list-traversal-32 median 0.493914875 s/op (range 0.486420139–0.512973069 s/op)
+bel-list-traversal-8 median 0.122701194 s/op (range 0.121034194–0.124250861 s/op)
+bel-reader-checked-example median 0.003553912 s/op (range 0.003538867–0.003613167 s/op)
+bel-string-concatenation-25 median 1.183746959 s/op (range 1.179989458–1.200338667 s/op)
+bel-string-concatenation-5 median 0.264269500 s/op (range 0.261130917–0.281267833 s/op)
+bootstrap-closure-calls median 0.000000297 s/op (range 0.000000289–0.000000302 s/op)
+bootstrap-nested-arguments median 0.000270614 s/op (range 0.000267950–0.000274446 s/op)
+cold-startup median 1.081109500 s/op (range 1.070054250–1.113726375 s/op)
+launch-apply-or median 0.023966296 s/op (range 0.023712850–0.024069633 s/op)
+launch-cons-list median 0.110766417 s/op (range 0.110356846–0.110853958 s/op)
+launch-destructure median 0.021167675 s/op (range 0.021026496–0.021320621 s/op)
+repl-checked-submission median 1.186188166 s/op (range 1.181377375–1.194952125 s/op)
+repl-example-paste median 0.000703429 s/op (range 0.000685600–0.000725000 s/op)
+
+running 6 tests
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+test eval::base::unsupported_template_operand_preserves_every_macro_effect ... ok
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 1.64s
+
+Stock, candidate and Wasm matched argument-order
+Stock, candidate and Wasm matched registry-mutation
+Stock, candidate and Wasm matched template-checks
+Stock, candidate and Wasm matched escaped-or-source
+Candidate counts per cons (1750, 10057, 9411)
