@@ -205,7 +205,7 @@ impl Primitive {
 }
 
 impl Evaluator {
-    pub(super) fn bootstrap(document: Document) -> Result<Self> {
+    pub(in super::super) fn bootstrap_core(document: Document) -> Result<Self> {
         let mut globals = Bindings::new();
         let mut primitives = Vec::new();
         let mut public = Vec::new();
@@ -242,9 +242,14 @@ impl Evaluator {
                 |form| evaluator.runtime_form(form).map(Some),
             ).expect("bundled bootstrap forms evaluate");
         }
+        Ok(evaluator)
+    }
+
+    pub(super) fn bootstrap(document: Document) -> Result<Self> {
+        let mut evaluator = Self::bootstrap_core(document)?;
         evaluator.start_bel()?;
         evaluator.install_reader()?;
-        super::super::document::install_block_evaluator(&mut evaluator)?;
+        super::super::document::install_runtime_blocks(&mut evaluator, "rbel.rbel.md")?;
         Ok(evaluator)
     }
 

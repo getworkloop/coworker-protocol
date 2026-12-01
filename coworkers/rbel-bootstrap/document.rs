@@ -61,18 +61,18 @@ pub(super) fn evaluate_form(
     }
 }
 
-pub(super) fn install_block_evaluator(evaluator: &mut Evaluator) -> Result<(), String> {
-    let source = Source::Bundled("rbel.rbel.md");
+pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static str) -> Result<(), String> {
+    let source = Source::Bundled(name);
     let contents = source.read()?;
     evaluator.at_source(Some(Rc::new(source)), |evaluator| {
         scan_document(evaluator, &contents, |evaluator, kind, line, body| {
-            if matches!(kind, BlockKind::Runtime(_)) {
-                execute_block(evaluator, kind, line, &body, &mut |_| {})
-            } else {
-                Ok(None)
+            match kind {
+                BlockKind::Runtime(id) | BlockKind::Code(id, true) =>
+                    execute_block(evaluator, BlockKind::Runtime(id), line, &body, &mut |_| {}),
+                _ => Ok(None),
             }
         })
-    }).map(|_| ()).map_err(|error| format!("rbel.rbel.md:{error}"))
+    }).map(|_| ()).map_err(|error| format!("{name}:{error}"))
 }
 
 pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {

@@ -28,9 +28,11 @@ When a document illustrates a grant-based dispatch, Bel checks the same grant th
 
 The bootstrap passes the argument list and whether stdin is a terminal.
 The router selects the action. The host uses the original arguments to
-perform the selected action and report its exit status.
+perform the selected action and report its exit status. The routing block
+runs with the bootstrap and the foundational list operations in a private
+environment. Actions that evaluate user code initialize the public evaluator.
 
-```rbel code
+```rbel code bootstrap
 (def cli-command-action (command operands)
   (if (no operands)
       (if (if command (id (car command) \-) nil) 'usage 'file)
