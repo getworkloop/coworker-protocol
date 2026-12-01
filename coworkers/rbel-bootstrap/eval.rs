@@ -46,6 +46,7 @@ pub(super) struct Evaluator {
     pub(super) loaded_output: Vec<Value>,
     expansion_revision: u64,
     syntax_revision: u64,
+    primitive_resolution: (u64, Bindings),
 }
 
 pub(super) fn symbol(name: &str) -> Value { Value::Symbol(Rc::from(name)) }

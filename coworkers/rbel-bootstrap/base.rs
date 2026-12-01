@@ -229,7 +229,7 @@ impl Evaluator {
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
-        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0 };
+        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, syntax_revision: 0, primitive_resolution: (0, Bindings::new()) };
         for source in [
             include_str!("../../areas/rbel/bootstrap-core.bel"),
             include_str!("../../areas/rbel/bootstrap-control.bel"),
@@ -254,6 +254,23 @@ impl Evaluator {
 
     pub(super) fn eval(&mut self, form: Value, lexical: &Scope, depth: usize) -> Result<Value> {
         self.run_step(Step::Eval(form), lexical, depth)
+    }
+
+    fn resolve_primitive(&mut self, value: &Value) -> Option<Value> {
+        let Value::Symbol(name) = value else {
+            return value_for(value, self.globals["bootstrap-primitives"].clone());
+        };
+        let (revision, bindings) = &mut self.primitive_resolution;
+        if *revision != self.expansion_revision {
+            *revision = self.expansion_revision;
+            bindings.clear();
+        }
+        if let Some(callable) = bindings.get(name) {
+            return Some(callable.clone());
+        }
+        let callable = value_for(value, self.globals["bootstrap-primitives"].clone())?;
+        bindings.insert(name.clone(), callable.clone());
+        Some(callable)
     }
 
     fn eval_step(&mut self, form: Value, machine: &mut Machine) -> Result<Step> {
@@ -435,7 +452,7 @@ impl Evaluator {
                     };
                     match (lit.as_ref(), tag.as_ref()) {
                         ("lit", "prim") => {
-                            let primitive = value_for(value, self.globals["bootstrap-primitives"].clone())
+                            let primitive = self.resolve_primitive(value)
                                 .ok_or("unsupported Bel primitive")?;
                             Step::Call(primitive, arguments)
                         }
