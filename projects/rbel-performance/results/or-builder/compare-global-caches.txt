@@ -1,0 +1,45 @@
+lazy-vm-buffers 1 launch-cons-list 0.059588323
+global-symbol-cache 1 launch-cons-list 0.053765569
+wider-global-cache 1 launch-cons-list 0.051518769
+global-symbol-cache 2 launch-cons-list 0.053505825
+wider-global-cache 2 launch-cons-list 0.051243913
+lazy-vm-buffers 2 launch-cons-list 0.059183358
+wider-global-cache 3 launch-cons-list 0.051748585
+lazy-vm-buffers 3 launch-cons-list 0.059815321
+global-symbol-cache 3 launch-cons-list 0.054127815
+lazy-vm-buffers 4 launch-cons-list 0.060104465
+global-symbol-cache 4 launch-cons-list 0.053784183
+wider-global-cache 4 launch-cons-list 0.052114796
+global-symbol-cache 5 launch-cons-list 0.054471296
+wider-global-cache 5 launch-cons-list 0.052333123
+lazy-vm-buffers 5 launch-cons-list 0.059710910
+wider-global-cache 6 launch-cons-list 0.051570921
+lazy-vm-buffers 6 launch-cons-list 0.059468390
+global-symbol-cache 6 launch-cons-list 0.053563179
+SUMMARY lazy-vm-buffers launch-cons-list 0.059649617 s (0.059183358 to 0.060104465)
+SUMMARY global-symbol-cache launch-cons-list 0.053774876 s (0.053505825 to 0.054471296)
+SUMMARY wider-global-cache launch-cons-list 0.051659753 s (0.051243913 to 0.052333123)
+lazy-vm-buffers 1 bootstrap-closure-calls 0.000000233
+lazy-vm-buffers 1 bootstrap-nested-arguments 0.000132192
+global-symbol-cache 1 bootstrap-closure-calls 0.000000219
+global-symbol-cache 1 bootstrap-nested-arguments 0.000117553
+wider-global-cache 1 bootstrap-closure-calls 0.000000221
+wider-global-cache 1 bootstrap-nested-arguments 0.000116557
+global-symbol-cache 2 bootstrap-closure-calls 0.000000220
+global-symbol-cache 2 bootstrap-nested-arguments 0.000116436
+wider-global-cache 2 bootstrap-closure-calls 0.000000221
+wider-global-cache 2 bootstrap-nested-arguments 0.000117545
+lazy-vm-buffers 2 bootstrap-closure-calls 0.000000238
+lazy-vm-buffers 2 bootstrap-nested-arguments 0.000132846
+wider-global-cache 3 bootstrap-closure-calls 0.000000224
+wider-global-cache 3 bootstrap-nested-arguments 0.000116999
+lazy-vm-buffers 3 bootstrap-closure-calls 0.000000237
+lazy-vm-buffers 3 bootstrap-nested-arguments 0.000132588
+global-symbol-cache 3 bootstrap-closure-calls 0.000000221
+global-symbol-cache 3 bootstrap-nested-arguments 0.000116596
+SUMMARY lazy-vm-buffers bootstrap-closure-calls 0.000000237 s (0.000000233 to 0.000000238)
+SUMMARY lazy-vm-buffers bootstrap-nested-arguments 0.000132588 s (0.000132192 to 0.000132846)
+SUMMARY global-symbol-cache bootstrap-closure-calls 0.000000220 s (0.000000219 to 0.000000221)
+SUMMARY global-symbol-cache bootstrap-nested-arguments 0.000116596 s (0.000116436 to 0.000117553)
+SUMMARY wider-global-cache bootstrap-closure-calls 0.000000221 s (0.000000221 to 0.000000224)
+SUMMARY wider-global-cache bootstrap-nested-arguments 0.000116999 s (0.000116557 to 0.000117545)

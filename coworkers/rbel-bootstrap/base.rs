@@ -6,7 +6,7 @@
 
 use super::{
     entry, identical, list, proper_list, read_list_into, symbol, value_for,
-    Bindings, Closure, Document, Evaluator, Primitive, Rc, Result, Scope, Value,
+    Bindings, Closure, Document, Evaluator, GlobalBindings, Primitive, Rc, Result, Scope, Value,
 };
 
 use super::super::{source::Source, HostExpansion, ImmediateCall, Pair};
@@ -308,7 +308,7 @@ impl ImmediateCall {
 
 impl Evaluator {
     pub(in super::super) fn bootstrap_core(document: Document) -> Result<Self> {
-        let mut globals = Bindings::new();
+        let mut globals = GlobalBindings::default();
         let mut primitives = Vec::new();
         let mut public = Vec::new();
         for (name, primitive) in [
@@ -375,9 +375,9 @@ impl Evaluator {
         Some(callable)
     }
 
-    fn lookup_symbol(&self, scope: &Scope, name: &str) -> Result<Value> {
+    fn lookup_symbol(&self, scope: &Scope, name: &Rc<str>) -> Result<Value> {
         scope.get(name).cloned()
-            .or_else(|| self.globals.get(name).cloned())
+            .or_else(|| self.globals.lookup(name))
             .ok_or_else(|| format!("unbound symbol: {name}"))
     }
 
@@ -1082,4 +1082,24 @@ fn closures_keep_captured_bindings_and_ordered_rest_arguments() {
     let arguments = parse("((rbel-closure (first second . rest) (list first second rest))
                               (id t t) (join 'x nil) 'last)");
     assert_eq!(evaluator.runtime_form(arguments).unwrap().to_string(), "(t (x) (last))");
+}
+
+
+#[cfg(test)]
+#[test]
+fn global_symbol_cache_preserves_lexical_shadowing_and_live_rebinding() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let name = "cache-probe";
+    evaluator.runtime_form(parse("(rbel-bind 'cache-probe 'before)")).unwrap();
+    let form = parse(name);
+    assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "before");
+
+    let mut scope = Scope::default();
+    scope.insert(Rc::from(name), symbol("local"));
+    assert_eq!(evaluator.eval(form.clone(), &scope, 0).unwrap().to_string(), "local");
+
+    evaluator.runtime_form(parse("(rbel-bind 'cache-probe 'after)")).unwrap();
+    assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "after");
+    assert_eq!(evaluator.eval(form, &scope, 0).unwrap().to_string(), "local");
 }
