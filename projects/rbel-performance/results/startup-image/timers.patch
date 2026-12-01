@@ -1,0 +1,83 @@
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -280,11 +280,18 @@
+     #[cfg(not(rbel_startup_images))]
+     let mut evaluator = cli_runtime()?;
+     #[cfg(rbel_startup_images)]
+-    let mut evaluator = eval::Evaluator::decode_startup(source::Document::stdin()?,
++    let document = source::Document::stdin()?;
++    #[cfg(rbel_startup_images)]
++    let clock = std::time::Instant::now();
++    #[cfg(rbel_startup_images)]
++    let mut evaluator = eval::Evaluator::decode_startup(document,
+         include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/router.rbs")))?.0;
+     let args = Value::list(args.iter().map(|arg| eval::text_value(arg)), Value::Nil);
+     let terminal = if terminal { eval::symbol("t") } else { Value::Nil };
+-    evaluator.runtime_call("cli-action", vec![args, terminal])
++    let result = evaluator.runtime_call("cli-action", vec![args, terminal]);
++    #[cfg(rbel_startup_images)]
++    eprintln!("PERF route {}", clock.elapsed().as_micros());
++    result
+ }
+ 
+ #[cfg(rbel_startup_builder)]
+@@ -342,9 +349,12 @@
+             let evaluator = eval::Evaluator::bundled_document("scratch.rbel.md");
+             #[cfg(rbel_startup_images)]
+             let evaluator = source::Document::stdin().and_then(|document| {
+-                eval::Evaluator::decode_startup(document,
++                let clock = std::time::Instant::now();
++                let result = eval::Evaluator::decode_startup(document,
+                     include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))
+-                    .map(|(evaluator, _)| evaluator)
++                    .map(|(evaluator, _)| evaluator);
++                eprintln!("PERF eval_restore {}", clock.elapsed().as_micros());
++                result
+             });
+             evaluator.and_then(|evaluator| print_evaluations(evaluator, sources))
+         }
+@@ -396,8 +406,11 @@
+ 
+ fn print_evaluations(mut evaluator: eval::Evaluator, sources: &[String]) -> Result<(), String> {
+     for source in sources {
++        let clock = std::time::Instant::now();
+         let value = evaluator.evaluate_bel(Reader::new(source).read_one()?)?;
+-        println!("{value}");
++        let formatted = value.to_string();
++        eprintln!("PERF eval_expression {}", clock.elapsed().as_micros());
++        println!("{formatted}");
+     }
+     Ok(())
+ }
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -20,10 +20,14 @@
+     let (mut evaluator, state) = prepare(startup, &text)?;
+     #[cfg(rbel_startup_images)]
+     let (mut evaluator, state) = match startup {
+-        Source::Bundled("repl-start.rbel.md") => Evaluator::decode_startup(
+-            super::source::Document::stdin()?,
+-            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
+-        )?,
++        Source::Bundled("repl-start.rbel.md") => {
++            let document = super::source::Document::stdin()?;
++            let clock = std::time::Instant::now();
++            let result = Evaluator::decode_startup(document,
++                include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")))?;
++            eprintln!("PERF repl_restore {}", clock.elapsed().as_micros());
++            result
++        }
+         _ => prepare(startup, &text)?,
+     };
+     let _terminal = Terminal::enter()?;
+@@ -306,7 +310,10 @@
+     let mut previous = 0;
+     let mut queued = None;
+     write!(output, "{startup}")?;
++    let clock = std::time::Instant::now();
+     let (mut prompt, mut editing) = view(evaluator, state.clone())?;
++    draw(&mut std::io::sink(), &prompt, &editing, &mut 0)?;
++    eprintln!("PERF prompt {}", clock.elapsed().as_micros());
+     draw(output, &prompt, &editing, &mut previous)?;
+     loop {
+         let (event, data) = match key(input, &mut queued)? {

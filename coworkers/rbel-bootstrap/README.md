@@ -4,6 +4,17 @@ This directory contains the Rust bootstrap and host operations for the RBel comm
 
 The [RBel Hello World project](../../archive/rbel-hello-world/README.md) defines the first milestone.
 
+## Build an optimized executable
+
+Run `./coworkers/rbel-bootstrap/build.sh /path/to/rbel` in the development
+shell. The build runs the bundled Bel initialization and embeds its results for
+the CLI router, scratch evaluator, and REPL. Each invocation restores a fresh
+evaluator and keeps its own document context. The launcher caches this
+executable and regenerates it when the build inputs change.
+
+Pass `--target wasm32-wasip1` after the output path to build for Wasm. The
+image generator runs on the build host.
+
 ## Bootstrap reader probe
 
 From the repository development shell, pass one Bel form to the launcher.

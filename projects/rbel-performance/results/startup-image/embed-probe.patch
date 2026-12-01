@@ -1,0 +1,98 @@
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -276,35 +276,13 @@
+ }
+ 
+ fn cli_action(args: &[String], terminal: bool) -> Result<Value, String> {
+-    let mut evaluator = if let Some(path) = std::env::var_os("RBEL_ROUTE_IMAGE") {
+-        let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+-        eval::Evaluator::decode_startup(source::Document::stdin()?, &bytes)?.0
+-    } else {
+-        cli_runtime()?
+-    };
++    let mut evaluator = eval::Evaluator::decode_startup(source::Document::stdin()?, include_bytes!(env!("RBEL_IMAGE_ROUTER")))?.0;
+     let args = Value::list(args.iter().map(|arg| eval::text_value(arg)), Value::Nil);
+     let terminal = if terminal { eval::symbol("t") } else { Value::Nil };
+     evaluator.runtime_call("cli-action", vec![args, terminal])
+ }
+ 
+-fn write_cli_image(mode: &str, path: &std::path::Path) -> Result<(), String> {
+-    let evaluator = match mode {
+-        "router" => cli_runtime()?,
+-        "eval" => eval::Evaluator::bundled_document("scratch.rbel.md")?,
+-        _ => return Err("unknown startup image kind".into()),
+-    };
+-    let bytes = evaluator.encode_startup(&Value::Nil)?;
+-    std::fs::write(path, bytes).map_err(|error| error.to_string())
+-}
+-
+ fn main() -> ExitCode {
+-    if let Some(path) = std::env::var_os("RBEL_SAVE_ROUTE_IMAGE").or_else(|| std::env::var_os("RBEL_SAVE_EVAL_IMAGE")) {
+-        let mode = if std::env::var_os("RBEL_SAVE_ROUTE_IMAGE").is_some() { "router" } else { "eval" };
+-        return match write_cli_image(mode, std::path::Path::new(&path)) {
+-            Ok(()) => ExitCode::SUCCESS,
+-            Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
+-        };
+-    }
+     let start = std::time::Instant::now();
+     let args: Vec<_> = std::env::args().skip(1).collect();
+     let action = match cli_action(&args, io::stdin().is_terminal()) {
+@@ -341,15 +319,10 @@
+             .map_err(String::from),
+         ("eval", [_, sources @ ..]) => {
+             (|| {
+-                let evaluator = if let Some(path) = std::env::var_os("RBEL_EVAL_IMAGE") {
+-                    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+-                    let timer = std::time::Instant::now();
+-                    let evaluator = eval::Evaluator::decode_startup(source::Document::stdin()?, &bytes)?.0;
+-                    eprintln!("IMAGE eval_restore_us {}", timer.elapsed().as_micros());
+-                    evaluator
+-                } else {
+-                    eval::Evaluator::bundled_document("scratch.rbel.md")?
+-                };
++                let timer = std::time::Instant::now();
++                let evaluator = eval::Evaluator::decode_startup(source::Document::stdin()?,
++                    include_bytes!(env!("RBEL_IMAGE_EVAL")))?.0;
++                eprintln!("IMAGE eval_restore_us {}", timer.elapsed().as_micros());
+                 let timer = std::time::Instant::now();
+                 let result = print_evaluations(evaluator, sources);
+                 eprintln!("IMAGE eval_work_us {}", timer.elapsed().as_micros());
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -8,30 +8,13 @@
+     let startup = Source::bundled(startup)?;
+     let text = startup.read()?.into_owned();
+     let started = std::time::Instant::now();
+-    let (mut evaluator, state) = if let Some(path) = std::env::var_os("RBEL_LOAD_IMAGE") {
+-        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+-        let timer = std::time::Instant::now();
+-        let restored = Evaluator::decode_startup(super::source::Document::stdin()?, &bytes)?;
+-        eprintln!("IMAGE restore_us {}", timer.elapsed().as_micros());
+-        restored
+-    } else {
+-        let mut evaluator = Evaluator::for_stdin_document()?;
+-        let timer = std::time::Instant::now();
+-        evaluator.load_repl()?;
+-        eprintln!("IMAGE load_repl_us {}", timer.elapsed().as_micros());
+-        let timer = std::time::Instant::now();
+-        let state = evaluator.at_source(Some(Rc::new(startup)), |evaluator| {
+-            evaluator.runtime_call("repl-init", vec![text_value(&text)])
+-        })?;
+-        eprintln!("IMAGE repl_init_us {}", timer.elapsed().as_micros());
+-        if let Some(path) = std::env::var_os("RBEL_SAVE_IMAGE") {
+-            let bytes = evaluator.encode_startup(&state)?;
+-            std::fs::write(path, bytes).map_err(|e| e.to_string())?;
+-            return Ok(())
+-        }
+-        (evaluator, state)
+-    };
++    let (mut evaluator, state) = Evaluator::decode_startup(super::source::Document::stdin()?,
++        include_bytes!(env!("RBEL_IMAGE_REPL")))?;
+     eprintln!("IMAGE repl_in_memory_us {}", started.elapsed().as_micros());
++    let mut sink = std::io::sink();
++    let (prompt, pending) = view(&mut evaluator, state.clone()).map_err(|error| error.to_string())?;
++    draw(&mut sink, &prompt, &pending, &mut 0).map_err(|error| error.to_string())?;
++    eprintln!("IMAGE repl_ready_no_terminal_us {}", started.elapsed().as_micros());
+     let _terminal = Terminal::enter()?;
+     interact(&mut evaluator, state, &text, &mut io::stdin().lock(), &mut io::stdout().lock())
+         .map_err(|error| error.to_string())

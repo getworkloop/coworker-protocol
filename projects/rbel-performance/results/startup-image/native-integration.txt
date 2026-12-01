@@ -1,0 +1,25 @@
+Launcher cache miss 10922.367 ms, including image generation and compilation
+MATCH ['--eval', '(id (quote ready) (quote ready))'] (0, b't\n', b'')
+MATCH ['--eval', "(let shared (join 'tail nil) (let head (join 'head shared) (let changed (xdr shared 'end) head)))"] (0, b'(head tail . end)\n', b'')
+MATCH ['--eval', '(unknown nil)'] (1, b'', b'rbel: Bel evaluator: (unboundb unknown)\n')
+MATCH ['--eval', '(no)'] (1, b'', b'rbel: Bel evaluator: underargs\n')
+MATCH ['--eval', '(load "part.bel")', 'from-part'] (0, b'nil\nloaded\n', b'')
+MATCH ['--eval-with', 'local.rbel.md', 'from-part'] (0, b'loaded\n', b'')
+MATCH ['local.rbel.md'] (0, b'nil\nfile-result\n', b'')
+MATCH [] (0, b'nil\nloaded\n', b'')
+MATCH ['--read', '(a . b)'] (0, b'(a . b)\n', b'')
+MATCH ['--invalid'] (2, b'', b"usage: rbel [<file>] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file>\n")
+MATCH interactive prompt, checked bracketed paste and terminal exit
+Wall ms 1 12.425 10.753 26.247 25.232
+Wall ms 2 12.155 10.828 26.279 25.619
+Wall ms 3 12.616 11.746 26.469 25.986
+Wall ms 4 12.093 11.177 26.558 26.246
+Wall ms 5 12.247 10.998 26.4 26.033
+Wall ms 6 12.527 11.042 26.905 25.603
+Wall ms 7 12.424 10.929 26.365 26.575
+Wall ms 8 12.489 11.205 26.777 26.463
+Wall ms 9 12.084 10.813 26.291 25.362
+prebuilt eval wall ms median 12.423999956808984 range 12.084458023309708 12.616041931323707
+prebuilt repl wall ms median 10.99800004158169 range 10.753332986496389 11.745917028747499
+cached launcher eval wall ms median 26.399541995488107 range 26.24741697218269 26.90516598522663
+cached launcher repl wall ms median 25.986458989791572 range 25.231582927517593 26.575291994959116

@@ -12,12 +12,12 @@ use super::{
 use super::super::{source::Source, Pair};
 
 pub(super) struct Program {
-    revision: u64,
-    form: ControlForm,
+    pub(super) revision: u64,
+    pub(super) form: ControlForm,
 }
 
 #[derive(Clone)]
-enum ControlForm {
+pub(super) enum ControlForm {
     HostCall { function: Value, arguments: Value },
     Branch { test: Value, yes: Value, no: Value },
 }

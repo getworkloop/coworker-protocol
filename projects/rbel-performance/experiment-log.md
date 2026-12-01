@@ -232,6 +232,50 @@ Screen the uninstrumented candidate against the same checked public call in thre
 
 **Replay.** In separate copies of `22ae6dd`, keep one stock and apply one linked patch per candidate. From the project’s enabled direnv checkout, build each with `direnv exec . rustc --edition=2021 -O /path/to/copy/coworkers/rbel-bootstrap/bootstrap.rs -o /tmp/rbel-variant`. Run `direnv exec . /tmp/rbel-variant --benchmark projects/rbel-performance/results/proper/call.rbel.md` in the recorded order. Omit `--benchmark` and pass a reproducer path to check behavior. Each correctness fixture runs in its own fresh process.
 
+## E16 Restore a bundled Bel startup image
+
+**Prototype, December 1.** Compare with `f780358`. The prebuilt REPL reached its first prompt in 4.854 s over three stock runs. Timers in a temporary build attributed 3.062 s to loading the bundled REPL definitions, 1.366 s to starting the evaluator and 0.356 s to running the scratch setup. About 3.033 s of the REPL load was spent in the Bel reader over 35 forms and 7.5 ms was spent evaluating them. A parser-only diagnostic cut startup to 1.791 s. The project target in this pass is under 10 ms per startup phase excluding I/O.
+
+The prototype ran the existing Bel bootstrap to produce an image of its initialized graph. Each process rebuilt the graph, preserving shared pairs, closures, origins and current static macro expansions. A fresh document context was supplied at restore time. Separate images contain the private CLI router, the `--eval` scratch evaluator, and the REPL evaluator with its session state. The temporary program selected these images with environment variables for the experiment. It did not ship them.
+
+| Seven fresh runs | Median |
+| --- | ---: |
+| REPL state restore | 0.635 ms |
+| REPL command routing | 0.422 ms |
+| REPL wall time to prompt, including process and terminal I/O | 10.832 ms |
+| Eval command routing | 1.283 ms |
+| Eval state restore | 0.491 ms |
+| Eval work, including printing the result | 6.994 ms |
+| Eval wall time through exit, including process and output I/O | 12.181 ms |
+
+In the REPL-only comparison, stock and restored runs produced the same prompt, checked example and exit transcript after removing diagnostic messages. The optimized executable was compiled before timing. The prototype accepted arbitrary image paths and did not restore compiled closure programs. The integration candidate needs to embed images generated from the same build, preserve the evaluator's mutation behavior, and verify both actual startup paths, source resolution, errors, REPL submissions and Native/Wasm parity. [Prototype patch](results/startup-image/prototype.patch) · [Seven-run transcript](results/startup-image/confirmation.txt)
+
+**Replay.** Apply the prototype patch on `f780358` in a disposable checkout. Put `replay.py` and `confirm.py` from this results directory at the disposable checkout root. Use `direnv exec . rustc --edition=2021 -O coworkers/rbel-bootstrap/bootstrap.rs -o rbel`. Run `direnv exec . python3 replay.py` to generate the REPL image and check its transcript. Run `RBEL_SAVE_ROUTE_IMAGE=router.rbs ./rbel` and `RBEL_SAVE_EVAL_IMAGE=eval.rbs ./rbel` to generate the other two images. Then run `direnv exec . python3 confirm.py` for fresh-process timing. The files and environment variables are diagnostics for this patch.
+
+**Embedded-image probe.** Apply the [second patch](results/startup-image/embed-probe.patch) after generating the three images. Compile with the same command, setting `RBEL_IMAGE_ROUTER`, `RBEL_IMAGE_EVAL` and `RBEL_IMAGE_REPL` to the absolute paths of the generated images in the compiler environment. The executable restores the images from compiled-in bytes. Over seven runs, the median sum of `--eval` timers was 8.934 ms, including printing the result, and the median time to restore the REPL and compute and render its prompt to a sink, plus CLI routing, was 1.465 ms. End-to-end process medians including I/O were 12.177 and 11.023 ms, respectively. The first two eval measurements exceeded 10 ms. A Wasm build of the same probe returned `t` for the same checked eval under Wasmtime. The full runtime and startup-equivalence checks remain pending. [Embedded-image runs](results/startup-image/embedded-confirmation.txt)
+
+**Launcher integration.** The launcher and optimized build now generate snapshots of the bundled initialization using the existing evaluator and embed the three results. Each process restores its own mutable graph and opens its own document context. The graph preserves current compiled-program and macro-expansion revisions. A native regression test mutates a restored closure's shared body and checks that the evaluator sees the edit. On the reference Mac, the launcher uses a resolved Nix store compiler path as its identity. For compilers outside the store it still checks `rustc -vV`.
+
+| REPL startup work | Before | With embedded image |
+| --- | ---: | ---: |
+| Load bundled REPL definitions | 3,062 ms | Included in the 0.603 ms restore |
+| Initialize Bel and the document runtime | 1,366 ms | Included in the 0.603 ms restore |
+| Run the scratch setup | 356 ms | Included in the 0.603 ms restore |
+| Compute and render the prompt, excluding terminal I/O | About 0.3 ms | 0.298 ms |
+
+Fifteen process pairs gave medians of **1.198 ms** for REPL routing, restoration and prompt preparation and **9.820 ms** for routing, restoration and evaluation of `(id (quote ready) (quote ready))`. REPL samples ranged from 1.153 to 1.587 ms. Eval samples ranged from 9.565 to 13.612 ms, with three at or above 10 ms. In an independent repeat with another 15 pairs, every sample met the target. Eval had an 8.485 ms median (8.319–8.853 ms) and REPL preparation had a 1.180 ms median (1.135–1.298 ms). Timers exclude terminal configuration, working-directory resolution and output writes. The prompt is formatted into a sink and the eval timer includes formatting the result. [First run](results/startup-image/integrated-timings.txt) · [Independent repeat](results/startup-image/integrated-repeat.txt) · [Timing-only patch](results/startup-image/timers.patch)
+
+The uninstrumented launcher produced these process wall-time medians over nine samples. These include process startup, terminal or output I/O and, for the repository launcher, the cache check. The first launcher miss took 10.92 s including compiling and generating the images. Cached launches reused the file in place. [Native transcript and timings](results/startup-image/native-integration.txt)
+
+| Invocation | Optimized executable | Cached launcher |
+| --- | ---: | ---: |
+| Trivial eval through exit | 12.424 ms | 26.400 ms |
+| Idle interactive REPL through the first prompt | 10.998 ms | 25.986 ms |
+
+All five runs of the 27-test native suite and all five workload samples passed. The runner measured 13.164 ms for the checked cold-start invocation, including I/O. Ten native/Wasm process comparisons agreed on stdout, stderr and exit status, including mutation, relative loading and expected errors. The native terminal transcript matched the non-image build for prompt, checked bracketed paste and Ctrl+D. [Full benchmark](results/startup-image/full-benchmark.txt) · [Wasm parity](results/startup-image/wasm-integration.txt)
+
+To repeat the in-process profile, apply the timing-only patch to this implementation in a disposable checkout. Run `direnv exec . coworkers/rbel-bootstrap/build.sh /tmp/rbel-startup-profile`, then run `direnv exec . python3 projects/rbel-performance/results/startup-image/measure-integrated.py /tmp/rbel-startup-profile`. For the standard five-sample suite and workloads, run `direnv exec . coworkers/rbel-bootstrap/bench.sh` on the uninstrumented source.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

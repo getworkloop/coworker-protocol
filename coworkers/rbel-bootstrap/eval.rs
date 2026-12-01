@@ -1,3 +1,6 @@
+#[cfg(any(rbel_startup_builder, rbel_startup_images))]
+#[path = "startup_image.rs"]
+mod startup_image;
 #[path = "base.rs"]
 mod base;
 
@@ -98,6 +101,7 @@ pub(super) fn identical(left: &Value, right: &Value) -> bool {
 }
 
 impl Evaluator {
+    #[cfg(any(test, not(rbel_startup_images)))]
     pub(super) fn bundled_document(name: &'static str) -> Result<Self> {
         let mut evaluator = Self::for_stdin_document()?;
         evaluator.evaluate_source(Source::Bundled(name))?;

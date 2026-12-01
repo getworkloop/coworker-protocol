@@ -4,7 +4,7 @@ Each example supplies the expression and expected result for a benchmark. The ru
 
 ## Cold startup
 
-Measure from launching an already-built RBel executable to its exit after loading the bootstrap and evaluating one expression. Use a fresh process for each sample. This captures the startup cost of compiling bootstrap closures along with the rest of initialization.
+Measure from launching an already-built RBel executable to its exit after loading the bootstrap and evaluating one expression. Use a fresh process for each sample. This captures startup and evaluation with the same generated image as the repository launcher.
 
 ```rbel id=cold-startup example timing=cold
 (id 'ready 'ready)
@@ -222,9 +222,8 @@ build_dir=$(mktemp -d)
 trap 'rm -f "$build_dir/rbel" "$build_dir/tests" "$build_dir/suite.times" "$build_dir/examples.times"; rmdir "$build_dir"' EXIT
 trap 'exit 1' HUP INT TERM
 
-source=coworkers/rbel-bootstrap/bootstrap.rs
-rustc --edition=2021 -O --test "$source" -o "$build_dir/tests"
-rustc --edition=2021 -O "$source" -o "$build_dir/rbel"
+./coworkers/rbel-bootstrap/build.sh "$build_dir/tests" --test
+./coworkers/rbel-bootstrap/build.sh "$build_dir/rbel"
 
 printf 'Five optimized suite runs (seconds, excluding compilation)\n'
 for run in 1 2 3 4 5; do
