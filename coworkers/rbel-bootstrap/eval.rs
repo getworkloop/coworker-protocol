@@ -282,10 +282,6 @@ impl Evaluator {
         matches!(self.globals.get("rbel/printer-globe"), Some(Value::Pair(_)))
     }
 
-    pub(super) fn evaluate_printing(&mut self, form: Value) -> Result<Value> {
-        self.runtime_call("rbel/evaluate-printing", vec![form])
-    }
-
     pub(super) fn install_reader(&mut self) -> Result<()> {
         self.globals.insert(Rc::from("rbel/repl-host"), Value::Primitive(Primitive::ReplHost));
         self.evaluate_source(Source::Bundled("repl-reader.rbel.md")).map(|_| ())
@@ -389,27 +385,17 @@ impl Evaluator {
             .map_err(|error| format!("Bel evaluator: {error}"))
     }
 
-    pub(super) fn print_text(&mut self, value: Value) -> Result<Value> {
+    pub(super) fn format_value(&mut self, value: Value) -> Result<String> {
         if self.formatting {
             return Err("Bel printer is already running".into());
         }
         if !self.has_printer_bindings() {
             return Err("Bel printer was not initialized".into());
         }
-        let queue = Value::pair(Value::Nil, Value::Nil);
-        let quote = |value| list([symbol("quote"), value]);
-        let form = list([symbol("print"), quote(value), quote(queue.clone())]);
         self.formatting = true;
-        let result = self.evaluate_printing(form);
+        let result = self.runtime_call("rbel/print-text", vec![value]);
         self.formatting = false;
-        result?;
-        let Value::Pair(queue) = queue else { unreachable!() };
-        let text = queue.borrow().0.clone();
-        Ok(text)
-    }
-
-    pub(super) fn format_value(&mut self, value: Value) -> Result<String> {
-        super::document_repl::bel_text(self.print_text(value)?)
+        super::document_repl::bel_text(result?)
     }
 
     pub(super) fn error_text(&mut self, value: Value) -> String {
