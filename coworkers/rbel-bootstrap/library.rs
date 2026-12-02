@@ -10,7 +10,7 @@ const FUNCTIONS: &[&str] = &[
 ];
 const DEPENDENCIES: &[&str] = &[
     "id", "type", "car", "cdr", "join", "=", "list", "let", "fn", "and", "or",
-    "apply", "case", "t", "o", "forms", "nof", "do",
+    "apply", "case", "t", "o", "forms", "nof", "do", "sort", "len", "of",
 ];
 
 // Arithmetic is written in Bel down to list operations on unary integers.

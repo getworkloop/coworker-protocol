@@ -542,6 +542,46 @@ mod tests {
     }
 
     #[test]
+    fn public_sort_keeps_ties_stable_and_observes_live_key_functions() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let first = list([symbol("a"), symbol("b")]);
+        let second = list([symbol("c")]);
+        let third = list([symbol("d"), symbol("e")]);
+        let input = list([first.clone(), second.clone(), third.clone()]);
+        let comparator = Reader::new("(of > len)").read_one().unwrap();
+        let form = list([symbol("sort"), comparator, list([symbol("quote"), input.clone()])]);
+
+        let result = evaluator.evaluate_bel(form.clone()).unwrap();
+        assert!(!identical(&result, &input));
+        let sorted = proper_list(result).unwrap();
+        assert_eq!(sorted.len(), 3);
+        assert!(sorted.iter().zip([&first, &third, &second])
+            .all(|(item, expected)| identical(item, expected)));
+
+        let replace = Reader::new("(def len (items) (lit num (+ nil (t)) (+ nil (t))))")
+            .read_one().unwrap();
+        evaluator.evaluate_bel(replace).unwrap();
+        assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
+        let result = evaluator.evaluate_bel(form).unwrap();
+        assert!(crate::eval::structurally_equal(&result, &input));
+    }
+
+    #[test]
+    fn public_sort_keeps_effects_from_custom_comparators() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let set = Reader::new("(set comparisons nil)").read_one().unwrap();
+        evaluator.evaluate_bel(set).unwrap();
+        let form = Reader::new(concat!(
+            "(sort (fn (left right) ",
+            "        (do (set comparisons (cons (join left right) comparisons)) nil)) ",
+            "      '(a b))",
+        )).read_one().unwrap();
+        assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "(a b)");
+        crate::assert_value(&evaluator.evaluate_bel(symbol("comparisons")).unwrap(), "((b . a))");
+    }
+
+    #[test]
     fn public_tokens_preserves_whitespace_rules_and_live_break_predicates() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let tokens = |text: &str, delimiter: Option<Value>| {
