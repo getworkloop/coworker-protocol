@@ -220,11 +220,25 @@ impl Evaluator {
     }
 
     pub(super) fn for_document(path: &Path) -> Result<Self> {
-        Self::bootstrap(Document::file(path)?)
+        Self::for_execution(Document::file(path)?)
     }
 
     pub(super) fn for_stdin_document() -> Result<Self> {
-        Self::bootstrap(Document::stdin()?)
+        Self::for_execution(Document::stdin()?)
+    }
+
+    fn for_execution(document: Document) -> Result<Self> {
+        #[cfg(rbel_startup_images)]
+        return Self::restore_library(document, include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")));
+        #[cfg(not(rbel_startup_images))]
+        Self::bootstrap(document)
+    }
+
+    #[cfg(any(rbel_startup_builder, rbel_startup_images))]
+    pub(super) fn restore_library(document: Document, image: &[u8]) -> Result<Self> {
+        let (mut evaluator, _) = Self::decode_startup(document, image)?;
+        evaluator.activate_bundled_compiler(false);
+        Ok(evaluator)
     }
 
     fn start_bel(&mut self) -> Result<()> {
@@ -235,7 +249,7 @@ impl Evaluator {
         }).map_err(|error| format!("bel.rbel.md:{error}"))
     }
 
-    fn evaluate_source(&mut self, source: Source) -> Result<Option<Value>> {
+    pub(super) fn evaluate_source(&mut self, source: Source) -> Result<Option<Value>> {
         if source == Source::Bundled("bel.rbel.md") {
             // The bundled Bel runtime is installed before any document runs.
             return Ok(None);

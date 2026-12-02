@@ -300,29 +300,31 @@ fn cli_evaluator() -> Result<eval::Evaluator, String> {
     #[cfg(not(rbel_startup_images))]
     return eval::Evaluator::bundled_document("scratch.rbel.md");
     #[cfg(rbel_startup_images)]
-    {
-        let document = source::Document::stdin()?;
-        let (mut evaluator, _) = eval::Evaluator::decode_startup(document,
-            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))?;
-        evaluator.activate_bundled_compiler(false);
-        Ok(evaluator)
-    }
+    eval::Evaluator::restore_library(source::Document::stdin()?,
+        include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))
 }
 
 #[cfg(rbel_startup_builder)]
 fn main() -> Result<(), String> {
     let directory = std::env::args_os().nth(1).ok_or("missing image output directory")?;
     let directory = std::path::Path::new(&directory);
-    let write = |name: &str, evaluator: eval::Evaluator, state: Value| {
-        std::fs::write(directory.join(name), evaluator.encode_startup(&state)?)
+    let write = |name: &str, image: &[u8]| {
+        std::fs::write(directory.join(name), image)
             .map_err(|error| format!("{name}: {error}"))
     };
-    write("router.rbs", cli_runtime()?, Value::Nil)?;
-    write("eval.rbs", eval::Evaluator::bundled_document("scratch.rbel.md")?, Value::Nil)?;
+    write("router.rbs", &cli_runtime()?.encode_startup(&Value::Nil)?)?;
+    let library = eval::Evaluator::for_stdin_document()?.encode_startup(&Value::Nil)?;
+    write("library.rbs", &library)?;
+    let restore_library = || eval::Evaluator::restore_library(source::Document::stdin()?, &library);
+
+    let mut scratch = restore_library()?;
+    scratch.evaluate_source(source::Source::bundled("scratch.rbel.md")?)?;
+    write("eval.rbs", &scratch.encode_startup(&Value::Nil)?)?;
+
     let startup = source::Source::bundled("repl-start.rbel.md")?;
     let text = startup.read()?;
-    let (evaluator, state) = document_repl::prepare(startup, &text)?;
-    write("repl.rbs", evaluator, state)
+    let (evaluator, state) = document_repl::prepare(restore_library()?, startup, &text)?;
+    write("repl.rbs", &evaluator.encode_startup(&state)?)
 }
 
 #[cfg(not(rbel_startup_builder))]

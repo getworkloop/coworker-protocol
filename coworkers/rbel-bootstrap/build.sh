@@ -6,7 +6,7 @@ shift
 bootstrap=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/rbel-images.XXXXXXXX")
 cleanup() {
-    rm -f -- "$work/builder" "$work/router.rbs" "$work/eval.rbs" "$work/repl.rbs" "$work/compiled.rs"
+    rm -f -- "$work/builder" "$work/router.rbs" "$work/library.rbs" "$work/eval.rbs" "$work/repl.rbs" "$work/compiled.rs"
     rmdir -- "$work"
 }
 trap cleanup EXIT
