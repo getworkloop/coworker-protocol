@@ -853,6 +853,18 @@ tries the existing reader's ordinary top-level symbol and quoted
 symbol path directly, preserving the source site and unread cursor.
 The general parser still handles the other cases.
 
+**Second REPL screen kept.** The first ordinary-atom build kept
+declining because its alphabet literal had no attachment slot.
+Register the closure whose code owns that literal, and reject
+unregistered helper literals at compilation. The generator also
+evaluates host-call arguments before borrowing the evaluator. The
+successful reader trial preserves the caller's quote site and exact
+unread cursor and leaves numeric and extended syntax to the
+general parser. Five uninstrumented batch samples gave 2.338 ms
+median (2.238–2.588 ms) with all 256 expectations checked. The
+native cursor/site and interactive-reader parity tests passed.
+This is a partial improvement. The batch gate remains 1 ms.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

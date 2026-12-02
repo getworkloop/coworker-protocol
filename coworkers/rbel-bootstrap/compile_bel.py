@@ -19,6 +19,7 @@ proper pair char string literal bootstrap-global-cell get variable ev mev bindin
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
 rbel/finish-token rbel/token-whitespace rbel/tokenize-characters rbel/tokens-default
 rbel/character-member rbel/simple-reader-text
+rbel/read-alphabetic-word rbel/read-ordinary-atom
 rbel/dedup-characters rbel/dedup-default
 rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
 rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed-text
@@ -312,8 +313,9 @@ class Lower:
                 "'profile-check-start", "'profile-check-end",
             }:
                 raise ValueError(f"unsupported host operation {args[0]}")
-            vs = ", ".join(map(sub, args))
-            return f"host(evaluator, &[{vs}])?"
+            values = ", ".join(map(sub, args))
+            arguments = self.slot()
+            return f"{{ let {arguments} = [{values}]; host(evaluator, &{arguments})? }}"
         if (op in compiled or op in optimizer_helpers or op in public_helpers or op == "rbel/repl-word-span-symbol") and op not in fallback and op not in slots and op not in tail_regions:
             vals = ", ".join(map(sub, args))
             values = self.slot()
@@ -653,7 +655,11 @@ def read_optimizer_helper(name, file="bootstrap-optimizer.bel"):
 
 def lower_optimizer_helper(name, file="bootstrap-optimizer.bel"):
     parameters, helper = read_optimizer_helper(name, file)
-    return Lower(name, parameters).render(helper)
+    lower = Lower(name, parameters)
+    code = lower.render(helper)
+    if lower.literals:
+        raise ValueError(f"{name} needs a registered closure for its literal slots")
+    return code
 
 
 def lower_binding(params, body):
@@ -701,6 +707,23 @@ def lower_append(params, body):
     ]
 
 
+def lower_reader_form(params, body):
+    assert params == ["source", "budget"]
+    assert syntax(body) == "(rbel/reader-iterate (list source (list (list 'root (join nil nil))) budget nil))"
+    out = Lower("rbel/reader-form-general", params).render(body)
+    return out + [
+        "fn rbel_reader_form(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {",
+        "    match rbel_read_ordinary_atom(evaluator, args) {",
+        "        Ok(result @ Value::Pair(_)) => Ok(result),",
+        "        _ => rbel_reader_form_general(evaluator, args),",
+        "    }",
+        "}",
+        "fn try_rbel_reader_form(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    rbel_reader_form(evaluator, args).map(|value| Some(Step::Done(value)))",
+        "}", "",
+    ]
+
+
 def render():
     verify_reference()
     out, table = [], []
@@ -721,6 +744,7 @@ def render():
         "get": (lower_lookup, 2, 3),
         "binding": (lower_binding, 2, 2),
         "append": (lower_append, 0, 13),
+        "rbel/reader-form": (lower_reader_form, 2, 2),
     }
     for name, params, body in read_defs():
         if name in specializations:

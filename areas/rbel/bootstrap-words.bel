@@ -175,3 +175,29 @@
 (def rbel/dedup-default (text)
   (if (rbel/finite-spine text text)
       (rbel/dedup-characters text nil)))
+
+; Recognize a narrow spelling shared by the ordinary reader. Leave
+; punctuation, named syntax, and incomplete forms to the general parser.
+(def rbel/read-alphabetic-word (cursor reversed fuel)
+  (if (rbel/repl-break (car cursor))
+      (if reversed
+          (list (rbel/repl-host 'symbol (bootstrap-reverse-onto reversed nil)) cursor))
+      (and fuel
+           (rbel/character-member (car cursor)
+             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"))
+      (rbel/read-alphabetic-word (cdr cursor) (join (car cursor) reversed) (cdr fuel))))
+
+(def rbel/read-ordinary-atom (source budget)
+  (if budget
+      (let start (rbel/reader-skip source)
+        (let quoted (id (car start) \')
+          (if (or (no quoted) (cdr budget))
+              (let cursor (if quoted (rbel/reader-skip (cdr start)) start)
+                (let parsed (rbel/read-alphabetic-word cursor nil budget)
+                  (if parsed
+                      (let value (car parsed)
+                        (list 'ok
+                              (if quoted
+                                  (rbel/repl-host 'located (list 'quote value) start)
+                                  value)
+                              (cadr parsed)))))))))))

@@ -577,6 +577,28 @@ mod tests {
     }
 
     #[test]
+    fn reader_keeps_plain_quote_source_site_and_unread_cursor() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let input = "'alpha (next)";
+        let cursor = text_value(input);
+        let site = Rc::new(crate::source::SourceSite { file: None, line: Some(17) });
+        let Value::Pair(start) = &cursor else { unreachable!() };
+        assert!(start.source.set(site.clone()).is_ok());
+        let mut unread = cursor.clone();
+        for _ in "'alpha".chars() {
+            unread = cdr(&unread).unwrap();
+        }
+
+        let (status, result, rest) = crate::document_repl::reader_result(
+            &mut evaluator, cursor, &crate::document_repl::reader_budget(),
+        ).unwrap();
+        assert_eq!(status, "ok");
+        crate::assert_value(&result, "(quote alpha)");
+        assert!(result.source_site().is_some_and(|actual| Rc::ptr_eq(actual, &site)));
+        assert!(identical(&rest, &unread));
+    }
+
+    #[test]
     fn public_reader_leaves_the_original_unread_queue_tail() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let prefix = "[cons _ 'b]";
