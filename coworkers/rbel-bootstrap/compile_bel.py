@@ -15,7 +15,7 @@ paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbe
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
-proper pair char string literal bootstrap-global-cell get
+proper pair char string literal bootstrap-global-cell get variable ev mev
 """.split())
 compiled = bootstrap_compiled | frozenset("""
 repl-line repl-plain-run repl-text-word repl-words
@@ -35,6 +35,8 @@ guarded_helpers = frozenset("""
 = all some in mem caris begins list append cons reduce find
 """.split())
 static_predicates = {("all", "char"): "all-with-char"}
+tail_regions = {"ev": {"mev", "vref", "sigerr", "evcall"}, "mev": {"ev", "sched"}}
+region_globals = {"vmark", "forms"}
 fallback = frozenset("""reader-close reader-deliver reader-character reader-string
 repl-render rbel-evaluate-form repl-finish-example""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
@@ -195,6 +197,8 @@ class Lower:
         if isinstance(form, str):
             if form in slots:
                 return slots[form] + ".clone()"
+            if form in region_globals:
+                return f'evaluator.globals.get({json.dumps(form)}).ok_or({json.dumps("unbound symbol: "+form)})?.clone()'
             if form == "nil":
                 return "Value::Nil"
             if form in ("t", "o"):
@@ -234,7 +238,10 @@ class Lower:
             return f"{op}({ref(args[0])})?"
         if op == "cadr":
             return f"car(&cdr({ref(args[0])})?)?"
-        if op == "join":
+        if op == "get" and op not in slots and len(args) == 3 and args[2] == "id" and "id" not in slots:
+            values = ", ".join(map(sub, args[:2]))
+            return f"bootstrap_global_cell(evaluator, &[{values}])?"
+        if op == "join" or (op == "cons" and len(args) == 2 and op not in slots):
             return f"Value::pair({', '.join(map(sub, args))})"
         if op == "rbel-host-call" and self.rest is not None:
             fn, remaining = args
@@ -256,7 +263,7 @@ class Lower:
                 raise ValueError(f"unsupported host operation {args[0]}")
             vs = ", ".join(map(sub, args))
             return f"host(evaluator, &[{vs}])?"
-        if (op in compiled or op == "repl-word-span-symbol") and op not in fallback and op not in slots:
+        if (op in compiled or op == "repl-word-span-symbol") and op not in fallback and op not in slots and op not in tail_regions:
             vals = ", ".join(map(sub, args))
             values = self.slot()
             return f"{{ let {values} = [{vals}]; {call_name(op)}(evaluator, &{values})? }}"
@@ -305,6 +312,11 @@ class Lower:
 
     def emit(self, form, slots, indent):
         line = lambda txt: "    " * indent + txt
+        def return_value(value):
+            if self.name in tail_regions:
+                value = f"Some(Step::Done({value}))"
+            return line(f"return Ok({value});")
+
         if isinstance(form, list) and form[0] == "if":
             form = lower_if(form[1:])
         if isinstance(form, list) and form[0] == "let":
@@ -346,12 +358,41 @@ class Lower:
             out = []
             for operand in operands[:-1]:
                 if op == "and":
-                    out.append(line(f"if !({self.test(operand, slots)}) {{ return Ok(Value::Nil); }}"))
+                    out.extend([line(f"if !({self.test(operand, slots)}) {{"),
+                                "    " + return_value("Value::Nil"), line("}")])
                 else:
                     slot = self.slot()
                     out.extend([line(f"let {slot} = {self.expr(operand, slots)};"),
-                                line(f"if !matches!({slot}, Value::Nil) {{ return Ok({slot}); }}")])
+                                line(f"if !matches!({slot}, Value::Nil) {{"),
+                                "    " + return_value(slot), line("}")])
             return out + self.emit(operands[-1], slots, indent)
+        if self.name in tail_regions and isinstance(form, list):
+            operator, *arguments = form
+            if isinstance(operator, list) and operator[0] == "fn":
+                _, names, body = operator
+                assert isinstance(names, list) and len(names) == len(arguments)
+                assert all(isinstance(name, str) and name != "." for name in names)
+                nested = slots.copy()
+                out = []
+                for name, arg in zip(names, arguments):
+                    slot = self.slot()
+                    out.append(line(f"let {slot} = {self.expr(arg, slots)};"))
+                    nested[name] = slot
+                return out + self.emit(body, nested, indent)
+            dynamic = isinstance(operator, list)
+            if dynamic or (operator in tail_regions[self.name] and operator not in slots):
+                try:
+                    values = ", ".join(self.expr(arg, slots) for arg in arguments)
+                    if dynamic:
+                        target = self.expr(operator, slots)
+                    else:
+                        lookup = f"evaluator.globals.get({json.dumps(operator)})"
+                        missing = json.dumps("unbound symbol: " + operator)
+                        target = f"{lookup}.ok_or({missing})?.clone()"
+                except (TypeError, ValueError):
+                    return [line("return Ok(None);")]
+                return [line(f"let callable = {target};"),
+                        line(f"return Ok(Some(Step::Call(callable, vec![{values}])));")]
         if isinstance(form, list) and form[0] == self.name:
             values = [self.expr(arg,slots) for arg in form[1:]]
             assert len(values) == len(self.params)
@@ -364,7 +405,7 @@ class Lower:
         result = self.expr(form, slots)
         if result.startswith("return "):
             return [line(result + ";")]
-        return [line(f"return Ok({result});")]
+        return [return_value(result)]
 
     def reversed_accumulator(self, form):
         if isinstance(form, list) and form[0] == "if":
@@ -421,8 +462,9 @@ class Lower:
     def render(self, form):
         self.paths = dict(string_paths(form))
         body = self.reversed_accumulator(form) or ["    loop {", *self.emit(form, self.params, 2), "    }"]
+        result_type = "Option<Step>" if self.name in tail_regions else "Value"
         out = ["#[allow(unused_variables, unused_mut, unused_parens, clippy::never_loop)]",
-               f"fn {call_name(self.name)}(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {{"]
+               f"fn {call_name(self.name)}(evaluator: &mut Evaluator, args: &[Value]) -> Result<{result_type}> {{"]
         if self.rest is not None:
             function = call_name(self.name)
             out.extend([
@@ -521,14 +563,14 @@ def lower_lookup(params, body):
     expected = "(let f (if options (car options) =) (find [f (car _) k] kvs))"
     assert params == ["k", "kvs", ".", "options"] and syntax(body) == expected
     return [
-        "fn try_get(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Value>> {",
+        "fn try_get(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
         "    let identity_comparison = match args {",
         "        [Value::Nil | Value::Symbol(_) | Value::Character(_), _] => true,",
         "        [_, _, Value::Primitive(Primitive::Id)] => true,",
         "        _ => false,",
         "    };",
         "    if identity_comparison {",
-        "        bootstrap_global_cell(evaluator, &args[..2]).map(Some)",
+        "        bootstrap_global_cell(evaluator, &args[..2]).map(|value| Some(Step::Done(value)))",
         "    } else {",
         "        Ok(None)",
         "    }",
@@ -565,9 +607,11 @@ def render():
             out.extend(lower_symbol_span(params, body))
         refs = ", ".join(f"({slot}, {json.dumps(lower.paths[key])})" for key, slot in lower.literals.items())
         routine = "rbel_constant_result" if name == "rbel-evaluate-form" else call_name(name)
-        wrap = f"|eval, args| {routine}(eval, args).map(Some)"
+        wrap = f"|eval, args| {routine}(eval, args).map(|value| Some(Step::Done(value)))"
+        if name in tail_regions:
+            wrap = routine
         if name == "rbel-evaluate-form":
-            wrap = f"|eval, args| {routine}(eval, args).map(|value| (!matches!(value, Value::Nil)).then_some(value))"
+            wrap = f"|eval, args| {routine}(eval, args).map(|value| (!matches!(value, Value::Nil)).then_some(Step::Done(value)))"
         arities = f"(0, {bounded_rest[name]})" if lower.rest is not None else f"({len(params)}, {len(params)})"
         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
                     json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]"]

@@ -1,6 +1,6 @@
-use super::{identical, list, pair_field, Evaluator, Primitive, Rc, Result, Value};
+use super::{identical, list, pair_field, Evaluator, Primitive, Rc, Result, Step, Value};
 
-pub(in super::super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Option<Value>>;
+pub(super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Option<Step>>;
 
 #[derive(Clone, Copy)]
 pub(in super::super) struct Plan {
@@ -272,6 +272,25 @@ mod tests {
 
         let malformed = Reader::new("((a . first) . malformed)").read_one().unwrap();
         assert_eq!(lookup(&mut evaluator, vec![symbol("missing"), malformed]).err().as_deref(), Some("expected a pair"));
+    }
+
+    #[test]
+    fn compiled_tail_regions_keep_results_and_observe_live_dispatch() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            for name in ["ev", "mev"] {
+                let Value::Closure(closure) = &evaluator.globals[name] else { unreachable!() };
+                assert!(closure.aot.get().is_some(), "missing compiled plan for {name}");
+            }
+        }
+
+        let form = Reader::new("((fn (x) (if x x 'fallback)) 'kept)").read_one().unwrap();
+        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "kept");
+        let rebind = Reader::new(
+            "(rbel-bind 'vref (rbel-closure (v a s r m) (quote replaced)))",
+        ).read_one().unwrap();
+        evaluator.runtime_form(rebind).unwrap();
+        assert_eq!(evaluator.evaluate_bel(symbol("test-variable")).unwrap().to_string(), "replaced");
     }
 
     #[test]
