@@ -159,7 +159,7 @@ pocket-monster/@gm/opening-source-read
 
 Cool. Now we (@gm the human) know that @you is ready to play. We'll let them know we saw their message.
 
-```rbel code=publish-opening-read-receipt pending
+```rbel code=publish-opening-read-receipt
 (set pocket-monster/@gm/opening-read-receipt
   (cwr/publish-read-receipt
     pocket-monster/@gm/session
@@ -172,18 +172,18 @@ Cool. Now we (@gm the human) know that @you is ready to play. We'll let them kno
     (list pocket-monster/@gm/read-receipt-grant-ref)))
 ```
 
-```rbel example=publish-opening-read-receipt pending
+```rbel example=publish-opening-read-receipt
 pocket-monster/@gm/opening-read-receipt
-=> ((read_receipt_ref opening-read-receipt-1)
-    (invocation_ref publish-opening-read-1)
-    (checkpoint_ref checkpoint-3))
+=> ((read_receipt_ref (pocket-monsters read-receipt 3))
+    (invocation_ref (pocket-monsters publish-read-receipt 3))
+    (checkpoint_ref 3))
 ```
 
 ### @gm reacts to the message
 
 Just like a normal conversation, @gm can acknowledge the message with an emoji reaction.
 
-```rbel code=react-to-opening-message pending
+```rbel code=react-to-opening-message
 (set pocket-monster/@gm/opening-reaction-receipt
   (cwr/add-reaction
     pocket-monster/@gm/session
@@ -195,18 +195,18 @@ Just like a normal conversation, @gm can acknowledge the message with an emoji r
     (list pocket-monster/@gm/react-grant-ref)))
 ```
 
-```rbel example=react-to-opening-message pending
+```rbel example=react-to-opening-message
 pocket-monster/@gm/opening-reaction-receipt
-=> ((reaction_ref opening-reaction-1)
-    (invocation_ref add-opening-reaction-1)
-    (checkpoint_ref checkpoint-4))
+=> ((reaction_ref (pocket-monsters reaction 4))
+    (invocation_ref (pocket-monsters add-reaction 4))
+    (checkpoint_ref 4))
 ```
 
 ### @gm starts responding
 
 OK, we want to let everyone know we're about to respond, and we're responding to that individual message. Others might react to that by waiting to reply or other things.
 
-```rbel code=start-opening-response pending
+```rbel code=start-opening-response
 (set pocket-monster/@gm/opening-response-receipt
   (cwr/start-response
     pocket-monster/@gm/session
@@ -221,14 +221,14 @@ OK, we want to let everyone know we're about to respond, and we're responding to
           pocket-monster/@gm/acknowledge-grant-ref)))
 ```
 
-```rbel example=start-opening-response pending
+```rbel example=start-opening-response
 pocket-monster/@gm/opening-response-receipt
-=> ((invocation_ref opening-response-1)
-    (checkpoint_ref checkpoint-5)
+=> ((invocation_ref (pocket-monsters response 5))
+    (checkpoint_ref 5)
     (execution_integration_ref gm-person-integration))
 ```
 
-```rbel code=publish-opening-responding pending
+```rbel code=publish-opening-responding
 (set pocket-monster/@gm/opening-responding-receipt
   (cwr/publish-progress
     pocket-monster/@gm/session
@@ -240,23 +240,23 @@ pocket-monster/@gm/opening-response-receipt
     (list pocket-monster/@gm/publish-progress-grant-ref)))
 ```
 
-```rbel example=publish-opening-responding pending
+```rbel example=publish-opening-responding
 pocket-monster/@gm/opening-responding-receipt
 => ((status_code 200)
     (complete nil)
-    (invocation_ref opening-response-1)
-    (outcome_ref opening-responding-outcome-1)
-    (checkpoint_ref checkpoint-6)
+    (invocation_ref (pocket-monsters response 5))
+    (outcome_ref (pocket-monsters progress-outcome 6))
+    (checkpoint_ref 6)
     (result ((activity responding))))
 ```
 
-```rbel code=derive-responding-indicator pending
+```rbel code=derive-responding-indicator
 (def text-adventuring/responding-p (state published-activity)
   (and (id state 'pending)
        (id published-activity 'responding)))
 ```
 
-```rbel example=derive-responding-indicator pending
+```rbel example=derive-responding-indicator
 (text-adventuring/responding-p 'pending 'responding)
 => t
 
@@ -270,11 +270,52 @@ pocket-monster/@gm/opening-responding-receipt
 => nil
 ```
 
+```rbel code=inspect-opening-activity
+(set pocket-monster/@you/opening-activity
+  (withs (session pocket-monster/@you/session
+          grants (list pocket-monster/@you/read-grant-ref)
+          read (cwr/read-resource session pocket-monster/conversation-ref 'latest grants)
+          checkpoint (std/field read 'checkpoint_ref)
+          thread (std/field read 'data)
+          activity (fn (field)
+                     (std/field (cwr/read-resource session
+                                  (car (std/field thread field)) checkpoint grants)
+                       'data))
+          receipt (activity 'read_receipt_refs)
+          reaction (activity 'reaction_refs)
+          progress (activity 'progress_outcome_refs)
+          response (std/field
+                     (cwr/read-resource session (std/field progress 'invocation_ref) checkpoint grants)
+                     'data))
+    (list (list 'read_receipt receipt)
+          (list 'reaction reaction)
+          (list 'responding
+            (text-adventuring/responding-p (std/field response 'state)
+              (std/field (std/field progress 'result) 'activity))))))
+```
+
+```rbel example=inspect-opening-activity
+(std/field pocket-monster/@you/opening-activity 'read_receipt)
+=> ((author_ref gm)
+    (audience_ref (pocket-monsters conversation 1))
+    (source_message_ref (pocket-monsters message 2))
+    (source_version_ref 2))
+
+(std/field pocket-monster/@you/opening-activity 'reaction)
+=> ((author_ref gm)
+    (audience_ref (pocket-monsters conversation 1))
+    (source_message_ref (pocket-monsters message 2))
+    (reaction ((emoji "👍"))))
+
+(std/field pocket-monster/@you/opening-activity 'responding)
+=> t
+```
+
 ### @gm reads the adventure context
 
 Now @gm (the human) will read through the graph instance's brief so we know how to plan out our game.
 
-```rbel code=read-opening-context pending
+```rbel code=read-opening-context
 (set pocket-monster/@gm/opening-response-ref
   (std/field pocket-monster/@gm/opening-response-receipt 'invocation_ref))
 
@@ -296,7 +337,7 @@ Now @gm (the human) will read through the graph instance's brief so we know how 
     (list pocket-monster/@gm/read-grant-ref)))
 ```
 
-```rbel example=read-opening-context pending
+```rbel example=read-opening-context
 (std/field
   (std/field pocket-monster/@gm/opening-scenario-read 'data)
   'text)
@@ -312,14 +353,14 @@ Now @gm (the human) will read through the graph instance's brief so we know how 
 
 Great. @gm (the human) sends the first reply.
 
-```rbel code=request-opening-reply pending
+```rbel code=request-opening-reply
 (set pocket-monster/@gm/opening-reply-invocation-ref
   (cwr/request-invocation
     pocket-monster/@gm/session
     pocket-monster/conversation-ref
     'reply_to--message
     (list
-      (list 'request_id "pocket-monsters-opening-reply-1")
+      (list 'request_id "pocket-monsters-(pocket-monsters message 7)")
       (list 'fulfills_invocation_ref
         pocket-monster/@gm/opening-response-ref)
       (list 'reply
@@ -336,12 +377,12 @@ Great. @gm (the human) sends the first reply.
     (list pocket-monster/@gm/fulfill-grant-ref)))
 ```
 
-```rbel example=request-opening-reply pending
+```rbel example=request-opening-reply
 pocket-monster/@gm/opening-reply-invocation-ref
-=> opening-reply-invocation-1
+=> (pocket-monsters reply-action 7)
 ```
 
-```rbel code=inspect-opening-reply-invocation pending
+```rbel code=inspect-opening-reply-invocation
 (set pocket-monster/@gm/opening-reply-invocation-read
   (cwr/read-resource
     pocket-monster/@gm/session
@@ -350,13 +391,13 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@gm/read-grant-ref)))
 ```
 
-```rbel example=inspect-opening-reply-invocation pending
+```rbel example=inspect-opening-reply-invocation
 (std/field pocket-monster/@gm/opening-reply-invocation-read 'data)
 => ((state completed)
-    (final_outcome_ref opening-reply-action-outcome-1))
+    (final_outcome_ref (pocket-monsters reply-action-outcome 7)))
 ```
 
-```rbel code=inspect-opening-reply-action-outcome pending
+```rbel code=inspect-opening-reply-action-outcome
 (set pocket-monster/@gm/opening-reply-action-outcome-read
   (cwr/read-resource
     pocket-monster/@gm/session
@@ -367,26 +408,53 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@gm/read-grant-ref)))
 ```
 
-```rbel example=inspect-opening-reply-action-outcome pending
+```rbel example=inspect-opening-reply-action-outcome
 (std/field pocket-monster/@gm/opening-reply-action-outcome-read 'data)
 => ((status_code 200)
     (complete t)
-    (invocation_ref opening-reply-invocation-1)
-    (checkpoint_ref checkpoint-8)
+    (invocation_ref (pocket-monsters reply-action 7))
+    (checkpoint_ref 7)
     (result
-      ((reply_message_ref opening-reply-1)
-       (fulfilled_invocation_ref opening-response-1)
-       (response_outcome_ref opening-response-outcome-1))))
+      ((reply_message_ref (pocket-monsters message 7))
+       (fulfilled_invocation_ref (pocket-monsters response 5))
+       (response_outcome_ref (pocket-monsters response-outcome 7)))))
 ```
 
 ### @you reads the reply
 
-```rbel code=inspect-opening-completion pending
+```rbel code=inspect-opening-completion
+(set pocket-monster/@you/conversation-after-reply
+  (cwr/read-resource
+    pocket-monster/@you/session pocket-monster/conversation-ref 'latest
+    (list pocket-monster/@you/read-grant-ref)))
+
+(set pocket-monster/opening-reply-ref
+  (cadr
+    (std/field
+      (std/field pocket-monster/@you/conversation-after-reply 'data)
+      'message_refs)))
+
+(set pocket-monster/@you/opening-reply-read
+  (cwr/read-resource
+    pocket-monster/@you/session
+    pocket-monster/opening-reply-ref
+    (std/field pocket-monster/@you/conversation-after-reply 'checkpoint_ref)
+    (list pocket-monster/@you/read-grant-ref)))
+
+(set pocket-monster/@you/opening-source-read
+  (cwr/read-resource
+    pocket-monster/@you/session
+    (std/field (std/field pocket-monster/@you/opening-reply-read 'data)
+      'reply_to_message_ref)
+    (std/field pocket-monster/@you/opening-reply-read 'checkpoint_ref)
+    (list pocket-monster/@you/read-grant-ref)))
+
 (set pocket-monster/@you/opening-response-read
   (cwr/read-resource
     pocket-monster/@you/session
-    pocket-monster/@gm/opening-response-ref
-    'latest
+    (std/field (std/field pocket-monster/@you/opening-reply-read 'data)
+      'fulfilled_invocation_ref)
+    (std/field pocket-monster/@you/opening-reply-read 'checkpoint_ref)
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/@you/opening-response-outcome-read
@@ -398,21 +466,30 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (std/field pocket-monster/@you/opening-response-read 'checkpoint_ref)
     (list pocket-monster/@you/read-grant-ref)))
 
-(set pocket-monster/opening-reply-ref
-  (std/field
-    (std/field
-      (std/field pocket-monster/@you/opening-response-outcome-read 'data)
-      'result)
-    'reply_message_ref))
-
-(cwr/read-resource
-  pocket-monster/@you/session
-  pocket-monster/opening-reply-ref
-  (std/field pocket-monster/@you/opening-response-outcome-read 'checkpoint_ref)
-  (list pocket-monster/@you/read-grant-ref))
+(set pocket-monster/@you/opening-progress-after-reply
+  (cwr/read-resource
+    pocket-monster/@you/session
+    (std/field (std/field pocket-monster/@you/opening-response-read 'data)
+      'progress_outcome_ref)
+    (std/field pocket-monster/@you/opening-response-read 'checkpoint_ref)
+    (list pocket-monster/@you/read-grant-ref)))
 ```
 
-```rbel example=completed-response-stops-indicator pending
+```rbel example=inspect-opening-completion
+(std/field (std/field pocket-monster/@you/opening-reply-read 'data) 'text)
+=> "You stand at the edge of a meadow. Something small rustles in the tall grass. What do you do?"
+
+(std/field (std/field pocket-monster/@you/opening-source-read 'data) 'text)
+=> "Let’s play"
+
+(std/field (std/field pocket-monster/@you/opening-response-read 'data) 'state)
+=> completed
+
+(std/field (std/field pocket-monster/@you/opening-response-outcome-read 'data) 'result)
+=> ((reply_message_ref (pocket-monsters message 7)))
+```
+
+```rbel example=completed-response-stops-indicator
 (std/field
   (std/field pocket-monster/@you/opening-response-read 'data)
   'state)
@@ -422,6 +499,16 @@ pocket-monster/@gm/opening-reply-invocation-ref
   (std/field
     (std/field pocket-monster/@you/opening-response-read 'data)
     'state)
-  'responding)
+  (std/field
+    (std/field (std/field pocket-monster/@you/opening-progress-after-reply 'data) 'result)
+    'activity))
 => nil
+
+(std/field pocket-monster/@you/opening-progress-after-reply 'data)
+=> ((status_code 200)
+    (complete nil)
+    (invocation_ref (pocket-monsters response 5))
+    (outcome_ref (pocket-monsters progress-outcome 6))
+    (checkpoint_ref 6)
+    (result ((activity responding))))
 ```
