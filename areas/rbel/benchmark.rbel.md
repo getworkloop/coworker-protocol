@@ -205,6 +205,36 @@ including validation, evaluation, and transcript assembly.
 => t
 ```
 
+## Association-list lookup
+
+Find a key in a prepared list of 16 entries through the public evaluator.
+Compare an early hit with a late hit using identity, then repeat the late
+hit using default structural equality.
+
+```rbel id=public-get-first-id example
+(get 'first '((first . first-value) (key1 . key1-value) (key2 . key2-value) (key3 . key3-value)
+        (key4 . key4-value) (key5 . key5-value) (key6 . key6-value) (key7 . key7-value)
+        (key8 . key8-value) (key9 . key9-value) (key10 . key10-value) (key11 . key11-value)
+        (key12 . key12-value) (key13 . key13-value) (key14 . key14-value) (last . last-value)) id)
+=> (first . first-value)
+```
+
+```rbel id=public-get-last-id example
+(get 'last '((first . first-value) (key1 . key1-value) (key2 . key2-value) (key3 . key3-value)
+        (key4 . key4-value) (key5 . key5-value) (key6 . key6-value) (key7 . key7-value)
+        (key8 . key8-value) (key9 . key9-value) (key10 . key10-value) (key11 . key11-value)
+        (key12 . key12-value) (key13 . key13-value) (key14 . key14-value) (last . last-value)) id)
+=> (last . last-value)
+```
+
+```rbel id=public-get-last-default example
+(get 'last '((first . first-value) (key1 . key1-value) (key2 . key2-value) (key3 . key3-value)
+        (key4 . key4-value) (key5 . key5-value) (key6 . key6-value) (key7 . key7-value)
+        (key8 . key8-value) (key9 . key9-value) (key10 . key10-value) (key11 . key11-value)
+        (key12 . key12-value) (key13 . key13-value) (key14 . key14-value) (last . last-value)))
+=> (last . last-value)
+```
+
 ## Sampling
 
 When comparing revisions, use the same machine, optimized build profile, inputs, and iteration counts. Take five samples and report the median and range for each ID. Build before timing. Check the expected result outside the timed region for the batched workloads. Keep the full test-suite timing as an end-to-end check alongside these examples. The suite runs the language correctness cases in [tests.rbel.md](tests.rbel.md) as well as the Rust tests.

@@ -1,0 +1,59 @@
+[0mdirenv: loading /Volumes/Extra/code/getworkloop/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+run 1 literal-final
+bel-two-parameter-call 0.001239087
+bel-list-traversal-32 0.070008611
+bel-list-allocation 0.002170400
+bel-append-eight 0.184294541
+public-get-first-id 0.013081250
+public-get-last-id 0.113955041
+public-get-last-default 0.113750958
+public-get-miss-id 0.116599583
+run 1 lookup
+bel-two-parameter-call 0.001115671
+bel-list-traversal-32 0.062608222
+bel-list-allocation 0.001888600
+bel-append-eight 0.164336875
+public-get-first-id 0.011683917
+public-get-last-id 0.105797584
+public-get-last-default 0.103795791
+public-get-miss-id 0.106491000
+run 2 lookup
+bel-two-parameter-call 0.001099433
+bel-list-traversal-32 0.064785250
+bel-list-allocation 0.001911125
+bel-append-eight 0.164930958
+public-get-first-id 0.011552500
+public-get-last-id 0.104899167
+public-get-last-default 0.103359792
+public-get-miss-id 0.106936125
+run 2 literal-final
+bel-two-parameter-call 0.001184058
+bel-list-traversal-32 0.070064806
+bel-list-allocation 0.002149942
+bel-append-eight 0.177969916
+public-get-first-id 0.012679000
+public-get-last-id 0.115688250
+public-get-last-default 0.113290333
+public-get-miss-id 0.117538083
+run 3 literal-final
+bel-two-parameter-call 0.001233254
+bel-list-traversal-32 0.069348292
+bel-list-allocation 0.002146842
+bel-append-eight 0.184136167
+public-get-first-id 0.013211667
+public-get-last-id 0.114723166
+public-get-last-default 0.113731500
+public-get-miss-id 0.116086000
+run 3 lookup
+bel-two-parameter-call 0.001140792
+bel-list-traversal-32 0.062185083
+bel-list-allocation 0.001859017
+bel-append-eight 0.165416458
+public-get-first-id 0.011834917
+public-get-last-id 0.116354000
+public-get-last-default 0.103987458
+public-get-miss-id 0.106125958
