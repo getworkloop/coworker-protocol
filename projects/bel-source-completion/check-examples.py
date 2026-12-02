@@ -65,7 +65,7 @@ def examples():
     return records
 
 
-def legacy_check(record, command, truthiness):
+def legacy_check(record, command, truthiness, timeout):
     expression, expected = record['expression'], record['expected']
     kind = record['kind']
     if kind == 'legacy-error':
@@ -73,27 +73,27 @@ def legacy_check(record, command, truthiness):
     elif kind == 'legacy-random-sample':
         # The printed random sequence is illustrative; check the documented
         # length and range rather than asking the host for a fixed sequence.
-        form = f"(let xs {expression} (if (and (= (len xs) 10) (all [and (<= 0 _) (< _ 10)] xs)) 'source-example-passed (err 'source-example-mismatch)))"
+        form = f"(let xs {expression} (if (and (= (len xs) 10) (all [and (<= 0 _) (< _ 10)] xs)) \"source-example-passed\" (err 'source-example-mismatch)))"
     elif record['line'] in (4413, 5645) and truthiness:
         actual = f'(map [if _ t nil] {expression})' if record['line'] == 4413 else f'(if {expression} t nil)'
-        form = f"(if (= {actual} '{expected}) 'source-example-passed (err 'source-example-mismatch))"
+        form = f"(if (= {actual} '{expected}) \"source-example-passed\" (err 'source-example-mismatch))"
     else:
-        form = f"(if (= {expression} '{expected}) 'source-example-passed (err 'source-example-mismatch))"
+        form = f"(if (= {expression} '{expected}) \"source-example-passed\" (err 'source-example-mismatch))"
     try:
-        forms = (["(if (all atom nil) 'source-check-ready (err 'source-precheck))", form]
+        forms = (["(if (all atom nil) \"source-check-ready\" (err 'source-precheck))", form]
                  if kind == 'legacy-error' else [form])
         result = subprocess.run([*command, '--eval', *forms], cwd=ROOT,
-                                capture_output=True, timeout=30)
+                                capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return dict(line=record['line'], status='failed', reason='timed out')
     if kind == 'legacy-error':
         tag = expected.removeprefix('Error:').strip()
         # The guide explicitly says the primitive car error wording is made up.
         specific = record['line'] != 1113
-        passed = (result.returncode != 0 and result.stdout.strip() == b'source-check-ready'
+        passed = (result.returncode != 0 and result.stdout.strip() == b'"source-check-ready"'
                   and (not specific or tag in result.stderr.decode(errors='replace')))
     else:
-        passed = result.returncode == 0 and result.stdout.strip() == b'source-example-passed'
+        passed = result.returncode == 0 and result.stdout.strip() == b'"source-example-passed"'
     return dict(line=record['line'], status='passed' if passed else 'failed',
                 kind=kind, stdout=result.stdout.decode(errors='replace'),
                 stderr=result.stderr.decode(errors='replace'),
@@ -105,6 +105,8 @@ if __name__ == '__main__':
     parser.add_argument('--report', type=pathlib.Path)
     parser.add_argument('--truthiness-illustration', action='store_true',
                         help='check lines 4413 and 5645 as documented truthiness illustrations')
+    parser.add_argument('--timeout', type=float, default=30,
+                        help='seconds allowed per legacy case')
     parser.add_argument('--command', nargs=argparse.REMAINDER,
                         help='CLI command to check all legacy examples')
     args = parser.parse_args()
@@ -113,14 +115,15 @@ if __name__ == '__main__':
                    kinds=dict(collections.Counter(r['kind'] for r in records)))
     results = []
     if args.command:
-        results = [legacy_check(r, args.command, args.truthiness_illustration)
-                   for r in records if r['kind'].startswith('legacy-')]
+        for record in records:
+            if record['kind'].startswith('legacy-'):
+                result = legacy_check(record, args.command, args.truthiness_illustration, args.timeout)
+                results.append(result)
+                print(json.dumps(result), flush=True)
     report = dict(summary=summary, examples=records, checks=results)
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(summary))
-    for result in results:
-        print(json.dumps(result))
     if any(r['kind'] == 'unclassified' for r in records):
         raise SystemExit('Unclassified reference examples remain')
     if any(r['status'] != 'passed' for r in results):
