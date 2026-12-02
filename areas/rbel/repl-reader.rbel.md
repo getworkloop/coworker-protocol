@@ -309,7 +309,9 @@ cursor is known.
               (rbel/repl-break c) (rbel/reader-done 'invalid "syntax is outside the bootstrap reader subset")
               (and (id c \.) (rbel/repl-break (car tail))) (rbel/reader-done 'invalid "unexpected dot")
               (rbel/repl-let (word end) (rbel/repl-word-span tail (join c nil))
-                (rbel/reader-accept end frames budget (rbel/reader-word-value word))))))))
+                (let value (rbel/reader-word-value word)
+                  (rbel/reader-accept end frames budget
+                    (rbel/repl-host 'located value source)))))))))
 
 (def rbel/reader-step (state)
   (rbel/repl-let (source frames budget value) state

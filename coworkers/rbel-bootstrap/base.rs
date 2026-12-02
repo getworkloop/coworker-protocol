@@ -260,7 +260,7 @@ impl Primitive {
         let arity = match self {
             Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat => 1,
             Self::Coin => 0,
-            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost => 2,
+            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata => unreachable!(),
         };
         if args.len() > arity {
@@ -307,6 +307,11 @@ impl Primitive {
                 })
             }
             Self::Wrb => evaluator.streams.write_bit(first, second),
+            Self::WriteText => {
+                let text = super::super::document_repl::bel_text(first.clone())?;
+                evaluator.streams.write_text(&text, second)?;
+                Ok(Value::Nil)
+            }
             Self::Rdb => evaluator.streams.read_bit(first),
             Self::Ops => evaluator.streams.open(&super::super::document_repl::bel_text(first.clone())?, second),
             Self::Cls => evaluator.streams.close(first),
@@ -416,6 +421,7 @@ impl Evaluator {
             public.push(entry(symbol(name), marker).with_source(builtin.clone()));
         }
         globals.insert(Rc::from("rbel/primitive-result"), Value::Primitive(Primitive::PrimitiveResult));
+        globals.insert(Rc::from("rbel/write-text"), Value::Primitive(Primitive::WriteText));
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("rbel/source"), Value::Primitive(Primitive::SourceMetadata));
         globals.insert(Rc::from("bootstrap-source-marker"), Value::pair(Value::Nil, Value::Nil).with_source(builtin));

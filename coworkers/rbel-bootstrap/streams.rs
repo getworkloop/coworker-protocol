@@ -1,6 +1,7 @@
 //! Bel streams carry bits most-significant first. Each evaluator owns its
 //! initial streams and their pending bits, including after image restoration.
 use super::{eval::{symbol, text_value}, Value};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, Read, Write};
@@ -88,6 +89,28 @@ impl Streams {
             stream.byte = byte;
         }
         Ok(bit.clone())
+    }
+
+    pub(super) fn write_text(&mut self, text: &str, output: &Value) -> Result<(), String> {
+        let stream = self.stream(output, STDOUT)?;
+        let mut trailing = stream.byte;
+        let bytes = if stream.bits == 0 {
+            Cow::Borrowed(text.as_bytes())
+        } else {
+            // Append whole UTF-8 bytes after any pending bits in this stream.
+            let bits = stream.bits;
+            let mask = (1 << bits) - 1;
+            Cow::Owned(text.bytes().map(|byte| {
+                let full = (trailing << (8 - bits)) | (byte >> bits);
+                trailing = byte & mask;
+                full
+            }).collect())
+        };
+        let mut writer = stream.writer()?;
+        writer.write_all(&bytes).and_then(|_| writer.flush()).map_err(|error| error.to_string())?;
+        drop(writer);
+        stream.byte = trailing;
+        Ok(())
     }
 
     pub(super) fn read_bit(&mut self, input: &Value) -> Result<Value, String> {
