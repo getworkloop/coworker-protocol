@@ -66,6 +66,6 @@ turn. Submit another `pocket-monster/move` in the same session to continue.
                         (std/field (std/field (cwr/read-resource session reply-ref 'latest read-grants)
                                               'data)
                                    'text))
-                      (err 'game-master-turn-failed)))))))
+                      (err 'game-master-turn-failed))))))))
       (err 'expected-player-move)))
 ```
