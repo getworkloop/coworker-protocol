@@ -18,6 +18,14 @@ checks = {
              (let alias do (id (alias 'ignored 'kept) 'kept))
              (let do (macro args (list 'quote x))
                (id (dyn x 'rebound (do)) 'rebound))))""",
+    'mutated-do-observes-dynamic-bindings': """(let saved do
+        (set x 'fallback)
+        (let slot (cddr (cddr (caddr saved)))
+          (let original (car slot)
+            (with (probe (fn () (dyn x 'changed (saved)))
+                   restore (fn (value)
+                             ((fn (ignored) (id value 'changed)) (xar slot original))))
+              ((fn (ignored) (restore (probe))) (xar slot '(list 'quote x)))))))""",
     'fn-captures-caller-and-observes-helpers': """(and
         (let scope 'captured (id ((fn () scope)) 'captured))
         (let list 'captured (id ((fn () list)) 'captured))
