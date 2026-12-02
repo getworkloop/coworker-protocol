@@ -113,6 +113,15 @@ if __name__ == '__main__':
                         help='CLI command to check all legacy examples')
     args = parser.parse_args()
     records = examples()
+    if args.line:
+        available = {r['line'] for r in records if r['kind'].startswith('legacy-')}
+        if not args.command:
+            parser.error('--line requires --command')
+        unknown = set(args.line) - available
+        if unknown:
+            parser.error(f'no legacy example at line(s) {sorted(unknown)}')
+    if args.timeout <= 0:
+        parser.error('--timeout must be positive')
     summary = dict(total=len(records), active=sum(r['active'] for r in records),
                    kinds=dict(collections.Counter(r['kind'] for r in records)))
     results = []
