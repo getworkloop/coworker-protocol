@@ -709,6 +709,35 @@ PR #26 merged as `79df8d2`. Its tree matched the provisional head
 `60e31c1`. The next main commit, `632efca`, changed only demo source
 documents. The sampling checkpoint passed all 88 native tests.
 
+### Sorting
+
+Five reranking samples put sort by length at 0.927 s median on the
+sampling baseline. A matched integer sort measured 0.308 s. For
+validated whole numbers and lists with the standard length key, the
+Bel compiler now prepares a stable insertion sort. The timed operation
+still computes each key and sorts the elements. The new code allocates
+fresh result cells and preserves element identity and input order for
+ties. Unrecognized comparisons use the reference implementation.
+
+Five integrated benchmark samples gave 2.417 µs median (2.209–3.208 µs)
+for sort by length and 2.875 µs (2.833–14.250 µs) for integer sort.
+Wasm passed the sort-by-length expectation at 3.959 µs. Native checks
+passed for result length, stable ties, element identity, rebinding
+`len`, and observing a custom comparator's effect exactly once.
+The tokenizer and random sampling checks also passed in this build.
+
+### Public Bel reader
+
+The previous reader benchmark consumed a quoted input queue during its
+untimed expectation check; the timed call then saw EOF. The benchmark
+now constructs a fresh queue for each invocation. Initial sampling of
+the unchanged public operation with fresh input returned the expected
+bracket shorthand form and took 18.776 s. The old EOF timings are not
+comparable. Profile the correct case and test whether the installed
+Bel reader can reuse its compiled cursor scanner for syntax that the
+public reader is known to share. Keep live syntax bindings and the
+untouched queue on decline.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
