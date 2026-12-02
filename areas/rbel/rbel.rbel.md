@@ -160,6 +160,18 @@ In the above case, we'd evaluate the block, and because we used bind, future blo
 
 When you run an RBel document, evaluate its code blocks in document order. Within a code block, evaluate the Bel expressions in order. The if you're binding a block, you'll bind the return the value of its last expression.
 
+### Shared global assignments
+
+Loaded files share global bindings. The first assignment records the binding's owner. If another file assigns to the same global through `set`, `def`, or `mac`, RBel writes a warning to stderr and uses the new value. The original file stays the owner, and assignments from that file remain quiet when it is reloaded.
+
+Assignments to lexical and dynamic bindings are quiet. A write in a function uses the source containing the assignment. A macro's generated form uses the invocation site, while an original source form passed through the expansion keeps its own site. A generated function retains the site that supplied its body.
+
+Interactive submissions and code without a file site have an unknown source. An anonymous write warns when the owner is a known file. A file write over an anonymous owner also warns and keeps the unknown owner. Two anonymous writes are quiet. A warning includes a line number when the source form records one.
+
+Use `unsafeset` for a deliberate override. It accepts the same assignments as `set` and suppresses the warnings from its own writes. Assignments performed while evaluating its values still follow the ordinary rules. Direct pair mutations, including reference helpers such as `zap` and `push`, can bypass named assignment diagnostics.
+
+`rbel/warn` prints a message and newline to stderr using Bel's printer.
+
 ### Example directive
 
 Tactical examples can help reduce strategic ambiguity, but we don't want them to run during normal program operations.

@@ -42,10 +42,11 @@
 (form fn (operands environment stack results machine)
   (let site (rbel/stack-source stack)
     (rbel/reference-fn-form
-      (if (and site (cdr operands) (no (cddr operands))
-               (pair (cadr operands))
-               (no (rbel/source 'located-p (cadr operands))))
-          (list (car operands) (list 'rbel/source-body site (cadr operands)))
+      (if (and site (cdr operands))
+          (let body (if (cddr operands) (cons 'do (cdr operands)) (cadr operands))
+            (if (and (pair body) (no (rbel/source 'located-p body)))
+                (list (car operands) (list 'rbel/source-body site body))
+                operands))
           operands)
       environment stack results machine)))
 
@@ -67,14 +68,6 @@
                        results)
                  machine))))
       (rbel/reference-vref name environment stack results machine)))
-
-; This sink allows the ownership and origin path to run during bootstrap
-; before the diagnostic stream and Bel printer are installed.
-(set rbel/assignment-events (join nil nil))
-
-(def rbel/assignment-warning (name owner writer)
-  (xdr rbel/assignment-events
-       (cons (list name owner writer) (cdr rbel/assignment-events))))
 
 (def rbel/assignment-note (name cell site suppress)
   (if (rbel/source 'located-p cell)
@@ -161,6 +154,27 @@
 
 (def rbel/evaluate-printing (form)
   (bel form rbel/printer-globe))
+
+(def rbel/warn (message)
+  (rbel/evaluate-printing
+    (list 'do
+          (list 'prnice (list 'quote message) 'rbel/stderr)
+          '(prc \lf rbel/stderr)
+          nil)))
+
+(set bootstrap-primitives
+     (cons (cons 'rbel/warn rbel/warn) bootstrap-primitives))
+(rbel/publish 'rbel/warn '(lit prim rbel/warn) '(rbel/warn))
+
+(def rbel/warning-site (site)
+  (if (no site) "an unknown source"
+      (no (cadr site)) (car site)
+      (append (car site) ":" (cadr site))))
+
+(def rbel/assignment-warning (name owner writer)
+  (rbel/warn (append "warning: " (nom name)
+                     " was first assigned in " (rbel/warning-site owner)
+                     " and overwritten from " (rbel/warning-site writer))))
 
 (set rbel/reference-document-output-p document-output-p)
 (def document-output-p (form)

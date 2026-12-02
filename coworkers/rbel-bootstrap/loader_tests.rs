@@ -37,6 +37,33 @@ fn run(path: &Path) -> Evaluator {
     load_document(path.to_str().unwrap(), |_| {}).unwrap()
 }
 
+fn record_assignment_warnings(path: &Path) -> Evaluator {
+    let mut evaluator = Evaluator::for_document(path).unwrap();
+    for definition in [
+        "(set rbel/assignment-events (join nil nil))",
+        "(def rbel/assignment-warning (name owner writer)
+           (xdr rbel/assignment-events
+                (cons (list name owner writer) (cdr rbel/assignment-events))))",
+    ] {
+        evaluator.runtime_form(Reader::new(definition).read_one().unwrap()).unwrap();
+    }
+    evaluator
+}
+
+fn assignment_events(evaluator: &mut Evaluator) -> Vec<super::Value> {
+    let events = evaluator.runtime_form(
+        Reader::new("(cdr rbel/assignment-events)").read_one().unwrap(),
+    ).unwrap();
+    super::eval::proper_list(events).unwrap()
+}
+
+fn run_with_recorded_warnings(path: &Path) -> Evaluator {
+    let mut evaluator = record_assignment_warnings(path);
+    let source = fs::read_to_string(path).unwrap();
+    super::document::run_source(&mut evaluator, path, &source, |_| {}).unwrap();
+    evaluator
+}
+
 #[test]
 fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments() {
     let files = Files::new();
@@ -47,7 +74,13 @@ fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments(
 (def reporter () 'original)
 (mac show-value () 'feature/value)
 (mac generate (value)
-  (list 'set 'feature/value value))"#);
+  (list 'set 'feature/value value))
+(mac write-during-expansion (value)
+  (let written (set feature/value value)
+    (list 'quote written)))
+(mac install-generated-setter ()
+  (list 'def 'generated-setter '(value) (list 'set 'feature/value 'value)))"#);
+    files.write("parts/third.bel", "(generated-setter 'generated-closure)\n(set feature/value 'third)");
     let path = files.document("caller.rbel.md", r#"(load "owner.bel")
 (load "./owner.bel")
 (owner-setter 'quiet)
@@ -57,12 +90,13 @@ fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments(
 (def reporter () 'updated)
 (mac show-value () 'feature/secondary)
 (generate 'expanded)
+(dyn feature/value 'dynamic (set feature/value 'quiet-dynamic))
+(write-during-expansion 'quiet-expansion)
+(install-generated-setter)
+(load "parts/third.bel")
 (list feature/value feature/secondary (reporter) (show-value))"#);
-    let mut evaluator = run(&path);
-    let events = evaluator.runtime_form(
-        Reader::new("(cdr rbel/assignment-events)").read_one().unwrap(),
-    ).unwrap();
-    let events = super::eval::proper_list(events).unwrap();
+    let mut evaluator = run_with_recorded_warnings(&path);
+    let events = assignment_events(&mut evaluator);
     let mut actual = Vec::new();
     for event in events.into_iter().rev() {
         let fields = super::eval::proper_list(event).unwrap();
@@ -82,9 +116,57 @@ fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments(
         ("reporter", "owner.bel:5", "caller.rbel.md:8"),
         ("show-value", "owner.bel:6", "caller.rbel.md:9"),
         ("feature/value", "owner.bel:2", "caller.rbel.md:10"),
+        ("feature/value", "owner.bel:2", "caller.rbel.md:13"),
+        ("feature/value", "owner.bel:2", "third.bel:2"),
     ]);
     super::assert_value(&value(&mut evaluator, "(list feature/value feature/secondary (reporter) (show-value))").unwrap(),
-        "(expanded safe updated safe)");
+        "(third safe updated safe)");
+}
+
+#[test]
+fn named_writes_do_not_invent_a_source_for_anonymous_input() {
+    let files = Files::new();
+    files.document("owner.rbel.md", "(set named 'original)");
+    let path = files.document("writer.rbel.md", "(set anonymous 'visible-file)\n(set car 'rebound)");
+    let mut evaluator = record_assignment_warnings(&path);
+    let submit = |evaluator: &mut Evaluator, expression: &str| {
+        let form = super::document_repl::read_one(evaluator, expression).unwrap();
+        evaluator.evaluate_bel(form).unwrap()
+    };
+    super::assert_value(&submit(&mut evaluator, "(set anonymous 'original)"), "original");
+    super::assert_value(&submit(&mut evaluator, "(set anonymous 'also-anonymous)"), "also-anonymous");
+    value(&mut evaluator, "(load \"owner.rbel.md\")").unwrap();
+    submit(&mut evaluator, "(set named 'overwritten)");
+    let source = fs::read_to_string(&path).unwrap();
+    super::document::run_source(&mut evaluator, &path, &source, |_| {}).unwrap();
+    let events = assignment_events(&mut evaluator);
+    assert_eq!(events.len(), 3);
+    let builtin = super::eval::proper_list(events[0].clone()).unwrap();
+    let owner = super::eval::proper_list(builtin[1].clone()).unwrap();
+    super::assert_value(&builtin[0], "car");
+    assert_eq!(super::document_repl::bel_text(owner[0].clone()).unwrap(), "bel.rbel.md");
+    assert!(matches!(owner[1], super::Value::Nil));
+    let from_file = super::eval::proper_list(events[1].clone()).unwrap();
+    let from_input = super::eval::proper_list(events[2].clone()).unwrap();
+    super::assert_value(&from_file[0], "anonymous");
+    assert!(matches!(from_file[1], super::Value::Nil));
+    assert!(matches!(from_file[2], super::Value::Pair(_)));
+    super::assert_value(&from_input[0], "named");
+    assert!(matches!(from_input[1], super::Value::Pair(_)));
+    assert!(matches!(from_input[2], super::Value::Nil));
+    super::assert_value(&value(&mut evaluator, "(list anonymous named)").unwrap(), "(visible-file overwritten)");
+}
+
+#[test]
+fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
+    let files = Files::new();
+    files.write("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md"));
+    files.write("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md"));
+    files.write("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md"));
+    let path = files.document("caller.rbel.md", "(load \"rbel.rbel.md\")");
+    let mut evaluator = run_with_recorded_warnings(&path);
+    super::assert_value(&value(&mut evaluator, "(std/field '((name useful)) 'name)").unwrap(), "useful");
+    assert!(assignment_events(&mut evaluator).is_empty());
 }
 
 #[test]
