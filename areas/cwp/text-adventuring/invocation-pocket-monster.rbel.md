@@ -640,3 +640,92 @@ pocket-monster/@gm/opening-reply-invocation-ref
    pocket-monster/@you/berry-response-ref)
 => t
 ```
+
+## The Codex integration with a software adapter
+
+### @you follows the trail to the watchtower
+
+```rbel code=send-trail-message
+(set pocket-monster/@you/trail-post-receipt
+  (cwr/send-message
+    pocket-monster/@you/session
+    pocket-monster/conversation-ref
+    (list
+      (list 'send_id "pocket-monsters-trail-1")
+      (list 'text "I follow the trail toward the ruined watchtower with my new companion. What do we notice?"))
+    (list pocket-monster/@you/invocation-grant-ref)))
+
+(set pocket-monster/trail-message-ref
+  (std/field pocket-monster/@you/trail-post-receipt 'message_ref))
+```
+
+### @you requests a response from @gm’s Codex integration
+
+```rbel code=request-codex-response
+(set pocket-monster/@you/trail-response-ref
+  (cwr/request-invocation
+    pocket-monster/@you/session
+    pocket-monster/@gm/ref
+    'respond_to--message
+    (list
+      (list 'request_id "pocket-monsters-trail-response-1")
+      (list 'source_message_ref pocket-monster/trail-message-ref)
+      (list 'required_execution_integration_ref pocket-monster/@gm/codex-integration-ref))
+    (list pocket-monster/@you/request-response-grant-ref)))
+
+(set pocket-monster/@you/trail-response-outcome-read
+  (cwr/read-resource
+    pocket-monster/@you/session
+    (cwr/await-outcome pocket-monster/@you/session pocket-monster/@you/trail-response-ref)
+    'latest (list pocket-monster/@you/read-grant-ref)))
+```
+
+### @you reads the watchtower reply and checks which integration ran
+
+```rbel code=inspect-codex-response
+(set pocket-monster/@you/trail-checkpoint
+  (std/field pocket-monster/@you/trail-response-outcome-read 'checkpoint_ref))
+
+(set pocket-monster/@you/trail-response
+  (std/field
+    (cwr/read-resource
+      pocket-monster/@you/session pocket-monster/@you/trail-response-ref
+      pocket-monster/@you/trail-checkpoint (list pocket-monster/@you/read-grant-ref))
+    'data))
+
+(set pocket-monster/trail-reply-ref
+  (std/field
+    (std/field (std/field pocket-monster/@you/trail-response-outcome-read 'data) 'result)
+    'reply_message_ref))
+
+(set pocket-monster/@you/trail-reply
+  (std/field
+    (cwr/read-resource
+      pocket-monster/@you/session pocket-monster/trail-reply-ref
+      pocket-monster/@you/trail-checkpoint (list pocket-monster/@you/read-grant-ref))
+    'data))
+```
+
+```rbel example=inspect-codex-response
+(std/field pocket-monster/@you/trail-response 'action)
+=> respond_to--message
+
+(std/field pocket-monster/@you/trail-response 'execution_integration_ref)
+=> gm-codex-integration
+
+(std/field pocket-monster/@you/trail-response 'state)
+=> completed
+
+(std/field pocket-monster/@you/trail-reply 'author_ref)
+=> gm
+
+(= (std/field pocket-monster/@you/trail-reply 'reply_to_message_ref)
+   pocket-monster/trail-message-ref)
+=> t
+
+(let text (std/field pocket-monster/@you/trail-reply 'text)
+  (if (get 'pocket-monster/codex-live-text globe id)
+      (and text (string text))
+      (= text text-adventuring/gm-codex-prepared-text)))
+=> t
+```

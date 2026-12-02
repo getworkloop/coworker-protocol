@@ -209,6 +209,9 @@
 (set bootstrap-primitives
      (cons (cons 'rbel/read-line rbel/read-line) bootstrap-primitives))
 (rbel/publish 'rbel/read-line '(lit prim rbel/read-line) '(rbel/read-line))
+(set bootstrap-primitives
+     (cons (cons 'rbel/codex-turn rbel/codex-turn) bootstrap-primitives))
+(rbel/publish 'rbel/codex-turn '(lit prim rbel/codex-turn) '(rbel/codex-turn))
 
 (def rbel/warning-line (message)
   (append (rbel/prnice-text message) (list \lf)))
