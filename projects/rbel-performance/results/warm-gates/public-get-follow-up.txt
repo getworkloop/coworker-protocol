@@ -1,0 +1,98 @@
+Baseline ce52f3d, seconds per operation
+sample 1
+public-get-first-id 0.003419416
+public-get-last-id 0.030730375
+public-get-last-default 0.030605916
+sample 2
+public-get-first-id 0.003588583
+public-get-last-id 0.030815458
+public-get-last-default 0.030432375
+sample 3
+public-get-first-id 0.003398875
+public-get-last-id 0.031358167
+public-get-last-default 0.030763291
+sample 4
+public-get-first-id 0.003509708
+public-get-last-id 0.031241792
+public-get-last-default 0.030632000
+sample 5
+public-get-first-id 0.003581875
+public-get-last-id 0.030750541
+public-get-last-default 0.030525125
+
+Candidate repository benchmark runner, seconds per operation
+Five optimized suite runs (seconds, excluding compilation)
+Run 1: 8.61 s
+Run 2: 8.33 s
+Run 3: 9.08 s
+Run 4: 8.54 s
+Run 5: 8.29 s
+Suite median 8.54 s (range 8.29–9.08 s)
+bel-append-eight median 0.000001250 s/op (range 0.000001209–0.000001292 s/op)
+bel-list-allocation median 0.000001650 s/op (range 0.000001592–0.000001667 s/op)
+bel-list-traversal-16 median 0.000008403 s/op (range 0.000008403–0.000008486 s/op)
+bel-list-traversal-32 median 0.000016430 s/op (range 0.000015972–0.000018958 s/op)
+bel-list-traversal-8 median 0.000004639 s/op (range 0.000004597–0.000004708 s/op)
+bel-reader-checked-example median 0.000269575 s/op (range 0.000266125–0.000279037 s/op)
+bel-string-concatenation-25 median 0.000049292 s/op (range 0.000048958–0.000064750 s/op)
+bel-string-concatenation-5 median 0.000013292 s/op (range 0.000013083–0.000014500 s/op)
+bel-two-parameter-call median 0.000000779 s/op (range 0.000000771–0.000000787 s/op)
+bootstrap-closure-calls median 0.000000224 s/op (range 0.000000221–0.000000226 s/op)
+bootstrap-nested-arguments median 0.000104399 s/op (range 0.000102931–0.000105165 s/op)
+cold-startup median 0.004670750 s/op (range 0.004342000–0.004852167 s/op)
+launch-apply-or median 0.000815537 s/op (range 0.000797288–0.000818642 s/op)
+launch-cons-list median 0.000001825 s/op (range 0.000001796–0.000001837 s/op)
+launch-destructure median 0.000704979 s/op (range 0.000696254–0.000729212 s/op)
+public-get-first-id median 0.000000792 s/op (range 0.000000750–0.000000875 s/op)
+public-get-last-default median 0.000000875 s/op (range 0.000000791–0.000001083 s/op)
+public-get-last-id median 0.000001000 s/op (range 0.000000958–0.000001125 s/op)
+repl-checked-submission median 0.002118750 s/op (range 0.001883917–0.002250333 s/op)
+repl-example-paste median 0.000675258 s/op (range 0.000674450–0.000715717 s/op)
+runtime-append-eight median 0.000000812 s/op (range 0.000000788–0.000000875 s/op)
+
+Wasm compiled, seconds per operation
+public-get-first-id 0.000001875
+public-get-last-id 0.000001875
+public-get-last-default 0.000001333
+
+Wasm interpreter only, seconds per operation
+public-get-first-id 0.059071417
+public-get-last-id 0.481091667
+public-get-last-default 0.479644250
+
+Port to main 556833f, five alternating paired samples per fixture.
+Native optimized binaries, built and run via direnv exec .
+Each cell below is the median (min–max) in µs/op.
+
+lookups.rbel.md
+public-get-first-id                398.958 (380.667–404.833) → 0.917 (0.791–1.041)
+public-get-last-id                 389.625 (388.625–394.000) → 1.166 (1.042–1.333)
+public-get-last-default            287.208 (283.958–288.125) → 0.959 (0.875–1.208)
+
+lookups-repeat.rbel.md
+public-get-first-id                374.565 (359.665–381.127) → 0.521 (0.470–0.528)
+public-get-last-id                 377.566 (358.742–381.475) → 0.803 (0.756–0.835)
+public-get-last-default            273.281 (265.600–281.401) → 0.703 (0.635–0.709)
+
+benchmark.rbel.md
+cold-startup                       10570.375 (10106.250–13293.791) → 11011.500 (10311.333–11173.083)
+bootstrap-closure-calls            0.219 (0.214–0.225) → 0.218 (0.217–0.219)
+bootstrap-nested-arguments         103.573 (102.445–109.722) → 105.864 (103.532–108.649)
+bel-two-parameter-call             29.725 (29.413–31.404) → 0.779 (0.758–0.817)
+bel-list-traversal-8               33.736 (33.667–34.403) → 4.708 (4.639–4.764)
+bel-list-traversal-16              37.806 (36.722–40.583) → 8.444 (8.417–8.514)
+bel-list-traversal-32              48.653 (45.222–51.292) → 16.250 (16.125–17.028)
+bel-list-allocation                31.092 (30.367–32.483) → 1.592 (1.575–1.625)
+bel-append-eight                   29.542 (29.000–32.958) → 1.541 (1.292–1.625)
+runtime-append-eight               0.793 (0.782–0.885) → 0.864 (0.786–1.004)
+bel-string-concatenation-5         43.667 (41.041–44.584) → 13.291 (12.917–14.875)
+bel-string-concatenation-25        77.916 (77.167–81.417) → 49.375 (48.666–60.625)
+launch-cons-list                   30.837 (30.571–32.725) → 1.862 (1.850–1.908)
+launch-destructure                 9361.854 (9220.867–9791.033) → 9490.146 (9202.525–9626.746)
+launch-apply-or                    63641.433 (61155.158–68264.042) → 62902.446 (61414.021–63494.079)
+repl-example-paste                 677.825 (635.654–688.067) → 670.525 (635.396–718.992)
+bel-reader-checked-example         628.996 (601.175–641.446) → 636.433 (610.738–643.921)
+repl-checked-submission            76685.083 (76157.917–78059.625) → 77280.083 (75696.125–77979.875)
+public-get-first-id                360.708 (353.458–373.459) → 0.833 (0.750–1.250)
+public-get-last-id                 352.916 (344.750–363.875) → 1.042 (1.042–1.167)
+public-get-last-default            259.625 (253.541–263.083) → 0.875 (0.792–0.875)

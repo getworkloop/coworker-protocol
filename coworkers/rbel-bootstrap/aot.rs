@@ -60,7 +60,10 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
     }));
     let fuel = list(std::iter::repeat_n(Value::Nil, 128));
     let lookup_fuel = PUBLIC_LOOKUP_FUEL.with(Clone::clone);
-    let environment = list([globe, forms, library, lookup_fuel]);
+    // Public get expands the installed let and fn macros. Reuse the
+    // library dispatcher's guard for their live transitive dependencies.
+    let library_matches = truth(evaluator.library.matches(evaluator.expansion_revision, &globe));
+    let environment = list([globe, forms, library, lookup_fuel, library_matches]);
     let input = [form, Value::Nil, Value::Nil, environment, fuel, super::symbol("t")];
     let prepared = PUBLIC_PLAN?(evaluator, &input).ok()?;
     if let Value::Pair(result) = prepared {
@@ -475,6 +478,67 @@ mod tests {
         assert!(make_public_plan(&mut evaluator, effect.clone()).is_none());
         evaluator.evaluate_bel(effect).unwrap();
         crate::assert_value(&evaluator.evaluate_bel(symbol("seen")).unwrap(), "(once)");
+    }
+
+    #[test]
+    fn public_get_reuses_the_guarded_lookup_and_preserves_entry_identity() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let alias = Reader::new("(set lookup-key get)").read_one().unwrap();
+        evaluator.evaluate_bel(alias).unwrap();
+        let first = Value::pair(symbol("key"), Value::Nil);
+        let entries = list([first.clone(), Value::pair(symbol("key"), symbol("second"))]);
+        let quote = |value| list([symbol("quote"), value]);
+        for comparator in [None, Some(symbol("id"))] {
+            let form = list([
+                symbol("lookup-key"), quote(symbol("key")), quote(entries.clone()),
+            ].into_iter().chain(comparator));
+            let actual = evaluator.evaluate_bel(form.clone()).unwrap();
+            assert!(identical(&actual, &first));
+            if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+                let Some((source, Some(plan), _)) = &evaluator.public_plan else {
+                    panic!("expected a compiled public get call");
+                };
+                assert!(identical(source, &form));
+                assert!(identical(&car(plan).unwrap(), &evaluator.globals["get"]));
+            }
+        }
+    }
+
+    #[test]
+    fn public_get_leaves_structural_equality_and_custom_comparators_live() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let run = |evaluator: &mut Evaluator, source| {
+            evaluator.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap()
+        };
+        let tree = Reader::new("(get '(key) '(((key) . matched)))").read_one().unwrap();
+        assert!(make_public_plan(&mut evaluator, tree.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(tree).unwrap(), "((key) . matched)");
+
+        run(&mut evaluator, "(set seen nil)");
+        run(&mut evaluator, "(def compare (left right) (let recorded (set seen (join left seen)) (id left right)))");
+        let custom = Reader::new(
+            "(get 'second '((first . one) (second . two) (third . three)) compare)",
+        ).read_one().unwrap();
+        assert!(make_public_plan(&mut evaluator, custom.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(custom).unwrap(), "(second . two)");
+        crate::assert_value(&run(&mut evaluator, "seen"), "(second first)");
+    }
+
+    #[test]
+    fn public_get_observes_rebinding_after_a_warm_call() {
+        for (replacement, expected) in [
+            ("(def find (predicate entries) 'overridden)", "overridden"),
+            ("(def = (left right) t)", "(first . one)"),
+            ("(mac let (name value body) '(quote replaced))", "replaced"),
+        ] {
+            let mut evaluator = Evaluator::for_stdin_document().unwrap();
+            let form = Reader::new("(get 'second '((first . one) (second . two)))").read_one().unwrap();
+            crate::assert_value(&evaluator.evaluate_bel(form.clone()).unwrap(), "(second . two)");
+            let update = Reader::new(replacement).read_one().unwrap();
+            evaluator.evaluate_bel(update).unwrap();
+            assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
+            crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
+        }
     }
 
     #[test]

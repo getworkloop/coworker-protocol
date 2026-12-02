@@ -128,11 +128,11 @@ impl Library {
                 bindings.get("forms").is_some_and(|actual| identical(actual, expected))))
     }
 
-    fn matches(&mut self, revision: u64, globe: &Value) -> bool {
+    pub(super) fn matches(&mut self, revision: u64, globe: &Value) -> bool {
         if let Some((checked, valid)) = self.checked {
             if checked == revision { return valid; }
         }
-        let valid = symbol_bindings(globe.clone()).is_some_and(|bindings|
+        let valid = !self.expected.is_empty() && symbol_bindings(globe.clone()).is_some_and(|bindings|
             self.expected.iter().all(|(name, expected)|
                 bindings.get(name).is_some_and(|actual| identical(actual, expected))));
         self.checked = Some((revision, valid));

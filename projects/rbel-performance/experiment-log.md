@@ -549,6 +549,19 @@ The baseline is the full suite at `d107420`. Final values preserve the original 
 
 Cold startup moved from 6.102 to 4.582 ms and the checked REPL submission from 2.221 to 1.960 ms. The five-run correctness suite median rose from 7.57 to 8.14 s as the suite added regression tests. The new public get probes measure 3.553 ms for a first hit with identity, 31.367 ms for a last hit with identity, and 31.191 ms for a last hit with default equality. Those are recorded separately from the original eleven. Both protected reference files are byte-for-byte equal to the baseline. [Existing baseline](results/warm-gates/original-baseline.txt) · [Final output](results/warm-gates/final-official-bench.txt)
 
+## Public association lookup follow-up
+
+The first compiler attempt fell back because public `=` is a registered primitive descriptor, while the private compiler validates its underlying closure. The retained rule verifies the live public lookup dependencies and translates a proved identity comparator to the VM primitive. With default equality it verifies the public descriptor, its registered implementation, and a statically known atomic key. The lowered call uses the existing guarded Bel lookup. Structural equality on tree keys and custom comparators use the reference route.
+
+Five samples with the repository benchmark runner gave 3.510 ms → 0.792 µs for the first identity hit, 30.815 ms → 1.000 µs for the last identity hit, and 30.606 ms → 0.875 µs for the last default-equality hit. The slowest of the 15 samples was 1.125 µs. All eleven previous warm cases remained below 1 ms in every sample. All 70 native tests passed with compilation enabled and disabled. Wasm produced equal language output in both modes and checked the three original public lookup cases with the same expected results. The regressions verify aliasing, original entry identity, custom comparator effects and short-circuiting, tree equality, and changes to live dependencies after warming a plan. [Baseline and verification](results/warm-gates/public-get-follow-up.txt)
+
+
+### Port to current main
+
+Main at `556833f` already sped up public `get` through the shared guarded library dispatcher. The first cherry-pick showed no clear gain in five paired runs. A path-selection regression showed that the lowerer still expected the bootstrap `let` descriptor after main switched to the reference Bel macro. The port reuses the existing transitive library guard for the live macro and its dependencies. A public-plan cache hit now reuses its checked `forms` binding at the same mutation revision. Changes to public bindings or compiled dependencies force a fresh check.
+
+Five paired runs of the full benchmark document measured 360.708 → 0.833 µs for a first identity hit, 352.916 → 1.042 µs for a last identity hit, and 259.625 → 0.875 µs for a last hit with default equality. Other public calls that reuse a compiled plan also gained, including two-parameter calls at 29.725 → 0.779 µs and variadic cons at 30.837 → 1.862 µs. The warm lookup fixtures with 1,000 evaluations per sample measured 0.521–0.803 µs per call across their three medians. [Paired measurements and ranges](results/warm-gates/public-get-follow-up.txt)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
