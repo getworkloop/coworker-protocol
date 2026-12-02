@@ -756,6 +756,46 @@ mod tests {
     }
 
     #[test]
+    fn public_rational_arithmetic_normalizes_results_and_preserves_live_operators() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new(concat!(
+            "(+ (lit num (+ (t) (t t t)) (+ nil (t))) ",
+            "   (lit num (+ (t) (t t t t t t)) (+ nil (t))))",
+        )).read_one().unwrap();
+        if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(make_public_plan(&mut evaluator, form.clone()).is_some());
+        }
+        let first = evaluator.evaluate_bel(form.clone()).unwrap();
+        let second = evaluator.evaluate_bel(form.clone()).unwrap();
+        crate::assert_value(&first, "(lit num (+ (t) (t t)) (+ nil (t)))");
+        crate::assert_value(&second, "(lit num (+ (t) (t t)) (+ nil (t)))");
+        let first = proper_list(first).unwrap();
+        let second = proper_list(second).unwrap();
+        assert!(!identical(&first[3], &second[3]));
+
+        let replace = Reader::new("(def + (left right) 'replacement)").read_one().unwrap();
+        evaluator.evaluate_bel(replace).unwrap();
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "replacement");
+    }
+
+    #[test]
+    fn public_real_arithmetic_preserves_errors_and_signed_fallback() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let signed = Reader::new(concat!(
+            "(+ (lit num (+ (t) (t t)) (+ nil (t))) ",
+            "   (lit num (- (t) (t t)) (+ nil (t))))",
+        )).read_one().unwrap();
+        assert!(make_public_plan(&mut evaluator, signed.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(signed).unwrap(), "(lit num (+ nil (t)) (+ nil (t)))");
+
+        let divide = Reader::new(concat!(
+            "(/ (lit num (+ (t) (t)) (+ nil (t))) ",
+            "   (lit num (+ nil (t)) (+ nil (t))))",
+        )).read_one().unwrap();
+        assert!(evaluator.evaluate_bel(divide).is_err());
+    }
+
+    #[test]
     fn rational_comparison_observes_live_comparison_table_after_warming() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let form = Reader::new(concat!(

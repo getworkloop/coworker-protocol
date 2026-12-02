@@ -810,6 +810,27 @@ Euclidean normalization, and the original result representation.
 Preserve public error handling and fallback for unsupported numbers,
 divisors, and intermediate products.
 
+**Exact arithmetic gate passed.** Five native focused samples
+measured 63.750 µs median (63.166–75.000 µs) for the nested fractional
+expression and 2.375 µs (2.292–2.625 µs) for rational comparison.
+The full slow suite measured 72.584 µs for fractional arithmetic,
+4.709 µs for integer addition, 2.375 µs for rational comparison, and
+1.750 µs for integer comparison. The native tests passed for exact
+normalization, fresh numeric records, signed fallback, division
+errors and live addition and comparison operators. The compiled
+loop stops before a unary product exceeds its budget and the public
+interpreter handles the rest.
+
+### Checked REPL submission
+
+After the arithmetic gate, the 256-example checked submission is
+the largest remaining fixture at about 87 ms. Replay the profile on
+the current source, with the expectation check and the confirmed
+256 display lines outside the timer. Separate line capture, section
+scanning, validation, evaluation/checks, and transcript assembly. Run
+the same phase instrumentation on one checked example to distinguish
+per-submission setup from per-example work.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
