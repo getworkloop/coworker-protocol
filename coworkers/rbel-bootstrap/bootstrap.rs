@@ -493,6 +493,21 @@ mod tests {
         assert_value(&evaluator.evaluate_bel(form).unwrap(), r#"(rbel/problem "message")"#);
     }
 
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn bare_symbol_spelling_declines_after_a_snapshot_value_is_mutated() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        let spelling = Reader::new("(rbel/plain-symbol-name 'a)").read_one().unwrap();
+        assert_value(&evaluator.runtime_form(spelling.clone()).unwrap(), "\"a\"");
+        let mutation = Reader::new(
+            "(xdr (cdr (get 'i10 rbel/printer-globe id)) (cdr (cdr (get 'i16 rbel/printer-globe id))))",
+        ).read_one().unwrap();
+        evaluator.runtime_form(mutation).unwrap();
+        evaluator.activate_bundled_compiler(false);
+        assert_value(&evaluator.runtime_form(spelling).unwrap(), "nil");
+    }
+
     #[test]
     fn bel_language_examples() {
         let source = include_str!("../../areas/rbel/tests.rbel.md");
