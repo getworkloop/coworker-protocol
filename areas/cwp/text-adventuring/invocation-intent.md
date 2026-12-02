@@ -18,8 +18,10 @@ Readers can paste and run the transcript against the already-created runtime and
 - Use the assembled instance and ordinary runtime host functions; select You™ as current viewer without redefining ownership.
 - Store a source message before requesting `respond_to--message`. Keep posting and invocation distinct even if the host combines them.
 - Use one REPL for the first iteration, showing You™’s and the person-backed GM™’s interactions. Multiple REPL sessions through `bind` remain a possible extension if scope becomes a problem.
-- Use the GM™’s default person execution integration for the opening invocation. Select software and AI execution integrations explicitly on their respective invocations. Selection happens at invocation time; the GM™ keeps its identity and action contract. Execution adapters determine how work runs; communication adapters handle message delivery.
-- The person GM™ lists pending invocations, reads the selected request and the scenario, and submits a fixed opening reply. One operation stores the GM™-authored reply linked to the player’s message and completes the invocation with the reply ref.
+- Use the GM™’s default person execution integration for the opening invocation. Require the software and AI integrations on their respective demonstration invocations. An explicit selection is otherwise a preference. The GM™ keeps its identity and action contract; delivery and execution integrations may differ.
+- You™ posts an unaddressed message to the prepared conversation. Plain send returns the message ref, posting invocation ref, and committed checkpoint.
+- The person GM™ reads its inbox and source message, then chooses to start a linked response invocation. Starting the response may acknowledge the matching inbox item atomically; acknowledgement alone remains available and is not a public read receipt.
+- GM™ explicitly reads the scenario and game-state resources before submitting a reply-only opening proposal. The runtime commits the GM™-authored reply and final outcome together. Game-state edits, dice work, and evidence links first appear in the software turn.
 - You™ read the shared conversation for the reply and inspect the invocation separately for its completion.
 - The software GM™ requests one fixed dice roll from Roller and chooses between two prepared replies based on the result. Define the seed and expected result beside the example.
 - The AI GM™ receives the scenario and conversation so far, then decides whether to use Roller within its authority.
@@ -40,8 +42,8 @@ Raise gaps in the host interface, action contracts, or traceability that prevent
 ## Verification Steps
 
 - Run the person, software, and AI turns in order using the same GM™ action contract.
-- Start with “Let’s play,” fulfill the pending person-backed invocation with the fixed reply, and verify both the reply message and completed outcome.
-- Verify the opening invocation resolves to the default person integration, while subsequent invocations use the explicitly requested software and AI integrations.
+- Start with an unaddressed “Let’s play,” inspect GM™’s inbox without consuming the item, start a voluntary response, read context, submit the reply, and inspect its final outcome. Verify the opening leaves game-state resources unchanged.
+- Verify the opening invocation resolves to the default person integration, while subsequent demonstration invocations honor the required software and AI integrations.
 - Verify the software GM™ requests Roller’s action and chooses the prepared reply corresponding to the expected result.
 - Follow the GM™ reply to the player’s source message and roll outcome, then the outcome to its invocation and that invocation to its source message.
 - Inspect completed records repeatedly and verify no extra messages, invocations, or effects are created.

@@ -12,7 +12,7 @@ The walkthrough describes the adventure, but readers cannot yet run a complete t
 
 Readers play Pocket Monsters, a creature-collecting and exploration adventure. They act as the coworker named You™. The coworker named GM™ describes the world and decides what happens after the player acts; Roller is a software coworker that supplies repeatable dice rolls.
 
-From the RBel REPL, readers create a runtime, the software that connects CWP to its host, and assemble an instance, one adventure with its own resources and game state. They send a message as You™ and ask the GM™ to respond. A person backs the GM™ first, then software that asks Roller for a dice roll, then AI. The GM™ keeps the same identity and action contract—the required inputs and results of the action—through all three turns.
+From the RBel REPL, readers create a runtime, the software that connects CWP to its host, and assemble an instance, one adventure with its own resources and game state. They send an unaddressed message as You™. GM™ discovers it through its inbox and chooses to start a response. A person backs the GM™ first, then software that asks Roller for a dice roll, then AI. The GM™ keeps the same identity and action contract—the required inputs and results of the action—through all three turns.
 
 Readers can inspect who sent each message, which request started the work, and what result the coworker produced. Reading those records does not repeat the turn. After running the transcript, readers can send their own next message and continue the same adventure with the AI-backed GM™.
 
@@ -38,7 +38,7 @@ Ask Randall before changing what the adventure teaches, the GM™’s shared act
 
 ## Verification Steps
 
-- Create the runtime, assemble Pocket Monsters, open You™’s session, send a message, request the GM™’s response, and read its result through the REPL functions introduced in the walkthrough.
+- Create the runtime, assemble Pocket Monsters, open You™’s session, send an unaddressed message, inspect GM™’s inbox, start a voluntary response, read its context, submit a reply, and inspect completion through the REPL functions introduced in the walkthrough.
 - Complete a turn with a person backing the GM™, then software, then AI. Confirm that each uses the same GM™ identity and action contract.
 - Confirm that the software GM™ asks Roller for a roll and uses the expected result for the example’s defined seed in its reply.
 - Inspect the messages to confirm their authors, recipients, and conversation membership. Follow the GM™’s reply to the player’s message and the roll result, then follow the result to the invocation that requested the work.
