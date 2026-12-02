@@ -95,11 +95,12 @@ Remove later instances of each character and split text at whitespace.
 
 ## Public Bel reader
 
-Read one bracket shorthand expression from an in-memory stream. The
-expected result checks the anonymous function and quoted argument.
+Read one bracket shorthand expression from a fresh in-memory queue.
+Bel consumes the queue during each invocation. The expected result checks
+the anonymous function and quoted argument.
 
 ```rbel id=bel-read-bracket-shorthand example
-(read '("[cons _ 'b]"))
+(read (list "[cons _ 'b]"))
 => (fn (_) (cons _ (quote b)))
 ```
 
