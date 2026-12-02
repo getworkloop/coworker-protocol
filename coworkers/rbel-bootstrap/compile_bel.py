@@ -40,13 +40,14 @@ tail_regions = {
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
 }
-region_globals = {"vmark", "forms"}
+region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives"}
 optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes"}
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
 public-plan-application public-plan-form public-plan-library-specs public-plan-same-syntax
-public-plan-library-functions public-plan-library-primitives public-plan-library
+public-plan-library-functions public-plan-library-primitives
+public-plan-get-arguments public-plan-library-call
 """.split())
 fallback = frozenset("""rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-render rbel/evaluate-form rbel/repl-finish-example rbel/repl-saved-result""".split())

@@ -405,7 +405,6 @@ impl Evaluator {
     fn public_plan(&mut self, form: &Value) -> Option<Value> {
         if !matches!(form, Value::Pair(_))
             || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
-            || !self.library.initial_forms(self.globals.get("globe")?)
         {
             return None;
         }
@@ -413,6 +412,10 @@ impl Evaluator {
             if *revision == self.expansion_revision && identical(source, form) {
                 return plan.clone();
             }
+        }
+        // A cache hit already checked forms at the same mutation revision.
+        if !self.library.initial_forms(self.globals.get("globe")?) {
+            return None;
         }
         let plan = base::aot::make_public_plan(self, form.clone());
         self.public_plan = Some((form.clone(), plan.clone(), self.expansion_revision));

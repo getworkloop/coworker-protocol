@@ -77,9 +77,9 @@
                               (join (join 'rbel-compiled-self (join 'rbel-compiled-self arguments)) fuel)
                               nil)
                           (public-plan-member callable owners) nil
-                          (let bridge (public-plan-library callable environment (public-plan-library-specs))
-                            (if bridge
-                                (join (join bridge arguments) fuel)
+                          (let call (public-plan-library-call callable arguments environment (public-plan-library-specs))
+                            (if call
+                                (join call fuel)
                                 (public-plan-closure callable arguments owners environment fuel))))
                       nil))
               nil))
@@ -131,12 +131,13 @@
             (public-plan-application form parameters owners environment remaining tail)))
       nil))
 
-; The list builders are closed functions in both layers. A bridge requires
-; exact live definitions for the named closures and canonical primitives.
+; A library call requires exact live definitions for the named closures
+; and canonical primitives.
 (def public-plan-library-specs ()
   (list (list 'append (list 'append 'no 'cons 'reduce) (list 'car 'cdr 'join 'id))
         (list 'cons (list 'cons 'reduce 'no) (list 'car 'cdr 'join 'id))
-        (list 'list (list 'list 'append 'no 'cons 'reduce) (list 'car 'cdr 'join 'id))))
+        (list 'list (list 'list 'append 'no 'cons 'reduce) (list 'car 'cdr 'join 'id))
+        (list 'get (list 'get 'find 'some 'no) (list 'car 'cdr 'id))))
 
 (def public-plan-same-syntax (expected actual)
   (if (id expected actual) t
@@ -163,7 +164,27 @@
               nil)))
       t))
 
-(def public-plan-library (callable environment specs)
+; The bootstrap lookup accepts the VM's identity primitive. Public Bel
+; represents it as a literal descriptor, so translate a verified option.
+(def public-plan-get-arguments (arguments globe fuel)
+  (if (pair (cdr arguments))
+      (let options (cddr arguments)
+        (if options
+            (if (and (no (cdr options))
+                     (public-plan-same-syntax (list 'quote (list 'lit 'prim 'id)) (car options)))
+                (list (car arguments) (cadr arguments) (list 'quote id))
+                nil)
+            (let key (car arguments)
+              (let equality (public-plan-cell '= globe fuel)
+                (let implementation (public-plan-cell '= bootstrap-primitives fuel)
+                  (if (and (pair key) (id (car key) 'quote) (atom (cadr key))
+                           equality (public-plan-same-syntax (list 'lit 'prim '=) (cdr equality))
+                           implementation (id (cdr implementation) =))
+                      arguments
+                      nil))))))
+      nil))
+
+(def public-plan-library-call (callable arguments environment specs)
   (if specs
       (let spec (car specs)
         (let globe (car environment)
@@ -173,7 +194,13 @@
                   (let known (public-plan-cell (car spec) runtime (cadr (cddr environment)))
                     (if (and known (public-plan-library-functions (cadr spec) globe runtime (cadr (cddr environment)))
                              (public-plan-library-primitives (car (cddr spec)) globe (cadr (cddr environment))))
-                        (car (cddr known))
+                        (let bridge (car (cddr known))
+                          (if (id (car spec) 'get)
+                              (if (car (cddr (cddr environment)))
+                                  (let prepared (public-plan-get-arguments arguments globe (cadr (cddr environment)))
+                                    (if prepared (join bridge prepared) nil))
+                                  nil)
+                              (join bridge arguments)))
                         nil))
-                  (public-plan-library callable environment (cdr specs)))))))
+                  (public-plan-library-call callable arguments environment (cdr specs)))))))
       nil))
