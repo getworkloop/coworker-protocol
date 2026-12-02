@@ -62,10 +62,14 @@
 
 ; Register the guide's program-defined form handler with the running
 ; evaluator. The handler itself belongs to the caller's public globe.
+(def rbel/public-form (name global)
+  (let registry (rbel/fast-library 'find-binding 'forms global)
+    (rbel/fast-library 'find-binding name (cdr registry))))
+
 (set rbel/source-evcall evcall)
 (def evcall (e a s r m)
   (let g (cadr m)
-    (let registered (get (car e) (cdr (get 'forms g id)) id)
+    (let registered (rbel/public-form (car e) g)
       (if registered
           (rbel/call-library (cdr registered) (list (cdr e) a s r m) g)
           (rbel/source-evcall e a s r m)))))
@@ -76,7 +80,7 @@
       (let dispatch
         (fn (operands a s r m)
           (let g (cadr m)
-            (let declared (get name (cdr (get 'forms g id)) id)
+            (let declared (rbel/public-form name g)
               (if declared (rbel/call-library (cdr declared) (list operands a s r m) g)
                   previous ((cdr previous) operands a s r m)
                            (evcall (cons name operands) a s r m)))))
@@ -109,7 +113,8 @@
 (def rbel/fn-helpers-match (requirements stack global)
   (if (no requirements) t
       (let requirement (car requirements)
-        (let value (cdr (lookup (car requirement) nil stack global))
+        (let value (cdr (or (binding (car requirement) stack)
+                            (rbel/fast-library 'find-binding (car requirement) global)))
           (and (id value (cadr requirement))
                (rbel/fast-library 'matches-syntax value (caddr requirement))
                (rbel/fn-helpers-match (cdr requirements) stack global))))))
