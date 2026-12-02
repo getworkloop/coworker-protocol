@@ -542,6 +542,42 @@ mod tests {
     }
 
     #[test]
+    fn public_reader_leaves_the_original_unread_queue_tail() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let prefix = "[cons _ 'b]";
+        let text = text_value(&format!("{prefix} (next)"));
+        let mut unread = text.clone();
+        for _ in prefix.chars() {
+            unread = cdr(&unread).unwrap();
+        }
+        let queue = list([text]);
+        let form = list([symbol("read"), list([symbol("quote"), queue.clone()])]);
+        assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
+
+        let first = evaluator.evaluate_bel(form.clone()).unwrap();
+        crate::assert_value(&first, "(fn (_) (cons _ (quote b)))");
+        assert!(identical(&car(&queue).unwrap(), &unread));
+
+        let second = evaluator.evaluate_bel(form).unwrap();
+        crate::assert_value(&second, "(next)");
+        assert!(matches!(car(&queue).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    fn public_reader_plan_observes_live_bracket_syntax() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new(r#"(read (list "[cons _ 'b]"))"#).read_one().unwrap();
+        let first = evaluator.evaluate_bel(form.clone()).unwrap();
+        crate::assert_value(&first, "(fn (_) (cons _ (quote b)))");
+
+        let replacement = Reader::new(r"(syn \[ (source base share) (list 'replacement share))")
+            .read_one().unwrap();
+        evaluator.evaluate_bel(replacement).unwrap();
+        assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "replacement");
+    }
+
+    #[test]
     fn public_sort_keeps_ties_stable_and_observes_live_key_functions() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let first = list([symbol("a"), symbol("b")]);

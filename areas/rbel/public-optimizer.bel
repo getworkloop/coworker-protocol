@@ -215,6 +215,21 @@
                                     (list 'quote (car mode)) (list 'quote (cadr mode)))
                               (cdr prepared))))))))))
 
+; A single-element canonical list is a fresh reader queue. The private
+; cursor parser does not need to allocate or write that unobservable cell.
+(def public-plan-read-queue (operands parameters owners environment fuel)
+  (if (and (pair operands) (no (cdr operands)))
+      (let queue (car operands)
+        (if (and (pair queue) (id (car queue) 'list)
+                 (pair (cdr queue)) (no (cddr queue))
+                 (no (public-plan-member 'list parameters))
+                 (public-plan-current-library-binding 'list environment))
+            (let prepared (public-plan-form (cadr queue) parameters owners environment fuel nil)
+              (if (and prepared (pair (car prepared)) (id (car (car prepared)) 'quote))
+                  (let text (cadr (car prepared))
+                    (if (and text (public-plan-string text fuel) (rbel/simple-reader-text text))
+                        (join (list rbel/read-compiled-text (car prepared)) (cdr prepared))))))))))
+
 (def public-plan-application (form parameters owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
@@ -237,6 +252,10 @@
                  (no (public-plan-member operator parameters))
                  (public-plan-current-library-binding operator environment))
             (public-plan-sort operands parameters owners environment fuel)
+            (and (id operator 'read) (car (cddr (cddr environment)))
+                 (no (public-plan-member operator parameters))
+                 (public-plan-current-library-binding operator environment))
+            (public-plan-read-queue operands parameters owners environment fuel)
             (or handler (no (id (type operator) 'symbol))
                 (public-plan-member operator parameters))
             nil

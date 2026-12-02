@@ -738,6 +738,28 @@ Bel reader can reuse its compiled cursor scanner for syntax that the
 public reader is known to share. Keep live syntax bindings and the
 untouched queue on decline.
 
+**Public reader gate passed.** The corrected baseline median was
+17.814 s over five fresh queue runs. Reusing the existing Bel cursor
+reader on the shared alphabetic syntax took 1.145 ms median through the
+public queue dispatch. A compiler plan for a canonical freshly
+allocated queue then brought the median to 340.333 µs (310.500–356.583).
+Parsing stays inside the timed operation. The plan removes the
+unobservable temporary queue and the normal sequential queue dispatch
+still preserves the exact unread tail. The original reader handles
+unsupported input, streams, and overridden syntax. The full slow
+document measured 396.791 µs, and Wasm measured 413.625 µs. Native
+tests passed both the unread-tail identity and live bracket syntax
+checks. The numeric fallback also passed a separate value check.
+
+### Character deduplication follow-up
+
+After the reader gate, default character deduplication still measured
+about 0.79 s. A scratch Bel scan reused the reader's membership helper
+and the reverse helper. Five samples gave a 252.125 µs median; Unicode
+characters, explicit comparators, and mixed lists passed their
+respective checks. The optimization remains limited to character input
+and the default comparison.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
