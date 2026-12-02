@@ -265,3 +265,25 @@
         (if (rbel-host-call predicate (list item))
             item
             (rbel/compiled-find predicate (cdr items))))))
+
+(def rbel/map-more (lists)
+  (if lists
+      (and (car lists) (rbel/map-more (cdr lists)))
+      t))
+
+(def rbel/map-heads (lists)
+  (if lists
+      (join (car (car lists)) (rbel/map-heads (cdr lists)))))
+
+(def rbel/map-tails (lists)
+  (if lists
+      (join (cdr (car lists)) (rbel/map-tails (cdr lists)))))
+
+(def rbel/map-onto (function lists reversed)
+  (if (rbel/map-more lists)
+      (let value (rbel-host-call function (rbel/map-heads lists))
+        (rbel/map-onto function (rbel/map-tails lists) (join value reversed)))
+      (bootstrap-reverse-onto reversed nil)))
+
+(def rbel/compiled-map (function lists)
+  (if lists (rbel/map-onto function lists nil)))

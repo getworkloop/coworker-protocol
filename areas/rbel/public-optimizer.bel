@@ -521,6 +521,34 @@
               (if items
                   (join (list rbel/compiled-find (car predicate) (car items)) (cdr items))))))))
 
+; A fixed-arity call to a known pure function can supply a callback,
+; just like a closure whose body has already been accepted by the planner.
+(def public-plan-named-callback (function operands parameters owners environment fuel)
+  (if (and (id (type function) 'symbol)
+           (no (public-plan-member function parameters))
+           (no (public-plan-form-entry function environment)))
+      (let locals (if (no (cdr operands)) (list 'rbel-callback-first)
+                      (no (cddr operands)) (list 'rbel-callback-first 'rbel-callback-second))
+        (if locals
+            (let body (public-plan-operator function locals owners environment fuel nil)
+              (if body
+                  (join (list 'rbel-closure locals (car body)) (cdr body))))))))
+
+(def public-plan-map (operands parameters owners environment fuel)
+  (if (and (pair operands) (pair (cdr operands))
+           (public-plan-current-library-binding 'some environment)
+           (no (public-plan-form-entry 'some environment)))
+      (let function (car operands)
+        (let lists (cdr operands)
+          (let callback (or (public-plan-callback function lists parameters owners environment fuel)
+                            (public-plan-named-callback function lists parameters owners environment fuel))
+            (if callback
+                (let prepared (public-plan-arguments lists parameters owners environment (cdr callback))
+                  (if prepared
+                      (join (list rbel/compiled-map (car callback)
+                                  (public-plan-new-list (car prepared)))
+                            (cdr prepared))))))))))
+
 (def public-plan-application (form parameters owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
@@ -540,6 +568,11 @@
                  (no (public-plan-member operator parameters))
                  (public-plan-current-library-binding operator environment))
             (public-plan-find operands parameters owners environment fuel)
+            (and (id operator 'map) (car (cddr (cddr environment))) (no handler)
+                 (no (public-plan-public-form 'map environment))
+                 (no (public-plan-member operator parameters))
+                 (public-plan-current-library-binding operator environment))
+            (public-plan-map operands parameters owners environment fuel)
             (and (id operator 'let) (car (cddr (cddr environment))) (no handler)
                  (no (public-plan-public-form 'let environment))
                  (no (public-plan-member operator parameters))
