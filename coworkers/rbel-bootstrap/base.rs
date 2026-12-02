@@ -89,7 +89,17 @@ impl TemplateCall {
     }
 }
 
+struct Fold {
+    target: Rc<Closure>,
+    function: Value,
+    state: Value,
+    items: Value,
+    tail_operand: Value,
+    dependencies: (u64, u64),
+}
+
 enum Step {
+    Fold(Box<Fold>),
     Done(Value),
     Eval(Value),
     Call(Value, Vec<Value>),
@@ -97,6 +107,7 @@ enum Step {
 }
 
 enum Continuation {
+    Fold(Box<Fold>),
     Operator { syntax: Rc<Pair>, operands: Vec<Value> },
     Arguments {
         callable: Value,
@@ -328,12 +339,7 @@ impl Primitive {
             } else {
                 Value::Nil
             }),
-            Self::Type => Ok(Value::Symbol(Rc::from(match first {
-                Value::Nil | Value::Symbol(_) => "symbol",
-                Value::Character(_) => "char",
-                Value::Stream(_) => "stream",
-                Value::Pair(_) | Value::Closure(_) | Value::Primitive(_) => "pair",
-            }))),
+            Self::Type => Ok(symbol(first.type_name())),
             Self::Car | Self::Cdr => pair_field(first, self == Self::Car),
             Self::Xar | Self::Xdr => {
                 let Value::Pair(pair) = first else { return Err("expected a pair".into()) };
@@ -856,6 +862,22 @@ impl Evaluator {
 
     fn resume(&mut self, machine: &mut Machine, next: Continuation, value: Value) -> Result<Step> {
         Ok(match next {
+            Continuation::Fold(mut fold) => {
+                if self.compiler_dependencies() == fold.dependencies {
+                    fold.items = pair_field(&fold.items, false)?;
+                    fold.state = value;
+                    Step::Fold(fold)
+                } else {
+                    // Resume the original remaining operand in the fold's lexical scope.
+                    let mut bindings = (*fold.target.lexical).clone();
+                    bindings.insert(Rc::from("function"), fold.function.clone());
+                    bindings.insert(Rc::from("state"), fold.state);
+                    bindings.insert(Rc::from("items"), fold.items);
+                    machine.scope = Rc::new(bindings);
+                    let operands = vec![fold.function, value, fold.tail_operand];
+                    self.next_argument(machine, Value::Closure(fold.target), operands, 2)?
+                }
+            }
             Continuation::Operator { syntax, operands } => {
                 return self.apply_operator(machine, value, syntax, operands);
             }
@@ -965,6 +987,14 @@ impl Evaluator {
                     machine.scope = frame.scope;
                     machine.depth = frame.depth;
                     self.resume(&mut machine, frame.continuation, value)?
+                }
+                Step::Fold(fold) => {
+                    if matches!(fold.items, Value::Nil) {
+                        Step::Done(fold.state)
+                    } else {
+                        let args = vec![fold.state.clone(), pair_field(&fold.items, true)?];
+                        machine.await_step(Step::Call(fold.function.clone(), args), Continuation::Fold(fold))
+                    }
                 }
                 Step::Eval(form) => self.eval_step(form, &mut machine)?,
                 Step::Template(call, revision) => {

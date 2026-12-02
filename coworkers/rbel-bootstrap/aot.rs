@@ -36,6 +36,18 @@ fn type_value(evaluator: &mut Evaluator, value: Value) -> Result<Value> {
     Primitive::Type.call(evaluator, &[value])
 }
 
+fn try_repl_fold(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if matches!(args[2], Value::Nil) { return Ok(Some(Step::Done(args[1].clone()))); }
+    if !matches!(args[0], Value::Closure(_)) { return Ok(None); }
+    let Some(Value::Closure(target)) = evaluator.globals.get("repl-fold") else { return Ok(None) };
+    // The callee and the remaining operand are captured before the callback runs.
+    let Some(tail_operand) = literal_at(target.body.clone(), "ddaddda") else { return Ok(None) };
+    Ok(Some(Step::Fold(Box::new(super::Fold {
+        target: target.clone(), function: args[0].clone(), state: args[1].clone(),
+        items: args[2].clone(), tail_operand, dependencies: evaluator.compiler_dependencies(),
+    }))))
+}
+
 type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, &'static [(usize, &'static str)]);
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
@@ -991,6 +1003,36 @@ mod tests {
 
         assert!(declined);
         crate::assert_value(&actual.unwrap(), "kept");
+    }
+
+    #[test]
+    fn exhausted_empty_word_does_not_inspect_the_cursor() {
+        let mut evaluator = evaluator();
+        let result = evaluator.runtime_call("rbel/read-alphabetic-word",
+            vec![symbol("unread"), Value::Nil, Value::Nil]).unwrap();
+        crate::assert_value(&result, "nil");
+    }
+
+    #[test]
+    fn compiled_fold_resumes_live_operands_after_callback_rebinding() {
+        for (replacement, expected) in [
+            ("(rbel-bind 'cdr (fn (xs) nil))", "nil"),
+            ("(rbel-bind 'repl-fold (fn (f s xs) (list 'changed s xs)))",
+             "(changed (b a) (c))"),
+        ] {
+            let mut evaluator = evaluator();
+            let source = format!("(fn (s x) (let changed {replacement} (join x s)))");
+            let mut reference = self::evaluator();
+            if let Value::Closure(fold) = &reference.globals["repl-fold"] { fold.aot.set(None); }
+            let cb = reference.runtime_form(Reader::new(&source).read_one().unwrap()).unwrap();
+            let xs = Reader::new("(a b c)").read_one().unwrap();
+            let reference_value = reference.runtime_call("repl-fold", vec![cb, Value::Nil, xs]).unwrap();
+            let callback = evaluator.runtime_form(Reader::new(&source).read_one().unwrap()).unwrap();
+            let items = Reader::new("(a b c)").read_one().unwrap();
+            let result = evaluator.runtime_call("repl-fold", vec![callback, Value::Nil, items]).unwrap();
+            assert!(crate::eval::structurally_equal(&reference_value, &result));
+            crate::assert_value(&result, expected);
+        }
     }
 
     #[test]

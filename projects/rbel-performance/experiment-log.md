@@ -943,6 +943,241 @@ Ten draws took 0.109 ms, tokenization 0.271 ms, sort by length
 in those full-document samples. All 103 tests passed in the full
 native suite on fresh startup images.
 
+## Five reader and REPL latency targets
+
+Use five serial native samples with the development shell. The three pipe
+cases start a fresh CLI, receive the same two bytes (a followed by LF),
+and must each finish within a 20 ms median. The bracket shorthand read on
+a fresh queue and the complete 256-example REPL submission each have a
+1 ms median target. Verify the expected results, including lookahead,
+consumption, public bracket parameter identity, and runtime rebinding
+between examples. Run the native tests and both benchmark documents.
+
+**First experiment.** Compare main at `354bee4` with the repairs at
+`e1cfdb8` using a trivial invocation and then each stream probe in its
+own process. Separate byte acquisition from the public character table
+lookup by timing the existing primitive and the lookup independently.
+The preceding concurrent screen measured 14.2 versus 47.5 seconds for
+`rdc`, 79.4 versus 111.3 seconds for `peek`, and a 120-second timeout
+on both builds for `read`. Those are diagnostic samples.
+
+**Serial regression screen.** Fresh native invocations under `direnv exec .`
+on the same machine, with stdout checked after process exit, measured
+13.478 s on main and 44.740 s on the repaired PR for `rdc`. For `peek`
+the times were 75.763 and 107.612 s. Both `read` processes exceeded
+180 s. A quoted symbol took 12.5 and 14.4 ms. Each entry is one sample.
+Removing the public `read` specialization alone still gave 47.033 s for
+`rdc`. An instrumented repaired build recorded 34,853 declined library
+calls after the live `bbuf` binding changed. Evaluating the character
+table lookup for the complete byte took 301 ms before formatting.
+
+**Character formatting.** On the repaired build, returning a literal
+character took 572 ms including startup, nearly the same as reading and
+printing one primitive bit (564 ms). The reference printer sends a
+backslash and the character to its output queue. Construct those two
+characters in the existing Bel formatter when the printer snapshot is
+valid. Five fresh CLI invocations on the trial build printed the exact
+expected bytes in 13.625, 13.329, 12.453, 11.996 and 12.694 ms
+(median 12.694 ms). Workloads that update the input buffers still
+require an end-to-end fix.
+
+**Stream guard experiments.** A guarded Bel reverse lookup for finite text
+cut a complete `gets` probe returning a boolean to 14.5 ms, but `rdc`
+still took 38.16 s. Isolating the list library's transitive guard alone
+gave 11.71 s for `rdc`. Together with the lookup and character formatter,
+the screen gave 4.75 s for `rdc`, 67.89 s for `peek`, and a 90 s timeout
+for `read`. In a phase-timed repeat of `peek`, evaluation took 4.60 s
+and printing took 64.67 s. The write to the live lookahead cell had
+invalidated the compiler for the rest of the process. Tracing the
+guard's roots showed that only the captured public `cbuf` binding held
+this cell. Public queue reads and the printer's queue round-trip never
+consult either stream buffer. Keeping both buffers live while preserving
+syntax guards on other bindings gave 4.90 s for `rdc` and 4.62 s for
+`peek` with the trial lookup. All figures here are individual diagnostic
+runs. A 3,707-sample evaluator profile of the remaining `rdc` time
+attributed 38.5% to lookup, 27.4% to primitive application, and 22.8%
+to general application.
+
+**Buffer correction isolated.** With only the live-buffer guard correction
+and the Bel character formatter in the working tree, fresh end-to-end
+screens produced the expected output for all three commands: `rdc`
+10.917 s, `peek` 11.269 s, and `read` 24.827 s. Adding the experimental
+text lookup brought `read` to 11.709 s. The focused lookahead test
+checks two peeks, including the explicit stdin alias, then consumes the
+character and verifies the public buffer is empty. It passed on fresh
+startup images. The two existing printer tests passed. The scoped
+lookup is still a scratch experiment. Suppressing ordinary-pair cache
+invalidation in a diagnostic build had little effect on the remaining
+`rdc` and `peek` times (4.67 and 4.64 s). Keep the existing invalidation
+behavior.
+
+**Public brackets.** The public bracket handler wraps a body in a
+function with its own quoted parameter list. At reference installation,
+invoke that handler with an empty body supplied by a local binding of
+`rdlist`. Save its actual parameter pair in the startup image. Give the
+public cursor reader that pair in its root frame, including for nested
+brackets. The private source reader keeps its original quoted pair.
+Update the audited `reader-close` hash for this change. An initial scratch
+build without this hash update selected the interpreter fallback.
+
+Five serial executions of the unmodified bracket benchmark fence under
+`direnv exec .` measured **0.366 ms median (0.365–0.373 ms)**, down from
+18.842 s in the earlier repaired-PR screen. Raw samples in milliseconds:
+0.364583, 0.368000, 0.373000, 0.364916, 0.365792. Three focused native
+tests passed on fresh startup images. They check live `syn` replacement,
+the original queue tail, compiled and interpreted parameter-pair identity,
+and the same identity at both levels of a nested bracket form.
+
+**Reverse character lookup.** Compile the finite-spine check and the Bel
+loop that implements default `gets` on a string needle. Use the existing
+public library guard. For a match the loop returns the original entry.
+Explicit comparators, unsupported entries and non-text needles use the
+public implementation. Six CLI checks covered those paths, duplicate
+matches, live cdr mutation, empty text, and a miss. On fresh processes,
+five serial `a` plus LF probes under `direnv exec .` gave the following
+milliseconds from spawn through exit. Each output was checked after timing.
+
+| Workload | Five samples (ms) | Median (ms) |
+| --- | --- | ---: |
+| rdc | 4611.124, 4546.759, 4562.620, 4656.230, 4559.034 | 4562.620 |
+| peek | 4664.741, 4717.955, 4789.555, 4678.127, 4671.092 | 4678.127 |
+| read | 11871.215, 11863.025, 11947.841, 11747.668, 11877.963 | 11871.215 |
+
+On the preceding buffer-only correction, all 104 native tests passed. Both
+full benchmark documents passed with that correction and the bracket fix.
+The complete slow document measured bracket read at 0.362 ms and piped
+`rdc`, `peek`, and `read` at 11.606, 11.377 and 24.725 s. With an
+already-populated character buffer on that build, warm evaluation took
+119 ms for `peek` and 143 ms for `rdc`. The following unbuffered `rdc`
+took 11.27 s in the same process. Both the public call machinery and the
+decoder need further work to reach a 20 ms fresh-process budget.
+
+**Checked REPL screens.** Lowering pure parser predicates and passing
+fixed parse results directly to their callers measured 1.411 ms median
+(1.349–1.427) in the full checked batch. Adding compiled fence and
+scanner helpers measured 1.309 ms (1.139–1.488). Both trials kept the
+ordinary fold and live example finisher. They are scratch candidates.
+
+**Shared VM experiments.** The `inwhere` check runs on ordinary variable
+references and application. Its canonical `begins` predicate compares
+the location marker structurally. Compile a bounded check for the
+ordinary one-cell marker, returning the original frame tail. Keep the
+reference path for other marker shapes. On the reverse-lookup candidate,
+one piped screen improved to 3.289 s for `rdc`, 3.264 s for `peek`, and
+8.302 s for `read`. This scratch change still requires confirmation.
+Separately, four inline lexical slots on the REPL scanner candidate
+measured 1.132 ms median (1.121–1.317) across five full checked
+submissions. The trial used private startup images. The repository
+still uses the original scope representation and image format.
+
+On the retained reverse-lookup build, five further serial bracket
+samples measured 0.377, 0.369, 0.372, 0.402 and 0.367 ms (median
+0.372 ms). The full checked submission measured 1.826, 1.763, 1.777,
+1.832 and 1.786 ms (median 1.786 ms). The lookup regression passed on
+fresh startup images. The scratch location-marker test also passed for
+an independently allocated equal marker, a mismatched marker, a binding
+frame, an empty stack, and identity of the returned live tail.
+
+**Location-frame check retained.** Five serial CLI samples per operation
+with the compiled marker check produced the following medians and ranges.
+All 15 outputs matched after the measured interval.
+
+| Operation | Median (s) | Range (s) |
+| --- | ---: | ---: |
+| rdc | 3.198 | 3.192–3.241 |
+| peek | 3.269 | 3.239–3.364 |
+| read | 8.364 | 8.282–8.461 |
+
+The previous reverse-lookup build completed all 105 native tests.
+The additional native marker test and ordinary-document attachment test
+passed on the marker build. A follow-up that compiled variable lookup
+and reused the public cell index measured 3.063, 3.027, and 7.737 s
+for `rdc`, `peek`, and `read` in single runs. Those incremental
+improvements fall below the 10% screening threshold.
+
+## Five-workload recovery — stream dispatch and checked examples
+
+The compiled Bel reader still spent seconds per public stream call after the
+location-marker fix. An ordinary Bel stream loop now uses the same nonblocking
+bit primitive, character table, and public bit and character buffers. The word
+reader retains the delimiter as lookahead and hands unusual spellings to the
+public parser. Rust supplies the existing dispatch context and a guard against
+writing interpreter syntax through an aliased buffer cell.
+
+Five serial native CLI processes, each receiving `a\n`, produced the following
+wall times in milliseconds. Output was compared after process exit.
+
+| Operation | Previous median | Guarded trial median | Trial min–max |
+| --- | ---: | ---: | ---: |
+| rdc | 3198 | 14.303 | 13.764–183.354 |
+| peek | 3269 | 14.396 | 13.751–14.660 |
+| read | 8364 | 15.177 | 14.781–15.582 |
+
+The cold first process accounts for the upper rdc sample. Initial experiments
+found two issues. Wrong-direction streams lost the public error quoting, and
+changing the public word parser also disabled the character reader. Returning
+primitive errors to the live Bel handler restored byte-identical stderr.
+Giving character operations their own dependency set restored the original
+parser-rebinding probe on the same input. The latter build passed focused native
+tests and CLI probes for delimiter preservation, EOF, alternate character
+tables, public parser and syntax replacement, partial bytes, delayed input,
+and nonblocking bit reads. Final suite results and timings are still pending.
+
+The complete checked 256-example submission measured 1.786 ms before reader
+and compiler trials. Compiling parser predicates and destructuring lowered it
+to 1.411 ms, and compiling the fence scanner lowered it to 1.309 ms. Guarded
+calls to the live example finisher plus four inline lexical slots reached
+1.072 ms (0.996–1.163). The original 256 examples and expectation stayed in
+place. The result is still above the 1 ms median target.
+
+## Checked fold and final verification
+
+The VM now handles the tail-recursive shape of the installed Bel fold using
+a continuation. It obtains the callback and the recursive callee in Bel's
+evaluation order. After each callback it checks whether the syntax or global
+bindings changed. On a change it evaluates the remaining tail operand in the
+original lexical environment and applies the already captured callee. A
+differential native test changes `cdr` or `repl-fold` inside the callback
+and compares the result with the same closure running in the interpreter.
+The separate relative-load regression exercises the live example finisher.
+
+The first fold candidate measured 0.974 ms (0.911–1.141) with four inline
+lexical slots. That trial moved the third captured binding out of overflow
+storage, failing the existing startup-image layout test. Keeping the original
+two slots and lowering literal type comparisons with the VM's existing type
+classification reached 0.967 ms (0.924–0.971). This version keeps the original
+startup images' scope representation. A smaller heap pair was inconclusive
+(1.053 ms against 1.061 ms on the comparator without the fold), and skipping
+straight to the end of a non-fence line yielded 0.984 ms against 0.974 ms.
+Neither experiment was retained.
+
+A separate empty-word test checks the source's evaluation order when reader
+fuel is exhausted before looking at a non-pair cursor. Both native benchmark
+documents completed on the corrected version. The Wasm build returned identical
+bytes for the three pipe probes and repeated lookahead followed by consumption.
+It also passed the original bracket and checked-submission benchmark fixtures.
+
+### Five serial samples on the retained native build
+
+Both benchmark documents and all 111 native tests passed. The table reports
+milliseconds. Each pipe sample starts its own optimized CLI under the same
+`direnv exec .` shell. The timer starts before spawning the child and stops
+after collecting its output. Comparing the raw bytes happens afterward.
+The bracket and REPL samples run the unchanged document fences and use their
+reported operation time. The REPL times include parsing, evaluating, checking
+and producing the transcript for all 256 examples. The benchmark's verification
+of the returned transcript is outside the timer.
+
+| Workload | Five samples (ms) | Median (ms) | Range (ms) |
+| --- | --- | ---: | ---: |
+| Piped `rdc` | 14.949, 14.836, 14.901, 14.594, 14.646 | 14.836 | 14.594–14.949 |
+| Piped `peek` | 14.663, 14.353, 14.304, 14.589, 14.778 | 14.589 | 14.304–14.778 |
+| Piped `read` | 15.443, 15.182, 15.767, 15.564, 15.527 | 15.527 | 15.182–15.767 |
+| Fresh-queue bracket read | 0.367, 0.361, 0.368, 0.366, 0.369 | 0.367 | 0.361–0.369 |
+| Checked REPL, 256 examples | 1.015, 0.995, 0.948, 0.973, 0.995 | 0.995 | 0.948–1.015 |
+
+The median meets the specified ceiling in each case. One checked REPL sample exceeded 1 ms.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
