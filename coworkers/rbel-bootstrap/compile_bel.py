@@ -257,7 +257,7 @@ class Lower:
         if op == "type":
             return f"type_value(evaluator, {sub(args[0])})?"
         if op == "err":
-            return f"{{ let error = {sub(args[0])}; return Err(evaluator.error_text(error)); }}"
+            return f"{{ let error = {sub(args[0])}; Err::<Value, String>(evaluator.error_text(error))? }}"
         if op in ("car", "cdr"):
             return f"{op}({ref(args[0])})?"
         if op == "cadr":
