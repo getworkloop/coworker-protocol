@@ -915,6 +915,15 @@ The full batch still checks all 256 examples. Further compiler trials
 are kept local for review. The fastest trial measured 1.163 ms median
 (1.041–1.168) and still exceeds the 1 ms gate.
 
+**Compiler attachment repair.** The specialized closure table treated
+the REPL-only scanner as a bootstrap dependency. An ordinary document
+loads without that closure, so its native closure group declined to
+attach. Use the same bootstrap-membership rule as the ordinary
+compiler entries. A regression test that checks the reader closure
+before loading the REPL fails with the PR's previous table and passes
+with the corrected table. The public two-parameter benchmark remains
+under 1 µs in both builds.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

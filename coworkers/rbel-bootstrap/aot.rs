@@ -211,6 +211,15 @@ mod tests {
     }
 
     #[test]
+    fn bundled_compiler_attaches_before_loading_repl() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(reader) = &evaluator.globals["rbel/reader-form"] else { unreachable!() };
+        assert!(reader.aot.get().is_some(), "the bundled reader must compile before the REPL loads");
+        assert!(!evaluator.globals.contains_key("rbel/repl-split-lines"));
+    }
+
+    #[test]
     fn snapshot_protects_callable_syntax_and_reader_constants_while_templates_remain_mutable() {
         if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let evaluator = Evaluator::for_stdin_document().unwrap();
