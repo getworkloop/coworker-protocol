@@ -223,6 +223,21 @@ fn matches_syntax(actual: &Value, expected: &Value, budget: &mut usize) -> bool 
     matches_syntax(&actual.0, &expected.0, budget) && matches_syntax(&actual.1, &expected.1, budget)
 }
 
+// Optional evaluator metadata can be absent from a program's cyclic dictionary.
+// Inspect each association-list link once, preserving the first matching cell.
+fn binding_before_cycle(key: &Value, mut entries: Value) -> Value {
+    let mut visited = std::collections::HashSet::new();
+    while let Value::Pair(link) = entries {
+        if !visited.insert(Rc::as_ptr(&link)) { break; }
+        let (cell, tail) = link.borrow().clone();
+        if let Value::Pair(pair) = &cell {
+            if identical(key, &pair.borrow().0) { return cell; }
+        }
+        entries = tail;
+    }
+    Value::Nil
+}
+
 impl Primitive {
     fn is_effect_free(self) -> bool {
         matches!(self, Self::Id | Self::Type | Self::Car | Self::Cdr | Self::Join)
@@ -231,6 +246,11 @@ impl Primitive {
     fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
         if self == Self::FastLibrary {
             if let [Value::Symbol(operation), actual, expected] = args {
+                if operation.as_ref() == "find-binding" {
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    if let Some(cell) = evaluator.public_cell(actual, expected) { return Ok(cell); }
+                    return Ok(binding_before_cycle(actual, expected.clone()));
+                }
                 if operation.as_ref() == "matches-syntax" {
                     return Ok(if matches_syntax(actual, expected, &mut 512) { symbol("t") } else { Value::Nil });
                 }
