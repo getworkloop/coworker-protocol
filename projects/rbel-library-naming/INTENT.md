@@ -6,9 +6,9 @@ Make the owner and purpose of a global binding apparent from its name. Reduce ac
 
 ## Current State
 
-The [implementation plan](../../areas/rbel/implementation-plan.md) records slash-prefixed library names, but the migration remains unimplemented. The standard library currently defines `field`; runtime and protocol sketches mix bare and hyphen-prefixed names. Host bindings, bootstrap forms, bundled sources, and examples can also refer to those names.
+The standard library supplies `std/field`. Document, reader, REPL, and CLI bindings use `rbel/` across Bel definitions, host registrations, generated forms, and startup images. CWP and Text Adventuring sketches use their respective prefixes and retain their pending status.
 
-Original Bel names and quoted protocol identifiers have meanings independent of this convention. Renaming bindings without checking those distinctions could break programs or change the protocol’s data contracts.
+Original Bel names and protocol identifiers retain their meaning. The migration’s verification notes list the retained private bootstrap names and the checks run so far. [Implementation plan](../../areas/rbel/implementation-plan.md) · [Naming verification](verification.md)
 
 ## End State
 

@@ -8,7 +8,7 @@ Bel’s `get` and its dependency `find` are available to programs. The [standard
 
 The VM also has a fix for tail calls that change source files: adjacent source-restoration frames are combined without losing the outer source restoration. A regression test exercises calls across two sources.
 
-Cross-file warnings, `unsafeset`, `rbel/warn`, and Bel printing described below remain to be implemented. Bel’s printer and its dependencies are still marked pending.
+The reference reader, printer, and their dependencies are available to programs. Cross-file global assignments warn through `rbel/warn`. Use `unsafeset` for an intentional overwrite. Combined verification is underway. [Integration status](../../projects/bel-source-completion/integration.md)
 
 ## Library names
 
@@ -23,13 +23,13 @@ Use `/` between a library and a name, with kebab-case within each segment:
 
 These are naming conventions for ordinary symbols in a shared global environment. Prefixes describe the operation’s purpose regardless of its implementation language. The RBel document, reader, REPL, and CLI bindings use `rbel/` in Bel and host code. The CWP and Text Adventuring sketches use their respective prefixes. Protocol field names, action identifiers, and resource references keep their existing values.
 
-## Printing before warnings
+## Bel printing and diagnostic output
 
 The [Bel source completion intent](../../projects/bel-source-completion/INTENT.md) defines the broader goal: make the full Bel source executable in RBel, with the reader and printer as the first milestone. That milestone brings in much of the remaining library, including numeric support. Changes to `bel.rbel.md` are limited to fence directives that enable existing blocks; source bodies, prose, examples, expectations, and order stay unchanged. Prefer the VM and supporting Bel/bootstrap files for implementation work. Focused edits to `rbel.rbel.md` are allowed for functionality and integration; edits to reference bodies in `bel.rbel.md` still require Randall’s explicit approval. The stricter restrictions for performance-only work remain unchanged.
 
-Enable the Bel printer and the definitions it depends on, including `print`, `prc`, `pr`, and `prn`. The host exposes stdin, stdout, stderr, and stream I/O primitives, including `wrb`. Bel owns character encoding and object formatting. Replace Rust’s existing bespoke value formatter and the REPL `display-text` formatting operation with Bel printing; route CLI results, REPL output, saved transcripts, and value-bearing diagnostics through it. The host writes already-formatted output rather than interpreting Bel values.
+Bel provides `print`, `prc`, `pr`, and `prn`. The CLI and REPL use Bel to print results, save transcripts, and render diagnostics containing Bel values. Bel formats objects and maps characters to stream bits. The host exposes `rbel/stdin`, `rbel/stdout`, and `rbel/stderr` and supplies stream I/O primitives, including `wrb`. It writes rendered text and bytes.
 
-Build `rbel/warn` in Bel using those printing operations with output directed to stderr. Avoid a separate host operation that formats and prints warning messages. Program output and diagnostic output must remain distinguishable. The stream binding and the warning function’s exact signature remain to be implemented.
+`rbel/warn` uses the Bel printer and writes to `rbel/stderr`, keeping diagnostics separate from program output.
 
 ## Cross-file global assignments
 
@@ -41,14 +41,14 @@ Apply the rule to the shared global-assignment path so `set`, `def`, and `mac` r
 
 Provide `unsafeset` with the same assignment behavior as `set`, suppressing only the cross-file warning for its own writes. It does not disable warnings in expressions evaluated to produce the assigned value.
 
-Before implementation, settle how source-less REPL forms and macro-generated assignments retain useful source attribution. Account for bootstrap initialization and restored VM startup images so ordinary startup does not produce misleading collisions. Warnings diagnose assignments; direct pair mutation is a separate operation and is not made safe by this convention.
+The language guide specifies attribution for source-less REPL forms and macro-generated assignments. Keep ordinary startup quiet, including from restored images. The warning applies to named global assignments. Direct pair mutation retains Bel semantics. [Shared global assignments](rbel.rbel.md#shared-global-assignments)
 
-## Verification and order of work
+## Verification
 
 1. Check stream output and printer dependencies, including strings, symbols, pairs, shared structure, and newlines, using captured output and Bel examples.
-2. Implement `rbel/warn` through the Bel printer and verify it writes to diagnostics without changing program results.
-3. Add source ownership and assignment warnings. Check same-file reloads, cross-file `set`/`def`/`mac`, lexical updates, owner-defined setters called by another file, and macro-generated writes. Ensure assignment still succeeds and diagnostics identify the sources.
-4. Add `unsafeset` and verify suppression stays confined to its writes, including when a value expression performs another assignment.
+2. Verify `rbel/warn` writes to diagnostics without changing program results.
+3. Check same-file reloads, cross-file `set`/`def`/`mac`, lexical updates, owner-defined setters called by another file, and macro-generated writes. Ensure assignment still succeeds and diagnostics identify both sources.
+4. Verify `unsafeset` suppression stays confined to its writes, including when a value expression performs another assignment.
 5. Verify the slash-prefixed names across definitions and callers, including `std/field`. Check that original Bel names still work.
 6. Run bootstrap, startup-image, document-loading, CLI, and REPL checks. Use the Text Adventuring load chain to verify the resulting definitions before enabling its pending turns.
 
