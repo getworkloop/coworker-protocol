@@ -39,9 +39,27 @@
       (join (rbel/copy-syntax (car syntax)) (rbel/copy-syntax (cdr syntax)))
       syntax))
 
+(def rbel/expansion-dependency (name)
+  (let value (cdr (get name globe id))
+    (list name value (rbel/copy-syntax value))))
+
+; The public transformer uses no, car, cdr and the bootstrap backquote
+; transformer. Its generated list construction uses these list definitions.
+; Check both binding identity and pair contents before constructing directly.
+(def rbel/expansion-helpers-match (requirements stack global)
+  (if (no requirements) t
+      (let requirement (car requirements)
+        (let value (cdr (or (binding (car requirement) stack)
+                            (rbel/fast-library 'find-binding (car requirement) global)))
+          (and (id value (cadr requirement))
+               (rbel/fast-library 'matches-syntax value (caddr requirement))
+               (rbel/expansion-helpers-match (cdr requirements) stack global))))))
+
 ; The guide's dynamic x example evaluates each statement in the caller's
 ; stack. Do's reduce callback and its list predicates also bind x/y. Remove
 ; only collisions with those private locals while assembling the expansion.
+; Only trim for the original transformer and its intact helper group. A
+; replacement or mutated helper must see the caller's dynamic bindings.
 ; Other dynamic bindings, the current globe, and user macros stay live.
 (def rbel/do-expansion-stack (stack)
   (if stack
@@ -56,16 +74,53 @@
 
 (set rbel/source-do (cdr (get 'do globe id))
      rbel/source-do-shape (rbel/copy-syntax rbel/source-do)
+     rbel/do-dependencies
+       (map rbel/expansion-dependency
+            '(reduce fn list uvar vmark no id car cdr bquote append cons join apply spa spd))
+     rbel/do-fn-dependencies
+       (map rbel/expansion-dependency '(fn no id car cdr bquote list))
      rbel/source-applym applym)
+
+; When a live reducer observes the caller's stack, construct its callback
+; without running a second reduction in the expansion of fn. A private form
+; invokes the ordinary closure constructor with the actual transformer scope.
+; The callback is fresh on each invocation and retains the source's body.
+(set rbel/do-fn-form (join nil nil)
+     forms (cons (cons rbel/do-fn-form (cdr (get 'fn forms id))) forms)
+     rbel/do-with-callback
+       (let closure (caddr rbel/source-do)
+         (let body (car (cddr (cddr closure)))
+           (let callback (cons rbel/do-fn-form (cdr (cadr body)))
+             (list 'lit 'mac
+                   (list 'lit 'clo (caddr closure) (cadr (cddr closure))
+                         (cons (car body) (cons callback (cddr body)))))))))
+
+(def rbel/do-ordinary-forms (global)
+  (let registry (cdr (rbel/fast-library 'find-binding 'forms global))
+    (no (some (fn (name) (rbel/fast-library 'find-binding name registry))
+              '(reduce fn list uvar no id car cdr bquote append cons join apply spa spd f if quote)))))
+
+(def rbel/do-evaluates-callback (stack global)
+  (let reducer (cdr (or (binding 'reduce stack)
+                        (rbel/fast-library 'find-binding 'reduce global)))
+    (and (caris reducer 'lit id) (in (cadr reducer) 'prim 'clo))))
+
 (def applym (mac args a stack r m)
   (if (and (id mac rbel/source-do)
            (or (binding 'x stack) (binding 'y stack))
-           (rbel/fast-library 'matches-syntax mac rbel/source-do-shape))
-      (applyf (caddr mac) args a
-              (cons (fu (unused results machine)
-                      (mev (cons (list (car results) a) stack) (cdr results) machine))
-                    (rbel/do-expansion-stack stack))
-              r m)
+           (rbel/fast-library 'matches-syntax mac rbel/source-do-shape)
+           (rbel/do-ordinary-forms (cadr m)))
+      (if (and (no (binding 'f stack))
+               (rbel/expansion-helpers-match rbel/do-dependencies stack (cadr m)))
+          (applyf (caddr mac) args a
+                  (cons (fu (unused results machine)
+                          (mev (cons (list (car results) a) stack) (cdr results) machine))
+                        (rbel/do-expansion-stack stack))
+                  r m)
+          (and (rbel/do-evaluates-callback stack (cadr m))
+               (rbel/expansion-helpers-match rbel/do-fn-dependencies stack (cadr m)))
+          (rbel/source-applym rbel/do-with-callback args a stack r m)
+          (rbel/source-applym mac args a stack r m))
       (rbel/source-applym mac args a stack r m)))
 
 ; Register the guide's program-defined form handler with the running
@@ -106,24 +161,8 @@
 ; macro exists, ordinary operator evaluation resolves fn and its aliases.
 ; The constructor can reuse the source-aware implementation for the intact
 ; transformer. Mutated syntax and replacements use ordinary macro dispatch.
-(def rbel/fn-dependency (name)
-  (let value (cdr (get name globe id))
-    (list name value (rbel/copy-syntax value))))
-
-; The public transformer uses no, car, cdr and the bootstrap backquote
-; transformer. Its generated list construction uses these list definitions.
-; Check both binding identity and pair contents before constructing directly.
-(def rbel/fn-helpers-match (requirements stack global)
-  (if (no requirements) t
-      (let requirement (car requirements)
-        (let value (cdr (or (binding (car requirement) stack)
-                            (rbel/fast-library 'find-binding (car requirement) global)))
-          (and (id value (cadr requirement))
-               (rbel/fast-library 'matches-syntax value (caddr requirement))
-               (rbel/fn-helpers-match (cdr requirements) stack global))))))
-
 (set rbel/fn-dependencies
-       (map rbel/fn-dependency '(no id car cdr bquote list append cons reduce join apply spa spd))
+       (map rbel/expansion-dependency '(no id car cdr bquote list append cons reduce join apply spa spd))
      rbel/source-fn-handler (cdr (get 'fn forms id))
      rbel/source-fn (cdr (get 'fn globe id))
      rbel/source-fn-shape (rbel/copy-syntax rbel/source-fn)
@@ -159,7 +198,7 @@
 (def applym (mac args a s r m)
   (if (and (id mac rbel/source-fn)
            (rbel/fast-library 'matches-syntax mac rbel/source-fn-shape))
-      (if (rbel/fn-helpers-match rbel/fn-dependencies s (cadr m))
+      (if (rbel/expansion-helpers-match rbel/fn-dependencies s (cadr m))
           (rbel/source-fn-handler args a s r m)
           (applyf (caddr mac) args a
                   (cons (fu (stack results machine)
