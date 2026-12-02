@@ -54,6 +54,15 @@ impl std::ops::Deref for Pair {
 }
 
 impl Value {
+    fn type_name(&self) -> &'static str {
+        match self {
+            Self::Nil | Self::Symbol(_) => "symbol",
+            Self::Character(_) => "char",
+            Self::Stream(_) => "stream",
+            Self::Pair(_) | Self::Closure(_) | Self::Primitive(_) => "pair",
+        }
+    }
+
     fn pair(car: Self, cdr: Self) -> Self {
         Self::pair_at(car, cdr, None)
     }

@@ -30,10 +30,16 @@ rbel/sort-length-count rbel/sort-key rbel/sort-insert-key rbel/sort-values rbel/
 rbel/unary-cut rbel/unary-product rbel/unary-divmod rbel/unary-gcd rbel/canonical-count rbel/normalized-real
 rbel/compiled-real-add rbel/compiled-real-divide rbel/compiled-real-operation rbel/compiled-real-order
 """.split())
-compiled = bootstrap_compiled | frozenset("""
+fence_helpers = frozenset("""
+rbel/fence-prefix rbel/fence-word-is rbel/fence-language-p rbel/fence-directives
+rbel/fence-opening rbel/fence-line rbel/fence-only-ticks
+""".split())
+compiled = bootstrap_compiled | fence_helpers | frozenset("""
 rbel/repl-line rbel/repl-split-lines rbel/repl-plain-run rbel/repl-text-word rbel/repl-words
-rbel/repl-run-example rbel/repl-run-section rbel/repl-finish-example rbel/repl-example-result rbel/repl-render-loaded
+repl-fold rbel/repl-run-example rbel/repl-run-section rbel/repl-finish-example rbel/repl-example-result rbel/repl-render-loaded
 rbel/repl-validate rbel/repl-validate-sections rbel/constant-result
+rbel/repl-lines rbel/repl-section rbel/repl-fence-kind rbel/repl-scan
+rbel/repl-flatten rbel/repl-prepend-text
 rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
 rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed-text
 rbel/repl-expectation-marker rbel/repl-read-example rbel/repl-read-forms rbel/repl-read
@@ -43,6 +49,12 @@ rbel/reader-step rbel/reader-iterate rbel/reader-form
 """.split())
 # Bound recursive expansion so the generated plan stays within the VM depth margin.
 bounded_rest = {"bootstrap-expand-if": 12}
+# Pass these fixed parser results directly into their destructuring callers.
+reader_results = {"rbel/read-ordinary-atom": 3, "rbel/repl-read-example": 3}
+destructured_results = {**reader_results, "rbel/reader-form": 3}
+predicate_helpers = frozenset({
+    "rbel/repl-space", "rbel/repl-break", "rbel/repl-break-character", "rbel/alphabetic-character",
+})
 # These reference closures are inlined by the pure atomic and list rules.
 guarded_helpers = frozenset("""
 = all some in mem caris begins list cons reduce find map keep caddr cddr
@@ -53,7 +65,7 @@ tail_regions = {
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
 }
-region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example"}
+region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
 optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
@@ -146,7 +158,14 @@ def read_defs():
     sources.append((root / "areas/rbel/bootstrap-sort.bel").read_text())
     sources.append((root / "areas/rbel/bootstrap-arithmetic.bel").read_text())
     core = (root / "areas/rbel/bootstrap-core.bel").read_text()
+    fences = (root / "areas/rbel/bootstrap-fences.bel").read_text()
     for name in sorted(compiled | {"rbel/evaluate-form"}):
+        if name in fence_helpers:
+            marker = f"(set {name}\n"
+            op, actual, function = parse(iter(tokens(fences[fences.index(marker):])))
+            assert (op, actual, function[0]) == ("set", name, "fn")
+            yield name, function[1], function[2]
+            continue
         marker = "(rbel-bind (cdr (lit . " + name + "))"
         if marker in core:
             _, binder, (closure, params, body) = parse(iter(tokens(core[core.index(marker):])))
@@ -270,6 +289,18 @@ class Lower:
         sub = lambda item: self.expr(item, slots)
         ref = lambda item: self.borrow(item, slots)
         cond = lambda item: self.test(item, slots)
+        if isinstance(op, list) and op[0] == "fn":
+            _, parameters, body = op
+            assert len(parameters) == len(args) == len(set(parameters))
+            assert all(isinstance(name, str) and name != "." for name in parameters)
+            bindings = {name: self.slot() for name in parameters}
+            declarations = " ".join(f"let {slot} = {sub(arg)};" for slot, arg in zip(bindings.values(), args))
+            return f"{{ {declarations} {self.expr(body, {**slots, **bindings})} }}"
+        if op == "let":
+            name, bound, body = args
+            assert isinstance(name, str)
+            slot = self.slot()
+            return f"{{ let {slot} = {sub(bound)}; {self.expr(body, {**slots, name: slot})} }}"
         if op == "if":
             return sub(lower_if(args))
         if op in ("and", "or"):
@@ -326,6 +357,16 @@ class Lower:
             vals = ", ".join(map(sub, args))
             values = self.slot()
             return f"{{ let {values} = [{vals}]; {call_name(op)}(evaluator, &{values})? }}"
+        if self.name == "rbel/repl-run-example" and op in ("rbel/evaluate-form", "rbel/repl-finish-example"):
+            values = ", ".join(map(sub, args))
+            argv = self.slot()
+            if op == "rbel/evaluate-form":
+                return (f"{{ let {argv} = [{values}]; let constant = rbel_constant_result(evaluator, &{argv})?; "
+                        f'if matches!(constant, Value::Nil) {{ evaluator.runtime_call("{op}", Vec::from({argv}))? }} '
+                        f"else {{ constant }} }}")
+            return (f"{{ let {argv} = [{values}]; if evaluator.compiler_dependencies() == initial_dependencies {{ "
+                    f"{call_name(op)}(evaluator, &{argv})? }} else {{ "
+                    f'evaluator.runtime_call("{op}", Vec::from({argv}))? }} }}')
         if op in fallback and op not in slots:
             vals = ", ".join(map(sub, args))
             values = self.slot()
@@ -363,13 +404,29 @@ class Lower:
             if op == "in" and op not in slots and len(args) > 1 and all(map(is_character, args[1:])):
                 patterns = " | ".join(self.expr(arg, slots) for arg in args[1:])
                 return f"matches!({self.borrow(args[0], slots)}, {patterns})"
+            if isinstance(op, str) and op in predicate_helpers and op not in slots:
+                values = ", ".join(self.expr(arg, slots) for arg in args)
+                return f"{call_name(op)}_predicate(evaluator, &[{values}])?"
+            if op == "rbel/repl-host" and args[0] == "'space":
+                return f"super::super::super::document_repl::space({self.borrow(args[1], slots)})"
             if op == "rbel/repl-host" and args[0] == "'pair":
                 return f"matches!({self.borrow(args[1], slots)}, Value::Pair(_))"
             if op == "id":
                 a, b = args
+                if (isinstance(a, list) and len(a) == 2 and a[0] == "type"
+                    and "type" not in slots and b in ("'pair", "'symbol", "'stream", "'char")):
+                    return f"({self.borrow(a[1], slots)}).type_name() == {json.dumps(b[1:])}"
+                if (not {"t", "nil", "if"}.intersection(slots)
+                    and all(isinstance(term, list) and len(term) == 4 and term[0] == "if"
+                            and term[2:] == ["t", "nil"] for term in args)):
+                    return f"(({self.test(a[1], slots)}) == ({self.test(b[1], slots)}))"
+                if is_character(b):
+                    return f"matches!({self.borrow(a, slots)}, {self.expr(b, slots)})"
                 if isinstance(b, str) and b.startswith("'"):
                     return f"matches!({self.borrow(a,slots)}, Value::Symbol(name) if name.as_ref() == {json.dumps(b[1:])})"
                 return f"identical({self.borrow(a,slots)}, {self.borrow(b,slots)})"
+        if isinstance(form, str) and form in ("t", "nil") and form not in slots:
+            return str(form == "t").lower()
         return f"!matches!({self.borrow(form,slots)}, Value::Nil)"
 
     def emit(self, form, slots, indent):
@@ -388,6 +445,18 @@ class Lower:
                     *self.emit(body, {**slots, name: slot}, indent)]
         if isinstance(form, list) and form[0] == "rbel/repl-let":
             _, names, value, body = form
+            if isinstance(value, list) and value and isinstance(value[0], str) and value[0] not in slots:
+                count = destructured_results.get(value[0])
+                if count == len(names):
+                    arguments = ", ".join(self.expr(arg, slots) for arg in value[1:])
+                    values = self.slot()
+                    fields = [self.slot() for _ in names]
+                    empty = ", ".join(["Value::Nil"] * count)
+                    return [
+                        line(f"let {values} = [{arguments}];"),
+                        line(f"let [{', '.join(fields)}] = {call_name(value[0])}_result(evaluator, &{values})?.unwrap_or([{empty}]);"),
+                        *self.emit(body, {**slots, **dict(zip(names, fields))}, indent),
+                    ]
             cursor = self.slot()
             expression = self.expr(value, slots)
             if len(names) == 2 and isinstance(value, list) and value[0] == "rbel/repl-word-span":
@@ -474,6 +543,16 @@ class Lower:
             names = ", ".join(k for k,v in changed)
             data = ", ".join(v for k,v in changed)
             return [line(f"({names}) = ({data});"), line("continue;")]
+        if self.predicate:
+            return [return_value(self.test(form, slots))]
+        if self.destructured:
+            count = reader_results[self.name]
+            if form == "nil":
+                return [line("return Ok(None);")]
+            assert form[0] == "list" and len(form[1:]) <= count
+            fields = [self.expr(field, slots) for field in form[1:]]
+            fields += ["Value::Nil"] * (count - len(fields))
+            return [line(f"return Ok(Some([{', '.join(fields)}]));")]
         result = self.expr(form, slots)
         if result.startswith("return "):
             return [line(result + ";")]
@@ -518,7 +597,20 @@ class Lower:
         bindings = ", ".join(slot for slot, _ in captures)
         temporaries = [self.slot() for _ in captures]
         operations = ", ".join(temporaries)
+        item_expression = self.expr(item, remaining)
         updates = [f"        let {slot} = {value};" for slot, (_, value) in zip(temporaries, captures)]
+        if len(captures) == 1:
+            (cursor, next_expression), = captures
+            if next_expression == f"cdr(&{cursor})?" and item_expression == f"car(&{cursor})?":
+                head = self.slot()
+                next_slot = temporaries[0]
+                updates = [
+                    f"        let ({head}, {next_slot}) = match &{cursor} {{",
+                    "            Value::Pair(pair) => pair.borrow().clone(),",
+                    f"            _ => {{ let next = {next_expression}; ({item_expression}, next) }},",
+                    "        };",
+                ]
+                item_expression = head
         return [f"    let mut {pending} = Vec::with_capacity(16);",
                 "    loop {",
                 f"        if {self.test(condition, remaining)} {{",
@@ -527,16 +619,30 @@ class Lower:
                 *self.emit(replacement, output, 3),
                 "        }",
                 *updates,
-                f"        {pending}.push({self.expr(item, remaining)});",
+                f"        {pending}.push({item_expression});",
                 f"        ({bindings}) = ({operations});",
                 "    }"]
 
-    def render(self, form):
+    def render(self, form, predicate=False, destructured=False):
+        self.predicate = predicate
         self.paths = dict(string_paths(form))
+        self.destructured = destructured
         body = self.reversed_accumulator(form) or ["    loop {", *self.emit(form, self.params, 2), "    }"]
+        if self.name == "rbel/repl-run-example":
+            body.insert(0, "    let initial_dependencies = evaluator.compiler_dependencies();")
         result_type = "Option<Step>" if self.name in tail_regions else "Value"
+        name = call_name(self.name)
+        if predicate:
+            assert not self.rest and self.name not in tail_regions
+            name = f"{name}_predicate"
+            result_type = "bool"
+        if destructured:
+            assert not predicate
+            name = f"{name}_result"
+            count = reader_results[self.name]
+            result_type = f"Option<[Value; {count}]>"
         out = ["#[allow(unused_variables, unused_mut, unused_parens, clippy::never_loop)]",
-               f"fn {call_name(self.name)}(evaluator: &mut Evaluator, args: &[Value]) -> Result<{result_type}> {{"]
+               f"fn {name}(evaluator: &mut Evaluator, args: &[Value]) -> Result<{result_type}> {{"]
         if self.rest is not None:
             function = call_name(self.name)
             out.extend([
@@ -730,11 +836,65 @@ def lower_append(params, body):
     ]
 
 
+def lower_fold(params, body):
+    assert params == ["function", "state", "items"]
+    assert syntax(body) == "(if items (repl-fold function (function state (car items)) (cdr items)) state)"
+    return []
+
+
+def lower_alphabetic_word(params, body):
+    assert params == ["cursor", "fuel", "reversed"]
+    assert syntax(body) == (
+        "(if (or (no fuel) (no (rbel/alphabetic-character (car cursor)))) "
+        "(let word (repl-reverse reversed) "
+        "(if (and word (rbel/repl-break (car cursor))) (list (rbel/repl-host 'symbol word) cursor))) "
+        "(rbel/read-alphabetic-word (cdr cursor) (cdr fuel) (join (car cursor) reversed)))"
+    )
+    original = "rbel/read-alphabetic-word"
+    general = f"{original}-general"
+    out = Lower(general, params).render(replace_form(body, original, general))
+    return out + [
+        "fn rbel_read_alphabetic_word(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {",
+        "    if !matches!(args[2], Value::Nil) { return rbel_read_alphabetic_word_general(evaluator, args); }",
+        "    if matches!(args[1], Value::Nil) { return Ok(Value::Nil); }",
+        "    let mut text = String::new();",
+        "    let mut cursor = args[0].clone();",
+        "    let mut fuel = args[1].clone();",
+        "    loop {",
+        "        let value = car(&cursor)?;",
+        "        if matches!(fuel, Value::Nil) || !rbel_alphabetic_character_predicate(evaluator, &[value.clone()])? {",
+        "            return if !text.is_empty() && rbel_repl_break_predicate(evaluator, &[value])? {",
+        "                let word = super::super::super::document_repl::read_symbol(&text);",
+        "                Ok(list([word, cursor]))",
+        "            } else {",
+        "                Ok(Value::Nil)",
+        "            };",
+        "        }",
+        "        let Value::Character(character) = value else { return rbel_read_alphabetic_word_general(evaluator, args) };",
+        "        text.push(character);",
+        "        cursor = cdr(&cursor)?;",
+        "        fuel = cdr(&fuel)?;",
+        "    }",
+        "}",
+        "fn try_rbel_read_alphabetic_word(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    rbel_read_alphabetic_word(evaluator, args).map(|value| Some(Step::Done(value)))",
+        "}", "",
+    ]
+
+
 def lower_reader_form(params, body):
     assert params == ["source", "budget"]
     assert syntax(body) == "(rbel/reader-iterate (list source (list (list 'root (join nil nil))) budget nil))"
     out = Lower("rbel/reader-form-general", params).render(body)
     return out + [
+        "fn rbel_reader_form_result(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<[Value; 3]>> {",
+        "    if let Ok(Some(result)) = rbel_read_ordinary_atom_result(evaluator, args) {",
+        "        return Ok(Some(result));",
+        "    }",
+        "    let parsed = rbel_reader_form_general(evaluator, args)?;",
+        "    let remaining = cdr(&parsed)?;",
+        "    Ok(Some([car(&parsed)?, car(&remaining)?, car(&cdr(&remaining)?)?]))",
+        "}",
         "fn rbel_reader_form(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {",
         "    match rbel_read_ordinary_atom(evaluator, args) {",
         "        Ok(result @ Value::Pair(_)) => Ok(result),",
@@ -753,8 +913,9 @@ def lower_repl_split_lines(params, body):
     out = lower_optimizer_helper("rbel/repl-next-fence", "bootstrap-words.bel")
     out += lower_optimizer_helper("rbel/repl-split-cursors", "bootstrap-words.bel")
     return out + [
+        "use self::rbel_repl_split_cursors as rbel_repl_split_lines;",
         "fn try_rbel_repl_split_lines(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
-        "    rbel_repl_split_cursors(evaluator, args).map(|value| Some(Step::Done(value)))",
+        "    rbel_repl_split_lines(evaluator, args).map(|value| Some(Step::Done(value)))",
         "}", "",
     ]
 
@@ -789,9 +950,11 @@ def render():
         ]) + "),")
     specializations = {
         "get": (lower_lookup, 2, 3),
+        "repl-fold": (lower_fold, 3, 3),
         "inwhere": (lower_inwhere, 1, 1),
         "binding": (lower_binding, 2, 2),
         "append": (lower_append, 0, 13),
+        "rbel/read-alphabetic-word": (lower_alphabetic_word, 3, 3),
         "rbel/reader-form": (lower_reader_form, 2, 2),
         "rbel/repl-split-lines": (lower_repl_split_lines, 2, 2),
     }
@@ -808,6 +971,10 @@ def render():
         lower = Lower(name, params)
         if name != "rbel/evaluate-form":
             out.extend(lower.render(body))
+        if name in predicate_helpers:
+            out.extend(lower.render(body, predicate=True))
+        if name in reader_results:
+            out.extend(lower.render(body, destructured=True))
         if name == "rbel/repl-word-span":
             out.extend(lower_symbol_span(params, body))
         refs = ", ".join(f"({slot}, {json.dumps(lower.paths[key])})" for key, slot in lower.literals.items())
