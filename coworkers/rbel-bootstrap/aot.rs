@@ -45,6 +45,9 @@ thread_local! {
 }
 
 pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value) -> Option<Value> {
+    if evaluator.bundled_compiler.as_ref()?.dependencies != Some(evaluator.compiler_dependencies()) {
+        return None;
+    }
     let globe = evaluator.globals.get("globe")?.clone();
     let forms = evaluator.globals.get("forms")?.clone();
     let library = list(PUBLIC_LIBRARY.iter().filter_map(|name| {
