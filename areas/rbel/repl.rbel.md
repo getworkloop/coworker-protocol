@@ -261,7 +261,7 @@ line breaks between items.
 
 (def rbel/repl-render (value)
   ; The result marker and a margin leave 76 columns for the value.
-  (rbel/repl-render-value (rbel/repl-host 'print-text value) nil
+  (rbel/repl-render-value (rbel/print-text value) nil
     "                                                                            "
     (rbel/repl-host 'reader-budget)))
 

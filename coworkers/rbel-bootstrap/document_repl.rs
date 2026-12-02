@@ -207,7 +207,6 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
                 Err(error) => list([symbol("error"), diagnostic(&error)]),
             })
         }
-        ("print-text", [value]) => evaluator.print_text(value.clone()),
         ("pair", [value]) => Ok(if matches!(value, Value::Pair(_)) { symbol("t") } else { Value::Nil }),
         ("loaded-output", []) => Ok(list(std::mem::take(&mut evaluator.loaded_output))),
         ("bytes-text", [bytes]) => Ok(text_value(&String::from_utf8_lossy(&editing_bytes(bytes.clone())?))),

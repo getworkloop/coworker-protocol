@@ -79,9 +79,9 @@ Here's our actual reader for blocks.
 (def rbel/expectation-error (actual expectation)
   (rbel/repl-flatten
     (list (if (id (car expectation) 'equal) "Expected " "Expected a value different from ")
-          (rbel/repl-host 'print-text (cadr expectation))
+          (rbel/print-text (cadr expectation))
           (join \lf "Actual   ")
-          (rbel/repl-host 'print-text actual))))
+          (rbel/print-text actual))))
 
 (def rbel/example-result (value expectation)
   (if (no expectation)
