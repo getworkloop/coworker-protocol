@@ -312,3 +312,27 @@ ready => yes
     }).collect::<Vec<_>>();
     assert_eq!(lines, ["generated", "✓", "nil"]);
 }
+
+#[test]
+fn repl_examples_use_the_live_finisher_after_a_relative_runtime_load() {
+    use super::eval::{proper_list, text_value};
+    let files = Files::new();
+    files.write("rebind-finisher.rbel.md", r#"```rbel code runtime
+(def rbel/repl-finish-example (state source outcome)
+  (list (car state) (join (list "live finisher") (cadr state)) t))
+```
+"#);
+    let mut evaluator = run(&files.document("main.rbel.md", "'ready"));
+    evaluator.load_repl().unwrap();
+    let submission = r#"```rbel example
+(load "rebind-finisher.rbel.md") => nil
+'ready => ready
+```
+"#;
+    let result = evaluator.runtime_call("rbel/repl-submit", vec![Value::Nil, Value::Nil, text_value(submission)]).unwrap();
+    let result = proper_list(result).unwrap();
+    crate::assert_value(&result[0], "t");
+    let display = proper_list(result[3].clone()).unwrap().into_iter()
+        .map(|line| super::document_repl::fragments(line).unwrap()).collect::<Vec<_>>();
+    assert_eq!(display, ["live finisher", "live finisher"]);
+}

@@ -154,13 +154,14 @@
           (rbel/character-member character (cdr choices)))))
 
 ; The default public and bootstrap readers agree on bare alphabetic
-; symbols, the usual four whitespace characters, lists and quote.
+; symbols, the usual four whitespace characters, lists and quote. Bracket
+; forms carry the public transformer's shared parameter pair.
 (def rbel/simple-reader-text (text)
   (if (no text) t
       (and (pair text)
            (or (rbel/token-whitespace (car text))
                (rbel/character-member (car text)
-                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_()[]'")))
+                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_()'")))
       (rbel/simple-reader-text (cdr text))))
 
 ; Keep the first occurrence of each character, matching default dedup.
@@ -228,10 +229,3 @@
             (let text (repl-reverse line)
               (rbel/repl-split-cursors rest (join (list text (rbel/repl-words text nil)) preceding))))
           (repl-reverse preceding)))))
-
-; The REPL has already validated these entries. Keep the same example
-; evaluator and result builder while threading the state directly.
-(def rbel/repl-run-examples (state entries)
-  (if entries
-      (rbel/repl-run-examples (rbel/repl-run-example state (car entries)) (cdr entries))
-      state))
