@@ -3,11 +3,12 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-const BUNDLED: [(&str, &str); 10] = [
+const BUNDLED: [(&str, &str); 11] = [
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),
     ("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md")),
     ("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md")),
     ("base.bel", include_str!("../../areas/rbel/base.bel")),
+    ("bootstrap-assignment.bel", include_str!("../../areas/rbel/bootstrap-assignment.bel")),
     ("scratch.rbel.md", include_str!("../../areas/rbel/scratch.rbel.md")),
     ("repl-start.rbel.md", include_str!("../../areas/rbel/repl-start.rbel.md")),
     ("repl-reader.rbel.md", include_str!("../../areas/rbel/repl-reader.rbel.md")),
@@ -29,6 +30,11 @@ pub(super) struct SourceSite {
 }
 
 impl Source {
+    pub(super) fn matches_bundle(&self, name: &str, contents: &str) -> bool {
+        self.path().file_name().is_some_and(|file| file == name) &&
+            BUNDLED.iter().any(|(entry, builtin)| *entry == name && *builtin == contents)
+    }
+
     pub(super) fn bundled(name: &str) -> Result<Self, String> {
         BUNDLED.iter().find(|(entry, _)| *entry == name)
             .map(|(entry, _)| Self::Bundled(entry))

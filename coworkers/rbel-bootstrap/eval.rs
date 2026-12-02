@@ -233,6 +233,13 @@ impl Evaluator {
             return Ok(None);
         }
         let contents = source.read()?;
+        if source.matches_bundle("bel.rbel.md", &contents) && self.origin.as_ref()
+            .filter(|origin| origin.path().file_name().is_some_and(|name| name == "rbel.rbel.md"))
+            .is_some_and(|origin| origin.read().is_ok_and(|setup| origin.matches_bundle("rbel.rbel.md", &setup)))
+        {
+            // The unmodified RBel setup refers to the reference already installed.
+            return Ok(None);
+        }
         self.document.chain.push(source.clone());
         let mut output = Vec::new();
         let result = self.at_source(Some(Rc::new(source.clone())), |evaluator| {
@@ -268,6 +275,14 @@ impl Evaluator {
         let function = self.globals.get(name).cloned()
             .ok_or_else(|| format!("missing runtime function: {name}"))?;
         self.call(function, arguments, &Scope::default(), 0)
+    }
+
+    pub(super) fn has_printer_bindings(&self) -> bool {
+        matches!(self.globals.get("rbel/printer-globe"), Some(Value::Pair(_)))
+    }
+
+    pub(super) fn evaluate_printing(&mut self, form: Value) -> Result<Value> {
+        self.runtime_call("rbel/evaluate-printing", vec![form])
     }
 
     fn install_reader(&mut self) -> Result<()> {

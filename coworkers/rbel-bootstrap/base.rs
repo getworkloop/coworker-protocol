@@ -395,13 +395,18 @@ impl Evaluator {
             ("rbel/stderr", Value::Stream(super::super::streams::STDERR)),
         ] {
             globals.insert(Rc::from(name), value.clone());
-            public.push(entry(symbol(name), value));
+            let site = if name.starts_with("rbel/") {
+                Rc::new(SourceSite { file: Some(Rc::new(Source::Bundled("rbel.rbel.md"))), line: None })
+            } else {
+                builtin.clone()
+            };
+            public.push(entry(symbol(name), value).with_source(site));
         }
         // Live continuation frames and lexical variables keep these identities across loads.
         for name in ["smark", "vmark"] {
             let marker = entry(Value::Nil, Value::Nil);
             globals.insert(Rc::from(name), marker.clone());
-            public.push(entry(symbol(name), marker));
+            public.push(entry(symbol(name), marker).with_source(builtin.clone()));
         }
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("rbel/source"), Value::Primitive(Primitive::SourceMetadata));

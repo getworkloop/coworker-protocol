@@ -136,7 +136,31 @@
            bootstrap-primitives))
 
 (bootstrap-bind-global globe 'set '(lit mac (lit prim rbel/expand-set)))
-(bootstrap-bind-global globe 'unsafeset '(lit mac (lit prim rbel/expand-unsafeset)))
+
+(def rbel/publish (name value site)
+  (let binding (rbel/source 'remember (join name value) site)
+    (xdr globe (join binding (cdr globe)))))
+
+(rbel/publish 'unsafeset '(lit mac (lit prim rbel/expand-unsafeset)) '(unsafeset))
+
+; Copy binding cells so the evaluator's printer remains usable after a
+; program rebinds a public name. The original Bel values remain shared.
+(set rbel/printer-globe nil)
+
+(def rbel/copy-global-cells (cells copies)
+  (if cells
+      (let cell (car cells)
+        (rbel/copy-global-cells (cdr cells)
+          (cons (rbel/source 'remember (join (car cell) (cdr cell)) cell) copies)))
+      (rev copies)))
+
+(def rbel/install-printer-bindings ()
+  (if (and (get 'print globe id) (get 'prnice globe id) (get 'prc globe id))
+      (rbel-bind 'rbel/printer-globe (rbel/copy-global-cells globe nil))
+      nil))
+
+(def rbel/evaluate-printing (form)
+  (bel form rbel/printer-globe))
 
 (set rbel/reference-document-output-p document-output-p)
 (def document-output-p (form)
