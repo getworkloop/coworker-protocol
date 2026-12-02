@@ -483,6 +483,7 @@ mod tests {
         let text = "a \"quoted\" word and a \\ path";
         let expected = r#""a \"quoted\" word and a \\ path""#;
         assert_eq!(evaluator.format_value(eval::text_value(text)).unwrap(), expected);
+        assert_eq!(evaluator.format_value(Value::Character('a')).unwrap(), "\\a");
 
         let expression = r#"(eif payload (err '(rbel/problem "message")) payload 'unexpected)"#;
         let form = document_repl::read_one(&mut evaluator, expression).unwrap();

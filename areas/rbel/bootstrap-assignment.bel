@@ -180,10 +180,11 @@
                      " was first assigned in " (rbel/warning-site owner)
                      " and overwritten from " (rbel/warning-site writer))))
 (def rbel/print-text (value)
-  (rbel/evaluate-printing
-    (list '(fn (value queue) (do (print value queue) (car queue)))
-          (list 'quote value)
-          '(newq))))
+  (or (prstring-text value)
+      (rbel/evaluate-printing
+        (list '(fn (value queue) (do (print value queue) (car queue)))
+              (list 'quote value)
+              '(newq)))))
 
 (set rbel/reference-document-output-p document-output-p)
 (def document-output-p (form)
