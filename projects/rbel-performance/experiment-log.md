@@ -1178,6 +1178,84 @@ of the returned transcript is outside the timer.
 
 The median meets the specified ceiling in each case. One checked REPL sample exceeded 1 ms.
 
+## Warm evaluator hotspots on main
+
+The five existing warm fixtures have a 1 ms median target. Start with the
+slowest fixture, then rerun all five and rank the remaining work. Keep the
+original benchmark inputs and timing boundaries. Use the previous budget
+protocol as a ceiling and finish when the targets and regression checks pass.
+
+Five serial runs of both benchmark documents at `5079a23` under
+`direnv exec .` measured the following. A diagnostic build showed the
+library guard passing for all five fixtures, followed by a declined plan.
+
+| Warm fixture | Baseline median (ms) | Baseline range (ms) |
+| --- | ---: | ---: |
+| Apply with or | 30.025 | 29.915–30.396 |
+| Generalized assignment | 16.527 | 16.343–16.682 |
+| Find with a closure | 8.066 | 8.056–8.216 |
+| Nested destructuring | 4.716 | 4.675–5.049 |
+| Multi-list map | 3.956 | 3.845–4.043 |
+
+The same build put the checked REPL batch at 0.930 ms, fresh-queue brackets
+at 0.338 ms, and the three fresh piped CLI cases at 13.413–14.177 ms median.
+A warm 1 KiB buffered echo took 9.245 ms. These serve as regression checks.
+
+**Apply with or.** Three-second native profiles of apply and generalized
+assignment put the bulk of both workloads under the same
+`evaluate_bel` fallback, with VM dispatch, argument list handling,
+symbol lookup and allocation visible in both. Rebuilding historical
+snapshots and running the original apply fixture once reproduced 0.827 ms
+at `9485fe0`, 59.320 ms at `5f15128`, 60.225 ms at `d334bbe`, and
+62.072 ms at `79df8d2`. These single samples locate the historical
+regression range. Current-main measurements come from the five-run table.
+
+A second historical screen reproduced 0.908 ms at `03f6a29` and
+64.830 ms at `f02178b`. The first attempt to measure the intervening
+`38997e7` exceeded two minutes and was stopped. This happened after
+the source-completion integration and before the current benchmark
+baseline. It does not isolate the cost to a particular commit.
+
+**Bel apply plan.** The installed public `or` macro returns the first
+true value when `apply` passes it already-evaluated arguments. The plan
+uses the same result for a bounded proper literal argument list and
+keeps the original value identity. It verifies the live macro and form
+registry through the public compiler guards. Runtime mutations to the
+macro or reduction dependencies invalidate the plan. A dynamic argument
+expression, a changed macro, an improper list, or a budget miss leaves
+the call to the interpreter.
+
+A scratch trial reached 0.133 µs. An attempt to strengthen the macro
+guard with a quoted descriptor first exposed an unsupported lowering
+that disabled the generated compiler. After expressing the descriptor
+as a list, the test still declined because the public evaluator had
+installed the reference macro closure instead of the bootstrap
+descriptor. The retained guard compares with the installed snapshot
+and protects the macro and reduction dependencies. The focused native
+test passed for empty and false-only lists, first true value, pair
+identity, mutation of a previously evaluated argument list, an
+effectful argument expression, and a replaced public macro. The exact
+targeted sample measured 0.138 µs. The test also passed with the compiler
+disabled.
+
+Five serial runs of both benchmark documents measured **0.121 µs median**
+(0.113–0.121 µs) for the original apply workload. All 40 fixtures passed.
+Generalized assignment is now the slowest warm case at 17.358 ms, followed
+by find at 8.628 ms, destructuring at 4.949 ms, and multi-list map at
+4.017 ms. The checked REPL stayed below target at 0.946 ms. The first
+sweep showed single-call shifts of 0.333 µs for integer sort and 0.167 µs
+for integer comparison. Both need alternating batched measurements before
+attributing those differences to the candidate.
+
+**Generalized assignment breakdown.** With the same fresh local list,
+binding and returning it took 4.709 ms, reading its second element took
+4.825 ms, and resolving the same place with `where` took 12.280 ms.
+Writing through the place took 12.982 ms when the assignment result was
+returned. Returning the complete list after writing took 17.404 ms, and
+assigning the local variable itself took 9.540 ms. These one-sample runs
+identify location resolution and evaluation of the surrounding binding as
+the next costs to investigate.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

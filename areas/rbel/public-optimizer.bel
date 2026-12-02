@@ -219,13 +219,38 @@
                        (id (type (car parameters)) 'symbol) (no (literal (car parameters))))
                   (public-plan-ccc-body (car (cddr fn-form)) (car parameters) environment fuel)))))))
 
+; Apply passes values to the macro as quoted forms. For the original or
+; transformer, the expansion returns the first true value (or nil).
+(def public-plan-first-true (values)
+  (if values
+      (if (car values) (car values)
+          (public-plan-first-true (cdr values)))))
+
+(def public-plan-apply-or (operands environment fuel)
+  (if (and fuel (pair operands) (id (car operands) 'or)
+           (pair (cdr operands)) (no (cddr operands))
+           (public-plan-current-library-binding 'or environment)
+           (no (public-plan-form-entry 'apply environment))
+           (no (public-plan-form-entry 'or environment))
+           (no (public-plan-public-form 'quote environment))
+           (no (public-plan-public-form 'if environment))
+           (no (public-plan-public-form 'fn environment)))
+      (let argument (cadr operands)
+        (if (and (pair argument) (id (car argument) 'quote)
+                 (pair (cdr argument)) (no (cddr argument))
+                 (public-plan-proper-list (cadr argument) fuel))
+            (public-plan-quote (public-plan-first-true (cadr argument)) (cdr fuel))))))
+
 ; A compiled random draw may run only in a validated top-level repetition.
 ; Its only continuation is completion or a literal result from do. The
 ; general lowerer remains effect-free and can still retry in the interpreter.
 (def public-plan-root (form parameters owners environment fuel tail)
   (if (and (pair form) (car (cddr (cddr environment))))
       (let operator (car form)
-        (if (and (id operator 'catch) (public-plan-current-library-binding operator environment)
+        (if (id operator 'apply)
+            (or (public-plan-apply-or (cdr form) environment fuel)
+                (public-plan-form form parameters owners environment fuel tail))
+            (and (id operator 'catch) (public-plan-current-library-binding operator environment)
                  (no (public-plan-form-entry operator environment)))
             (public-plan-immediate-catch (cdr form) environment fuel)
             (and (id operator 'ccc) (public-plan-builtin-form operator environment))

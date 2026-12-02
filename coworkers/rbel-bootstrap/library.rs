@@ -128,10 +128,11 @@ impl Library {
         // ordinary mutable library data such as templates. Only values used
         // by compiled closures participate in their syntax guard.
         if let Some(bindings) = symbol_bindings(entries.clone()) {
-            // Bare spelling depends on the canonical reader and printer, even
-            // when a particular symbol can omit the ordinary round-trip.
-            let spelling = ["print", "prsymbol", "rbel/reference-prsymbol", "saferead", "read", "syntax", "i10"];
-            pending.extend(reachable_bindings(&bindings, spelling.into_iter()).into_values());
+            // Bare spelling depends on the canonical reader and printer.
+            // The public apply plan also depends on the installed or and reduce.
+            let roots = ["print", "prsymbol", "rbel/reference-prsymbol", "saferead", "read",
+                "syntax", "i10", "or", "reduce"];
+            pending.extend(reachable_bindings(&bindings, roots.into_iter()).into_values());
         }
         let mut seen = HashSet::new();
         while let Value::Pair(link) = entries {
