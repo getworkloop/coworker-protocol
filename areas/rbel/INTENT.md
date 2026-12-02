@@ -63,6 +63,8 @@ Use this intent when changing RBel’s language rules, document reader, CLI, REP
 - [RBel language draft](./rbel.rbel.md)
 - [Bel guide and source](./bel.rbel.md)
 - [Bel source completion intent](../../projects/bel-source-completion/INTENT.md)
+- [Global assignment warnings intent](../../projects/rbel-global-assignment-warnings/INTENT.md)
+- [Library naming intent](../../projects/rbel-library-naming/INTENT.md)
 - [Implementation plan](./implementation-plan.md)
 - [CLI behavior](./cli.rbel.md)
 - [REPL](./repl.rbel.md)
