@@ -21,4 +21,6 @@ The baseline optimized startup-image test executable passed all 67 tests. Before
 
 Audit compiler source hashes when bundled definitions or fences change. Successful interpreter fallback alone does not establish that the compiled path remains available. End-to-end printing and diagnostic tests must capture stdout and stderr separately.
 
-The `std/field` migration is integrated, including its Pocket Monsters invocation callers. An independent bundled CLI check passed for ordinary lookup, defaults, explicit nil, first-match behavior, and nested records. Stream I/O and warning attribution remain in their project worktrees.
+The `std/field` migration is integrated, including its Pocket Monsters invocation callers. An independent bundled CLI check passed for ordinary lookup, defaults, explicit nil, first-match behavior, and nested records. The primitive stream layer and public RBel document/reader/REPL/CLI naming migration are also integrated. Native and WASI stream checks pass, and all 67 combined optimized tests pass. Reference block bodies remain unchanged. Warning attribution and reference-library activation remain in progress.
+
+Randall approved a supporting Bel correction for the reference evaluator’s unbound `tag` in virtual-function dispatch: use the literal tag `(cadr f)` without changing `bel.rbel.md`.
