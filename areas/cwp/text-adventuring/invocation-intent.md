@@ -6,16 +6,16 @@ Show complete adventure turns through the same @gm action contract, then leave r
 
 ## Current State
 
-The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) loads the demo runtime and an instance fixture. It runs the person-backed opening and the software-backed berry turn, then reads @gm’s reply and Roller’s outcome at the recorded checkpoint. The walkthrough also shows a prepared watchtower reply. The [live REPL demo](./play-pocket-monsters.rbel.md) starts its own watchtower conversation and lets readers continue it with Codex-backed @gm. The Dungeon Crawler walkthrough remains planned.
+The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) loads the demo runtime and a graph fixture. It runs the person-backed opening and the software-backed berry turn, then reads @gm’s reply and Roller’s outcome at the recorded checkpoint. The walkthrough also shows a prepared watchtower reply. The [live REPL demo](./play-pocket-monsters.rbel.md) starts its own watchtower conversation and lets readers continue it with Codex-backed @gm. The Dungeon Crawler walkthrough remains planned.
 
 ## End State
 
-Readers can paste and run the transcript against the already-created runtime and scenario instance. They start with “Let’s play,” complete person, software, and AI @gm turns, and inspect the resulting messages and outcomes. The transcript ends with “Your turn” and expressions for sending their own next message and requesting an AI-backed response, with the scenario and preceding turns intact.
+Readers can paste and run the transcript against the already-created runtime and scenario graph. They start with “Let’s play,” complete person, software, and AI @gm turns, and inspect the resulting messages and outcomes. The transcript ends with “Your turn” and expressions for sending their own next message and requesting an AI-backed response, with the scenario and preceding turns intact.
 
 ## Constraints
 
 - Inherit the [Text Adventuring root intent](./INTENT.md).
-- Use the assembled instance and ordinary runtime host functions; select @you as current viewer without redefining ownership.
+- Use the assembled graph and ordinary runtime host functions; select @you as current viewer without redefining ownership.
 - Store a source message before requesting `respond_to--message`. Keep posting and invocation distinct even if the host combines them.
 - Use one REPL for the first iteration, showing @you’s and the person-backed @gm’s interactions. Multiple REPL sessions through `bind` remain a possible extension if scope becomes a problem.
 - Use the @gm’s default person execution integration for the opening invocation. Require the software and AI integrations on their respective demonstration invocations. An explicit selection is otherwise a preference. The @gm keeps its identity and action contract; delivery and execution integrations may differ.
@@ -59,5 +59,5 @@ Applies to the end-to-end turn walkthrough. Revalidate when a worked turn reveal
 - [Pocket Monsters transcript](./invocation-pocket-monster.rbel.md)
 - [Dungeon Crawler transcript](./invocation-dungeon-crawler.rbel.md)
 - [Runtime intent](./runtime-intent.md)
-- [Instance intent](./instance-intent.md)
+- [Graph intent](./instance-intent.md)
 - [Pack intent](./pack-intent.md)

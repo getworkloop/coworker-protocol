@@ -1,1 +1,1 @@
-# Dungeon Crawler instance
+# Dungeon Crawler graph

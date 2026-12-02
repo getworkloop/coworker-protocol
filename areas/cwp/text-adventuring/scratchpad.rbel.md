@@ -88,14 +88,14 @@ Work can name a specific coworker or request an eligible holder of the GM role w
 
 ## Graph ownership and grants
 
-Use **@you** as the player’s name throughout the docs. @you owns the adventure’s graph instance and can delineate authority for its participants and coworkers. Graph ownership remains distinct from the current viewer and participant-bound session.
+Use **@you** as the player’s name throughout the docs. @you owns the adventure’s graph and can delineate authority for its participants and coworkers. Graph ownership remains distinct from the current viewer and participant-bound session.
 
 Graph creation records two distinct things:
 
 - Creator: the authenticated participant that created the graph, retained as a fact about its origin.
 - Initial administration grant: who may administer the graph and issue grants within it. Creation defaults to the authenticated creator, or an explicitly named administrator when the creator is authorized to establish that arrangement. Administration authority can later be delegated or revoked without changing the creator record.
 
-For the adventure, @you is both creator and initial administrator. @you can issue scoped grants for resources within the instance. Owning a graph does not by itself establish authority over an external provider, account, or resource; that requires authority from its owner.
+For the adventure, @you is both creator and initial administrator. @you can issue scoped grants for resources within the graph. Owning a graph does not by itself establish authority over an external provider, account, or resource; that requires authority from its owner.
 
 A policy defines when a capability may be exercised. Distinguish two kinds of policy grant:
 
@@ -118,7 +118,7 @@ For example, Bob can receive permission to create messages as Bob in this advent
 
 Authority and execution support are separate checks. A role is a convenient container for actions, capabilities, or both; a grant supplies authority for its capabilities, while the selected execution integration must actually support the requested action. Granting computer-use permission does not supply computer access or the means to operate it. Check support per integration rather than assuming it from whether the coworker is a person, AI, or deterministic software.
 
-For the adventure, instance creation should give @gm invocation grants to read its scenario and conversation, reply to player messages, and request rolls from Roller, without delegation grants. @you retains administration authority. The exact schemas, action mappings, and enforcement mechanisms remain to be defined.
+For the adventure, graph creation should give @gm invocation grants to read its scenario and conversation, reply to player messages, and request rolls from Roller, without delegation grants. @you retains administration authority. The exact schemas, action mappings, and enforcement mechanisms remain to be defined.
 
 ## Signed session identity
 
@@ -152,7 +152,7 @@ Defer advisory “renew by” check-ins and best-effort early-stop signals. If a
 
 Requests retain explicit grant refs, validated against the authenticated session and required capability parameters. Preserve the original refs for each invocation. Continuing under replacement authority must be explicitly recorded, not silently substituted. The continuation protocol remains to be defined.
 
-The first walkthrough uses grants long enough to complete the example and does not demonstrate renewal. Instance creation establishes the scenario, conversation, and initial grants together, ready for inspection and use by the transcript.
+The first walkthrough uses grants long enough to complete the example and does not demonstrate renewal. Graph creation establishes the scenario, conversation, and initial grants together, ready for inspection and use by the transcript.
 
 ## Attribution without impersonation
 
@@ -160,27 +160,27 @@ The authenticated participant is fixed for an invocation and cannot be replaced 
 
 ## Pack variables and secrets
 
-The pack declares typed variables, descriptions, and optional defaults. It also declares secret requirements, which may have default refs to protected resources. Each instance supplies its own variable values and secret bindings; binding or resolving a secret ref does not grant use or disclosure authority.
+The pack declares typed variables, descriptions, and optional defaults. It also declares secret requirements, which may have default refs to protected resources. Each graph supplies its own variable values and secret bindings; binding or resolving a secret ref does not grant use or disclosure authority.
 
 Configuration rules for the first implementation:
 
 - Declarations are required unless they have defaults or are explicitly optional.
-- Supplied values override defaults. Unknown names and missing required configuration fail validation during instance creation.
-- Variable values and secret bindings stay fixed for the instance’s lifetime initially. A fixed secret ref does not freeze its underlying value; it can resolve to a rotated credential according to the resource’s semantics.
-- Record resolved variable values and secret refs, never secret values, in inspectable instance configuration. Reading configuration remains subject to authority.
+- Supplied values override defaults. Unknown names and missing required configuration fail validation during graph creation.
+- Variable values and secret bindings stay fixed for the graph’s lifetime initially. A fixed secret ref does not freeze its underlying value; it can resolve to a rotated credential according to the resource’s semantics.
+- Record resolved variable values and secret refs, never secret values, in inspectable graph configuration. Reading configuration remains subject to authority.
 - Validate required secret bindings during assembly without disclosing their values. Check authority to use or disclose a secret when an operation actually needs it. Configuration readiness does not guarantee provider access.
 - The AI integration uses a bound credential through the runtime for an authorized provider request without putting the credential value in @gm’s prompt or conversation. Permission to use a credential and permission to disclose it remain distinct.
-- Denied secret use records a denial for that invocation. The instance remains available for person and software turns; do not silently switch execution integrations.
+- Denied secret use records a denial for that invocation. The graph remains available for person and software turns; do not silently switch execution integrations.
 
-The pack declares a scenario variable; each graph instance supplies its scenario-specific value during assembly. For Pocket Monsters, this value describes the desired Pokémon-inspired game, rather than generic instructions for acting as a game master. The scenario text stays in the instance file; the pack declares the reusable configuration slot. The exact binding and how it is exposed through the scenario resource remain design work. These configuration rules do not introduce shared scenario-setup code.
+The pack declares a scenario variable; each graph supplies its scenario-specific value during assembly. For Pocket Monsters, this value describes the desired Pokémon-inspired game, rather than generic instructions for acting as a game master. The scenario text stays in the graph file; the pack declares the reusable configuration slot. The exact binding and how it is exposed through the scenario resource remain design work. These configuration rules do not introduce shared scenario-setup code.
 
 ## Collections and capabilities
 
-The Text Adventuring pack defines a collection named `conversations`, its conversation item contract, and its supported actions, including `create--conversation`. Instance assembly creates an instance-local collection from that definition and exports its ref as `pocket-monster/conversations-ref`. The Pocket Monsters play walkthrough invokes creation on that collection after opening the sessions and keeps the returned individual `pocket-monster/conversation-ref`. The instance prepares the scenario and game state; it does not precreate the play conversation. The new conversation includes @you and @gm as participants. Collection definitions, assembly, and action schemas remain pending implementation.
+The Text Adventuring pack defines a collection named `conversations`, its conversation item contract, and its supported actions, including `create--conversation`. Graph assembly creates a graph-local collection from that definition and exports its ref as `pocket-monster/conversations-ref`. The Pocket Monsters play walkthrough invokes creation on that collection after opening the sessions and keeps the returned individual `pocket-monster/conversation-ref`. The graph prepares the scenario and game state; it does not precreate the play conversation. The new conversation includes @you and @gm as participants. Collection definitions, assembly, and action schemas remain pending implementation.
 
 A collection is a CWP node that groups individually addressable item nodes. Name its item contract and how membership is established. A collection of conversations and a conversation containing messages are different collections with different item types.
 
-Keep a collection’s declaration, membership, and owning operations distinct. The pack declares reusable structure; each graph instance has its own resources and state. Only the owning operations change authoritative membership. A view or list presents that membership without creating another writer. Membership and action discovery do not themselves grant read or execution authority.
+Keep a collection’s declaration, membership, and owning operations distinct. The pack declares reusable structure; each graph has its own resources and state. Only the owning operations change authoritative membership. A view or list presents that membership without creating another writer. Membership and action discovery do not themselves grant read or execution authority.
 
 CRUD and list operations are optional capabilities, explicitly declared rather than automatically inherited. Keep these meanings separate:
 
@@ -220,7 +220,7 @@ Callers need to know what an action can cause before requesting it, including ca
 - Conditional effects: what may happen and under which declared conditions.
 - Further work: which actions may be initiated and the bounds of their effects, including downstream cascades.
 
-For example, an adventure-creation operation should declare that it creates an instance, a scenario resource, and a conversation with participants. An AI @gm response may request a roll. Leave tactical choices open within the declared effects and applicable authority. Declaring an effect does not grant permission to perform it.
+For example, an adventure-creation operation should declare that it creates a graph, a scenario resource, and a conversation with participants. An AI @gm response may request a roll. Leave tactical choices open within the declared effects and applicable authority. Declaring an effect does not grant permission to perform it.
 
 A UI can display predictable changes optimistically as pending, then reconcile them with the actual result. Conditional effects must remain conditional: a possible roll is not a completed roll. The declaration format and how the runtime checks effects against it remain open design work.
 
@@ -228,11 +228,11 @@ A UI can display predictable changes optimistically as pending, then reconcile t
 
 These decisions describe the intended API, not implemented behavior. Where the older pending transcripts below differ, update those sketches to follow these decisions. Exact function names and record schemas remain to be defined.
 
-### Prepared instance and acting sessions
+### Prepared graph and acting sessions
 
-The instance file loads the pack and runtime and supplies the configured adventure, including its scenario, initial grants, and instance-local conversation collection. The invocation walkthrough uses that environment to play rather than assembling the adventure again.
+The graph file loads the pack and runtime and supplies the configured adventure, including its scenario, initial grants, and graph-local conversation collection. The invocation walkthrough uses that environment to play rather than assembling the adventure again.
 
-Loading the prepared instance makes the runtime, instance ref, `pocket-monster/conversations-ref`, @you and @gm refs, and scenario/game-state refs available. The playing transcript opens participant-bound sessions and then creates the play conversation. These resource refs identify the prepared adventure; they do not themselves grant authority. The remaining export names and session-opening signatures still need definitions.
+Loading the prepared graph makes the runtime, graph ref, `pocket-monster/conversations-ref`, @you and @gm refs, and scenario/game-state refs available. The playing transcript opens participant-bound sessions and then creates the play conversation. These resource refs identify the prepared adventure; they do not themselves grant authority. The remaining export names and session-opening signatures still need definitions.
 
 For the first demo, use simple host-bound sessions. The host establishes the participant/integration binding, and operations derive identity from that session while still checking applicable authority. The signed challenge/delegation flow in older pending sketches is deferred, along with production authentication. This is a demo session choice, not a protocol-wide authentication requirement.
 
@@ -296,15 +296,15 @@ Proposed organization from Randall: resource reads and mutations can have distin
 
 ### Shared game state and resource edits
 
-Keep companions, inventory, location, and other game state in explicit instance resources. The conversation records what happened; all @gm integrations use the same authoritative game state. Resource shapes remain to be defined.
+Keep companions, inventory, location, and other game state in explicit graph resources. The conversation records what happened; all @gm integrations use the same authoritative game state. Resource shapes remain to be defined.
 
 Initially support create, whole-resource replace, and delete. Replacements and deletions require expected resource versions; creation requires an explicit “must not exist” precondition. Patches within resources and field-level merging are deferred.
 
 ### Checkpoints and batching
 
-Each instance has one checkpoint history accepted as canonical. This is a general rule, not a demo-only restriction. Branches may exist in a future design; branching and merging are outside the current scope.
+Each graph has one checkpoint history accepted as canonical. This is a general rule, not a demo-only restriction. Branches may exist in a future design; branching and merging are outside the current scope.
 
-A checkpoint identifies an immutable, consistent version of the whole instance, including pending work. Each committed change advances the canonical history and creates a checkpoint. Related updates can share a commit; reads create no new checkpoints.
+A checkpoint identifies an immutable, consistent version of the whole graph, including pending work. Each committed change advances the canonical history and creates a checkpoint. Related updates can share a commit; reads create no new checkpoints.
 
 Invocation admission and completion are the default batch boundaries. Intermediate commits are allowed when work needs to become visible before its parent completes. Child work can commit while its parent remains pending, and those committed records survive a later parent failure. Do not hold a transaction open while a person or AI works.
 
@@ -320,7 +320,7 @@ An invalid proposal also applies none of its proposed changes and leaves the inv
 
 Rejected proposals submitted by the invocation's authorized executor appear as non-final outcomes in its ordered history. This preserves conflicts, invalid proposals, and denied changes alongside later corrections without completing the invocation. Authority to submit for the invocation is distinct from authority to apply every proposed edit.
 
-Outcomes are ordinary instance resources, governed by the same checkpoint model as other resources. Committing a rejection outcome and its rejection record creates a new canonical checkpoint. The rejected proposal's edits remain unapplied; recording their rejection is itself a committed resource change. The outcome carries that checkpoint ref.
+Outcomes are ordinary graph resources, governed by the same checkpoint model as other resources. Committing a rejection outcome and its rejection record creates a new canonical checkpoint. The rejected proposal's edits remain unapplied; recording their rejection is itself a committed resource change. The outcome carries that checkpoint ref.
 
 API results distinguish conflicts, authority denials, and invalid proposals through structured statuses, so callers need not parse error text. The precise codes and detail schemas remain to be defined. An authority-denied proposal applies none of its proposed batch and leaves the invocation pending by default. The coworker can submit a narrower authorized proposal or explicitly report failure. Runtime-enforced expiry remains a separate boundary; rejection does not extend authority or lifetime.
 
@@ -350,20 +350,20 @@ A reference to an existing result and delegation to child work remain distinct. 
 
 ### Next API draft: the complete opening turn
 
-The next drafting task is pending RBel code and return-value examples for this sequence, using the configured instance rather than repeating adventure assembly:
+The next drafting task is pending RBel code and return-value examples for this sequence, using the configured graph rather than repeating adventure assembly:
 
 1. @you sends an unaddressed “Let's play” message and receives the posting receipt.
 2. @gm reads its participant-owned inbox without consuming items, then reads the referenced source message at its triggering version or checkpoint.
 3. @gm chooses to start a response using the source message ref, optionally acknowledging the matching inbox item in the same admission commit.
 4. @gm explicitly reads the scenario and game state and obtains their resource versions. These reads provide context; relevant dependencies are declared explicitly rather than every read becoming a precondition automatically.
-5. @gm submits a reply-only proposal, and the runtime commits the reply and final outcome together. The scene was prepared during instance setup; this turn changes protocol records but not game-state resources.
+5. @gm submits a reply-only proposal, and the runtime commits the reply and final outcome together. The scene was prepared during graph setup; this turn changes protocol records but not game-state resources.
 6. @you reads the reply and completion records. Inspecting them again does not rerun the response or create another message. The next software turn extends this path with dice, state edits, and evidence links.
 
 Keep these blocks pending until the required operations are implemented. Show proposed calls and returned data together so missing inputs, refs, or contracts are visible. Exact API names, signatures, and schemas are still design work, not decisions implied by this sequence. The later software and AI examples must retain the same @gm identity and response contract.
 
 ### Remaining API questions
 
-- Exact names for the agreed instance exports and session-opening signatures, replacing the deferred signed-session sketches with simple host-bound sessions for the demo.
+- Exact names for the agreed graph exports and session-opening signatures, replacing the deferred signed-session sketches with simple host-bound sessions for the demo.
 - Response-start receipt fields and duplicate protection, including coordination between integrations handling the same inbox item.
 - How callers discover voluntary response work from the source message or conversation without exposing private delivery and triage records.
 - Privacy defaults for notification and delivery resources, and how resource discovery, change feeds, and checkpoint metadata respect those policies.
@@ -404,13 +404,16 @@ These references informed the discussion; only the named documents were read, wi
 
 These are reference notes, not adoption of the older documents’ complete contracts. Workspace binding resolution for the links still needs to be established.
 
+## Terminology decision — December 2, 2026
+
+Randall agreed to use **CWP graph** instead of **CWP graph instance**. A graph contains the actual resources, relationships, and state; a runtime is the software operating on it; a pack supplies reusable definitions and resources. This supersedes the earlier deferral of the runtime/graph distinction. The [core definitions](../cwp.rbel.md#cwp-graph) now state that distinction. Checkpoints identify graph state, and acting sessions remain separate from the graph.
+
 ## Follow up later
 
 - Define how filesystem-backed resources and subresources fit the resource model, including addressing, read/update operations, and authority boundaries. Explicit game-state resources do not yet imply a filesystem layout or a particular subresource model. Keep this as follow-up design work.
-- Reconcile runtime and graph instance in [the CWP definitions](../cwp.rbel.md). Randall clarified that a runtime defines how a host uses Coworker Protocol and can host multiple graph instances. The current CWP Runtime definition instead calls it the current graph instance, and graph instance has no definition of its own. Add that definition and revisit which unit is addressable and produces checkpoints. For this example, proceed with the runtime hosting multiple instances; defer the core definition changes until we return to this distinction.
 - Define CWP collections and CWP collection actions.
 - Show invocation-time execution selection: the @gm defaults to the person integration, while the software and AI invocations select theirs explicitly. Preserve @gm identity and action contract; no separate active-integration switch is needed.
-- Keep graph ownership and the current viewer distinct: [instance assembly](./instance.rbel.md) establishes "@you" as graph owner; the invocation example selects "@you" as the current viewer.
+- Keep graph ownership and the current viewer distinct: [graph assembly](./instance.rbel.md) establishes "@you" as graph owner; the invocation example selects "@you" as the current viewer.
 
 ---
 
@@ -567,7 +570,7 @@ Select the AI integration for the same response action. It receives the scenario
 
 The wording can vary. Check that the reply continues this adventure, answers the trail message, and is authored by @gm. A valid reply completes the same contract as the person and software replies.
 
-The runtime uses the integration’s bound provider credential only for an authorized provider request. The secret’s value does not enter the prompt or conversation. A disclosure or use denial ends this invocation with a recorded denial; the instance and earlier turns remain available. Read that outcome before extracting a reply ref. There is no automatic retry or fallback to another integration.
+The runtime uses the integration’s bound provider credential only for an authorized provider request. The secret’s value does not enter the prompt or conversation. A disclosure or use denial ends this invocation with a recorded denial; the graph and earlier turns remain available. Read that outcome before extracting a reply ref. There is no automatic retry or fallback to another integration.
 
 ## Inspect the completed turns
 
@@ -611,7 +614,7 @@ Reading the conversation should now expose six messages in order: three from @yo
 
 ## Your turn
 
-The adventure is still running. Replace the text below with your next move, then submit a new response request using the AI integration. This creates new work in the same instance; it does not recreate the scenario or replay the preceding turns.
+The adventure is still running. Replace the text below with your next move, then submit a new response request using the AI integration. This creates new work in the same graph; it does not recreate the scenario or replay the preceding turns.
 
 ```rbel code pending
 (set pocket-monster/@you/next-post-ref
@@ -651,4 +654,4 @@ The adventure is still running. Replace the text below with your next move, then
   (list pocket-monster/@you/read-grant-ref))
 ```
 
-Continue while the instance is running and your grants remain valid. This first runtime stores state in memory; stopping it loses the adventure. Once the proposed contracts are implemented, copying the code blocks in order should take you from the opening request to your own next turn.
+Continue while the graph is running and your grants remain valid. This first runtime stores state in memory; stopping it loses the adventure. Once the proposed contracts are implemented, copying the code blocks in order should take you from the opening request to your own next turn.

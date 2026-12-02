@@ -1,0 +1,59 @@
+# Software-action failure and isolation checks
+
+Load the runnable lifecycle, then vary inputs, routing, and executor behavior.
+These checks use disposable in-memory state and no provider.
+
+```rbel code=action-check-setup
+(load "../../../areas/cwp/text-adventuring/invocation-roller.rbel.md")
+
+(def roller-check/status (request grants)
+  (let invocation (cwr/request-invocation roller-example/session 'roller 'roll--die request grants)
+    (if (id 'pending (std/field (roller-example/read invocation) 'state))
+        (cwr/run-invocation roller-example/executor-session invocation '(roller-execute)))
+    (std/field (roller-example/read (cwr/await-outcome roller-example/session invocation)) 'status_code)))
+
+(if (no (= 400 (roller-check/status
+  '((request_id "bad-input") (input ((sides 0) (seed 7)))) '(you-roll))))
+    (err 'invalid-input-dispatched))
+(if (no (= 422 (roller-check/status
+  '((request_id "bad-route") (required_execution_integration_ref missing)
+    (input ((sides 20) (seed 7)))) '(you-roll))))
+    (err 'required-route-ignored))
+(if (no (= 1 roller-example/executions)) (err 'rejected-request-dispatched))
+
+(set roller-check/checkpoint (car (cwr/demo-state roller-example/graph)))
+(if (safe (list (cwr/request-invocation roller-example/session 'roller 'roll--die
+  '((request_id "roll-1") (input ((sides 6) (seed 7)))) '(you-roll))))
+    (err 'changed-request-id-accepted))
+(if (no (= roller-check/checkpoint (car (cwr/demo-state roller-example/graph))))
+    (err 'conflict-changed-graph))
+```
+
+An invalid executor result and a failed executor both produce retained failure
+outcomes. They must never be recorded as successful dice actions.
+
+```rbel code=action-check-executors
+(set roller-check/fixture
+  (xar roller-example/graph
+  (put 'action_handlers
+    (list (list (list '(roller roller-software roll--die)
+      (fn (session invocation input) '((value 0))))))
+    (car roller-example/graph))))
+(if (no (= 500 (roller-check/status
+  '((request_id "invalid-output") (input ((sides 20) (seed 7)))) '(you-roll))))
+    (err 'invalid-output-accepted))
+(set roller-check/fixture
+  (xar roller-example/graph
+  (put 'action_handlers
+    (list (list (list '(roller roller-software roll--die)
+      (fn (session invocation input) (err 'executor-crashed)))))
+    (car roller-example/graph))))
+(if (no (= 500 (roller-check/status
+  '((request_id "failed-executor") (input ((sides 20) (seed 7)))) '(you-roll))))
+    (err 'executor-failure-unrecorded))
+
+(set roller-check/other (cwr/create-graph (car roller-example/graph)))
+(if (no (= 0 (car (cwr/demo-state roller-check/other)))) (err 'graph-state-shared))
+(if (cadr (cwr/demo-state roller-check/other)) (err 'graph-records-shared))
+'roller-failure-checks-passed
+```

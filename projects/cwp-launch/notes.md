@@ -4,26 +4,33 @@ The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.
 
 ## Current state
 
-The runnable [Pocket Monsters walkthrough](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) opens with a person as @gm, then requires @gm’s software integration for the berry turn. @gm’s reply links to the player’s offer and Roller’s stored result of 8. Both turns run with an in-memory instance.
+The runnable [Pocket Monsters walkthrough](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) opens with a person as @gm, then requires @gm’s software integration for the berry turn. @gm’s reply links to the player’s offer and Roller’s stored result of 8. Both turns run with an in-memory graph.
 
 The [live Pocket Monsters demo](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) opens a fresh watchtower conversation in the RBel REPL. Each player move uses the same Codex thread. Continuing directly from the prepared transcript into live play remains part of the walkthrough plan. Reusable pack assembly and saved adventures remain planned. RBel’s standard library supplies `std/field`, which the walkthrough uses to read protocol records. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
+
+The [Roller lifecycle](../../areas/cwp/text-adventuring/invocation-roller.rbel.md)
+traces one software action through the shared [in-memory runtime](../../areas/cwr/runtime.rbel.md).
+Pocket Monsters delegates its dice work through the same dispatcher. The
+[failure checks](tests/roller-lifecycle.rbel.md) exercise invalid input, required
+integration mismatch, request-ID conflicts, invalid output, executor failure,
+and separate graph state. Requests now return pending work independently of execution. The [person-backed lifecycle](../../areas/cwp/text-adventuring/invocation-person.rbel.md) demonstrates executor receipt and corrected result submission; software uses the same completion boundary through an explicit local runner. [Boundary checks](tests/pending-invocations.rbel.md) cover executor identity, integration, completion grants, and duplicate submissions. Grants remain fixture allowlists; no background worker, persistence, or native adapter transport is implemented.
 
 ## Walkthrough structure
 
 - The [pack draft](../../areas/cwp/text-adventuring/pack.rbel.md) introduces the reusable actions, coworkers, roles, adapters, and integrations.
 - The [demo runtime](../../areas/cwp/text-adventuring/runtime-demo.rbel.md) checks grants and records requests, replies, and outcomes. The [runtime design notes](../../areas/cwp/text-adventuring/runtime-scratchpad.rbel.md) describe the broader design.
 - The [Pocket Monsters fixture](../../areas/cwp/text-adventuring/instance-pocket-monster-fixture.rbel.md) supplies the scenario, starting state, bindings, and grants for the demo.
-- The [scratchpad](../../areas/cwp/text-adventuring/scratchpad.rbel.md) collects authority and session decisions, open questions, and later-turn sketches. The Dungeon Crawler instance and invocation are placeholders.
+- The [scratchpad](../../areas/cwp/text-adventuring/scratchpad.rbel.md) collects authority and session decisions, open questions, and later-turn sketches. The Dungeon Crawler graph and invocation are placeholders.
 
 ## First milestone: order of work
 
 1. Advance [Bel source completion](../bel-source-completion/INTENT.md), starting with the reader, printer, and stream I/O milestone. Use that foundation for [global assignment warnings](../rbel-global-assignment-warnings/INTENT.md) and [library naming](../rbel-library-naming/INTENT.md), coordinated through the [RBel implementation plan](../../areas/rbel/implementation-plan.md).
 2. Define the @gm response and Rolly dice action contracts, with the CWP definitions they require. Complete the pack’s coworkers, roles, adapters, integrations, and assembly. Keep execution adapters distinct from communication adapters.
-3. Implement the in-memory runtime and each scenario’s instance setup. Establish @you as graph owner, store the scenario as a separate resource, and create a conversation with @you and @gm already participating. Connect the dependency loads before activating the examples.
+3. Implement the in-memory runtime and each scenario’s graph setup. Establish @you as graph owner, store the scenario as a separate resource, and create a conversation with @you and @gm already participating. Connect the dependency loads before activating the examples.
 4. Run the person-backed @gm turn. @you posts an unaddressed “Let’s play.” @gm reads its inbox and source message, starts a voluntary response with optional atomic acknowledgement, reads scenario and game state, and submits a reply-only proposal. Commit its reply and final outcome together.
 5. Run the software-backed @gm turn with a required software execution integration. Define a repeatable dice roll and verify that its result determines the prepared reply.
 6. Run the AI-backed @gm turn through the same action contract. Give it the scenario and conversation so far, then leave readers able to continue the adventure.
-7. Inspect completed messages, invocations, and outcomes without replaying work. Verify authorship, addressees, conversation membership, reply links, selected integrations, and authority. Verify that stopping the runtime discards instance state.
+7. Inspect completed messages, invocations, and outcomes without replaying work. Verify authorship, addressees, conversation membership, reply links, selected integrations, and authority. Verify that stopping the runtime discards graph state.
 
 The @gm defaults to the person execution integration. Software and AI demonstration turns require their integration per invocation, preserving the coworker’s identity and action contract. Other caller selections are preferences unless explicitly required.
 
@@ -31,7 +38,7 @@ Follow the [RBel style guide](../../areas/rbel/style-guide.rbel.md). Randall edi
 
 ## Later persistence milestone
 
-Define saved-state format and persistent create/open operations after the in-memory adventure works. In-memory commits and checkpoints are part of the first runtime; persisting them is deferred. The [Pocket Monsters saved-instance file](../../areas/cwp/text-adventuring/instances/pocket-monsters.rbel.md) is a placeholder. Reopening must retain identity and completed records without repeating actions.
+Define saved-state format and persistent create/open operations after the in-memory adventure works. In-memory commits and checkpoints are part of the first runtime; persisting them is deferred. The [Pocket Monsters saved-graph file](../../areas/cwp/text-adventuring/instances/pocket-monsters.rbel.md) is a placeholder. Reopening must retain identity and completed records without repeating actions.
 
 ## Later walkthrough for delegated authority
 
