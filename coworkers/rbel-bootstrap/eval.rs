@@ -127,6 +127,8 @@ pub(super) struct Evaluator {
     bundled_compiler: Option<BundledCompiler>,
     #[cfg(rbel_startup_images)]
     compiled_literals: Vec<Value>,
+    #[cfg(rbel_startup_images)]
+    public_plan: Option<(Value, Option<Value>, u64)>,
     syntax_revision: u64,
     primitive_resolution: (u64, Bindings),
 }
@@ -328,7 +330,30 @@ impl Evaluator {
             .map(|value| !matches!(value, Value::Nil))
     }
 
+    #[cfg(rbel_startup_images)]
+    fn public_plan(&mut self, form: &Value) -> Option<Value> {
+        if !matches!(form, Value::Pair(_))
+            || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
+        {
+            return None;
+        }
+        if let Some((source, plan, revision)) = &self.public_plan {
+            if *revision == self.expansion_revision && identical(source, form) {
+                return plan.clone();
+            }
+        }
+        let plan = base::aot::make_public_plan(self, form.clone());
+        self.public_plan = Some((form.clone(), plan.clone(), self.expansion_revision));
+        plan
+    }
+
     pub(super) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {
+        #[cfg(rbel_startup_images)]
+        if let Some(plan) = self.public_plan(&form) {
+            if let Ok(value) = self.eval(plan, &Scope::default(), 0) {
+                return Ok(value);
+            }
+        }
         let evaluator = self.globals.get("bootstrap-evaluator").cloned()
             .ok_or("bundled Bel evaluator was not installed")?;
         self.call(evaluator, vec![form], &Scope::default(), 0)

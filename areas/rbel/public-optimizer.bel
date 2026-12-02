@@ -1,0 +1,122 @@
+; Lower a closed, effect-free subset of public Bel to bootstrap forms.
+; A successful result carries the syntax in the car and the remaining
+; compilation budget in the cdr. Nil asks the reference evaluator to run.
+
+(def public-plan-quote (value fuel)
+  (join (list 'quote value) fuel))
+
+(def public-plan-member (value items)
+  (if items
+      (if (id value (car items))
+          t
+          (public-plan-member value (cdr items)))
+      nil))
+
+(def public-plan-parameters (parameters arguments seen fuel)
+  (if (no parameters) (no arguments)
+      (or (no fuel) (no arguments) (atom parameters) (atom arguments)) nil
+      (let name (car parameters)
+        (if (or (no (id (type name) 'symbol)) (literal name)
+                (in name 'rbel-compiled-self 'rbel-compiled-target 'quote 'rbel-branch 'rbel-closure)
+                (public-plan-member name seen))
+            nil
+            (public-plan-parameters (cdr parameters) (cdr arguments)
+                                    (join name seen) (cdr fuel))))))
+
+(def public-plan-string (items fuel)
+  (if (no items) t
+      (or (no fuel) (atom items)) nil
+      (char (car items)) (public-plan-string (cdr items) (cdr fuel))
+      nil))
+
+(def public-plan-arguments (arguments parameters owners environment fuel)
+  (if (no arguments) (join nil fuel)
+      (or (no fuel) (atom arguments)) nil
+      (let first (public-plan-form (car arguments) parameters owners environment fuel nil)
+        (if first
+            (let rest (public-plan-arguments (cdr arguments) parameters owners environment (cdr first))
+              (if rest
+                  (join (join (car first) (car rest)) (cdr rest))
+                  nil))
+            nil))))
+
+(def public-plan-closure (callable arguments owners environment fuel)
+  (let details (cdr (cddr callable))
+    (if (and (no (car (cddr callable))) (pair details)
+             (pair (cdr details)) (no (cddr details)))
+        (let parameters (car details)
+          (if (public-plan-parameters parameters arguments nil fuel)
+              (let body (public-plan-form (cadr details) parameters (join callable owners) environment fuel t)
+                (if body
+                    (let target (list 'rbel-closure (join 'rbel-compiled-self parameters) (car body))
+                      (let call (join 'rbel-compiled-target (join 'rbel-compiled-target arguments))
+                        (join (list (list 'rbel-closure (list 'rbel-compiled-target) call) target)
+                              (cdr body))))
+                    nil))
+              nil))
+        nil)))
+
+(def public-plan-operator (operator arguments owners environment fuel tail)
+  (let entry (bootstrap-global-cell operator (car environment))
+    (if entry
+        (let callable (cdr entry)
+          (if (and (pair callable) (id (car callable) 'lit) (pair (cdr callable)))
+              (if (and (id (cadr callable) 'prim) (pair (cddr callable)) (no (cdr (cddr callable)))
+                       (in (car (cddr callable)) 'car 'cdr 'join 'id 'type))
+                  (join (join callable arguments) fuel)
+                  (if (id (cadr callable) 'clo)
+                      (if (id callable (car owners))
+                          (if tail
+                              (join (join 'rbel-compiled-self (join 'rbel-compiled-self arguments)) fuel)
+                              nil)
+                          (public-plan-member callable owners) nil
+                          (public-plan-closure callable arguments owners environment fuel))
+                      nil))
+              nil))
+        nil)))
+
+(def public-plan-if (operands parameters owners environment fuel tail)
+  (if (and (pair operands) (pair (cdr operands)) (pair (cddr operands))
+           (no (cdr (cddr operands))))
+      (let condition (public-plan-form (car operands) parameters owners environment fuel nil)
+        (if condition
+            (let yes (public-plan-form (cadr operands) parameters owners environment (cdr condition) tail)
+              (if yes
+                  (let no (public-plan-form (car (cddr operands)) parameters owners environment (cdr yes) tail)
+                    (if no
+                        (join (list 'rbel-branch (car condition) (car yes) (car no)) (cdr no))
+                        nil))
+                  nil))
+            nil))
+      nil))
+
+(def public-plan-application (form parameters owners environment fuel tail)
+  (let operator (car form)
+    (let operands (cdr form)
+      (let handler (bootstrap-global-cell operator (cdr environment))
+        (if (and handler (id operator 'quote))
+            (if (and (pair operands) (no (cdr operands)))
+                (public-plan-quote (car operands) fuel)
+                nil)
+            (and handler (id operator 'if))
+            (public-plan-if operands parameters owners environment fuel tail)
+            (or handler (no (id (type operator) 'symbol))
+                (public-plan-member operator parameters))
+            nil
+            (let prepared (public-plan-arguments operands parameters owners environment fuel)
+              (if prepared
+                  (public-plan-operator operator (car prepared) owners environment (cdr prepared) tail)
+                  nil)))))))
+
+(def public-plan-form (form parameters owners environment fuel tail)
+  (if fuel
+      (let remaining (cdr fuel)
+        (if (atom form)
+            (if (literal form) (public-plan-quote form remaining)
+                (public-plan-member form parameters) (join form remaining)
+                (let entry (bootstrap-global-cell form (car environment))
+                  (if entry (public-plan-quote (cdr entry) remaining) nil)))
+            (id (car form) 'lit) (public-plan-quote form remaining)
+            (public-plan-string form fuel) (public-plan-quote form remaining)
+            (public-plan-application form parameters owners environment remaining tail)))
+      nil))
