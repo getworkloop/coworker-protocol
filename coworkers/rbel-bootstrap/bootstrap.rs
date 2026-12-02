@@ -1,3 +1,7 @@
+#[cfg(not(target_os = "wasi"))]
+mod adapter_frame;
+#[cfg(not(target_os = "wasi"))]
+mod codex_adapter;
 mod benchmark;
 mod document;
 mod document_repl;

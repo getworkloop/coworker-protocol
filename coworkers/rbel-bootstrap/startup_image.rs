@@ -211,7 +211,7 @@ impl<'a> Input<'a> {
                     Primitive::Xdr, Primitive::BindHost, Primitive::ReplHost,
                     Primitive::Xar, Primitive::Sym, Primitive::Nom, Primitive::Wrb, Primitive::Rdb,
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
-                    Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine];
+                    Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine, Primitive::CodexTurn];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
@@ -399,6 +399,8 @@ impl Evaluator {
         let state = decoder.value(state)?;
         let globals = GlobalBindings { values: decoder.bindings(&bindings)?, ..GlobalBindings::default() };
         let evaluator = Self {
+            #[cfg(not(target_os = "wasi"))]
+            codex: None,
             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
             expansion_revision: 0, bundled_compiler: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]

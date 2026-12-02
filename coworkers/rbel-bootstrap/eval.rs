@@ -114,7 +114,7 @@ pub(super) enum Primitive {
     BindHost,
     ReplHost,
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
-    SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
+    SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine, CodexTurn,
 }
 
 struct BundledCompiler {
@@ -125,6 +125,8 @@ struct BundledCompiler {
 pub(super) struct Evaluator {
     globals: GlobalBindings,
     streams: super::streams::Streams,
+    #[cfg(not(target_os = "wasi"))]
+    codex: Option<super::codex_adapter::CodexAdapter>,
     document: Document,
     origin: Option<Rc<Source>>,
     pub(super) block_kind: Option<&'static str>,

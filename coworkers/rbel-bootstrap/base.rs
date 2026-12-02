@@ -327,7 +327,7 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::CodexTurn => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
@@ -385,6 +385,18 @@ impl Primitive {
                 Ok(Value::Nil)
             }
             Self::ReadLine => evaluator.streams.read_line(first),
+            Self::CodexTurn => {
+                #[cfg(target_os = "wasi")]
+                return Err("Codex subprocesses are unavailable on WASI".into());
+                #[cfg(not(target_os = "wasi"))]
+                {
+                    let prompt = super::super::document_repl::bel_text(first.clone())?;
+                    if evaluator.codex.is_none() {
+                        evaluator.codex = Some(super::super::codex_adapter::CodexAdapter::start()?);
+                    }
+                    evaluator.codex.as_mut().unwrap().turn(&prompt).map(|text| super::text_value(&text))
+                }
+            },
             Self::Rdb => evaluator.streams.read_bit(first),
             Self::Ops => evaluator.streams.open(&super::super::document_repl::bel_text(first.clone())?, second),
             Self::Cls => evaluator.streams.close(first),
@@ -507,13 +519,17 @@ impl Evaluator {
         globals.insert(Rc::from("rbel/fast-library"), Value::Primitive(Primitive::FastLibrary));
         globals.insert(Rc::from("rbel/primitive-result"), Value::Primitive(Primitive::PrimitiveResult));
         globals.insert(Rc::from("rbel/read-line"), Value::Primitive(Primitive::ReadLine));
+        globals.insert(Rc::from("rbel/codex-turn"), Value::Primitive(Primitive::CodexTurn));
         globals.insert(Rc::from("rbel/write-text"), Value::Primitive(Primitive::WriteText));
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("rbel/source"), Value::Primitive(Primitive::SourceMetadata));
         globals.insert(Rc::from("bootstrap-source-marker"), Value::pair(Value::Nil, Value::Nil).with_source(builtin));
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
-        let mut evaluator = Self { streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None,
+        let mut evaluator = Self {
+            #[cfg(not(target_os = "wasi"))]
+            codex: None,
+            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]

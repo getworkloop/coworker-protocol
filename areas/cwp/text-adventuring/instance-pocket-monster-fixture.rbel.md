@@ -7,6 +7,7 @@ runtime, the coworkers, their integrations, and the resources the opening uses.
 
 ```rbel code=pocket-monster-fixture-refs
 (load "rbel.rbel.md")
+(load "coworker-gm-codex.rbel.md")
 (load "coworker-gm-software.rbel.md")
 (load "coworker-roller-software.rbel.md")
 
@@ -16,6 +17,7 @@ runtime, the coworkers, their integrations, and the resources the opening uses.
 (set pocket-monster/@you/rbel-integration-ref 'you-rbel-session)
 (set pocket-monster/@gm/person-integration-ref 'gm-person-integration)
 (set pocket-monster/@gm/software-integration-ref 'gm-software-integration)
+(set pocket-monster/@gm/codex-integration-ref 'gm-codex-integration)
 (set pocket-monster/roller-ref 'roller)
 (set pocket-monster/conversations-ref 'pocket-monsters-conversations)
 (set pocket-monster/@gm/inbox-ref 'gm-inbox)
@@ -66,6 +68,10 @@ the [demo runtime](./runtime-demo.rbel.md).
           (fn (session invocation source conversation)
             (text-adventuring/gm-software-respond session invocation conversation
               pocket-monster/roller-ref pocket-monster/@gm/roll-grant-ref
+              pocket-monster/@gm/read-grant-ref pocket-monster/@gm/fulfill-grant-ref)))
+        (list (list pocket-monster/@gm/ref pocket-monster/@gm/codex-integration-ref)
+          (fn (session invocation source conversation)
+            (text-adventuring/gm-codex-respond session invocation source conversation
               pocket-monster/@gm/read-grant-ref pocket-monster/@gm/fulfill-grant-ref)))))
     (list 'rollers
       (list (list pocket-monster/roller-ref text-adventuring/roller-fixture-roll)))
