@@ -2,23 +2,27 @@
 
 ## Purpose
 
-Show complete adventure turns and how readers can verify what happened. Make people, software, and AI cooperation concrete through the same GM action contract.
+Show complete adventure turns through the same GM™ action contract, then leave readers able to continue playing. Make the requests, replies, and results easy to follow and verify.
 
 ## Current State
 
-The invocation walkthrough has sections for You and the three GM backings. Its executable turns and integration changes remain to be built.
+The Pocket Monsters invocation file sketches session opening, conversation creation, the opening message, and the start of the person-backed response. Its code remains pending. Later-turn sketches are preserved in the scratchpad; the Dungeon Crawler invocation file has a title. The runtime and instance setup remain unimplemented.
 
 ## End State
 
-Readers run a person-backed GM turn, a software-backed turn that asks Roller for a repeatable roll, and an AI-backed turn. They can follow every reply and outcome back to the work that produced it.
+Readers can paste and run the transcript against the already-created runtime and scenario instance. They start with “Let’s play,” complete person, software, and AI GM™ turns, and inspect the resulting messages and outcomes. The transcript ends with “Your turn” and expressions for sending their own next message and requesting an AI-backed response, with the scenario and preceding turns intact.
 
 ## Constraints
 
 - Inherit the [Text Adventuring root intent](./INTENT.md).
-- Use the assembled instance and ordinary runtime host functions; select You as current viewer without redefining ownership.
+- Use the assembled instance and ordinary runtime host functions; select You™ as current viewer without redefining ownership.
 - Store a source message before requesting `respond_to--message`. Keep posting and invocation distinct even if the host combines them.
-- Change the GM’s active integration before the software and AI turns, preserving its identity and action contract.
-- The software GM uses Roller’s result in its reply. Define the seed and expected result beside the example.
+- Use one REPL for the first iteration, showing You™’s and the person-backed GM™’s interactions. Multiple REPL sessions through `bind` remain a possible extension if scope becomes a problem.
+- Use the GM™’s default person execution integration for the opening invocation. Select software and AI execution integrations explicitly on their respective invocations. Selection happens at invocation time; the GM™ keeps its identity and action contract. Execution adapters determine how work runs; communication adapters handle message delivery.
+- The person GM™ lists pending invocations, reads the selected request and the scenario, and submits a fixed opening reply. One operation stores the GM™-authored reply linked to the player’s message and completes the invocation with the reply ref.
+- You™ read the shared conversation for the reply and inspect the invocation separately for its completion.
+- The software GM™ requests one fixed dice roll from Roller and chooses between two prepared replies based on the result. Define the seed and expected result beside the example.
+- The AI GM™ receives the scenario and conversation so far, then decides whether to use Roller within its authority.
 - Preserve authorship, addressing, conversation membership, reply links, invocation links, and outcomes. Inspection must not resend messages or rerun completed work.
 
 ## Tradeoffs
@@ -35,10 +39,13 @@ Raise gaps in the host interface, action contracts, or traceability that prevent
 
 ## Verification Steps
 
-- Run the person, software, and AI turns in order using the same GM action contract.
-- Verify the software GM requests Roller’s action and incorporates the expected result.
-- Follow the GM reply to the player’s source message and roll outcome, then the outcome to its invocation and that invocation to its source message.
+- Run the person, software, and AI turns in order using the same GM™ action contract.
+- Start with “Let’s play,” fulfill the pending person-backed invocation with the fixed reply, and verify both the reply message and completed outcome.
+- Verify the opening invocation resolves to the default person integration, while subsequent invocations use the explicitly requested software and AI integrations.
+- Verify the software GM™ requests Roller’s action and chooses the prepared reply corresponding to the expected result.
+- Follow the GM™ reply to the player’s source message and roll outcome, then the outcome to its invocation and that invocation to its source message.
 - Inspect completed records repeatedly and verify no extra messages, invocations, or effects are created.
+- Follow the full transcript and then send a new player message using the “Your turn” expressions. Verify the AI GM™ can continue from the established scenario and preceding turns.
 
 ## Activation / Revalidation
 
@@ -47,7 +54,8 @@ Applies to the end-to-end turn walkthrough. Revalidate when a worked turn reveal
 ## Appendix
 
 - [Parent Text Adventuring intent](./INTENT.md)
-- [Invocation walkthrough](./invocation-example.rbel.md)
+- [Pocket Monsters transcript](./invocation-pocket-monster.rbel.md)
+- [Dungeon Crawler transcript](./invocation-dungeon-crawler.rbel.md)
 - [Runtime intent](./runtime-intent.md)
 - [Instance intent](./instance-intent.md)
 - [Pack intent](./pack-intent.md)

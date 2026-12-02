@@ -99,7 +99,7 @@ A CWP Node is meant to be an instance of a CWP Definition. Sometimes we store th
 
 | Name | Description |
 | --- | --- |
-| [CWP Actor](#cwp-actor) | The precise identity to which an action is attributed. |
+| [CWP Participant](#cwp-participant) | An addressable resource that can receive action requests. |
 | [CWP Coworker](#cwp-coworker) | A person, AI or software participant in coworker protocol which can receive work and act. |
 | [CWP Capability](#cwp-capability) | A named kind of work which policies may need to enforce. |
 | [CWP Action](#cwp-action) | A named operation with strongly typed inputs and outputs. |
@@ -109,20 +109,24 @@ A CWP Node is meant to be an instance of a CWP Definition. Sometimes we store th
 | [CWP Decision](#cwp-decision) | A message which creates a checkpoint for coworkers to work against. |
 | [CWP Invocation](#cwp-invocation) | An attempt at performing an action. |
 | [CWP Policy](#cwp-policy) | A reusable definition of authority which may be granted. |
-| [CWP Policy Grant](#cwp-policy-grant) | A concrete grant of a policy to an actor within a defined scope. |
+| [CWP Policy Grant](#cwp-policy-grant) | A concrete grant of a policy to a participant within a defined scope. |
 | [CWP Outcome](#cwp-outcome) | The result of an invocation. |
-| [CWP Adapter](#cwp-adapter) | A component that connects an actor to the graph. |
-| [CWP Integration](#cwp-integration) | A specific connection between an adapter and an actor. |
+| [CWP Adapter](#cwp-adapter) | A component that connects a participant to the graph. |
+| [CWP Integration](#cwp-integration) | A specific connection between an adapter and a participant. |
 | [CWP Secret](#cwp-secret) | A value whose disclosure is thoughtfully controlled. |
 | [CWP Pack](#cwp-pack) | A bundle of definitions and resources intended to be used together. |
 
-## CWP Actor
+## CWP Participant
 
-An actor is any entity that can perform an action. An actor may or may not be a CWR coworker, but they are addressable as a CWP resource that can somehow affect the graph.
+A participant is an addressable CWP resource that can receive action requests. A conversation or host service can be a participant, as can a person, AI, or software coworker. Accepting requests does not itself grant authority to perform them; applicable policies and grants still govern execution.
 
 ## CWP Coworker
 
-A coworker is an addressable participant that can receive work or carry out actions in the CWP graph. Coworker identity is independent of how the work is carried out. Each integration connects a coworker to an adapter that handles delivery or execution.
+A coworker is a participant that can also dispatch new independent work. You™, GM™, and the dice-rolling coworker in Text Adventuring are coworkers, and therefore participants. Conversations and host software can serve as non-coworker participants, performing operations within already-admitted work.
+
+Coworker identity is independent of how work is carried out. An execution integration connects the coworker to the implementation that performs its actions. Calling a non-coworker participant can remain part of existing work; dispatching work to a coworker crosses an independent-work boundary.
+
+A grant’s stop TTL prevents new independent coworker admissions under that grant. Already-admitted work can continue invoking non-coworker participants within the grant’s scope until kill TTL. At kill TTL, no further actions may use that grant. These boundaries depend on the participant’s role in execution, not whether its implementation is a person, AI, or deterministic software.
 
 ## CWP Capability
 
@@ -130,7 +134,7 @@ A capability names the kind of work that a policy can govern. Multiple actions c
 
 ## CWP Action
 
-An action declares operations that an actor can perform. The action has a name, and strongly typed inputs and outputs. Actions declare any capabilities that they exercise so that the runtime can evaluate applicable policies. Actions are usually created using the format actor--verb--object.
+An action declares operations that a participant can perform. The action has a name, and strongly typed inputs and outputs. Actions declare any capabilities that they exercise so that the runtime can evaluate applicable policies. Actions are usually created using the format participant--verb--object.
 
 ## CWP Role
 
@@ -154,7 +158,7 @@ A decision is a message that makes an intent binding for some portion of the gra
 
 ## CWP Invocation
 
-An invocation is an individual attempt to perform an action. It records the caller, the actor, the action, and the target of the action.
+An invocation is an individual attempt to perform an action. It records the caller, the participant, the action, and the target of the action.
 
 The runtime is responsible for generating the invocation. It is created as the start of an action chain, and the earliest actions are likely policy checks.
 
@@ -162,7 +166,7 @@ The runtime can generate an outcome whenever it deems the invocation to be finis
 
 ## CWP Policy
 
-A policy defines the rules that determine whether an actor may exercise a capability. The runtime evaluates those rules against the facts of an invocation and any applicable policy grants.
+A policy defines the rules that determine whether a participant may exercise a capability. The runtime evaluates those rules against the facts of an invocation and any applicable policy grants.
 
 ## CWP Policy Grant
 
@@ -170,7 +174,7 @@ Similarly to how an invocation is a single instance of an action, a policy grant
 
 ## CWP Outcome
 
-An outcome records how an invocation completed. It can contain the action's result or a policy denial that ended the chain before the actor could run.
+An outcome records how an invocation completed. It can contain the action's result or a policy denial that ended the chain before the participant could run.
 
 ## CWP Adapter
 

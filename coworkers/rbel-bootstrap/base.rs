@@ -732,10 +732,18 @@ impl Evaluator {
             }
             Continuation::Macro => Step::Eval(value),
             Continuation::Source { body } => {
-                let origin = match value { Value::Pair(pair) => pair.source.clone(), _ => None };
-                let previous = self.origin.clone();
-                if let Some(origin) = origin {
-                    self.origin = Some(origin);
+                let Value::Pair(pair) = value else { return Ok(Step::Eval(body)) };
+                let Some(origin) = pair.source.clone() else { return Ok(Step::Eval(body)) };
+                if self.origin.as_ref() == Some(&origin) {
+                    return Ok(Step::Eval(body));
+                }
+                let previous = self.origin.replace(origin);
+                // Adjacent restorations have no intervening evaluation that can observe the
+                // intermediate origin. Keep the outer restoration in a tail call.
+                if matches!(machine.frames.last(), Some(Frame {
+                    continuation: Continuation::RestoreSource(_), ..
+                })) {
+                    return Ok(Step::Eval(body));
                 }
                 machine.await_step(Step::Eval(body), Continuation::RestoreSource(previous))
             }
@@ -901,6 +909,33 @@ mod tests {
             callable.clone(), vec![callable, items], &Scope::default(), 0,
         ).unwrap();
         assert!(identical(&result, &symbol("t")));
+    }
+
+    #[test]
+    fn tail_calls_can_change_source_without_growing_the_frame_stack() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new(
+            "(rbel-closure (self items current next)
+               (rbel-at-source current
+                 (rbel-branch items
+                   (self self (cdr items) next current)
+                   t)))",
+        ).read_one().unwrap();
+        let callable = evaluator.runtime_form(form).unwrap();
+        let source_marker = |source| {
+            let mut reader = Reader::new("(marker)");
+            reader.source = Some(Rc::new(Source::Bundled(source)));
+            reader.read_one().unwrap()
+        };
+        let items = list(vec![Value::Nil; 2048]);
+        let result = evaluator.call(
+            callable.clone(),
+            vec![callable, items, source_marker("base.bel"), source_marker("bel.rbel.md")],
+            &Scope::default(),
+            0,
+        ).unwrap();
+        assert!(identical(&result, &symbol("t")));
+        assert!(evaluator.source().is_none());
     }
 
     #[test]

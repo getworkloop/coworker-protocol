@@ -10,6 +10,8 @@ The language draft describes prose, string, code, and example blocks and the dir
 
 The workspace includes Paul Graham’s Bel guide and source, the RBel reader and execution rules, and host code that runs them. The draft and implementation still need to be checked against one another as features become executable.
 
+The [implementation plan](implementation-plan.md) records the next work: Bel printing, cross-file assignment warnings, explicit intentional overrides, and library naming. These features remain planned.
+
 ## End State
 
 A reader can understand a program’s purpose from its prose, run its active code, and check its examples against their stated results. The same definitions behave consistently when loaded from a document, evaluated through the CLI, or used interactively.
@@ -60,6 +62,8 @@ Use this intent when changing RBel’s language rules, document reader, CLI, REP
 - [Parent coworkerprotocol.org intent](../../INTENT.md)
 - [RBel language draft](./rbel.rbel.md)
 - [Bel guide and source](./bel.rbel.md)
+- [Bel source completion intent](../../projects/bel-source-completion/INTENT.md)
+- [Implementation plan](./implementation-plan.md)
 - [CLI behavior](./cli.rbel.md)
 - [REPL](./repl.rbel.md)
 - [Bel language checks](./tests.rbel.md)

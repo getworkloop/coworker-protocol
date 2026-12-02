@@ -17,7 +17,7 @@ instances is deferred.
 The runtime is the final authority for authentication, authorization, decisions,
 and changes to the graph. Other participants, including adapters, submit
 requests; the runtime determines whether to accept them and applies accepted
-changes. For example, a GM adapter submits a reply message, and the runtime
+changes. For example, a GM™ adapter submits a reply message, and the runtime
 checks authority, stores the message, and connects it to the conversation.
 
 ## Graph storage and resolution
@@ -53,9 +53,9 @@ reports the problem. The host receives either a ready instance or a failure.
 Readiness covers local assembly and configuration; provider contact may still
 wait until the first invocation.
 
-For this local demo, the host binds each session to an actor when creating it.
+For this local demo, the host binds each session to a participant when creating it.
 The runtime attributes requests to that established session identity rather
-than trusting an actor ref supplied with each request. This demonstrates the
+than trusting a participant ref supplied with each request. This demonstrates the
 authentication boundary without introducing a login system.
 
 ## Invocation execution
@@ -83,7 +83,7 @@ linked to the original, keeping each attempt visible.
 ## Runtime assembly
 
 The REPL interacts with the runtime through ordinary RBel function calls. The
-host interface provides operations to create an instance, open an actor-bound
+host interface provides operations to create an instance, open a participant-bound
 session, submit a request, and read an outcome. Worked examples use these same
 operations.
 

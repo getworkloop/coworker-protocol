@@ -2,8 +2,9 @@ use std::borrow::Cow;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-const BUNDLED: [(&str, &str); 9] = [
+const BUNDLED: [(&str, &str); 10] = [
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),
+    ("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md")),
     ("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md")),
     ("base.bel", include_str!("../../areas/rbel/base.bel")),
     ("scratch.rbel.md", include_str!("../../areas/rbel/scratch.rbel.md")),

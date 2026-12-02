@@ -10,15 +10,15 @@ The RBel trace contains scope examples and illustrative invocation and outcome r
 
 ## End State
 
-A reviewer can trace the allowed edit and denied attempt to the original request, designated actor, target, and evaluated grant.
+A reviewer can trace the allowed edit and denied attempt to the original request, designated participant, target, and evaluated grant.
 
 ## Constraints
 
-Have the runtime resolve the target and evaluate the existing RBel scope rule before dispatching the editor. Record the caller, designated actor, action, and target on the invocation. Record which grant the runtime evaluated, the verdict, and the resulting outcome. Use disposable files for both attempts.
+Have the runtime resolve the target and evaluate the existing RBel scope rule before dispatching the editor. Record the caller, designated participant, action, and target on the invocation. Record which grant the runtime evaluated, the verdict, and the resulting outcome. Use disposable files for both attempts.
 
 ## Tradeoffs
 
-Prioritize two traceable attempts under one direct grant over adding more actors or delegation paths.
+Prioritize two traceable attempts under one direct grant over adding more participants or delegation paths.
 
 ## Judgement Guidance
 
