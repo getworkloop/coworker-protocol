@@ -156,7 +156,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
     for (name, expected) in [
         ("car", Primitive::Car), ("cdr", Primitive::Cdr), ("join", Primitive::Join),
         ("id", Primitive::Id), ("type", Primitive::Type), ("err", Primitive::Error),
-        ("repl-host", Primitive::ReplHost),
+        ("rbel/repl-host", Primitive::ReplHost),
     ] {
         if !matches!(evaluator.globals.get(name), Some(Value::Primitive(actual)) if *actual == expected) {
             return false;
@@ -192,14 +192,14 @@ mod tests {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         evaluator.load_repl().unwrap();
         if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
-            let Value::Closure(closure) = &evaluator.globals["rbel-evaluate-form"] else { unreachable!() };
+            let Value::Closure(closure) = &evaluator.globals["rbel/evaluate-form"] else { unreachable!() };
             assert!(closure.aot.get().is_some(), "the real bundled application must attach");
         }
         evaluator
     }
 
     fn eval_example(evaluator: &mut Evaluator, form: Value, expectation: Value) -> Value {
-        evaluator.runtime_call("rbel-evaluate-form", vec![symbol("example"), form, expectation]).unwrap()
+        evaluator.runtime_call("rbel/evaluate-form", vec![symbol("example"), form, expectation]).unwrap()
     }
 
     #[test]
@@ -577,14 +577,14 @@ mod tests {
             "```rbel code\n(set seen nil)\n(set seen (cons 'once seen))\n```\n",
             "```rbel example\nseen => (once)\n```\n",
         ));
-        let result = evaluator.runtime_call("repl-submit", vec![Value::Nil, Value::Nil, source]).unwrap();
+        let result = evaluator.runtime_call("rbel/repl-submit", vec![Value::Nil, Value::Nil, source]).unwrap();
         let fields = proper_list(result).unwrap();
         assert!(identical(&fields[0], &symbol("t")));
         let lines: Vec<_> = proper_list(fields[3].clone()).unwrap().into_iter()
             .map(|line| crate::document_repl::fragments(line).unwrap()).collect();
         assert_eq!(lines.iter().filter(|line| line.as_str() == "✓").count(), 2);
         assert_eq!(evaluator.evaluate_bel(symbol("seen")).unwrap().to_string(), "(once)");
-        let Value::Closure(evaluate) = &evaluator.globals["rbel-evaluate-form"] else { unreachable!() };
+        let Value::Closure(evaluate) = &evaluator.globals["rbel/evaluate-form"] else { unreachable!() };
         if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
             assert_eq!(evaluate.aot.get().unwrap().dependencies, evaluator.compiler_dependencies());
         }
@@ -609,7 +609,7 @@ mod tests {
         evaluator.evaluate_bel(setup).unwrap();
         assert_ne!(evaluator.expansion_revision, before);
         evaluator.load_repl().unwrap();
-        let Value::Closure(closure) = &evaluator.globals["rbel-evaluate-form"] else { unreachable!() };
+        let Value::Closure(closure) = &evaluator.globals["rbel/evaluate-form"] else { unreachable!() };
         assert!(closure.aot.get().is_some());
     }
 
@@ -619,7 +619,7 @@ mod tests {
         let rebind = Reader::new("(rbel-bind '= (fn (x y) nil))").read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
         evaluator.load_repl().unwrap();
-        let Value::Closure(closure) = &evaluator.globals["rbel-evaluate-form"] else { unreachable!() };
+        let Value::Closure(closure) = &evaluator.globals["rbel/evaluate-form"] else { unreachable!() };
         assert!(closure.aot.get().is_none());
 
         let form = Reader::new("'ready").read_one().unwrap();
@@ -654,7 +654,7 @@ mod tests {
     fn compiled_literal_uses_the_original_pair() {
         let mut evaluator = evaluator();
         let mut run = || {
-            let outcome = evaluator.runtime_call("repl-example-result", vec![
+            let outcome = evaluator.runtime_call("rbel/repl-example-result", vec![
                 Value::Nil, Value::Nil, Value::Nil, Value::Nil, symbol("checked"), Value::Nil,
             ]).unwrap();
             let output = proper_list(outcome).unwrap()[1].clone();

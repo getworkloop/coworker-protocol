@@ -303,7 +303,7 @@ fn cli_action(args: &[String], terminal: bool) -> Result<Value, String> {
         include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/router.rbs")))?.0;
     let args = Value::list(args.iter().map(|arg| eval::text_value(arg)), Value::Nil);
     let terminal = if terminal { eval::symbol("t") } else { Value::Nil };
-    evaluator.runtime_call("cli-action", vec![args, terminal])
+    evaluator.runtime_call("rbel/cli-action", vec![args, terminal])
 }
 
 #[cfg(rbel_startup_builder)]

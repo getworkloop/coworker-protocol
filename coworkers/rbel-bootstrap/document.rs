@@ -54,7 +54,7 @@ fn is_status(value: &Value, expected: &str) -> bool {
 pub(super) fn evaluate_form(
     evaluator: &mut Evaluator, kind: &str, form: Value, expectation: Value,
 ) -> Result<(Rc<str>, Value), String> {
-    let outcome = evaluator.runtime_call("rbel-evaluate-form", vec![symbol(kind), form, expectation])?;
+    let outcome = evaluator.runtime_call("rbel/evaluate-form", vec![symbol(kind), form, expectation])?;
     match proper_list(outcome)?.as_slice() {
         [Value::Symbol(status), value] => Ok((status.clone(), value.clone())),
         _ => Err("invalid RBel form result".into()),
@@ -113,7 +113,7 @@ pub(super) fn scan_document(
             }
             None => (Value::Nil, Value::Nil, Value::Nil),
         };
-        let outcome = proper_list(evaluator.runtime_call("rbel-document-line", vec![state, text, words, number])?)?;
+        let outcome = proper_list(evaluator.runtime_call("rbel/document-line", vec![state, text, words, number])?)?;
         let [next, event] = outcome.as_slice() else {
             return Err("invalid document scan result".into());
         };
@@ -290,7 +290,7 @@ pub(super) fn check_value(evaluator: &mut Evaluator, actual: Value, expected: Va
         Ok(())
     } else {
         let expectation = super::eval::list([symbol(if should_equal { "equal" } else { "different" }), expected]);
-        let message = evaluator.runtime_call("rbel-expectation-error", vec![actual, expectation])?;
+        let message = evaluator.runtime_call("rbel/expectation-error", vec![actual, expectation])?;
         Err(bel_text(message)?)
     }
 }

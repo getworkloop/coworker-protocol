@@ -8,7 +8,7 @@ pub(super) fn prepare(startup: Source, text: &str) -> Result<(Evaluator, Value),
     let mut evaluator = Evaluator::for_stdin_document()?;
     evaluator.load_repl()?;
     let state = evaluator.at_source(Some(Rc::new(startup)), |evaluator| {
-        evaluator.runtime_call("repl-init", vec![text_value(text)])
+        evaluator.runtime_call("rbel/repl-init", vec![text_value(text)])
     })?;
     Ok((evaluator, state))
 }
@@ -127,7 +127,7 @@ pub(super) fn reader_budget() -> Value {
 }
 
 pub(super) fn reader_result(evaluator: &mut Evaluator, cursor: Value, budget: &Value) -> Result<(String, Value, Value), String> {
-    let result = evaluator.runtime_call("reader-form", vec![cursor, budget.clone()])?;
+    let result = evaluator.runtime_call("rbel/reader-form", vec![cursor, budget.clone()])?;
     match proper_list(result)?.as_slice() {
         [Value::Symbol(status), value, rest] => Ok((status.to_string(), value.clone(), rest.clone())),
         _ => Err("invalid interactive reader result".into()),
@@ -135,7 +135,7 @@ pub(super) fn reader_result(evaluator: &mut Evaluator, cursor: Value, budget: &V
 }
 
 pub(super) fn read_section(evaluator: &mut Evaluator, kind: &str, cursor: Value) -> Result<Value, String> {
-    evaluator.runtime_call("repl-read", vec![symbol(kind), cursor])
+    evaluator.runtime_call("rbel/repl-read", vec![symbol(kind), cursor])
 }
 
 fn diagnostic(error: &str) -> Value {
@@ -305,7 +305,7 @@ fn runtime(evaluator: &mut Evaluator, name: &str, args: Vec<Value>) -> io::Resul
 }
 
 fn view(evaluator: &mut Evaluator, state: Value) -> io::Result<(String, Vec<u8>)> {
-    let fields = runtime(evaluator, "repl-view", vec![state])?;
+    let fields = runtime(evaluator, "rbel/repl-view", vec![state])?;
     let [prompt, editing] = fields.as_slice() else { return Err(io::Error::other("invalid REPL view")); };
     Ok((bel_text(prompt.clone()).map_err(io::Error::other)?, editing_bytes(editing.clone()).map_err(io::Error::other)?))
 }
@@ -331,7 +331,7 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
             Key::Exit => ("exit", Value::Nil),
             Key::Enter => ("enter", Value::Nil),
         };
-        let result = runtime(evaluator, "repl-event", vec![state, symbol(event), data])?;
+        let result = runtime(evaluator, "rbel/repl-event", vec![state, symbol(event), data])?;
         let [next, Value::Symbol(action), lines, echo] = result.as_slice() else {
             return Err(io::Error::other("invalid REPL event result"));
         };
@@ -357,7 +357,7 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
                     Ok(()) => ("ok", format!("Wrote {}", path.display())),
                     Err(error) => ("error", error),
                 };
-                let result = runtime(evaluator, "repl-write-result", vec![
+                let result = runtime(evaluator, "rbel/repl-write-result", vec![
                     state, destination.clone(), symbol(status), text_value(&message),
                 ])?;
                 let [next, line] = result.as_slice() else {
@@ -403,7 +403,7 @@ mod tests {
         evaluator.load_repl().unwrap();
         let literal = r#""café \"hi\" \\ path""#;
         let source = format!("```rbel example\n{literal}\n```\n");
-        let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(&source)]).unwrap();
+        let result = runtime(&mut evaluator, "rbel/repl-submit", vec![Value::Nil, Value::Nil, text_value(&source)]).unwrap();
         let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
             .map(|piece| bel_text(piece).unwrap()).collect::<String>();
         assert_eq!(saved, format!("```rbel example\n{literal}\n=> {literal}\n```\n"));
@@ -416,7 +416,7 @@ mod tests {
         evaluator.load_repl().unwrap();
         let value = r#"((body . "café \"hi\" \\ path") ("reply" . done) (message "nested"))"#;
         let source = format!("```rbel example\n'{value}\n```\n");
-        let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(&source)]).unwrap();
+        let result = runtime(&mut evaluator, "rbel/repl-submit", vec![Value::Nil, Value::Nil, text_value(&source)]).unwrap();
         let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
             .map(|piece| bel_text(piece).unwrap()).collect::<String>();
         assert_eq!(saved, format!("```rbel example\n'{value}\n=> {value}\n```\n"));
@@ -433,7 +433,7 @@ mod tests {
             "(message narration \"The door sticks for a moment, then swings open.\"))\n",
             "```\n",
         );
-        let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(source)]).unwrap();
+        let result = runtime(&mut evaluator, "rbel/repl-submit", vec![Value::Nil, Value::Nil, text_value(source)]).unwrap();
         let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
             .map(|piece| bel_text(piece).unwrap()).collect::<String>();
         assert!(saved.contains(concat!(
@@ -450,6 +450,7 @@ mod tests {
         let source = concat!(
             " ; leading trivia\n'(a . b) => (a . b)\n",
             "[id _ nil] ~=> nil\n",
+            "'(std/field rbel/repl-read cwp/invoke text-adventuring/pack /)\n",
             "left =>suffix right ~=>>\n",
             "joined=>name =>(a)\n",
             "read; before marker\n ~=> ; after marker\n nil\n",
@@ -512,7 +513,7 @@ mod tests {
             "\t````\n",
             "after without newline",
         );
-        let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(source)]).unwrap();
+        let result = runtime(&mut evaluator, "rbel/repl-submit", vec![Value::Nil, Value::Nil, text_value(source)]).unwrap();
         assert!(!matches!(result[0], Value::Nil));
         assert!(matches!(result[1], Value::Nil));
         let saved: String = proper_list(result[2].clone()).unwrap().into_iter().rev()
@@ -534,7 +535,7 @@ mod tests {
             "'last\n",
             "```\n",
         );
-        let result = runtime(&mut evaluator, "repl-submit", vec![Value::Nil, Value::Nil, text_value(source)]).unwrap();
+        let result = runtime(&mut evaluator, "rbel/repl-submit", vec![Value::Nil, Value::Nil, text_value(source)]).unwrap();
         assert!(!matches!(result[0], Value::Nil));
         let saved: String = proper_list(result[2].clone()).unwrap().into_iter().rev()
             .map(|piece| bel_text(piece).unwrap()).collect();
@@ -555,7 +556,7 @@ mod tests {
         let mut fence = Value::Nil;
         let mut transcript = Value::Nil;
         let mut submit = |source: &str, evaluator: &mut Evaluator| {
-            let result = runtime(evaluator, "repl-submit", vec![fence.clone(), transcript.clone(), text_value(source)]).unwrap();
+            let result = runtime(evaluator, "rbel/repl-submit", vec![fence.clone(), transcript.clone(), text_value(source)]).unwrap();
             fence = result[1].clone();
             transcript = result[2].clone();
             result

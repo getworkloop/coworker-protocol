@@ -33,12 +33,12 @@ runs with the bootstrap and the foundational list operations in a private
 environment. Actions that evaluate user code initialize the public evaluator.
 
 ```rbel code bootstrap
-(def cli-command-action (command operands)
+(def rbel/cli-command-action (command operands)
   (if (no operands)
       (if (if command (id (car command) \-) nil) 'usage 'file)
-      (cli-operands-action command (cdr operands))))
+      (rbel/cli-operands-action command (cdr operands))))
 
-(def cli-operands-action (command rest)
+(def rbel/cli-operands-action (command rest)
   (if (= command "--read")
       (if (no rest) 'read 'usage)
       (= command "--benchmark") (if (id (cdr rest) nil) 'benchmark 'usage)
@@ -47,8 +47,8 @@ environment. Actions that evaluate user code initialize the public evaluator.
       (if rest 'eval-with 'usage)
       'usage))
 
-(def cli-action (args terminal)
-  (if args (cli-command-action (car args) (cdr args))
+(def rbel/cli-action (args terminal)
+  (if args (rbel/cli-command-action (car args) (cdr args))
       terminal (list 'repl "repl-start.rbel.md")
       'stdin))
 ```
@@ -57,11 +57,11 @@ With no arguments, terminal stdin selects the REPL and redirected stdin
 selects document evaluation.
 
 ```rbel example=terminal-stdin
-(cli-action nil t)
+(rbel/cli-action nil t)
 => (repl "repl-start.rbel.md")
 ```
 
 ```rbel example=piped-stdin
-(cli-action nil nil)
+(rbel/cli-action nil nil)
 => stdin
 ```

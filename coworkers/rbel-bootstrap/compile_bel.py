@@ -18,15 +18,15 @@ bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
 proper pair char string literal bootstrap-global-cell get variable ev mev binding append evmark
 """.split())
 compiled = bootstrap_compiled | frozenset("""
-repl-line repl-plain-run repl-text-word repl-words
-repl-run-example repl-finish-example repl-example-result repl-render-loaded
-repl-validate repl-validate-sections rbel-constant-result
-repl-reverse-onto repl-reverse repl-skip-space repl-space
-repl-break-character repl-break repl-word-span repl-consumed-text
-repl-expectation-marker repl-read-example repl-read-forms repl-read
-reader-ok reader-error reader-skip-comment reader-skip reader-word
-reader-more reader-done reader-accept reader-open reader-in-list reader-dispatch
-reader-step reader-iterate reader-form
+rbel/repl-line rbel/repl-plain-run rbel/repl-text-word rbel/repl-words
+rbel/repl-run-example rbel/repl-finish-example rbel/repl-example-result rbel/repl-render-loaded
+rbel/repl-validate rbel/repl-validate-sections rbel/constant-result
+rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
+rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed-text
+rbel/repl-expectation-marker rbel/repl-read-example rbel/repl-read-forms rbel/repl-read
+rbel/reader-ok rbel/reader-error rbel/reader-skip-comment rbel/reader-skip rbel/reader-word
+rbel/reader-more rbel/reader-done rbel/reader-accept rbel/reader-open rbel/reader-in-list rbel/reader-dispatch
+rbel/reader-step rbel/reader-iterate rbel/reader-form
 """.split())
 # Bound recursive expansion so the generated plan stays within the VM depth margin.
 bounded_rest = {"bootstrap-expand-if": 12}
@@ -48,8 +48,8 @@ public-plan-arguments public-plan-closure public-plan-operator public-plan-if
 public-plan-application public-plan-form public-plan-library-specs public-plan-same-syntax
 public-plan-library-functions public-plan-library-primitives public-plan-library
 """.split())
-fallback = frozenset("""reader-close reader-deliver reader-character reader-string
-repl-render rbel-evaluate-form repl-finish-example""".split())
+fallback = frozenset("""rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+rbel/repl-render rbel/evaluate-form rbel/repl-finish-example""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
 def tokens(source):
@@ -120,7 +120,7 @@ def bind_predicate(form, function, parameter, predicate, specialized):
 def read_defs():
     sources = [(root / file).read_text() for file in paths if file != "areas/rbel/bel.rbel.md"]
     core = (root / "areas/rbel/bootstrap-core.bel").read_text()
-    for name in sorted(compiled | {"rbel-evaluate-form"}):
+    for name in sorted(compiled | {"rbel/evaluate-form"}):
         marker = "(rbel-bind (cdr (lit . " + name + "))"
         if marker in core:
             _, binder, (closure, params, body) = parse(iter(tokens(core[core.index(marker):])))
@@ -154,7 +154,7 @@ def lower_if(clauses):
     return ["rbel-branch", clauses[0], clauses[1], lower_if(clauses[2:])]
 
 def call_name(op):
-    return op.replace("-", "_")
+    return op.replace("/", "_").replace("-", "_")
 
 symbol_indices = {}
 literal_count = 0
@@ -279,9 +279,9 @@ class Lower:
             return f"{call_name(self.name)}_rest(evaluator, {sub(remaining)})?"
         if op == "list":
             return f"list([{', '.join(map(sub, args))}])"
-        if op == "repl-host" and args[0] == "'space":
+        if op == "rbel/repl-host" and args[0] == "'space":
             return f"space({ref(args[1])})"
-        if op == "repl-host":
+        if op == "rbel/repl-host":
             if args[0] not in {
                 "'symbol", "'located", "'reader-budget", "'loaded-output",
                 "'profile-check-start", "'profile-check-end",
@@ -289,7 +289,7 @@ class Lower:
                 raise ValueError(f"unsupported host operation {args[0]}")
             vs = ", ".join(map(sub, args))
             return f"host(evaluator, &[{vs}])?"
-        if (op in compiled or op in optimizer_helpers or op in public_helpers or op == "repl-word-span-symbol") and op not in fallback and op not in slots and op not in tail_regions:
+        if (op in compiled or op in optimizer_helpers or op in public_helpers or op == "rbel/repl-word-span-symbol") and op not in fallback and op not in slots and op not in tail_regions:
             vals = ", ".join(map(sub, args))
             values = self.slot()
             return f"{{ let {values} = [{vals}]; {call_name(op)}(evaluator, &{values})? }}"
@@ -327,7 +327,7 @@ class Lower:
                 return "(" + (" && " if op=="and" else " || ").join(self.test(arg,slots) for arg in args) + ")"
             if op == "no":
                 return f"!({self.test(args[0], slots)})"
-            if op == "repl-host" and args[0] == "'pair":
+            if op == "rbel/repl-host" and args[0] == "'pair":
                 return f"matches!({self.borrow(args[1], slots)}, Value::Pair(_))"
             if op == "id":
                 a, b = args
@@ -350,16 +350,16 @@ class Lower:
             slot = self.slot()
             return [line(f"let {slot} = {self.expr(expression, slots)};"),
                     *self.emit(body, {**slots, name: slot}, indent)]
-        if isinstance(form, list) and form[0] == "repl-let":
+        if isinstance(form, list) and form[0] == "rbel/repl-let":
             _, names, value, body = form
             cursor = self.slot()
             expression = self.expr(value, slots)
-            if len(names) == 2 and isinstance(value, list) and value[0] == "repl-word-span":
-                converted = ["repl-host", "'symbol", names[0]]
+            if len(names) == 2 and isinstance(value, list) and value[0] == "rbel/repl-word-span":
+                converted = ["rbel/repl-host", "'symbol", names[0]]
                 changed = replace_form(body, converted, "compiler-symbol-slot")
                 if changed != body and not includes(changed, names[0]):
                     body = replace_form(changed, "compiler-symbol-slot", names[0])
-                    rewritten = ["repl-word-span-symbol", *value[1:]]
+                    rewritten = ["rbel/repl-word-span-symbol", *value[1:]]
                     expression = self.expr(rewritten, slots)
             out = [line(f"let {cursor} = {expression};")]
             nested = slots.copy()
@@ -487,7 +487,7 @@ class Lower:
                 "    loop {",
                 f"        if {self.test(condition, remaining)} {{",
                 f"            let {items} = Value::list({pending}.into_iter(), Value::Nil);",
-                f"            let {capture} = repl_reverse_onto(evaluator, &[{self.params[accumulator]}.clone(), {items}])?;",
+                f"            let {capture} = rbel_repl_reverse_onto(evaluator, &[{self.params[accumulator]}.clone(), {items}])?;",
                 *self.emit(replacement, output, 3),
                 "        }",
                 *updates,
@@ -520,14 +520,14 @@ def lower_symbol_span(params, form):
     branch, condition, stop, continuation = lower_if(form[1:])
     assert form[0] == "if" and branch == "rbel-branch"
     assert stop == ["join", ["repl-reverse", reversed_chars], ["join", source, "nil"]]
-    assert continuation[0] == "repl-word-span" and continuation[2][0] == "join"
+    assert continuation[0] == "rbel/repl-word-span" and continuation[2][0] == "join"
     _, item, previous = continuation[2]
     assert previous == reversed_chars and not includes(item, reversed_chars)
     assert not includes(condition, reversed_chars) and not includes(continuation[1], reversed_chars)
-    env = Lower("repl-word-span-symbol", params)
+    env = Lower("rbel/repl-word-span-symbol", params)
     slots = {source: "cursor"}
     return [
-        "fn repl_word_span_symbol(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {",
+        "fn rbel_repl_word_span_symbol(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {",
         "    let initial = match &args[1] {",
         "        Value::Nil => None,",
         "        Value::Pair(pair) => match &*pair.borrow() {",
@@ -551,7 +551,7 @@ def lower_symbol_span(params, form):
         "    Ok(Value::pair(symbol, Value::pair(cursor, Value::Nil)))",
         "}",
         "fn symbol_span_fallback(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {",
-        "    let parsed = repl_word_span(evaluator, args)?;",
+        "    let parsed = rbel_repl_word_span(evaluator, args)?;",
         "    let word = car(&parsed)?;",
         f"    let symbol = host(evaluator, &[{constant('symbol')}, word])?;",
         "    Ok(Value::pair(symbol, cdr(&parsed)?))",
@@ -566,15 +566,15 @@ REFERENCE_SOURCES = {
 }
 
 REFERENCE_FORMS = {
-    ('def', 'rbel-evaluate-form'): 'b676fb6997de2bc25ef82b05fe673b4137ad62b83e02c5ece08c7ee76bfbfcbd',
-    ('def', 'rbel-example-result'): 'cad6ba0b19ae1f55a7031cbcc8e6a70ea0727b8f7439923d65e441f164634531',
-    ('def', 'repl-render'): '4fd39d1ffd093292b9fd657af7e8d394d5f3fb8559d8f348fe629e4e576a26e6',
-    ('def', 'reader-close'): 'bbe1052f8bf0ad679330526587c58d2ee67200e90e1dffa30e6266499b37ad6b',
-    ('def', 'reader-deliver'): '8631e7f1c30e9782fb314b10e7ddef17926f58a453a56843990d9bd228ed28de',
-    ('def', 'reader-character'): 'cdc711b9efff5a28a7b0031103f7fa7e19cb175233cb49f7a9a30f42a3a05b6e',
-    ('def', 'reader-string'): '8cee6362346220cf428c458917ee9d24a22be7f26916d03b9b2244a37f4a0f38',
-    ('set', 'repl-bind-fields'): '09885413e69ddcbb21fb0aa74a2fe68b40ecbc5620024f22ad5f7cd8a723eb34',
-    ('set', 'repl-let'): '878f64e8fabea953a025445c135f94db394e81d405ee72315307a681f80e62bd',
+    ('def', 'rbel/evaluate-form'): '7333e478c85dd81c93f2dbdf15fbfb6475a3abe1dfd385b9f5a98cd775dc92d6',
+    ('def', 'rbel/example-result'): 'de19b564faa9872a80d2bf197a1324f399a2d1ed2b1cdc75af11b4c9858fccf3',
+    ('def', 'rbel/repl-render'): 'caa19d8bf69e29d33c823983805d54ca8a7517844e23573e796c8499e41b7365',
+    ('def', 'rbel/reader-close'): '843cc6813d6751a2a5e19dac3765cf3e8fdf8f03b96fee14545374c292cbad1b',
+    ('def', 'rbel/reader-deliver'): '511ee4ffc96e3de74e8ce808fb6afe9df20d16ff9e0338a9bdc40893f5dce988',
+    ('def', 'rbel/reader-character'): 'f65a6403955c96479ddf94a4a3cecd1097cb74874161d8c15d2df391644b4f70',
+    ('def', 'rbel/reader-string'): '569d08a30ccbeeb640509ad96f6738d28ed83d66f20ec9a35af0a6cafda8b3fe',
+    ('set', 'rbel/repl-bind-fields'): '331d36e46286e5de80b49116dc0c7e7b5c8d1a7b41612f2ed90d134e97685a3e',
+    ('set', 'rbel/repl-let'): 'b236688a6ac5c5e6fb7fc009ab93d9497589ecd9595bef743ff3ca921231b268',
 }
 
 
@@ -702,16 +702,16 @@ def render():
             ]) + "),")
             continue
         lower = Lower(name, params)
-        if name != "rbel-evaluate-form":
+        if name != "rbel/evaluate-form":
             out.extend(lower.render(body))
-        if name == "repl-word-span":
+        if name == "rbel/repl-word-span":
             out.extend(lower_symbol_span(params, body))
         refs = ", ".join(f"({slot}, {json.dumps(lower.paths[key])})" for key, slot in lower.literals.items())
-        routine = "rbel_constant_result" if name == "rbel-evaluate-form" else call_name(name)
+        routine = "rbel_constant_result" if name == "rbel/evaluate-form" else call_name(name)
         wrap = f"|eval, args| {routine}(eval, args).map(|value| Some(Step::Done(value)))"
         if name in tail_regions:
             wrap = routine
-        if name == "rbel-evaluate-form":
+        if name == "rbel/evaluate-form":
             wrap = f"|eval, args| {routine}(eval, args).map(|value| (!matches!(value, Value::Nil)).then_some(Step::Done(value)))"
         arities = f"(0, {bounded_rest[name]})" if lower.rest is not None else f"({len(params)}, {len(params)})"
         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
