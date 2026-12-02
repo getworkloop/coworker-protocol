@@ -203,6 +203,10 @@
         (list '(fn (object queue) (do (prnice object queue) (car queue)))
               (list 'quote value) '(newq)))))
 
+(set bootstrap-primitives
+     (cons (cons 'rbel/write-text rbel/write-text) bootstrap-primitives))
+(rbel/publish 'rbel/write-text '(lit prim rbel/write-text) '(rbel/write-text))
+
 (def rbel/warning-line (message)
   (append (rbel/prnice-text message) (list \lf)))
 
