@@ -418,6 +418,18 @@ impl Evaluator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn restored_library_keeps_setup_and_globals_independent() {
+        let mut first = Evaluator::for_stdin_document().unwrap();
+        let mut second = Evaluator::for_stdin_document().unwrap();
+        let lookup = Reader::new("(no (get 'std/field globe id))").read_one().unwrap();
+        crate::assert_value(&first.runtime_form(lookup.clone()).unwrap(), "t");
+        first.evaluate_source(Source::Bundled("scratch.rbel.md")).unwrap();
+        crate::assert_value(&first.runtime_form(lookup.clone()).unwrap(), "nil");
+        crate::assert_value(&second.runtime_form(lookup).unwrap(), "t");
+    }
     use super::super::super::Reader;
 
     #[test]

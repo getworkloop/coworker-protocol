@@ -4,8 +4,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::process::{Command, Stdio};
 
-pub(super) fn prepare(startup: Source, text: &str) -> Result<(Evaluator, Value), String> {
-    let mut evaluator = Evaluator::for_stdin_document()?;
+pub(super) fn prepare(mut evaluator: Evaluator, startup: Source, text: &str) -> Result<(Evaluator, Value), String> {
     evaluator.load_repl()?;
     let state = evaluator.at_source(Some(Rc::new(startup)), |evaluator| {
         evaluator.runtime_call("rbel/repl-init", vec![text_value(text)])
@@ -17,7 +16,7 @@ pub(super) fn run(startup: &str) -> Result<(), String> {
     let startup = Source::bundled(startup)?;
     let text = startup.read()?;
     #[cfg(not(rbel_startup_images))]
-    let (mut evaluator, state) = prepare(startup, &text)?;
+    let (mut evaluator, state) = prepare(Evaluator::for_stdin_document()?, startup, &text)?;
     #[cfg(rbel_startup_images)]
     let (mut evaluator, state) = match startup {
         Source::Bundled("repl-start.rbel.md") => {
@@ -28,7 +27,7 @@ pub(super) fn run(startup: &str) -> Result<(), String> {
             evaluator.activate_bundled_compiler(true);
             (evaluator, state)
         }
-        _ => prepare(startup, &text)?,
+        _ => prepare(Evaluator::for_stdin_document()?, startup, &text)?,
     };
     let _terminal = Terminal::enter()?;
     interact(&mut evaluator, state, &text, &mut io::stdin().lock(), &mut io::stdout().lock())

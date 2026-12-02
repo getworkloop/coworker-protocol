@@ -7,10 +7,11 @@ The [RBel Hello World project](../../archive/rbel-hello-world/README.md) defines
 ## Build an optimized executable
 
 Run `./coworkers/rbel-bootstrap/build.sh /path/to/rbel` in the development
-shell. The build runs the bundled Bel initialization and embeds its results for
-the CLI router, scratch evaluator, and REPL. Each invocation restores a fresh
-evaluator and keeps its own document context. The build also uses Python 3 to
-compile supported bundled Bel routines. The runtime attaches them after
+shell. The build initializes Bel once and embeds its bindings for file and stdin
+execution. The scratch evaluator and REPL start from a copy of those bindings
+and run their own setup before the build saves their images. Each invocation
+restores an independent evaluator with its own document context. Python 3
+compiles supported bundled Bel routines. The runtime attaches them after
 checking their source and dependencies and falls back to interpretation when
 a dependency changes. The launcher caches this
 executable and regenerates it when the build inputs change. [Maintaining the compiler source hashes](../../memos/rbel-compiler-source-hashes.md)
