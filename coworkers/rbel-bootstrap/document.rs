@@ -345,6 +345,7 @@ fn check_examples_inner(
     mut runtime_factory: Option<&mut dyn FnMut() -> Result<Evaluator, String>>,
 ) -> Result<(), String> {
     scan_document(evaluator, source, |evaluator, kind, line, body| {
+        if runtime_factory.is_some() { eprintln!("Checking RBel assertions at line {line}"); }
         if let BlockKind::Runtime(_) = &kind {
             if let Some(factory) = runtime_factory.as_mut() {
                 let mut isolated = (**factory)()?;
