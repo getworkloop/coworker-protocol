@@ -1,7 +1,7 @@
 //! Call the existing host copy of a public Bel list routine when both
 //! environments still implement the same closed group of definitions.
 use super::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const FUNCTIONS: &[&str] = &[
     "no", "atom", "pair", "char", "proper", "string", "mem", "in", "find",
@@ -13,10 +13,50 @@ const DEPENDENCIES: &[&str] = &[
     "apply", "case", "t", "o",
 ];
 
+// Arithmetic is written in Bel down to list operations on unary integers.
+// Replay its closed group of source definitions through the existing closure
+// VM. The forms have already been parsed by Bel, including shorthand and
+// destructuring. Shared constants come from the initialized public bindings.
+const NUMERIC: &[&str] = &[
+    "udrop", "i<", "i+", "i-", "i*", "i/", "i^", "r+", "r-", "r*", "r/",
+    "sr+", "sr-", "srinv", "sr*", "sr/", "srrecip", "sr<", "c+", "c*",
+    "litnum", "inv", "abs", "simplify", "factor", "common",
+    "recip", "+", "-", "*", "/", "inc", "dec",
+];
+const SUPPORT: &[&str] = &[
+    "con", "compose", "combine", "cand", "cor", "foldr", "fuse", "is", "of",
+    "idfn", "split", "numr", "numi", "srnum", "srden", "buildnum",
+];
+const CONSTANTS: &[&str] = &["i0", "i1", "i2", "i10", "i16", "srzero", "srone"];
+
+impl Evaluator {
+    pub(crate) fn collect_numeric(&self, form: &Value, definitions: &mut Vec<Value>) {
+        let Ok(parts) = proper_list(form.clone()) else { return };
+        let Some(Value::Symbol(operator)) = parts.first() else { return };
+        let selected = |name: &str| NUMERIC.contains(&name) || SUPPORT.contains(&name);
+        match operator.as_ref() {
+            "def" if matches!(parts.get(1), Some(Value::Symbol(name)) if selected(name)) =>
+                definitions.push(form.clone()),
+            "set" => {
+                for fields in parts[1..].chunks_exact(2) {
+                    let Value::Symbol(name) = &fields[0] else { continue };
+                    if selected(name) {
+                        definitions.push(list([symbol("set"), fields[0].clone(), fields[1].clone()]));
+                    } else if CONSTANTS.contains(&name.as_ref()) {
+                        let value = value_for(&fields[0], self.globals["globe"].clone()).unwrap();
+                        definitions.push(list([symbol("set"), fields[0].clone(), list([symbol("quote"), value])]));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Library {
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
-    expected: Vec<(Value, Option<Value>)>,
+    expected: HashMap<Rc<str>, Value>,
     checked: Option<(u64, bool)>,
 }
 
@@ -24,11 +64,14 @@ impl Library {
     pub(super) fn prepare(globals: &GlobalBindings) -> Self {
         let mut library = Self::default();
         let Some(reference) = globals.get("rbel/printer-globe") else { return library };
-        for &name in FUNCTIONS.iter().chain(DEPENDENCIES) {
-            let key = symbol(name);
-            let expected = value_for(&key, reference.clone());
-            if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) = (&expected, globals.get(name)) {
-                if FUNCTIONS.contains(&name) {
+        let Some(bindings) = symbol_bindings(reference.clone()) else { return library };
+        let roots = FUNCTIONS.iter().chain(DEPENDENCIES).chain(NUMERIC).chain(SUPPORT).chain(CONSTANTS);
+        for &name in roots.clone() {
+            let expected = bindings.get(name);
+            if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) = (expected, globals.get(name)) {
+                if NUMERIC.contains(&name) {
+                    library.targets.insert(Rc::as_ptr(callable), (Rc::from(name), Value::Closure(host.clone())));
+                } else if FUNCTIONS.contains(&name) {
                     let Ok(parts) = proper_list(Value::Pair(callable.clone())) else { return Self::default() };
                     let [tag, kind, Value::Nil, parameters, body] = parts.as_slice() else { continue };
                     if identical(tag, &symbol("lit")) && identical(kind, &symbol("clo"))
@@ -39,7 +82,26 @@ impl Library {
                     }
                 }
             }
-            library.expected.push((key, expected));
+        }
+        // Follow names in the actual captured closures and transformers too.
+        // For instance rebinding uvar changes how or expands, even though
+        // none of the arithmetic bodies calls uvar directly.
+        let mut pending: Vec<Value> = roots.clone().map(|name| symbol(name)).collect();
+        let mut visited = HashSet::new();
+        while let Some(value) = pending.pop() {
+            match value {
+                Value::Symbol(key) if !library.expected.contains_key(&key) => {
+                    if let Some(binding) = bindings.get(&key) {
+                        library.expected.insert(key, binding.clone());
+                        pending.push(binding.clone());
+                    }
+                }
+                Value::Pair(pair) if visited.insert(Rc::as_ptr(&pair)) => {
+                    let fields = pair.borrow();
+                    pending.extend([fields.0.clone(), fields.1.clone()]);
+                }
+                _ => {}
+            }
         }
         library
     }
@@ -48,13 +110,9 @@ impl Library {
         if let Some((checked, valid)) = self.checked {
             if checked == revision { return valid; }
         }
-        let valid = self.expected.iter().all(|(name, expected)| {
-            match (value_for(name, globe.clone()), expected) {
-                (Some(actual), Some(expected)) => identical(&actual, expected),
-                (None, None) => true,
-                _ => false,
-            }
-        });
+        let valid = symbol_bindings(globe.clone()).is_some_and(|bindings|
+            self.expected.iter().all(|(name, expected)|
+                bindings.get(name).is_some_and(|actual| identical(actual, expected))));
         self.checked = Some((revision, valid));
         valid
     }
@@ -79,6 +137,22 @@ impl Library {
             "join" => Primitive::Join, "type" => Primitive::Type, _ => return None,
         }))
     }
+}
+
+fn symbol_bindings(mut entries: Value) -> Option<HashMap<Rc<str>, Value>> {
+    let mut seen = HashSet::new();
+    let mut bindings = HashMap::new();
+    while let Value::Pair(link) = entries {
+        if !seen.insert(Rc::as_ptr(&link)) { return None; }
+        let (cell, tail) = link.borrow().clone();
+        let Value::Pair(cell) = cell else { return None };
+        let cell = cell.borrow();
+        if let Value::Symbol(name) = &cell.0 {
+            bindings.entry(name.clone()).or_insert_with(|| cell.1.clone());
+        }
+        entries = tail;
+    }
+    matches!(entries, Value::Nil).then_some(bindings)
 }
 
 fn ordinary_stack(mut stack: Value, marker: &Value) -> bool {
