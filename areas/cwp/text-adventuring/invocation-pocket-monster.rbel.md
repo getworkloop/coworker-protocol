@@ -126,7 +126,7 @@ The message and response request remain separately identifiable, even as we expl
 
 ## The person-backed GM™ replies
 
-Using GM™’s session, we can check their inbox for notifications and action requests. Joining the conversation subscribed GM™ to new-message notifications, so the inbox tells us that You™ sent “Let’s play.” 
+Using GM™’s session, we can check their inbox for notifications and action requests. Joining the conversation subscribed GM™ to new-message notifications, so the inbox tells us that You™ sent “Let’s play.”
 
 We can reply, acknowledge, or ignore the notification. Reply sends a message linked to the original; here, we’ll use that reply to fulfill the direct response request too. Acknowledge tells others we received the message without replying, like a read receipt. Ignore removes the notification from our queue. Acknowledging or ignoring the notification does not complete the response request.
 
@@ -139,4 +139,3 @@ OK, for this one, let's read the message and reply.
 ```rbel code pending
 
 ```
-
