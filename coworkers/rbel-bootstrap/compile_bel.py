@@ -19,7 +19,7 @@ proper pair char string literal bootstrap-global-cell get variable ev mev bindin
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
 rbel/finish-token rbel/token-whitespace rbel/tokenize-characters rbel/tokens-default
 rbel/character-member rbel/simple-reader-text
-rbel/read-alphabetic-word rbel/read-ordinary-atom
+rbel/read-alphabetic-word rbel/read-ordinary-atom rbel/alphabetic-character
 rbel/dedup-characters rbel/dedup-default
 rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
 rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed-text
@@ -31,8 +31,8 @@ rbel/unary-cut rbel/unary-product rbel/unary-divmod rbel/unary-gcd rbel/canonica
 rbel/compiled-real-add rbel/compiled-real-divide rbel/compiled-real-operation rbel/compiled-real-order
 """.split())
 compiled = bootstrap_compiled | frozenset("""
-rbel/repl-line rbel/repl-plain-run rbel/repl-text-word rbel/repl-words
-rbel/repl-run-example rbel/repl-finish-example rbel/repl-example-result rbel/repl-render-loaded
+rbel/repl-line rbel/repl-split-lines rbel/repl-plain-run rbel/repl-text-word rbel/repl-words
+rbel/repl-run-example rbel/repl-run-section rbel/repl-finish-example rbel/repl-example-result rbel/repl-render-loaded
 rbel/repl-validate rbel/repl-validate-sections rbel/constant-result
 rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
 rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed-text
@@ -53,8 +53,8 @@ tail_regions = {
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
 }
-region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order"}
-optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes"}
+region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form"}
+optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors", "rbel/repl-run-examples"}
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
@@ -71,7 +71,7 @@ public-plan-immediate-catch public-plan-ccc-body public-plan-immediate-ccc
 public-plan-real-value public-plan-real-operand public-plan-real-arithmetic
 """.split())
 fallback = frozenset("""coin rbel/finite-spine rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
-rbel/repl-render rbel/evaluate-form rbel/repl-finish-example rbel/repl-saved-result""".split())
+rbel/repl-render rbel/evaluate-form repl-fold rbel/repl-saved-result""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
 def tokens(source):
@@ -208,10 +208,16 @@ def replace_form(form, old, new):
         return new
     return [replace_form(arg, old, new) for arg in form] if isinstance(form, list) else form
 
+def is_character(form):
+    return isinstance(form, str) and (form in named_chars or
+                                     (form.startswith(chr(92)) and len(form) == 2))
+
+
 def known_atom(form):
     if isinstance(form, list):
         return len(form) == 2 and form[0] == "type"
-    return form in ("nil", "t", "o") or (form.startswith("'") and len(form) > 1)
+    return (form in ("nil", "t", "o") or (form.startswith("'") and len(form) > 1)
+            or is_character(form))
 
 
 class Lower:
@@ -320,6 +326,11 @@ class Lower:
             vals = ", ".join(map(sub, args))
             values = self.slot()
             return f"{{ let {values} = [{vals}]; {call_name(op)}(evaluator, &{values})? }}"
+        if (op == "repl-fold" and op not in slots and len(args) == 3
+                and args[0] == "rbel/repl-run-example" and args[0] not in slots):
+            values = ", ".join(map(sub, args[1:]))
+            parameters = self.slot()
+            return f"{{ let {parameters} = [{values}]; rbel_repl_run_examples(evaluator, &{parameters})? }}"
         if op in fallback and op not in slots:
             vals = ", ".join(map(sub, args))
             values = self.slot()
@@ -354,6 +365,9 @@ class Lower:
                 return "(" + (" && " if op=="and" else " || ").join(self.test(arg,slots) for arg in args) + ")"
             if op == "no":
                 return f"!({self.test(args[0], slots)})"
+            if op == "in" and op not in slots and len(args) > 1 and all(map(is_character, args[1:])):
+                patterns = " | ".join(self.expr(arg, slots) for arg in args[1:])
+                return f"matches!({self.borrow(args[0], slots)}, {patterns})"
             if op == "rbel/repl-host" and args[0] == "'pair":
                 return f"matches!({self.borrow(args[1], slots)}, Value::Pair(_))"
             if op == "id":
@@ -724,9 +738,36 @@ def lower_reader_form(params, body):
     ]
 
 
+def lower_repl_split_lines(params, body):
+    assert params == ["source", "chunks"]
+    assert syntax(body) == "(rbel/repl-let (plain candidate) (rbel/repl-plain-run source source nil nil t) (if candidate (rbel/repl-let (line rest) (rbel/repl-line (car candidate) (cdr candidate) nil) (let text (repl-reverse line) (rbel/repl-split-lines rest (join (list text (rbel/repl-words text nil)) (rbel/repl-text-chunk plain chunks))))) (repl-reverse (rbel/repl-text-chunk plain chunks))))"
+    out = lower_optimizer_helper("rbel/repl-next-fence", "bootstrap-words.bel")
+    out += lower_optimizer_helper("rbel/repl-split-cursors", "bootstrap-words.bel")
+    return out + [
+        "fn try_rbel_repl_split_lines(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    rbel_repl_split_cursors(evaluator, args).map(|value| Some(Step::Done(value)))",
+        "}", "",
+    ]
+
+
 def render():
     verify_reference()
     out, table = [], []
+    out.extend(lower_optimizer_helper("rbel/repl-run-examples", "bootstrap-words.bel"))
+    repl_guards = (
+        ("repl-reader.rbel.md", "repl-fold", "(function state items)",
+         "(if items (repl-fold function (function state (car items)) (cdr items)) state)", True),
+        ("repl.rbel.md", "rbel/repl-text-chunk", "(reversed chunks)",
+         "(if reversed (join (list (repl-reverse reversed) nil) chunks) chunks)", False),
+    )
+    for file, name, expected_params, expected_body, bootstrap in repl_guards:
+        source = (root / "areas/rbel" / file).read_text()
+        _, _, params, body = parse(iter(tokens(source[source.index(f"(def {name} "):])))
+        assert syntax(params) == expected_params and syntax(body) == expected_body
+        table.append("    (" + ", ".join([
+            json.dumps(name), "(0, 0)", json.dumps(expected_params), json.dumps(expected_body),
+            "None", str(bootstrap).lower(), "&[]",
+        ]) + "),")
     for name in sorted(public_helpers):
         out.extend(lower_optimizer_helper(name, "public-optimizer.bel"))
     for (function, predicate), specialized in static_predicates.items():
@@ -745,6 +786,7 @@ def render():
         "binding": (lower_binding, 2, 2),
         "append": (lower_append, 0, 13),
         "rbel/reader-form": (lower_reader_form, 2, 2),
+        "rbel/repl-split-lines": (lower_repl_split_lines, 2, 2),
     }
     for name, params, body in read_defs():
         if name in specializations:
