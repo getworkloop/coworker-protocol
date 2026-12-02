@@ -99,18 +99,65 @@
       (join (rbel/copy-syntax (car syntax)) (rbel/copy-syntax (cdr syntax)))
       syntax))
 
-(set rbel/source-fn (cdr (get 'fn globe id))
-     rbel/source-fn-shape (rbel/copy-syntax rbel/source-fn)
+(def rbel/fn-dependency (name)
+  (let value (cdr (get name globe id))
+    (list name value (rbel/copy-syntax value))))
+
+; The public transformer uses no, car, cdr and the bootstrap backquote
+; transformer. Its generated list construction uses these list definitions.
+; Check both binding identity and pair contents before constructing directly.
+(def rbel/fn-helpers-match (requirements stack global)
+  (if (no requirements) t
+      (let requirement (car requirements)
+        (let value (cdr (lookup (car requirement) nil stack global))
+          (and (id value (cadr requirement))
+               (rbel/fast-library 'matches-syntax value (caddr requirement))
+               (rbel/fn-helpers-match (cdr requirements) stack global))))))
+
+(set rbel/fn-dependencies
+       (map rbel/fn-dependency '(no id car cdr bquote list append cons reduce join apply spa spd))
      rbel/source-fn-handler (cdr (get 'fn forms id))
-     rbel/source-list (cdr (get 'list globe id))
+     rbel/source-fn (cdr (get 'fn globe id))
+     rbel/source-fn-shape (rbel/copy-syntax rbel/source-fn)
      rbel/apply-source-macro applym)
 
 (set forms (keep (fn (entry) (no (id (car entry) 'fn))) forms))
 
+(def rbel/quoted-operand (form)
+  (and (pair form) (id (car form) 'quote)
+       (pair (cdr form)) (no (cddr form))))
+
+; A changed helper can return an arbitrary expression. A recognizable closure
+; expansion still captures the actual caller environment and the global list
+; constructor. Attach the expansion site only if its body was generated.
+(def rbel/locate-fn-expansion (expansion environment stack globe)
+  (if (and (begins expansion '(list (quote lit) (quote clo) scope) =)
+           (let tail (cddr (cddr expansion))
+             (and (pair tail) (pair (cdr tail))
+                  (rbel/quoted-operand (car tail))
+                  (rbel/quoted-operand (cadr tail))
+                  (no (cddr tail)))))
+      (let tail (cddr (cddr expansion))
+        (let body (cadr (cadr tail))
+          (let site (rbel/stack-source stack)
+            (list (list 'quote (cdr (lookup 'list nil stack globe)))
+                  (cadr expansion) (caddr expansion) (list 'quote environment)
+                  (car tail)
+                  (if (and site (pair body) (no (rbel/source 'located-p body)))
+                      (list 'quote (list 'rbel/source-body site body))
+                      (cadr tail))))))
+      expansion))
+
 (def applym (mac args a s r m)
   (if (and (id mac rbel/source-fn)
-           (rbel/fast-library 'matches-syntax mac rbel/source-fn-shape)
-           (id (cdr (lookup 'list a s (cadr m))) rbel/source-list)
-           (id (cdr (lookup 'scope a s (cadr m))) a))
-      (rbel/source-fn-handler args a s r m)
+           (rbel/fast-library 'matches-syntax mac rbel/source-fn-shape))
+      (if (rbel/fn-helpers-match rbel/fn-dependencies s (cadr m))
+          (rbel/source-fn-handler args a s r m)
+          (applyf (caddr mac) args a
+                  (cons (fu (stack results machine)
+                          (let expansion (rbel/locate-fn-expansion
+                                           (car results) a stack (cadr machine))
+                            (mev (cons (list expansion a) stack) (cdr results) machine)))
+                        s)
+                  r m))
       (rbel/apply-source-macro mac args a s r m)))
