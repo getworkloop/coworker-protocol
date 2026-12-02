@@ -18,6 +18,16 @@ checks = {
              (let alias do (id (alias 'ignored 'kept) 'kept))
              (let do (macro args (list 'quote x))
                (id (dyn x 'rebound (do)) 'rebound))))""",
+    'fn-captures-caller-and-observes-helpers': """(and
+        (let scope 'captured (id ((fn () scope)) 'captured))
+        (let list 'captured (id ((fn () list)) 'captured))
+        (let maker fn
+          (unsafeset bquote (macro ignored (list 'quote (list 'quote 'changed))))
+          (id (maker () 'original) 'changed)))""",
+    'fn-observes-mutated-transformer-helper': """(let maker fn
+        (let helper (fn ignored (list 'quote (list 'quote 'mutated)))
+          (xar (cddr bquote) helper)
+          (id (maker () 'original) 'mutated)))""",
     'public-aif-and-sigerr': """(and
         (eif message (sigerr 'sample nil nil (list nil globe)) (id message 'no-err) nil)
         (let handler (fn (m) (list 'handled m))
