@@ -399,7 +399,7 @@ impl Evaluator {
         let state = decoder.value(state)?;
         let globals = GlobalBindings { values: decoder.bindings(&bindings)?, ..GlobalBindings::default() };
         let evaluator = Self {
-            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(),
+            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
             expansion_revision: 0, bundled_compiler: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),

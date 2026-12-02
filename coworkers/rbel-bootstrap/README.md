@@ -18,7 +18,7 @@ executable and regenerates it when the build inputs change. [Maintaining the com
 Pass `--target wasm32-wasip1` after the output path to build for Wasm. The
 image generator runs on the build host.
 
-## Bootstrap reader probe
+## Read a Bel form
 
 From the repository development shell, pass one Bel form to the launcher.
 
@@ -26,7 +26,7 @@ From the repository development shell, pass one Bel form to the launcher.
 ./coworkers/bin/rbel --read '(join \a nil)'
 ```
 
-The probe prints the parsed form as `(join \a nil)`. It reads symbols, characters, lists, dotted pairs, quotation, and strings (represented as lists of characters). The probe reads forms without evaluating them.
+This prints the parsed form as `(join \a nil)`. The command uses the same reader as documents and the REPL. Bel prints the parsed form without evaluating it.
 
 ## Bel evaluator probe
 

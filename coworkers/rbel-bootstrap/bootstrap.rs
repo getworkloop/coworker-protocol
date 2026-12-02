@@ -9,8 +9,7 @@ mod loader_tests;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
-use std::fmt::{self, Display, Formatter};
-use std::io::{self, IsTerminal, Read};
+use std::io::{self, IsTerminal, Read, Write};
 use std::process::ExitCode;
 use std::rc::Rc;
 use std::str::Chars;
@@ -83,41 +82,6 @@ impl Value {
 
 const NAMED_CHARACTERS: [(&str, char); 5] =
     [("bel", '\x07'), ("tab", '\t'), ("lf", '\n'), ("cr", '\r'), ("sp", ' ')];
-
-impl Display for Value {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Nil => f.write_str("nil"),
-            Self::Symbol(name) => f.write_str(name),
-            Self::Character(character) => {
-                for (name, value) in NAMED_CHARACTERS {
-                    if value == *character {
-                        return write!(f, "\\{name}");
-                    }
-                }
-                write!(f, "\\{character}")
-            }
-            Self::Stream(_) => f.write_str("<stream>"),
-            Self::Closure(_) => f.write_str("#<closure>"),
-            Self::Primitive(_) => f.write_str("#<primitive>"),
-            Self::Pair(_) => {
-                f.write_str("(")?;
-                let mut tail = self.clone();
-                while let Self::Pair(pair) = tail {
-                    let (car, cdr) = &*pair.borrow();
-                    write!(f, "{car}")?;
-                    match cdr {
-                        Self::Nil => return f.write_str(")"),
-                        Self::Pair(_) => f.write_str(" ")?,
-                        other => return write!(f, " . {other})"),
-                    }
-                    tail = cdr.clone();
-                }
-                unreachable!("pair formatter advances only to another pair")
-            }
-        }
-    }
-}
 
 #[derive(Clone)]
 struct Input<'a>(Chars<'a>, usize);
@@ -393,15 +357,14 @@ fn main() -> ExitCode {
         ("stdin", []) => run_stdin(),
         ("read", [_, source]) => cli_evaluator().and_then(|mut evaluator| {
             let value = document_repl::read_one(&mut evaluator, source)?;
-            println!("{value}");
-            Ok(())
+            print_result(&mut evaluator, value)
         }),
         ("eval", [_, sources @ ..]) => cli_evaluator().and_then(|evaluator| print_evaluations(evaluator, sources)),
         ("eval-with", [_, path, sources @ ..]) => {
-            load_document(path, |_| {}).and_then(|evaluator| print_evaluations(evaluator, sources))
+            load_document(path, |_, _| Ok(())).and_then(|evaluator| print_evaluations(evaluator, sources))
         }
         ("benchmark", [_, path]) => benchmark::run(path),
-        ("file", [path]) => load_document(path, |value| println!("{value}")).map(|_| ()),
+        ("file", [path]) => load_document(path, print_result).map(|_| ()),
         ("usage", _) => {
             eprintln!("usage: rbel [<file>] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file>");
             return ExitCode::from(2);
@@ -417,7 +380,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn load_document(path: &str, report: impl FnMut(Value)) -> Result<eval::Evaluator, String> {
+fn load_document(path: &str, report: impl FnMut(&mut eval::Evaluator, Value) -> Result<(), String>) -> Result<eval::Evaluator, String> {
     let document = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
     let evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
     evaluate_document(path, &document, evaluator, report)
@@ -427,7 +390,7 @@ fn evaluate_document(
     label: &str,
     document: &str,
     mut evaluator: eval::Evaluator,
-    report: impl FnMut(Value),
+    report: impl FnMut(&mut eval::Evaluator, Value) -> Result<(), String>,
 ) -> Result<eval::Evaluator, String> {
     document::run_source(&mut evaluator, std::path::Path::new(label), document, report)?;
     Ok(evaluator)
@@ -438,16 +401,19 @@ fn run_stdin() -> Result<(), String> {
     let mut document = String::new();
     stdin.lock().read_to_string(&mut document)
         .map_err(|error| format!("stdin: {error}"))?;
-    evaluate_document("stdin", &document, eval::Evaluator::for_stdin_document()?, |value| {
-        println!("{value}");
-    }).map(|_| ())
+    evaluate_document("stdin", &document, eval::Evaluator::for_stdin_document()?, print_result).map(|_| ())
+}
+
+fn print_result(evaluator: &mut eval::Evaluator, value: Value) -> Result<(), String> {
+    let text = evaluator.format_value(value)?;
+    writeln!(io::stdout().lock(), "{text}").map_err(|error| error.to_string())
 }
 
 fn print_evaluations(mut evaluator: eval::Evaluator, sources: &[String]) -> Result<(), String> {
     for source in sources {
         let form = document_repl::read_one(&mut evaluator, source)?;
         let value = evaluator.evaluate_bel(form)?;
-        println!("{value}");
+        print_result(&mut evaluator, value)?;
     }
     Ok(())
 }
@@ -491,17 +457,34 @@ mod tests {
         let source = "```rbel code\n(load \"rbel.rbel.md\")\n(load \"./areas/cwp/cwp.rbel.md\")\n'loaded\n```\n";
         let mut file_values = Vec::new();
         let evaluator = eval::Evaluator::for_document(std::path::Path::new(path)).unwrap();
-        evaluate_document(path, source, evaluator, |value| {
+        evaluate_document(path, source, evaluator, |_, value| {
             file_values.push(value);
+            Ok(())
         }).unwrap();
 
         let mut stdin_values = Vec::new();
         let evaluator = eval::Evaluator::for_stdin_document().unwrap();
-        evaluate_document("stdin", source, evaluator, |value| {
+        evaluate_document("stdin", source, evaluator, |_, value| {
             stdin_values.push(value);
+            Ok(())
         }).unwrap();
         assert!(!file_values.is_empty());
         assert!(eval::structurally_equal(&eval::list(stdin_values), &eval::list(file_values)));
+    }
+
+    #[test]
+    fn host_printing_uses_the_initialized_bel_printer() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        let rebind = document_repl::read_one(&mut evaluator,
+            "(set print (fn args (err 'unexpected-printer)))").unwrap();
+        evaluator.evaluate_bel(rebind).unwrap();
+        let text = "a \"quoted\" word and a \\ path";
+        let expected = r#""a \"quoted\" word and a \\ path""#;
+        assert_eq!(evaluator.format_value(eval::text_value(text)).unwrap(), expected);
+
+        let expression = r#"(eif payload (err '(rbel/problem "message")) payload 'unexpected)"#;
+        let form = document_repl::read_one(&mut evaluator, expression).unwrap();
+        assert_value(&evaluator.evaluate_bel(form).unwrap(), r#"(rbel/problem "message")"#);
     }
 
     #[test]
@@ -572,7 +555,7 @@ mod tests {
             assert_value(&evaluator.runtime_form(form).unwrap(), expected);
         }
         let form = Reader::new("((fn ((x)) x) '(value))").read_one().unwrap();
-        assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "value");
+        assert_value(&evaluator.runtime_form(form).unwrap(), "value");
     }
 
     #[test]

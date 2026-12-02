@@ -126,6 +126,7 @@ pub(super) struct Evaluator {
     origin: Option<Rc<Source>>,
     pub(super) block_kind: Option<&'static str>,
     pub(super) loaded_output: Vec<Value>,
+    formatting: bool,
     expansion_revision: u64,
     bundled_compiler: Option<BundledCompiler>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -249,9 +250,9 @@ impl Evaluator {
                 false
             };
             if examples {
-                super::document::load_example_document(evaluator, source.path(), &contents, |value| output.push(value))
+                super::document::load_example_document(evaluator, source.path(), &contents, |_, value| { output.push(value); Ok(()) })
             } else {
-                super::document::run_source(evaluator, source.path(), &contents, |_| {})
+                super::document::run_source(evaluator, source.path(), &contents, |_, _| Ok(()))
             }
         });
         self.loaded_output.extend(output);
@@ -386,6 +387,39 @@ impl Evaluator {
             .ok_or("bundled Bel evaluator was not installed")?;
         self.call(evaluator, vec![form], &Scope::default(), 0)
             .map_err(|error| format!("Bel evaluator: {error}"))
+    }
+
+    pub(super) fn print_text(&mut self, value: Value) -> Result<Value> {
+        if self.formatting {
+            return Err("Bel printer is already running".into());
+        }
+        if !self.has_printer_bindings() {
+            return Err("Bel printer was not initialized".into());
+        }
+        let queue = Value::pair(Value::Nil, Value::Nil);
+        let quote = |value| list([symbol("quote"), value]);
+        let form = list([symbol("print"), quote(value), quote(queue.clone())]);
+        self.formatting = true;
+        let result = self.evaluate_printing(form);
+        self.formatting = false;
+        result?;
+        let Value::Pair(queue) = queue else { unreachable!() };
+        let text = queue.borrow().0.clone();
+        Ok(text)
+    }
+
+    pub(super) fn format_value(&mut self, value: Value) -> Result<String> {
+        super::document_repl::bel_text(self.print_text(value)?)
+    }
+
+    pub(super) fn error_text(&mut self, value: Value) -> String {
+        if !self.formatting && self.has_printer_bindings() {
+            return self.format_value(value).unwrap_or_else(|error| format!("could not print Bel error: {error}"));
+        }
+        match value {
+            Value::Symbol(name) => name.to_string(),
+            _ => "Bel raised an error before its printer was available".into(),
+        }
     }
 
     pub(super) fn values_equal(&mut self, actual: Value, expected: Value) -> Result<bool> {

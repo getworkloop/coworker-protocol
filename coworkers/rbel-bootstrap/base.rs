@@ -300,7 +300,12 @@ impl Primitive {
                 Ok(value.clone())
             }
             Self::PrimitiveResult => {
-                let value = evaluator.call(first.clone(), proper_list(second.clone())?, &Scope::default(), 0);
+                let arguments = proper_list(second.clone())?;
+                if matches!(first, Value::Primitive(Self::Error)) && arguments.len() <= 1 {
+                    let message = arguments.into_iter().next().unwrap_or(Value::Nil);
+                    return Ok(entry(Value::Nil, message));
+                }
+                let value = evaluator.call(first.clone(), arguments, &Scope::default(), 0);
                 Ok(match value {
                     Ok(value) => entry(symbol("t"), value),
                     Err(message) => entry(Value::Nil, symbol(&message)),
@@ -330,7 +335,7 @@ impl Primitive {
                 let bits = std::collections::hash_map::RandomState::new().hash_one(0u8);
                 Ok(if bits & 1 == 1 { symbol("t") } else { Value::Nil })
             }
-            Self::Error => Err(first.to_string()),
+            Self::Error => Err(evaluator.error_text(first.clone())),
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
             Self::Load | Self::ReplHost | Self::SourceMetadata => unreachable!(),
         }
@@ -427,7 +432,7 @@ impl Evaluator {
         globals.insert(Rc::from("bootstrap-source-marker"), Value::pair(Value::Nil, Value::Nil).with_source(builtin));
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
-        let mut evaluator = Self { streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, bundled_compiler: None,
+        let mut evaluator = Self { streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
