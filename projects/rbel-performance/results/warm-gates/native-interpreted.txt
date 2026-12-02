@@ -54,4 +54,3 @@ test tests::stdin_document_matches_file_with_relative_loads ... ok
 test tests::bel_language_examples ... ok
 
 test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.46s
-
