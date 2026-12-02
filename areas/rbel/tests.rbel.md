@@ -258,14 +258,16 @@ same operation in the bootstrap runtime and the public evaluator.
               t (err 'append-spine)))))))
 ```
 
-The public definition of `append` observes a replacement for `cons`.
+The public definition of `append` observes a replacement for `cons`. Create
+the checking closure first, since macros can themselves use `cons`.
 
 ```rbel code
 (let saved cons
-  (let installed (set cons (fn args 'custom-cons))
-    (let observed (append '(a) 'tail)
-      (let restored (set cons saved)
-        (if (id observed 'custom-cons) t (err 'append-cons-redefinition))))))
+  ((fn (observed)
+     (cdr (join (set cons saved)
+                (if (id observed 'custom-cons) t (err 'append-cons-redefinition)))))
+   (cdr (join (set cons (fn args 'custom-cons))
+              (append '(a) 'tail)))))
 ```
 
 The bootstrap implementation also observes runtime replacements for `cons` and `apply`.
