@@ -6,9 +6,9 @@ Make accidental overwrites between loaded files visible while preserving Bel’s
 
 ## Current State
 
-Files loaded into one RBel program share global bindings. A later global assignment can replace an earlier value without a warning. `def` and `mac` ultimately use assignment, so function and macro definitions can collide as ordinary `set` writes do.
+Loaded files share global bindings. The evaluator records the first writer's source on the global binding cell. Bel checks that source when `set`, `def`, or `mac` writes a named global. `unsafeset` skips the diagnostic for its own writes.
 
-The [implementation plan](../../areas/rbel/implementation-plan.md) records the agreed warning behavior. Source ownership, assignment warnings, `unsafeset`, and `rbel/warn` remain unimplemented. The reader/printer milestone of [Bel source completion](../bel-source-completion/INTENT.md) supplies the intended printing and diagnostic-stream foundation.
+The [RBel language guide](../../areas/rbel/rbel.rbel.md#shared-global-assignments) describes attribution for macros, functions, and anonymous submissions. `rbel/warn` renders a message with Bel's printing rules and sends the resulting characters to stderr. Reference helpers that use `where` and pair mutation directly can bypass named assignment diagnostics.
 
 ## End State
 
@@ -53,6 +53,8 @@ Raise concrete ambiguities in ownership or macro/REPL attribution, proposed chan
 - Check `unsafeset` results, evaluation order, multiple assignments supported by `set`, and warning suppression. A cross-file assignment inside a value expression must still warn. Subsequent ordinary writes must still warn against the original owner.
 - Capture stdout and stderr independently. Check warning output through Bel’s printer, quiet startup, and unchanged program results after both fresh initialization and image restoration.
 - Run existing Bel, loading, document, CLI, REPL, and startup-image checks; verify native and Wasm behavior where shared execution changes.
+
+[The CLI check](check-warnings.py) accepts either a native RBel executable or a WASI command such as `wasmtime run --dir . /path/to/rbel.wasm`. It captures stdout and stderr separately.
 
 ## Activation / Revalidation
 
