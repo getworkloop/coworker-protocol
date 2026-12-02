@@ -542,6 +542,41 @@ mod tests {
     }
 
     #[test]
+    fn public_nonlocal_exit_preserves_value_identity_and_cleanup() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let value = Value::pair(symbol("first"), symbol("tail"));
+        let exit = list([symbol("throw"), list([symbol("quote"), value.clone()])]);
+        let unreachable = Reader::new("(car 'unreachable)").read_one().unwrap();
+        let form = list([symbol("catch"), exit, unreachable]);
+        assert!(identical(&evaluator.evaluate_bel(form.clone()).unwrap(), &value));
+
+        let protected = Reader::new(concat!(
+            "(let unwound nil ",
+            "  (list (catch (after (throw 'escaped) (set unwound t))) unwound))",
+        )).read_one().unwrap();
+        assert!(make_public_plan(&mut evaluator, protected.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(protected).unwrap(), "(escaped t)");
+
+        let change = Reader::new("(mac catch body '(quote replacement))").read_one().unwrap();
+        evaluator.evaluate_bel(change).unwrap();
+        assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "replacement");
+    }
+
+    #[test]
+    fn public_ccc_preserves_dynamic_nonlocal_transfer() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new(concat!(
+            "(ccc (fn (continuation) ",
+            "  (dyn leave continuation (do (leave 'escaped) (car 'unreachable)))))",
+        )).read_one().unwrap();
+        if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(make_public_plan(&mut evaluator, form.clone()).is_some());
+        }
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "escaped");
+    }
+
+    #[test]
     fn public_reader_leaves_the_original_unread_queue_tail() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let prefix = "[cons _ 'b]";
@@ -691,6 +726,21 @@ mod tests {
         assert_eq!(draws.len(), 3);
         crate::assert_value(&draws[0], "(a . b)");
         assert!(draws.iter().all(|value| identical(value, &draws[0])));
+    }
+
+    #[test]
+    fn public_binary_parser_and_sampler_allocate_fresh_imaginary_parts() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let parse = Reader::new(r#"(parsenum "0" '(t t))"#).read_one().unwrap();
+        let rand = Reader::new("(rand (lit num (+ (t) (t)) (+ nil (t))))")
+            .read_one().unwrap();
+        for form in [parse, rand] {
+            let first = evaluator.evaluate_bel(form.clone()).unwrap();
+            let second = evaluator.evaluate_bel(form).unwrap();
+            let first = proper_list(first).unwrap();
+            let second = proper_list(second).unwrap();
+            assert!(!identical(&first[3], &second[3]));
+        }
     }
 
     #[test]

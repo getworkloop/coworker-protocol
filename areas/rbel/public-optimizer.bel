@@ -161,13 +161,76 @@
                           (car first))
                     (cdr first)))))))
 
+(def public-plan-public-form (name environment)
+  (let fuel (cadr (cddr environment))
+    (let forms-cell (public-plan-cell 'forms (car environment) fuel)
+      (if forms-cell (public-plan-cell name (cdr forms-cell) fuel)))))
+
+(def public-plan-form-entry (name environment)
+  (or (public-plan-public-form name environment)
+      (public-plan-cell name (cadr environment) (cadr (cddr environment)))))
+
+(def public-plan-builtin-form (name environment)
+  (and (no (public-plan-public-form name environment))
+       (public-plan-cell name (cadr environment) (cadr (cddr environment)))))
+
+(def public-plan-exit-value (form environment fuel)
+  (if (or (and (atom form) (literal form))
+          (and (pair form) (in (car form) 'quote 'lit)))
+      (public-plan-form form nil nil environment fuel nil)))
+
+; Eliminate a continuation only when it cannot escape and the first live
+; operation is an unconditional transfer with a compilable literal value.
+(def public-plan-continuation-exit (form name environment fuel)
+  (if (and fuel (pair form))
+      (let operator (car form)
+        (let operands (cdr form)
+          (if (and (id operator name) (pair operands) (no (cdr operands))
+                   (no (public-plan-form-entry name environment)))
+              (public-plan-exit-value (car operands) environment (cdr fuel))
+              (and (id operator 'do) (pair operands)
+                   (public-plan-current-library-binding operator environment)
+                   (no (public-plan-form-entry operator environment))
+                   (public-plan-proper-list operands fuel))
+              (public-plan-continuation-exit (car operands) name environment (cdr fuel)))))))
+
+(def public-plan-immediate-catch (body environment fuel)
+  (if (and (pair body) (public-plan-proper-list body fuel))
+      (public-plan-continuation-exit (car body) 'throw environment fuel)))
+
+(def public-plan-ccc-body (body name environment fuel)
+  (if (and (pair body) (id (car body) 'dyn) (public-plan-builtin-form 'dyn environment))
+      (let operands (cdr body)
+        (if (and (pair operands) (pair (cdr operands)) (pair (cddr operands))
+                 (no (cdr (cddr operands))) (id (cadr operands) name)
+                 (id (type (car operands)) 'symbol) (no (literal (car operands))))
+            (public-plan-continuation-exit (car (cddr operands)) (car operands) environment fuel)))
+      (public-plan-continuation-exit body name environment fuel)))
+
+(def public-plan-immediate-ccc (operands environment fuel)
+  (if (and (pair operands) (no (cdr operands)))
+      (let fn-form (car operands)
+        (if (and (pair fn-form) (id (car fn-form) 'fn)
+                 (public-plan-current-library-binding 'fn environment)
+                 (no (public-plan-form-entry 'fn environment))
+                 (pair (cdr fn-form)) (pair (cddr fn-form)) (no (cdr (cddr fn-form))))
+            (let parameters (cadr fn-form)
+              (if (and (pair parameters) (no (cdr parameters))
+                       (id (type (car parameters)) 'symbol) (no (literal (car parameters))))
+                  (public-plan-ccc-body (car (cddr fn-form)) (car parameters) environment fuel)))))))
+
 ; A compiled random draw may run only in a validated top-level repetition.
 ; Its only continuation is completion or a literal result from do. The
 ; general lowerer remains effect-free and can still retry in the interpreter.
 (def public-plan-root (form parameters owners environment fuel tail)
   (if (and (pair form) (car (cddr (cddr environment))))
       (let operator (car form)
-        (if (and (id operator 'nof) (public-plan-current-library-binding operator environment))
+        (if (and (id operator 'catch) (public-plan-current-library-binding operator environment)
+                 (no (public-plan-form-entry operator environment)))
+            (public-plan-immediate-catch (cdr form) environment fuel)
+            (and (id operator 'ccc) (public-plan-builtin-form operator environment))
+            (public-plan-immediate-ccc (cdr form) environment fuel)
+            (and (id operator 'nof) (public-plan-current-library-binding operator environment))
             (public-plan-repeat (cdr form) parameters owners environment fuel t)
             (and (id operator 'do) (public-plan-current-library-binding operator environment))
             (public-plan-do-with-literal-tail (cdr form) parameters owners environment fuel t)
@@ -191,15 +254,15 @@
         (if order (list (car order) t)))
       (public-plan-sort-order comparator parameters environment)))
 
-(def public-plan-sort-proper (items fuel)
+(def public-plan-proper-list (items fuel)
   (if (no items) t
       (and fuel (pair items))
-      (public-plan-sort-proper (cdr items) (cdr fuel))))
+      (public-plan-proper-list (cdr items) (cdr fuel))))
 
 (def public-plan-sort-input (items by-length fuel)
   (if (no items) t
       (and fuel (pair items)
-           (if by-length (public-plan-sort-proper (car items) fuel)
+           (if by-length (public-plan-proper-list (car items) fuel)
                (public-plan-whole-value (car items) fuel)))
       (public-plan-sort-input (cdr items) by-length (cdr fuel))))
 
