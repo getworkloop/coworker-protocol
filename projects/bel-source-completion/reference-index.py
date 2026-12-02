@@ -7,6 +7,19 @@ import runpy
 from pathlib import Path
 
 blocks = runpy.run_path(str(Path(__file__).with_name('check-examples.py')))['blocks']
+# Non-prompt examples with expected values or output in the surrounding prose.
+standalone = {303, 4481, 4489, 6763, 7551, 7580}
+# Intermediate forms and values shown while explaining a call or expansion.
+expansions = {
+    920, 932, 947, 1156, 1259, 1354, 1385, 1399, 1468, 1580, 1609, 1616,
+    1678, 1770, 1785, 1834, 1841, 1854, 1985, 2000, 2042, 2094, 3443,
+    3449, 4292, 4408, 4513, 4548, 4560, 4601, 5426, 6125, 6137, 6222,
+    6226, 6230, 6234, 6238, 6242, 6390, 6402, 6409, 6415, 6990,
+}
+definitions = re.compile(r'^\((?:def|mac|form|vir|syn|loc|com|tem)\s')
+illustrative_bindings = {3215, 4354, 7003, 7891}
+retained = {(1800, 'vmark'), (2346, 'aif'), (3104, 'smark'),
+            (3148, 'sigerr'), (5410, 'set'), (7620, 'load')}
 # Match reader prefixes separately so a quoted value is one field of set.
 tokens = re.compile(r'''\s+|;[^\n]*|"(?:\\.|[^"\\])*"|¦(?:\\.|[^¦\\])*¦|\\(?:[A-Za-z]+|.)|,@|['`,()\[\]]|[^\s;()\[\]'"`,]+''', re.S)
 
@@ -44,13 +57,30 @@ def fields(source):
 
 def inventory():
     ledger = []
-    for opening, header, lines in blocks():
+    fences = blocks()
+    legacy_outputs = {fences[i + 1][0]
+                      for i, (_, header, body) in enumerate(fences[:-1])
+                      if header.startswith('```rbel example') and body and body[-1].strip() == '>'}
+    for opening, header, lines in fences:
         parts = header.split()
         source = '\n'.join(lines)
         if not header.startswith('```rbel '):
-            kind = 'illustration'
             if any(line.startswith('> ') for line in lines):
+                if header != '```text' or not lines[0].startswith('> '):
+                    raise ValueError(f'unrecognized transcript fence at line {opening}')
                 kind = 'illustrated session'
+            elif opening in standalone:
+                kind = 'standalone illustration'
+            elif opening in legacy_outputs:
+                kind = 'legacy expectation'
+            elif opening == 7560:
+                kind = 'standalone expectation'
+            elif definitions.match(source) or opening in illustrative_bindings:
+                kind = 'illustrative definition'
+            elif opening in expansions:
+                kind = 'illustrative expansion'
+            else:
+                kind = 'syntax fragment'
             ledger.append(dict(line=opening, phase=kind))
         elif 'code' in parts or any(word.startswith('code=') for word in parts):
             phase = ('retained equivalent' if 'pending' in parts else
@@ -65,6 +95,8 @@ def inventory():
                 else:
                     names = [' '.join(row)[:100]]
                 for name in names:
+                    if phase == 'retained equivalent' and (opening + offset, name) not in retained:
+                        raise ValueError(f'unaccounted pending definition {name} at line {opening + offset}')
                     ledger.append(dict(line=opening + offset, fence=opening, phase=phase, operator=op, name=name))
         else:
             ledger.append(dict(line=opening, phase='example', header=header))

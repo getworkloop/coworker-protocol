@@ -1,4 +1,4 @@
-"""Replay the guide's illustrated REPL sessions with their local setup."""
+"""Replay the guide's illustrated sessions and standalone examples."""
 import argparse
 import re
 import runpy
@@ -6,7 +6,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-blocks = runpy.run_path(str(Path(__file__).with_name('check-examples.py')))['blocks']
+reference = runpy.run_path(str(Path(__file__).with_name('check-examples.py')))
+blocks = reference['blocks']
 fences = {n: '\n'.join(lines) for n, header, lines in blocks() if header == '```text'}
 # Entries that are numbers refer to the guide's own setup text fences.
 setup = {
@@ -58,13 +59,36 @@ def sessions():
     return groups
 
 
+def standalone_examples():
+    prose = [''] + reference['REFERENCE'].read_text().splitlines()
+    prn_output = bel_string('1 \n1')
+    groups = {
+        303: [f"(if (= (record (print {fences[303]})) {prn_output}) nil (err 'prn-illustration))"],
+        6763: [f"(if (= (record {fences[6763]}) {bel_string(prose[6770])}) nil (err 'pr-illustration))"],
+        7551: [fences[7551]],
+        7580: [fences[7580]],
+    }
+    for line, definition, expected in [(4481, 4459, '(b a)'), (4489, 4466, '(a b)')]:
+        groups[line] = [fences[definition], *(
+            f"(if (= {expression} '{expected}) nil (err 'fold-illustration-{line}-{i}))"
+            for i, expression in enumerate(fences[line].splitlines(), 1)
+        )]
+    files = {
+        7551: ('foo', fences[7560].encode()),
+        # The prn definition includes a space before the newline.
+        7580: ('foo', ''.join(line + ' \n' for line in prose[7587:7590]).encode()),
+    }
+    return groups, files
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--timeout', type=int, default=300)
-    parser.add_argument('--only', type=int, nargs='+', help='replay particular session groups')
+    parser.add_argument('--only', type=int, nargs='+', help='replay particular groups by opening fence line')
     parser.add_argument('--command', nargs=argparse.REMAINDER, required=True)
     args = parser.parse_args()
-    groups = sessions()
+    standalone, files = standalone_examples()
+    groups = dict(sorted((sessions() | standalone).items()))
     if args.only:
         unknown = set(args.only) - groups.keys()
         if unknown:
@@ -80,10 +104,15 @@ if __name__ == '__main__':
                                       cwd=temp, capture_output=True, timeout=args.timeout)
                 if proc.returncode or proc.stdout.splitlines()[-1:] != [b'"pass"']:
                     raise ValueError(f'{proc.stdout!r} {proc.stderr!r}')
-            except (ValueError, subprocess.TimeoutExpired) as error:
+                if line in files:
+                    name, expected = files[line]
+                    actual = Path(temp, name).read_bytes()
+                    if actual != expected:
+                        raise ValueError(f'{name}: expected {expected!r}, got {actual!r}')
+            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
                 failures.append(line)
                 print(f'FAILED {line} {error}', flush=True)
             else:
                 print(f'passed {line}', flush=True)
     if failures:
-        raise SystemExit(f'Failed illustrated sessions {failures}')
+        raise SystemExit(f'Failed illustrated examples {failures}')
