@@ -562,6 +562,139 @@ Main at `556833f` already sped up public `get` through the shared guarded librar
 
 Five paired runs of the full benchmark document measured 360.708 → 0.833 µs for a first identity hit, 352.916 → 1.042 µs for a last identity hit, and 259.625 → 0.875 µs for a last hit with default equality. Other public calls that reuse a compiled plan also gained, including two-parameter calls at 29.725 → 0.779 µs and variadic cons at 30.837 → 1.862 µs. The warm lookup fixtures with 1,000 evaluations per sample measured 0.521–0.803 µs per call across their three medians. [Paired measurements and ranges](results/warm-gates/public-get-follow-up.txt)
 
+## Public benchmark gates below 1 ms
+
+Started December 2, 2026 at 03:04 Eastern. The collective ceiling is
+December 2 at 15:04 Eastern. Finish earlier if the remaining gates pass.
+
+Start with the slowest timed operation and rerank the remaining categories
+after a gate and its behavior checks pass. The collective budget is a
+12-hour ceiling. Use `direnv exec .`, retain the existing inputs, and check
+the fast cases from PR #26 for regressions. Keep the reference Bel and RBel
+documents as correctness fixtures.
+
+### Random sampling
+
+PR #26 was still open when profiling began. Use its head, `60e31c1`, as
+the provisional runtime baseline. The earlier run on main measured
+201.594 s for ten draws. The experiment branch carries the new benchmark
+documents separately from the PR.
+
+Initial diagnosis on the provisional baseline used independent scratch
+processes under the development shell. They ran concurrently, so use
+these samples for triage. Time one public evaluation after the benchmark
+expectation check. The draw took 14.184 s, `nof` with a constant body took
+7.669 s, `clog2` at ten took 3.896 s, `randlen` at four took 10.841 s,
+four random bit characters took 3.785 s, and reading binary `1010` took
+1.381 s. The parts use separate fixtures. Random rejection, repetition
+and reader costs can overlap in the actual draw.
+
+**First screen.** The host copy of the guarded arithmetic
+group currently accepts only whole-number operands for ordered
+comparison. Try recognizing nonnegative rational values in its existing
+Bel implementation and use the same signed-rational comparator as the
+public definition. Keep the whole-number case and use the public table
+for other values. Measure the standalone rational comparison and the
+`clog2` probe to see whether the change helps the random sampling gate.
+The full ten-draw workload stays the gate.
+
+The comparison trial moved the standalone ratio case from 3.355520 s
+in one baseline sample to 1.546 ms median over five trial samples
+(1.494–1.730 ms). The fixed-input `clog2` case moved from 3.740 s to
+154.091 ms, and one random draw took 11.592 s versus the initial 14.184 s.
+The draw timings are single stochastic samples. Strict and inclusive
+comparison checks passed, including negative numbers and strings on the
+fallback path. A focused native regression warmed a comparison and then
+verified that rebinding the public comparison table still changed the
+result.
+
+**Second screen.** Try accepting short binary integer words
+in the existing guarded library dispatch. The digit loop and numeric
+construction run in Bel. Review decimal or invalid-word fallback and
+then measure public `read`, `randlen`, and one draw. A five-second native
+sample of the constant-body repetition process also showed substantial
+time in evaluator steps, list reads, symbol lookups, and allocation.
+The sample can include setup and expectation work. The timed repetition
+case was 7.997 s in that run.
+
+The first complete ten-draw run on the provisional baseline measured
+319.215 s. It is a single stochastic sample and ran alongside the
+decomposition probes. The short binary parser reduced direct decoding
+of `1010` from 3.007 s to 0.404 ms in single samples. Full public
+`read` on that input was about 1.36 s in both builds. The first two
+alternating `randlen` pairs moved from 11.150 and 11.158 s to 8.085 and
+7.938 s. Single full-draw results varied with rejection. The targeted
+native test confirmed the exact value of `0010` and fallback after
+rebinding the public number constructor. Zero, invalid binary input,
+and decimal input also passed focused checks. A full regular benchmark
+pass kept the compiled call, list-allocation, append, and get guardrails
+in their previous microsecond range.
+
+**Third screen.** The timed owner sampler attributes 1,478
+of 7,311 constant-repetition samples to `host-pattern-contains`, along
+with 3,364 of 16,077 in one random draw and 257 of 1,298 during direct
+public binary reading. Try the equivalent short-circuit branch in
+`bootstrap-patterns.bel`, then compare a bounded compiled form of the
+same Bel tree walk in scratch storage. The bounds preserve interpreter
+handling for deep or otherwise unsupported trees.
+
+Five alternating `randlen` measurements gave medians of 11.150 s
+(10.460–11.216 s) and 7.922 s (7.690–8.085 s) before and after the short
+binary parser. Three pairs of constant-body `nof` runs gave 7.817 s
+(7.645–7.831 s) versus 5.199 s (5.133–5.295 s) for the plain Bel pattern
+rewrite. Three separate diagnostic pairs for the bounded compiled walk
+gave 6.783 s versus 4.796 s medians, with more variation while other
+experiments ran. The compiler variant remains in scratch storage.
+
+Single full ten-draw samples were 319.215 s on PR #26's head, 168.261 s
+with rational comparison, 160.355 s after also adding the binary parser,
+and 73.745 s after the plain pattern rewrite. These stochastic samples
+do not establish an isolated speedup for each stage. All 86 native
+tests passed for the combined workspace candidate. The Wasm comparison
+and direct binary decoding examples passed, at 2.308 ms and 0.607 ms in
+one measurement each.
+
+**Fourth screen.** A scratch Bel sampler folds the same
+coin bits directly into the unary numeric representation and applies
+the source rejection rule. It made one public draw take 8.450 ms and
+all ten draws take 5.325 s in single runs. A separate public check
+confirmed exactly ten whole numbers in range, and a bound of one gave
+zero. Calling the private sampler through a prepared closure averaged
+0.646 ms over 100 draws. A further scratch build compiles the Bel bit
+fold and rejection loop and uses a checked numeric constructor. It
+averaged 0.571 ms per private draw and also passed the full range check.
+A guarded repetition lowering is in progress. The workspace does not
+yet include these sampler or repetition prototypes.
+
+**Random sampling gate passed.** The integrated candidate lowers trusted
+`nof` forms with checked whole-number bounds, and only lowers random
+draws where the top-level continuation cannot fail after a draw. The
+public guard still sees changes to the repeat, random and coin bindings.
+Five native samples of the full ten-draw operation were 100.333,
+103.250, 104.625, 107.375, and 100.708 µs. It also took 112.166 µs in the
+full slow document and 153.333 µs on Wasm. Native tests checked ten
+in-range whole numbers, invalidation after changing `coin`, and the
+identity of a repeated value. A scratch fallback check also verified that
+a replacement `coin` was called once for a bound-one draw. The Wasm
+property check passed.
+
+Five paired regular runs kept the previously fast public paths under
+1 ms. The two-argument call stayed near 0.875 µs, and median variadic
+cons was 2.096 µs. The pattern work also moved `apply or` from 71.012 to
+46.098 ms, nested destructuring from 10.538 to 7.234 ms, and `catch` /
+`throw` from 276.179 to 185.160 ms. Checked REPL submission measured
+85.479 ms versus 86.051 ms.
+
+### Text and sequence processing
+
+After sampling passed, the slow document measured 3.518 s for
+`tokens`, 0.989 s for sorting by length, 0.826 s for `dedup`, and
+1.817 ms for the original ratio comparison. A separate public reader
+run measured 0.936 s. Start with `tokens`. Test a single guarded Bel
+traversal that emits fresh word and result lists for the default
+whitespace set, with the existing evaluator for explicit predicates
+and unsupported input. Keep the existing five-word timing case.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

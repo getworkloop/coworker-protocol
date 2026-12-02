@@ -62,11 +62,80 @@
     (and (all idfn counts)
          (list (rbel/count-order (map car (if descending (rev counts) counts)) inclusive)))))
 
-(def rbel/whole-lt ns (rbel/whole-order ns nil nil))
-(def rbel/whole-gt ns (rbel/whole-order ns t nil))
-(def rbel/whole-le ns (rbel/whole-order ns nil t))
-(def rbel/whole-ge ns (rbel/whole-order ns t t))
+; Keep the public comparison table for other types and representations.
+; A checked nonnegative real uses the same signed-rational comparison as
+; the table's canonical real case.
+(def rbel/unsigned-real-part (value)
+  (let real-part (numr value)
+    (let n (cadr real-part)
+      (let d (caddr real-part)
+        (and (pair d)
+             (rbel/finite-spine n n) (rbel/finite-spine d d)
+             (proper n) (proper d)
+             (all [id _ t] n) (all [id _ t] d)
+             (= value (litnum (list '+ n d)))
+             real-part)))))
+
+(def rbel/ratio-order (parts inclusive)
+  (or (no (cdr parts))
+      (and (if inclusive
+               (no (sr< (cadr parts) (car parts)))
+               (sr< (car parts) (cadr parts)))
+           (rbel/ratio-order (cdr parts) inclusive))))
+
+(def rbel/number-order (numbers descending inclusive)
+  (or (rbel/whole-order numbers descending inclusive)
+      (let parts (map rbel/unsigned-real-part numbers)
+        (and (all idfn parts)
+             (list (rbel/ratio-order (if descending (rev parts) parts) inclusive))))))
+
+(def rbel/whole-lt ns (rbel/number-order ns nil nil))
+(def rbel/whole-gt ns (rbel/number-order ns t nil))
+(def rbel/whole-le ns (rbel/number-order ns nil t))
+(def rbel/whole-ge ns (rbel/number-order ns t t))
 (def rbel/whole-predicate (n) (and (rbel/whole-count n) (list t)))
 (def rbel/positive-predicate (n)
   (let count (rbel/whole-count n)
     (and count (list (if (car count) t nil)))))
+
+; The public reader hands parsenum a complete word and a unary base.
+; Decode short binary integers using the same number constructor as the
+; source parser. Return nil to let the public parser handle other words.
+(def rbel/binary-digits (digits count remaining)
+  (if (no digits) (list count)
+      (and remaining (pair digits))
+      (let bit (car digits)
+        (if (or (id bit \0) (id bit \1))
+            (let doubled (i+ count count)
+              (rbel/binary-digits (cdr digits)
+                                  (if (id bit \1) (join t doubled) doubled)
+                                  (cdr remaining)))))))
+
+(def rbel/binary-number-word (digits base)
+  (if (and digits (= base i2))
+      (let count (rbel/binary-digits digits nil '(t t t t t t t t))
+        (and count (list (buildnum (list '+ (car count) i1)))))))
+
+(def rbel/ceiling-half-count (count)
+  (if count
+      (join t (rbel/ceiling-half-count (cddr count)))))
+
+(def rbel/binary-sample-width (count)
+  (if (cddr count)
+      (join t (rbel/binary-sample-width (rbel/ceiling-half-count count)))
+      i1))
+
+(def rbel/sample-whole (n)
+  (let checked (rbel/whole-count n)
+    (if (and checked (car checked))
+        (let bound (car checked)
+          (let width (rbel/binary-sample-width bound)
+            (if (no (car (rbel/drop-count '(t t t t t t t t) width)))
+                (rbel/compiled-sample-below bound width)))))))
+
+(def rbel/sample-known-whole (bound)
+  (car (rbel/compiled-sample-below bound (rbel/binary-sample-width bound))))
+
+(def rbel/repeat-compiled-body (count body)
+  (if count
+      (join (body) (rbel/repeat-compiled-body (cdr count) body))))

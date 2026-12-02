@@ -10,7 +10,7 @@ const FUNCTIONS: &[&str] = &[
 ];
 const DEPENDENCIES: &[&str] = &[
     "id", "type", "car", "cdr", "join", "=", "list", "let", "fn", "and", "or",
-    "apply", "case", "t", "o", "forms",
+    "apply", "case", "t", "o", "forms", "nof", "do",
 ];
 
 // Arithmetic is written in Bel down to list operations on unary integers.
@@ -22,7 +22,7 @@ const NUMERIC: &[&str] = &[
     "sr+", "sr-", "srinv", "sr*", "sr/", "srrecip", "sr<", "c+", "c*",
     "litnum", "inv", "abs", "simplify", "factor", "common",
     "recip", "+", "-", "*", "/", "inc", "dec", "drop", "nth", "<", ">", "<=", ">=",
-    "number", "real", "int", "whole", "pint",
+    "number", "real", "int", "whole", "pint", "parsenum", "rand",
 ];
 const SUPPORT: &[&str] = &[
     "con", "compose", "combine", "cand", "cor", "foldr", "fuse", "is", "of",
@@ -76,6 +76,8 @@ impl Library {
                 "<=" => "rbel/whole-le", ">=" => "rbel/whole-ge",
                 "number" | "real" | "int" | "whole" => "rbel/whole-predicate",
                 "pint" => "rbel/positive-predicate",
+                "parsenum" => "rbel/binary-number-word",
+                "rand" => "rbel/sample-whole",
                 name => name,
             };
             if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) = (expected, globals.get(host_name)) {
@@ -251,11 +253,12 @@ impl Evaluator {
             };
             args[index] = host;
         }
-        // These routines can allocate fresh pairs but cannot mutate or perform
-        // I/O. A failed speculation leaves the public error path in control.
+        // The sampler validates its input before using the canonical coin.
+        // The remaining routines are pure. A failed speculation leaves
+        // public error handling in control.
         Ok(match self.call(target, args, &Scope::default(), 0) {
             Ok(value) if matches!(name.as_ref(), "drop" | "nth" | "<" | ">" | "<=" | ">="
-                                | "number" | "real" | "int" | "whole" | "pint") => value,
+                                | "number" | "real" | "int" | "whole" | "pint" | "parsenum" | "rand") => value,
             Ok(value) => list([value]),
             Err(_) => Value::Nil,
         })

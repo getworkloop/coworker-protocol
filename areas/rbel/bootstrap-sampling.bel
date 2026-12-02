@@ -1,0 +1,26 @@
+; Reuse Bel's unary number representation while folding coin bits
+; and retrying samples outside the requested bound.
+(def rbel/unary-copy-onto (xs tail)
+  (if xs
+      (join t (rbel/unary-copy-onto (cdr xs) tail))
+      tail))
+
+(def rbel/unary-less (left right)
+  (if (no right) nil
+      (no left) t
+      (rbel/unary-less (cdr left) (cdr right))))
+
+(def rbel/sample-unary-bits (width count)
+  (if width
+      (let doubled (rbel/unary-copy-onto count count)
+        (rbel/sample-unary-bits (cdr width)
+                                (if (coin) doubled (join t doubled))))
+      count))
+
+(def rbel/compiled-sample-below (bound width)
+  (let count (rbel/sample-unary-bits width nil)
+    (if (rbel/unary-less count bound)
+        (list (list 'lit 'num
+                    (list '+ (if count (rbel/unary-copy-onto (cdr count) i1) nil) i1)
+                    srzero))
+        (rbel/compiled-sample-below bound width))))

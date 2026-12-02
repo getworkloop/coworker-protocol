@@ -81,6 +81,8 @@ pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static s
 pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
     read_forms(include_str!("../../areas/rbel/bootstrap-patterns.bel"), evaluator.source(),
                |form| evaluator.runtime_form(form).map(Some))?;
+    read_forms(include_str!("../../areas/rbel/bootstrap-sampling.bel"), evaluator.source(),
+               |form| evaluator.runtime_form(form).map(Some))?;
     let mut public = Vec::new();
     scan_document(evaluator, source, |evaluator, kind, line, body| {
         match &kind {

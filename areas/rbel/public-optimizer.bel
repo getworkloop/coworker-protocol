@@ -100,6 +100,79 @@
             nil))
       nil))
 
+(def public-plan-current-library-binding (name environment)
+  (let fuel (cadr (cddr environment))
+    (let live (public-plan-cell name (car environment) fuel)
+      (let reference (public-plan-cell name rbel/printer-globe fuel)
+        (and live reference (id (cdr live) (cdr reference)))))))
+
+(def public-plan-unary (value fuel)
+  (if (no value) t
+      (and (pair value) fuel (id (car value) t))
+      (public-plan-unary (cdr value) (cdr fuel))))
+
+(def public-plan-known-whole (prepared fuel)
+  (if (and prepared (pair (car prepared)) (id (car (car prepared)) 'quote))
+      (let number (cadr (car prepared))
+        (if (and (pair number) (id (car number) 'lit)
+                 (id (cadr number) 'num))
+            (let n (cadr (car (cddr number)))
+              (and (public-plan-unary n fuel)
+                   (public-plan-same-syntax number
+                     (list 'lit 'num (list '+ n (list t)) (list '+ nil (list t))))
+                   (list n)))))))
+
+(def public-plan-repeat-random (body parameters owners environment fuel)
+  (if (and (pair body) (id (car body) 'rand)
+           (pair (cdr body)) (no (cddr body))
+           (no (public-plan-member 'rand parameters))
+           (public-plan-current-library-binding 'rand environment))
+      (let argument (public-plan-form (cadr body) parameters owners environment fuel nil)
+        (let count (public-plan-known-whole argument fuel)
+          (if (and count (car count))
+              (join (list rbel/sample-known-whole (list 'quote (car count)))
+                    (cdr argument)))))))
+
+(def public-plan-repeat (operands parameters owners environment fuel random)
+  (if (and (pair operands) (pair (cdr operands)) (no (cddr operands)))
+      (let limit (public-plan-form (car operands) parameters owners environment fuel nil)
+        (let count (public-plan-known-whole limit fuel)
+          (if count
+              (let body (or (and random
+                                 (public-plan-repeat-random (cadr operands) parameters owners environment (cdr limit)))
+                            (public-plan-form (cadr operands) parameters owners environment (cdr limit) nil))
+                (if body
+                    (join (list rbel/repeat-compiled-body (list 'quote (car count))
+                                (list 'rbel-closure nil (car body)))
+                          (cdr body)))))))))
+
+(def public-plan-do-with-literal-tail (operands parameters owners environment fuel random)
+  (if (and (pair operands) (pair (cdr operands)) (no (cddr operands))
+           (atom (cadr operands)) (literal (cadr operands)))
+      (let expression (car operands)
+        (let first (or (and random (pair expression) (id (car expression) 'nof)
+                            (public-plan-current-library-binding 'nof environment)
+                            (public-plan-repeat (cdr expression) parameters owners environment fuel t))
+                       (public-plan-form expression parameters owners environment fuel nil))
+          (if first
+              (join (list (list 'rbel-closure (list 'rbel-compiled-discard)
+                                (list 'quote (cadr operands)))
+                          (car first))
+                    (cdr first)))))))
+
+; A compiled random draw may run only in a validated top-level repetition.
+; Its only continuation is completion or a literal result from do. The
+; general lowerer remains effect-free and can still retry in the interpreter.
+(def public-plan-root (form parameters owners environment fuel tail)
+  (if (and (pair form) (car (cddr (cddr environment))))
+      (let operator (car form)
+        (if (and (id operator 'nof) (public-plan-current-library-binding operator environment))
+            (public-plan-repeat (cdr form) parameters owners environment fuel t)
+            (and (id operator 'do) (public-plan-current-library-binding operator environment))
+            (public-plan-do-with-literal-tail (cdr form) parameters owners environment fuel t)
+            (public-plan-form form parameters owners environment fuel tail)))
+      (public-plan-form form parameters owners environment fuel tail)))
+
 (def public-plan-application (form parameters owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
@@ -110,6 +183,14 @@
                 nil)
             (and handler (id operator 'if))
             (public-plan-if operands parameters owners environment fuel tail)
+            (and (id operator 'nof) (car (cddr (cddr environment)))
+                 (no (public-plan-member operator parameters))
+                 (public-plan-current-library-binding operator environment))
+            (public-plan-repeat operands parameters owners environment fuel nil)
+            (and (id operator 'do) (car (cddr (cddr environment)))
+                 (no (public-plan-member operator parameters))
+                 (public-plan-current-library-binding operator environment))
+            (public-plan-do-with-literal-tail operands parameters owners environment fuel nil)
             (or handler (no (id (type operator) 'symbol))
                 (public-plan-member operator parameters))
             nil
