@@ -1319,7 +1319,7 @@ sample. Test captured variables, callback effects and short-circuiting
 before retaining it.
 
 **Find confirmation.** Five full-suite runs confirmed that compiling
-the checked callback keeps the original find case below 1 ms. The
+the checked callback keeps the original find case at **7.167 µs median** (6.833–7.750 µs). The
 native test passed with compilation enabled and disabled. It covered
 the original element's identity, short-circuiting before an invalid
 later element, a captured lexical variable, an effectful predicate,
@@ -1332,7 +1332,8 @@ the nonalternating runs also captured machine-load variation.
 binder for bounded ordinary pair patterns with distinct names. It
 extends the lexical scope before planning the body and uses the same
 reference fallback for optional bindings, typed patterns, or a failing
-shape check. The unchanged fixture took 3.558 µs in the scratch build.
+shape check. The unchanged fixture took 3.558 µs in the scratch build and
+**3.562 µs median** (3.517–3.663 µs) across five full-suite runs.
 The native regression passed for dotted-tail identity, optional
 default evaluation, a shadowed helper, and the reference underargs
 error. In a bounded probe with all AOT disabled, these cases
@@ -1348,12 +1349,42 @@ It returns to the interpreter for callbacks with visible effects.
 The unchanged two-list fixture took 26.392 µs in the scratch build.
 The focused test passed with compilation enabled and disabled, including
 a three-list closure, the shortest-list boundary, an empty input, and
-an effectful predicate left to the reference evaluator.
+an effectful callback left to the reference evaluator.
 
-Final verification is running on the combined tree against the
-original 40 fixtures, including five alternating native suite pairs,
-the complete native tests, the Wasm five-workload and checked-REPL
-fixtures, and the native and Wasm stream checks.
+### Combined confirmation
+
+Compare main at `5079a23` with the combined implementation at `5370578`.
+Build the native executables under `direnv exec .` and run both benchmark
+documents five times per binary with the order alternating in each pair.
+The original 40 fences and their expectation checks remain intact.
+The [paired results](results/warm-hotspot-paired.tsv) include all samples,
+medians, ranges, and percent changes in milliseconds.
+
+| Warm fixture | Main median (ms) | Combined median (ms) | Combined range (ms) |
+| --- | ---: | ---: | ---: |
+| Apply with or | 31.702575 | 0.000125 | 0.000113–0.000133 |
+| Generalized assignment | 17.547750 | 0.265375 | 0.259292–0.298083 |
+| Find with a closure | 8.782542 | 0.007000 | 0.006834–0.007666 |
+| Nested destructuring | 5.045225 | 0.003275 | 0.003146–0.003354 |
+| Multi-list map | 4.165500 | 0.029875 | 0.029292–0.032458 |
+
+All five targets passed in every candidate sample. No median increased by
+10% in the full comparison. The largest increases were 25-character
+concatenation (8.8%), the reader-only paste (5.5%), and the 16-item traversal
+(5.4%). Each pair of ranges overlapped. Five alternating batched
+rechecks with the same inputs and expectations used 5,000 calls each for
+concatenation and traversal and 250 calls for the reader. The paired medians
+were 51.525 → 51.349 µs for concatenation, 8.933 → 8.878 µs for traversal,
+and 0.710 → 0.691 ms for the reader. The increases did not reproduce.
+The checked REPL moved from 0.965
+to 0.883 ms median, bracket reads from 0.370 to 0.354 ms, and the three
+piped CLI medians held at 13.987–15.110 ms. The warm 1 KiB buffered echo
+measured 9.408 ms median (9.393–9.594) across three samples.
+
+All 116 native tests passed. The same five warm fixtures and the checked
+REPL passed under Wasmtime. Generalized assignment, the slowest of the
+five in that Wasm sample, took 0.355 ms. Native and Wasm stream checks
+passed, including buffered UTF-8 frames and the existing bit-reader cases.
 
 ## Trial entry template
 
