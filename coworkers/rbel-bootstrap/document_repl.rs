@@ -575,6 +575,25 @@ mod tests {
     }
 
     #[test]
+    fn generated_multiline_expectation_keeps_its_markdown_fence() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.load_repl().unwrap();
+        let printed = "\"a\n```\n  ````\nb\"";
+        let result = runtime(&mut evaluator, "rbel/repl-example-result", vec![
+            list([text_value("```rbel example\n")]), Value::Nil,
+            text_value(r"(list \a \lf \` \` \` \lf \sp \sp \` \` \` \` \lf \b)"), Value::Nil,
+            symbol("generated"), text_value(printed),
+        ]).unwrap();
+        let display = proper_list(result[1].clone()).unwrap();
+        assert_eq!(fragments(display[0].clone()).unwrap(), format!("=> {printed}"));
+        let mut saved: String = proper_list(result[0].clone()).unwrap().into_iter().rev()
+            .map(|piece| bel_text(piece).unwrap()).collect();
+        saved.push_str("\n```\n");
+        assert!(saved.contains("\n\\```\n  \\````\n"));
+        document::check_examples(&mut evaluator, &saved).unwrap();
+    }
+
+    #[test]
     fn submission_saves_checked_mismatching_and_generated_examples_in_order() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         evaluator.load_repl().unwrap();
