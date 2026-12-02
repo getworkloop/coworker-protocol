@@ -60,7 +60,7 @@ fn assignment_events(evaluator: &mut Evaluator) -> Vec<super::Value> {
 fn run_with_recorded_warnings(path: &Path) -> Evaluator {
     let mut evaluator = record_assignment_warnings(path);
     let source = fs::read_to_string(path).unwrap();
-    super::document::run_source(&mut evaluator, path, &source, |_| {}).unwrap();
+    super::document::run_source(&mut evaluator, path, &source, |_, _| Ok(())).unwrap();
     evaluator
 }
 
@@ -138,7 +138,7 @@ fn named_writes_do_not_invent_a_source_for_anonymous_input() {
     value(&mut evaluator, "(load \"owner.rbel.md\")").unwrap();
     submit(&mut evaluator, "(set named 'overwritten)");
     let source = fs::read_to_string(&path).unwrap();
-    super::document::run_source(&mut evaluator, &path, &source, |_| {}).unwrap();
+    super::document::run_source(&mut evaluator, &path, &source, |_, _| Ok(())).unwrap();
     let events = assignment_events(&mut evaluator);
     assert_eq!(events.len(), 3);
     let builtin = super::eval::proper_list(events[0].clone()).unwrap();
