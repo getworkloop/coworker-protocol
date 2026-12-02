@@ -1,13 +1,12 @@
 use super::{identical, list, pair_field, Evaluator, Primitive, Rc, Result, Value};
 
-pub(in super::super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Value>;
+pub(in super::super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Option<Value>>;
 
 #[derive(Clone, Copy)]
 pub(in super::super) struct Plan {
     pub(super) dependencies: (u64, u64),
     pub(super) arity: (usize, usize),
     pub(super) code: Native,
-    pub(super) declines_nil: bool,
 }
 
 #[inline]
@@ -36,7 +35,7 @@ fn type_value(evaluator: &mut Evaluator, value: Value) -> Result<Value> {
     Primitive::Type.call(evaluator, &[value])
 }
 
-type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, bool, &'static [(usize, &'static str)]);
+type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, &'static [(usize, &'static str)]);
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
 
@@ -104,7 +103,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
     // Attach the complete dependency group or leave all of it in the VM.
     let mut plan = Vec::with_capacity(NATIVE.len());
     let mut literals = vec![Value::Nil; LITERALS];
-    for &(name, arity, params, body, code, declines_nil, bootstrap, refs) in NATIVE {
+    for &(name, arity, params, body, code, bootstrap, refs) in NATIVE {
         if !bootstrap && !include_repl {
             continue;
         }
@@ -123,7 +122,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
             literals[index] = literal;
         }
         if let Some(code) = code {
-            plan.push((closure.clone(), arity, code, declines_nil));
+            plan.push((closure.clone(), arity, code));
         }
     }
     for (name, expected) in [
@@ -143,8 +142,8 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
     protect_dependencies(evaluator);
     let dependencies = evaluator.compiler_dependencies();
     evaluator.compiled_literals = literals;
-    for (closure, arity, code, declines_nil) in plan {
-        closure.aot.set(Some(Plan { dependencies, arity, code, declines_nil }));
+    for (closure, arity, code) in plan {
+        closure.aot.set(Some(Plan { dependencies, arity, code }));
     }
     true
 }
@@ -243,6 +242,36 @@ mod tests {
         let rebind = Reader::new("(rbel-bind 'mem (rbel-closure arguments nil))").read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
         assert!(matches!(classify(&mut evaluator, symbol("t")), Value::Nil));
+    }
+
+    #[test]
+    fn compiled_lookup_preserves_entries_and_falls_back_for_tree_keys() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(get) = &evaluator.globals["get"] else { unreachable!() };
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(get.aot.get().is_some());
+        }
+        let lookup = |evaluator: &mut Evaluator, args| evaluator.runtime_call("get", args);
+        let entries = Reader::new("((a . first) (a . second) ((x) . tree))").read_one().unwrap();
+        let first = car(&entries).unwrap();
+        let actual = lookup(&mut evaluator, vec![symbol("a"), entries.clone()]).unwrap();
+        assert!(identical(&first, &actual));
+        let actual = lookup(&mut evaluator, vec![symbol("a"), entries.clone(), Value::Primitive(Primitive::Id)]).unwrap();
+        assert!(identical(&first, &actual));
+        assert!(matches!(lookup(&mut evaluator, vec![symbol("missing"), entries.clone()]).unwrap(), Value::Nil));
+
+        let tree_key = Reader::new("(x)").read_one().unwrap();
+        let tree_entry = car(&cdr(&cdr(&entries).unwrap()).unwrap()).unwrap();
+        let actual = lookup(&mut evaluator, vec![tree_key, entries.clone()]).unwrap();
+        assert!(identical(&tree_entry, &actual));
+
+        let compare = Reader::new("(rbel-closure (left right) (id left (quote a)))").read_one().unwrap();
+        let compare = evaluator.runtime_form(compare).unwrap();
+        let actual = lookup(&mut evaluator, vec![symbol("other"), entries, compare]).unwrap();
+        assert!(identical(&first, &actual));
+
+        let malformed = Reader::new("((a . first) . malformed)").read_one().unwrap();
+        assert_eq!(lookup(&mut evaluator, vec![symbol("missing"), malformed]).err().as_deref(), Some("expected a pair"));
     }
 
     #[test]

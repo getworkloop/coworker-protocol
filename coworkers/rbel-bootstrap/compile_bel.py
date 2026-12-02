@@ -15,7 +15,7 @@ paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbe
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
-proper pair char string literal
+proper pair char string literal bootstrap-global-cell get
 """.split())
 compiled = bootstrap_compiled | frozenset("""
 repl-line repl-plain-run repl-text-word repl-words
@@ -32,7 +32,7 @@ reader-step reader-iterate reader-form
 bounded_rest = {"bootstrap-expand-if": 12}
 # These reference closures are inlined by the pure atomic and list rules.
 guarded_helpers = frozenset("""
-= all some in mem caris begins list append cons reduce
+= all some in mem caris begins list append cons reduce find
 """.split())
 static_predicates = {("all", "char"): "all-with-char"}
 fallback = frozenset("""reader-close reader-deliver reader-character reader-string
@@ -118,6 +118,11 @@ def read_defs():
         if (match := re.search(re.escape(marker) + r"(?=\s)", core)):
             _, binder, (closure, params, body) = parse(iter(tokens(core[match.start():])))
             assert binder == "'" + name and closure == "fn"
+            yield name, params, body
+            continue
+        assignment = r"(?m)^\(set " + re.escape(name) + r"\s+(\(fn\s)"
+        if (match := re.search(assignment, core)):
+            _, params, body = parse(iter(tokens(core[match.start(1):])))
             yield name, params, body
             continue
         matches = [s[match.start():] for s in sources if (match := re.search(r"(?m)^\(def " + re.escape(name) + r"\s+\(", s))]
@@ -512,6 +517,25 @@ def verify_reference():
             raise ValueError(f"the compiler dependency {name} changed")
 
 
+def lower_lookup(params, body):
+    expected = "(let f (if options (car options) =) (find [f (car _) k] kvs))"
+    assert params == ["k", "kvs", ".", "options"] and syntax(body) == expected
+    return [
+        "fn try_get(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Value>> {",
+        "    let identity_comparison = match args {",
+        "        [Value::Nil | Value::Symbol(_) | Value::Character(_), _] => true,",
+        "        [_, _, Value::Primitive(Primitive::Id)] => true,",
+        "        _ => false,",
+        "    };",
+        "    if identity_comparison {",
+        "        bootstrap_global_cell(evaluator, &args[..2]).map(Some)",
+        "    } else {",
+        "        Ok(None)",
+        "    }",
+        "}", "",
+    ]
+
+
 def render():
     verify_reference()
     out, table = [], []
@@ -524,9 +548,16 @@ def render():
         params, body = read_active_reference(name)
         table.append("    (" + ", ".join([
             json.dumps(name), "(0, 0)", json.dumps(syntax(params)),
-            json.dumps(syntax(body)), "None", "false", "true", "&[]",
+            json.dumps(syntax(body)), "None", "true", "&[]",
         ]) + "),")
     for name, params, body in read_defs():
+        if name == "get":
+            out.extend(lower_lookup(params, body))
+            table.append("    (" + ", ".join([
+                json.dumps(name), "(2, 3)", json.dumps(syntax(params)),
+                json.dumps(syntax(body)), "Some(try_get)", "true", "&[]",
+            ]) + "),")
+            continue
         lower = Lower(name, params)
         if name != "rbel-evaluate-form":
             out.extend(lower.render(body))
@@ -534,10 +565,12 @@ def render():
             out.extend(lower_symbol_span(params, body))
         refs = ", ".join(f"({slot}, {json.dumps(lower.paths[key])})" for key, slot in lower.literals.items())
         routine = "rbel_constant_result" if name == "rbel-evaluate-form" else call_name(name)
-        guarded = str(name == "rbel-evaluate-form").lower()
+        wrap = f"|eval, args| {routine}(eval, args).map(Some)"
+        if name == "rbel-evaluate-form":
+            wrap = f"|eval, args| {routine}(eval, args).map(|value| (!matches!(value, Value::Nil)).then_some(value))"
         arities = f"(0, {bounded_rest[name]})" if lower.rest is not None else f"({len(params)}, {len(params)})"
         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
-                    json.dumps(syntax(body), ensure_ascii=False), f"Some({routine})", guarded, str(name in bootstrap_compiled).lower(), f"&[{refs}]"]
+                    json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]"]
         table.append("    (" + ", ".join(metadata) + "),")
     symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
     storage = [f"thread_local! {{ static CONSTANTS: [Value; {len(symbol_indices)}] = [{symbols}]; }}",
