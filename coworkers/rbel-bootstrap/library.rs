@@ -86,24 +86,30 @@ impl Library {
         // Follow names in the actual captured closures and transformers too.
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
-        let mut pending: Vec<Value> = roots.clone().map(|name| symbol(name)).collect();
-        let mut visited = HashSet::new();
-        while let Some(value) = pending.pop() {
-            match value {
-                Value::Symbol(key) if !library.expected.contains_key(&key) => {
-                    if let Some(binding) = bindings.get(&key) {
-                        library.expected.insert(key, binding.clone());
-                        pending.push(binding.clone());
-                    }
-                }
-                Value::Pair(pair) if visited.insert(Rc::as_ptr(&pair)) => {
-                    let fields = pair.borrow();
-                    pending.extend([fields.0.clone(), fields.1.clone()]);
-                }
-                _ => {}
-            }
-        }
+        library.expected = reachable_bindings(&bindings, roots.copied());
         library
+    }
+
+    pub(super) fn protect_snapshot(globals: &GlobalBindings, pending: &mut Vec<Value>) {
+        let Some(mut entries) = globals.get("rbel/printer-globe").cloned() else { return };
+        // The copied dictionary belongs to the renderer. Its values include
+        // ordinary mutable library data such as templates. Only values used
+        // by compiled closures participate in their syntax guard.
+        if let Some(bindings) = symbol_bindings(entries.clone()) {
+            // Bare spelling depends on the canonical reader and printer, even
+            // when a particular symbol can omit the ordinary round-trip.
+            let spelling = ["print", "prsymbol", "rbel/reference-prsymbol", "saferead", "read", "syntax", "i10"];
+            pending.extend(reachable_bindings(&bindings, spelling.into_iter()).into_values());
+        }
+        let mut seen = HashSet::new();
+        while let Value::Pair(link) = entries {
+            if !seen.insert(Rc::as_ptr(&link)) { break; }
+            link.compiled_syntax.set(true);
+            let (cell, tail) = link.borrow().clone();
+            if let Value::Pair(cell) = cell { cell.compiled_syntax.set(true); }
+            entries = tail;
+        }
+        pending.extend(Self::prepare(globals).expected.into_values());
     }
 
     fn matches(&mut self, revision: u64, globe: &Value) -> bool {
@@ -137,6 +143,30 @@ impl Library {
             "join" => Primitive::Join, "type" => Primitive::Type, _ => return None,
         }))
     }
+}
+
+fn reachable_bindings<'a>(
+    bindings: &HashMap<Rc<str>, Value>, roots: impl Iterator<Item = &'a str>,
+) -> HashMap<Rc<str>, Value> {
+    let mut expected = HashMap::new();
+    let mut pending: Vec<Value> = roots.map(symbol).collect();
+    let mut visited = HashSet::new();
+    while let Some(value) = pending.pop() {
+        match value {
+            Value::Symbol(key) if !expected.contains_key(&key) => {
+                if let Some(binding) = bindings.get(&key) {
+                    expected.insert(key, binding.clone());
+                    pending.push(binding.clone());
+                }
+            }
+            Value::Pair(pair) if visited.insert(Rc::as_ptr(&pair)) => {
+                let fields = pair.borrow();
+                pending.extend([fields.0.clone(), fields.1.clone()]);
+            }
+            _ => {}
+        }
+    }
+    expected
 }
 
 fn symbol_bindings(mut entries: Value) -> Option<HashMap<Rc<str>, Value>> {
