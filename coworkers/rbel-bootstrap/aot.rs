@@ -580,7 +580,15 @@ mod tests {
     fn declined_forms_match_the_reference_result() {
         let mut reference = evaluator();
         let mut evaluator = evaluator();
-        reference.syntax_revision += 1;
+        // Compare the specialized application wrapper with its actual Bel
+        // body. Keep independently checked evaluator and printer helpers live.
+        let Value::Closure(wrapper) = &reference.globals["rbel/evaluate-form"] else { unreachable!() };
+        wrapper.aot.set(None);
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(reference.has_bundled_compiler());
+            let Value::Closure(compiled) = &evaluator.globals["rbel/evaluate-form"] else { unreachable!() };
+            assert!(compiled.aot.get().is_some());
+        }
         for (form, expectation) in [
             ("(quote . ready)", "nil"),
             ("(quote ready extra)", "nil"),
@@ -598,6 +606,33 @@ mod tests {
                 &eval_example(&mut reference, form, expectation),
             ));
         }
+    }
+
+    #[test]
+    fn source_fn_observes_empty_bodies_aliases_and_live_macro_bindings() {
+        for (source, expected) in [
+            ("((fn ()))", "nil"),
+            ("(let seen nil (list ((fn () (set seen 'first) 'last)) seen))", "(last first)"),
+            ("(let maker fn ((maker () 'aliased)))", "aliased"),
+            ("(let fn (macro args '(quote lexical)) (fn unused))", "lexical"),
+            ("(do (set fn (macro args '(quote global))) (fn unused))", "global"),
+        ] {
+            let mut evaluator = Evaluator::for_stdin_document().unwrap();
+            let form = Reader::new(source).read_one().unwrap();
+            crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
+        }
+
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let macro_value = evaluator.evaluate_bel(symbol("fn")).unwrap();
+        let closure = proper_list(macro_value).unwrap()[2].clone();
+        let mut body_slot = closure;
+        for _ in 0..4 { body_slot = cdr(&body_slot).unwrap(); }
+        let saved = car(&body_slot).unwrap();
+        let replacement = Reader::new("(quote (quote mutated))").read_one().unwrap();
+        Primitive::Xar.call(&mut evaluator, &[body_slot.clone(), replacement]).unwrap();
+        let result = evaluator.evaluate_bel(Reader::new("(fn unused)").read_one().unwrap());
+        Primitive::Xar.call(&mut evaluator, &[body_slot, saved]).unwrap();
+        crate::assert_value(&result.unwrap(), "mutated");
     }
 
     #[test]

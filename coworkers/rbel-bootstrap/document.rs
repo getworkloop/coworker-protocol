@@ -333,18 +333,27 @@ pub(super) fn check_examples(evaluator: &mut Evaluator, source: &str) -> Result<
         let BlockKind::Example(name) = kind else {
             return execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(()));
         };
-        let diagnostic = |error: &str| code_diagnostic(line, name.as_deref(), error);
-        let (examples, _) = super::document_repl::examples(&body).map_err(diagnostic)?;
-        if examples.is_empty() {
-            return Err(diagnostic("expected an example"));
-        }
-        for example in examples {
-            let (expected, equal) = example.expectation.ok_or_else(|| diagnostic("missing expectation"))?;
-            check_expectation(evaluator, example.form, expected, equal)
-                .map_err(|error| diagnostic(&error))?;
-        }
+        check_example_block(evaluator, &body, line, name.as_deref())?;
         Ok(None)
     }).map(|_| ())
+}
+
+fn check_example_block(evaluator: &mut Evaluator, body: &str, line: usize, name: Option<&str>) -> Result<(), String> {
+    let diagnostic = |error: &str| code_diagnostic(line, name, error);
+    let parsed = proper_list(read_section(evaluator, "example", text_value(body))?)?;
+    if !is_status(&parsed[0], "ok") { return Err(diagnostic(&bel_text(parsed[1].clone())?)); }
+    let entries = proper_list(proper_list(parsed[1].clone())?[0].clone())?;
+    if entries.is_empty() { return Err(diagnostic("expected an example")); }
+    for entry in entries {
+        let fields = proper_list(entry)?;
+        if matches!(fields[2], Value::Nil) { return Err(diagnostic("missing expectation")); }
+        let (status, value) = evaluate_form(evaluator, "example", fields[1].clone(), fields[2].clone())
+            .map_err(|error| diagnostic(&error))?;
+        if status.as_ref() != "checked" {
+            return Err(diagnostic(&bel_text(value).unwrap_or_else(|_| "missing expectation".into())));
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn check_expectation(evaluator: &mut Evaluator, expression: Value, expected: Value, should_equal: bool) -> Result<(), String> {
@@ -374,17 +383,7 @@ mod tests {
         scan_document(&mut evaluator, source, |evaluator, kind, line, body| {
             if let BlockKind::Example(name) = kind {
                 eprintln!("Checking reference example at line {line}");
-                let parsed = proper_list(read_section(evaluator, "example", text_value(&body))?)?;
-                let diagnostic = |error: &str| code_diagnostic(line, name.as_deref(), error);
-                if !is_status(&parsed[0], "ok") { return Err(diagnostic(&bel_text(parsed[1].clone())?)); }
-                for entry in proper_list(proper_list(parsed[1].clone())?[0].clone())? {
-                    let fields = proper_list(entry)?;
-                    let (status, value) = evaluate_form(evaluator, "example", fields[1].clone(), fields[2].clone())
-                        .map_err(|e| diagnostic(&e))?;
-                    if status.as_ref() != "checked" {
-                        return Err(diagnostic(&bel_text(value).unwrap_or_else(|_| "missing expectation".into())));
-                    }
-                }
+                check_example_block(evaluator, &body, line, name.as_deref())?;
             }
             Ok(None)
         }).unwrap_or_else(|error| panic!("bel.rbel.md:{error}"));
