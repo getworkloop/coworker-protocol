@@ -97,11 +97,13 @@ pub(in super::super) fn protect_dependencies(evaluator: &Evaluator) -> bool {
     // User bindings live in globe. Generated code reads runtime bindings
     // and compiled syntax; live evaluation still receives the current globe.
     let globe = evaluator.globals.get("globe").cloned().unwrap_or(Value::Nil);
+    let printer = evaluator.globals.get("rbel/printer-globe");
     let mut pending: Vec<_> = evaluator.globals.values().cloned().collect();
+    super::super::library::Library::protect_snapshot(&evaluator.globals, &mut pending);
     let mut pairs = HashSet::new();
     let mut closures = HashSet::new();
     while let Some(value) = pending.pop() {
-        if identical(&value, &globe) {
+        if identical(&value, &globe) || printer.is_some_and(|snapshot| identical(&value, snapshot)) {
             continue;
         }
         match value {
@@ -200,6 +202,18 @@ mod tests {
 
     fn eval_example(evaluator: &mut Evaluator, form: Value, expectation: Value) -> Value {
         evaluator.runtime_call("rbel/evaluate-form", vec![symbol("example"), form, expectation]).unwrap()
+    }
+
+    #[test]
+    fn snapshot_protects_callable_syntax_and_reader_constants_while_templates_remain_mutable() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let evaluator = Evaluator::for_stdin_document().unwrap();
+        let snapshot = &evaluator.globals["rbel/printer-globe"];
+        for (name, protected) in [("i10", true), ("read", true), ("get", true), ("templates", false)] {
+            let Value::Pair(value) = super::super::super::value_for(&symbol(name), snapshot.clone()).unwrap()
+                else { panic!("expected a pair in {name}") };
+            assert_eq!(value.compiled_syntax.get(), protected, "{name}");
+        }
     }
 
     #[test]
