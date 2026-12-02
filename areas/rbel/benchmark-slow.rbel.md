@@ -104,6 +104,28 @@ the anonymous function and quoted argument.
 => (fn (_) (cons _ (quote b)))
 ```
 
+## Piped standard input
+
+These native cases run one `rbel --eval` expression in a fresh process.
+Each child receives the same input, `a` followed by a newline, on a pipe.
+The reported wall-clock time includes process startup, stream reading and
+printing. The runner checks the printed result after timing.
+
+```rbel id=bel-stdin-rdc example timing=stdin input=a
+(rdc)
+=> \a
+```
+
+```rbel id=bel-stdin-peek example timing=stdin input=a
+(peek)
+=> \a
+```
+
+```rbel id=bel-stdin-read example timing=stdin input=a
+(read)
+=> a
+```
+
 ## Public random sampling
 
 Evaluate `(nof 10 (rand 10))` using the numeric value prepared in setup.

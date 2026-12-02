@@ -1,5 +1,5 @@
 use super::{document::{self, BlockKind}, document_repl, eval::{proper_list, Evaluator, Scope}};
-use std::{collections::HashSet, hint::black_box, path::Path, process::Command, time::Instant};
+use std::{collections::HashSet, hint::black_box, io::Write, path::Path, process::{Command, Stdio}, time::Instant};
 
 pub(super) fn run(path: &str) -> Result<(), String> {
     let source = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
@@ -70,13 +70,29 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
         }
         return Ok(start.elapsed().as_secs_f64() / f64::from(calls));
     }
-    if timing == "cold" {
-        if calls != 1 { return Err("cold startup requires one call per process".into()); }
+    if matches!(timing, "cold" | "stdin") {
+        if calls != 1 { return Err(format!("{timing} requires one call per process")); }
+        let input = if timing == "stdin" {
+            let token = directive("input=").filter(|token| !token.is_empty())
+                .ok_or("stdin benchmarks need an input token")?;
+            Some(format!("{token}\n"))
+        } else {
+            None
+        };
         let executable = std::env::current_exe().map_err(|error| error.to_string())?;
         let mut command = Command::new(executable);
         command.arg("--eval").arg(example.form_source);
         let start = Instant::now();
-        let output = command.output().map_err(|error| error.to_string())?;
+        let output = if let Some(input) = input {
+            let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped())
+                .spawn().map_err(|error| error.to_string())?;
+            let written = child.stdin.as_mut().expect("spawned with piped stdin").write_all(input.as_bytes());
+            let output = child.wait_with_output().map_err(|error| error.to_string())?;
+            written.map_err(|error| error.to_string())?;
+            output
+        } else {
+            command.output().map_err(|error| error.to_string())?
+        };
         let elapsed = start.elapsed().as_secs_f64();
         if !output.status.success() {
             return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());

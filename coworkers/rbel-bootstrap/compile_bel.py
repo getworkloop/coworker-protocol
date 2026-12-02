@@ -15,10 +15,10 @@ paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbe
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
-proper pair char string literal bootstrap-global-cell get variable ev mev binding append evmark
+proper pair char string literal bootstrap-global-cell inwhere get variable ev mev binding append evmark
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
 rbel/finish-token rbel/token-whitespace rbel/tokenize-characters rbel/tokens-default
-rbel/character-member rbel/simple-reader-text
+rbel/character-member rbel/simple-reader-text rbel/finite-spine rbel/equal-to-text rbel/gets-text-entry
 rbel/read-alphabetic-word rbel/read-ordinary-atom rbel/alphabetic-character
 rbel/dedup-characters rbel/dedup-default
 rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
@@ -70,7 +70,7 @@ public-plan-exit-value public-plan-continuation-exit
 public-plan-immediate-catch public-plan-ccc-body public-plan-immediate-ccc
 public-plan-real-value public-plan-real-operand public-plan-real-arithmetic
 """.split())
-fallback = frozenset("""coin rbel/finite-spine rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+fallback = frozenset("""coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-render rbel/evaluate-form repl-fold rbel/repl-finish-example rbel/repl-saved-result""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
@@ -671,6 +671,20 @@ def lower_optimizer_helper(name, file="bootstrap-optimizer.bel"):
     return code
 
 
+def lower_inwhere(params, body):
+    assert params == ["s"]
+    assert syntax(body) == "(let e (car (car s)) (and (begins e (list smark 'loc)) (cddr e)))"
+    return lower_optimizer_helper("bootstrap-location-tail") + [
+        "fn try_inwhere(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        '    let Some(marker) = evaluator.globals.get("smark").cloned() else { return Ok(None); };',
+        "    match bootstrap_location_tail(evaluator, &[args[0].clone(), marker]) {",
+        "        Ok(Value::Pair(result)) => Ok(Some(Step::Done(result.borrow().0.clone()))),",
+        "        _ => Ok(None),",
+        "    }",
+        "}", "",
+    ]
+
+
 def lower_binding(params, body):
     assert params == ["v", "s"]
     assert syntax(body) == "(get v (map caddr (keep [begins _ (list smark 'bind) id] (map car s))) id)"
@@ -775,6 +789,7 @@ def render():
         ]) + "),")
     specializations = {
         "get": (lower_lookup, 2, 3),
+        "inwhere": (lower_inwhere, 1, 1),
         "binding": (lower_binding, 2, 2),
         "append": (lower_append, 0, 13),
         "rbel/reader-form": (lower_reader_form, 2, 2),

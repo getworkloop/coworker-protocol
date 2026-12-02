@@ -229,3 +229,29 @@
             (let text (repl-reverse line)
               (rbel/repl-split-cursors rest (join (list text (rbel/repl-words text nil)) preceding))))
           (repl-reverse preceding)))))
+
+(def rbel/finite-spine (slow fast)
+  (if (atom fast) t
+      (atom (cdr fast)) t
+      (let next (cddr fast)
+        (if (id (cdr slow) next) nil (rbel/finite-spine (cdr slow) next)))))
+
+; With a finite string on the right, structural equality compares a character
+; at each position. A differing atom or pair ends the comparison immediately.
+(def rbel/equal-to-text (value text)
+  (if (no text) (no value)
+      (and (pair value) (id (car value) (car text))
+           (rbel/equal-to-text (cdr value) (cdr text)))))
+
+(def rbel/gets-text-entry (text entries)
+  (if (no entries) (list nil)
+      (and (pair entries) (pair (car entries)))
+      (let entry (car entries)
+        (if (rbel/equal-to-text (cdr entry) text)
+            (list entry)
+            (rbel/gets-text-entry text (cdr entries))))))
+
+(def rbel/gets-text (text entries . options)
+  (if (and (no options) (rbel/finite-spine text text) (string text)
+           (rbel/finite-spine entries entries))
+      (rbel/gets-text-entry text entries)))

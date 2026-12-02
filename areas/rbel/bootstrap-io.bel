@@ -1,11 +1,5 @@
 ; The reference checks string before consulting its list of shared cells.
 ; A cdr cycle cannot be a string. Let the normal pair printer label it.
-(def rbel/finite-spine (slow fast)
-  (if (atom fast) t
-      (atom (cdr fast)) t
-      (let next (cddr fast)
-        (if (id (cdr slow) next) nil (rbel/finite-spine (cdr slow) next)))))
-
 (set bootstrap-primitives (cons (cons 'rbel/finite-spine rbel/finite-spine) bootstrap-primitives))
 (bootstrap-bind-global globe 'ustring
   (bel '(let reference ustring
@@ -228,3 +222,108 @@
     (if (id (car parsed) 'ok)
         (cadr parsed)
         (err 'unsupported-compiled-reader-input))))
+
+; With no other runnable thread, the bootstrap VM can drive the reference
+; bit loop using the same nonblocking primitive and the live public buffers.
+; Publish every bit before requesting another. A miss leaves the partial byte
+; available to the interpreter. Let its error handler handle failed primitives.
+(def rbel/decode-stream-bits (stream buffer bits chars)
+  (let entry (car (rbel/gets-text-entry (bootstrap-reverse-onto (cdr bits) nil) chars))
+    (if entry
+        (let removed (xdr buffer nil) (list (car entry)))
+        (let result (rbel/primitive-result rdb (list stream))
+          (let bit (cdr result)
+            (if (no (car result)) (list nil bit)
+                (or (no bit) (id bit 'eof)) (list bit)
+                bits
+                (let written (xdr bits (join bit (cdr bits)))
+                  (rbel/decode-stream-bits stream buffer bits chars))
+                (let first (list stream bit)
+                  (let written (xdr buffer (list first))
+                    (rbel/decode-stream-bits stream buffer first chars)))))))))
+
+; Other shapes, including multiple streams with partial bytes, take the
+; ordinary reader. Shared compiler syntax must remain on its mutation path.
+(def rbel/stream-bit-buffer (stream global)
+  (let buffer (get 'bbuf global id)
+    (let entries (cdr buffer)
+      (if (and (rbel/fast-library 'data-cell buffer)
+               (or (no entries)
+                   (and (pair entries) (no (cdr entries))
+                        (rbel/fast-library 'data-cell (car entries))
+                        (id stream (car (car entries)))
+                        (rbel/finite-spine (cdr (car entries)) (cdr (car entries)))
+                        (string (cdr (car entries))))))
+          buffer))))
+
+(def rbel/stream-lookahead (stream entries)
+  (if (and (pair entries) (pair (car entries)))
+      (let cell (car entries)
+        (if (id stream (car cell))
+            (if (and (rbel/fast-library 'data-cell cell)
+                     (or (no (cdr cell)) (char (cdr cell)) (id (cdr cell) 'eof))) cell)
+            (rbel/stream-lookahead stream (cdr entries))))))
+
+(def rbel/stream-character (name stream cell buffer chars)
+  (let saved (cdr cell)
+    (let decoded (if saved (list saved) (rbel/decode-stream-bits stream buffer (car (cdr buffer)) chars))
+      (if (cdr decoded) decoded
+          (let c (car decoded)
+            (if c
+                (let updated (if (id name 'peek)
+                                 (if (no saved) (xdr cell c))
+                                 (if saved (xdr cell nil)))
+                  (list (if (id c 'eof) nil c)))))))))
+
+; Keep the delimiter in the stream's own lookahead cell. For the other
+; word spellings, resume parseword with the accumulated text and default base.
+(def rbel/stream-finish-word (letters global)
+  (let text (bootstrap-reverse-onto letters nil)
+    (let parsed (rbel/read-ordinary-atom text (rbel/repl-host 'reader-budget))
+      (if (and parsed (id (car parsed) 'ok) (no (caddr parsed)))
+          (list (cadr parsed))
+          (list (cdr (get 'parseword global id)) (list text (cdr (get 'i10 global id))))))))
+
+(def rbel/stream-word-tail (stream cell buffer chars global syntax letters)
+  (let next (rbel/stream-character 'peek stream cell buffer chars)
+    (if (no next) (rbel/stream-word-tail stream cell buffer chars global syntax letters)
+        (cdr next) next
+        (let c (car next)
+          (if (or (no c) (rbel/token-whitespace c) (id c \;) (get c syntax id))
+              (rbel/stream-finish-word letters global)
+              (let taken (xdr cell nil)
+                (rbel/stream-word-tail stream cell buffer chars global syntax (join c letters))))))))
+
+(def rbel/stream-word (stream cell buffer chars global)
+  (let peeked (rbel/stream-character 'peek stream cell buffer chars)
+    (if (cdr peeked) peeked
+        (rbel/alphabetic-character (car peeked))
+        (let first (car peeked)
+          (let syntax (cdr (get 'syntax global id))
+            (if (no (get first syntax id))
+                (let taken (xdr cell nil)
+                  (rbel/stream-word-tail stream cell buffer chars global syntax (list first)))))))))
+
+(def rbel/try-stream (name stream global)
+  (let buffer (rbel/stream-bit-buffer stream global)
+    (if buffer
+        (let chars (cdr (get 'chars global id))
+          (if (id name 'bitc) (rbel/decode-stream-bits stream buffer (car (cdr buffer)) chars)
+              (let ports (cdr (get 'cbuf global id))
+                (if (rbel/finite-spine ports ports)
+                    (let cell (rbel/stream-lookahead stream ports)
+                      (if cell
+                          (if (id name 'read) (rbel/stream-word stream cell buffer chars global)
+                              (rbel/stream-character name stream cell buffer chars)))))))))))
+
+(def rbel/try-reader (name args stack global)
+  (if (no (cdr args))
+      (if (and (id name 'read) (pair (car args)))
+          (let answer (rbel/primitive-result rbel/read-simple-queue args)
+            (if (car answer) (cdr answer)))
+          (and (id global globe) (no (binding 'err stack)))
+          (let s (if args (car args) (cdr (or (binding 'ins stack) (get 'ins global id))))
+            (if (or (no s) (id (type s) 'stream))
+                (rbel/try-stream name
+                  (if (and (no (id name 'bitc)) (id s (cdr (get 'rbel/stdin global id)))) nil s)
+                  global))))))

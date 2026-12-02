@@ -336,3 +336,56 @@ fn repl_examples_use_the_live_finisher_after_a_relative_runtime_load() {
         .map(|line| super::document_repl::fragments(line).unwrap()).collect::<Vec<_>>();
     assert_eq!(display, ["live finisher", "live finisher"]);
 }
+
+#[test]
+fn stream_reader_preserves_lookahead_word_delimiters_and_partial_bits() {
+    let files = Files::new();
+    let path = files.write("input.txt", "ab x.y\nZ");
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let open = format!("(set reader-test-port (open \"{}\" 'in))", path.display());
+    value(&mut evaluator, &open).unwrap();
+    for (form, expected) in [
+        ("(peek reader-test-port)", r"\a"),
+        ("(peek reader-test-port)", r"\a"),
+        ("(read reader-test-port)", "ab"),
+        ("(rdc reader-test-port)", r"\sp"),
+        ("(read reader-test-port)", "(x y)"),
+        ("(rdc reader-test-port)", r"\lf"),
+        ("(do (set bbuf (list (list reader-test-port (rdb reader-test-port)))) nil)", "nil"),
+        ("(rdc reader-test-port)", r"\Z"),
+        ("bbuf", "nil"),
+        ("(peek reader-test-port)", "nil"),
+        ("(cdr (get reader-test-port cbuf id))", "eof"),
+        ("(rdc reader-test-port)", "nil"),
+        ("(cdr (get reader-test-port cbuf id))", "nil"),
+    ] {
+        let actual = value(&mut evaluator, form).unwrap();
+        crate::assert_value(&actual, expected);
+    }
+    value(&mut evaluator, "(close reader-test-port)").unwrap();
+}
+
+#[test]
+fn stream_word_read_uses_the_live_public_parser() {
+    let files = Files::new();
+    let path = files.write("word.txt", "alpha\n");
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let open = format!("(set reader-test-port (open \"{}\" 'in))", path.display());
+    value(&mut evaluator, &open).unwrap();
+    value(&mut evaluator, "(set parseword (fn (text base) 'rebound))").unwrap();
+    let result = value(&mut evaluator, "(read reader-test-port)").unwrap();
+    crate::assert_value(&result, "rebound");
+    let delimiter = value(&mut evaluator, "(peek reader-test-port)").unwrap();
+    crate::assert_value(&delimiter, r"\lf");
+    value(&mut evaluator, "(close reader-test-port)").unwrap();
+}
+
+#[test]
+fn stream_bit_errors_reach_the_public_handler() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let primitive = value(&mut evaluator, "(rdb rbel/stdout)").err().unwrap();
+    for name in ["bitc", "rdc", "peek"] {
+        let form = format!("({name} rbel/stdout)");
+        assert_eq!(value(&mut evaluator, &form).err().unwrap(), primitive);
+    }
+}

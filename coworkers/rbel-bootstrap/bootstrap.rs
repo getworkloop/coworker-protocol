@@ -495,6 +495,24 @@ mod tests {
 
     #[cfg(rbel_startup_images)]
     #[test]
+    fn changing_stream_lookahead_preserves_compiled_syntax() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        for (source, expected) in [
+            (r"(xdr (get nil cbuf id) \a)", r"\a"),
+            ("(peek)", r"\a"),
+            ("(peek rbel/stdin)", r"\a"),
+            ("(rdc)", r"\a"),
+            ("(cdr (get nil cbuf id))", "nil"),
+        ] {
+            let form = Reader::new(source).read_one().unwrap();
+            assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
+            assert!(evaluator.stable_printer_spelling(), "{source}");
+        }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
     fn bare_symbol_spelling_declines_after_a_snapshot_value_is_mutated() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
