@@ -695,6 +695,20 @@ traversal that emits fresh word and result lists for the default
 whitespace set, with the existing evaluator for explicit predicates
 and unsupported input. Keep the existing five-word timing case.
 
+**Tokenization gate passed.** The integrated scanner uses the same
+canonical four whitespace characters and reuses the Bel reverse helper.
+It returns fresh word lists and falls through for non-character input
+or explicit predicates. Five native samples were 264.666, 264.875,
+255.500, 251.584, and 239.709 µs. Wasm measured 359.125 µs; the
+ten-draw guardrail measured 130.750 µs in the same build. Native tests
+passed for explicit delimiters, non-ASCII non-break characters, and
+a replaced public whitespace predicate. Character deduplication
+still takes about 0.8 s and remains in the queue.
+
+PR #26 merged as `79df8d2`. Its tree matched the provisional head
+`60e31c1`. The next main commit, `632efca`, changed only demo source
+documents. The sampling checkpoint passed all 88 native tests.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

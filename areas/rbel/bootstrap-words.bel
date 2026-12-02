@@ -119,3 +119,31 @@
       (if (cdr cs) (rbel/reader-escaped-symbol (cddr cs) (join (cadr cs) reversed))
           (rbel/reader-error 'incomplete "unterminated symbol escape"))
       (rbel/reader-escaped-symbol (cdr cs) (join (car cs) reversed))))
+
+; Default tokens splits character strings at the canonical whitespace set.
+; Accumulate each word in reverse so every character is copied once per pass.
+(def bootstrap-reverse-onto (items tail)
+  (if items
+      (bootstrap-reverse-onto (cdr items) (join (car items) tail))
+      tail))
+
+(def rbel/finish-token (letters words)
+  (if letters
+      (join (bootstrap-reverse-onto letters nil) words)
+      words))
+
+(def rbel/token-whitespace (c)
+  (or (id c \sp) (id c \lf) (id c \tab) (id c \cr)))
+
+(def rbel/tokenize-characters (text letters words)
+  (if (no text)
+      (list (bootstrap-reverse-onto (rbel/finish-token letters words) nil))
+      (and (pair text) (char (car text)))
+      (let c (car text)
+        (if (rbel/token-whitespace c)
+            (rbel/tokenize-characters (cdr text) nil (rbel/finish-token letters words))
+            (rbel/tokenize-characters (cdr text) (join c letters) words)))))
+
+(def rbel/tokens-default (text)
+  (if (rbel/finite-spine text text)
+      (rbel/tokenize-characters text nil nil)))

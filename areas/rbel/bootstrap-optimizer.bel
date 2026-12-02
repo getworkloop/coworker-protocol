@@ -13,11 +13,6 @@
             (if (and cell (id (car cell) var) (no found)) cell found)
             (cdr fuel))))))
 
-(def bootstrap-reverse-onto (items tail)
-  (if items
-      (bootstrap-reverse-onto (cdr items) (join (car items) tail))
-      tail))
-
 ; Copy the prefix spines and keep the final tail. Return a one-element list
 ; containing the result so a legitimate nil result differs from declining.
 (def bootstrap-append-prefixes (front pending tail reversed fuel)
