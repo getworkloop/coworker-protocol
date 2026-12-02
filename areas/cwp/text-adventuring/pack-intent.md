@@ -2,15 +2,15 @@
 
 ## Purpose
 
-Define reusable coworkers, actions, roles, adapters, and integrations for a small adventure. Let different scenarios and GM™ implementations share the same cooperation model.
+Define reusable coworkers, actions, roles, adapters, and integrations for a small adventure. Let different scenarios and @gm implementations share the same cooperation model.
 
 ## Current State
 
-The pack introduces You™, GM™, and Roller, with pending RBel definitions for the response action and part of the pack assembly. Executable game machinery remains incomplete.
+The pack introduces @you, @gm, and Roller, with pending RBel definitions for the response action and part of the pack assembly. Executable game machinery remains incomplete.
 
 ## End State
 
-The pack supplies the definitions needed to assemble an adventure with You™, GM™, and a repeatable software Roller. The same GM™ identity and response action support person, software, and AI integrations.
+The pack supplies the definitions needed to assemble an adventure with @you, @gm, and a repeatable software Roller. The same @gm identity and response action support person, software, and AI integrations.
 
 ## Constraints
 
@@ -18,8 +18,8 @@ The pack supplies the definitions needed to assemble an adventure with You™, G
 - Define dependencies before executable uses and introduce each idea before its code.
 - Keep scenario-specific state in the instance and host implementation behavior in the runtime.
 - Packs name adapter bindings; the runtime supplies implementations.
-- Treat coworkers equally. Define person, software, and AI execution integrations for the GM™, with person as the default. Each invocation can prefer another integration or require it explicitly without changing the GM™’s identity. Routing is configurable per coworker; the runtime validates and records the executor. Keep execution adapters distinct from communication adapters.
-- Define the dice action and repeatable seed behavior clearly enough to verify the software GM™’s use of its result.
+- Treat coworkers equally. Define person, software, and AI execution integrations for the @gm, with person as the default. Each invocation can prefer another integration or require it explicitly without changing the @gm’s identity. Routing is configurable per coworker; the runtime validates and records the executor. Keep execution adapters distinct from communication adapters.
+- Define the dice action and repeatable seed behavior clearly enough to verify the software @gm’s use of its result.
 
 ## Tradeoffs
 
@@ -37,7 +37,7 @@ Raise changes to shared action contracts or coworker identity. Resolve prose/cod
 
 - Assemble the pack with resolvable resources and required adapter bindings.
 - Verify the instance can reuse the definitions without embedding its scenario state in the pack.
-- Verify person, software, and AI integrations use the same GM™ identity and response contract.
+- Verify person, software, and AI integrations use the same @gm identity and response contract.
 - Verify Roller produces the defined result for the example’s seed.
 
 ## Activation / Revalidation

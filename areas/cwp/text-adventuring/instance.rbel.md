@@ -10,7 +10,7 @@ This is meant to be an in-memory runtime. You would be unlikely to use this outs
 
 ## Assembly
 
-We're going to import the runtime, and declare this instance represented by "You™" as the graph owner.
+We're going to import the runtime, and declare this instance represented by "@you" as the graph owner.
 
 [Saved instance: Pocket Monsters](./instances/pocket-monsters.rbel.md)
 
