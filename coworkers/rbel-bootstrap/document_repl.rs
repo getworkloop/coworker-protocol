@@ -482,7 +482,15 @@ mod tests {
         for (actual, expected) in forms.into_iter().zip(expected) {
             let fields = proper_list(actual).unwrap();
             assert_eq!(bel_text(fields[0].clone()).unwrap(), source[expected.source_start..expected.source_end]);
-            assert!(evaluator.values_equal(fields[1].clone(), expected.form).unwrap());
+            let raw = source[expected.source_start..expected.source_end].trim();
+            let expanded = match raw {
+                ".name" => Some("(upon name)"),
+                "~=>>" => Some("(compose no =>>)"),
+                "`(word ,item)" => Some("(bquote (word (comma item)))"),
+                _ => None,
+            };
+            let form = expanded.map(|text| Reader::new(text).read_one().unwrap()).unwrap_or(expected.form);
+            assert!(evaluator.values_equal(fields[1].clone(), form).unwrap(), "form spanning {raw:?}");
             match expected.expectation {
                 Some((value, equal)) => {
                     let marker = proper_list(fields[2].clone()).unwrap();

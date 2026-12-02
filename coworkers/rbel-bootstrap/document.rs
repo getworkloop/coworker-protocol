@@ -340,6 +340,7 @@ mod tests {
         let source = include_str!("../../areas/rbel/bel.rbel.md");
         scan_document(&mut evaluator, source, |evaluator, kind, line, body| {
             if let BlockKind::Example(name) = kind {
+                eprintln!("Checking reference example at line {line}");
                 let parsed = proper_list(read_section(evaluator, "example", text_value(&body))?)?;
                 let diagnostic = |error: &str| code_diagnostic(line, name.as_deref(), error);
                 if !is_status(&parsed[0], "ok") { return Err(diagnostic(&bel_text(parsed[1].clone())?)); }

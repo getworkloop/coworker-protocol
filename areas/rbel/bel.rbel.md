@@ -342,7 +342,7 @@ is evaluated,
 If we want to show what expressions evaluate to, it's conventional to 
 show them being evaluated in a repl:
 
-```rbel example pending
+```rbel example
 (+ 8 5)
 => 13
 ```
@@ -955,7 +955,7 @@ Finally, treat an expression with a prepended backquote (`) as a
 quoted list, but with "holes," marked by commas, where evaluation 
 is turned back on again. 
 
-```rbel example pending
+```rbel example
 (set x 'a)
 => a
 
@@ -969,7 +969,7 @@ is turned back on again.
 You can also use ,@ to get a value spliced into the surrounding
 list:
 
-```rbel example pending
+```rbel example
 (set y '(c d))
 => (c d)
 
@@ -1495,14 +1495,14 @@ calling its first argument on each element of its second.
 However, `map` can take any number of lists, and calls its first 
 argument on successive sets of elements from the others.
 
-```rbel example pending
+```rbel example
 (map cons '(a b c) '(1 2 3))
 => ((a . 1) (b . 2) (c . 3))
 ```
 
 It stops as soon as one list runs out
 
-```rbel example pending
+```rbel example
 (map cons '(a b c) '(1 2))
 => ((a . 1) (b . 2))
 ```
@@ -1656,7 +1656,7 @@ All the extra complexity in the definition of `fn` is to get those two
 features, the local environment and a body of more than one 
 expression.
 
-```rbel code pending
+```rbel code
 ; (rbel: used in bootstrap so disabled here)
 (mac fn (parms . body)
   (if (no (cdr body))
@@ -1722,7 +1722,7 @@ while `fn-` expands into a `lit` expression, `fn` expands into a call to
 list rather than an actual list in a function call; functions are 
 just lists after all.
 
-```rbel example pending
+```rbel example
 ((list 'lit 'clo nil '(x) '(+ x 1)) 2)
 => 3
 ```
@@ -1914,7 +1914,7 @@ wanted to.
   `(list 'lit 'mac (fn ,@args)))
 ```
 
-```rbel example pending
+```rbel example
 ((macro (v) `(set ,v 'a)) x)
 => a
 
@@ -2013,11 +2013,11 @@ do that you get only the logical aspect of or and not the control
 aspect, since in a call to `apply` the arguments have already all been
 evaluated.
 
-```rbel example pending
+```rbel example
 (apply or '(nil nil))
 => nil
 ```
-```rbel example pending
+```rbel example
 (apply or '(nil a b))
 => a
 ```
@@ -2237,7 +2237,7 @@ function, which defaults, as such functions usually will, to =.
 By supplying different comparison functions we can get different 
 behaviors out of `mem`.
 
-```rbel example pending
+```rbel example
 (mem 3 '(2 4 6 8) >)
 => (4 6 8)
 ```
@@ -2327,7 +2327,7 @@ by the preceding test expression.
                (iflet ,var ,@(cddr args)))))))
 ```
 
-```rbel example pending
+```rbel example
 (iflet x nil      'foo
            '(a b c) (car x)
                     'bar)
@@ -2433,7 +2433,7 @@ returns pairs of elements.
 (hug '(a b c d e))
 => ((a b) (c d) (e))
 ```
-```rbel example pending
+```rbel example
 (hug '(1 2 3 4 5) +)
 => (3 7 5)
 ```
@@ -2444,7 +2444,7 @@ that form implicit pairs. We've seen this already in `if`, `case`, and
 `iflet`, and we see it implemented with `hug` in the next macro, `with`, 
 which is a multi-variable `let`.
 
-```rbel example pending
+```rbel example
 (with (x 'a 
          y 'b) 
     (cons x y))
@@ -2462,7 +2462,7 @@ values of later ones.
       ,@(map cadr ps))))
 ```
 
-```rbel example pending
+```rbel example
 (let x 'a
     (with (x 'b
            y x)
@@ -2480,7 +2480,7 @@ some test
                    (keep f (cdr xs))))
 ```
 
-```rbel example pending
+```rbel example
 (keep odd '(1 2 3 4 5))
 => (1 3 5)
 ```
@@ -2501,7 +2501,7 @@ or more precisely, since it takes an optional comparison function f,
 all the elements of the list that fail [f _ x], where x is the first 
 argument.
 
-```rbel example pending
+```rbel example
 (rem 4 '(5 3 1 2 4) >=)
 => (3 1 2)
 ```
@@ -2509,7 +2509,7 @@ argument.
 The next two functions, `get` and `put`, are for operating on key-value
 stores represented as lists of pairs like this one:
 
-```rbel example=association-lists pending
+```rbel example=association-lists
 (set x '((a . 1) (b . 2) (c . 3)))
 => ((a . 1) (b . 2) (c . 3))
 ```
@@ -2522,7 +2522,7 @@ The first, `get`, retrieves entries,
     (find [f (car _) k] kvs)))
 ```
 
-```rbel example=association-lists pending
+```rbel example=association-lists
 (get 'a x)
 => (a . 1)
 
@@ -2538,7 +2538,7 @@ and the second, `put`, creates them.
         (rem k kvs (fn (x y) (f (car x) y)))))
 ```
 
-```rbel example=association-lists pending
+```rbel example=association-lists
 (put 'z 26 x)
 => ((z . 26) (a . 1) (b . 2) (c . 3))
 
@@ -2683,7 +2683,7 @@ Here's some simple code that makes a list:
 Now let's try replacing the `'b` with an expression that saves the 
 current continuation before returning b:
 
-```rbel example=saved-continuation pending
+```rbel example=saved-continuation
 (list 'a (ccc (fn (c) 
                   (set cont c) 
                   'b)))
@@ -2695,14 +2695,14 @@ continuation at the point where the `ccc` occurred. If we call `cont`
 with some value, our old computation will be restarted as if that 
 value had been returned by the `ccc` expression:
 
-```rbel example=saved-continuation pending
+```rbel example=saved-continuation
 (cont 'z)
 => (a z)
 ```
 
 Continuations work any number of times:
 
-```rbel example=saved-continuation pending
+```rbel example=saved-continuation
 (cont 'w)
 => (a w)
 ```
@@ -2735,7 +2735,7 @@ error. So if the variable that we dynamically bind is `err` instead of
 
 Here we rebind `err` to return hello when an error occurs:
 
-```rbel example pending
+```rbel example
 (ccc (fn (c) 
          (dyn err (fn (x) (c 'hello))
            (car 'b))))
@@ -2777,13 +2777,13 @@ returns true, but whether it causes an error.
              (let ,var ,w ,ok))))))
 ```
 
-```rbel example pending
+```rbel example
 (eif x (car 'a)
          'oops
          x)
 => oops
 ```
-```rbel example pending
+```rbel example
 (eif x (car '(a b))
          'oops
          x)
@@ -2825,7 +2825,7 @@ if the second causes an error:
     `(eif ,v ,e2 ,e1 ,v)))
 ```
 
-```rbel example pending
+```rbel example
 (onerr 'oops (car 'a))
 => oops
 ```
@@ -2838,11 +2838,11 @@ it causes an error:
   `(onerr nil ,expr))
 ```
 
-```rbel example pending
+```rbel example
 (safe (car '(a b)))
 => a
 ```
-```rbel example pending
+```rbel example
 (safe (car 'a))
 => nil
 ```
@@ -3166,7 +3166,7 @@ But what about the first half of `vref`, the one in which `(inwhere s)`
 returns true? This code is for handling assignments. In Bel, any
 value that lives in a pair can be assigned using `set`. For example,
 
-```rbel example pending
+```rbel example
 (let x '(a b c)
     (set (cadr x) 'z)
     x)
@@ -3306,7 +3306,7 @@ directly. The
 general definition below additionally destructures and validates the
 operands.
 
-```rbel code pending
+```rbel code
 ; (rbel: used in bootstrap so disabled here)
 (set forms (list (cons smark evmark)))
 
@@ -3720,14 +3720,14 @@ but numbers for example return the corresponding element of a list:
                        (sigerr 'unapplyable s r m))))))))
 ```
 
-```rbel example pending
+```rbel example
 (3 '(a b c d))
 => c
 ```
 
 Such expressions are also settable:
 
-```rbel example pending
+```rbel example
 (let x '(a b c d)
     (set (3 x) 'z)
     x)
@@ -3769,7 +3769,7 @@ of the argument and an a, to indicate we're looking in the `car`.
   (mev (cdr s) (cons (list (car args) 'a) r) m))
 ```
 
-```rbel example pending
+```rbel example
 (let x '(a b c) 
     (where (car x)))
 => ((a b c) a)
@@ -3823,7 +3823,7 @@ the maximum number of arguments they take. This is frankly a trick to
 get around not having numbers yet; we can use `udrop` with the position
 of the prim in `prims` to detect calls with too many arguments.
 
-```rbel code pending
+```rbel code
 ; (rbel: used in bootstrap so disabled here)
 (set prims '((id join xar xdr wrb ops)
              (car cdr type sym nom rdb cls stat sys)
@@ -4261,7 +4261,7 @@ continuations. Otherwise it would be one line in `applylit`.
 Finally, in the last clause of `applylit`, we see the code that makes
 it possible, for example, to use a number in functional position:
 
-```rbel example pending
+```rbel example
 (2 '(a b c))
 => b
 ```
@@ -4332,7 +4332,7 @@ equivalent to a composition of `car` and `cdr`:
           (or fs (list idfn))))
 ```
 
-```rbel example pending
+```rbel example
 ((compose car cdr) '(a b c))
 => b
 ```
@@ -4340,7 +4340,7 @@ equivalent to a composition of `car` and `cdr`:
 When the names of what you're composing are symbols or numbers, Bel 
 lets you abbreviate calls to `compose` with colons. 
 
-```rbel example pending
+```rbel example
 (car:cdr '(a b c))
 => b
 ```
@@ -4358,7 +4358,7 @@ them. If you had to define `cadr` in idiomatic Bel you'd say
 There's a special abbreviation for composing no, which is to prepend 
 a tilde.
 
-```rbel example pending
+```rbel example
 (map ~cdr '((a) (a b c) (a b)))
 => (t nil nil)
 ```
@@ -4374,7 +4374,7 @@ early on:
 It's actually inaccurate to say that `compose` operates on functions,
 because it can operate on anything that we can call like a function.
 
-```rbel example pending
+```rbel example
 (2:or nil '(a b c))
 => b
 ```
@@ -4427,11 +4427,11 @@ two functions, `cand` and cor, for those cases.
      cor  (combine or))
 ```
 
-```rbel example pending
+```rbel example
 ((cand pair cdr) '(a b))
 => (b)
 ```
-```rbel example pending
+```rbel example
 ((cor char pair) 'a)
 => nil
 ```
@@ -4523,7 +4523,7 @@ will return:
   [apply _ args])
 ```
 
-```rbel example pending
+```rbel example
 (map (upon '(a b c)) 
        (list car cadr cdr))
 => (a b (b c))
@@ -4574,7 +4574,7 @@ advantage of source code over natural language in a spec.
   (apply append (apply map f args)))
 ```
 
-```rbel example pending
+```rbel example
 (fuse [list 'a _] '(1 2 3))
 => (a 1 a 2 a 3)
 ```
@@ -4620,7 +4620,7 @@ predicates as the keys.
                (pcase ,v ,@(cddr args)))))))
 ```
 
-```rbel example pending
+```rbel example
 (map [pcase _
          no   'empty
          atom 'atom
@@ -4642,7 +4642,7 @@ everything.
                                     (match (cdr x) (cdr pat)))))
 ```
 
-```rbel example pending
+```rbel example
 (match '(a (b) c d) (list 'a pair 'c t))
 => t
 ```
@@ -4657,7 +4657,7 @@ first argument returns true.
       (split f (cdr xs) (snoc acc (car xs)))))
 ```
 
-```rbel example pending
+```rbel example
 (split (is \a) "frantic")
 => ("fr" "antic")
 ```
@@ -4704,7 +4704,7 @@ and 4-1/2i is
 You'll never see this representation unless you go looking for it, 
 because Bel reads and writes numbers in the conventional way.
 
-```rbel example pending
+```rbel example
 (lit num (+ (t t) (t t t)) (+ () (t)))
 => 2/3
 ```
@@ -4933,7 +4933,7 @@ functions that are actually used in programs.
 (def dec (n) (- n 1))
 ```
 
-```rbel example pending
+```rbel example
 (+ .05 (/ 19 20)) 
 => 1
 ```
@@ -4951,14 +4951,14 @@ them, like len for finding the length of a list
   (if (no xs) 0 (inc:len:cdr xs)))
 ```
 
-```rbel example pending
+```rbel example
 (len "foo")
 => 3
 ```
 
 and `pos` for finding the position of something in one
 
-```rbel example pending
+```rbel example
 (pos \a "ask")
 => 1
 ```
@@ -4974,7 +4974,7 @@ characters.
   (dec:pos c chars caris))
 ```
 
-```rbel example pending
+```rbel example
 (map charn "abc")
 => (97 98 99)
 ```
@@ -5034,11 +5034,11 @@ those types,
 (com symbol (of list< nom))
 ```
 
-```rbel example pending
+```rbel example
 (> 3/4 2/3)
 => t
 ```
-```rbel example pending
+```rbel example
 (< 'apple 'apply)
 => t
 ```
@@ -5075,7 +5075,7 @@ recursive function with a name,
   `(yc (fn (,name) (fn ,@rest))))
 ```
 
-```rbel example pending
+```rbel example
 ((rfn foo (x) (if (no x) 0 (inc:foo:cdr x))) '(a b c))
 => 3
 ```
@@ -5088,7 +5088,7 @@ function within itself as self.
   `(rfn self ,@args))
 ```
 
-```rbel example pending
+```rbel example
 ((afn (x) (if (no x) 0 (inc:self:cdr x))) '(a b c))
 => 3
 ```
@@ -5124,7 +5124,7 @@ into stretches for which the function returns true or false.
         (cons as (runs f bs (no fon))))))
 ```
 
-```rbel example pending
+```rbel example
 (runs pint '(1 1 0 0 0 1 1 1 0))
 => ((1 1) (0 0 0) (1 1 1) (0))
 ```
@@ -5141,7 +5141,7 @@ runs to pick the words out of a string:
     (keep ~f:car (runs f xs))))
 ```
 
-```rbel example pending
+```rbel example
 (tokens "the age of the essay")
 => ("the" "age" "of" "the" "essay")
 ```
@@ -5160,7 +5160,7 @@ than once in it.
                                 (dups (cdr xs) f)))
 ```
 
-```rbel example pending
+```rbel example
 (dups "abracadabra")
 => "abr"
 ```
@@ -5195,7 +5195,7 @@ it's non-nil.
   (if x (cons x y) y))
 ```
 
-```rbel example pending
+```rbel example
 (consif (cadr '(a)) '(x y))
 => (x y)
 ```
@@ -5210,11 +5210,11 @@ its second argument returns true of it.
        (if (,f ,v) ,v ,alt))))
 ```
 
-```rbel example pending
+```rbel example
 (check (car '(1 2 3)) odd)
 => 1
 ```
-```rbel example pending
+```rbel example
 (check (car '(1 2 3)) even)
 => nil
 ```
@@ -5222,7 +5222,7 @@ its second argument returns true of it.
 The optional third argument is an expression to evaluate to get an
 alternate value in case the function returns false.
 
-```rbel example pending
+```rbel example
 (check (car '(1 2 3)) even 2)
 => 2
 ```
@@ -5239,7 +5239,7 @@ values of later ones.
          (withs ,(cddr parms) ,@body))))
 ```
 
-```rbel example pending
+```rbel example
 (let x 'a
     (withs (x 'b
             y x)
@@ -5277,7 +5277,7 @@ point where its first argument returns true of it, if any.
               (tail f (cdr xs))))
 ```
 
-```rbel example pending
+```rbel example
 (tail [caris _ \-] "non-nil")
 => "-nil"
 ```
@@ -5288,7 +5288,7 @@ The function `dock` takes the last element off a list
 (set dock rev:cdr:rev)
 ```
 
-```rbel example pending
+```rbel example
 (dock '(a b c))
 => (a b)
 ```
@@ -5302,7 +5302,7 @@ while lastcdr returns the last non-nil `cdr` of a list
       (lastcdr (cdr xs))))
 ```
 
-```rbel example pending
+```rbel example
 (lastcdr '(a b c))
 => (c)
 ```
@@ -5313,7 +5313,7 @@ and last uses it to get the last element.
 (set last car:lastcdr)
 ```
 
-```rbel example pending
+```rbel example
 (last '(a b c))
 => c
 ```
@@ -5444,7 +5444,7 @@ something by applying a function to it.
                    (err 'bad-place))))))
 ```
 
-```rbel example pending
+```rbel example
 (let x '(a b c)
     (zap cdr x)
     x)
@@ -5472,7 +5472,7 @@ something
   `(zap - ,place ,n))
 ```
 
-```rbel example pending
+```rbel example
 (let x '(1 2 3)
     (++ (car x) 10)       
     (-- (cadr x))
@@ -5495,7 +5495,7 @@ remove something from one
        (zap [rem ,v _ ,@rest] ,place))))
 ```
 
-```rbel example pending
+```rbel example
 (let x '(a b c)
     (push 'z x)
     (pull 'c x)
@@ -5505,7 +5505,7 @@ remove something from one
 
 Since pull passes the optional comparison function to `rem`, we can say
 
-```rbel example pending
+```rbel example
 (let x '(7 3 0 9 2 4 1)
     (pull 4 x >=)
     x)
@@ -5611,12 +5611,12 @@ calls to peek will return the same character, and repeated calls to
                    (bitc s)))))))
 ```
 
-```rbel example pending
+```rbel example
 (let s '("abc")
     (list (peek s) (peek s)))    
 => "aa"
 ```
-```rbel example pending
+```rbel example
 (let s '("abc")
     (list (rdc s) (rdc s)))
 => "ab"
@@ -5638,7 +5638,7 @@ Whether a character is a `digit` depends on the base, which is why
   (mem c (udrop (udrop base i16) "fedcba9876543210")))
 ```
 
-```rbel example pending
+```rbel example
 (digit \a)
 => nil
 ```
@@ -5856,7 +5856,7 @@ seeing must be an unbalanced parenthesis.
 There's a similar pattern for \[ and \], except that we do something 
 with the list we've read: we make it into a `fn` expression.
 
-```rbel example pending
+```rbel example
 (read '("[cons _ 'b]"))
 => (fn (_) (cons _ (quote b)))
 ```
@@ -5914,7 +5914,7 @@ would otherwise signal the end.
   (list (rddelim s \") share))
 ```
 
-```rbel example pending
+```rbel example
 "foo\"bar"
 => "foo\"bar"
 ```
@@ -5922,7 +5922,7 @@ would otherwise signal the end.
 The escape character is not part of the string, just something used 
 in its representation.
 
-```rbel example pending
+```rbel example
 (mem \\ "foo\"bar")
 => nil
 ```
@@ -5944,7 +5944,7 @@ the result.
                  (cons c (rddelim s d)))))
 ```
 
-```rbel example pending
+```rbel example
 '¦foo bar¦
 => ¦foo bar¦
 ```
@@ -6088,7 +6088,7 @@ into a list beginning with t.
             (err 'bad-tspec)))))
 ```
 
-```rbel example pending
+```rbel example
 'for|2  
 => (t for 2)
 ```
@@ -6141,7 +6141,7 @@ could have been written
 I haven't used this notation so far in the Bel spec, but it's quite
 convenient. Any combination of \. and \! is allowed.
 
-```rbel example pending
+```rbel example
 'a!b.c
 => (a (quote b) c)
 ```
@@ -6149,11 +6149,11 @@ convenient. Any combination of \. and \! is allowed.
 If there is nothing before the first \. or \!, the missing symbol is
 treated as an implicit upon.
 
-```rbel example pending
+```rbel example
 '!a
 => (upon (quote a))
 ```
-```rbel example pending
+```rbel example
 (let x '(a . b)
     (map .x (list car cdr)))
 => (a b)
@@ -6170,7 +6170,7 @@ expressions.
       (parseno cs base)))
 ```
 
-```rbel example pending
+```rbel example
 'a:b:c
 => (compose a b c)
 ```
@@ -6187,7 +6187,7 @@ seen are abbreviations for no expressions. Here's some of each:
       (or (parsenum cs base) (sym cs))))
 ```
 
-```rbel example pending
+```rbel example
 'x|~f:g!a
 => (t x ((compose (compose no f) g) (quote a)))
 ```
@@ -6455,7 +6455,7 @@ ill-formed.
 
 Here's an example of this expansion in action:
 
-```rbel example pending
+```rbel example
 (with (x 'a y '(b))
     `(,x . ,@y))
 => (a . b)
@@ -6472,7 +6472,7 @@ and decrement it (by saying `(car n)`) each time we go through a comma
 or comma-at. Until the nesting level is `nil`, whereupon we expand 
 the comma or comma-at as in the examples above.
 
-```rbel example pending
+```rbel example
 (bqex '(bquote (comma (comma x))) nil)
 => ((list (quote bquote) (list (quote comma) x)) t)
 ```
@@ -6640,7 +6640,7 @@ internally they're rationals and are displayed that way.
   (car (udrop x "0123456789abcdef")))
 ```
 
-```rbel example pending
+```rbel example
 1.5
 => 3/2
 ```
@@ -6653,7 +6653,7 @@ structure with anything in names, then we can simply print it as a
 series of characters between double quotes (using `presc` in case there 
 is a double quote in the string).
 
-```rbel example pending
+```rbel example
 "foo"
 => "foo"
 ```
@@ -6712,7 +6712,7 @@ structure, we display the list as a dotted list.
             newhist))))
 ```
 
-```rbel example pending
+```rbel example
 (cons 'a 5)
 => (a . 5)
 ```
@@ -6724,7 +6724,7 @@ structure, we display the list as a dotted list.
 
 Otherwise we print a space and call `prelts` recursively on rest.
 
-```rbel example pending
+```rbel example
 (append '(a b c) 5)
 => (a b c . 5)
 ```
@@ -6792,7 +6792,7 @@ The `drop` function takes `n` elements off the front of a list
       (drop (- n 1) (cdr xs))))
 ```
 
-```rbel example pending
+```rbel example
 (drop 2 '(a b c d e))
 => (c d e)
 ```
@@ -6806,7 +6806,7 @@ and `nth` returns the `nth` element of one.
       (nth (- n 1) (cdr xs))))
 ```
 
-```rbel example pending
+```rbel example
 (nth 2 '(a b c d e))
 => b
 ```
@@ -6821,7 +6821,7 @@ earlier.
   `(nth ,f ,@args))
 ```
 
-```rbel example pending
+```rbel example
 (2 '(a b c))
 => b
 ```
@@ -6834,7 +6834,7 @@ converts a number to a character.
   (car ((+ n 1) chars)))
 ```
 
-```rbel example pending
+```rbel example
 (nchar 65)  
 => \A
 ```
@@ -6850,7 +6850,7 @@ the first n elements of a list.
             (first (- n 1) (cdr xs)))))
 ```
 
-```rbel example pending
+```rbel example
 (first 2 '(a b c d e))
 => (a b)
 ```
@@ -6866,7 +6866,7 @@ be returned as the value of the catch expression.
     `(ccc (fn (,v) (bind throw ,v ,@body)))))
 ```
 
-```rbel example pending
+```rbel example
 (catch 
     (throw 'a)
     (/ 1 0))
@@ -6883,7 +6883,7 @@ argument to its third inclusive,
          (drop (- start 1) xs)))
 ```
 
-```rbel example pending
+```rbel example
 (cut "foobar" 2 4)
 => "oob"
 ```
@@ -6891,7 +6891,7 @@ argument to its third inclusive,
 unless the second argument is negative, in which case it indicates
 how many elements to take off the end of the list.
 
-```rbel example pending
+```rbel example
 (cut "foobar" 2 -1)
 => "ooba"
 ```
@@ -6915,7 +6915,7 @@ to successive elements of a list.
   `(map (fn (,var) ,@body) ,expr))
 ```
 
-```rbel example pending
+```rbel example
 (let x nil
        (each y '(a b c)
          (push y x))
@@ -6932,7 +6932,7 @@ reversed.
   (fn args (apply f (rev args))))
 ```
 
-```rbel example pending
+```rbel example
 ((flip -) 1 10)
 => 9
 ```
@@ -6947,7 +6947,7 @@ those arguments plus whatever additional ones are supplied.
     (apply f (append args rest))))
 ```
 
-```rbel example pending
+```rbel example
 ((part cons 'a) 'b)
 => (a . b)
 ```
@@ -6960,7 +6960,7 @@ arguments first.
   (flip (apply part (flip f) (rev args))))
 ```
 
-```rbel example pending
+```rbel example
 ((trap cons 'a) 'b)
 => (b . a)
 ```
@@ -7032,7 +7032,7 @@ and `ceil`, which returns the smallest integer >= its argument.
 (set ceil -:floor:-)
 ```
 
-```rbel example pending
+```rbel example
 (map (upon 3.5) (list floor ceil))
 => (3 4)
 ```
@@ -7045,7 +7045,7 @@ The `mod` function returns its first argument modulo its second,
      y))
 ```
 
-```rbel example pending
+```rbel example
 (mod 17 3)
 => 2
 ```
@@ -7175,7 +7175,7 @@ the result, at which point it's returned.
       ,f)))
 ```
 
-```rbel example pending
+```rbel example
 (let x '(a b c d e)
     (poll (pop x) is!c)
     x)
@@ -7195,7 +7195,7 @@ all the values it's called on. It returns the list of values.
        (rev ,v))))
 ```
 
-```rbel example pending
+```rbel example
 (accum a
     (map (cand odd a) '(1 2 3 4 5)))
 => (1 3 5)
@@ -7232,12 +7232,12 @@ returned.
        (poll ,expr (cor ,f (compose no ,v))))))
 ```
 
-```rbel example pending
+```rbel example
 (let x '(a b c d e)
     (drain (pop x)))
 => (a b c d e)
 ```
-```rbel example pending
+```rbel example
 (let x '(a b c d e)
     (drain (pop x) is!d))
 => (a b c)
@@ -7250,7 +7250,7 @@ The `^w` function returns a number raised to a whole power.
   (apply * (nof y x)))
 ```
 
-```rbel example pending
+```rbel example
 (^w 2+3i 3)
 => -46+9i
 ```
@@ -7288,7 +7288,7 @@ sets multiple things to `nil`.
   `(set ,@(fuse [list _ nil] args)))
 ```
 
-```rbel example pending
+```rbel example
 (let x '(a b c d e)
     (wipe 2.x 4.x)
     x)
@@ -7306,7 +7306,7 @@ a list and returns it.
        (car xs))))
 ```
 
-```rbel example pending
+```rbel example
 (let x '(a b c)  
     (list (pop x) x))
 => (a (b c))
@@ -7315,7 +7315,7 @@ a list and returns it.
 Like any macro that uses `where` for assignment, `pop` can operate on any
 pair that you can find a way to refer to.
 
-```rbel example pending
+```rbel example
 (let x '(a b c)
     (pop (cdr x))
     x)
@@ -7332,7 +7332,7 @@ argument returns true:
        (zap [keep ,v _] ,place))))
 ```
 
-```rbel example pending
+```rbel example
 (let x '(1 2 3 4 5)
     (clean odd x)
     x)
@@ -7357,7 +7357,7 @@ And swap rotates the values of its arguments
                       (snoc (cdr vs) (car vs)))))))
 ```
 
-```rbel example pending
+```rbel example
 (let (x y z) '(a b c)
     (swap x y z)
     (list x y z))
@@ -7367,7 +7367,7 @@ And swap rotates the values of its arguments
 as a degenerate case of which, if there are two arguments, it swaps 
 their values.
 
-```rbel example pending
+```rbel example
 (let x '(a b c d e)
     (swap 2.x 4.x) 
     x)
@@ -7382,11 +7382,11 @@ already an element of it.
   (if (mem x ys f) ys (cons x ys)))
 ```
 
-```rbel example pending
+```rbel example
 (adjoin 'a '(a b c))
 => (a b c)
 ```
-```rbel example pending
+```rbel example
 (adjoin 'z '(a b c))
 => (z a b c)
 ```
@@ -7401,7 +7401,7 @@ already an element.
        (zap [adjoin ,v _ ,f] ,place))))
 ```
 
-```rbel example pending
+```rbel example
 (let x '(a b c d e)
     (pushnew 'a x)
     (pushnew 'z x)
@@ -7417,7 +7417,7 @@ instances of duplicate elements.
   (rev (foldl (trap adjoin f) nil xs)))
 ```
 
-```rbel example pending
+```rbel example
 (dedup "abracadabra")
 => "abrcd"
 ```
@@ -7433,7 +7433,7 @@ function f.
                      (cons (car ys) (insert f x (cdr ys)))))
 ```
 
-```rbel example pending
+```rbel example
 (insert < 3 '(1 2 4 5))
 => (1 2 3 4 5)
 ```
@@ -7445,14 +7445,14 @@ Then we get `sort` itself, which uses `insert` to sort a list.
   (foldr (part insert f) nil (rev xs)))
 ```
 
-```rbel example pending
+```rbel example
 (sort < '(5 1 3 2 4))
 => (1 2 3 4 5)
 ```
 
 As much as possible of the original order is preserved.
 
-```rbel example pending
+```rbel example
 (sort (of > len) '((a b) (c) (d e) (f)))
 => ((a b) (d e) (c) (f))
 ```
@@ -7464,14 +7464,14 @@ element of the list that beats the others according to the function.
 (set best car:sort)
 ```
 
-```rbel example pending
+```rbel example
 (best > '(5 1 3 2 4))
 => 5
 ```
 
 In case of ties it will return the first.
 
-```rbel example pending
+```rbel example
 (best (of > len) '((a) (b c) (d e) (f)))
 => (b c)
 ```
@@ -7483,7 +7483,7 @@ It's used by `max` to return the largest of its arguments
   (best > args))
 ```
 
-```rbel example pending
+```rbel example
 (max 3 7 2 1)
 => 7
 ```
@@ -7495,7 +7495,7 @@ and by `min` to return the smallest.
   (best < args))
 ```
 
-```rbel example pending
+```rbel example
 (min 3 7 2 1)
 => 1
 ```
@@ -7513,7 +7513,7 @@ The `even` function returns true of even numbers, and `odd` of odd ones.
 (set odd (cand int ~even))
 ```
 
-```rbel example pending
+```rbel example
 (map upon.3 (list even odd))
 => (nil t)
 ```
@@ -7532,7 +7532,7 @@ integers in case of ties.
     (if (< n 0) (-:r:- n) (r n))))
 ```
 
-```rbel example pending
+```rbel example
 (map round '(-2.5 -1.5 -1.4 1.4 1.5 2.5))
 => (-2 -2 -1 1 2 2)
 ```
@@ -7646,7 +7646,7 @@ contains.
        (car ,v))))
 ```
 
-```rbel example pending
+```rbel example
 (record
     (pr 'what)
     (pr \ )
@@ -7661,7 +7661,7 @@ The function `prs` uses it to print its arguments to a string.
   (record (apply pr args)))
 ```
 
-```rbel example pending
+```rbel example
 (prs 'what \ "he said")
 => "what he said"
 ```
