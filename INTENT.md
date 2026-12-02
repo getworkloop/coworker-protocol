@@ -18,8 +18,7 @@ The first adventure is **Pocket Monsters**, a Pokémon-like setting for creature
 
 - The CWP draft explains the cooperation model, introduces resource addressing, and outlines the core protocol definitions. Several of those definitions are still stubs.
 - The RBel draft describes the literate language conventions and includes an executable document scanner with verification examples. The workspace also contains the Bel guide and source it builds on.
-- Text Adventuring has introductory prose and a structure split into pack, instance, and invocation example. Its executable definitions and turns still need to be built. The earlier runtime implementation has been cleared; integration switching and the owner/viewer distinction are recorded in the [scratchpad](areas/cwp/text-adventuring/scratchpad.rbel.md) for later.
-
+- The [Pocket Monsters walkthrough](areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) runs the person-backed opening and the software-backed berry turn against an [in-memory demo runtime](areas/cwp/text-adventuring/runtime-demo.rbel.md). The software invocation requires a specific integration and @gm’s reply links to Roller’s stored outcome. General pack assembly and a live AI turn remain planned.
 - The [Pocket Monsters saved-instance file](areas/cwp/text-adventuring/instances/pocket-monsters.rbel.md) is a title-only placeholder for the later persistence milestone. Saved-state format and persistent create/open operations remain deferred.
 
 ## End State

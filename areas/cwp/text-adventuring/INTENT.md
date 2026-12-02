@@ -6,7 +6,7 @@ Show how a person, software, and AI can each run the same adventure through Cowo
 
 ## Current State
 
-The walkthrough describes the adventure, but readers cannot yet run a complete turn. The next step is to sketch the commands and results for one full interaction in the RBel REPL, the interactive environment for running RBel code, before implementing the functions it needs.
+The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) runs the person-backed opening and the software-backed berry turn in RBel. The [demo runtime](./runtime-demo.rbel.md) keeps the adventure in memory. Readers can follow @gm’s berry reply to the player’s message and Roller’s stored outcome. A live AI turn is planned.
 
 ## End State
 

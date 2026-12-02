@@ -6,7 +6,7 @@ Show complete adventure turns through the same @gm action contract, then leave r
 
 ## Current State
 
-The Pocket Monsters invocation file sketches session opening, conversation creation, the opening message, and the start of the person-backed response. Its code remains pending. Later-turn sketches are preserved in the scratchpad; the Dungeon Crawler invocation file has a title. The runtime and instance setup remain unimplemented.
+The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) loads the demo runtime and an instance fixture. It runs the person-backed opening and the software-backed berry turn, then reads @gm’s reply and Roller’s outcome at the recorded checkpoint. The live AI turn and the Dungeon Crawler walkthrough remain planned.
 
 ## End State
 

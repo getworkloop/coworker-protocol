@@ -6,7 +6,7 @@ Define reusable coworkers, actions, roles, adapters, and integrations for a smal
 
 ## Current State
 
-The pack introduces @you, @gm, and Roller, with pending RBel definitions for the response action and part of the pack assembly. Executable game machinery remains incomplete.
+The pack introduces @you, @gm, and Roller. Its reusable RBel definitions and assembly are still drafts. The runnable Pocket Monsters walkthrough uses an [instance fixture](./instance-pocket-monster-fixture.rbel.md) with the demo runtime.
 
 ## End State
 
