@@ -1386,6 +1386,47 @@ REPL passed under Wasmtime. Generalized assignment, the slowest of the
 five in that Wasm sample, took 0.355 ms. Native and Wasm stream checks
 passed, including buffered UTF-8 frames and the existing bit-reader cases.
 
+## Numeric printing and input
+
+The starting revision is `83cc1ea`. A warm batch of the actual numeric
+operands for `(+ 1 1)` measured 1.949 µs median. The CLI reading, adding,
+and printing the same source took 702.094 ms median. A bare integer took
+703.4 ms in a separate probe, while returning the type of the addition
+took 14.5 ms. Printing directly into a Bel queue also incurred the delay.
+
+The printer's four-predicate `pcase` took 500.35 ms in a fresh CLI probe,
+compared with 24.32 ms for an equivalent flat predicate sequence. These
+probes include process startup. Entering `prnum` directly and collecting
+the output in a queue took 72.49 ms for an integer. Generic `print` into
+a queue took 653.66 ms. A fresh CLI `1.5` took 4.265 s, and returning its
+type took 1.095 s, which gives decimal input its own acceptance case.
+
+Add seven fixtures to the existing slow suite and preserve all original
+cases. Loaded `pcase` has a 0.1 ms median ceiling. Loaded integer and
+fraction formatting and decimal parsing have a 1 ms ceiling. Fresh CLI
+`1`, `(+ 1 1)`, and `1.5` have a 20 ms ceiling. Compare exact rendered
+text and CLI stdout. Parse one decimal in the loaded reader and check the
+resulting number structurally. Run five samples serially under
+`direnv exec .` and report the median and range.
+
+Start with integer printing, then rerank the verified paths. Keep numeric
+spelling and the generic reader and printer behavior for custom bindings.
+The baseline build adds benchmark instrumentation only.
+
+Five serial samples of all 20 slow-suite fixtures passed, and one regular
+suite run passed all 27 examples. The exact stdout check rejects alternate
+spelling, even for a spelling of the same number.
+
+| Numeric I/O fixture | Baseline median (ms) | Five-sample range (ms) |
+| --- | ---: | ---: |
+| `bel-pcase-number` | 481.934 | 481.256–485.873 |
+| `bel-format-integer` | 688.818 | 685.749–708.809 |
+| `bel-format-fraction` | 3130.328 | 3120.221–3153.162 |
+| `bel-read-decimal` | 1074.912 | 1068.845–1088.907 |
+| `cold-print-integer` | 708.198 | 700.729–710.955 |
+| `cold-add-and-print` | 704.371 | 702.726–711.029 |
+| `cold-read-and-print-decimal` | 4243.256 | 4221.142–4268.903 |
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
