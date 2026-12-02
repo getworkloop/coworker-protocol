@@ -80,10 +80,15 @@ checks = {
           (and (= (car q) "(#1=(b) #1)")
                (let ys (read q) (id (car ys) (cadr ys))))))""",
 }
+selected = os.environ.get('RBEL_CHECK_CASE')
+if selected is not None:
+    names = [name.strip() for name in selected.split(',')]
+    unknown = set(names) - checks.keys()
+    if unknown:
+        raise SystemExit(f'Unknown library checks {sorted(unknown)}')
+    checks = {name: expression for name, expression in checks.items() if name in names}
 with TemporaryDirectory() as directory:
     for name, expression in checks.items():
-        if os.environ.get('RBEL_CHECK_CASE') and name not in os.environ['RBEL_CHECK_CASE'].split(','):
-            continue
         Path(directory, 'check.bel').write_text(f'(set result {expression})\n')
         proc = subprocess.run([*cmd, '--eval', '(load "check.bel")', '(if result "pass" "fail")'], cwd=directory,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
