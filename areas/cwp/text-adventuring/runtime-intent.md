@@ -6,7 +6,7 @@ Provide the host behavior that makes a Text Adventuring pack executable, with tr
 
 ## Current State
 
-The [runtime design notes](./runtime-scratchpad.rbel.md) records the agreed behavior. Its host functions and execution machinery remain to be implemented.
+The [demo runtime](./runtime-demo.rbel.md) supplies in-memory records, participant-bound sessions, grant checks, and checkpoint reads for the two runnable Pocket Monsters turns. It records the person and software integrations selected for @gm and stores Roller’s invocation and outcome. The [runtime design notes](./runtime-scratchpad.rbel.md) describe the broader host behavior, including pack assembly and adapter sessions.
 
 ## End State
 

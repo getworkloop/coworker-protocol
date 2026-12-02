@@ -6,7 +6,7 @@ Let people, AI, and deterministic software work together as coworkers. Give each
 
 ## Current State
 
-The CWP draft explains the cooperation model and introduces resources and references. Many core definitions remain incomplete. Text Adventuring will exercise the protocol through an adventure run first by a person, then software, then AI. Readers cannot yet run a complete turn.
+The CWP draft explains the cooperation model and introduces resources and references. Many core definitions remain incomplete. The [Pocket Monsters walkthrough](text-adventuring/invocation-pocket-monster.rbel.md) runs a person-backed opening and a software-backed turn. Readers can inspect the selected integration, reply, and Roller’s outcome. A live AI-backed turn is planned.
 
 ## End State
 

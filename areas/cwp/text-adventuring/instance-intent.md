@@ -6,7 +6,7 @@ Assemble a particular playable adventure from the reusable pack and runtime. Giv
 
 ## Current State
 
-The instance walkthrough establishes @you as graph owner. The Pocket Monsters saved-instance file is a title-only placeholder; saved-state format and persistence remain deferred.
+The [Pocket Monsters fixture](./instance-pocket-monster-fixture.rbel.md) supplies @you as graph owner, the starting scenario and game state, and the integration bindings and grants for the runnable turns. The saved-instance file is a placeholder for later persistence work.
 
 ## End State
 

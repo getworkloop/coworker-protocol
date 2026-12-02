@@ -8,7 +8,7 @@ Bel’s `get` and its dependency `find` are available to programs. The [standard
 
 The VM also has a fix for tail calls that change source files: adjacent source-restoration frames are combined without losing the outer source restoration. A regression test exercises calls across two sources.
 
-The reference reader, printer, and their dependencies are available to programs. Cross-file global assignments warn through `rbel/warn`. Use `unsafeset` for an intentional overwrite. Combined verification passes; implementation is ready for review in PR #18. [Integration status](../../projects/bel-source-completion/integration.md)
+The reference reader, printer, and their dependencies are available to programs. Cross-file global assignments warn through `rbel/warn`. Use `unsafeset` for an intentional overwrite. The combined implementation and verification merged in [PR #18](https://github.com/getworkloop/coworker-protocol/pull/18). [Integration status](../../projects/bel-source-completion/integration.md)
 
 ## Library names
 
@@ -50,7 +50,7 @@ The language guide specifies attribution for source-less REPL forms and macro-ge
 3. Check same-file reloads, cross-file `set`/`def`/`mac`, lexical updates, owner-defined setters called by another file, and macro-generated writes. Ensure assignment still succeeds and diagnostics identify both sources.
 4. Verify `unsafeset` suppression stays confined to its writes, including when a value expression performs another assignment.
 5. Verify the slash-prefixed names across definitions and callers, including `std/field`. Check that original Bel names still work.
-6. Run bootstrap, startup-image, document-loading, CLI, and REPL checks. Use the Text Adventuring load chain to verify the resulting definitions before enabling its pending turns.
+6. Run bootstrap, startup-image, document-loading, CLI, and REPL checks. Use the runnable Pocket Monsters walkthrough to verify the Text Adventuring load chain.
 
 Load dependencies before their first use. The instance and pack setup must establish the needed RBel definitions before the invocation uses them; avoid a later redundant RBel load that could reset bindings. Explicit imports, exports, and static dependency analysis remain possible later work.
 
