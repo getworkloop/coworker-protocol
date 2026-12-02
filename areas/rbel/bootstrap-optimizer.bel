@@ -12,3 +12,22 @@
                  (id (cadr expression) tag))
             nil
             (bootstrap-no-stack-marker (cdr stack) marker tag (cdr fuel))))))
+
+(def bootstrap-reverse-onto (items tail)
+  (if items
+      (bootstrap-reverse-onto (cdr items) (join (car items) tail))
+      tail))
+
+; Copy the prefix spines and keep the final tail. Return a one-element list
+; containing the result so a legitimate nil result differs from declining.
+(def bootstrap-append-prefixes (front pending tail reversed fuel)
+  (if front
+      (if fuel
+          (bootstrap-append-prefixes (cdr front) pending tail
+                                     (join (car front) reversed) (cdr fuel))
+          nil)
+      pending
+      (if fuel
+          (bootstrap-append-prefixes (car pending) (cdr pending) tail reversed (cdr fuel))
+          nil)
+      (join (bootstrap-reverse-onto reversed tail) nil)))
