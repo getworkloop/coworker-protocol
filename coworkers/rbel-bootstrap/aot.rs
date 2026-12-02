@@ -615,6 +615,7 @@ mod tests {
             ("(let seen nil (list ((fn () (set seen 'first) 'last)) seen))", "(last first)"),
             ("(let maker fn ((maker () 'aliased)))", "aliased"),
             ("(let fn (macro args '(quote lexical)) (fn unused))", "lexical"),
+            ("(dyn fn (macro args '(quote dynamic)) (fn unused))", "dynamic"),
             ("(do (set fn (macro args '(quote global))) (fn unused))", "global"),
         ] {
             let mut evaluator = Evaluator::for_stdin_document().unwrap();
