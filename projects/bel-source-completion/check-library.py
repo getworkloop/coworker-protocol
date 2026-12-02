@@ -1,5 +1,6 @@
 """Exercise the loaded library's shared pairs, runtime bindings and effects."""
 from pathlib import Path
+import os
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -7,6 +8,7 @@ from tempfile import TemporaryDirectory
 cmd = sys.argv[1:]
 if not cmd:
     raise SystemExit('usage: python3 check-library.py /path/to/rbel')
+timeout = float(os.environ.get('RBEL_CHECK_TIMEOUT', '300'))
 checks = {
     'document-shared-labels': """(with (xs '(#1=(a) #1) cyc '#1=(a . #1))
         (and (id (car xs) (cadr xs)) (id cyc (cdr cyc)) (id (car cyc) 'a)
@@ -28,6 +30,10 @@ checks = {
             (set find (fn args 'changed))
             (and dyn-result (= tested '((b . two) (b a)))
                  (id (original 'a '((a . original))) 'changed)))))""",
+    'mutable-function-body': """(let original get
+        (let before (original 'a '((a . found)))
+          (xar (cddr (cddr original)) '(quote changed))
+          (and (= before '(a . found)) (id (original 'a '((a . found))) 'changed))))""",
     'cycle-print-and-read': """(let x (join 'a)
         (xdr x x)
         (let q (newq)
@@ -46,7 +52,7 @@ with TemporaryDirectory() as directory:
     for name, expression in checks.items():
         Path(directory, 'check.bel').write_text(f'(set result {expression})\n')
         proc = subprocess.run([*cmd, '--eval', '(load "check.bel")', 'result'], cwd=directory,
-                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
         if proc.returncode or proc.stdout.splitlines()[-1:] != [b't']:
             raise SystemExit(f'{name} failed: {proc.stdout!r} {proc.stderr!r}')
         print(name, flush=True)

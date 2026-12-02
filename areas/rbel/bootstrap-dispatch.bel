@@ -50,3 +50,15 @@
               (mev s (cons (cdr outcome) r) m)
               (sigerr (cdr outcome) s r m)))
         (mev s (cons (rbel-host-call name arguments) r) m))))
+
+; The guide also exposes the constructors used when assembling an interpreter
+; in Bel. Its formfn/parameters, form registry and primitive dispatch can
+; call the already-running evaluator through these continuation bridges.
+(set bootstrap-primitives
+     (append (list (cons 'evmark evmark) (cons 'applyf applyf)
+                   (cons 'sigerr sigerr) (cons 'binding binding))
+             bootstrap-primitives))
+(bootstrap-bind-global globe 'evmark '(lit prim evmark))
+(bootstrap-bind-global globe 'applyf '(lit prim applyf))
+(bootstrap-bind-global globe 'sigerr '(lit prim sigerr))
+(bootstrap-bind-global globe 'binding '(lit prim binding))

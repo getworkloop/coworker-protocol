@@ -264,7 +264,7 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
@@ -339,6 +339,17 @@ impl Primitive {
                 Value::Symbol(name) => Ok(super::text_value(name)),
                 _ => Err("nom expects a symbol".into()),
             },
+            Self::Sys => {
+                let command = super::super::document_repl::bel_text(first.clone())?;
+                #[cfg(target_os = "wasi")]
+                { let _ = command; Err("sys: subprocesses are unavailable on WASI".into()) }
+                #[cfg(not(target_os = "wasi"))]
+                {
+                    let status = std::process::Command::new("sh").args(["-c", &command]).status()
+                        .map_err(|e| format!("sys: {e}"))?;
+                    if status.success() { Ok(Value::Nil) } else { Err(format!("sys: {status}")) }
+                }
+            }
             Self::Coin => {
                 use std::hash::BuildHasher;
                 let bits = std::collections::hash_map::RandomState::new().hash_one(0u8);
@@ -403,7 +414,7 @@ impl Evaluator {
             ("load", Primitive::Load), ("xdr", Primitive::Xdr), ("xar", Primitive::Xar),
             ("sym", Primitive::Sym), ("nom", Primitive::Nom), ("wrb", Primitive::Wrb),
             ("rdb", Primitive::Rdb), ("ops", Primitive::Ops), ("cls", Primitive::Cls),
-            ("stat", Primitive::Stat), ("coin", Primitive::Coin),
+            ("stat", Primitive::Stat), ("coin", Primitive::Coin), ("sys", Primitive::Sys),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
