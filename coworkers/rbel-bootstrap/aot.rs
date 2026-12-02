@@ -200,6 +200,21 @@ mod tests {
     }
 
     #[test]
+    fn compiled_proper_uses_the_live_pair_predicate() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(proper) = &evaluator.globals["proper"] else { unreachable!() };
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(proper.aot.get().is_some());
+        }
+        let list = Reader::new("(a b)").read_one().unwrap();
+        assert!(identical(&evaluator.runtime_call("proper", vec![list.clone()]).unwrap(), &symbol("t")));
+
+        let rebind = Reader::new("(rbel-bind 'pair (rbel-closure (x) nil))").read_one().unwrap();
+        evaluator.runtime_form(rebind).unwrap();
+        assert!(matches!(evaluator.runtime_call("proper", vec![list]).unwrap(), Value::Nil));
+    }
+
+    #[test]
     fn compiled_quote_returns_the_payload_pair_it_was_given() {
         let mut evaluator = evaluator();
         let payload = Reader::new("(ready . tail)").read_one().unwrap();
