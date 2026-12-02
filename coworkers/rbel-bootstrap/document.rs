@@ -113,8 +113,24 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
         evaluator.runtime_form(form).map(Some)
     })?;
     evaluator.activate_bundled_compiler(false);
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    let mut numeric = Vec::new();
     for (kind, line, body) in public {
-        execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(()))?;
+        let BlockKind::Code(name, false) = kind else { unreachable!() };
+        read_source_forms(evaluator, &body, line + 1, |evaluator, form| {
+            let result = evaluate_document_form(evaluator, form.clone(), &mut |_, _| Ok(()))?;
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+            evaluator.collect_numeric(&form, &mut numeric);
+            Ok(result)
+        }).map_err(|error| code_diagnostic(line, name.as_deref(), &error))?;
+    }
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    {
+        for form in numeric {
+            evaluator.runtime_form(form)?;
+        }
+        read_forms(include_str!("../../areas/rbel/bootstrap-numeric.bel"), evaluator.source(),
+                   |form| evaluator.runtime_form(form).map(Some))?;
     }
     read_forms(include_str!("../../areas/rbel/bootstrap-io.bel"), evaluator.source(),
                |form| evaluator.runtime_form(form).map(Some))?;

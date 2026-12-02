@@ -1,0 +1,23 @@
+; This group runs only for the guarded, closed copy of the arithmetic
+; library. Public definitions and rebound arithmetic use the source evaluator.
+; udrop projects snap's remaining tail. Its discarded prefix was built
+; with snoc at each step. Neither the prefix nor its cells escape.
+(def udrop (xs ys)
+  (if xs (udrop (cdr xs) (cdr ys)) ys))
+(set i< udrop)
+
+; Dividing a nonempty unary integer by one produces a fresh quotient,
+; except for the last cell shared with i1 by (i+ q i1). Keep that
+; observable tail. With denominator one, common factor returns nil,
+; the reference divisor is i1, and the reduced denominator is i1.
+(def rbel/unit-quotient (n)
+  (if (cdr n) (join t (rbel/unit-quotient (cdr n))) i1))
+
+(set rbel/reference-simplify simplify)
+(def simplify ((s n d))
+  (if (or (no n) (= n d)) (rbel/reference-simplify (list s n d))
+      (and (id (car d) t) (no (cdr d)) (proper n))
+      (list s (rbel/unit-quotient n) i1)
+      (rbel/reference-simplify (list s n d))))
+
+(set buildnum (of litnum simplify))
