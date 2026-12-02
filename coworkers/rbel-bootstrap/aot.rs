@@ -448,6 +448,40 @@ mod tests {
     }
 
     #[test]
+    fn public_apply_or_preserves_values_and_observes_the_live_macro() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let read = |source| Reader::new(source).read_one().unwrap();
+        for (source, expected) in [
+            ("(apply or '())", "nil"),
+            ("(apply or '(nil nil))", "nil"),
+            ("(apply or '(nil ready later))", "ready"),
+        ] {
+            let form = read(source);
+            if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+                assert!(make_public_plan(&mut evaluator, form.clone()).is_some());
+            }
+            crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
+        }
+
+        let payload = read("(shared . tail)");
+        let values = list([Value::Nil, payload.clone()]);
+        let quoted = list([symbol("quote"), values.clone()]);
+        let form = list([symbol("apply"), symbol("or"), quoted]);
+        assert!(identical(&evaluator.evaluate_bel(form.clone()).unwrap(), &payload));
+        Primitive::Xar.call(&mut evaluator, &[values, symbol("first")]).unwrap();
+        crate::assert_value(&evaluator.evaluate_bel(form.clone()).unwrap(), "first");
+
+        let effect = read("(apply or (do (set applied 'ran) '(nil ready)))");
+        assert!(make_public_plan(&mut evaluator, effect.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(effect).unwrap(), "ready");
+        crate::assert_value(&evaluator.evaluate_bel(symbol("applied")).unwrap(), "ran");
+
+        evaluator.evaluate_bel(read("(mac or args '(quote replacement))")).unwrap();
+        assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "replacement");
+    }
+
+    #[test]
     fn public_plan_preserves_fresh_results_and_reads_rebound_functions() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let definition = Reader::new(
