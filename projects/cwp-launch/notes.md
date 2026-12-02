@@ -4,34 +4,37 @@ The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.
 
 ## Current state
 
-The introductory prose and document structure are in place. The GM progression is person, then software, then AI, with the same coworker identity and action contract. The earlier runtime implementation has been cleared. The executable pack, instance assembly, and turns remain to be built. The Pocket Monsters saved-instance file exists as a title-only placeholder; persistence is not implemented.
+The pack has introductory prose and pending definitions for the response action, You™’s adapter and integration, and partial assembly. The [Pocket Monsters invocation](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) sketches session opening, conversation creation, the player’s opening message, and the start of the person-backed GM™ turn. Those blocks remain pending: the runtime and instance assembly are not implemented, and the adventure is not yet runnable.
+
+Later turns and authority decisions are preserved in the scratchpad. Pocket Monsters and Dungeon Crawler have separate instance files; both are title-only placeholders. The first runtime will keep state in memory. Saving and reopening adventures is later work.
+
+RBel now exposes Bel’s `get` and `find` to programs. The draft standard library adds `field`, loads it after Bel, and uses it in the Pocket Monsters invocation. The agreed `std/field` name and broader library naming convention have not yet been applied. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
 
 ## Walkthrough structure
 
-- [Pack](../../areas/cwp/text-adventuring/pack.rbel.md): reusable actions, roles, coworkers, adapters, integrations, and pack assembly.
-- [Instance](../../areas/cwp/text-adventuring/instance.rbel.md): combine the pack with a runtime to create a session and establish graph ownership and checkpoints.
-- [Invocation example](../../areas/cwp/text-adventuring/invocation-example.rbel.md): select the current viewer, send messages, and follow turns with the GM backed by a person, software, then AI.
-- [Scratchpad](../../areas/cwp/text-adventuring/scratchpad.rbel.md): deferred questions about changing the GM's active integration and distinguishing graph ownership from the current viewer.
-
-## First adventure and saved state
-
-Pocket Monsters is the first adventure: Pokémon-like creature collecting and exploration. Its starting prompt establishes the setting and initial situation. Future adventures can supply different starting prompts with the same Text Adventuring coworkers and action contracts.
-
-The host will store the saved graph in [instances/pocket-monsters.rbel.md](../../areas/cwp/text-adventuring/instances/pocket-monsters.rbel.md). This document will contain the instance identity, pack reference, starting prompt, current checkpoint, and graph records. The runtime saves state as play develops. The saved-state representation and retention of earlier checkpoints still need to be defined.
-
-The instance setup creates a new saved game or opens an existing one. Creating assigns a new identity; opening restores the saved identity and records without replaying completed actions. The invocation example operates on that saved instance.
+- [Pack](../../areas/cwp/text-adventuring/pack.rbel.md): reusable actions, roles, coworkers, adapters, integrations, and pack assembly. The dice coworker is named Rolly in the current pack; earlier drafts still call it Roller.
+- [Runtime](../../areas/cwp/text-adventuring/runtime-demo.rbel.md): a placeholder for the host implementation. [Runtime design notes](../../areas/cwp/text-adventuring/runtime-scratchpad.rbel.md) describe the intended behavior.
+- [Pocket Monsters instance](../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md) and [Dungeon Crawler instance](../../areas/cwp/text-adventuring/instance-dungeon-crawler.rbel.md): scenario-specific setup using the shared pack and runtime.
+- [Pocket Monsters invocation](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md): the opening interaction under construction. The [Dungeon Crawler invocation](../../areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md) is a placeholder.
+- [Scratchpad](../../areas/cwp/text-adventuring/scratchpad.rbel.md): authority and session decisions, open questions, and later-turn sketches. The older generic instance and invocation outlines remain available as background.
 
 ## First milestone: order of work
 
-1. Define the GM response and Roller action contracts in the pack. Add the supporting executable CWP definitions as needed, before their first executable use.
-2. Complete the roles, coworkers, adapters, integrations, and pack assembly. Keep the GM identity and contract independent of its execution implementation.
-3. Define the saved-state format and create/open operations. Assemble Pocket Monsters from the pack, runtime, and starting prompt, with "You" as graph owner. Save its identity, checkpoints, and graph records as RBel in `instances/pocket-monsters.rbel.md`.
-4. Run the person-backed GM turn: send the player's message, receive it as GM, and reply in the same conversation.
-5. Run the software-backed GM turn: invoke Roller, obtain a repeatable result, and use the outcome in the reply. Define the seed and expected result beside the example.
-6. Run the AI-backed GM turn through the same action contract, using the Codex integration.
-7. Save and reopen the instance, verifying that its identity and completed records survive without repeating actions. Inspect completed turns without replaying them. Check authorship, addressees, conversation membership, and reply links. Follow the software GM's reply to the roll outcome, the outcome to its invocation, and the invocation to the player's message.
+1. Enable Bel’s printer and stream I/O, then add cross-file global-assignment warnings and the naming convention described in the [RBel implementation plan](../../areas/rbel/implementation-plan.md).
+2. Define the GM™ response and Rolly dice action contracts, with the CWP definitions they require. Complete the pack’s coworkers, roles, adapters, integrations, and assembly. Keep execution adapters distinct from communication adapters.
+3. Implement the in-memory runtime and each scenario’s instance setup. Establish You™ as graph owner, store the scenario as a separate resource, and create a conversation with You™ and GM™ already participating. Connect the dependency loads before activating the examples.
+4. Run the person-backed GM™ turn. You™ post “Let’s play” and request a response; GM™ inspects and fulfills the pending invocation. Store its reply and complete the invocation together.
+5. Run the software-backed GM™ turn with an explicitly selected execution integration. Define a repeatable dice roll and verify that its result determines the prepared reply.
+6. Run the AI-backed GM™ turn through the same action contract. Give it the scenario and conversation so far, then leave readers able to continue the adventure.
+7. Inspect completed messages, invocations, and outcomes without replaying work. Verify authorship, addressees, conversation membership, reply links, selected integrations, and authority. Verify that stopping the runtime discards instance state.
 
-Follow the [RBel style guide](../../areas/rbel/style-guide.rbel.md). Introduce each idea in prose, show its implementation, then demonstrate it with a nearby runnable example. Randall edits the walkthrough prose; the assistant handles code blocks and structure and flags disagreements for Randall.
+The GM™ defaults to the person execution integration. Software and AI turns select their integration per invocation, preserving the coworker’s identity and action contract.
+
+Follow the [RBel style guide](../../areas/rbel/style-guide.rbel.md). Randall edits the walkthrough prose; the assistant handles code blocks and structure and flags disagreements for Randall.
+
+## Later persistence milestone
+
+Define saved-state format, checkpoints, and create/open operations after the in-memory adventure works. The [Pocket Monsters saved-instance file](../../areas/cwp/text-adventuring/instances/pocket-monsters.rbel.md) is a placeholder. Reopening must retain identity and completed records without repeating actions.
 
 ## Later walkthrough for delegated authority
 

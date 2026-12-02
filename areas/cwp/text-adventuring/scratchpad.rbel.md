@@ -1,6 +1,455 @@
 # Text Adventuring scratchpad
 
+## REPL examples
+
+Use one REPL for the first iteration, showing both You™'s and the person-backed GM™'s interactions there.
+
+- TODO: If scope becomes a problem, explore using `bind` to define multiple REPL sessions for the examples. Separate REPL sessions are deferred until needed.
+
+## REPL interface decisions
+
+Use explicit participant-bound session arguments for operations after opening a session. One REPL can hold `you-session` and `gm-session`; this does not require separate REPL processes.
+
+The proposed low-level invocation shape is session, target resource ref, action name, inputs, and an optional execution integration ref. An invocation returns its ref without waiting for completion. A separate wait operation returns the outcome ref. Use one resource-read operation, with session and ref, for scenarios, messages, invocations, and outcomes. Listing conversation messages or pending invocations returns refs to read individually.
+
+The person GM™ can fulfill a response invocation using the GM™ session, invocation ref, and reply text. The runtime derives the conversation and source-message link, checks the request, stores the reply with GM™ authorship, and completes the invocation with the reply ref in one operation. You™ reads the conversation for the reply and the invocation separately for its completion.
+
+Use `cwp/` for the proposed REPL operation names, following the [RBel implementation plan](../../rbel/implementation-plan.md). Existing code sketches still use `cwp-` names and await migration. These names and signatures are design sketches, not implemented functions. Defer convenience helpers until the underlying actions and collection contracts are defined; first show direct invocation and outcome inspection. The agreed return behavior for a future message-posting helper is a message ref.
+
+Execution integration selection happens per invocation. Omission uses the coworker’s default; an explicit ref overrides it for that invocation. Retain the resolved integration and settings with the invocation. The GM™ defaults to person execution, with software and AI explicitly selected for their turns. These are execution adapters, distinct from communication adapters that handle message delivery.
+
+## Inbox notifications, mentions, and direct requests
+
+A coworker’s inbox can contain three distinct reasons to pay attention:
+
+- **Subscription:** “This happened.” Joining the adventure conversation subscribes GM™ to new-message notifications by default. GM™ receives the messages and decides whether to react.
+- **Mention:** “Someone thinks you should look at this.” A tag draws attention without specifying an action to perform.
+- **Direct request:** “Please perform this action.” It identifies particular work and has an invocation lifecycle, separate from notification delivery.
+
+One message may produce all three. The inbox may group them around that message while preserving each notification or request’s identity and the reasons it arrived. Grouping must not dispatch the same requested work multiple times.
+
+Subscription and mention notifications supply context, not new authority. A coworker can choose to initiate work using applicable grants. Direct requests also require applicable authority; receiving a request does not grant permission by itself.
+
+For the person-backed GM™, replying sends a related message; replying to a direct response request can fulfill that invocation through the authorized fulfillment operation. Acknowledging records receipt without a reply, and ignoring removes the item from the recipient’s queue. Acknowledging or dismissing a notification does not fulfill a linked response request or delete the source message. The exact acknowledgement audience and treatment of declined or ignored direct requests remain to be defined.
+
+## Participants, coworkers, and authority
+
+Naming decision: Use “participant” for a resource that accepts action requests, replacing the working term “actor.” A coworker is a participant that can dispatch new independent work. No additional name is needed for the general type; say “non-coworker participant” when that distinction matters.
+
+Working distinction from the collection and action discussion:
+
+- A resource is addressable. A participant is a resource that can receive action requests and perform its exposed actions. A conversation can be a participant: it receives requests to store or list messages.
+- A coworker is a participant that can also initiate work by requesting actions from other participants. The GM™ can receive a response request and initiate a roll request to Roller.
+- Participants can change state and return results; “reactive” describes them better than “passive.” A non-coworker participant performs operations within existing work using applicable passed-through authority; a coworker can contribute authority it already holds when dispatching new independent work.
+
+When a message arrives, the runtime can notify participants that there is something they might act on. The notification supplies context; it does not itself grant authority for further work. A coworker can decide to initiate a request using authority passed with the triggering request, its own applicable grants, or both.
+
+A coworker can narrow the authority it delegates. What looks like expanding authority beyond the triggering request means contributing an existing grant, subject to that grant’s scope and delegation conditions. It does not mean creating authority merely because an event occurred.
+
+For example, You™ post “Let’s play” to the conversation. The conversation stores the message, and the runtime may notify the GM™. The GM™ can then request a roll using an applicable grant it holds; the message notification alone does not authorize that roll. This notification path remains distinct from the walkthrough’s explicit invocation of the GM™.
+
+New work should retain which authority came from the triggering request and which the coworker contributed, along with the link to the triggering work. The exact representation and the detailed admission and authority records remain to be worked out; the participant/coworker distinction is now stated in the CWP definitions.
+
+## Coworker identity and GM roles
+
+Use **GM™** for the named coworker in this example, just as **You™** names the player. **GM**, or **Adventure GM**, denotes a role rather than an identity. GM™ can retain its identity across person, software, and AI execution integrations.
+
+A role can group action contracts, capabilities, or both. Declaring or implementing a role does not itself grant authority. Granting a role authorizes its included capabilities within a scope; listing action contracts in the role does not independently grant permission to invoke those actions. Delegation authority remains separate.
+
+For example, You™ can grant Bob the Adventure GM role for this adventure for one hour. Bob participates and authors replies as Bob; the grant does not make Bob assume GM™’s identity. Holding the role and being authorized to act on behalf of another identity are different arrangements.
+
+Work can name a specific coworker or request an eligible holder of the GM role within this adventure. Role-addressed requests should retain the actual selected coworker in their execution records. Selecting one eligible GM versus explicitly requesting fanout, and the selection mechanism itself, remain to be specified.
+
+## Graph ownership and grants
+
+Use **You™** as the player’s name throughout the docs. You™ owns the adventure’s graph instance and can delineate authority for its participants and coworkers. Graph ownership remains distinct from the current viewer and participant-bound session.
+
+Graph creation records two distinct things:
+
+- Creator: the authenticated participant that created the graph, retained as a fact about its origin.
+- Initial administration grant: who may administer the graph and issue grants within it. Creation defaults to the authenticated creator, or an explicitly named administrator when the creator is authorized to establish that arrangement. Administration authority can later be delegated or revoked without changing the creator record.
+
+For the adventure, You™ is both creator and initial administrator. You™ can issue scoped grants for resources within the instance. Owning a graph does not by itself establish authority over an external provider, account, or resource; that requires authority from its owner.
+
+A policy defines when a capability may be exercised. Distinguish two kinds of policy grant:
+
+- **Policy invocation grant:** permits its recipient to exercise specified capabilities under the policy within a scope. Any action requiring those capabilities may use the grant when its parameters and effects satisfy the limits.
+- **Policy delegation grant:** permits its recipient to issue grants for a specified policy within defined limits.
+
+Neither implies the other. A coworker may perform an action without being allowed to grant it to someone else. An administrator may be authorized to grant an action without being permitted to perform that action themselves. Grant creation is justified by the grantor’s delegation authority, not merely by an invocation grant they hold.
+
+A policy delegation grant must specify which kinds of grants its recipient may issue: invocation grants, further delegation grants, or both. There is no implicit onward delegation. Issued grants must remain within the capabilities, parameter bounds, resources, recipients, and other limits the grantor is authorized to grant. Contributing an invocation grant to a request for work is distinct from issuing a new grant to another recipient.
+
+For example, the GM™ may receive an invocation grant to request rolls from Roller without receiving a delegation grant to give that permission to another coworker.
+
+Still to define: the concrete creation and grant contracts; how the runtime establishes initial administration authority; scope and delegation validation; duration, revocation, and the effect of revoking a grant on grants derived from it; and how an invocation records passed-through versus contributed authority.
+
+## Capability parameters and execution support
+
+Grant capability permissions rather than permissions tied to individual action names. Each capability declares its parameter schema. Each action declares the capabilities it requires and how its inputs and effects map to those parameters. The runtime checks the resolved parameters and effects against applicable policies and grants. Adding an action does not create additional authority.
+
+For example, Bob can receive permission to create messages as Bob in this adventure’s conversation for one hour. Different actions can exercise that permission, but none can use it to write as You™ or target another conversation. The runtime establishes trusted facts such as acting identity and current time; caller-supplied fields cannot override them.
+
+Authority and execution support are separate checks. A role is a convenient container for actions, capabilities, or both; a grant supplies authority for its capabilities, while the selected execution integration must actually support the requested action. Granting computer-use permission does not supply computer access or the means to operate it. Check support per integration rather than assuming it from whether the coworker is a person, AI, or deterministic software.
+
+For the adventure, instance creation should give GM™ invocation grants to read its scenario and conversation, reply to player messages, and request rolls from Roller, without delegation grants. You™ retains administration authority. The exact schemas, action mappings, and enforcement mechanisms remain to be defined.
+
+## Signed session identity
+
+The desired authentication model is a signed, scoped, time-limited delegation from a person’s identity key to a session key. Bob could use a YubiKey or Secure Enclave-backed key to authorize the session to act as him. The session then signs requests and grants, preserving provenance back to Bob without requiring the identity key for each operation. Hardware integration and the exact signing format remain future work.
+
+Keep two checks distinct:
+
+- Identity delegation: may this session act as Bob within the stated scope and lifetime?
+- Capability authority: may Bob, acting through this session within its limits, exercise or delegate the requested capability?
+
+Session-issued grants require both valid identity delegation and sufficient capability delegation authority. A valid signature establishes provenance; it does not create authority. The first REPL demo can model this chain explicitly without implementing hardware-backed signing.
+
+Session expiry, grant expiry, and revocation are distinct. Retain the difference between a grant being validly signed when issued and its being usable for an operation now. Completed work remains recorded.
+
+Whether a grant must remain dependent on its issuing session after issuance remains unresolved. Do not assume session expiry retroactively invalidates every signed grant. The lifetime model below distinguishes issued authority from permission to issue replacements.
+
+## Grant lifetimes and renewal
+
+For this version, rely on stop TTL and kill TTL to bound grant use. Defer early revocation, authority-version or invalid-before checks, and revocation propagation. These are future design options, not checks required by this implementation. Issued grants remain usable within their scope and TTL limits; withdrawing renewal does not invalidate them early.
+
+- **Stop TTL:** after this deadline, the grant cannot admit new independent coworker work. Work already admitted can continue using host participants within the grant’s scope until kill TTL.
+- **Kill TTL:** after this deadline, the grant authorizes no further actions, including host participant operations. The runtime enforces the limit itself; it does not need an expired grant to authorize enforcement. Completed effects remain recorded and are not undone.
+
+Coworkers define independent-work boundaries. Roller is a coworker in this example: GM™ cannot start a new Roller invocation under the grant after stop TTL. Host software serves as a non-coworker participant, so an authorized Stop operation or storing a reply for existing work can still occur before kill TTL. This replaces the earlier proposal to treat every child invocation as new independent work.
+
+Stop TTL must not be later than kill TTL. Delegated grants may narrow scope and shorten lifetimes, never expand them. Their effective stop and kill deadlines cannot exceed those allowed by the authorizing delegation grant; issuing a child grant does not restart its parent’s clock.
+
+Renewal issues a new grant under currently valid issuance authority rather than extending an old grant. Withdrawing permission to issue replacements does not by itself invalidate an already-issued grant. Short lifetimes bound outstanding authority at the cost of more frequent renewal and dependence on issuer availability.
+
+Defer advisory “renew by” check-ins and best-effort early-stop signals. If added later, silence would allow continued use only within existing deadlines, not imply renewal. Immediate revocation would need an explicit mechanism; neither “stop now” nor “kill now” has been adopted as a revocation contract.
+
+Requests retain explicit grant refs, validated against the authenticated session and required capability parameters. Preserve the original refs for each invocation. Continuing under replacement authority must be explicitly recorded, not silently substituted. The continuation protocol remains to be defined.
+
+The first walkthrough uses grants long enough to complete the example and does not demonstrate renewal. Instance creation establishes the scenario, conversation, and initial grants together, ready for inspection and use by the transcript.
+
+## Attribution without impersonation
+
+The authenticated participant is fixed for an invocation and cannot be replaced through action inputs. Message authorship derives from authenticated identity. Bob holding the GM role still authors as Bob. Bob’s authorized session acts as Bob with session and delegation provenance retained. If Alice acts for Bob, retain Alice as the acting identity and record the representation explicitly; do not pretend Bob performed Alice’s action.
+
+## Pack variables and secrets
+
+The pack declares typed variables, descriptions, and optional defaults. It also declares secret requirements, which may have default refs to protected resources. Each instance supplies its own variable values and secret bindings; binding or resolving a secret ref does not grant use or disclosure authority.
+
+Configuration rules for the first implementation:
+
+- Declarations are required unless they have defaults or are explicitly optional.
+- Supplied values override defaults. Unknown names and missing required configuration fail validation during instance creation.
+- Variable values and secret bindings stay fixed for the instance’s lifetime initially. A fixed secret ref does not freeze its underlying value; it can resolve to a rotated credential according to the resource’s semantics.
+- Record resolved variable values and secret refs, never secret values, in inspectable instance configuration. Reading configuration remains subject to authority.
+- Validate required secret bindings during assembly without disclosing their values. Check authority to use or disclose a secret when an operation actually needs it. Configuration readiness does not guarantee provider access.
+- The AI integration uses a bound credential through the runtime for an authorized provider request without putting the credential value in GM™’s prompt or conversation. Permission to use a credential and permission to disclose it remain distinct.
+- Denied secret use records a denial for that invocation. The instance remains available for person and software turns; do not silently switch execution integrations.
+
+Each scenario’s starting prompt stays directly in its own instance file. These configuration rules do not introduce shared scenario-setup code.
+
+## Collections and capabilities
+
+A collection is a CWP node that groups individually addressable item nodes. Name its item contract and how membership is established. A collection of conversations and a conversation containing messages are different collections with different item types.
+
+Keep a collection’s declaration, membership, and owning operations distinct. The pack declares reusable structure; each graph instance has its own resources and state. Only the owning operations change authoritative membership. A view or list presents that membership without creating another writer. Membership and action discovery do not themselves grant read or execution authority.
+
+CRUD and list operations are optional capabilities, explicitly declared rather than automatically inherited. Keep these meanings separate:
+
+- Capability: a named kind of work, such as creating a message, with a parameter schema. Resources declare which capabilities they support; grants authorize their exercise.
+- Action contract: the operation’s inputs, results, and declared effects.
+- Grant: permission to exercise a capability within specified parameter bounds and conditions, independent of the name of the action used.
+
+Collections can also expose domain-specific actions. Creating or listing items targets their collection; reading, updating, or deleting an existing item can target its own ref. Collection-level actions also manage collections themselves. Removing a view or collection exposure does not by itself delete the underlying records.
+
+## Action targets and execution
+
+`cwp-invoke` can target an actionable resource, including a conversation or coworker. Keep the target distinct from the handler: creating a message targets a conversation and is handled by its owning runtime operation; asking the GM™ to respond targets the GM™ and uses its selected execution integration. Both use action contracts, authority checks, and recorded invocation outcomes.
+
+A game failure can be a successful action result: the GM™ can successfully report that an attempt to befriend a creature failed. Execution status and the game’s result answer different questions.
+
+Recording a message does not itself dispatch a GM™ response. Repeated delivery of the same request should refer to its existing status and result; an explicit new attempt is separate work and can link to the original invocation.
+
+Deferred convenience: `cwp-post-message` could invoke the conversation’s create-item action, wait for completion, and return the created message ref. Define the underlying action contracts and show their invocations and outcomes directly before introducing helpers.
+
+## Action requests as the primitive
+
+Explore making the action request the underlying protocol primitive, with messages as a conversational form or sugar over it. This goes beyond implementing a separate message-creation operation through actions: the message itself could be a presentation of the request.
+
+For example, “Let’s play” could appear as a message while its underlying request targets an action on the conversation. The action contract declares whether it records content, notifies participants, or requests a response, including any further actions and their effects. The message’s text alone does not grant authority or determine dispatch.
+
+Keep the request distinct from its execution. A request can be visible before work is accepted and remain available after completion. Presenting it as a message does not mean it is merely an invocation that has not happened yet.
+
+Test the model with an informational message: “record this in the conversation” should be expressible as an action request without asking any coworker to respond. Recording content and requesting a GM™ response remain distinct effects, even if a declared action composes them.
+
+The exact relationship between request identity, message identity, conversation membership, and invocation records remains to be defined. This is a design direction to explore, not an implemented contract.
+
+## Declare effects before execution
+
+Callers need to know what an action can cause before requesting it, including cascades of further actions. Inputs and output schemas alone do not describe those consequences. The contract should distinguish:
+
+- Guaranteed effects: what successful completion creates or changes.
+- Conditional effects: what may happen and under which declared conditions.
+- Further work: which actions may be initiated and the bounds of their effects, including downstream cascades.
+
+For example, an adventure-creation operation should declare that it creates an instance, a scenario resource, and a conversation with participants. An AI GM™ response may request a roll. Leave tactical choices open within the declared effects and applicable authority. Declaring an effect does not grant permission to perform it.
+
+A UI can display predictable changes optimistically as pending, then reconcile them with the actual result. Conditional effects must remain conditional: a possible roll is not a completed roll. The declaration format and how the runtime checks effects against it remain open design work.
+
+## Prior art
+
+These references informed the discussion; only the named documents were read, without following their links. Use workspace-bound references rather than personal drive URLs or machine-local paths:
+
+- [CWR Actions](~TeamWorkspace/cwr-actions.md): contracts independent of implementations; resource targets and handlers; request identity; execution status versus domain results. The document labels its terminology historical. Its distributed feeds, claims, and recovery are broader than the first in-memory demo.
+- [Runtime Permissions](~TeamWorkspace/runtime-grants.md): prior art for explicit recipient, scope, allowed operations, authority source, expiry, and result-recording references. Derived grants cannot exceed their authorizing authority; sharing results does not transfer access, and technical access is not permission. Missing authority stops the affected operation while unrelated preparation can continue. Its grants are action-oriented; our design grants capabilities and separates invocation authority, delegation authority, and signed session identity. It does not define the session-signing or grant-survival rules above.
+- [PackGraph collections and views](~TeamWorkspace/packgraph.md): explicit collection declarations, typed membership, owning operations, optional creation capabilities, and authority separate from discovery or presentation. It describes intended behavior, not proof of client implementation.
+
+These are reference notes, not adoption of the older documents’ complete contracts. Workspace binding resolution for the links still needs to be established.
+
 ## Follow up later
 
-- Show how the GM's active integration changes before the software and AI turns in [the invocation example](./invocation-example.rbel.md), keeping the same GM identity and action contract.
-- Keep graph ownership and the current viewer distinct: [instance assembly](./instance.rbel.md) establishes "You" as graph owner; the invocation example selects "You" as the current viewer.
+- Reconcile runtime and graph instance in [the CWP definitions](../cwp.rbel.md). Randall clarified that a runtime defines how a host uses Coworker Protocol and can host multiple graph instances. The current CWP Runtime definition instead calls it the current graph instance, and graph instance has no definition of its own. Add that definition and revisit which unit is addressable and produces checkpoints. For this example, proceed with the runtime hosting multiple instances; defer the core definition changes until we return to this distinction.
+- Define CWP collections and CWP collection actions.
+- Show invocation-time execution selection: the GM™ defaults to the person integration, while the software and AI invocations select theirs explicitly. Preserve GM™ identity and action contract; no separate active-integration switch is needed.
+- Keep graph ownership and the current viewer distinct: [instance assembly](./instance.rbel.md) establishes "You™" as graph owner; the invocation example selects "You™" as the current viewer.
+
+---
+
+other stuff i moved
+
+The person supplies a fixed opening reply. `fulfill--response` is a proposed host action for completing GM™’s pending response request. The runtime checks that this session may fulfill that invocation. In one operation, it stores a GM™-authored reply in the source conversation, links it to the player’s message, and completes the original invocation with `reply_message_ref`. It must not create a second reply if the original invocation is already complete.
+
+```rbel code pending
+(set opening-fulfillment-ref
+  (cwp-invoke gm-session host-ref 'fulfill--response
+    (list
+      (list 'invocation_ref opening-response-ref)
+      (list 'text
+        "You stand beside a sunlit meadow. A small moss-backed creature peeks from the tall grass. It watches the berry pouch at your belt. What do you do?"))
+    (list gm-fulfill-grant-ref)))
+
+(cwp-await-outcome gm-session opening-fulfillment-ref)
+```
+
+Return to You™’s session. Read the conversation for the story, then inspect the original response outcome for the work’s completion.
+
+```rbel code pending
+(cwp-read-resource you-session conversation-ref
+  (list you-read-grant-ref))
+
+(set opening-response-outcome-ref
+  (cwp-await-outcome you-session opening-response-ref))
+
+(set opening-response-outcome
+  (cwp-read-resource you-session opening-response-outcome-ref
+    (list you-read-grant-ref)))
+
+(set opening-reply-ref
+  (transcript-field 'reply_message_ref
+    (transcript-field 'result opening-response-outcome)))
+
+(cwp-read-resource you-session opening-reply-ref
+  (list you-read-grant-ref))
+```
+
+For this draft, the conversation record contains ordered `message_refs`. Following those refs reads the messages; the outcome identifies the exact reply that fulfilled the request.
+
+## You™ explore the tall grass
+
+The creature is close enough to approach. The next turn combines exploring the grass with offering it a berry, so the software-backed response has one concrete decision to make.
+
+## You™ try to befriend a creature
+
+Create the next player message with the same conversation action and capability grant.
+
+```rbel code pending
+(set berry-post-ref
+  (cwp-invoke you-session conversation-ref 'create--message
+    (list
+      (list 'recipients (list gm-ref))
+      (list 'text
+        "I step into the tall grass, crouch down, and offer the creature a berry."))
+    (list you-create-grant-ref)))
+
+(set berry-post-outcome-ref
+  (cwp-await-outcome you-session berry-post-ref))
+
+(set berry-post-outcome
+  (cwp-read-resource you-session berry-post-outcome-ref
+    (list you-read-grant-ref)))
+
+(set berry-message-ref
+  (transcript-field 'message_ref
+    (transcript-field 'result berry-post-outcome)))
+```
+
+## The software-backed GM™ asks Roller and replies
+
+Request the same response action, this time explicitly selecting the software execution integration. This selection applies to this invocation; it does not change GM™’s default or identity.
+
+```rbel code pending
+(set berry-response-ref
+  (cwp-invoke you-session gm-ref 'respond_to--message
+    (list (list 'source_message_ref berry-message-ref))
+    (list you-request-grant-ref)
+    software-integration-ref))
+
+(set berry-response-outcome-ref
+  (cwp-await-outcome you-session berry-response-ref))
+
+(set berry-response-outcome
+  (cwp-read-resource you-session berry-response-outcome-ref
+    (list you-read-grant-ref)))
+
+(set berry-reply-ref
+  (transcript-field 'reply_message_ref
+    (transcript-field 'result berry-response-outcome)))
+
+(cwp-read-resource you-session berry-reply-ref
+  (list you-read-grant-ref))
+```
+
+The software integration implements a small, fixed procedure in the pack: request one roll from Roller, then choose one of two prepared replies. For this first draft, propose `roll--die` inputs `sides = 20` and `seed = 7`, with the deterministic result defined as `1 + (seed modulo sides)`, giving **8**. This deliberately simple rule is an example contract to implement and verify, not a claim about an existing random generator.
+
+A result of 8 or higher selects: “The creature takes the berry and settles beside you. It seems willing to follow. Beyond the meadow, a narrow trail leads toward a ruined watchtower.” A lower result selects: “The creature sniffs the berry, then retreats into the grass. You can wait quietly or follow the trail toward the ruined watchtower.”
+
+GM™ uses its own applicable roll grant to invoke Roller. Roller is an independent coworker; this is new coworker work, not an internal host operation. The roll request, result, and reply’s use of that result must remain visible. They are produced by executing this response request; You™ do not invoke Roller again to inspect them.
+
+## You™ continue the adventure
+
+With the proposed roll of 8, the creature has joined you. Send the next message, leaving the shared conversation and scenario intact.
+
+```rbel code pending
+(set trail-post-ref
+  (cwp-invoke you-session conversation-ref 'create--message
+    (list
+      (list 'recipients (list gm-ref))
+      (list 'text
+        "I follow the trail toward the ruined watchtower with my new companion. What do we notice?"))
+    (list you-create-grant-ref)))
+
+(set trail-post-outcome-ref
+  (cwp-await-outcome you-session trail-post-ref))
+
+(set trail-post-outcome
+  (cwp-read-resource you-session trail-post-outcome-ref
+    (list you-read-grant-ref)))
+
+(set trail-message-ref
+  (transcript-field 'message_ref
+    (transcript-field 'result trail-post-outcome)))
+```
+
+## The AI-backed GM™ replies
+
+Select the AI integration for the same response action. It receives the scenario and conversation so far, including the person’s opening and the software turn. It can decide whether to request Roller within its granted authority.
+
+```rbel code pending
+(set trail-response-ref
+  (cwp-invoke you-session gm-ref 'respond_to--message
+    (list (list 'source_message_ref trail-message-ref))
+    (list you-request-grant-ref)
+    ai-integration-ref))
+
+(set trail-response-outcome-ref
+  (cwp-await-outcome you-session trail-response-ref))
+
+(set trail-response-outcome
+  (cwp-read-resource you-session trail-response-outcome-ref
+    (list you-read-grant-ref)))
+
+(set trail-reply-ref
+  (transcript-field 'reply_message_ref
+    (transcript-field 'result trail-response-outcome)))
+
+(cwp-read-resource you-session trail-reply-ref
+  (list you-read-grant-ref))
+```
+
+The wording can vary. Check that the reply continues this adventure, answers the trail message, and is authored by GM™. A valid reply completes the same contract as the person and software replies.
+
+The runtime uses the integration’s bound provider credential only for an authorized provider request. The secret’s value does not enter the prompt or conversation. A disclosure or use denial ends this invocation with a recorded denial; the instance and earlier turns remain available. Read that outcome before extracting a reply ref. There is no automatic retry or fallback to another integration.
+
+## Inspect the completed turns
+
+The runtime records the target, caller, selected execution integration, grant refs, and outcome for each invocation. Read those records without resubmitting their actions.
+
+```rbel code pending
+(cwp-read-resource you-session opening-response-ref
+  (list you-read-grant-ref))
+
+(set berry-response
+  (cwp-read-resource you-session berry-response-ref
+    (list you-read-grant-ref)))
+
+(cwp-read-resource you-session trail-response-ref
+  (list you-read-grant-ref))
+```
+
+For the software turn, propose that an invocation exposes `child_invocation_refs`, in creation order. Its sole coworker child in this fixed procedure is the Roller request. The record shape must distinguish coworker children from host operations if those are also recorded as children; this sketch uses the list for coworker children only.
+
+```rbel code pending
+(set roll-invocation-ref
+  (car (transcript-field 'child_invocation_refs berry-response)))
+
+(set roll-invocation
+  (cwp-read-resource you-session roll-invocation-ref
+    (list you-read-grant-ref)))
+
+(set roll-outcome-ref
+  (transcript-field 'outcome_ref roll-invocation))
+
+(cwp-read-resource you-session roll-outcome-ref
+  (list you-read-grant-ref))
+
+(cwp-read-resource you-session berry-reply-ref
+  (list you-read-grant-ref))
+```
+
+Check that the child targets `roller-ref`, its caller is GM™, its inputs specify the proposed die and seed, and its outcome contains 8. The parent link should lead back to `berry-response-ref`. For this draft, the reply message’s `evidence_refs` includes the roll outcome ref, and its `reply_to_message_ref` identifies `berry-message-ref`. The GM™ response outcome identifies that reply. These links explain the decision without repeating the roll.
+
+Reading the conversation should now expose six messages in order: three from You™ and three from GM™. Internal roll work is linked evidence, not an extra player-facing story message. Repeat these reads and confirm the message and invocation lists have not grown.
+
+## Your turn
+
+The adventure is still running. Replace the text below with your next move, then submit a new response request using the AI integration. This creates new work in the same instance; it does not recreate the scenario or replay the preceding turns.
+
+```rbel code pending
+(set next-post-ref
+  (cwp-invoke you-session conversation-ref 'create--message
+    (list
+      (list 'recipients (list gm-ref))
+      (list 'text "I ask my companion to help me inspect the watchtower entrance."))
+    (list you-create-grant-ref)))
+
+(set next-post-outcome-ref
+  (cwp-await-outcome you-session next-post-ref))
+
+(set next-post-outcome
+  (cwp-read-resource you-session next-post-outcome-ref
+    (list you-read-grant-ref)))
+
+(set next-message-ref
+  (transcript-field 'message_ref
+    (transcript-field 'result next-post-outcome)))
+
+(set next-response-ref
+  (cwp-invoke you-session gm-ref 'respond_to--message
+    (list (list 'source_message_ref next-message-ref))
+    (list you-request-grant-ref)
+    ai-integration-ref))
+
+(set next-response-outcome-ref
+  (cwp-await-outcome you-session next-response-ref))
+
+(set next-response-outcome
+  (cwp-read-resource you-session next-response-outcome-ref
+    (list you-read-grant-ref)))
+
+(cwp-read-resource you-session
+  (transcript-field 'reply_message_ref
+    (transcript-field 'result next-response-outcome))
+  (list you-read-grant-ref))
+```
+
+Continue while the instance is running and your grants remain valid. This first runtime stores state in memory; stopping it loses the adventure. Once the proposed contracts are implemented, copying the code blocks in order should take you from the opening request to your own next turn.

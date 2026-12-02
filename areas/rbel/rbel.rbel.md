@@ -12,6 +12,7 @@ Paul Graham's original Bel source was released with an accompanying guide explai
 
 ```rbel code
 (load "bel.rbel.md")
+(load "stdlib.rbel.md")
 ```
 
 We think similar to PG's interpretation that McCarthy's formal and implementation phases were an accident, we think PG's guide and syntax separation is an accident that can serve as the foundation for our language. RBel at its core is designed to have a single source of truth where AI, software, and humans can all understand and agree on both the strategic ideas behind a bit of information, as well as the tactical execution of the actual code.

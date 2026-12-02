@@ -6,13 +6,13 @@ The proposed `cwr invoke` command coordinates an edit in the document-edit walkt
 
 ### Invocation and grant
 
-Give each invocation its own reference and link it to the original request. Record the caller who submits it, the designated actor who would perform it, the operation, and the resolved target. Supply the grant explicitly. The grant identifies its issuer, grantee, operation, and target.
+Give each invocation its own reference and link it to the original request. Record the caller who submits it, the designated participant who would perform it, the operation, and the resolved target. Supply the grant explicitly. The grant identifies its issuer, grantee, operation, and target.
 
 ### Authority and dispatch
 
 Resolve the invocation and grant targets before comparing them. Use the resolved target for the authority check and dispatch. If a binding cannot be resolved, report the error and stop before dispatch.
 
-RBel checks the recorded invocation against the supplied grant before the host calls the editor. The host dispatches only on approval and uses the same actor, operation, and resolved target that RBel checked. A denial ends the attempt before dispatch. An error evaluating the grant also stops dispatch and produces a diagnostic.
+RBel checks the recorded invocation against the supplied grant before the host calls the editor. The host dispatches only on approval and uses the same participant, operation, and resolved target that RBel checked. A denial ends the attempt before dispatch. An error evaluating the grant also stops dispatch and produces a diagnostic.
 
 ### Decision and outcome
 

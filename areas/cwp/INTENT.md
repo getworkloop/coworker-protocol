@@ -10,7 +10,7 @@ The CWP draft explains the cooperation model and introduces resources and refere
 
 ## End State
 
-A coworker can receive a request, understand its purpose and the limits of its authority, choose how to carry it out, and return a result another coworker can inspect. The record connects that result to the actor, request, and authority under which the work happened.
+A coworker can receive a request, understand its purpose and the limits of its authority, choose how to carry it out, and return a result another coworker can inspect. The record connects that result to the participant, request, and authority under which the work happened.
 
 People, AI, and software can perform the same action through a shared contract that defines its required inputs and results. Changing how a coworker performs an action preserves its identity and the meaning of that contract. Different hosts can implement the protocol while preserving these meanings.
 
@@ -20,7 +20,7 @@ People, AI, and software can perform the same action through a shared contract t
 - Make the purpose of work and the boundaries of authority explicit. Leave room for coworkers to choose and adapt their approach within those boundaries.
 - Distinguish a request from permission to carry it out. Check authority before work produces effects outside its permitted scope.
 - Keep requests, actions, results, and their relationships identifiable so coworkers can verify completed work without repeating it.
-- Explain protocol rules alongside executable RBel definitions and examples. Use consistent names so readers can follow the same actor, request, grant, and result through each example.
+- Explain protocol rules alongside executable RBel definitions and examples. Use consistent names so readers can follow the same participant, request, grant, and result through each example.
 
 ## Tradeoffs
 
@@ -40,7 +40,7 @@ Raise proposed changes to coworker identity, the meaning of authority, or guaran
 
 ## Verification Steps
 
-- Run the same GM response action with a person, software, and AI, preserving the GM’s identity and required inputs and results.
+- Run the same GM™ response action with a person, software, and AI, preserving the GM™’s identity and required inputs and results.
 - Follow a completed response to its source message, invocation, result, and applicable authority. Inspect the records again without repeating the action.
 - In the document-edit example, perform an edit within a grant and reject an edit outside its scope before dispatching it to the editor.
 - Check that each executable example produces the result described beside its protocol rule. Resolve differences between the rule and observed behavior before relying on the rule.

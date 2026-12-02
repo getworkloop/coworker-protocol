@@ -27,7 +27,7 @@ A `~runtime` binding could resolve the invocation from the walkthrough. A `~walk
 
 ## The runtime checks the proposed edit
 
-The runtime records each submitted edit as an invocation. It links both invocations to the original request and records the AI as caller, the editor as designated actor, and `apply-patch` as the operation. It resolves each target and uses the same grant to check whether the editor, operation, and resolved target match. The scope rule makes all three comparisons.
+The runtime records each submitted edit as an invocation. It links both invocations to the original request and records the AI as caller, the editor as designated participant, and `apply-patch` as the operation. It resolves each target and uses the same grant to check whether the editor, operation, and resolved target match. The scope rule makes all three comparisons.
 
 | Invocation | Resolved target | Decision |
 | --- | --- | --- |

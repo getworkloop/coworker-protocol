@@ -10,17 +10,19 @@ The [runtime design notes](./runtime-scratchpad.rbel.md) records the agreed beha
 
 ## End State
 
-The RBel REPL uses ordinary RBel function calls to create instances, open actor-bound sessions, submit requests, and read outcomes. One runtime can host multiple isolated graph instances.
+The RBel REPL uses ordinary RBel function calls to create instances, open participant-bound sessions, submit requests, and read outcomes. One runtime can host multiple isolated graph instances.
 
 ## Constraints
 
 - Inherit the [Text Adventuring root intent](./INTENT.md).
 - The runtime is the final authority for authentication, authorization, decisions, and graph changes. Hosts and adapters submit requests; the runtime checks and applies accepted changes.
-- The host binds each local session to an actor when opening it. Requests derive authorship from that identity, rather than a separately asserted actor ref. Production login is deferred.
+- The host binds each local session to a participant when opening it. Requests derive authorship from that identity, rather than a separately asserted participant ref. Production login is deferred.
 - Keep each instance’s namespace separate; `~@` resolves to its graph root. State is in memory and is lost when the runtime stops.
 - Supply a fixed set of adapter implementations. Packs name required bindings; each integration gets a separate session, configuration, and working state, including AI history.
 - Assemble instances all-or-nothing: validate the pack, resolve bindings, and construct adapter sessions before accepting work. Clean up on failure. Local readiness need not contact an AI provider before its first invocation.
 - Check action inputs and authority before dispatch and validate output before success, equally for people, software, and AI.
+- Resolve the execution integration at invocation time: use an explicit selection when supplied, otherwise the coworker’s default. Retain the resolved integration and settings with the invocation. Execution adapters run work; communication adapters deliver messages.
+- Let the person GM™ inspect pending invocations and fulfill one with a direct reply. Store the reply and complete its invocation together after the applicable checks.
 - Return an invocation ref independently of completion. Posting a message and invoking its recipient are distinct operations. Retain failed outcomes; retry only explicitly, creating a new invocation linked to the original.
 
 ## Tradeoffs
