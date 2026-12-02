@@ -1,0 +1,17 @@
+bootstrap-closure-calls 0.000000215
+bootstrap-nested-arguments 0.000139320
+bel-two-parameter-call 0.006119692
+bel-list-traversal-8 0.076021583
+bel-list-traversal-16 0.152482750
+bel-list-traversal-32 0.304321000
+bel-list-allocation 0.008444617
+bel-append-eight 0.719308209
+runtime-append-eight 0.000044888
+bel-string-concatenation-5 0.162605375
+bel-string-concatenation-25 0.726474666
+launch-cons-list 0.067316162
+launch-destructure 0.012845854
+launch-apply-or 0.014456162
+repl-example-paste 0.000776725
+bel-reader-checked-example 0.000870471
+repl-checked-submission 0.318261500

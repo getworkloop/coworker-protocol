@@ -279,7 +279,7 @@ impl Evaluator {
         let trusted = self.has_bundled_compiler();
         self.evaluate_source(Source::Bundled("repl.rbel.md"))?;
         if trusted {
-            self.activate_bundled_compiler();
+            self.activate_bundled_compiler(true);
         }
         Ok(())
     }
@@ -297,19 +297,24 @@ impl Evaluator {
 
     pub(super) fn protect_bundled_compiler(&mut self) {
         #[cfg(rbel_startup_images)]
-        if self.has_bundled_compiler() && base::aot::protect_dependencies(self) {
+        if self.bundled_compiler.as_ref().is_some_and(|state| state.dependencies.is_none())
+            && self.has_bundled_compiler() && base::aot::protect_dependencies(self)
+        {
             let dependencies = self.compiler_dependencies();
             self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
         }
     }
 
-    pub(super) fn activate_bundled_compiler(&mut self) {
+    pub(super) fn activate_bundled_compiler(&mut self, _include_repl: bool) {
         self.bundled_compiler = Some(BundledCompiler {
             expansion: self.expansion_revision,
             dependencies: None,
         });
         #[cfg(rbel_startup_images)]
-        base::aot::attach(self);
+        if base::aot::attach(self, _include_repl) {
+            let dependencies = self.compiler_dependencies();
+            self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
+        }
     }
 
     pub(super) fn runtime_form(&mut self, form: Value) -> Result<Value> {

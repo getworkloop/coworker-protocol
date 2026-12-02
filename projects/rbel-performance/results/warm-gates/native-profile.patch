@@ -1,0 +1,16 @@
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -103,9 +103,12 @@
+         return Err(format!("unknown timing mode {timing}"));
+     }
+     document::check_expectation(evaluator, example.form.clone(), expected.clone(), true)?;
++    eprintln!("PROFILE_BEGIN calls={calls}");
+     let start = Instant::now();
+     for _ in 0..calls {
+         black_box(evaluator.evaluate_bel(example.form.clone())?);
+     }
+-    Ok(start.elapsed().as_secs_f64() / f64::from(calls))
++    let seconds = start.elapsed().as_secs_f64();
++    eprintln!("PROFILE_END");
++    Ok(seconds / f64::from(calls))
+ }

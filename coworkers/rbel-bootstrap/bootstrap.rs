@@ -360,7 +360,10 @@ fn main() -> ExitCode {
             let evaluator = source::Document::stdin().and_then(|document| {
                 eval::Evaluator::decode_startup(document,
                     include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))
-                    .map(|(evaluator, _)| evaluator)
+                    .map(|(mut evaluator, _)| {
+                        evaluator.activate_bundled_compiler(false);
+                        evaluator
+                    })
             });
             evaluator.and_then(|evaluator| print_evaluations(evaluator, sources))
         }

@@ -25,7 +25,7 @@ pub(super) fn run(startup: &str) -> Result<(), String> {
                 super::source::Document::stdin()?,
                 include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
             )?;
-            evaluator.activate_bundled_compiler();
+            evaluator.activate_bundled_compiler(true);
             (evaluator, state)
         }
         _ => prepare(startup, &text)?,
