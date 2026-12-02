@@ -74,8 +74,8 @@ def legacy_check(record, command, truthiness, timeout):
         # The printed random sequence is illustrative; check the documented
         # length and range rather than asking the host for a fixed sequence.
         form = f"(let xs {expression} (if (and (= (len xs) 10) (all [and (<= 0 _) (< _ 10)] xs)) \"source-example-passed\" (err 'source-example-mismatch)))"
-    elif record['line'] in (4413, 5645) and truthiness:
-        actual = f'(map [if _ t nil] {expression})' if record['line'] == 4413 else f'(if {expression} t nil)'
+    elif record['line'] in (2861, 4413, 5645) and truthiness:
+        actual = f'(map [if _ t nil] {expression})' if record['line'] in (2861, 4413) else f'(if {expression} t nil)'
         form = f"(if (= {actual} '{expected}) \"source-example-passed\" (err 'source-example-mismatch))"
     else:
         form = f"(if (= {expression} '{expected}) \"source-example-passed\" (err 'source-example-mismatch))"
@@ -97,14 +97,16 @@ def legacy_check(record, command, truthiness, timeout):
     return dict(line=record['line'], status='passed' if passed else 'failed',
                 kind=kind, stdout=result.stdout.decode(errors='replace'),
                 stderr=result.stderr.decode(errors='replace'),
-                interpretation='truthiness' if record['line'] in (4413, 5645) and truthiness else kind)
+                interpretation='truthiness' if record['line'] in (2861, 4413, 5645) and truthiness else kind)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=pathlib.Path)
     parser.add_argument('--truthiness-illustration', action='store_true',
-                        help='check lines 4413 and 5645 as documented truthiness illustrations')
+                        help='check lines 2861, 4413 and 5645 as documented truthiness illustrations')
+    parser.add_argument('--line', type=int, action='append',
+                        help='execute only the selected legacy example line(s)')
     parser.add_argument('--timeout', type=float, default=30,
                         help='seconds allowed per legacy case')
     parser.add_argument('--command', nargs=argparse.REMAINDER,
@@ -116,7 +118,7 @@ if __name__ == '__main__':
     results = []
     if args.command:
         for record in records:
-            if record['kind'].startswith('legacy-'):
+            if record['kind'].startswith('legacy-') and (not args.line or record['line'] in args.line):
                 result = legacy_check(record, args.command, args.truthiness_illustration, args.timeout)
                 results.append(result)
                 print(json.dumps(result), flush=True)
