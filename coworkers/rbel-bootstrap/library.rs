@@ -28,6 +28,7 @@ const SPECIALIZED: &[(&str, &str)] = &[
     ("parsenum", "rbel/binary-number-word"),
     ("rand", "rbel/sample-whole"),
     ("tokens", "rbel/tokens-default"),
+    ("read", "rbel/read-simple-queue"),
 ];
 const SUPPORT: &[&str] = &[
     "con", "compose", "combine", "cand", "cor", "foldr", "fuse", "is", "of",
@@ -259,9 +260,9 @@ impl Evaluator {
             };
             args[index] = host;
         }
-        // The sampler validates its input before using the canonical coin.
-        // The remaining routines are pure. A failed speculation leaves
-        // public error handling in control.
+        // Sampling and reading validate before using coin or moving a queue
+        // cursor. The other specializations are pure. A failed speculation
+        // leaves public error handling in control.
         let can_decline = SPECIALIZED.iter().any(|&(public, _)| public == name.as_ref())
             || matches!(name.as_ref(), "drop" | "nth" | "<" | ">" | "<=" | ">="
                         | "number" | "real" | "int" | "whole" | "pint");

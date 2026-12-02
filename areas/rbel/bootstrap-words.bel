@@ -147,3 +147,18 @@
 (def rbel/tokens-default (text)
   (if (rbel/finite-spine text text)
       (rbel/tokenize-characters text nil nil)))
+
+(def rbel/simple-reader-member (character choices)
+  (if choices
+      (or (id character (car choices))
+          (rbel/simple-reader-member character (cdr choices)))))
+
+; The default public and bootstrap readers agree on bare alphabetic
+; symbols, the usual four whitespace characters, lists and quote.
+(def rbel/simple-reader-text (text)
+  (if (no text) t
+      (and (pair text)
+           (or (rbel/token-whitespace (car text))
+               (rbel/simple-reader-member (car text)
+                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_()[]'")))
+      (rbel/simple-reader-text (cdr text))))

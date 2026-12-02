@@ -18,6 +18,12 @@ bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
 proper pair char string literal bootstrap-global-cell get variable ev mev binding append evmark
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
 rbel/finish-token rbel/token-whitespace rbel/tokenize-characters rbel/tokens-default
+rbel/simple-reader-member rbel/simple-reader-text
+rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
+rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed-text
+rbel/reader-ok rbel/reader-error rbel/reader-skip-comment rbel/reader-skip rbel/reader-word
+rbel/reader-more rbel/reader-done rbel/reader-accept rbel/reader-open rbel/reader-in-list rbel/reader-dispatch
+rbel/reader-step rbel/reader-iterate rbel/reader-form
 rbel/sort-length-count rbel/sort-key rbel/sort-insert-key rbel/sort-values rbel/sort-keyed rbel/sort-known-keys
 """.split())
 compiled = bootstrap_compiled | frozenset("""
@@ -43,7 +49,7 @@ tail_regions = {
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
 }
-region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys"}
+region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text"}
 optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes"}
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
@@ -54,6 +60,7 @@ public-plan-get-arguments public-plan-library-call
 public-plan-current-library-binding public-plan-unary public-plan-known-whole
 public-plan-repeat-random public-plan-repeat public-plan-do-with-literal-tail public-plan-root
 public-plan-whole-value public-plan-sort-order public-plan-sort-mode public-plan-sort-proper public-plan-sort-input public-plan-sort
+public-plan-read-queue
 """.split())
 fallback = frozenset("""coin rbel/finite-spine rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-render rbel/evaluate-form rbel/repl-finish-example rbel/repl-saved-result""".split())
