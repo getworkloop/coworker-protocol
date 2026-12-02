@@ -26,6 +26,34 @@ checks = {
                    restore (fn (value)
                              ((fn (ignored) (id value 'changed)) (xar slot original))))
               ((fn (ignored) (restore (probe))) (xar slot '(list 'quote x)))))))""",
+    'replaced-do-helper-observes-dynamic-bindings': """(let saved do
+        (set x 'global)
+        (unsafeset reduce (fn args (list 'quote x)))
+        (id (dyn x 'dynamic (saved 'a 'b)) 'dynamic))""",
+    'mutated-do-helper-observes-dynamic-bindings': """(let saved do
+        (set x 'global)
+        (let slot (cddr (cddr reduce))
+          (let original (car slot)
+            (with (probe (fn () (dyn x 'dynamic (saved 'a 'b)))
+                   check (fn (ignored value) (id value 'dynamic)))
+              (let restore (fn (value) (check (xar slot original) value))
+                (let invoke (fn (ignored) (restore (probe)))
+                  (invoke (xar slot '(list 'quote x)))))))))""",
+    'dynamic-do-callback-observes-dynamic-bindings': """(let callback (fn (left right) (list 'quote y))
+        (set y 'global)
+        (let saved do
+          (id (dyn f callback (dyn y 'dynamic (saved 'a 'b))) 'dynamic)))""",
+    'do-observes-a-registered-fn-form': """(with
+        (saved do registry (get 'forms globe id)
+         reducer (fn args (list 'quote (car args)))
+         handler (fn (operands env stack results machine)
+                   (mev stack (cons (cdr (binding 'y stack)) results) machine)))
+        (let original (cdr registry)
+          (let check (fn (value ignored) (id value 'dynamic))
+            (let probe (fn (ignored)
+                         (check (dyn reduce reducer (dyn y 'dynamic (saved 'a 'b)))
+                                (xdr registry original)))
+              (probe (xdr registry (cons (cons 'fn handler) original)))))))""",
     'fn-captures-caller-and-observes-helpers': """(and
         (let scope 'captured (id ((fn () scope)) 'captured))
         (let list 'captured (id ((fn () list)) 'captured))
