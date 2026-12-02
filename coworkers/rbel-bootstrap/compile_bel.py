@@ -15,7 +15,7 @@ paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbe
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
-proper pair char string literal bootstrap-global-cell get variable ev mev binding
+proper pair char string literal bootstrap-global-cell get variable ev mev binding append
 """.split())
 compiled = bootstrap_compiled | frozenset("""
 repl-line repl-plain-run repl-text-word repl-words
@@ -32,11 +32,12 @@ reader-step reader-iterate reader-form
 bounded_rest = {"bootstrap-expand-if": 12}
 # These reference closures are inlined by the pure atomic and list rules.
 guarded_helpers = frozenset("""
-= all some in mem caris begins list append cons reduce find map keep caddr cddr
+= all some in mem caris begins list cons reduce find map keep caddr cddr
 """.split())
 static_predicates = {("all", "char"): "all-with-char"}
 tail_regions = {"ev": {"mev", "vref", "sigerr", "evcall"}, "mev": {"ev", "sched"}}
 region_globals = {"vmark", "forms"}
+optimizer_helpers = {"bootstrap-no-stack-marker", "bootstrap-reverse-onto", "bootstrap-append-prefixes"}
 fallback = frozenset("""reader-close reader-deliver reader-character reader-string
 repl-render rbel-evaluate-form repl-finish-example""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
@@ -107,7 +108,7 @@ def bind_predicate(form, function, parameter, predicate, specialized):
 
 
 def read_defs():
-    sources = [(root / file).read_text() for file in paths]
+    sources = [(root / file).read_text() for file in paths if file != "areas/rbel/bel.rbel.md"]
     core = (root / "areas/rbel/bootstrap-core.bel").read_text()
     for name in sorted(compiled | {"rbel-evaluate-form"}):
         marker = "(rbel-bind (cdr (lit . " + name + "))"
@@ -127,7 +128,11 @@ def read_defs():
             _, params, body = parse(iter(tokens(core[match.start(1):])))
             yield name, params, body
             continue
-        matches = [s[match.start():] for s in sources if (match := re.search(r"(?m)^\(def " + re.escape(name) + r"\s+\(", s))]
+        matches = [s[match.start():] for s in sources if (match := re.search(r"(?m)^\(def " + re.escape(name) + r"(?=\s)", s))]
+        if not matches:
+            params, body = read_active_reference(name)
+            yield name, params, body
+            continue
         assert len(matches) == 1, name
         definition, actual, params, body = parse(iter(tokens(matches[0])))
         assert definition == "def" and actual == name
@@ -263,7 +268,7 @@ class Lower:
                 raise ValueError(f"unsupported host operation {args[0]}")
             vs = ", ".join(map(sub, args))
             return f"host(evaluator, &[{vs}])?"
-        if (op in compiled or op == "repl-word-span-symbol") and op not in fallback and op not in slots and op not in tail_regions:
+        if (op in compiled or op in optimizer_helpers or op == "repl-word-span-symbol") and op not in fallback and op not in slots and op not in tail_regions:
             vals = ", ".join(map(sub, args))
             values = self.slot()
             return f"{{ let {values} = [{vals}]; {call_name(op)}(evaluator, &{values})? }}"
@@ -578,23 +583,53 @@ def lower_lookup(params, body):
     ]
 
 
+def lower_optimizer_helper(name):
+    optimizer = (root / "areas/rbel/bootstrap-optimizer.bel").read_text()
+    marker = re.search(r"(?m)^\(def " + re.escape(name) + r"(?=\s)", optimizer)
+    assert marker is not None, name
+    op, symbol, parameters, helper = parse(iter(tokens(optimizer[marker.start():])))
+    assert (op, symbol) == ("def", name)
+    return Lower(name, parameters).render(helper)
+
+
 def lower_binding(params, body):
     assert params == ["v", "s"]
     assert syntax(body) == "(get v (map caddr (keep [begins _ (list smark 'bind) id] (map car s))) id)"
     name = "bootstrap-no-stack-marker"
-    optimizer = (root / "areas/rbel/bootstrap-optimizer.bel").read_text()
-    op, symbol, parameters, helper = parse(iter(tokens(optimizer)))
-    assert (op, symbol) == ("def", name)
-    out = Lower(name, parameters).render(helper)
+    out = lower_optimizer_helper(name)
     return out + [
-        "thread_local! { static BINDING_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 12)); }",
+        "thread_local! { static BOOTSTRAP_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 12)); }",
         "fn try_binding(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
         '    let Some(marker) = evaluator.globals.get("smark").cloned() else { return Ok(None); };',
-        "    let fuel = BINDING_SCAN_FUEL.with(Clone::clone);",
+        "    let fuel = BOOTSTRAP_SCAN_FUEL.with(Clone::clone);",
         f"    let input = [args[1].clone(), marker, {constant('bind')}, fuel];",
         "    match bootstrap_no_stack_marker(evaluator, &input) {",
         "        Ok(Value::Nil) | Err(_) => Ok(None),",
         "        Ok(_) => Ok(Some(Step::Done(Value::Nil))),",
+        "    }",
+        "}", "",
+    ]
+
+
+def lower_append(params, body):
+    assert params == "args"
+    assert body == [
+        "if", ["no", ["cdr", "args"]], ["car", "args"],
+        ["no", ["car", "args"]], ["apply", "append", ["cdr", "args"]],
+        ["cons", ["car", ["car", "args"]],
+         ["apply", "append", ["cdr", ["car", "args"]], ["cdr", "args"]]],
+    ]
+    out = lower_optimizer_helper("bootstrap-reverse-onto")
+    out.extend(lower_optimizer_helper("bootstrap-append-prefixes"))
+    return out + [
+        "fn try_append(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    let Some((tail, prefixes)) = args.split_last() else { return Ok(Some(Step::Done(Value::Nil))); };",
+        "    let Some((front, pending)) = prefixes.split_first() else { return Ok(Some(Step::Done(tail.clone()))); };",
+        "    let fuel = BOOTSTRAP_SCAN_FUEL.with(Clone::clone);",
+        "    let input = [front.clone(), list(pending.iter().cloned()), tail.clone(), Value::Nil, fuel];",
+        "    match bootstrap_append_prefixes(evaluator, &input) {",
+        "        Ok(Value::Pair(result)) => Ok(Some(Step::Done(result.borrow().0.clone()))),",
+        "        _ => Ok(None),",
         "    }",
         "}", "",
     ]
@@ -614,19 +649,18 @@ def render():
             json.dumps(name), "(0, 0)", json.dumps(syntax(params)),
             json.dumps(syntax(body)), "None", "true", "&[]",
         ]) + "),")
+    specializations = {
+        "get": (lower_lookup, 2, 3),
+        "binding": (lower_binding, 2, 2),
+        "append": (lower_append, 0, 13),
+    }
     for name, params, body in read_defs():
-        if name == "get":
-            out.extend(lower_lookup(params, body))
+        if name in specializations:
+            lower_plan, minimum, maximum = specializations[name]
+            out.extend(lower_plan(params, body))
             table.append("    (" + ", ".join([
-                json.dumps(name), "(2, 3)", json.dumps(syntax(params)),
-                json.dumps(syntax(body)), "Some(try_get)", "true", "&[]",
-            ]) + "),")
-            continue
-        if name == "binding":
-            out.extend(lower_binding(params, body))
-            table.append("    (" + ", ".join([
-                json.dumps(name), "(2, 2)", json.dumps(syntax(params)),
-                json.dumps(syntax(body)), "Some(try_binding)", "true", "&[]",
+                json.dumps(name), f"({minimum}, {maximum})", json.dumps(syntax(params)),
+                json.dumps(syntax(body)), f"Some(try_{call_name(name)})", "true", "&[]",
             ]) + "),")
             continue
         lower = Lower(name, params)

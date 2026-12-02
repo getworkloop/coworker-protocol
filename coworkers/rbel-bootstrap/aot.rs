@@ -322,6 +322,40 @@ mod tests {
     }
 
     #[test]
+    fn compiled_append_copies_prefixes_and_preserves_the_final_tail() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(append) = &evaluator.globals["append"] else { unreachable!() };
+        let plan = append.aot.get();
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(plan.is_some());
+        }
+
+        let head = list([symbol("head")]);
+        let prefix = list([head.clone(), symbol("next")]);
+        let tail = Value::pair(symbol("end"), symbol("dotted"));
+        let actual = evaluator.runtime_call("append", vec![prefix.clone(), tail.clone()]).unwrap();
+        assert!(!identical(&actual, &prefix));
+        assert!(identical(&car(&actual).unwrap(), &head));
+        assert!(identical(&cdr(&cdr(&actual).unwrap()).unwrap(), &tail));
+        assert!(identical(&evaluator.runtime_call("append", vec![tail.clone()]).unwrap(), &tail));
+        assert!(matches!(evaluator.runtime_call("append", vec![]).unwrap(), Value::Nil));
+        let invalid = evaluator.runtime_call("append", vec![symbol("invalid"), tail]);
+        assert_eq!(invalid.err().as_deref(), Some("expected a pair"));
+
+        let long = list(std::iter::repeat_n(symbol("item"), 13));
+        if let Some(plan) = plan {
+            assert!((plan.code)(&mut evaluator, &[long.clone(), Value::Nil]).unwrap().is_none());
+        }
+        let actual = evaluator.runtime_call("append", vec![long, Value::Nil]).unwrap();
+        assert_eq!(proper_list(actual).unwrap().len(), 13);
+
+        let rebind = Reader::new("(rbel-bind 'cons (rbel-closure args (quote replaced)))").read_one().unwrap();
+        evaluator.runtime_form(rebind).unwrap();
+        let actual = evaluator.runtime_call("append", vec![prefix, Value::Nil]).unwrap();
+        assert_eq!(actual.to_string(), "replaced");
+    }
+
+    #[test]
     fn compiled_quote_returns_the_payload_pair_it_was_given() {
         let mut evaluator = evaluator();
         let payload = Reader::new("(ready . tail)").read_one().unwrap();
