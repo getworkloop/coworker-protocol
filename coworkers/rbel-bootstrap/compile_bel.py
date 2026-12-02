@@ -15,6 +15,7 @@ paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbe
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
+proper pair char
 """.split())
 compiled = bootstrap_compiled | frozenset("""
 repl-line repl-plain-run repl-text-word repl-words
@@ -127,6 +128,12 @@ def replace_form(form, old, new):
         return new
     return [replace_form(arg, old, new) for arg in form] if isinstance(form, list) else form
 
+def known_atom(form):
+    if isinstance(form, list):
+        return len(form) == 2 and form[0] == "type"
+    return form in ("nil", "t") or (form.startswith("'") and len(form) > 1)
+
+
 class Lower:
     def __init__(self, name, params):
         self.name = name
@@ -220,6 +227,8 @@ class Lower:
             vals = ", ".join(map(sub, args))
             values = self.slot()
             return f"{{ let {values} = vec![{vals}]; evaluator.runtime_call(\"{op}\", {values})? }}"
+        if op == "=" and op not in slots and len(args) == 2 and all(map(known_atom, args)):
+            return f"truth(identical({ref(args[0])}, {ref(args[1])}))"
         if op in ("no", "id"):
             return f"if {cond(form)} {{ {constant('t')} }} else {{ Value::Nil }}"
         raise ValueError((op, form))
@@ -276,6 +285,19 @@ class Lower:
             return [line("if " + self.test(condition, slots) + " {"),
                     *self.emit(yes, slots, indent+1), line("} else {"),
                     *self.emit(no, slots, indent+1), line("}")]
+        if isinstance(form, list) and form[0] in ("and", "or"):
+            op, *operands = form
+            if not operands:
+                return self.emit("t" if op == "and" else "nil", slots, indent)
+            out = []
+            for operand in operands[:-1]:
+                if op == "and":
+                    out.append(line(f"if !({self.test(operand, slots)}) {{ return Ok(Value::Nil); }}"))
+                else:
+                    slot = self.slot()
+                    out.extend([line(f"let {slot} = {self.expr(operand, slots)};"),
+                                line(f"if !matches!({slot}, Value::Nil) {{ return Ok({slot}); }}")])
+            return out + self.emit(operands[-1], slots, indent)
         if isinstance(form, list) and form[0] == self.name:
             values = [self.expr(arg,slots) for arg in form[1:]]
             assert len(values) == len(self.params)

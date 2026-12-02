@@ -1,0 +1,13 @@
+[0mdirenv: loading /Volumes/Extra/code/getworkloop/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+projects/rbel-performance/results/proper/checks/ordinary.rbel.md
+matching status 0
+projects/rbel-performance/results/proper/checks/late-transitive-and.rbel.md
+matching status 0
+projects/rbel-performance/results/proper/escaped-or-source.rbel.md
+matching status 0
+projects/rbel-performance/results/proper/escaped-if-syntax.rbel.md
+matching status 1
