@@ -20,24 +20,30 @@ def write_byte(port, byte):
 def read_byte(port):
     return '(list ' + ' '.join(f'(rdb {port})' for _ in range(8)) + ')'
 
-bits = b'(\\0 \\1 \\0 \\0 \\0 \\0 \\0 \\1)'
+bits = b'"01000001"'
 with tempfile.TemporaryDirectory() as directory:
-    result = run('(set s (ops "stream-test" \'out))', '(stat s)',
-                 '(list ' + write_byte('s', 65) + ')', '(cls s)', '(stat s)',
-                 '(set input (ops "stream-test" \'in))', read_byte('input'),
-                 '(rdb input)', '(cls input)', cwd=directory)
+    result = run('(set s (ops "stream-test" \'out))', '(if (id (stat s) \'out) "out")',
+                 '(list ' + write_byte('s', 65) + ')', '(if (no (cls s)) "closed output")',
+                 '(if (id (stat s) \'closed) "closed")',
+                 '(if (set input (ops "stream-test" \'in)) "opened input")',
+                 read_byte('input'), '(if (id (rdb input) \'eof) "eof")',
+                 '(if (no (cls input)) "closed input")', cwd=directory)
     assert pathlib.Path(directory, 'stream-test').read_bytes() == b'A'
-    assert result.stdout.splitlines() == [b'<stream>', b'out', bits, b'nil', b'closed',
-                                           b'<stream>', bits, b'eof', b'nil'], result
+    assert result.stdout.splitlines() == [
+        b'<stream>', b'"out"', bits, b'"closed output"', b'"closed"',
+        b'"opened input"', bits, b'"eof"', b'"closed input"',
+    ], result
     assert result.stderr == b''
-result = run("(def next-bit (s) (let b (rdb s) (if b b (next-bit s))))",
-             read_byte('nil').replace('(rdb ', '(next-bit '), '(next-bit rbel/stdin)', data=b'A')
-assert result.stdout.splitlines()[-2:] == [bits, b'eof'], result
+result = run('(if (def next-bit (s) (let b (rdb s) (if b b (next-bit s)))) "ready")',
+             read_byte('nil').replace('(rdb ', '(next-bit '),
+             '(if (id (next-bit rbel/stdin) \'eof) "eof")', data=b'A')
+assert result.stdout.splitlines()[-2:] == [bits, b'"eof"'], result
 result = run('(list ' + write_byte('nil', 65) + ')',
              '(list ' + write_byte('rbel/stderr', 66) + ')')
-assert result.stdout.startswith(b'A(') and result.stderr == b'B', result
-result = run('(list (type rbel/stderr) (stat rbel/stdin) (stat rbel/stdout) (stat rbel/stderr))')
-assert result.stdout == b'(stream in out out)\n', result
+assert result.stdout.startswith(b'A"') and result.stderr == b'B', result
+result = run('(if (= (list (type rbel/stderr) (stat rbel/stdin) (stat rbel/stdout) (stat rbel/stderr)) '
+             '\'(stream in out out)) "stream modes")')
+assert result.stdout == b'"stream modes"\n', result
 for forms in [("(wrb 'bad nil)",), ('(rdb rbel/stdout)',), ('(wrb \\0 rbel/stdin)',),
               ('(cls rbel/stderr)', '(wrb \\0 rbel/stderr)'), ("(stat 'bad)",)]:
     result = run(*forms, ok=False)

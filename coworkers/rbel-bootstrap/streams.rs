@@ -195,3 +195,30 @@ pub(super) fn characters() -> Value {
         Value::pair(Value::Character(c), text_value(&bits))
     }), Value::Nil)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn utf8_text_continues_pending_bits_and_requires_an_open_output() {
+        let path = std::env::temp_dir().join(format!("rbel-text-stream-{}", std::process::id()));
+        let mut streams = Streams::default();
+        let output = streams.open(path.to_str().unwrap(), &symbol("out")).unwrap();
+        streams.write_bit(&Value::Character('1'), &output).unwrap();
+        streams.write_text("é", &output).unwrap();
+        for _ in 0..7 {
+            streams.write_bit(&Value::Character('0'), &output).unwrap();
+        }
+        streams.close(&output).unwrap();
+
+        let bytes = std::fs::read(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(bytes, [0xe1, 0xd4, 0x80]);
+        assert_eq!(streams.write_text("closed", &output).unwrap_err(), "stream is closed");
+        assert_eq!(
+            streams.write_text("wrong direction", &Value::Stream(STDIN)).unwrap_err(),
+            "expected an output stream",
+        );
+    }
+}
