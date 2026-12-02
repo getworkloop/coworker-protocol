@@ -262,6 +262,14 @@ impl Evaluator {
             // The unmodified RBel setup refers to the reference already installed.
             return Ok(None);
         }
+        // Loading the bundled RBel setup reinstalls its host closures. Verify
+        // and attach the compiler to those fresh closures once setup finishes.
+        let previous_syntax = self.syntax_revision;
+        let trusted_setup = source.matches_bundle("rbel.rbel.md", &contents)
+            && self.has_bundled_compiler()
+            && ["bel.rbel.md", "stdlib.rbel.md"].iter().all(|name|
+                self.document.resolve(name, Some(&source)).is_ok_and(|child|
+                    child.read().is_ok_and(|contents| child.matches_bundle(name, &contents))));
         self.document.chain.push(source.clone());
         let mut output = Vec::new();
         let result = self.at_source(Some(Rc::new(source.clone())), |evaluator| {
@@ -278,6 +286,9 @@ impl Evaluator {
         });
         self.loaded_output.extend(output);
         self.document.chain.pop();
+        if trusted_setup && result.is_ok() && self.syntax_revision == previous_syntax {
+            self.activate_bundled_compiler(false);
+        }
         result
     }
 
