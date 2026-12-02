@@ -131,7 +131,7 @@ impl Library {
             // Bare spelling depends on the canonical reader and printer.
             // The public apply plan also depends on the installed or and reduce.
             let roots = ["print", "prsymbol", "rbel/reference-prsymbol", "saferead", "read",
-                "syntax", "i10", "or", "reduce"];
+                "syntax", "i10", "or", "reduce", "let", "list", "set", "do", "cadr", "locfns"];
             pending.extend(reachable_bindings(&bindings, roots.into_iter()).into_values());
         }
         let mut seen = HashSet::new();

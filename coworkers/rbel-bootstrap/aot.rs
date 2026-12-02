@@ -482,6 +482,35 @@ mod tests {
     }
 
     #[test]
+    fn public_local_assignment_compiles_only_the_fresh_spine() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let read = |source| Reader::new(source).read_one().unwrap();
+        for (source, expected) in [
+            ("(let x (list 'a 'b 'c) (set (cadr x) 'z) x)", "(a z c)"),
+            ("(let x (list 'a 'b 'c) (set (car (cdr x)) (car x)) x)", "(a a c)"),
+            ("(let x (list 'a 'b) (set (cdr x) '(z)) x)", "(a z)"),
+        ] {
+            let form = read(source);
+            if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+                assert!(make_public_plan(&mut evaluator, form.clone()).is_some(), "{source}");
+            }
+            let first = evaluator.evaluate_bel(form.clone()).unwrap();
+            let second = evaluator.evaluate_bel(form).unwrap();
+            crate::assert_value(&first, expected);
+            crate::assert_value(&second, expected);
+            assert!(!identical(&first, &second));
+        }
+
+        let aliased = read("(let x (list '(a b) 'c) (set (car (car x)) 'z) x)");
+        assert!(make_public_plan(&mut evaluator, aliased.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(aliased).unwrap(), "((z b) c)");
+
+        let shadowed = read("(let cadr (fn (xs) (car xs)) (let x (list 'a 'b) (set (cadr x) 'z) x))");
+        assert!(make_public_plan(&mut evaluator, shadowed.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(shadowed).unwrap(), "(z b)");
+    }
+
+    #[test]
     fn public_plan_preserves_fresh_results_and_reads_rebound_functions() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let definition = Reader::new(
