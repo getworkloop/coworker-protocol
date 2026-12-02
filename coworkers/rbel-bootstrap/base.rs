@@ -327,7 +327,7 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
@@ -384,6 +384,7 @@ impl Primitive {
                 evaluator.streams.write_text(&text, second)?;
                 Ok(Value::Nil)
             }
+            Self::ReadLine => evaluator.streams.read_line(first),
             Self::Rdb => evaluator.streams.read_bit(first),
             Self::Ops => evaluator.streams.open(&super::super::document_repl::bel_text(first.clone())?, second),
             Self::Cls => evaluator.streams.close(first),
@@ -505,6 +506,7 @@ impl Evaluator {
         }
         globals.insert(Rc::from("rbel/fast-library"), Value::Primitive(Primitive::FastLibrary));
         globals.insert(Rc::from("rbel/primitive-result"), Value::Primitive(Primitive::PrimitiveResult));
+        globals.insert(Rc::from("rbel/read-line"), Value::Primitive(Primitive::ReadLine));
         globals.insert(Rc::from("rbel/write-text"), Value::Primitive(Primitive::WriteText));
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("rbel/source"), Value::Primitive(Primitive::SourceMetadata));
