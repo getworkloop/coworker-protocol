@@ -58,9 +58,9 @@ Raise concrete ambiguities in ownership or macro/REPL attribution, proposed chan
 
 ## Verification Results
 
-- Native macOS arm64 and WASI passed the warning matrix at `9a5c0e1`. The checks cover stderr separation, Unicode source names, generalized places, suppression, relative loads in anonymous code, and writes after stderr closes.
+- Native macOS arm64 and WASI passed the warning and stream matrices at `193f6fa`. The checks cover stderr separation, Unicode source names, generalized places, suppression, relative loads in anonymous code, and writes after stderr closes.
 - A native PTY run at `9a5c0e1` loaded a file inside `do`, then updated its global from an interactive submission. Stderr identified the file and line and reported the writer as an unknown source. The REPL returned the new value.
-- The native AOT-disabled smoke check at `8d6b935` preserved the original owner of rebound built-ins and returned their new values. The WASI stream check at `9c21374` passed byte output, direction, closure, and EOF checks.
+- The native AOT-disabled smoke check at `8d6b935` preserved the original owner of rebound built-ins and returned their new values.
 
 ## Activation / Revalidation
 
