@@ -525,6 +525,30 @@ The fixed gate is the existing public append of eight entries onto a dotted tail
 
 The only original case still above 1 ms is apply-or. Profile the exact timed path after the untimed expectation check. Then test guarded lowering of the built-in marker dispatcher using existing VM tail steps. Start with its small identity-based case selection and keep the interpreter branch for protection markers. The check compares continuation argument identity, scheduling, locations, unknown tags, and live handler replacement. If the marker trial misses the screen, use the new profile to select the next shared control-flow improvement.
 
+**Apply-or profile and marker screen.** The 3,473 warm samples put 32.9% in marker dispatch, 27.5% in application, and 22.8% in lookup. The case transformer accounted for 20.3%, overlapping the phases. Compiling the existing Bel marker case moved the three-sample median 1.097 → 0.795 ms on apply-or and 0.974 → 0.718 ms on destructuring. The compiler tests the original identity-based tags and hands the real callable and arguments to the VM. The reference branch still handles protection. Verify all original benchmarks and the previous guardrails before concluding the fourth gate. [Profile](results/warm-gates/apply-or-owner.txt) · [Three paired samples](results/warm-gates/marker-region-screen.txt)
+
+**Correctness repair before final confirmation.** Review found that the optimizer could look past a valid binding while probing a library name that was absent from a cyclic public global list. That speculative lookup could fail to return even when the reference evaluator could run the valid call. Bound each speculative association scan and decline on exhaustion. The regression builds a cyclic global spine with an early valid function and verifies both that lowering declines and that ordinary evaluation still returns the expected value. The benchmark inputs and timing boundaries are identical. Re-run the last gate and all prior workloads on the repaired build. [Pre-repair marker confirmation](results/warm-gates/marker-region-confirmation.txt)
+
+**Gate four passed and final sweep completed.** The repository benchmark runner executed five optimized test suites and five samples of every benchmark via `direnv exec . ./coworkers/rbel-bootstrap/bench.sh`. Every sample of all eleven original warm workloads stayed below 1 ms. Apply-or reached 0.818 ms in the repository runner and 0.792 ms in the separately paired run. The native suite contains 66 passing tests and also passed with compilation disabled. The Wasm language results and all 20 supported benchmark cases passed in both modes. Scheduler and marker fixtures matched on both platforms, including expected error statuses. A real terminal accepted the 256-example checked paste. A separate compiler-hash rejection build returned the expected append result through the interpreter. [Repository runner](results/warm-gates/final-official-bench.txt) · [Paired run and correctness](results/warm-gates/final-paired.txt) · [Paired ranges](results/warm-gates/final-paired-medians.txt) · [Interpreter-only native tests](results/warm-gates/final-native-interpreted.txt) · [Wasm samples](results/warm-gates/final-wasm.txt) · [Interpreter-only Wasm samples](results/warm-gates/final-wasm-interpreted.txt) · [Terminal check](results/warm-gates/final-pty.txt) · [Native and Wasm differential checks](results/warm-gates/final-differential.txt) · [Build fallback](results/warm-gates/final-fallback.txt)
+
+The baseline is the full suite at `d107420`. Final values preserve the original inputs, iteration counts, and timing boundaries. The compiled plans are reusable prepared syntax and retain the live reference evaluator for unsupported forms.
+
+| Workload | Original median, ms | Final median, ms | Five-run range, ms |
+| --- | ---: | ---: | ---: |
+| List allocation | 5.973 | 0.001575 | 0.001558–0.001608 |
+| Two-parameter call | 4.372 | 0.000783 | 0.000767–0.000996 |
+| String concatenation, 25-character prefix | 506.219 | 0.049750 | 0.048750–0.050000 |
+| String concatenation, 5-character prefix | 112.945 | 0.013584 | 0.013125–0.014625 |
+| List traversal, 8 elements | 53.200 | 0.004695 | 0.004681–0.004722 |
+| List traversal, 16 elements | 105.959 | 0.008445 | 0.008320–0.008500 |
+| List traversal, 32 elements | 211.996 | 0.016236 | 0.016139–0.016319 |
+| Append, eight-item list | 496.392 | 0.001291 | 0.001208–0.001750 |
+| Variadic cons | 47.900 | 0.001829 | 0.001821–0.001867 |
+| Apply with or | 10.222 | 0.818321 | 0.808062–0.830738 |
+| Destructuring | 9.174 | 0.707579 | 0.688796–0.738137 |
+
+Cold startup moved from 6.102 to 4.582 ms and the checked REPL submission from 2.221 to 1.960 ms. The five-run correctness suite median rose from 7.57 to 8.14 s as the suite added regression tests. The new public get probes measure 3.553 ms for a first hit with identity, 31.367 ms for a last hit with identity, and 31.191 ms for a last hit with default equality. Those are recorded separately from the original eleven. Both protected reference files are byte-for-byte equal to the baseline. [Existing baseline](results/warm-gates/original-baseline.txt) · [Final output](results/warm-gates/final-official-bench.txt)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

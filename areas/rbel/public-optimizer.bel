@@ -2,6 +2,13 @@
 ; A successful result carries the syntax in the car and the remaining
 ; compilation budget in the cdr. Nil asks the reference evaluator to run.
 
+; A speculative lookup must stop even if user data contains a cyclic spine.
+(def public-plan-cell (key entries fuel)
+  (if (no entries) nil
+      (no fuel) (err 'public-plan-lookup-budget)
+      (id key (car (car entries))) (car entries)
+      (public-plan-cell key (cdr entries) (cdr fuel))))
+
 (def public-plan-quote (value fuel)
   (join (list 'quote value) fuel))
 
@@ -57,7 +64,7 @@
         nil)))
 
 (def public-plan-operator (operator arguments owners environment fuel tail)
-  (let entry (bootstrap-global-cell operator (car environment))
+  (let entry (public-plan-cell operator (car environment) (cadr (cddr environment)))
     (if entry
         (let callable (cdr entry)
           (if (and (pair callable) (id (car callable) 'lit) (pair (cdr callable)))
@@ -96,7 +103,7 @@
 (def public-plan-application (form parameters owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
-      (let handler (bootstrap-global-cell operator (cadr environment))
+      (let handler (public-plan-cell operator (cadr environment) (cadr (cddr environment)))
         (if (and handler (id operator 'quote))
             (if (and (pair operands) (no (cdr operands)))
                 (public-plan-quote (car operands) fuel)
@@ -117,7 +124,7 @@
         (if (atom form)
             (if (literal form) (public-plan-quote form remaining)
                 (public-plan-member form parameters) (join form remaining)
-                (let entry (bootstrap-global-cell form (car environment))
+                (let entry (public-plan-cell form (car environment) (cadr (cddr environment)))
                   (if entry (public-plan-quote (cdr entry) remaining) nil)))
             (id (car form) 'lit) (public-plan-quote form remaining)
             (public-plan-string form fuel) (public-plan-quote form remaining)
@@ -137,22 +144,22 @@
       (and (public-plan-same-syntax (car expected) (car actual))
            (public-plan-same-syntax (cdr expected) (cdr actual)))))
 
-(def public-plan-library-functions (names globe runtime)
+(def public-plan-library-functions (names globe runtime fuel)
   (if names
       (let name (car names)
-        (let actual (bootstrap-global-cell name globe)
-          (let expected (bootstrap-global-cell name runtime)
+        (let actual (public-plan-cell name globe fuel)
+          (let expected (public-plan-cell name runtime fuel)
             (if (and actual expected (public-plan-same-syntax (cadr expected) (cdr actual)))
-                (public-plan-library-functions (cdr names) globe runtime)
+                (public-plan-library-functions (cdr names) globe runtime fuel)
                 nil))))
       t))
 
-(def public-plan-library-primitives (names globe)
+(def public-plan-library-primitives (names globe fuel)
   (if names
       (let name (car names)
-        (let actual (bootstrap-global-cell name globe)
+        (let actual (public-plan-cell name globe fuel)
           (if (and actual (public-plan-same-syntax (list 'lit 'prim name) (cdr actual)))
-              (public-plan-library-primitives (cdr names) globe)
+              (public-plan-library-primitives (cdr names) globe fuel)
               nil)))
       t))
 
@@ -161,11 +168,11 @@
       (let spec (car specs)
         (let globe (car environment)
           (let runtime (car (cddr environment))
-            (let live (bootstrap-global-cell (car spec) globe)
+            (let live (public-plan-cell (car spec) globe (cadr (cddr environment)))
               (if (and live (id callable (cdr live)))
-                  (let known (bootstrap-global-cell (car spec) runtime)
-                    (if (and known (public-plan-library-functions (cadr spec) globe runtime)
-                             (public-plan-library-primitives (car (cddr spec)) globe))
+                  (let known (public-plan-cell (car spec) runtime (cadr (cddr environment)))
+                    (if (and known (public-plan-library-functions (cadr spec) globe runtime (cadr (cddr environment)))
+                             (public-plan-library-primitives (car (cddr spec)) globe (cadr (cddr environment))))
                         (car (cddr known))
                         nil))
                   (public-plan-library callable environment (cdr specs)))))))

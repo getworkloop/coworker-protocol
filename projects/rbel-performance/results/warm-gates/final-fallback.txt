@@ -1,0 +1,42 @@
+[0mdirenv: loading /Volumes/Extra/code/getworkloop/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+warning: unused import: `super::super::super::document_repl::host`
+  --> /tmp/rbel-warm-gates.05lM24/final-disabled-build/coworkers/rbel-bootstrap/aot.rs:28:5
+   |
+28 | use super::super::super::document_repl::host;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `car` is never used
+  --> /tmp/rbel-warm-gates.05lM24/final-disabled-build/coworkers/rbel-bootstrap/aot.rs:14:4
+   |
+14 | fn car(value: &Value) -> Result<Value> { pair_field(value, true) }
+   |    ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `cdr` is never used
+  --> /tmp/rbel-warm-gates.05lM24/final-disabled-build/coworkers/rbel-bootstrap/aot.rs:17:4
+   |
+17 | fn cdr(value: &Value) -> Result<Value> { pair_field(value, false) }
+   |    ^^^
+
+warning: function `space` is never used
+  --> /tmp/rbel-warm-gates.05lM24/final-disabled-build/coworkers/rbel-bootstrap/aot.rs:20:4
+   |
+20 | fn space(value: &Value) -> Value {
+   |    ^^^^^
+
+warning: function `type_value` is never used
+  --> /tmp/rbel-warm-gates.05lM24/final-disabled-build/coworkers/rbel-bootstrap/aot.rs:35:4
+   |
+35 | fn type_value(evaluator: &mut Evaluator, value: Value) -> Result<Value> {
+   |    ^^^^^^^^^^
+
+warning: 5 warnings emitted
+
+Compiler hash declined. Interpreter returned (left . right)
