@@ -924,6 +924,25 @@ before loading the REPL fails with the PR's previous table and passes
 with the corrected table. The public two-parameter benchmark remains
 under 1 µs in both builds.
 
+**PR #31 behavior repairs.** Public bracket reads must reuse the
+parameter pair owned by the installed bracket transformer. The
+private cursor reader owns a different pair. Both public optimization
+entries now decline bracket syntax, and the original bracket benchmark
+still runs. The regression compares the parameter pair from plain and
+numeric bracket syntax and checks that a supported parenthesized read
+still compiles. The example fold again resolves its runtime callback
+normally, and each example resolves the finisher after evaluation. A
+relative runtime load now changes both display lines in a two-example
+submission. The new regressions failed on the previous revision and
+passed on the fresh fixed build. Five uninstrumented runs put the
+256-example checked submission at 1.748 ms (1.640–1.853). Both native
+benchmark documents passed their expectations in the fixed build.
+The original bracket workload took 18.842 s and is back above target.
+Ten draws took 0.109 ms, tokenization 0.271 ms, sort by length
+0.0023 ms, exact arithmetic 0.072 ms, and catch/throw 0.00021 ms
+in those full-document samples. All 103 tests passed in the full
+native suite on fresh startup images.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

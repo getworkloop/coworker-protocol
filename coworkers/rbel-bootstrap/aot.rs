@@ -630,6 +630,22 @@ mod tests {
     }
 
     #[test]
+    fn public_reader_preserves_the_bracket_transformers_parameter_identity() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let read = |source| Reader::new(source).read_one().unwrap();
+        let plain = read(r#"(read (list "(a)"))"#);
+        let simple_bracket = read(r#"(read (list "[a]"))"#);
+        let numeric_bracket = read(r#"(read (list "[a1]"))"#);
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(make_public_plan(&mut evaluator, plain).is_some());
+        }
+        assert!(make_public_plan(&mut evaluator, simple_bracket.clone()).is_none());
+        let simple = evaluator.evaluate_bel(simple_bracket).unwrap();
+        let numeric = evaluator.evaluate_bel(numeric_bracket).unwrap();
+        assert!(identical(&car(&cdr(&simple).unwrap()).unwrap(), &car(&cdr(&numeric).unwrap()).unwrap()));
+    }
+
+    #[test]
     fn public_reader_plan_observes_live_bracket_syntax() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let form = Reader::new(r#"(read (list "[cons _ 'b]"))"#).read_one().unwrap();

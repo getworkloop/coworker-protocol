@@ -53,8 +53,8 @@ tail_regions = {
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
 }
-region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form"}
-optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors", "rbel/repl-run-examples"}
+region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example"}
+optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
@@ -71,7 +71,7 @@ public-plan-immediate-catch public-plan-ccc-body public-plan-immediate-ccc
 public-plan-real-value public-plan-real-operand public-plan-real-arithmetic
 """.split())
 fallback = frozenset("""coin rbel/finite-spine rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
-rbel/repl-render rbel/evaluate-form repl-fold rbel/repl-saved-result""".split())
+rbel/repl-render rbel/evaluate-form repl-fold rbel/repl-finish-example rbel/repl-saved-result""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
 def tokens(source):
@@ -326,11 +326,6 @@ class Lower:
             vals = ", ".join(map(sub, args))
             values = self.slot()
             return f"{{ let {values} = [{vals}]; {call_name(op)}(evaluator, &{values})? }}"
-        if (op == "repl-fold" and op not in slots and len(args) == 3
-                and args[0] == "rbel/repl-run-example" and args[0] not in slots):
-            values = ", ".join(map(sub, args[1:]))
-            parameters = self.slot()
-            return f"{{ let {parameters} = [{values}]; rbel_repl_run_examples(evaluator, &{parameters})? }}"
         if op in fallback and op not in slots:
             vals = ", ".join(map(sub, args))
             values = self.slot()
@@ -753,10 +748,7 @@ def lower_repl_split_lines(params, body):
 def render():
     verify_reference()
     out, table = [], []
-    out.extend(lower_optimizer_helper("rbel/repl-run-examples", "bootstrap-words.bel"))
     repl_guards = (
-        ("repl-reader.rbel.md", "repl-fold", "(function state items)",
-         "(if items (repl-fold function (function state (car items)) (cdr items)) state)", True),
         ("repl.rbel.md", "rbel/repl-text-chunk", "(reversed chunks)",
          "(if reversed (join (list (repl-reverse reversed) nil) chunks) chunks)", False),
     )
