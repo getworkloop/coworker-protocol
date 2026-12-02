@@ -271,14 +271,17 @@ line breaks between items.
       output))
 
 (def rbel/repl-code-form (state form)
-  (rbel/repl-let (status output) state
+  (rbel/repl-let (status output show-code) state
     (if (id status 'error) state
         (rbel/repl-let (status value) (rbel/evaluate-form 'code form nil)
-          (let output (rbel/repl-render-loaded (rbel/repl-host 'loaded-output) output)
+          (let loaded (rbel/repl-host 'loaded-output)
+            (let output (if show-code (rbel/repl-render-loaded loaded output) output)
             (list status
               (if (id status 'error) (join (list "err> " value) output)
-                  (id status 'visible) (join (list (rbel/repl-render value)) output)
-                  output)))))))
+                  (and show-code (id status 'visible))
+                  (join (list (rbel/repl-render value)) output)
+                  output)
+              show-code)))))))
 
 (def rbel/repl-finish-example (state source outcome)
   (rbel/repl-let (transcript output separator) state
@@ -311,15 +314,16 @@ line breaks between items.
       (rbel/repl-finish-example state source outcome))))
 
 (def rbel/repl-run-section (state section)
-  (rbel/repl-let (transcript output) state
+  (rbel/repl-let (transcript output show-code) state
     (rbel/repl-let (kind source parsed) section
-      (if (id kind 'text) (list (join source transcript) output)
+      (if (id kind 'text) (list (join source transcript) output show-code)
           (id kind 'code)
           (list (join source transcript)
-                (cadr (repl-fold rbel/repl-code-form (list 'ok output) (car parsed))))
+                (cadr (repl-fold rbel/repl-code-form (list 'ok output show-code) (car parsed)))
+                show-code)
           (rbel/repl-let (saved displayed separator)
                (repl-fold rbel/repl-run-example (list transcript output nil) (car parsed))
-            (list (join (cadr parsed) saved) displayed))))))
+            (list (join (cadr parsed) saved) displayed show-code))))))
 ```
 
 ## Return the result of one submission
@@ -330,7 +334,7 @@ and transcript with a diagnostic. An accepted submission returns the
 updated fence and transcript with its display lines.
 
 ```rbel code runtime
-(def rbel/repl-submit (fence transcript source)
+(def rbel/repl-submit-mode (fence transcript source show-code)
   (rbel/repl-let (next body sections)
        (repl-fold rbel/repl-scan (list fence nil nil) (rbel/repl-lines source))
     (rbel/repl-let (status result)
@@ -338,17 +342,21 @@ updated fence and transcript with its display lines.
            (rbel/repl-validate-sections (list 'ok nil) ordered))
       (if (id status 'ok)
           (rbel/repl-let (saved output)
-               (repl-fold rbel/repl-run-section (list transcript nil) (repl-reverse result))
+               (repl-fold rbel/repl-run-section (list transcript nil show-code) (repl-reverse result))
             (list t next saved (repl-reverse output)))
           (list nil fence transcript
             (list (if (id status 'incomplete) (list "Incomplete Bel form")
                       (list "err> " result))))))))
+
+(def rbel/repl-submit (fence transcript source)
+  (rbel/repl-submit-mode fence transcript source t))
 ```
 
 ## Start a session and edit input
 
 The startup document supplies the setup blocks and any open fence. The
-REPL runs the setup through the same submission path used at the prompt.
+REPL runs setup through the submission path, collecting its diagnostics
+and transcript without rendering code results that would be discarded.
 The edit buffers hold UTF-8 bytes in reverse order, so backspace skips
 continuation bytes before removing the leading byte of the last character.
 
@@ -365,7 +373,7 @@ continuation bytes before removing the leading byte of the last character.
       (err (rbel/repl-flatten line))))
 
 (def rbel/repl-init (source)
-  (rbel/repl-let (accepted fence transcript output) (rbel/repl-submit nil nil source)
+  (rbel/repl-let (accepted fence transcript output) (rbel/repl-submit-mode nil nil source nil)
     (if accepted
         (let checked (repl-fold rbel/repl-init-check nil output)
           (list fence transcript nil nil nil nil))
