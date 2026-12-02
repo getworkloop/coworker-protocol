@@ -11,7 +11,7 @@ use super::{
 
 use super::super::{source::{Source, SourceSite}, HostExpansion, ImmediateCall, Pair};
 
-#[cfg(rbel_startup_images)]
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
 #[path = "aot.rs"]
 pub(super) mod aot;
 
@@ -260,7 +260,7 @@ impl Primitive {
         let arity = match self {
             Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat => 1,
             Self::Coin => 0,
-            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::BindHost => 2,
+            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata => unreachable!(),
         };
         if args.len() > arity {
@@ -298,6 +298,13 @@ impl Primitive {
                 evaluator.globals.insert(name.clone(), value.clone());
                 evaluator.expansion_revision += 1;
                 Ok(value.clone())
+            }
+            Self::PrimitiveResult => {
+                let value = evaluator.call(first.clone(), proper_list(second.clone())?, &Scope::default(), 0);
+                Ok(match value {
+                    Ok(value) => entry(symbol("t"), value),
+                    Err(message) => entry(Value::Nil, symbol(&message)),
+                })
             }
             Self::Wrb => evaluator.streams.write_bit(first, second),
             Self::Rdb => evaluator.streams.read_bit(first),
@@ -408,15 +415,16 @@ impl Evaluator {
             globals.insert(Rc::from(name), marker.clone());
             public.push(entry(symbol(name), marker).with_source(builtin.clone()));
         }
+        globals.insert(Rc::from("rbel/primitive-result"), Value::Primitive(Primitive::PrimitiveResult));
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("rbel/source"), Value::Primitive(Primitive::SourceMetadata));
         globals.insert(Rc::from("bootstrap-source-marker"), Value::pair(Value::Nil, Value::Nil).with_source(builtin));
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
         let mut evaluator = Self { streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, bundled_compiler: None,
-            #[cfg(rbel_startup_images)]
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
-            #[cfg(rbel_startup_images)]
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             public_plan: None,
             syntax_revision: 0, primitive_resolution: (0, Bindings::new()) };
         for source in [
@@ -436,7 +444,6 @@ impl Evaluator {
     pub(super) fn bootstrap(document: Document) -> Result<Self> {
         let mut evaluator = Self::bootstrap_core(document)?;
         evaluator.start_bel()?;
-        evaluator.install_reader()?;
         super::super::document::install_runtime_blocks(&mut evaluator, "rbel.rbel.md")?;
         evaluator.activate_bundled_compiler(false);
         Ok(evaluator)
@@ -705,7 +712,7 @@ impl Evaluator {
                 }, machine),
                 ("rbel-closure", [parameters, body]) => {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
-                        #[cfg(rbel_startup_images)]
+                        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                         aot: std::cell::Cell::new(None),
                         parameters: parameters.clone(),
                         body: body.clone(),
@@ -913,7 +920,7 @@ impl Evaluator {
                     }
                 }
                 Step::Call(Value::Closure(closure), mut arguments) => {
-                    #[cfg(rbel_startup_images)]
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     if let Some(plan) = closure.aot.get() {
                         if plan.dependencies == self.compiler_dependencies()
                             && (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900

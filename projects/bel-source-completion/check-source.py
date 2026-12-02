@@ -1,5 +1,4 @@
 """Compare the frozen reference with the revision that started this project."""
-import difflib
 import pathlib
 import re
 import subprocess

@@ -11,9 +11,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-rustc --edition=2021 -O --cfg rbel_startup_builder -A dead_code -A unused_imports \
-    "$bootstrap/bootstrap.rs" -o "$work/builder"
-"$work/builder" "$work"
 if ! command -v python3 >/dev/null 2>&1 || ! python3 -I "$bootstrap/compile_bel.py" "$work/compiled.rs"; then
     cat > "$work/compiled.rs" <<'RUST'
 const LITERALS: usize = 0;
@@ -22,5 +19,8 @@ const PUBLIC_PLAN: Option<PublicLowerer> = None;
 const PUBLIC_LIBRARY: &[&str] = &[];
 RUST
 fi
+RBEL_STARTUP_IMAGES="$work" rustc --edition=2021 -O --cfg rbel_startup_builder --cfg rbel_compile_builder -A dead_code -A unused_imports \
+    "$bootstrap/bootstrap.rs" -o "$work/builder"
+"$work/builder" "$work"
 RBEL_STARTUP_IMAGES="$work" rustc --edition=2021 -O --cfg rbel_startup_images \
     "$bootstrap/bootstrap.rs" -o "$output" "$@"

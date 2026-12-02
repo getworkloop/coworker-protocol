@@ -41,3 +41,14 @@
 (set bootstrap-primitives (join (join 'host-expand-pattern-fn host-expand-pattern-fn)
                                 bootstrap-primitives)
      fn '(lit static-mac (lit prim host-expand-pattern-fn)))
+
+; The reference backquote expander uses parallel, destructuring bindings.
+; Its host copy assembles syntax before public macros have been installed.
+(def host-binding-names (bindings)
+  (if bindings (join (car bindings) (host-binding-names (cddr bindings)))))
+
+(def host-binding-values (bindings)
+  (if bindings (join (cadr bindings) (host-binding-values (cddr bindings)))))
+
+(mac with (bindings body)
+  (cons (list 'fn (host-binding-names bindings) body) (host-binding-values bindings)))

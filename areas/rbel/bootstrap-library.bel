@@ -1,0 +1,16 @@
+; The evaluator runs the reference backquote transformer one level below the
+; public macros. This lets the backquote implementation use backquotes itself.
+(set bootstrap-primitives (append (list (cons 'spa spa) (cons 'spd spd)) bootstrap-primitives))
+(bootstrap-bind-global globe 'spa '(lit prim spa))
+(bootstrap-bind-global globe 'spd '(lit prim spd))
+(set bootstrap-primitives
+     (cons (cons 'bquote (caddr bquote)) bootstrap-primitives))
+(bootstrap-bind-global globe 'bquote '(lit mac (lit prim bquote)))
+
+; fn is a special form in the bootstrap evaluator. Sequence additional
+; expressions using Bel's public do macro, capturing the caller's environment.
+(form fn (operands env s r m)
+  (if (cdr operands)
+      (let body (if (cddr operands) (cons 'do (cdr operands)) (cadr operands))
+        (mev s (cons (list 'lit 'clo env (car operands) body) r) m))
+      (sigerr 'bad-form s r m)))

@@ -93,6 +93,14 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
             BlockKind::Example(_) => Ok(None),
         }
     })?;
+    read_forms(include_str!("../../areas/rbel/bootstrap-library.bel"), evaluator.source(),
+               |form| evaluator.runtime_form(form).map(Some))?;
+    read_forms(include_str!("../../areas/rbel/bootstrap-words.bel"), evaluator.source(),
+               |form| evaluator.runtime_form(form).map(Some))?;
+    read_forms(include_str!("../../areas/rbel/bootstrap-dispatch.bel"), evaluator.source(),
+               |form| evaluator.runtime_form(form).map(Some))?;
+    evaluator.install_reader()?;
+    evaluator.activate_bundled_compiler(false);
     // The first public reference block loads the bootstrap copy of the
     // foundational functions. Its bindings belong to the reference library.
     let mut public = public.into_iter();
