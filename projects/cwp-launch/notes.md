@@ -20,7 +20,7 @@ RBel now exposes Bel’s `get` and `find` to programs. The draft standard librar
 
 ## First milestone: order of work
 
-1. Complete the [Bel reader and printer project](../rbel-reader-printer/INTENT.md), including stream I/O, then add cross-file global-assignment warnings and the naming convention described in the [RBel implementation plan](../../areas/rbel/implementation-plan.md).
+1. Advance [Bel source completion](../bel-source-completion/INTENT.md), starting with the reader, printer, and stream I/O milestone. Use that foundation to add cross-file global-assignment warnings and the naming convention described in the [RBel implementation plan](../../areas/rbel/implementation-plan.md).
 2. Define the GM™ response and Rolly dice action contracts, with the CWP definitions they require. Complete the pack’s coworkers, roles, adapters, integrations, and assembly. Keep execution adapters distinct from communication adapters.
 3. Implement the in-memory runtime and each scenario’s instance setup. Establish You™ as graph owner, store the scenario as a separate resource, and create a conversation with You™ and GM™ already participating. Connect the dependency loads before activating the examples.
 4. Run the person-backed GM™ turn. You™ post “Let’s play” and request a response; GM™ inspects and fulfills the pending invocation. Store its reply and complete the invocation together.

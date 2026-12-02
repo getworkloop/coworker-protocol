@@ -23,7 +23,7 @@ These are naming conventions for ordinary symbols. They do not add module isolat
 
 ## Printing before warnings
 
-The [reader and printer subproject intent](../../projects/rbel-reader-printer/INTENT.md) defines the scope and completion checks for this work. The printer brings in much of the remaining Bel library, including reader and numeric support.
+The [Bel source completion intent](../../projects/bel-source-completion/INTENT.md) defines the broader goal: make the full Bel source executable in RBel, with the reader and printer as the first milestone. That milestone brings in much of the remaining library, including numeric support.
 
 Enable the Bel printer and the definitions it depends on, including `print`, `prc`, `pr`, and `prn`. The host supplies stream I/O primitives, including `wrb`, and standard output and diagnostic streams. Bel owns character encoding and object formatting.
 

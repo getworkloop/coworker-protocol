@@ -1,8 +1,8 @@
-# RBel reader and printer intent
+# Bel source completion intent
 
 ## Purpose
 
-Make Bel’s reader and printer work through RBel, using the checked-in Bel source for language behavior and the host for primitive I/O. Give programs ordinary printing and readable data that can be read back. This supplies the foundation for diagnostic output and later cross-file assignment warnings.
+Make the full checked-in Bel source executable in RBel. Preserve Paul Graham’s language definitions and examples while supplying the host primitives and bootstrap support needed to run them. Complete the reader and printer as the first milestone, providing ordinary printing, readable data, and the foundation for diagnostic output.
 
 ## Current State
 
@@ -10,23 +10,25 @@ The CLI and REPL already read forms and display evaluation results through boots
 
 The printer depends on much of the remaining Bel library. Shared-structure detection needs list utilities, mutation, and numeric counters. Number formatting needs arithmetic. Symbol escaping calls `saferead`, which brings in the reader, numeric parsing, and error handling. Character queues depend on queue operations and assignment. Some pending reference definitions have active bootstrap replacements; activating them requires reconciling those roles rather than loading duplicate definitions indiscriminately.
 
-The exact dependency set and missing host primitives still need to be verified. No reader or printer activation has been implemented for this project.
+The remaining source also defines library operations beyond the reader and printer, including iteration, sorting, random values, file helpers, arrays, tables, and templates. The dependency set, missing primitives, and behavior of bootstrap replacements still need a complete audit. This project is planned; no new Bel definitions have been activated under it.
 
 ## End State
+
+Every reference definition in [bel.rbel.md](../../areas/rbel/bel.rbel.md) works in RBel, either through the Bel definition itself or an explicitly documented and behaviorally verified bootstrap equivalent. The source’s executable examples pass. Any reference ambiguity or incompatibility is resolved explicitly; marking unsupported behavior as pending does not establish completion.
 
 People and programs can use Bel’s `read`, `print`, `pr`, and `prn` through RBel documents, CLI expressions, and the interactive REPL. Printing handles symbols, escaped strings, characters, Bel numbers, proper and dotted lists, and shared or cyclic pair structure according to the Bel source.
 
 Readable output can be read back with equivalent values and the represented sharing and cycles intact. Objects without a readable representation, such as streams, retain Bel’s documented behavior. Character queues and standard output work; a distinct diagnostic stream is available for later warnings without mixing diagnostics into program output.
 
-The required Bel definitions are active, their applicable examples pass, and existing evaluator, loading, document, REPL, and startup-image behavior continues to work.
+Required host primitives work through the supported entry points. Existing evaluator, loading, document, REPL, and startup-image behavior continues to work. The implementation remains an execution of Graham’s Bel source rather than a redesign of the language.
 
 ## Constraints
 
-- Follow the [RBel intent](../../areas/rbel/INTENT.md). Keep Bel’s source authoritative for reader and printer behavior, including formatting, return values, escaping, numeric representation, and shared-structure notation.
+- Follow the [RBel intent](../../areas/rbel/INTENT.md). Keep Bel’s source authoritative for language behavior, including evaluation, binding, mutation, control flow, library operations, formatting, numeric representation, and shared-structure notation.
 - Keep parsing and formatting in Bel. The host supplies primitive operations, stream handles and lifecycle, and the predefined character information needed to connect Bel characters to stream bits. Do not introduce a separate host printer to satisfy this project.
 - Preserve the distinction between `print` for readable objects, `pr` for human-facing messages, and `prn` for data followed by a newline. Verify their actual Bel return values as well as output.
 - Reconcile reference definitions with bootstrap replacements explicitly. Keep enough bootstrap machinery to start the evaluator and reader; identify which definitions serve programs and which serve the evaluator itself.
-- Activate the dependencies needed for the reader and printer. Unrelated pending library features need not become executable to complete this project.
+- Cover the whole reference source, including definitions after the printer. Features outside the reader/printer dependency chain may follow the first milestone, but remain part of project completion. Distinguish executable examples from illustrative fragments and alternate definitions so examples are checked in their intended context.
 - Preserve document-order evaluation, pending/example block behavior, source-relative loads, and interactive editing and transcript behavior. Check native and Wasm compatibility when shared runtime or stream representation changes.
 - Use captured output, character queues, and disposable files for checks. Standard output and diagnostics must be distinguishable.
 
@@ -34,7 +36,14 @@ The required Bel definitions are active, their applicable examples pass, and exi
 
 Prefer enabling the existing Bel definitions over adding host shortcuts. A larger dependency set is acceptable when it makes those definitions executable and keeps language behavior available in the shared source.
 
-Use the printer as the concrete reason to bring the required library and reader support online. Keep dependency discovery tied to runnable examples rather than making completion depend on a perfect static dependency model.
+Use the reader and printer as the first concrete milestone while retaining completion of the whole source as the finish line. Keep dependency discovery tied to runnable examples rather than making completion depend on a perfect static dependency model.
+
+## Milestones
+
+1. **Establish coverage.** Identify reference definitions, their active or pending state, bootstrap equivalents, and missing primitives. Separate ordinary program bindings from evaluator-internal definitions. Account for each definition and applicable example without treating raw fence counts as proof of coverage.
+2. **Complete the reader and printer.** Enable their dependencies, verify exact queue output and read-back behavior, wire primitive streams, and exercise `read`, `print`, `pr`, and `prn` through the supported entry points. Keep shared and cyclic structure intact.
+3. **Complete the remaining library.** Bring the definitions outside that dependency chain online, including the operations after the printer. Verify the applicable source examples and add focused checks where examples do not establish the behavior.
+4. **Verify full-source execution.** Confirm every definition has a working path, resolve outstanding differences, and run the source examples and existing RBel checks from fresh startup and restored images.
 
 ## Judgement Guidance
 
@@ -52,6 +61,8 @@ Resolve character encoding and diagnostic-stream exposure consistently with Bel�
 
 ## Verification Steps
 
+- Account for every reference definition and executable example. Run active definitions in their intended order and examples in the context they require. Record the evidence for retained bootstrap equivalents and resolve every remaining unsupported case before declaring the project complete.
+- Check the remaining library, including control and iteration forms, generalized assignment, arithmetic, random-value constraints, file helpers, arrays, tables, and templates. Verify observable results, mutation and identity, errors, and effects as defined by the source.
 - Run `read`, `print`, `pr`, and `prn` through documents, CLI expressions, and the REPL. Check results, exact output, and relevant errors.
 - Check symbols requiring escaping, strings containing quotes and backslashes, named characters, empty values, proper and dotted lists, and real, rational, negative, and complex Bel numbers.
 - Print shared tails, repeated pairs, and cyclic structures. Read the output back and verify both values and pair identity, including mutation visible through shared references.
@@ -61,9 +72,9 @@ Resolve character encoding and diagnostic-stream exposure consistently with Bel�
 
 ## Activation / Revalidation
 
-Use this intent when enabling the Bel reader, printer, their dependencies, or supporting primitive I/O. Revisit it if the dependency audit exposes a different host boundary or a concrete incompatibility with existing RBel behavior.
+Use this intent when bringing any remaining Bel reference definitions or supporting host primitives online. Revisit it if the coverage audit exposes a different host boundary, a reference ambiguity, or a concrete incompatibility with existing RBel behavior.
 
-Cross-file assignment warnings, `unsafeset`, and library-name migration follow this project under the [RBel implementation plan](../../areas/rbel/implementation-plan.md). They are not required to complete the reader and printer work.
+Cross-file assignment warnings, `unsafeset`, and library-name migration follow this project under the [RBel implementation plan](../../areas/rbel/implementation-plan.md). They are separate from Bel source completion and may build on the reader/printer milestone without waiting for unrelated library activation.
 
 ## Appendix
 

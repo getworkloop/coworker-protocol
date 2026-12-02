@@ -62,7 +62,7 @@ Use this intent when changing RBel’s language rules, document reader, CLI, REP
 - [Parent coworkerprotocol.org intent](../../INTENT.md)
 - [RBel language draft](./rbel.rbel.md)
 - [Bel guide and source](./bel.rbel.md)
-- [Reader and printer subproject intent](../../projects/rbel-reader-printer/INTENT.md)
+- [Bel source completion intent](../../projects/bel-source-completion/INTENT.md)
 - [Implementation plan](./implementation-plan.md)
 - [CLI behavior](./cli.rbel.md)
 - [REPL](./repl.rbel.md)
