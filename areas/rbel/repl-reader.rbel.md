@@ -243,7 +243,7 @@ as shallow ones.
   (rbel/repl-let (kind end items bracket site) frame
     (let body (rbel/repl-host 'located value site)
       (rbel/reader-more source (cdr frames) (join nil budget)
-        (list (if bracket (rbel/repl-host 'located (list 'fn '(_) body) site) body))))))
+        (list (if bracket (rbel/repl-host 'located (list 'fn (or (caddr (rbel/reader-root frames)) '(_)) body) site) body))))))
 
 (def rbel/reader-accept (source frames budget value)
   (if (no frames) (list 'done (rbel/reader-ok value source))

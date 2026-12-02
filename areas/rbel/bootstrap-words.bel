@@ -82,10 +82,13 @@
 
 ; Keep label cells until a single RBel form has finished. The target frame
 ; fills its preallocated pair, so forward self-references retain identity.
-(def rbel/reader-label-table (frames)
+(def rbel/reader-root (frames)
   (if (no frames) (err 'missing-reader-label-table)
-      (id (car (car frames)) 'root) (cadr (car frames))
-      (rbel/reader-label-table (cdr frames))))
+      (id (car (car frames)) 'root) (car frames)
+      (rbel/reader-root (cdr frames))))
+
+(def rbel/reader-label-table (frames)
+  (cadr (rbel/reader-root frames)))
 
 (def rbel/reader-label-digits (cs reversed)
   (if (mem (car cs) "0123456789" id)
@@ -154,14 +157,13 @@
           (rbel/character-member character (cdr choices)))))
 
 ; The default public and bootstrap readers agree on bare alphabetic
-; symbols, the usual four whitespace characters, lists and quote. Bracket
-; forms carry the public transformer's shared parameter pair.
+; symbols, whitespace, lists, quotes and bracket forms.
 (def rbel/simple-reader-text (text)
   (if (no text) t
       (and (pair text)
            (or (rbel/token-whitespace (car text))
                (rbel/character-member (car text)
-                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_()'")))
+                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_()[]'")))
       (rbel/simple-reader-text (cdr text))))
 
 ; Keep the first occurrence of each character, matching default dedup.
