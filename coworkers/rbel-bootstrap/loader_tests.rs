@@ -72,7 +72,8 @@ fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments(
             let line = super::document_repl::bel_text(location[1].clone()).unwrap();
             format!("{}:{line}", Path::new(&path).file_name().unwrap().to_str().unwrap())
         };
-        actual.push((fields[0].to_string(), to_line(fields[1].clone()), to_line(fields[2].clone())));
+        let super::Value::Symbol(name) = &fields[0] else { panic!("expected assignment symbol") };
+        actual.push((name.to_string(), to_line(fields[1].clone()), to_line(fields[2].clone())));
     }
     let actual: Vec<_> = actual.iter().map(|(a, b, c)| (a.as_str(), b.as_str(), c.as_str())).collect();
     assert_eq!(actual, [
@@ -82,7 +83,7 @@ fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments(
         ("show-value", "owner.bel:6", "caller.rbel.md:9"),
         ("feature/value", "owner.bel:2", "caller.rbel.md:10"),
     ]);
-    assert_eq!(value(&mut evaluator, "(list feature/value feature/secondary (reporter) (show-value))").unwrap(),
+    super::assert_value(&value(&mut evaluator, "(list feature/value feature/secondary (reporter) (show-value))").unwrap(),
         "(expanded safe updated safe)");
 }
 
