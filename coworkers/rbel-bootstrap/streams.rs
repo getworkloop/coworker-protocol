@@ -12,14 +12,27 @@ pub(super) const STDERR: u32 = 2;
 
 enum Port { Input(File, bool), Output(File), Stdin, Stdout, Stderr }
 
-struct Stream { port: Port, byte: u8, bits: u8 }
+#[derive(Default)]
+enum ReadMode {
+    #[default]
+    Unused,
+    Bits,
+    Lines(Box<LineBuffer>),
+}
+
+struct LineBuffer {
+    bytes: [u8; 8192],
+    unread: std::ops::Range<usize>,
+}
+
+struct Stream { port: Port, byte: u8, bits: u8, read_mode: ReadMode }
 
 pub(super) struct Streams { open: HashMap<u32, Stream>, next: u32 }
 
 impl Default for Streams {
     fn default() -> Self {
         let open = [(STDIN, Port::Stdin), (STDOUT, Port::Stdout), (STDERR, Port::Stderr)]
-            .map(|(id, port)| (id, Stream { port, byte: 0, bits: 0 })).into();
+            .map(|(id, port)| (id, Stream { port, byte: 0, bits: 0, read_mode: ReadMode::Unused })).into();
         Self { open, next: 3 }
     }
 }
@@ -37,7 +50,7 @@ impl Streams {
         };
         let id = self.next;
         self.next = id.checked_add(1).ok_or("too many streams")?;
-        self.open.insert(id, Stream { port, byte: 0, bits: 0 });
+        self.open.insert(id, Stream { port, byte: 0, bits: 0, read_mode: ReadMode::Unused });
         Ok(Value::Stream(id))
     }
 
@@ -115,6 +128,9 @@ impl Streams {
 
     pub(super) fn wait_for_input(&mut self, input: &Value) -> Result<(), String> {
         let stream = self.stream(input, STDIN)?;
+        if matches!(stream.read_mode, ReadMode::Lines(_)) {
+            return Err("input stream is already in line mode".into());
+        }
         let fd = match &stream.port {
             Port::Stdin => 0,
             Port::Input(file, _) => raw_fd(file),
@@ -128,16 +144,67 @@ impl Streams {
         }
     }
 
+    pub(super) fn read_line(&mut self, input: &Value) -> Result<Value, String> {
+        let stream = self.stream(input, STDIN)?;
+        if !matches!(stream.port, Port::Stdin | Port::Input(..)) {
+            return Err("expected an input stream".into());
+        }
+        match stream.read_mode {
+            ReadMode::Bits => return Err("input stream is already in bit mode".into()),
+            ReadMode::Unused => {
+                stream.read_mode = ReadMode::Lines(Box::new(LineBuffer {
+                    bytes: [0; 8192],
+                    unread: 0..0,
+                }));
+            }
+            ReadMode::Lines(_) => {}
+        }
+        let ReadMode::Lines(buffer) = &mut stream.read_mode else { unreachable!() };
+
+        let mut frame = Vec::new();
+        loop {
+            let unread = &buffer.bytes[buffer.unread.clone()];
+            if let Some(newline) = unread.iter().position(|&byte| byte == b'\n') {
+                frame.extend_from_slice(&unread[..=newline]);
+                buffer.unread.start += newline + 1;
+                let text = std::str::from_utf8(&frame).map_err(|_| "invalid UTF-8 input line")?;
+                return Ok(text_value(text));
+            }
+            frame.extend_from_slice(unread);
+            buffer.unread = 0..0;
+            let read = match &mut stream.port {
+                Port::Stdin => stdin_read(&mut buffer.bytes, -1),
+                Port::Input(file, true) => file.read(&mut buffer.bytes),
+                Port::Input(file, false) => ready(raw_fd(file), -1)
+                    .and_then(|_| file.read(&mut buffer.bytes)),
+                _ => unreachable!(),
+            };
+            match read {
+                Ok(0) if frame.is_empty() => return Ok(Value::Nil),
+                Ok(0) => return Err("truncated input line at EOF".into()),
+                Ok(bytes) => buffer.unread = 0..bytes,
+                Err(error) if matches!(error.kind(), io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock) => continue,
+                Err(error) => return Err(error.to_string()),
+            }
+        }
+    }
+
     pub(super) fn read_bit(&mut self, input: &Value) -> Result<Value, String> {
         let stream = self.stream(input, STDIN)?;
+        if matches!(stream.read_mode, ReadMode::Lines(_)) {
+            return Err("input stream is already in line mode".into());
+        }
         if stream.bits == 0 {
             let mut buf = [0];
             let read = match &mut stream.port {
                 Port::Input(file, true) => file.read(&mut buf),
                 Port::Input(file, false) => read_ready(file, &mut buf),
-                Port::Stdin => stdin_byte(&mut buf),
+                Port::Stdin => stdin_read(&mut buf, 0),
                 _ => return Err("expected an input stream".into()),
             };
+            if read.is_ok() {
+                stream.read_mode = ReadMode::Bits;
+            }
             match read {
                 Ok(0) => return Ok(symbol("eof")),
                 Ok(_) => { stream.byte = buf[0]; stream.bits = 8; }
@@ -193,12 +260,11 @@ fn read_ready(file: &mut File, buf: &mut [u8; 1]) -> io::Result<usize> {
 }
 
 #[cfg(any(unix, target_os = "wasi"))]
-fn stdin_byte(buf: &mut [u8; 1]) -> io::Result<usize> {
-    ready(0, 0)?;
+fn stdin_read(buf: &mut [u8], timeout: i32) -> io::Result<usize> {
+    ready(0, timeout)?;
     extern "C" { fn read(fd: i32, data: *mut std::ffi::c_void, size: usize) -> isize; }
-    // Read exactly one byte after polling, so no private stdin buffer can
-    // hide available bytes from the next poll.
-    match unsafe { read(0, buf.as_mut_ptr().cast(), 1) } {
+    // Read at most the given slice length after polling.
+    match unsafe { read(0, buf.as_mut_ptr().cast(), buf.len()) } {
         -1 => Err(io::Error::last_os_error()),
         n => Ok(n as usize),
     }

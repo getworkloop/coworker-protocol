@@ -21,3 +21,21 @@ server's response in Bel while both pipes are open.
 ```sh
 python3 projects/bel-source-completion/check-codex-stdio.py /tmp/rbel
 ```
+
+Use `(rbel/read-line input)` for a blocking UTF-8 line transport. Pass
+`rbel/stdin` or omit the argument for standard input. The result includes
+the terminating LF, including for an empty line. The stream retains bytes
+after LF for the next call. A clean EOF returns `nil`. EOF after a partial
+line and invalid UTF-8 in a complete line raise errors.
+
+On each input handle, the first line read selects line mode. A successful
+bit read or bit EOF selects bit mode. A mode mismatch raises an error before
+consuming input. Use separate handles for line transport and the bit and
+character readers. Line mode blocks the evaluator until a complete line,
+EOF, or an I/O error. The caller owns the JSON protocol.
+
+Run `check-codex-stdio.py --benchmark <rbel>` for the 64-, 256-, and
+1,024-byte warm echoes. Run `check-codex-stdio.py <rbel>` for the live
+initialize handshake, or add `--turn` to exercise streaming text and
+completion with a fixed prompt. `--direct` connects the same driver
+directly to the app-server as a control.

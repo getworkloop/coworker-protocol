@@ -78,6 +78,46 @@ def check_live_reader(expression, expected):
                 child.kill()
 
 
+def check_live_lines():
+    program = r"""(do
+        (def echo-line () (rbel/write-text (rbel/read-line rbel/stdin) rbel/stdout))
+        (echo-line) (echo-line) (echo-line)
+        (id (rbel/read-line rbel/stdin) nil))"""
+    with subprocess.Popen([*options.command, '--eval', "'ready", program],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as child:
+        def read(expected):
+            assert select.select([child.stdout], [], [], 4)[0], 'line reader stalled'
+            assert child.stdout.readline() == expected
+
+        try:
+            read(b'ready\n')
+            child.stdin.write(b'{"text":"caf\xc3')
+            assert not select.select([child.stdout], [], [], 0.1)[0], 'emitted a partial frame'
+            child.stdin.write(b'\xa9"}\nnext\n\n')
+            read(b'{"text":"caf\xc3\xa9"}\n')
+            read(b'next\n')
+            read(b'\n')
+            child.stdin.close()
+            read(b't\n')
+            assert child.wait(timeout=options.timeout) == 0
+        finally:
+            if child.poll() is None:
+                child.kill()
+
+
+check_live_lines()
+large_line = b'a' * 8191 + 'é\n'.encode()
+assert run('(rbel/write-text (rbel/read-line) rbel/stdout)', data=large_line).stdout == large_line + b'nil\n'
+for expression, data, error in [
+    ('(rbel/read-line)', b'partial', b'truncated input line at EOF'),
+    ('(rbel/read-line)', b'\xff\n', b'invalid UTF-8 input line'),
+    ('(rbel/read-line rbel/stdout)', b'', b'expected an input stream'),
+    ('(do (rbel/read-line) (rdb rbel/stdin))', b'a\nb\n', b'already in line mode'),
+    ('(do (rdb rbel/stdin) (rbel/read-line))', b'a\n', b'already in bit mode'),
+]:
+    assert error in run(expression, data=data, ok=False).stderr
+
+
 if options.wasi:
     result = run('(sys "true")', ok=False)
     assert b'unavailable' in result.stderr, result
