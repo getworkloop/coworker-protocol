@@ -10,6 +10,30 @@ if not cmd:
     raise SystemExit('usage: python3 check-library.py /path/to/rbel')
 timeout = float(os.environ.get('RBEL_CHECK_TIMEOUT', '300'))
 checks = {
+    'public-control-constructors': """(do
+        (form uneval ((value) env s r m) (mev s (cons value r) m))
+        (and (id (uneval an-unbound-operand) 'an-unbound-operand)
+             (id (dyn x 'a (do (set x 'b) x)) 'b)
+             (id (dyn rbel/outer 'kept (dyn x 'middle (do (set x rbel/outer) x))) 'kept)
+             (let alias do (id (alias 'ignored 'kept) 'kept))
+             (let do (macro args (list 'quote x))
+               (id (dyn x 'rebound (do)) 'rebound))))""",
+    'public-aif-and-sigerr': """(and
+        (eif message (sigerr 'sample nil nil (list nil globe)) (id message 'no-err) nil)
+        (let handler (fn (m) (list 'handled m))
+          (let s (list (list (list smark 'bind (cons 'err handler)) nil))
+            (= (sigerr 'payload s nil (list nil globe)) '(handled payload))))
+        (let original aif
+          (unsafeset iflet (macro args (list 'quote 'changed)))
+          (id (original nil nil) 'changed)))""",
+    'one-based-indexing': """(with (xs (list (list 'a) (list 'b)) replacement (list 'new))
+        (and (id (nth 2 xs) (cadr xs)) (id (drop 1 xs) (cdr xs)) (id (drop 0 xs) xs)
+             (eif msg (nth 3 xs) (id msg 'mistype) nil)
+             (eif msg (drop -1 xs) (id msg 'mistype) nil)
+             (id (set (nth 2 xs) replacement) replacement) (id (cadr xs) replacement)))""",
+    'comparison-registration': """(and (id (< 0 1 2) t) (id (> 2 1 0) t)
+        (<= 0 1 1 2) (>= 2 2 0) (no (< 2 1)) (int 3) (no (pint 0))
+        (do (com real (fn args nil)) (no (< 1 2))))""",
     'document-shared-labels': """(with (xs '(#1=(a) #1) cyc '#1=(a . #1))
         (and (id (car xs) (cadr xs)) (id cyc (cdr cyc)) (id (car cyc) 'a)
              (id '¦hello world¦ (sym "hello world"))))""",
@@ -89,9 +113,17 @@ if selected is not None:
     checks = {name: expression for name, expression in checks.items() if name in names}
 with TemporaryDirectory() as directory:
     for name, expression in checks.items():
-        Path(directory, 'check.bel').write_text(f'(set result {expression})\n')
-        proc = subprocess.run([*cmd, '--eval', '(load "check.bel")', '(if result "pass" "fail")'], cwd=directory,
-                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
-        if proc.returncode or proc.stdout.splitlines()[-1:] != [b'"pass"']:
+        path = Path(directory, 'check.bel')
+        marker = Path(directory, f'verified-{name}')
+        # Each successful assertion creates its own empty file. This also
+        # proves evaluation reached the assertion on a quiet file entry point.
+        path.write_text(f'(set result {expression})\n'
+                        f'(set verified (if result (cls (ops "{marker.name}" (quote out))) (err (quote failed))))\n')
+        try:
+            proc = subprocess.run([*cmd, path.name], cwd=directory,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            raise SystemExit(f'{name} timed out after {timeout:g}s')
+        if proc.returncode or proc.stdout or not marker.is_file():
             raise SystemExit(f'{name} failed: {proc.stdout!r} {proc.stderr!r}')
         print(name, flush=True)
