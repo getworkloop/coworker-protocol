@@ -447,7 +447,15 @@ impl Evaluator {
 
     pub(super) fn error_text(&mut self, value: Value) -> String {
         if !self.formatting && self.has_printer_bindings() {
-            return self.format_value(value).unwrap_or_else(|error| format!("could not print Bel error: {error}"));
+            match self.format_value(value.clone()) {
+                Ok(text) => return text,
+                // Error tags remain useful when the evaluator itself cannot
+                // call its printer. Other values need the Bel formatter.
+                Err(error) => return match value {
+                    Value::Symbol(name) => name.to_string(),
+                    _ => format!("could not print Bel error: {error}"),
+                },
+            }
         }
         match value {
             Value::Symbol(name) => name.to_string(),
