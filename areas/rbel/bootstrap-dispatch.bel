@@ -18,6 +18,10 @@
     (let loc (if (inwhere s) (rbel/find-location f (cdr (get 'locfns g id)) g))
       (if loc
           (rbel/call-library (cadr loc) (list f args a s r m) g)
+          (and (id (cadr f) 'clo) (no (car m)) (no (inwhere s)))
+          (let result (rbel/fast-library f args s g)
+            (if result (mev s (cons (car result) r) m)
+                (rbel/builtin-applylit f args a s r m)))
           (in (cadr f) 'prim 'clo 'mac 'cont)
           (rbel/builtin-applylit f args a s r m)
           (let virtual (get (cadr f) (cdr (get 'virfns g id)))

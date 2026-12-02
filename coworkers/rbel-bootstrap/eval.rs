@@ -3,6 +3,9 @@
 mod startup_image;
 #[path = "base.rs"]
 mod base;
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
+#[path = "library.rs"]
+mod library;
 
 use super::{source::{Document, Source, SourceSite}, Value};
 use std::collections::HashMap;
@@ -111,7 +114,7 @@ pub(super) enum Primitive {
     BindHost,
     ReplHost,
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
-    SourceMetadata, PrimitiveResult, WriteText,
+    SourceMetadata, PrimitiveResult, WriteText, FastLibrary,
 }
 
 struct BundledCompiler {
@@ -135,6 +138,10 @@ pub(super) struct Evaluator {
     public_plan: Option<(Value, Option<Value>, u64)>,
     syntax_revision: u64,
     primitive_resolution: (u64, Bindings),
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    public_cells: Option<(u64, Bindings)>,
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    library: library::Library,
 }
 
 pub(super) fn symbol(name: &str) -> Value { Value::Symbol(Rc::from(name)) }
@@ -339,6 +346,7 @@ impl Evaluator {
         });
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if base::aot::attach(self, _include_repl) {
+            self.library = library::Library::prepare(&self.globals);
             let dependencies = self.compiler_dependencies();
             self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
         }
@@ -406,6 +414,36 @@ impl Evaluator {
             Value::Symbol(name) => name.to_string(),
             _ => "Bel raised an error before its printer was available".into(),
         }
+    }
+
+    // Normal public name lookup uses the same live association list visible
+    // through globe. Index its first matching cells, rebuilding after mutation.
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    fn public_cell(&mut self, key: &Value, entries: &Value) -> Option<Value> {
+        let Value::Symbol(key) = key else { return None };
+        if !identical(entries, self.globals.get("globe")?) { return None }
+        if self.public_cells.as_ref().is_none_or(|(revision, _)| *revision != self.expansion_revision) {
+            let mut cells = Bindings::new();
+            let mut cursor = entries.clone();
+            let mut seen = std::collections::HashSet::new();
+            while let Value::Pair(link) = cursor {
+                if !seen.insert(Rc::as_ptr(&link)) { return None }
+                let (cell, rest) = link.borrow().clone();
+                match &cell {
+                    Value::Pair(pair) => {
+                        if let Value::Symbol(name) = &pair.borrow().0 {
+                            cells.entry(name.clone()).or_insert_with(|| cell.clone());
+                        }
+                    }
+                    Value::Nil => {}
+                    _ => return None,
+                }
+                cursor = rest;
+            }
+            if !matches!(cursor, Value::Nil) { return None }
+            self.public_cells = Some((self.expansion_revision, cells));
+        }
+        Some(self.public_cells.as_ref()?.1.get(key).cloned().unwrap_or(Value::Nil))
     }
 
     pub(super) fn values_equal(&mut self, actual: Value, expected: Value) -> Result<bool> {
