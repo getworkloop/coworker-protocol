@@ -212,6 +212,17 @@ impl Program {
     }
 }
 
+// Compare a live callable to a private copy of an audited syntax tree.
+// The node budget also bounds cyclic or malformed patterns from runtime code.
+fn matches_syntax(actual: &Value, expected: &Value, budget: &mut usize) -> bool {
+    if identical(actual, expected) { return true; }
+    let (Value::Pair(actual), Value::Pair(expected)) = (actual, expected) else { return false };
+    if *budget == 0 { return false; }
+    *budget -= 1;
+    let (actual, expected) = (actual.borrow(), expected.borrow());
+    matches_syntax(&actual.0, &expected.0, budget) && matches_syntax(&actual.1, &expected.1, budget)
+}
+
 impl Primitive {
     fn is_effect_free(self) -> bool {
         matches!(self, Self::Id | Self::Type | Self::Car | Self::Cdr | Self::Join)
@@ -219,6 +230,11 @@ impl Primitive {
 
     fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
         if self == Self::FastLibrary {
+            if let [Value::Symbol(operation), actual, expected] = args {
+                if operation.as_ref() == "matches-syntax" {
+                    return Ok(if matches_syntax(actual, expected, &mut 512) { symbol("t") } else { Value::Nil });
+                }
+            }
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             return evaluator.fast_library(args);
             #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
