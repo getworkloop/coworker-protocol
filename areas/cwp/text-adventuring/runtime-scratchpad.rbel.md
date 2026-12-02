@@ -17,7 +17,7 @@ instances is deferred.
 The runtime is the final authority for authentication, authorization, decisions,
 and changes to the graph. Other participants, including adapters, submit
 requests; the runtime determines whether to accept them and applies accepted
-changes. For example, a GM™ adapter submits a reply message, and the runtime
+changes. For example, a @gm adapter submits a reply message, and the runtime
 checks authority, stores the message, and connects it to the conversation.
 
 ## Graph storage and resolution
@@ -85,7 +85,7 @@ Reads do not consume items; acknowledgement and dismissal are explicit. The adap
 chooses polling, notifications, and triage. Reading the source still requires
 authority, and delivery activity is visible only under applicable policies.
 
-GM™ can choose to start a response invocation linked to the source message,
+@gm can choose to start a response invocation linked to the source message,
 optionally acknowledging its matching inbox item in the same admission commit.
 It reads scenario and game state before proposing the opening reply. The runtime
 commits the reply and final outcome together without changing game-state resources.

@@ -6,7 +6,7 @@ Assemble a particular playable adventure from the reusable pack and runtime. Giv
 
 ## Current State
 
-The instance walkthrough establishes You™ as graph owner. The Pocket Monsters saved-instance file is a title-only placeholder; saved-state format and persistence remain deferred.
+The instance walkthrough establishes @you as graph owner. The Pocket Monsters saved-instance file is a title-only placeholder; saved-state format and persistence remain deferred.
 
 ## End State
 
@@ -16,8 +16,8 @@ The host creates a ready Pocket Monsters graph instance from the Text Adventurin
 
 - Inherit the [Text Adventuring root intent](./INTENT.md).
 - Each instance file defines its own scenario prompt and setup directly, without shared scenario-setup code. Both reuse the pack and runtime.
-- Create one adventure conversation with You™ and the GM™ already participating. Store the scenario prompt as a separate resource available to the GM™; the conversation begins when You™ post “Let’s play.”
-- Establish You™ as graph owner. Ownership and the current viewer or acting session remain distinct.
+- Create one adventure conversation with @you and the @gm already participating. Store the scenario prompt as a separate resource available to the @gm; the conversation begins when @you post “Let’s play.”
+- Establish @you as graph owner. Ownership and the current viewer or acting session remain distinct.
 - Use the runtime’s instance namespace and readiness guarantees.
 - The first instance is in memory. Do not treat the saved-instance placeholder as implemented persistence.
 
@@ -35,10 +35,10 @@ Raise changes to ownership, scenario scope, or instance identity. Revisit saved-
 
 ## Verification Steps
 
-- Assemble Pocket Monsters from the pack and runtime with You™ as owner and the intended starting prompt.
-- Open You™’s acting session and verify that selecting a viewer does not change ownership.
+- Assemble Pocket Monsters from the pack and runtime with @you as owner and the intended starting prompt.
+- Open @you’s acting session and verify that selecting a viewer does not change ownership.
 - Verify play updates this instance’s state and a second adventure remains separate.
-- Verify the GM™ can read the scenario resource and the ready conversation before replying to “Let’s play.”
+- Verify the @gm can read the scenario resource and the ready conversation before replying to “Let’s play.”
 - Make the assembled instance available to its invocation transcript without rerunning completed turns.
 
 ## Activation / Revalidation

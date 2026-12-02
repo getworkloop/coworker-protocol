@@ -8,9 +8,9 @@ The [Coworker Protocol intent](areas/cwp/INTENT.md) governs how coworkers cooper
 
 ## First Priority
 
-Make [Text Adventuring](areas/cwp/text-adventuring/pack.rbel.md), the Dungeons & Dragons–style example, the first CWP milestone and introduction for new readers. Introduce a game master backed by a person first, then software, then AI, preserving the GM™'s coworker identity and action contract.
+Make [Text Adventuring](areas/cwp/text-adventuring/pack.rbel.md), the Dungeons & Dragons–style example, the first CWP milestone and introduction for new readers. Introduce a game master backed by a person first, then software, then AI, preserving the @gm's coworker identity and action contract.
 
-Define the reusable game machinery in the [pack](areas/cwp/text-adventuring/pack.rbel.md), create a session in the [instance](areas/cwp/text-adventuring/instance.rbel.md), and run the turns in the [invocation example](areas/cwp/text-adventuring/invocation-example.rbel.md). The software-backed GM™ asks Roller for a repeatable dice roll and uses the outcome in its reply. Readers can inspect completed messages, invocations, and outcomes without replaying the work.
+Define the reusable game machinery in the [pack](areas/cwp/text-adventuring/pack.rbel.md), create a session in the [instance](areas/cwp/text-adventuring/instance.rbel.md), and run the turns in the [invocation example](areas/cwp/text-adventuring/invocation-example.rbel.md). The software-backed @gm asks Roller for a repeatable dice roll and uses the outcome in its reply. Readers can inspect completed messages, invocations, and outcomes without replaying the work.
 
 The first adventure is **Pocket Monsters**, a Pokémon-like setting for creature collecting and exploration. Its starting prompt establishes the adventure, and the runtime holds its graph and game state in memory. Stopping the runtime loses that state. Saving and reopening adventures is a later milestone. Future adventures can supply other starting prompts while reusing the Text Adventuring coworkers and action contracts.
 
@@ -51,8 +51,8 @@ Escalate when authority is unclear, when an action would exceed its granted scop
 ## Verification Steps
 
 - Create the runtime and assemble Pocket Monsters with its starting prompt and game state in memory. Verify that stopping the runtime discards that state.
-- Run the person-backed GM™ turn first, then the software-backed turn using Roller, then the AI-backed turn through the same GM™ action contract. Verify message authorship, addressing, and conversation membership.
-- Verify that the software-backed GM™ uses Roller’s repeatable result in its reply. Define the seed and expected result alongside the executable example.
+- Run the person-backed @gm turn first, then the software-backed turn using Roller, then the AI-backed turn through the same @gm action contract. Verify message authorship, addressing, and conversation membership.
+- Verify that the software-backed @gm uses Roller’s repeatable result in its reply. Define the seed and expected result alongside the executable example.
 - Inspect the completed turn without replaying it. Follow the reply to the player’s message and roll outcome, then follow the outcome to its invocation and the invocation back to the player’s message.
 - In the later persistence milestone, save the graph records as RBel and reopen the instance with the same identity and recorded state. Reopening and inspection must not resend messages or rerun completed actions.
 - In the later document-edit walkthrough, trace the granted edit and verify that the runtime denies an edit outside the grant’s scope. [Launch notes](projects/cwp-launch/notes.md)
