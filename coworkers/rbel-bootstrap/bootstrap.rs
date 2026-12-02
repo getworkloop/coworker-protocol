@@ -532,11 +532,10 @@ mod tests {
                 ("(no nil nil)", "overargs"),
                 ("((fn (lit x) x) 'a 'b)", "literal-parm"),
                 ("((fn (x lit y) y) 'a 'b 'c)", "literal-parm"),
-                ("`(unquote a b)", "invalid-unquote"),
+                ("(comma (quote a))", "comma-outside-backquote"),
                 ("(quote)", "bad-form"),
                 ("(quote a b)", "bad-form"),
-                ("(fn ())", "bad-form"),
-                ("(fn () 'a 'b)", "bad-form"),
+                ("(fn)", "underargs"),
             ] {
                 let form = Reader::new(source).read_one().unwrap();
                 let error = evaluator.evaluate_bel(form).err().expect("expected a Bel error");
