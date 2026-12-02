@@ -548,6 +548,10 @@ mod tests {
         if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
             assert!(make_public_plan(&mut evaluator, form.clone()).is_some());
         }
+        let reference = evaluator.globals["bootstrap-evaluator"].clone();
+        let scope = crate::eval::Scope::default();
+        let interpreted = evaluator.call(reference.clone(), vec![form.clone()], &scope, 0).unwrap();
+        assert!(identical(&interpreted, &tail));
         assert!(identical(&evaluator.evaluate_bel(form).unwrap(), &tail));
 
         let optional = read("(let (a (o b 'default)) '(first) (list a b))");
@@ -559,8 +563,34 @@ mod tests {
         crate::assert_value(&evaluator.evaluate_bel(shadowed).unwrap(), "(value first)");
 
         let malformed = read("(let (a b) '(first) (list a b))");
+        let Err(reference_error) = evaluator.call(reference, vec![malformed.clone()], &scope, 0) else {
+            panic!("reference should reject the incomplete pattern");
+        };
         let Err(error) = evaluator.evaluate_bel(malformed) else { panic!("expected underargs") };
-        assert!(error.contains("underargs"), "{error}");
+        assert!(reference_error.contains("underargs"), "{reference_error}");
+        assert_eq!(error, format!("Bel evaluator: {reference_error}"));
+    }
+
+    #[test]
+    fn compiled_map_stops_at_the_shortest_input_and_keeps_effects_live() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let read = |source| Reader::new(source).read_one().unwrap();
+        for (source, expected) in [
+            ("(map cons '(a b c) '(d e))", "((a . d) (b . e))"),
+            ("(map (fn (a b c) (list a b c)) '(a b) '(c) '(d e))", "((a c d))"),
+            ("(map (fn (x) x) '())", "nil"),
+        ] {
+            let form = read(source);
+            if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+                assert!(make_public_plan(&mut evaluator, form.clone()).is_some(), "{source}");
+            }
+            crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
+        }
+
+        let effect = read("(map (fn (item) (set map-seen item)) '(first last))");
+        assert!(make_public_plan(&mut evaluator, effect.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(effect).unwrap(), "(first last)");
+        crate::assert_value(&evaluator.evaluate_bel(symbol("map-seen")).unwrap(), "last");
     }
 
     #[test]

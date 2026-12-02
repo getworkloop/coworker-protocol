@@ -1335,7 +1335,25 @@ reference fallback for optional bindings, typed patterns, or a failing
 shape check. The unchanged fixture took 3.558 µs in the scratch build.
 The native regression passed for dotted-tail identity, optional
 default evaluation, a shadowed helper, and the reference underargs
-error. The standalone interpreted sweep is still running.
+error. In a bounded probe with all AOT disabled, these cases
+each exceeded 45 seconds on both main and the candidate. The
+combined native regression also invokes the reference evaluator
+directly to compare the dotted tail and the exact error while keeping
+the existing interpreter helpers compiled.
+
+**Multi-list map.** Reuse checked callback planning for an ordinary
+closure or a known pure fixed-arity function. The Bel loop stops when
+any input runs out and preserves callback order and result identity.
+It returns to the interpreter for callbacks with visible effects.
+The unchanged two-list fixture took 26.392 µs in the scratch build.
+The focused test passed with compilation enabled and disabled, including
+a three-list closure, the shortest-list boundary, an empty input, and
+an effectful predicate left to the reference evaluator.
+
+Final verification is running on the combined tree against the
+original 40 fixtures, including five alternating native suite pairs,
+the complete native tests, the Wasm five-workload and checked-REPL
+fixtures, and the native and Wasm stream checks.
 
 ## Trial entry template
 

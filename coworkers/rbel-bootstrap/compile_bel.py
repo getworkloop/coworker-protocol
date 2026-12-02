@@ -65,7 +65,7 @@ tail_regions = {
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
 }
-region_globals = {"rbel/compiled-find", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
+region_globals = {"rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
 optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
@@ -79,6 +79,7 @@ public-plan-first-true public-plan-apply-or public-plan-let public-plan-new-list
 public-plan-local-spine public-plan-local-location public-plan-fresh-let-body
 public-plan-pattern-names public-plan-host-pattern-scope public-plan-pattern-let
 public-plan-quoted-atom public-plan-atomic-equality public-plan-bind-locals public-plan-callback public-plan-find
+public-plan-named-callback public-plan-map
 public-plan-whole-value public-plan-sort-order public-plan-sort-mode public-plan-proper-list public-plan-sort-input public-plan-sort
 public-plan-read-queue
 public-plan-public-form public-plan-form-entry public-plan-builtin-form
