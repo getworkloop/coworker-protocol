@@ -760,6 +760,24 @@ characters, explicit comparators, and mixed lists passed their
 respective checks. The optimization remains limited to character input
 and the default comparison.
 
+The deduplication code is integrated, and the focused native test
+passed for Unicode, first-occurrence order, empty input, a custom
+comparator, and a mixed list. The existing tokenization case remained
+sub-millisecond in the same trial.
+
+### Nonlocal control flow
+
+After clearing the public reader and both text cases, five small paired
+samples put `catch` / `throw` at 188.270 ms median and the fractional
+arithmetic expression at 185.178 ms median, with overlap between their
+ranges. Start with control flow. The timed owner sampler for ten
+otherwise identical catch calls recorded 1,449 samples. Pattern-tree
+lookup alone accounted for 185 samples, followed by list, equality,
+and pattern-expansion helpers. Test compiler elimination of a statically
+known, unconditional continuation transfer whose value can be lowered
+without accessing its temporary continuation binding. For other control
+flow, keep the original continuation and unwinding behavior.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

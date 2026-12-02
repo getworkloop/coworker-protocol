@@ -148,10 +148,10 @@
   (if (rbel/finite-spine text text)
       (rbel/tokenize-characters text nil nil)))
 
-(def rbel/simple-reader-member (character choices)
+(def rbel/character-member (character choices)
   (if choices
       (or (id character (car choices))
-          (rbel/simple-reader-member character (cdr choices)))))
+          (rbel/character-member character (cdr choices)))))
 
 ; The default public and bootstrap readers agree on bare alphabetic
 ; symbols, the usual four whitespace characters, lists and quote.
@@ -159,6 +159,19 @@
   (if (no text) t
       (and (pair text)
            (or (rbel/token-whitespace (car text))
-               (rbel/simple-reader-member (car text)
+               (rbel/character-member (car text)
                  "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_()[]'")))
       (rbel/simple-reader-text (cdr text))))
+
+; Keep the first occurrence of each character, matching default dedup.
+; A noncharacter element uses the general equality-based implementation.
+(def rbel/dedup-characters (text seen)
+  (if (no text) (list (bootstrap-reverse-onto seen nil))
+      (and (pair text) (char (car text)))
+      (let c (car text)
+        (rbel/dedup-characters (cdr text)
+          (if (rbel/character-member c seen) seen (join c seen))))))
+
+(def rbel/dedup-default (text)
+  (if (rbel/finite-spine text text)
+      (rbel/dedup-characters text nil)))
