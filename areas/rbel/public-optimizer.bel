@@ -438,6 +438,50 @@
       (list (list 'lit 'prim 'join) (car items) (public-plan-new-list (cdr items)))
       nil))
 
+(def public-plan-quoted-atom (form)
+  (and (pair form) (id (car form) 'quote) (atom (cadr form))))
+
+; The reference equality checks identity as soon as an operand is atomic.
+(def public-plan-atomic-equality (operands parameters owners environment fuel)
+  (if (and (pair operands) (pair (cdr operands)) (no (cddr operands))
+           (public-plan-same-syntax (list 'lit 'prim '=)
+             (cdr (public-plan-cell '= (car environment) (cadr (cddr environment)))))
+           (id (cdr (public-plan-cell '= bootstrap-primitives (cadr (cddr environment)))) =))
+      (let prepared (public-plan-arguments operands parameters owners environment fuel)
+        (if prepared
+            (let arguments (car prepared)
+              (if (or (public-plan-quoted-atom (car arguments))
+                      (public-plan-quoted-atom (cadr arguments)))
+                  (join (join (list 'lit 'prim 'id) arguments) (cdr prepared))))))))
+
+(def public-plan-bind-locals (locals parameters)
+  (if locals
+      (join (car locals) (public-plan-bind-locals (cdr locals) parameters))
+      parameters))
+
+(def public-plan-callback (function arguments parameters owners environment fuel)
+  (if (and (pair function) (id (car function) 'fn)
+           (pair (cdr function)) (pair (cddr function)) (no (cdr (cddr function)))
+           (public-plan-current-library-binding 'fn environment)
+           (no (public-plan-form-entry 'fn environment))
+           (no (public-plan-member 'fn parameters)))
+      (let locals (cadr function)
+        (if (public-plan-parameters locals arguments nil fuel)
+            (let body (public-plan-form (car (cddr function)) (public-plan-bind-locals locals parameters)
+                                         owners environment fuel t)
+              (if body
+                  (join (list 'rbel-closure locals (car body)) (cdr body))))))))
+
+(def public-plan-find (operands parameters owners environment fuel)
+  (if (and (pair operands) (pair (cdr operands)) (no (cddr operands))
+           (public-plan-current-library-binding 'some environment)
+           (no (public-plan-form-entry 'some environment)))
+      (let predicate (public-plan-callback (car operands) (list t) parameters owners environment fuel)
+        (if predicate
+            (let items (public-plan-form (cadr operands) parameters owners environment (cdr predicate) nil)
+              (if items
+                  (join (list rbel/compiled-find (car predicate) (car items)) (cdr items))))))))
+
 (def public-plan-application (form parameters owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
@@ -448,6 +492,15 @@
                 nil)
             (and handler (id operator 'if))
             (public-plan-if operands parameters owners environment fuel tail)
+            (and (id operator '=) (car (cddr (cddr environment))) (no handler)
+                 (no (public-plan-public-form '= environment))
+                 (no (public-plan-member operator parameters)))
+            (public-plan-atomic-equality operands parameters owners environment fuel)
+            (and (id operator 'find) (car (cddr (cddr environment))) (no handler)
+                 (no (public-plan-public-form 'find environment))
+                 (no (public-plan-member operator parameters))
+                 (public-plan-current-library-binding operator environment))
+            (public-plan-find operands parameters owners environment fuel)
             (and (id operator 'let) (car (cddr (cddr environment))) (no handler)
                  (no (public-plan-public-form 'let environment))
                  (no (public-plan-member operator parameters))

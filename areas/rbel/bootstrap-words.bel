@@ -257,3 +257,11 @@
   (if (and (no options) (rbel/finite-spine text text) (string text)
            (rbel/finite-spine entries entries))
       (rbel/gets-text-entry text entries)))
+
+; Run the same search with an effect-free callback prepared by the compiler.
+(def rbel/compiled-find (predicate items)
+  (if items
+      (let item (car items)
+        (if (rbel-host-call predicate (list item))
+            item
+            (rbel/compiled-find predicate (cdr items))))))
