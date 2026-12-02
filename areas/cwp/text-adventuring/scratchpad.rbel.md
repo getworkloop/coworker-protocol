@@ -12,17 +12,25 @@ Use explicit participant-bound session arguments for operations after opening a 
 
 The proposed low-level invocation shape is session, target resource ref, action name, inputs, and an optional execution integration ref. An invocation returns its ref without waiting for completion. A separate wait operation returns the outcome ref. Use one resource-read operation, with session and ref, for scenarios, messages, invocations, and outcomes. Listing conversation messages or pending invocations returns refs to read individually.
 
-The person GM™ can fulfill a response invocation using the GM™ session, invocation ref, and reply text. The runtime derives the conversation and source-message link, checks the request, stores the reply with GM™ authorship, and completes the invocation with the reply ref in one operation. You™ reads the conversation for the reply and the invocation separately for its completion.
+The person GM™ fulfills a response invocation by submitting a proposal using its session and the invocation ref. The reply-only opening proposal supplies reply content; later turns can also supply game-state edits and version preconditions. The runtime derives the conversation and source-message link, checks the proposal, and commits the GM™-authored reply with the completing outcome. You™ reads the conversation for the reply and the invocation separately for its completion. See the gameplay decisions below for rejected proposals and intermediate outcomes.
 
-Use `cwp/` for the proposed REPL operation names, following the [RBel implementation plan](../../rbel/implementation-plan.md). Existing code sketches still use `cwp-` names and await migration. These names and signatures are design sketches, not implemented functions. Defer convenience helpers until the underlying actions and collection contracts are defined; first show direct invocation and outcome inspection. The agreed return behavior for a future message-posting helper is a message ref.
+Use `cwp/` for the proposed REPL operation names, following the [RBel implementation plan](../../rbel/implementation-plan.md). Existing code sketches still use `cwp-` names and await migration. These names and signatures are design sketches, not implemented functions. The earlier message-posting helper returned only a message ref; the current plain-send decision below returns a receipt containing the message ref, posting invocation ref, and committed checkpoint. Underlying actions and collection contracts still need definitions; older pending examples do not establish final API signatures.
 
-Execution integration selection happens per invocation. Omission uses the coworker’s default; an explicit ref overrides it for that invocation. Retain the resolved integration and settings with the invocation. The GM™ defaults to person execution, with software and AI explicitly selected for their turns. These are execution adapters, distinct from communication adapters that handle message delivery.
+Execution integration selection happens per invocation. Omission uses the coworker's default routing; an explicit integration selection is a preference unless marked required. A required integration must be honored or the request rejected. Retain the requested selection, preference/requirement, resolved integration, and settings with the invocation. The GM™ defaults to person execution; the walkthrough can require the software and AI integrations for their respective demonstration turns. Execution adapters remain distinct from communication adapters that handle message delivery.
 
 ## Inbox notifications, mentions, and direct requests
 
+The inbox belongs to the participant, not an individual integration. GM™ retains one inbox across its person, software, and AI integrations. Integrations access that inbox through authorized participant-bound sessions. A direct action request has one handling integration at a time; the runtime records the selected executor. Notification delivery and triage are separate from responsibility for executing that request. Exact coordination mechanics remain to be defined.
+
+Distinguish the integration requested by the caller, the integration delivering the notification or request, and the integration actually selected to execute it. They need not all be the same. An integration preference permits routing to another authorized, capable executor; a requirement must be honored or the request rejected. The runtime validates and records the actual selection. This replaces the earlier assumption that any explicit integration ref necessarily fixes the executor. Selection finishes before execution starts. Changing integrations after execution starts is modeled as self-redirection, not transfer of the active invocation. Selection must preserve coworker identity and does not widen authority.
+
+Routing behavior is configurable per coworker. It may use a fixed default, deterministic routing rules, or another participant for triage and selection. The runtime enforces caller requirements, applicable authority, and execution support and records the actual executor without imposing one routing strategy on every coworker. The configuration and routing-operation contracts remain to be defined; there is no separate mid-invocation handoff mechanism.
+
 The shared delivery interface is placing an item in the participant's inbox under applicable policies. The adapter decides whether to discover items by polling or notification and how to decide what merits a response. The runtime does not prescribe the triage strategy. A person can choose manually; an AI coworker can use another coworker or participant to run a quick model for triage. Such helper work remains subject to applicable authority and disclosure policies; inbox delivery itself supplies neither permission to share message contents nor permission to initiate further work.
 
-Inbox items reference the underlying message or request rather than duplicating its contents. They carry delivery metadata and the reason for arrival. The adapter reads the referenced resource under its applicable access policies; possession of the inbox item does not itself grant access to the source.
+Inbox items reference the underlying message or request rather than duplicating its contents. They carry delivery metadata, the reason for arrival, and the source version or checkpoint that triggered delivery. Recipients can inspect that triggering state and explicitly request newer state. The adapter reads the referenced resource under its applicable access policies; possession of the inbox item does not itself grant access to the source, including its historical versions. Exact field names remain to be defined.
+
+Reading or fetching inbox items does not consume them or change their pending state. They remain pending until the adapter explicitly acknowledges or dismisses them through an authorized operation. Inbox acknowledgement and dismissal are separate from completing any underlying action request; fetching an item is not proof that it was handled.
 
 A coworker’s inbox can contain three distinct reasons to pay attention:
 
@@ -212,9 +220,23 @@ Use explicit participant-bound session arguments throughout. The runtime derives
 
 ### Sending and completing a turn
 
+In the person-backed opening walkthrough, You™ sends “Let's play” to the conversation. Then, using GM™'s session, the person inspects GM™'s inbox, reads the referenced message, and chooses to respond. This demonstrates inbox-driven participation rather than treating the player's send as an automatic request for a GM™ reply.
+
+Before submitting GM™'s reply, the person explicitly reads the scenario and game-state resources through GM™'s session. The walkthrough shows the context used to make the decision and the resource versions available for proposed edits and declared dependencies. Software and AI adapters can automate the same authorized reads.
+
+The opening person-backed turn describes the prepared scene without editing game-state resources. It demonstrates messaging and response completion; protocol records still change normally. The later software-backed berry-and-creature turn introduces the first game-state edits alongside dice work and evidence links. This is the walkthrough's progression, not a restriction on what person-backed GM™ integrations can do.
+
 Send targets the conversation; a named recipient is optional. An unaddressed send completes when the message is stored, whether or not anyone replies. Participants may choose to respond, starting separate work linked to that message under applicable authority. Notification delivery does not itself grant authority or require a response.
 
-This revises the earlier assumption that every gameplay send admits a GM™ response request. The earlier combined post-and-request design committed both together or posted neither and returned message, response invocation, and admission checkpoint refs. That contract describes an explicitly combined operation, not ordinary unaddressed posting. Whether to expose that convenience alongside plain send, and the exact plain-send return shape, remain to be settled.
+When GM™ chooses to respond voluntarily, it starts a response invocation linked to the source message before preparing the reply. This uses the same admission, authority checks, intermediate outcomes, and completion model as directly requested work. Inbox notification alone does not create that response invocation or grant authority for it.
+
+Starting a voluntary response identifies the source message, with an optional inbox-item ref to acknowledge. This also supports responding to a message discovered outside the inbox. When an inbox ref is supplied, the runtime validates that it refers to that source and that the session may acknowledge it.
+
+Starting response work can acknowledge the inbox item in the same commit that admits the new invocation. Validate authority for both effects before committing them together. Acknowledgement without starting a response remains a separate operation. This records taking responsibility for the work, not completing it or publishing a read receipt to other conversation participants.
+
+Successful plain send returns the message ref, posting invocation ref, and committed checkpoint. The invocation ref identifies the operation that stored the message, not a promise of a participant's response. Exact field names remain to be defined.
+
+This revises the earlier assumption that every gameplay send admits a GM™ response request. The earlier combined post-and-request design committed both together or posted neither and returned message, response invocation, and admission checkpoint refs. That contract describes an explicitly combined operation, not ordinary unaddressed posting. Whether to expose that convenience alongside plain send remains to be settled.
 
 The same send ID and request content return the original refs without posting another message or dispatching duplicate work. Delivery retries are distinct from new turns.
 
@@ -290,15 +312,34 @@ Waiting supports both the next outcome after a caller-specified outcome and the 
 
 ### Action redirection
 
+Self-redirection can target the same coworker through a different execution integration. It uses the redirect model rather than transferring an active invocation: the original invocation completes with a redirect, and following it explicitly creates linked work subject to the caller's authority and integration requirements. Previously committed work remains recorded; redirection does not itself rerun or undo it.
+
+A redirected invocation references the original request and relevant committed results. The new executor can read current state explicitly rather than treating an earlier checkpoint as current. These references preserve purpose and prior work without copying private adapter state or granting access to referenced resources. The new executor reads them under its own applicable authority. Exact continuation-input and reference schemas remain to be defined.
+
 Initially, action redirection means the recipient is not performing the action and identifies where the caller can request it instead. The redirect completes the original invocation. Following it is explicit caller-initiated, linked work with fresh authority checks. It does not automatically reroute or repeat the original action.
 
 A reference to an existing result and delegation to child work remain distinct. Exact redirect codes, parameter forwarding, and redirect chains are deferred.
 
+### Next API draft: the complete opening turn
+
+The next drafting task is pending RBel code and return-value examples for this sequence, using the configured instance rather than repeating adventure assembly:
+
+1. You™ sends an unaddressed “Let's play” message and receives the posting receipt.
+2. GM™ reads its participant-owned inbox without consuming items, then reads the referenced source message at its triggering version or checkpoint.
+3. GM™ chooses to start a response using the source message ref, optionally acknowledging the matching inbox item in the same admission commit.
+4. GM™ explicitly reads the scenario and game state and obtains their resource versions. These reads provide context; relevant dependencies are declared explicitly rather than every read becoming a precondition automatically.
+5. GM™ submits a reply-only proposal, and the runtime commits the reply and final outcome together. The scene was prepared during instance setup; this turn changes protocol records but not game-state resources.
+6. You™ reads the reply and completion records. Inspecting them again does not rerun the response or create another message. The next software turn extends this path with dice, state edits, and evidence links.
+
+Keep these blocks pending until the required operations are implemented. Show proposed calls and returned data together so missing inputs, refs, or contracts are visible. Exact API names, signatures, and schemas are still design work, not decisions implied by this sequence. The later software and AI examples must retain the same GM™ identity and response contract.
+
 ### Remaining API questions
 
+- Exact instance exports and session setup, including how the existing signed-session sketches relate to the prepared playing environment.
+- Response-start receipt fields and duplicate protection, including coordination between integrations handling the same inbox item.
+- How callers discover voluntary response work from the source message or conversation without exposing private delivery and triage records.
 - Privacy defaults for notification and delivery resources, and how resource discovery, change feeds, and checkpoint metadata respect those policies.
-- Exact plain-send results and whether to expose an explicitly combined post-and-response-request operation.
-- Whether inbox items identify the source version or checkpoint that triggered delivery; this is proposed, not yet agreed.
+- Whether to expose an explicitly combined post-and-response-request operation alongside plain send.
 - Exact function signatures, schemas, HTTP code mappings, and action-specific outcome bodies.
 - Representation of resource versions, absence preconditions, and collection membership dependencies.
 - Submission/send ID scope and retention, and handling an ID reused with different content.
