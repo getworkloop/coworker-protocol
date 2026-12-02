@@ -396,7 +396,7 @@ file and reports the outcome.
 
 (def rbel/repl-command (bytes)
   (rbel/repl-let (verb path) (rbel/repl-text-word (rbel/repl-trim (rbel/repl-host 'bytes-text bytes)) nil)
-    (list (rbel/repl-host 'symbol verb) (rbel/repl-skip-while rbel/repl-space path))))
+    (list verb (rbel/repl-skip-while rbel/repl-space path))))
 
 ; Session state holds fence, transcript, saved path, input, command mode,
 ; and command input. The event result carries a terminal action and output.
@@ -409,9 +409,9 @@ file and reports the outcome.
           (and (id event 'enter) command)
           (rbel/repl-let (verb target) (rbel/repl-command editing)
             (let next (list fence transcript path input nil nil)
-              (if (id verb ':q) (list next 'quit nil nil)
-                  (id verb ':clear) (list next 'clear nil nil)
-                  (id verb ':w)
+              (if (rbel/repl-same-text verb ":q") (list next 'quit nil nil)
+                  (rbel/repl-same-text verb ":clear") (list next 'clear nil nil)
+                  (rbel/repl-same-text verb ":w")
                   (let destination (or target path)
                     (if destination
                         (list next 'write
