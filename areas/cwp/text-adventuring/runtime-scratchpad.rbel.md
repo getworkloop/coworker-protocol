@@ -61,9 +61,10 @@ authentication boundary without introducing a login system.
 ## Invocation execution
 
 Invoking an action returns an invocation ref without requiring the caller to
-wait for completion. The caller can follow that ref to find the outcome when
-the work finishes. A person replying later and a software dice roller finishing
-immediately use the same invocation and outcome model. The host may offer
+wait for completion. The caller can follow that ref to inspect intermediate
+outcomes and the final outcome that completes the work. A person replying later
+and a software dice roller finishing immediately use the same invocation and
+outcome model. The host may offer
 waiting for the result as a convenience.
 
 The runtime checks action inputs and authority under applicable policies and
@@ -73,8 +74,32 @@ apply equally to people, software, and AI.
 
 Storing a message does not automatically invoke its recipient. Requesting
 `respond_to--message` is a separate operation that starts work against the stored
-message. The host can combine posting and requesting a response into one Send
-interaction, while keeping the two operations distinct in the runtime.
+message. Plain send completes once the message is stored and returns the message
+ref, posting invocation ref, and committed checkpoint. An unaddressed message
+does not promise a response. A combined post-and-request convenience remains
+open design work.
+
+The participant owns its inbox across integrations. An item references its source
+and triggering version or checkpoint, with delivery metadata and arrival reason.
+Reads do not consume items; acknowledgement and dismissal are explicit. The adapter
+chooses polling, notifications, and triage. Reading the source still requires
+authority, and delivery activity is visible only under applicable policies.
+
+GM™ can choose to start a response invocation linked to the source message,
+optionally acknowledging its matching inbox item in the same admission commit.
+It reads scenario and game state before proposing the opening reply. The runtime
+commits the reply and final outcome together without changing game-state resources.
+
+Coworker routing selects one executor before execution. A caller selection is a
+preference unless explicitly required; a requirement must be honored or rejected.
+Record the requested and selected integrations separately from delivery. Changing
+integrations after execution starts uses explicit self-redirection into linked
+work, carrying references to the original request and committed results.
+
+Proposals can commit intermediate work or complete an invocation. Rejection applies
+none of the proposed edits and records a non-final outcome for the authorized
+executor, leaving the invocation pending by default. Outcomes are resources and
+follow ordinary commit and checkpoint rules; prior commits remain recorded.
 
 The demo runtime does not automatically retry failed invocations. A failed
 invocation retains its outcome. An explicit retry creates a new invocation

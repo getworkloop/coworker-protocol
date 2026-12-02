@@ -162,11 +162,17 @@ An invocation is an individual attempt to perform an action. It records the call
 
 The runtime is responsible for generating the invocation. It is created as the start of an action chain, and the earliest actions are likely policy checks.
 
-The runtime can generate an outcome whenever it deems the invocation to be finished.
+An invocation can have multiple ordered outcomes. Non-final outcomes leave it pending; a final outcome completes it. A redirect completes the original invocation. Following it is explicit and creates new linked work with fresh authority checks, including when the target is the same coworker through another integration.
 
 ## CWP Policy
 
 A policy defines the rules that determine whether a participant may exercise a capability. The runtime evaluates those rules against the facts of an invocation and any applicable policy grants.
+
+Resource definitions normally declare policy constraints, with explicit override points. Changing a resource’s policies requires authority under the policies in effect before the change; a proposed change cannot authorize itself.
+
+Access control follows established IAM precedence: applicable explicit denials block grants, and no sufficient grant means implicit denial. Permission boundaries limit what grants can authorize without granting access themselves. A layered or z-index representation must preserve these rules. Exact policy schemas and attachment rules remain open.
+
+These are protocol requirements. Enforcement claims belong to the particular host, adapter, or runtime and must be distinguished from verified behavior.
 
 ## CWP Policy Grant
 
@@ -174,7 +180,9 @@ Similarly to how an invocation is a single instance of an action, a policy grant
 
 ## CWP Outcome
 
-An outcome records how an invocation completed. It can contain the action's result or a policy denial that ended the chain before the participant could run.
+An outcome is a resource recording a result of an invocation. Outcomes share an envelope identifying the invocation, status code, completion, and committed checkpoint; the action contract defines the result body. An invocation's outcomes form an ordered, append-only history closed by its final outcome.
+
+A rejected proposal from the authorized executor produces a non-final outcome. None of the proposed changes are applied, and the invocation remains pending by default so the executor can revise the proposal or explicitly report failure. Storing the rejection outcome follows ordinary commit and checkpoint rules. Runtime-enforced expiry remains a separate boundary.
 
 ## CWP Adapter
 

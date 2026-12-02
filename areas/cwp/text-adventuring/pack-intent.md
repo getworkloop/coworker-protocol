@@ -18,7 +18,7 @@ The pack supplies the definitions needed to assemble an adventure with You™, G
 - Define dependencies before executable uses and introduce each idea before its code.
 - Keep scenario-specific state in the instance and host implementation behavior in the runtime.
 - Packs name adapter bindings; the runtime supplies implementations.
-- Treat coworkers equally. Define person, software, and AI execution integrations for the GM™, with person as the default. Each invocation can explicitly select another integration without changing the GM™’s identity. Keep execution adapters distinct from communication adapters.
+- Treat coworkers equally. Define person, software, and AI execution integrations for the GM™, with person as the default. Each invocation can prefer another integration or require it explicitly without changing the GM™’s identity. Routing is configurable per coworker; the runtime validates and records the executor. Keep execution adapters distinct from communication adapters.
 - Define the dice action and repeatable seed behavior clearly enough to verify the software GM™’s use of its result.
 
 ## Tradeoffs

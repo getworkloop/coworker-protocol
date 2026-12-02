@@ -21,9 +21,12 @@ The RBel REPL uses ordinary RBel function calls to create instances, open partic
 - Supply a fixed set of adapter implementations. Packs name required bindings; each integration gets a separate session, configuration, and working state, including AI history.
 - Assemble instances all-or-nothing: validate the pack, resolve bindings, and construct adapter sessions before accepting work. Clean up on failure. Local readiness need not contact an AI provider before its first invocation.
 - Check action inputs and authority before dispatch and validate output before success, equally for people, software, and AI.
-- Resolve the execution integration at invocation time: use an explicit selection when supplied, otherwise the coworker’s default. Retain the resolved integration and settings with the invocation. Execution adapters run work; communication adapters deliver messages.
-- Let the person GM™ inspect pending invocations and fulfill one with a direct reply. Store the reply and complete its invocation together after the applicable checks.
-- Return an invocation ref independently of completion. Posting a message and invoking its recipient are distinct operations. Retain failed outcomes; retry only explicitly, creating a new invocation linked to the original.
+- Resolve one executor before execution using the coworker’s configurable routing. A caller’s integration selection is a preference unless explicitly required; honor a requirement or reject the request. Record the requested and selected integrations and settings. Delivery and execution integrations may differ. Changing integrations after execution starts uses explicit self-redirection into new linked work.
+- Supply a participant-owned inbox accessed through authorized sessions. Items reference their source, triggering version or checkpoint, delivery metadata, and arrival reason. Reading does not consume them; acknowledgement and dismissal are explicit and do not complete underlying work. Polling, notification, and triage behavior belong to the adapter.
+- Let GM™ voluntarily start a response invocation linked to a stored message, optionally acknowledging the matching inbox item in the same admission commit. Check authority for both effects. Commit the proposed reply and completing outcome together; the opening changes no game-state resources.
+- Apply proposals atomically with explicit version preconditions and declared dependencies. A rejected proposal applies none of its edits and records a non-final outcome for the authorized executor, leaving the invocation pending by default. Prior committed work remains recorded.
+- Plain send completes when the message is stored and returns its message ref, posting invocation ref, and committed checkpoint. It does not promise a response. Return invocation refs independently of completion; retain intermediate and final outcomes. Explicit retries after final failure create new linked invocations; revising a rejected proposal remains work within the pending invocation.
+- Apply visibility policies to reads, discovery, and notifications, including delivery activity and checkpoint metadata. Conversation membership alone does not expose another participant’s notification activity. Protocol requirements do not by themselves guarantee enforcement by every host or adapter.
 
 ## Tradeoffs
 
@@ -44,7 +47,8 @@ Raise changes to attribution, authority, instance isolation, action contracts, o
 - Verify session-derived authorship and rejection of unauthorized changes before dispatch.
 - Reject invalid inputs before dispatch and invalid results before recording success.
 - Demonstrate immediate and delayed completion, retained failures, and separately linked explicit retries.
-- Verify posting alone does not dispatch work, inspection does not replay it, and stopping discards instance state.
+- Verify posting alone does not start a response invocation; inbox reads do not acknowledge items; starting a response can atomically acknowledge its matching item. Inspection must not replay work.
+- Verify required integration selection, preference-based routing, non-final proposal rejection, and explicit redirect-following. Verify that delivery records are visible only under applicable policies and that stopping discards instance state.
 
 ## Activation / Revalidation
 
