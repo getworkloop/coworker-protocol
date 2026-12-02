@@ -794,7 +794,8 @@ def render():
             out.extend(lower_plan(params, body))
             table.append("    (" + ", ".join([
                 json.dumps(name), f"({minimum}, {maximum})", json.dumps(syntax(params)),
-                json.dumps(syntax(body)), f"Some(try_{call_name(name)})", "true", "&[]",
+                json.dumps(syntax(body)), f"Some(try_{call_name(name)})",
+                str(name in bootstrap_compiled).lower(), "&[]",
             ]) + "),")
             continue
         lower = Lower(name, params)
