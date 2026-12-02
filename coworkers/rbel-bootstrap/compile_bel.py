@@ -48,7 +48,7 @@ public-plan-arguments public-plan-closure public-plan-operator public-plan-if
 public-plan-application public-plan-form public-plan-library-specs public-plan-same-syntax
 public-plan-library-functions public-plan-library-primitives public-plan-library
 """.split())
-fallback = frozenset("""rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+fallback = frozenset("""rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-render rbel/evaluate-form rbel/repl-finish-example""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
@@ -560,7 +560,7 @@ def lower_symbol_span(params, form):
 
 # The lowering rules use these macro and fallback semantics.
 REFERENCE_SOURCES = {
-    'bel.rbel.md': '15953530c947a079f7d65b56a75367df7fb2ab33ed02de9dd711c1c5347988d7',
+    'bel.rbel.md': '4c12236d615610e7a0cac6cca2301faf70a32a79b8858989874ae5a1f35f4135',
     'bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
     'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
 }
@@ -606,6 +606,9 @@ def lower_lookup(params, body):
         "        _ => false,",
         "    };",
         "    if identity_comparison {",
+        "        if let Some(cell) = evaluator.public_cell(&args[0], &args[1]) {",
+        "            return Ok(Some(Step::Done(cell)));",
+        "        }",
         "        bootstrap_global_cell(evaluator, &args[..2]).map(|value| Some(Step::Done(value)))",
         "    } else {",
         "        Ok(None)",

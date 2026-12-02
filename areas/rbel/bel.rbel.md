@@ -6829,7 +6829,7 @@ earlier.
 We see this in use in `nchar`, which is the converse of `charn`. It
 converts a number to a character.
 
-```rbel code pending
+```rbel code
 (def nchar (n)
   (car ((+ n 1) chars)))
 ```
@@ -6842,7 +6842,7 @@ converts a number to a character.
 The `first` function is the complement of `drop`. It returns a list of 
 the first n elements of a list.
 
-```rbel code pending
+```rbel code
 (def first (n|whole xs)
   (if (or (= n 0) (no xs))
       nil
@@ -6860,7 +6860,7 @@ throw control if we want to abort a computation. It dynamically binds
 throw to the continuation, so whatever argument we give to throw will 
 be returned as the value of the catch expression.
 
-```rbel code pending
+```rbel code
 (mac catch body
   (letu v
     `(ccc (fn (,v) (bind throw ,v ,@body)))))
@@ -6876,7 +6876,7 @@ be returned as the value of the catch expression.
 The `cut` function returns the elements of a list from its second
 argument to its third inclusive,
 
-```rbel code pending
+```rbel code
 (def cut (xs (o start 1) (o end (len xs)))
   (first (- (+ end 1 (if (< end 0) (len xs) 0))
             start)
@@ -6899,7 +6899,7 @@ how many elements to take off the end of the list.
 The `whenlet` macro is to `when` as `iflet` is to `if`. It's used in `awhen`, 
 which is to when as `aif` is to if.
 
-```rbel code pending
+```rbel code
 (mac whenlet (var expr . body)
   `(iflet ,var ,expr (do ,@body)))
 
@@ -6910,7 +6910,7 @@ which is to when as `aif` is to if.
 The `each` macro causes its body to be evaluated with a variable bound 
 to successive elements of a list.
 
-```rbel code pending
+```rbel code
 (mac each (var expr . body)
   `(map (fn (,var) ,@body) ,expr))
 ```
@@ -6927,7 +6927,7 @@ Now come several functions on functions. The first, flip, takes a
 function and returns a function that calls it with the parameters
 reversed.
 
-```rbel code pending
+```rbel code
 (def flip (f)
   (fn args (apply f (rev args))))
 ```
@@ -6941,7 +6941,7 @@ The next, `part`, is for partial application. It takes a function and
 several arguments, and returns a function that will call it with 
 those arguments plus whatever additional ones are supplied.
 
-```rbel code pending
+```rbel code
 (def part (f . args)
   (fn rest
     (apply f (append args rest))))
@@ -6955,7 +6955,7 @@ those arguments plus whatever additional ones are supplied.
 As its name suggests, trap is a backwards part; it puts the newer
 arguments first.
 
-```rbel code pending
+```rbel code
 (def trap (f . args)
   (flip (apply part (flip f) (rev args))))
 ```
@@ -6968,7 +6968,7 @@ arguments first.
 Finally, `only` takes a function and returns a function that calls it
 only if its first argument is non-nil. So instead of
 
-```rbel code pending
+```rbel code
 (def only (f)
   (fn args
     (if (car args) (apply f args))))
@@ -7039,7 +7039,7 @@ and `ceil`, which returns the smallest integer >= its argument.
 
 The `mod` function returns its first argument modulo its second,
 
-```rbel code pending
+```rbel code
 (def mod (x y)
   (* (- (/ x y) (floor (/ x y)))
      y))
@@ -7054,7 +7054,7 @@ Then come a group of macros for iteration. The first, `whilet`,
 evaluates its body while a test expression returns true, with a 
 variable bound to its value.
 
-```rbel code pending
+```rbel code
 (mac whilet (var expr . body)
   (letu (vf vp)
     `((rfn ,vf (,vp)
@@ -7074,7 +7074,7 @@ Then comes the general `loop` macro, which sets a variable to an
 initial value, then updates the value on successive iterations, so 
 long as some test expression is true.
 
-```rbel code pending
+```rbel code
 (mac loop (var init update test . body)
   (letu v
     `((rfn ,v (,var)
@@ -7091,7 +7091,7 @@ long as some test expression is true.
 Several other iteration macros can then be defined in terms of `loop`, 
 starting with while
 
-```rbel code pending
+```rbel code
 (mac while (expr . body)
   (letu v
     `(loop ,v ,expr ,expr ,v ,@body)))
@@ -7107,7 +7107,7 @@ starting with while
 The `til` macro evaluates its body with a variable bound to the value 
 of one expression till another expression returns true.
 
-```rbel code pending
+```rbel code
 (mac til (var expr test . body)
   `(loop ,var ,expr ,expr (no ,test)
      ,@body))
@@ -7134,7 +7134,7 @@ The `for` macro starts a variable at some initial value and then
 increments it by 1 on each succeeding pass through the loop, till it 
 exceeds some threshold.
 
-```rbel code pending
+```rbel code
 (mac for (var init max . body)
   (letu (vi vm)
     `(with (,vi ,init
@@ -7152,7 +7152,7 @@ exceeds some threshold.
 The `repeat` macro simply evaluates its body a certain number of
 times. 
 
-```rbel code pending
+```rbel code
 (mac repeat (n . body)
   `(for ,(uvar) 1 ,n ,@body))
 ```
@@ -7166,7 +7166,7 @@ bangbangbangnil
 And the `poll` macro evaluates an expression till a function is true of 
 the result, at which point it's returned.
 
-```rbel code pending
+```rbel code
 (mac poll (expr f)
   (letu (vr ve vf)
     `((rfn ,vr (,ve ,vf)
@@ -7186,7 +7186,7 @@ The `accum` macro takes a variable and a body of code and evaluates the
 body with the variable lexically bound to a function that accumulates 
 all the values it's called on. It returns the list of values.
 
-```rbel code pending
+```rbel code
 (mac accum (var . body)
   (letu v
     `(withs (,v   nil
@@ -7204,7 +7204,7 @@ all the values it's called on. It returns the list of values.
 It's used in `nof`, which takes a number and an expression and returns 
 the result of evaluating the expression that number of times.
 
-```rbel code pending
+```rbel code
 (mac nof (n expr)
   (letu v
     `(accum ,v (repeat ,n (,v ,expr)))))
@@ -7225,7 +7225,7 @@ some expression till it returns `nil`, or a value passing some other
 optional test, and returns a list of all the values the expression 
 returned.
 
-```rbel code pending
+```rbel code
 (mac drain (expr (o f 'no))
   (letu v
     `(accum ,v
@@ -7245,7 +7245,7 @@ returned.
 
 The `^w` function returns a number raised to a whole power.
 
-```rbel code pending
+```rbel code
 (def ^w (x y|whole)
   (apply * (nof y x)))
 ```
@@ -7261,7 +7261,7 @@ between 0 and 2^n-1 inclusive. It works by generating such a `digit`
 string and calling read on it. Within `randlen` we see the first use of 
 the coin primitive, which randomly returns t or `nil`. 
 
-```rbel code pending
+```rbel code
 (def clog2 (n)
   (if (<= n 2) 1 (inc:clog2 (/ n 2))))
 
@@ -7275,7 +7275,7 @@ argument. It and `randlen` are used to build the general `rand` function,
 which takes a positive integer n and returns a random integer between
 0 and n-1 inclusive.
 
-```rbel code pending
+```rbel code
 (def rand (n|pint)
   (poll (randlen (clog2 n)) [< _ n]))
 ```
@@ -7283,7 +7283,7 @@ which takes a positive integer n and returns a random integer between
 Next come a group of macros for assignment, starting with `wipe`, which 
 sets multiple things to `nil`.
 
-```rbel code pending
+```rbel code
 (mac wipe args
   `(set ,@(fuse [list _ nil] args)))
 ```
@@ -7298,7 +7298,7 @@ sets multiple things to `nil`.
 Then we get the familiar `pop` macro, which takes the first element off 
 a list and returns it.
 
-```rbel code pending
+```rbel code
 (mac pop (place)
   `(let (cell loc) (where ,place)
      (let xs ((case loc a car d cdr) cell)
@@ -7325,7 +7325,7 @@ pair that you can find a way to refer to.
 The `clean` macro removes everything from a list for which its first
 argument returns true:
 
-```rbel code pending
+```rbel code
 (mac clean (f place)
   (letu v
     `(let ,v (compose no ,f)
@@ -7341,7 +7341,7 @@ argument returns true:
 
 And swap rotates the values of its arguments 
 
-```rbel code pending
+```rbel code
 (mac swap places
   (let vs (map [nof 3 (uvar)] places)
     `(atomic (withs ,(fuse (fn (place (cell loc val))
@@ -7377,7 +7377,7 @@ their values.
 The `adjoin` function conses something onto a list only if it's not 
 already an element of it.
 
-```rbel code pending
+```rbel code
 (def adjoin (x ys (o f =))
   (if (mem x ys f) ys (cons x ys)))
 ```
@@ -7394,7 +7394,7 @@ already an element of it.
 It's used in `pushnew`, which pushes an element on a list if it's not
 already an element.
 
-```rbel code pending
+```rbel code
 (mac pushnew (x place (o f '=))
   (letu v
     `(let ,v ,x
@@ -7412,7 +7412,7 @@ already an element.
 The `dedup` function returns a version of list without the later
 instances of duplicate elements.
 
-```rbel code pending
+```rbel code
 (def dedup (xs (o f =))
   (rev (foldl (trap adjoin f) nil xs)))
 ```
@@ -7426,7 +7426,7 @@ Next come a group of functions involving sorting. The first inserts
 an element into a (presumably sorted) list according to a comparison 
 function f.
 
-```rbel code pending
+```rbel code
 (def insert (f x ys)
   (if (no ys)        (list x)
       (f x (car ys)) (cons x ys)
@@ -7440,7 +7440,7 @@ function f.
 
 Then we get `sort` itself, which uses `insert` to sort a list.
 
-```rbel code pending
+```rbel code
 (def sort (f xs)
   (foldr (part insert f) nil (rev xs)))
 ```
@@ -7460,7 +7460,7 @@ As much as possible of the original order is preserved.
 The `best` function takes a function and a list and returns the
 element of the list that beats the others according to the function.
 
-```rbel code pending
+```rbel code
 (set best car:sort)
 ```
 
@@ -7478,7 +7478,7 @@ In case of ties it will return the first.
 
 It's used by `max` to return the largest of its arguments
 
-```rbel code pending
+```rbel code
 (def max args
   (best > args))
 ```
@@ -7490,7 +7490,7 @@ It's used by `max` to return the largest of its arguments
 
 and by `min` to return the smallest.
 
-```rbel code pending
+```rbel code
 (def min args
   (best < args))
 ```
@@ -7506,7 +7506,7 @@ the latter with apply.
 
 The `even` function returns true of even numbers, and `odd` of odd ones.
 
-```rbel code pending
+```rbel code
 (def even (n)
   (int (/ n 2)))
 
@@ -7521,7 +7521,7 @@ The `even` function returns true of even numbers, and `odd` of odd ones.
 And round rounds its argument to the nearest integer, choosing even
 integers in case of ties.
 
-```rbel code pending
+```rbel code
 (def round (n)
   (let r (fn (n)
            (withs (f (floor n)
@@ -7542,7 +7542,7 @@ sort of let for files; it opens one, lexically binds the resulting
 stream to a variable within the body, then uses an `after` to make sure 
 the stream gets closed. If we evaluate
 
-```rbel code pending
+```rbel code
 (mac withfile (var name dir . body)
   `(let ,var (open ,name ,dir)
      (after (do ,@body) (close ,var))))
@@ -7565,7 +7565,7 @@ It's used in `from` and `to`, which dynamically bind `ins` and `outs` (the
 default input and output streams) to the newly opened file. So if 
 we say
 
-```rbel code pending
+```rbel code
 (mac from (name . body)
   (letu v
     `(withfile ,v ,name 'in
@@ -7600,7 +7600,7 @@ The function `readall` uses the same technique to read all the objects
 in a file, except it uses a unique pair to signal `eof` so that it can 
 return `nil` as well.
 
-```rbel code pending
+```rbel code
 (def readall ((o s ins) (o base 10))
   (let eof (join)
     (drain (read s base eof) [id _ eof])))
@@ -7673,7 +7673,7 @@ list of n-1 dimensional arrays.
 We can get a new array by giving `array` a list of dimensions and an 
 optional default value.
 
-```rbel code pending
+```rbel code
 (def array (dims (o default))
   (if (no dims)
       default
@@ -7691,7 +7691,7 @@ Now `a` is a 2x3 array of zeros.
 The `vir` for arrs means we can use arrays as if they were functions on 
 lists of indices, as implemented by `aref`. Vectors are one-indexed.
 
-```rbel code pending
+```rbel code
 (vir arr (f args)
   `(aref ,f ,@args))
 
@@ -7737,7 +7737,7 @@ key-value stores.
 
 We make a new one by giving `table` a list of `(key . value)` pairs.
 
-```rbel code pending
+```rbel code
 (def table ((o kvs))
   `(lit tab ,@kvs))
 ```
@@ -7750,7 +7750,7 @@ We make a new one by giving `table` a list of `(key . value)` pairs.
 The `vir` for tabs means we can use tables as virtual functions on
 keys.
 
-```rbel code pending
+```rbel code
 (vir tab (f args)
   `(tabref ,f ,@args))
 
@@ -7773,7 +7773,7 @@ Because we define a loc whose test is `isa`!tab and which expands
 into a `tabloc` expression, we can set table entries and also create 
 new ones implicitly.
 
-```rbel code pending
+```rbel code
 (loc isa!tab (f args a s r m)
   (let e `(list (tabloc ,f ,@(map [list 'quote _] args)) 'd)
     (mev (cons (list e a) (cdr s)) r m)))
@@ -7794,7 +7794,7 @@ new ones implicitly.
 
 Finally, `tabrem` removes all entries with certain keys from a table.
 
-```rbel code pending
+```rbel code
 (def tabrem (tab key (o f =))
   (clean [caris _ key f] (cddr tab)))
 ```
@@ -7811,7 +7811,7 @@ fields. First we define templates describing these objects, which
 are stored in a global list. The templates can then be used to define 
 instances.
 
-```rbel code pending
+```rbel code
 (set templates (table))
 ```
 
@@ -7819,7 +7819,7 @@ We call `tem` with the name of the template followed by pairs of field
 names and expressions to generate default values for those fields. 
 E.g. this defines a two-dimensional point:
 
-```rbel code pending
+```rbel code
 (mac tem (name . fields)
   `(set (templates ',name)
         (list ,@(map (fn ((k v)) `(cons ',k (fn () ,v)))
@@ -7836,7 +7836,7 @@ default value is needed.
 
 Having defined `point`, we can make new instances with `make`
 
-```rbel code pending
+```rbel code
 (mac make (name . args)
   `(inst ',name
          (list ,@(map (fn ((k v)) `(cons ',k ,v))
@@ -7907,7 +7907,7 @@ template since what we're reading was written, it will automatically
 get the new fields with the default values. In my experience that's a 
 convenient feature to have.
 
-```rbel code pending
+```rbel code
 (def readas (name (o s ins))
   (withs (eof (join)
           v   (read s 10 eof))

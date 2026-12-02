@@ -67,7 +67,7 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
     }
 }
 
-fn same_syntax(expected: &Value, actual: &Value) -> bool {
+pub(in super::super) fn same_syntax(expected: &Value, actual: &Value) -> bool {
     match (expected, actual) {
         (Value::Pair(expected), Value::Pair(actual)) => {
             let expected = expected.borrow();
@@ -325,6 +325,22 @@ mod tests {
         ).read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
         crate::assert_value(&evaluator.evaluate_bel(symbol("test-variable")).unwrap(), "replaced");
+    }
+
+    #[test]
+    fn public_name_index_preserves_cell_identity_and_observes_mutation() {
+        let mut evaluator = Evaluator::bootstrap_core(super::super::Document::stdin().unwrap()).unwrap();
+        let first = Value::pair(symbol("first"), symbol("one"));
+        let second = Value::pair(symbol("first"), symbol("two"));
+        let globe = list([first.clone(), second.clone()]);
+        evaluator.globals.insert("globe".into(), globe.clone());
+        assert!(identical(&evaluator.public_cell(&symbol("first"), &globe).unwrap(), &first));
+        assert!(matches!(evaluator.public_cell(&symbol("second"), &globe), Some(Value::Nil)));
+        Primitive::Xar.call(&mut evaluator, &[first.clone(), symbol("second")]).unwrap();
+        assert!(identical(&evaluator.public_cell(&symbol("first"), &globe).unwrap(), &second));
+        assert!(identical(&evaluator.public_cell(&symbol("second"), &globe).unwrap(), &first));
+        Primitive::Xdr.call(&mut evaluator, &[globe.clone(), symbol("dotted")]).unwrap();
+        assert!(evaluator.public_cell(&symbol("second"), &globe).is_none());
     }
 
     #[test]

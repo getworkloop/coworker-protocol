@@ -218,6 +218,12 @@ impl Primitive {
     }
 
     fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+        if self == Self::FastLibrary {
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+            return evaluator.fast_library(args);
+            #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
+            return Ok(Value::Nil);
+        }
         if self == Self::Load {
             let [reference] = args else { return Err("load expects one path string".into()) };
             let reference = proper_list(reference.clone())?.into_iter().map(|value| match value {
@@ -261,7 +267,7 @@ impl Primitive {
             Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText => 2,
-            Self::Load | Self::ReplHost | Self::SourceMetadata => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
         };
         if args.len() > arity {
             return Err("too many arguments to bootstrap primitive".into());
@@ -305,7 +311,10 @@ impl Primitive {
                     let message = arguments.into_iter().next().unwrap_or(Value::Nil);
                     return Ok(entry(Value::Nil, message));
                 }
-                let value = evaluator.call(first.clone(), arguments, &Scope::default(), 0);
+                let value = match first {
+                    Value::Primitive(primitive) => primitive.call(evaluator, &arguments),
+                    _ => evaluator.call(first.clone(), arguments, &Scope::default(), 0),
+                };
                 Ok(match value {
                     Ok(value) => entry(symbol("t"), value),
                     Err(message) => entry(Value::Nil, symbol(&message)),
@@ -337,7 +346,7 @@ impl Primitive {
             }
             Self::Error => Err(evaluator.error_text(first.clone())),
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
-            Self::Load | Self::ReplHost | Self::SourceMetadata => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
         }
     }
 }
@@ -425,6 +434,7 @@ impl Evaluator {
             globals.insert(Rc::from(name), marker.clone());
             public.push(entry(symbol(name), marker).with_source(builtin.clone()));
         }
+        globals.insert(Rc::from("rbel/fast-library"), Value::Primitive(Primitive::FastLibrary));
         globals.insert(Rc::from("rbel/primitive-result"), Value::Primitive(Primitive::PrimitiveResult));
         globals.insert(Rc::from("rbel/write-text"), Value::Primitive(Primitive::WriteText));
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
@@ -437,6 +447,10 @@ impl Evaluator {
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             public_plan: None,
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+            public_cells: None,
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+            library: Default::default(),
             syntax_revision: 0, primitive_resolution: (0, Bindings::new()) };
         for source in [
             include_str!("../../areas/rbel/bootstrap-core.bel"),

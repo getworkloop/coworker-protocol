@@ -248,7 +248,9 @@ as shallow ones.
 (def rbel/reader-accept (source frames budget value)
   (if (no frames) (list 'done (rbel/reader-ok value source))
       (let frame (car frames)
-        (if (id (car frame) 'wrap)
+        (if (id (car frame) 'root) (list 'done (rbel/reader-ok value source))
+            (id (car frame) 'target) (rbel/reader-target source frames budget value)
+            (id (car frame) 'wrap)
             (rbel/reader-accept source (cdr frames) (join nil budget)
               (rbel/repl-host 'located (list (cadr frame) value) (car (cdr (cdr frame)))))
             (rbel/repl-let (kind end items bracket site) frame
@@ -293,7 +295,7 @@ cursor is known.
       (let c (car source)
         (let tail (cdr source)
           (if (no c)
-              (if frames (rbel/reader-done 'incomplete "expected a Bel expression")
+              (if (and frames (no (id (car (car frames)) 'root))) (rbel/reader-done 'incomplete "expected a Bel expression")
                   (list 'done (list 'eof nil nil)))
               (id c \() (rbel/reader-open tail frames budget (list 'list \) nil nil source))
               (id c \[) (rbel/reader-open tail frames budget (list 'list \] nil t source))
@@ -306,6 +308,8 @@ cursor is known.
                   (rbel/reader-open tail frames budget (list 'wrap 'comma source)))
               (id c \\) (rbel/reader-deliver (rbel/reader-character tail) frames budget source)
               (id c \") (rbel/reader-deliver (rbel/reader-string tail) frames budget source)
+              (id c \¦) (rbel/reader-deliver (rbel/reader-escaped-symbol tail nil) frames budget source)
+              (id c \#) (rbel/reader-shared tail source frames budget)
               (rbel/repl-break c) (rbel/reader-done 'invalid "syntax is outside the bootstrap reader subset")
               (and (id c \.) (rbel/repl-break (car tail))) (rbel/reader-done 'invalid "unexpected dot")
               (rbel/repl-let (word end) (rbel/repl-word-span tail (join c nil))
@@ -326,5 +330,5 @@ cursor is known.
     (if (id status 'done) value (rbel/reader-iterate value))))
 
 (def rbel/reader-form (source budget)
-  (rbel/reader-iterate (list source nil budget nil)))
+  (rbel/reader-iterate (list source (list (list 'root (join nil nil))) budget nil)))
 ```

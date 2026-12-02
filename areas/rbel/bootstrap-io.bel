@@ -1,0 +1,35 @@
+; The reference checks string before consulting its list of shared cells.
+; A cdr cycle cannot be a string. Let the normal pair printer label it.
+(def rbel/finite-spine (slow fast)
+  (if (atom fast) t
+      (atom (cdr fast)) t
+      (let next (cddr fast)
+        (if (id (cdr slow) next) nil (rbel/finite-spine (cdr slow) next)))))
+
+(set bootstrap-primitives (cons (cons 'rbel/finite-spine rbel/finite-spine) bootstrap-primitives))
+(bootstrap-bind-global globe 'ustring
+  (bel '(let reference ustring
+          (fn (x names)
+            (and ((lit prim rbel/finite-spine) x x) (reference x names))))))
+
+; Nil and the explicit input handle denote the same underlying port. Normalize
+; the handle before both operations so they share one lookahead character.
+(bootstrap-bind-global globe 'peek
+  (bel '(let reference peek
+          (fn ((o s ins)) (reference (if (id s rbel/stdin) nil s))))))
+(bootstrap-bind-global globe 'rdc
+  (bel '(let reference rdc
+          (fn ((o s ins)) (reference (if (id s rbel/stdin) nil s))))))
+
+; Whole decimal literals can be constructed directly while bootstrapping.
+; Once the library is installed, its parser reads fractions, decimals and
+; complex numbers before considering intrasymbol shorthand.
+(set rbel/bootstrap-word-expression rbel/word-expression)
+(def rbel/word-expression (cs)
+  (if (and (or (mem (car cs) "0123456789+-." id))
+           (or (mem \. cs id) (mem \/ cs id) (mem \i cs id)))
+      (bel (list 'parseword (list 'quote cs) (list 'quote '(t t t t t t t t t t))))
+      (rbel/bootstrap-word-expression cs)))
+
+(set bootstrap-primitives (cons (cons 'bel bel) bootstrap-primitives))
+(bootstrap-bind-global globe 'bel '(lit prim bel))

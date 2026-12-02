@@ -211,7 +211,7 @@ impl<'a> Input<'a> {
                     Primitive::Xdr, Primitive::BindHost, Primitive::ReplHost,
                     Primitive::Xar, Primitive::Sym, Primitive::Nom, Primitive::Wrb, Primitive::Rdb,
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
-                    Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText];
+                    Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
@@ -405,6 +405,10 @@ impl Evaluator {
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             public_plan: None,
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+            public_cells: None,
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+            library: Default::default(),
             syntax_revision: 0, primitive_resolution: (0, Bindings::new()),
         };
         Ok((evaluator, state))

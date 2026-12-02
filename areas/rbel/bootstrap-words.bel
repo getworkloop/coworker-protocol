@@ -61,8 +61,15 @@
       (let c (car cs)
         (or (id c \|) (id c \:) (id c \!) (id c \.) (rbel/word-special (cdr cs))))))
 
+; CWP address atoms have precedence over Bel's dot, colon and tilde notation
+; in RBel documents. The public Bel read function follows its own syntax.
+(def rbel/address-word (cs)
+  (or (begins cs "cwp://" id)
+      (and (id (car cs) \~) (mem \/ (cdr cs) id))))
+
 (def rbel/reader-word-value (cs)
-  (if (or (rbel/word-special cs) (id (car cs) \~)
+  (if (rbel/address-word cs) (sym cs)
+      (or (rbel/word-special cs) (id (car cs) \~)
           (id (car cs) \+) (id (car cs) \-) (mem (car cs) "0123456789"))
       (rbel/word-expression cs)
       (sym cs)))
@@ -72,3 +79,43 @@
       (let parts (rbel/word-split cs "|" nil)
         (list t (rbel/word-call (car parts)) (rbel/word-call (cdr (cadr parts)))))
       (rbel/word-call cs)))
+
+; Keep label cells until a single RBel form has finished. The target frame
+; fills its preallocated pair, so forward self-references retain identity.
+(def rbel/reader-label-table (frames)
+  (if (no frames) (err 'missing-reader-label-table)
+      (id (car (car frames)) 'root) (cadr (car frames))
+      (rbel/reader-label-table (cdr frames))))
+
+(def rbel/reader-label-digits (cs reversed)
+  (if (mem (car cs) "0123456789" id)
+      (rbel/reader-label-digits (cdr cs) (join (car cs) reversed))
+      (list (rev reversed) cs)))
+
+(def rbel/reader-shared (source site frames budget)
+  (let table (rbel/reader-label-table frames)
+    (let parts (rbel/reader-label-digits source nil)
+      (let rest (cadr parts)
+        (if (id (car rest) \=)
+            (let cell (rbel/repl-host 'located (join) site)
+              (let updated (xar table (join (join (car parts) cell) (car table)))
+                (rbel/reader-open (cdr rest) frames budget (list 'target cell))))
+            (let entry (get (car parts) (car table))
+              (if entry (rbel/reader-accept rest frames budget (cdr entry))
+                  (rbel/reader-done 'invalid "unknown-label"))))))))
+
+(def rbel/reader-target (source frames budget value)
+  (if (or (atom value) (and (id (car value) 'lit) (pair (cdr value)) (id (cadr value) 'num)))
+      (rbel/reader-done 'invalid "bad-target")
+      (let cell (cadr (car frames))
+        (let head (xar cell (car value))
+          (let tail (xdr cell (cdr value))
+            (rbel/reader-accept source (cdr frames) (join nil budget) cell))))))
+
+(def rbel/reader-escaped-symbol (cs reversed)
+  (if (no cs) (rbel/reader-error 'incomplete "unterminated symbol")
+      (id (car cs) \¦) (rbel/reader-ok (sym (rev reversed)) (cdr cs))
+      (id (car cs) \\)
+      (if (cdr cs) (rbel/reader-escaped-symbol (cddr cs) (join (cadr cs) reversed))
+          (rbel/reader-error 'incomplete "unterminated symbol escape"))
+      (rbel/reader-escaped-symbol (cdr cs) (join (car cs) reversed))))

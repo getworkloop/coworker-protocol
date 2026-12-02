@@ -116,6 +116,8 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     for (kind, line, body) in public {
         execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(()))?;
     }
+    read_forms(include_str!("../../areas/rbel/bootstrap-io.bel"), evaluator.source(),
+               |form| evaluator.runtime_form(form).map(Some))?;
     evaluator.runtime_call("rbel/install-printer-bindings", vec![]).map(|_| ())
 }
 
