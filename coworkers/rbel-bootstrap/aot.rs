@@ -608,6 +608,39 @@ mod tests {
     }
 
     #[test]
+    fn reverse_lookup_preserves_entry_identity_and_the_comparison_function() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        for (source, expected) in [
+            (r#"(let first (join 'first "01")
+                    (id first (gets "01" (list first (join 'second "01")))))"#, "t"),
+            (r#"(car (gets "01" '((first . "11") (second . "01")) (fn (key value) t)))"#, "first"),
+            (r#"(let entry (join 'first "01")
+                    (do (xdr entry "10") (id entry (gets "10" (list entry)))))"#, "t"),
+            ("(car (gets '(a b) '((first a b))))", "first"),
+            ("(car (gets nil '((first) (second))))", "first"),
+            (r#"(gets "10" '((first . "01")))"#, "nil"),
+        ] {
+            let form = Reader::new(source).read_one().unwrap();
+            crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
+        }
+    }
+
+    #[test]
+    fn location_frame_comparison_preserves_structural_markers_and_the_live_tail() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        for source in [
+            "(let tail '(place) (id (inwhere (list (list (join smark (join 'loc tail)) nil))) tail))",
+            "(let tail '(place) (id (inwhere (list (list (join (join nil nil) (join 'loc tail)) nil))) tail))",
+            "(no (inwhere (list (list (list smark 'bind 'place) nil))))",
+            "(no (inwhere (list (list (list (join 'other nil) 'loc 'place) nil))))",
+            "(no (inwhere nil))",
+        ] {
+            let form = Reader::new(source).read_one().unwrap();
+            crate::assert_value(&evaluator.runtime_form(form).unwrap(), "t");
+        }
+    }
+
+    #[test]
     fn public_reader_leaves_the_original_unread_queue_tail() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let prefix = "[cons _ 'b]";

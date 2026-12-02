@@ -10,7 +10,7 @@ const FUNCTIONS: &[&str] = &[
 ];
 const DEPENDENCIES: &[&str] = &[
     "id", "type", "car", "cdr", "join", "=", "list", "let", "fn", "and", "or",
-    "apply", "case", "t", "o", "forms", "nof", "do", "sort", "len", "of", "catch",
+    "apply", "case", "t", "o", "forms", "locfns", "virfns", "nof", "do", "sort", "len", "of", "catch",
 ];
 
 // Arithmetic is written in Bel down to list operations on unary integers.
@@ -29,7 +29,11 @@ const SPECIALIZED: &[(&str, &str)] = &[
     ("rand", "rbel/sample-whole"),
     ("tokens", "rbel/tokens-default"),
     ("dedup", "rbel/dedup-default"),
-    ("read", "rbel/read-simple-queue"),
+    ("read", "rbel/try-reader"),
+    ("gets", "rbel/gets-text"),
+    ("rdc", "rbel/try-reader"),
+    ("peek", "rbel/try-reader"),
+    ("bitc", "rbel/try-reader"),
 ];
 const SUPPORT: &[&str] = &[
     "con", "compose", "combine", "cand", "cor", "foldr", "fuse", "is", "of",
@@ -64,6 +68,12 @@ impl Evaluator {
 #[derive(Default)]
 pub(super) struct Library {
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
+    all: LibraryGuard,
+    characters: LibraryGuard,
+}
+
+#[derive(Default)]
+struct LibraryGuard {
     expected: HashMap<Rc<str>, Value>,
     checked: Option<(u64, bool)>,
 }
@@ -106,7 +116,9 @@ impl Library {
         // Follow names in the actual captured closures and transformers too.
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
-        library.expected = reachable_bindings(&bindings, roots.copied());
+        library.all.expected = reachable_bindings(&bindings, roots.copied());
+        library.characters.expected = reachable_bindings(&bindings,
+            ["rdc", "peek", "bitc", "forms", "locfns", "virfns"].into_iter());
         library
     }
 
@@ -129,24 +141,17 @@ impl Library {
             if let Value::Pair(cell) = cell { cell.compiled_syntax.set(true); }
             entries = tail;
         }
-        pending.extend(Self::prepare(globals).expected.into_values());
+        pending.extend(Self::prepare(globals).all.expected.into_values());
     }
 
     pub(super) fn initial_forms(&self, globe: &Value) -> bool {
-        self.expected.get("forms").is_none_or(|expected|
+        self.all.expected.get("forms").is_none_or(|expected|
             symbol_bindings(globe.clone()).is_some_and(|bindings|
                 bindings.get("forms").is_some_and(|actual| identical(actual, expected))))
     }
 
     pub(super) fn matches(&mut self, revision: u64, globe: &Value) -> bool {
-        if let Some((checked, valid)) = self.checked {
-            if checked == revision { return valid; }
-        }
-        let valid = !self.expected.is_empty() && symbol_bindings(globe.clone()).is_some_and(|bindings|
-            self.expected.iter().all(|(name, expected)|
-                bindings.get(name).is_some_and(|actual| identical(actual, expected))));
-        self.checked = Some((revision, valid));
-        valid
+        self.all.matches(revision, globe)
     }
 
     fn predicate(&self, value: &Value) -> Option<Value> {
@@ -171,6 +176,19 @@ impl Library {
     }
 }
 
+impl LibraryGuard {
+    fn matches(&mut self, revision: u64, globe: &Value) -> bool {
+        if let Some((checked, valid)) = self.checked {
+            if checked == revision { return valid; }
+        }
+        let valid = !self.expected.is_empty() && symbol_bindings(globe.clone()).is_some_and(|bindings|
+            self.expected.iter().all(|(name, expected)|
+                bindings.get(name).is_some_and(|actual| identical(actual, expected))));
+        self.checked = Some((revision, valid));
+        valid
+    }
+}
+
 fn reachable_bindings<'a>(
     bindings: &HashMap<Rc<str>, Value>, roots: impl Iterator<Item = &'a str>,
 ) -> HashMap<Rc<str>, Value> {
@@ -179,6 +197,9 @@ fn reachable_bindings<'a>(
     let mut visited = HashSet::new();
     while let Some(value) = pending.pop() {
         match value {
+            // Stream operations read these mutable buffers from the live globe.
+            // Their contents can change with every bit and lookahead.
+            Value::Symbol(key) if matches!(key.as_ref(), "bbuf" | "cbuf") => {}
             Value::Symbol(key) if !expected.contains_key(&key) => {
                 if let Some(binding) = bindings.get(&key) {
                     expected.insert(key, binding.clone());
@@ -245,9 +266,19 @@ impl Evaluator {
             || !ordinary_stack(stack.clone(), &self.globals["smark"]) {
             return Ok(Value::Nil);
         }
-        if !identical(globe, &self.globals["rbel/printer-globe"])
-            && (!identical(globe, &self.globals["globe"]) || !self.library.matches(self.expansion_revision, globe)) {
-            return Ok(Value::Nil);
+        if !identical(globe, &self.globals["rbel/printer-globe"]) {
+            let guard = if matches!(name.as_ref(), "rdc" | "peek" | "bitc") {
+                &mut self.library.characters
+            } else {
+                &mut self.library.all
+            };
+            if !identical(globe, &self.globals["globe"]) || !guard.matches(self.expansion_revision, globe) {
+                return Ok(Value::Nil);
+            }
+        }
+        if matches!(name.as_ref(), "read" | "rdc" | "peek" | "bitc") {
+            let context = vec![Value::Symbol(name), args.clone(), stack.clone(), globe.clone()];
+            return self.call(target, context, &Scope::default(), 0);
         }
         let mut args = proper_list(args.clone())?;
         let predicate = match name.as_ref() {

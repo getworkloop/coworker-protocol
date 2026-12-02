@@ -26,3 +26,12 @@
           (bootstrap-append-prefixes (car pending) (cdr pending) tail reversed (cdr fuel))
           nil)
       (join (bootstrap-reverse-onto reversed tail) nil)))
+
+; The interpreter's location marker is a one-cell tree. Match a fresh
+; structurally equal marker too, just as the default begins comparison does.
+(def bootstrap-location-tail (stack marker)
+  (if (and (pair marker) (no (car marker)) (no (cdr marker)))
+      (let e (car (car stack))
+        (list (and (pair e) (pair (car e))
+                   (no (car (car e))) (no (cdr (car e)))
+                   (pair (cdr e)) (id (cadr e) 'loc) (cddr e))))))

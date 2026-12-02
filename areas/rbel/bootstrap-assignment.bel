@@ -224,7 +224,9 @@
                        " and overwritten from " (rbel/warning-site writer))
     (rbel/primitive-result rbel/write-text (list (rbel/warning-line message) rbel/stderr))))
 (def rbel/print-text (value)
-  (or (rbel/plain-symbol-name value)
+  (or (and (char value) (rbel/repl-host 'stable-printer-spelling)
+           (list \\ value))
+      (rbel/plain-symbol-name value)
       (prstring-text value)
       (rbel/evaluate-printing
         (list '(fn (value queue) (do (print value queue) (car queue)))

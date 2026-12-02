@@ -245,6 +245,13 @@ impl Primitive {
 
     fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
         if self == Self::FastLibrary {
+            if let [Value::Symbol(operation), value] = args {
+                if operation.as_ref() == "data-cell" {
+                    return Ok(if matches!(value, Value::Pair(pair) if !pair.compiled_syntax.get()) {
+                        symbol("t")
+                    } else { Value::Nil });
+                }
+            }
             if let [Value::Symbol(operation), actual, expected] = args {
                 if operation.as_ref() == "find-binding" {
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
