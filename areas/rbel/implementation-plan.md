@@ -27,7 +27,7 @@ These are naming conventions for ordinary symbols. They do not add module isolat
 
 The [Bel source completion intent](../../projects/bel-source-completion/INTENT.md) defines the broader goal: make the full Bel source executable in RBel, with the reader and printer as the first milestone. That milestone brings in much of the remaining library, including numeric support.
 
-Enable the Bel printer and the definitions it depends on, including `print`, `prc`, `pr`, and `prn`. The host supplies stream I/O primitives, including `wrb`, and standard output and diagnostic streams. Bel owns character encoding and object formatting.
+Enable the Bel printer and the definitions it depends on, including `print`, `prc`, `pr`, and `prn`. The host exposes stdin, stdout, stderr, and stream I/O primitives, including `wrb`. Bel owns character encoding and object formatting. Replace Rust’s existing bespoke value formatter and the REPL `display-text` formatting operation with Bel printing; route CLI results, REPL output, saved transcripts, and value-bearing diagnostics through it. The host writes already-formatted output rather than interpreting Bel values.
 
 Build `rbel/warn` in Bel using those printing operations with output directed to stderr. Avoid a separate host operation that formats and prints warning messages. Program output and diagnostic output must remain distinguishable. The stream binding and the warning function’s exact signature remain to be implemented.
 
