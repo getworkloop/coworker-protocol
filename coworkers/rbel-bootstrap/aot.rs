@@ -36,7 +36,7 @@ fn type_value(evaluator: &mut Evaluator, value: Value) -> Result<Value> {
     Primitive::Type.call(evaluator, &[value])
 }
 
-type Entry = (&'static str, (usize, usize), &'static str, &'static str, Native, bool, bool, &'static [(usize, &'static str)]);
+type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, bool, &'static [(usize, &'static str)]);
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
 
@@ -122,7 +122,9 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
             let Some(literal) = literal_at(closure.body.clone(), path) else { return false };
             literals[index] = literal;
         }
-        plan.push((closure.clone(), arity, code, declines_nil));
+        if let Some(code) = code {
+            plan.push((closure.clone(), arity, code, declines_nil));
+        }
     }
     for (name, expected) in [
         ("car", Primitive::Car), ("cdr", Primitive::Cdr), ("join", Primitive::Join),
@@ -130,6 +132,11 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
         ("repl-host", Primitive::ReplHost),
     ] {
         if !matches!(evaluator.globals.get(name), Some(Value::Primitive(actual)) if *actual == expected) {
+            return false;
+        }
+    }
+    for literal in ["o", "t"] {
+        if !matches!(evaluator.globals.get(literal), Some(Value::Symbol(name)) if name.as_ref() == literal) {
             return false;
         }
     }
@@ -212,6 +219,30 @@ mod tests {
         let rebind = Reader::new("(rbel-bind 'pair (rbel-closure (x) nil))").read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
         assert!(matches!(evaluator.runtime_call("proper", vec![list]).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    fn compiled_literal_returns_fresh_membership_results_and_checks_dependencies() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(literal) = &evaluator.globals["literal"] else { unreachable!() };
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(literal.aot.get().is_some());
+        }
+        let classify = |evaluator: &mut Evaluator, form: Value| {
+            evaluator.runtime_call("literal", vec![form]).unwrap()
+        };
+        let first = classify(&mut evaluator, symbol("t"));
+        let next = classify(&mut evaluator, symbol("t"));
+        assert_eq!(first.to_string(), "(t nil o apply)");
+        assert!(!identical(&first, &next));
+        assert_eq!(classify(&mut evaluator, Value::Character('a')).to_string(), "(char stream)");
+        assert_eq!(classify(&mut evaluator, text_value("abc")).to_string(), "t");
+        let ordinary = Reader::new("(a b)").read_one().unwrap();
+        assert!(matches!(classify(&mut evaluator, ordinary), Value::Nil));
+
+        let rebind = Reader::new("(rbel-bind 'mem (rbel-closure arguments nil))").read_one().unwrap();
+        evaluator.runtime_form(rebind).unwrap();
+        assert!(matches!(classify(&mut evaluator, symbol("t")), Value::Nil));
     }
 
     #[test]

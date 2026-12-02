@@ -1,0 +1,35 @@
+[0mdirenv: loading /Volumes/Extra/code/getworkloop/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+run 1 circuit-final
+bel-two-parameter-call 0.002381283
+bel-list-traversal-32 0.108861500
+bel-list-allocation 0.003121275
+bel-append-eight 0.264126625
+run 1 literal
+bel-two-parameter-call 0.001211683
+bel-list-traversal-32 0.069989917
+bel-list-allocation 0.002189575
+bel-append-eight 0.178675625
+run 2 literal
+bel-two-parameter-call 0.001198533
+bel-list-traversal-32 0.069181639
+bel-list-allocation 0.002113033
+bel-append-eight 0.177251041
+run 2 circuit-final
+bel-two-parameter-call 0.002147800
+bel-list-traversal-32 0.109183125
+bel-list-allocation 0.003129667
+bel-append-eight 0.265744417
+run 3 circuit-final
+bel-two-parameter-call 0.002206279
+bel-list-traversal-32 0.111069764
+bel-list-allocation 0.003093742
+bel-append-eight 0.267979083
+run 3 literal
+bel-two-parameter-call 0.001212367
+bel-list-traversal-32 0.069206125
+bel-list-allocation 0.002137333
+bel-append-eight 0.177547417
