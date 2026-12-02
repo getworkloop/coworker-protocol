@@ -2,7 +2,7 @@
 ; and retrying samples outside the requested bound.
 (def rbel/unary-copy-onto (xs tail)
   (if xs
-      (join t (rbel/unary-copy-onto (cdr xs) tail))
+      (rbel/unary-copy-onto (cdr xs) (join t tail))
       tail))
 
 (def rbel/unary-less (left right)

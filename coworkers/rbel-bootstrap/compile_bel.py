@@ -26,6 +26,8 @@ rbel/reader-ok rbel/reader-error rbel/reader-skip-comment rbel/reader-skip rbel/
 rbel/reader-more rbel/reader-done rbel/reader-accept rbel/reader-open rbel/reader-in-list rbel/reader-dispatch
 rbel/reader-step rbel/reader-iterate rbel/reader-form
 rbel/sort-length-count rbel/sort-key rbel/sort-insert-key rbel/sort-values rbel/sort-keyed rbel/sort-known-keys
+rbel/unary-cut rbel/unary-product rbel/unary-divmod rbel/unary-gcd rbel/canonical-count rbel/normalized-real
+rbel/compiled-real-add rbel/compiled-real-divide rbel/compiled-real-operation rbel/compiled-real-order
 """.split())
 compiled = bootstrap_compiled | frozenset("""
 rbel/repl-line rbel/repl-plain-run rbel/repl-text-word rbel/repl-words
@@ -50,7 +52,7 @@ tail_regions = {
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
 }
-region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text"}
+region_globals = {"vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order"}
 optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes"}
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
@@ -65,6 +67,7 @@ public-plan-read-queue
 public-plan-public-form public-plan-form-entry public-plan-builtin-form
 public-plan-exit-value public-plan-continuation-exit
 public-plan-immediate-catch public-plan-ccc-body public-plan-immediate-ccc
+public-plan-real-value public-plan-real-operand public-plan-real-arithmetic
 """.split())
 fallback = frozenset("""coin rbel/finite-spine rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-render rbel/evaluate-form rbel/repl-finish-example rbel/repl-saved-result""".split())
@@ -140,6 +143,7 @@ def read_defs():
     sources.append((root / "areas/rbel/bootstrap-sampling.bel").read_text())
     sources.append((root / "areas/rbel/bootstrap-words.bel").read_text())
     sources.append((root / "areas/rbel/bootstrap-sort.bel").read_text())
+    sources.append((root / "areas/rbel/bootstrap-arithmetic.bel").read_text())
     core = (root / "areas/rbel/bootstrap-core.bel").read_text()
     for name in sorted(compiled | {"rbel/evaluate-form"}):
         marker = "(rbel-bind (cdr (lit . " + name + "))"

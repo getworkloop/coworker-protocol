@@ -293,6 +293,36 @@
                     (if (and text (public-plan-string text fuel) (rbel/simple-reader-text text))
                         (join (list rbel/read-compiled-text (car prepared)) (cdr prepared))))))))))
 
+(def public-plan-real-value (number fuel)
+  (if (and (pair number) (id (car number) 'lit) (id (cadr number) 'num))
+      (let real-part (car (cddr number))
+        (let numerator (cadr real-part)
+          (let denominator (car (cddr real-part))
+            (and denominator
+                 (public-plan-unary numerator fuel) (public-plan-unary denominator fuel)
+                 (public-plan-same-syntax number
+                   (list 'lit 'num (list '+ numerator denominator) (list '+ nil (list t))))))))))
+
+(def public-plan-real-operand (form parameters owners environment fuel)
+  (let prepared (public-plan-form form parameters owners environment fuel nil)
+    (if (and prepared (pair (car prepared)))
+        (let operator (car (car prepared))
+          (if (or (id operator rbel/compiled-real-operation)
+                  (and (id operator 'quote)
+                       (public-plan-real-value (cadr (car prepared)) fuel)))
+              prepared)))))
+
+(def public-plan-real-arithmetic (operator operands parameters owners environment fuel)
+  (if (and (pair operands) (pair (cdr operands)) (no (cddr operands)))
+      (let left (public-plan-real-operand (car operands) parameters owners environment fuel)
+        (if left
+            (let right (public-plan-real-operand (cadr operands) parameters owners environment (cdr left))
+              (if right
+                  (let callable (if (in operator '+ '/) rbel/compiled-real-operation rbel/compiled-real-order)
+                    (join (list callable (list 'quote operator) (car left) (car right)
+                                (list 'quote (cadr (cddr environment))))
+                          (cdr right)))))))))
+
 (def public-plan-application (form parameters owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
@@ -319,6 +349,11 @@
                  (no (public-plan-member operator parameters))
                  (public-plan-current-library-binding operator environment))
             (public-plan-read-queue operands parameters owners environment fuel)
+            (and (in operator '+ '/ '< '> '<= '>=) (car (cddr (cddr environment)))
+                 (no handler) (no (public-plan-member operator parameters))
+                 (no (public-plan-public-form operator environment))
+                 (public-plan-current-library-binding operator environment))
+            (public-plan-real-arithmetic operator operands parameters owners environment fuel)
             (or handler (no (id (type operator) 'symbol))
                 (public-plan-member operator parameters))
             nil

@@ -1,0 +1,71 @@
+; Arithmetic on checked nonnegative real numbers. Counts are ordinary Bel
+; unary lists. Stop specialization before a product exceeds its budget.
+(def rbel/unary-cut (items count)
+  (if (no count) (list items)
+      items (rbel/unary-cut (cdr items) (cdr count))))
+
+(def rbel/unary-product (left right result budget)
+  (if (no left) (list result)
+      (let remaining (rbel/unary-cut budget right)
+        (if remaining
+            (rbel/unary-product (cdr left) right
+                               (rbel/unary-copy-onto right result) (car remaining))))))
+
+(def rbel/unary-divmod (n d quotient)
+  (if (no (cdr d)) (list n nil)
+      (let difference (rbel/unary-cut n d)
+        (if difference
+            (rbel/unary-divmod (car difference) d (join t quotient))
+            (list quotient n)))))
+
+(def rbel/unary-gcd (a b)
+  (if b (rbel/unary-gcd b (cadr (rbel/unary-divmod a b nil))) a))
+
+(def rbel/canonical-count (n)
+  (if n (rbel/unary-copy-onto (cdr n) i1)))
+
+(def rbel/normalized-real (n d)
+  (if n
+      (let divisor (rbel/unary-gcd n d)
+        (list 'lit 'num
+              (list '+ (rbel/canonical-count (car (rbel/unary-divmod n divisor nil)))
+                    (rbel/canonical-count (car (rbel/unary-divmod d divisor nil))))
+              (list '+ nil i1)))
+      (list 'lit 'num (list '+ nil i1) (list '+ nil i1))))
+
+(def rbel/compiled-real-add (n1 d1 n2 d2 budget)
+  (let left (rbel/unary-product n1 d2 nil budget)
+    (let right (rbel/unary-product n2 d1 nil budget)
+      (let denominator (rbel/unary-product d1 d2 nil budget)
+        (if (and left right denominator)
+            (let space (rbel/unary-cut budget (car left))
+              (if (and space (rbel/unary-cut (car space) (car right)))
+                  (rbel/normalized-real (rbel/unary-copy-onto (car left) (car right))
+                                        (car denominator)))))))))
+
+(def rbel/compiled-real-divide (n1 d1 n2 d2 budget)
+  (if n2
+      (let numerator (rbel/unary-product n1 d2 nil budget)
+        (let denominator (rbel/unary-product d1 n2 nil budget)
+          (if (and numerator denominator)
+              (rbel/normalized-real (car numerator) (car denominator)))))))
+
+(def rbel/compiled-real-operation (operator left right budget)
+  (let a (car (cddr left))
+    (let b (car (cddr right))
+      (let value (if (id operator '+)
+                     (rbel/compiled-real-add (cadr a) (car (cddr a)) (cadr b) (car (cddr b)) budget)
+                     (rbel/compiled-real-divide (cadr a) (car (cddr a)) (cadr b) (car (cddr b)) budget))
+        (if value value (err 'unsupported-compiled-real-operation))))))
+
+(def rbel/compiled-real-order (operator left right budget)
+  (let a (car (cddr left))
+    (let b (car (cddr right))
+      (let x (rbel/unary-product (cadr a) (car (cddr b)) nil budget)
+        (let y (rbel/unary-product (cadr b) (car (cddr a)) nil budget)
+          (if (and x y)
+              (if (id operator '<) (rbel/unary-less (car x) (car y))
+                  (id operator '>) (rbel/unary-less (car y) (car x))
+                  (id operator '<=) (no (rbel/unary-less (car y) (car x)))
+                  (no (rbel/unary-less (car x) (car y))))
+              (err 'unsupported-compiled-real-order)))))))
