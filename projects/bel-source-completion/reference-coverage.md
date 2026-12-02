@@ -14,6 +14,8 @@ The source examples rely on the initialized library. For example, the first expr
 
 The guide gives 83 example REPL prompts in 49 ordinary text fences. `check-sessions.py` runs them in 34 independently initialized contexts. It installs definitions such as `nilwith`, `fn-`, `sname`, and the simplified backquote expander directly from their preceding text fences. It supplies values assumed in prose and carries shared cells, arrays, templates, tables, or files across related prompts. The runner compares both output and returned value as exact Bel text where the guide shows a transcript.
 
+The `while` transcript at line 7100 shows `(b c)(c)nilnil`. The source treats `nil` as an empty string in `prnice`, so the final `(pr nil)` writes no characters. The runner checks `(record (pr nil))` returns `nil` and checks the combined transcript exactly as `(b c)(c)nil`. It reports both spellings when that case passes.
+
 The same runner checks six standalone examples whose expectations are in prose or another fence. These cover the output and return value of `prn`, both fold walkthroughs, Dave's `pr` message, and the files written by `withfile` and `to`. The `to` check expects an exact space and newline after each value, as emitted by the displayed `prn` definition. The prose shows the lines without their trailing spaces.
 
 The index labels other text fences as illustrative definitions, intermediate expansions or values, syntax fragments, and expected output. For instance, the `fn-` definition is local setup for its prompt, `(nth 2 '(a b c))` illustrates a virtual-function expansion, and `(if test then else)` illustrates syntax. These fences only run when a check uses them as local setup or as an expression with a stated expectation.

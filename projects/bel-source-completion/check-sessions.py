@@ -25,6 +25,7 @@ continuations = {
 }
 # Both program output and returned value appear in these transcripts.
 display = {5727, 6684, 6719, 6744, 7065, 7085, 7100, 7116, 7146, 7160}
+while_transcript = ('(b c)(c)nilnil', '(b c)(c)nil')
 
 
 def prompts(text):
@@ -48,6 +49,12 @@ def sessions():
         for item in prelude if isinstance(prelude, tuple) else (prelude,):
             forms.append(fences[item] if isinstance(item, int) else item)
         for index, (expression, expected) in enumerate(prompts(text), 1):
+            if line == 7100:
+                guide_output, source_output = while_transcript
+                if expected != guide_output:
+                    raise ValueError(f'changed guide output at line {line}: {expected!r}')
+                forms.append("(if (id (record (pr nil)) nil) nil (err 'pr-nil-output))")
+                expected = source_output
             if expected.startswith('Error: '):
                 tag = expected.removeprefix('Error: ')
                 check = f"(eif message {expression} (id message '{tag}) nil)"
@@ -113,6 +120,10 @@ if __name__ == '__main__':
                 failures.append(line)
                 print(f'FAILED {line} {error}', flush=True)
             else:
-                print(f'passed {line}', flush=True)
+                note = ''
+                if line == 7100:
+                    guide_output, source_output = while_transcript
+                    note = f' (source output {source_output!r}, guide illustration {guide_output!r})'
+                print(f'passed {line}{note}', flush=True)
     if failures:
         raise SystemExit(f'Failed illustrated examples {failures}')
