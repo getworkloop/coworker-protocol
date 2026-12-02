@@ -227,7 +227,7 @@ impl Evaluator {
         let mut output = Vec::new();
         let result = self.at_source(Some(Rc::new(source.clone())), |evaluator| {
             let examples = if let Some(kind) = evaluator.block_kind {
-                !matches!(evaluator.runtime_call("rbel-run-example-p", vec![symbol(kind)])?, Value::Nil)
+                !matches!(evaluator.runtime_call("rbel/run-example-p", vec![symbol(kind)])?, Value::Nil)
             } else {
                 false
             };
@@ -261,16 +261,16 @@ impl Evaluator {
     }
 
     fn install_reader(&mut self) -> Result<()> {
-        self.globals.insert(Rc::from("repl-host"), Value::Primitive(Primitive::ReplHost));
+        self.globals.insert(Rc::from("rbel/repl-host"), Value::Primitive(Primitive::ReplHost));
         self.evaluate_source(Source::Bundled("repl-reader.rbel.md")).map(|_| ())
     }
 
     pub(super) fn has_bel_reader(&self) -> bool {
-        self.globals.contains_key("reader-form")
+        self.globals.contains_key("rbel/reader-form")
     }
 
     pub(super) fn has_block_evaluator(&self) -> bool {
-        self.globals.contains_key("rbel-evaluate-form")
+        self.globals.contains_key("rbel/evaluate-form")
     }
 
     pub(super) fn evaluate_in_block(&mut self, kind: &'static str, form: Value) -> Result<Value> {

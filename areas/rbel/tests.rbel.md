@@ -135,7 +135,7 @@ handler before evaluating another form.
 ```rbel code runtime
 (let check (fn (name saved replacement expected)
              (let installed (rbel-bind name replacement)
-               (let result (repl-host 'evaluate 'code '((lit clo nil (x) x) 'argument))
+               (let result (rbel/repl-host 'evaluate 'code '((lit clo nil (x) x) 'argument))
                  (let restored (rbel-bind name saved)
                    (if (= result (list 'error expected)) t (err name))))))
   (list (check 'okparms okparms (fn (parms) nil) "bad-clo")

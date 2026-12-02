@@ -53,7 +53,7 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
         evaluator.load_repl()?;
         let source = super::eval::text_value(&format!("```rbel example\n{source}```\n"));
         let submit = |evaluator: &mut Evaluator| evaluator.runtime_call(
-            "repl-submit", vec![super::Value::Nil, super::Value::Nil, source.clone()],
+            "rbel/repl-submit", vec![super::Value::Nil, super::Value::Nil, source.clone()],
         );
         let result = proper_list(submit(evaluator)?)?;
         let [accepted, _, _, output] = result.as_slice() else { return Err("invalid REPL submission".into()); };

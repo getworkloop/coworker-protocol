@@ -172,7 +172,7 @@ ready => yes
 (load "nested.rbel.md")
 ```
 "#;
-    let result = evaluator.runtime_call("repl-submit", vec![super::Value::Nil, super::Value::Nil, text_value(submission)]).unwrap();
+    let result = evaluator.runtime_call("rbel/repl-submit", vec![super::Value::Nil, super::Value::Nil, text_value(submission)]).unwrap();
     let result = proper_list(result).unwrap();
     let lines = proper_list(result[3].clone()).unwrap().into_iter().map(|line| {
         let pieces = proper_list(line).unwrap();

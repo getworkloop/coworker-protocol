@@ -73,33 +73,33 @@ This is a sample of a disabled string block.
 Here's our actual reader for blocks.
 
 ```rbel code runtime
-(def rbel-run-example-p (context)
+(def rbel/run-example-p (context)
   (id context 'example))
 
-(def rbel-expectation-error (actual expectation)
-  (repl-flatten
+(def rbel/expectation-error (actual expectation)
+  (rbel/repl-flatten
     (list (if (id (car expectation) 'equal) "Expected " "Expected a value different from ")
-          (repl-host 'display-text (cadr expectation))
+          (rbel/repl-host 'display-text (cadr expectation))
           (join \lf "Actual   ")
-          (repl-host 'display-text actual))))
+          (rbel/repl-host 'display-text actual))))
 
-(def rbel-example-result (value expectation)
+(def rbel/example-result (value expectation)
   (if (no expectation)
         (list 'generated value)
       (id (if (= value (cadr expectation)) t nil)
           (id (car expectation) 'equal))
         (list 'checked value)
-      (list 'mismatch (rbel-expectation-error value expectation))))
+      (list 'mismatch (rbel/expectation-error value expectation))))
 
-(def rbel-evaluate-form (kind form expectation)
+(def rbel/evaluate-form (kind form expectation)
   (let show (and (id kind 'code) (document-output-p form))
-    (let outcome (repl-host 'evaluate kind form)
+    (let outcome (rbel/repl-host 'evaluate kind form)
       (let value (cadr outcome)
         (if (id (car outcome) 'error)
               (list (if expectation 'mismatch 'error) value)
             (id kind 'code)
               (list (if show 'visible 'quiet) value)
-            (rbel-example-result value expectation))))))
+            (rbel/example-result value expectation))))))
 ```
 
 Directives are a series of key/value properties on the same line as that describe how an interpreter should actually process a block.
