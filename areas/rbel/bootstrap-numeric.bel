@@ -46,3 +46,27 @@
 (def rbel/whole-index (n xs)
   (let count (rbel/whole-count n)
     (and count (rbel/index-count (car count) xs))))
+
+; On canonical natural-number inputs the reference pairwise returns its
+; final true base case or nil. Its comparison on positive unit-denominator
+; reals orders their unary numerators. Other inputs use bin<'s live table.
+(def rbel/count-order (counts inclusive)
+  (or (no (cdr counts))
+      (and (if inclusive
+               (no (i< (cadr counts) (car counts)))
+               (i< (car counts) (cadr counts)))
+           (rbel/count-order (cdr counts) inclusive))))
+
+(def rbel/whole-order (numbers descending inclusive)
+  (let counts (map rbel/whole-count numbers)
+    (and (all idfn counts)
+         (list (rbel/count-order (map car (if descending (rev counts) counts)) inclusive)))))
+
+(def rbel/whole-lt ns (rbel/whole-order ns nil nil))
+(def rbel/whole-gt ns (rbel/whole-order ns t nil))
+(def rbel/whole-le ns (rbel/whole-order ns nil t))
+(def rbel/whole-ge ns (rbel/whole-order ns t t))
+(def rbel/whole-predicate (n) (and (rbel/whole-count n) (list t)))
+(def rbel/positive-predicate (n)
+  (let count (rbel/whole-count n)
+    (and count (list (if (car count) t nil)))))

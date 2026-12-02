@@ -33,3 +33,59 @@
 
 (set bootstrap-primitives (cons (cons 'bel bel) bootstrap-primitives))
 (bootstrap-bind-global globe 'bel '(lit prim bel))
+
+; The guide's dynamic x example evaluates each statement in the caller's
+; stack. Do's reduce callback and its list predicates also bind x/y. Remove
+; only collisions with those private locals while assembling the expansion.
+; Other dynamic bindings, the current globe, and user macros stay live.
+(def rbel/do-expansion-stack (stack)
+  (if stack
+      (let frame (car stack)
+        (let expr (car frame)
+          (let tail (rbel/do-expansion-stack (cdr stack))
+            (if (and (begins expr (list smark 'bind) id)
+                     (in (car (caddr expr)) 'x 'y))
+                tail
+                (id tail (cdr stack)) stack
+                (cons frame tail)))))))
+
+(set rbel/source-do (cdr (get 'do globe id))
+     rbel/source-applym applym)
+(def applym (mac args a stack r m)
+  (if (and (id mac rbel/source-do) (or (binding 'x stack) (binding 'y stack)))
+      (applyf (caddr mac) args a
+              (cons (fu (unused results machine)
+                      (mev (cons (list (car results) a) stack) (cdr results) machine))
+                    (rbel/do-expansion-stack stack))
+              r m)
+      (rbel/source-applym mac args a stack r m)))
+
+; Register the guide's program-defined form handler with the running
+; evaluator. The handler itself belongs to the caller's public globe.
+(set rbel/source-evcall evcall)
+(def evcall (e a s r m)
+  (let g (cadr m)
+    (let registered (get (car e) (cdr (get 'forms g id)) id)
+      (if registered
+          (rbel/call-library (cdr registered) (list (cdr e) a s r m) g)
+          (rbel/source-evcall e a s r m)))))
+
+(def rbel/register-form (name)
+  (let previous (get name forms id)
+    (if previous
+      (let dispatch
+        (fn (operands a s r m)
+          (let g (cadr m)
+            (let declared (get name (cdr (get 'forms g id)) id)
+              (if declared (rbel/call-library (cdr declared) (list operands a s r m) g)
+                  previous ((cdr previous) operands a s r m)
+                           (evcall (cons name operands) a s r m)))))
+        (set forms (cons (cons name dispatch) forms))))))
+(set bootstrap-primitives
+     (cons (cons 'rbel/register-form rbel/register-form) bootstrap-primitives))
+(bootstrap-bind-global globe 'form
+  (bel '(let reference (caddr form)
+          (list 'lit 'mac
+                (fn (name . spec)
+                  (list 'do1 (apply reference name spec)
+                        (list '(lit prim rbel/register-form) (list 'quote name))))))))

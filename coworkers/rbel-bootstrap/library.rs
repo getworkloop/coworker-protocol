@@ -10,7 +10,7 @@ const FUNCTIONS: &[&str] = &[
 ];
 const DEPENDENCIES: &[&str] = &[
     "id", "type", "car", "cdr", "join", "=", "list", "let", "fn", "and", "or",
-    "apply", "case", "t", "o",
+    "apply", "case", "t", "o", "forms",
 ];
 
 // Arithmetic is written in Bel down to list operations on unary integers.
@@ -21,7 +21,8 @@ const NUMERIC: &[&str] = &[
     "udrop", "i<", "i+", "i-", "i*", "i/", "i^", "r+", "r-", "r*", "r/",
     "sr+", "sr-", "srinv", "sr*", "sr/", "srrecip", "sr<", "c+", "c*",
     "litnum", "inv", "abs", "simplify", "factor", "common",
-    "recip", "+", "-", "*", "/", "inc", "dec", "drop", "nth",
+    "recip", "+", "-", "*", "/", "inc", "dec", "drop", "nth", "<", ">", "<=", ">=",
+    "number", "real", "int", "whole", "pint",
 ];
 const SUPPORT: &[&str] = &[
     "con", "compose", "combine", "cand", "cor", "foldr", "fuse", "is", "of",
@@ -71,6 +72,10 @@ impl Library {
             let host_name = match name {
                 "drop" => "rbel/whole-drop",
                 "nth" => "rbel/whole-index",
+                "<" => "rbel/whole-lt", ">" => "rbel/whole-gt",
+                "<=" => "rbel/whole-le", ">=" => "rbel/whole-ge",
+                "number" | "real" | "int" | "whole" => "rbel/whole-predicate",
+                "pint" => "rbel/positive-predicate",
                 name => name,
             };
             if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) = (expected, globals.get(host_name)) {
@@ -115,6 +120,11 @@ impl Library {
             entries = tail;
         }
         pending.extend(Self::prepare(globals).expected.into_values());
+    }
+
+    pub(super) fn initial_forms(&self, globe: &Value) -> bool {
+        self.expected.get("forms").is_none_or(|expected|
+            value_for(&symbol("forms"), globe.clone()).is_some_and(|actual| identical(&actual, expected)))
     }
 
     fn matches(&mut self, revision: u64, globe: &Value) -> bool {
@@ -243,7 +253,8 @@ impl Evaluator {
         // These routines can allocate fresh pairs but cannot mutate or perform
         // I/O. A failed speculation leaves the public error path in control.
         Ok(match self.call(target, args, &Scope::default(), 0) {
-            Ok(value) if matches!(name.as_ref(), "drop" | "nth") => value,
+            Ok(value) if matches!(name.as_ref(), "drop" | "nth" | "<" | ">" | "<=" | ">="
+                                | "number" | "real" | "int" | "whole" | "pint") => value,
             Ok(value) => list([value]),
             Err(_) => Value::Nil,
         })

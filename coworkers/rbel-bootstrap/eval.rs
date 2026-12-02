@@ -405,6 +405,7 @@ impl Evaluator {
     fn public_plan(&mut self, form: &Value) -> Option<Value> {
         if !matches!(form, Value::Pair(_))
             || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
+            || !self.library.initial_forms(self.globals.get("globe")?)
         {
             return None;
         }
