@@ -1,8 +1,8 @@
-# Graph Instance
+# CWP Graph
 
-A graph instance is an individual session that you get when you combine a pack with a runtime. Each graph instance (or just instance, for short) is versioned using opaque identifiers we call checkpoints.
+A CWP graph contains the resources, relationships, and state of one adventure. The runtime creates it from the Text Adventuring pack. Checkpoints identify consistent versions of the graph; a participant-bound session lets a coworker act within it.
 
-This instance takes the Text Adventuring pack and creates the individual scenario that players will use.
+This graph holds the particular scenario that players will use.
 
 ## Runtime
 
@@ -10,9 +10,9 @@ This is meant to be an in-memory runtime. You would be unlikely to use this outs
 
 ## Assembly
 
-We're going to import the runtime, and declare this instance represented by "@you" as the graph owner.
+We're going to import the runtime, and establish "@you" as the owner of this graph.
 
-[Saved instance: Pocket Monsters](./instances/pocket-monsters.rbel.md)
+[Saved graph: Pocket Monsters](./instances/pocket-monsters.rbel.md)
 
 
 

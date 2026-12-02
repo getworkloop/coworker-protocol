@@ -5,7 +5,7 @@ supplies @gm's reply through the REPL. This file supplies the reply logic for
 @gm's software integration. Both turns use the same coworker and response action.
 
 For the berry offer, the software uses the die value and outcome ref returned
-by Roller. The [Roller fixture](./coworker-roller-software.rbel.md) supplies the
+by Roller. The [Roller action](./coworker-roller-software.rbel.md) supplies the
 demonstration roll. A roll of 8 or higher means the creature accepts the
 berry. The reply proposal carries the roll outcome ref as evidence.
 

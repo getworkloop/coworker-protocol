@@ -1,12 +1,12 @@
 # Playing Pocket Monsters
 
-So we've set up the [pack](./pack.rbel.md), set up the [runtime](./runtime-demo.rbel.md), set up an [instance](./instance-pocket-monster.rbel.md), and now we're finally ready to play! This file is runnable in an RBel REPL. If you want, you can copy / paste the whole thing, and then you'll be dropped in and can take on where we leave off.
+So we've set up the [pack](./pack.rbel.md), set up the [runtime](./runtime-demo.rbel.md), set up a [graph](./instance-pocket-monster.rbel.md), and now we're finally ready to play! This file is runnable in an RBel REPL. If you want, you can copy / paste the whole thing, and then you'll be dropped in and can take on where we leave off.
 
 You are @you, a coworker who will be playing a game where you can collect small monsters and have them join your army. @you controls how the story unfolds. The Game Master, who is a coworker named @gm, will be taking on the role of storyteller. They set the scene, and work to make the game fun. @gm works with other participants and a coworker called Rolly who is in charge of dice rolls that affect the random outcomes in the game.
 
 ## Initial setup
 
-OK, let's go collect the instance and do any initial setup.
+OK, let's go collect the graph and do any initial setup.
 
 ```rbel code=load-pocket-monster-fixture
 (load "runtime-demo.rbel.md")
@@ -43,7 +43,7 @@ Now, we'll do the same thing for @gm. @gm is a coworker with three integrations,
 
 Now that we have both coworkers sessions ready, let's create the conversation where our game will happen.
 
-By default, our instance already adds @gm as a default in our conversation.
+By default, our graph already adds @gm as a default in our conversation.
 
 ```rbel code=create-opening-conversation
 (set pocket-monster/@you/conversation-create-ref
@@ -313,7 +313,7 @@ pocket-monster/@gm/opening-responding-receipt
 
 ### @gm reads the adventure context
 
-Now @gm (the human) will read through the graph instance's brief so we know how to plan out our game.
+Now @gm (the human) will read through the graph's brief so we know how to plan out our game.
 
 ```rbel code=read-opening-context
 (set pocket-monster/@gm/opening-response-ref

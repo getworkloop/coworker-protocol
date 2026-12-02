@@ -1,0 +1,203 @@
+# Roller: one action from request to outcome
+
+This walkthrough exercises the [CWP action lifecycle](../cwp.rbel.md#action-lifecycle)
+through the [in-memory runtime](../../cwr/runtime.rbel.md). One caller requests a
+repeatable dice roll, inspects the completed records, and then makes a request
+without a sufficient grant. No model or external service is used.
+
+From the repository root, run:
+
+```sh
+nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/invocation-roller.rbel.md
+```
+
+## Create the graph and open a session
+
+The graph configures the caller and Roller, one action contract and software
+integration, and operation grants. The counter makes executor dispatch visible:
+a denied request and repeated inspection must leave it unchanged. The handler
+also checks that it receives a running invocation under Roller's session.
+
+```rbel code=roller-graph
+(load "../../cwr/runtime.rbel.md")
+(load "coworker-roller-software.rbel.md")
+
+(set roller-example/executions 0)
+(def roller-example/execute (session invocation input)
+  (let (actor graph) (cwr/demo-session session)
+    (let data (std/field (cwr/read-resource session invocation 'latest '(roller-read)) 'data)
+      (if (no (and (id actor 'roller) (id 'running (std/field data 'state))))
+          (err 'executor-context-missing))
+      (set roller-example/executions (+ 1 roller-example/executions))
+      (text-adventuring/roll-action session invocation input))))
+
+(set roller-example/graph
+  (cwr/create-graph
+    (list '(ref roller-lifecycle) '(runtime_ref local-runtime)
+          '(bindings ((you repl) (roller roller-software)))
+          '(grants ((you-read you (read-resource))
+                    (you-roll you (roll--die))
+                    (roller-read roller (read-resource))
+                    (roller-execute roller (execute--invocation complete--invocation))))
+          '(resources nil)
+          (list 'actions
+            (list (list '(roller roll--die) text-adventuring/roll-contract)))
+          (list 'action_handlers
+            (list (list '(roller roller-software roll--die) roller-example/execute))))))
+(set roller-example/session
+  (cwr/open-session 'local-runtime roller-example/graph 'you 'repl))
+
+(def roller-example/read (ref)
+  (std/field (cwr/read-resource roller-example/session ref 'latest '(you-read)) 'data))
+```
+
+## Request the roll
+
+The target and action are supplied separately from the typed action input.
+The required integration must match the installed software binding. The request
+returns a pending invocation ref. A separate executor call runs the software
+and submits its result; the final outcome contains the die value.
+
+```rbel code=request-roll
+(set roller-example/request
+  '((request_id "roll-1")
+    (required_execution_integration_ref roller-software)
+    (input ((sides 20) (seed 7)))))
+(set roller-example/invocation
+  (cwr/request-invocation roller-example/session 'roller 'roll--die
+    roller-example/request '(you-roll)))
+(if (no (and (id 'pending (std/field (roller-example/read roller-example/invocation) 'state))
+               (= 0 roller-example/executions)
+               (no (safe (cwr/await-outcome roller-example/session roller-example/invocation)))))
+    (err 'request-executed-before-dispatch))
+(set roller-example/executor-session
+  (cwr/open-session 'local-runtime roller-example/graph 'roller 'roller-software))
+(set roller-example/execution
+  (cwr/run-invocation roller-example/executor-session roller-example/invocation '(roller-execute)))
+(set roller-example/outcome
+  (cwr/await-outcome roller-example/session roller-example/invocation))
+```
+
+```rbel example=completed-roll
+roller-example/invocation
+=> (roller-lifecycle invocation 1)
+
+(keep (fn (entry) (mem (car entry)
+        '(state caller_ref target_ref action input executor_ref execution_integration_ref)))
+      (roller-example/read roller-example/invocation))
+=> ((state completed) (execution_integration_ref roller-software) (executor_ref roller)
+    (caller_ref you) (target_ref roller) (action roll--die)
+    (input ((sides 20) (seed 7))))
+
+(roller-example/read roller-example/outcome)
+=> ((status_code 200) (complete t)
+    (invocation_ref (roller-lifecycle invocation 1)) (checkpoint_ref 4)
+    (result ((value 8))))
+
+roller-example/executions
+=> 1
+```
+
+## Inspect admission without repeating execution
+
+Checkpoint 1 contains the pending attempt before selection or execution. The
+latest record is completed. Repeating the same request recovers its original
+invocation; reading either version does not roll again.
+
+```rbel example=inspect-and-recover
+(std/field
+  (std/field (cwr/read-resource roller-example/session roller-example/invocation
+                1 '(you-read)) 'data)
+  'state)
+=> pending
+
+(cwr/request-invocation roller-example/session 'roller 'roll--die
+  roller-example/request '(you-roll))
+=> (roller-lifecycle invocation 1)
+
+(std/field (roller-example/read roller-example/invocation) 'final_outcome_ref)
+=> (roller-lifecycle outcome 4)
+
+roller-example/executions
+=> 1
+```
+
+## Deny a request before execution
+
+The second request has valid dice input but supplies only a read grant. The
+runtime records the attempt and a final permission-denied outcome. It selects
+no executor and performs no roll.
+
+```rbel code=deny-roll
+(set roller-example/denied
+  (cwr/request-invocation roller-example/session 'roller 'roll--die
+    '((request_id "denied-1") (input ((sides 20) (seed 7)))) '(you-read)))
+```
+
+```rbel example=denied-roll
+(roller-example/read (cwr/await-outcome roller-example/session roller-example/denied))
+=> ((status_code 403) (complete t)
+    (invocation_ref (roller-lifecycle invocation 5)) (checkpoint_ref 6)
+    (result ((reason permission-denied))))
+
+(std/field (roller-example/read roller-example/denied) 'execution_integration_ref)
+=> nil
+
+roller-example/executions
+=> 1
+```
+
+The same contract and handler are configured in the
+[Pocket Monsters graph](./instance-pocket-monster-fixture.rbel.md). Its game
+master's dice request uses this dispatcher and links the roll invocation to
+the parent response. This walkthrough explicitly runs the software after admission using fixture
+capability grants. A [person-backed turn](./invocation-person.rbel.md) leaves
+work pending until a person submits its result. Full policy evaluation remains
+separate work.
+
+## Verify the lifecycle
+
+Normal document execution skips illustrative example fences. These checks run
+as code, so the command above fails if the stored relationships, denial, or
+execution count differ from the walkthrough. Checks read existing records;
+they do not dispatch more work.
+
+```rbel code=verify-roller-lifecycle
+(let completed (roller-example/read roller-example/invocation)
+  (if (no (and (id 'completed (std/field completed 'state))
+               (id 'you (std/field completed 'caller_ref))
+               (id 'roller (std/field completed 'executor_ref))
+               (id 'roller-software (std/field completed 'execution_integration_ref))
+               (= '((sides 20) (seed 7)) (std/field completed 'input))
+               (= roller-example/outcome (std/field completed 'final_outcome_ref))))
+      (err 'incorrect-completed-invocation)))
+(let result (roller-example/read roller-example/outcome)
+  (if (no (and (= 200 (std/field result 'status_code))
+               (std/field result 'complete)
+               (= roller-example/invocation (std/field result 'invocation_ref))
+               (= 8 (std/field (std/field result 'result) 'value))))
+      (err 'incorrect-roll-outcome)))
+(if (no (id 'pending
+  (std/field (std/field (cwr/read-resource roller-example/session
+    roller-example/invocation 1 '(you-read)) 'data) 'state)))
+    (err 'admission-not-retained))
+(let denied (roller-example/read
+              (cwr/await-outcome roller-example/session roller-example/denied))
+  (if (no (and (= 403 (std/field denied 'status_code))
+               (id 'permission-denied (std/field (std/field denied 'result) 'reason))
+               (no (std/field (roller-example/read roller-example/denied)
+                              'execution_integration_ref))))
+      (err 'denial-executed)))
+(if (no (= roller-example/invocation
+           (cwr/request-invocation roller-example/session 'roller 'roll--die
+             roller-example/request '(you-roll))))
+    (err 'duplicate-invocation))
+(set roller-example/final-checkpoint (car (cwr/demo-state roller-example/graph)))
+(if (no (= roller-example/outcome
+  (cwr/run-invocation roller-example/executor-session roller-example/invocation '(roller-execute))))
+    (err 'completed-software-result-changed))
+(if (no (= roller-example/final-checkpoint (car (cwr/demo-state roller-example/graph))))
+    (err 'completed-software-work-replayed))
+(if (no (= 1 roller-example/executions)) (err 'unexpected-roll-dispatch))
+'roller-lifecycle-passed
+```

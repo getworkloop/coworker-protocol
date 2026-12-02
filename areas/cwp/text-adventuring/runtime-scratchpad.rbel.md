@@ -5,14 +5,14 @@ A runtime is a software program that manages Coworker Protocol's connection to a
 ## Purpose and lifetime
 
 A runtime defines how a host uses Coworker Protocol. One runtime can host
-multiple graph instances; this demo starts with one adventure instance.
+multiple graphs; this demo starts with one adventure graph.
 
 The RBel REPL is the host for this demo. From the REPL, we create the runtime,
-assemble an adventure instance, submit requests, and inspect outcomes.
+assemble an adventure graph, submit requests, and inspect outcomes.
 
-This demo keeps instance state entirely in memory. When the runtime stops,
+This demo keeps graph state entirely in memory. When the runtime stops,
 that state is lost. Restarting creates a fresh adventure; saving and restoring
-instances is deferred.
+graphs is deferred.
 
 The runtime is the final authority for authentication, authorization, decisions,
 and changes to the graph. Other participants, including adapters, submit
@@ -22,15 +22,15 @@ checks authority, stores the message, and connects it to the conversation.
 
 ## Graph storage and resolution
 
-Each graph instance has its own resource namespace. Within an instance, `~@`
-resolves to that instance's graph root. Two adventures can both refer to
+Each graph has its own resource namespace. Within a graph, `~@`
+resolves to that graph's root. Two adventures can both refer to
 `~@/coworkers/gm` while keeping their resources and game state separate.
 
 ## Supported adapters
 
 This demo runtime supplies a fixed set of adapter implementations. A pack names
 the adapter bindings it requires, and the runtime supplies their implementations.
-If a required binding is unavailable, instance creation fails with an error
+If a required binding is unavailable, graph creation fails with an error
 identifying the missing binding.
 
 ## Adapter construction
@@ -40,16 +40,16 @@ working state. The runtime shares adapter implementations across integrations,
 while keeping their sessions separate. Two adventures can use the same AI
 adapter implementation without sharing conversation history.
 
-Adapter sessions are created when the instance starts so configuration problems
+Adapter sessions are created when the graph starts so configuration problems
 can be caught before the adventure begins. Creating an AI adapter session does
 not require contacting the provider; that can wait until its first invocation.
 
-## Instance assembly
+## Graph assembly
 
-Instance creation is all-or-nothing. The runtime validates the pack, resolves
-required adapter bindings, and creates adapter sessions before the instance
+Graph creation is all-or-nothing. The runtime validates the pack, resolves
+required adapter bindings, and creates adapter sessions before the graph
 accepts work. If any step fails, it cleans up sessions already created and
-reports the problem. The host receives either a ready instance or a failure.
+reports the problem. The host receives either a ready graph or a failure.
 Readiness covers local assembly and configuration; provider contact may still
 wait until the first invocation.
 
@@ -108,10 +108,10 @@ linked to the original, keeping each attempt visible.
 ## Runtime assembly
 
 The REPL interacts with the runtime through ordinary RBel function calls. The
-host interface provides operations to create an instance, open a participant-bound
+host interface provides operations to create a graph, open a participant-bound
 session, submit a request, and read an outcome. Worked examples use these same
 operations.
 
 ## What's next
 
-Look at [instance.rbel.md](./instance.rbel.md) for how to create and run a graph instance from this pack.
+Look at [graph assembly](./instance.rbel.md) for how to create and run a graph from this pack.

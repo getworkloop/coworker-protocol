@@ -1,4 +1,4 @@
-# Pocket Monsters instance fixture
+# Pocket Monsters graph fixture
 
 The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) loads
 this fixture to give each run the same starting data. The fixture names the
@@ -73,10 +73,19 @@ the [demo runtime](./runtime-demo.rbel.md).
           (fn (session invocation source conversation)
             (text-adventuring/gm-codex-respond session invocation source conversation
               pocket-monster/@gm/read-grant-ref pocket-monster/@gm/fulfill-grant-ref)))))
-    (list 'rollers
-      (list (list pocket-monster/roller-ref text-adventuring/roller-fixture-roll)))
+    (list 'actions
+      (list (list (list pocket-monster/roller-ref 'roll--die)
+                  text-adventuring/roll-contract)))
+    (list 'execution_grants
+      (list (list (list pocket-monster/roller-ref 'roller-software-integration)
+                  '(roller-execute-grant))))
+    (list 'action_handlers
+      (list (list (list pocket-monster/roller-ref 'roller-software-integration 'roll--die)
+                  text-adventuring/roll-action)))
     (list 'grants
       (list
+        (list 'roller-execute-grant pocket-monster/roller-ref
+          '(execute--invocation complete--invocation))
         (list pocket-monster/@you/invocation-grant-ref pocket-monster/@you/ref
           '(create--conversation send-message read-resource))
         (list pocket-monster/@you/read-grant-ref pocket-monster/@you/ref

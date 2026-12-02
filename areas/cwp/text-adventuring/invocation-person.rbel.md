@@ -1,0 +1,159 @@
+# A person completes a pending invocation
+
+This example uses the same dice contract as the [software Roller](./invocation-roller.rbel.md).
+A person supplies the answer through the REPL. Requesting the action returns
+pending work; the person receives its input and submits a result later. No
+software handler or AI provider executes the action.
+
+Run the complete demonstration, including its checks, from the repository root:
+
+```sh
+nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/invocation-person.rbel.md
+```
+
+In a REPL, submit the code blocks one at a time to pause between requesting,
+receiving, and completing the work.
+
+## Configure caller and executor
+
+The caller can request a roll and read its records. Roller has execution and
+completion grants. Both sessions represent the same person operating as two
+coworkers; the runtime derives authorship from the chosen session. Giving the
+caller a completion capability alone must not let it impersonate Roller.
+
+```rbel code=person-graph
+(load "../../cwr/runtime.rbel.md")
+(load "coworker-roller-software.rbel.md")
+
+(set person-example/graph
+  (cwr/create-graph
+    (list '(ref person-lifecycle) '(runtime_ref local-runtime)
+          '(bindings ((you repl) (roller person-repl)))
+          '(resources nil)
+          '(grants ((you-read you (read-resource))
+                    (you-roll you (roll--die))
+                    (you-complete you (complete--invocation))
+                    (roller-work roller (execute--invocation complete--invocation))))
+          (list 'actions (list (list '(roller roll--die) text-adventuring/roll-contract))))))
+(set person-example/caller
+  (cwr/open-session 'local-runtime person-example/graph 'you 'repl))
+(set person-example/executor
+  (cwr/open-session 'local-runtime person-example/graph 'roller 'person-repl))
+(def person-example/read (ref)
+  (std/field (cwr/read-resource person-example/caller ref 'latest '(you-read)) 'data))
+```
+
+## Request and inspect pending work
+
+The runtime checks the caller's roll grant and selects the person integration.
+It returns the invocation ref without running the action or creating a final
+outcome. Reading pending work does not start it.
+
+```rbel code=request-person-roll
+(set person-example/request
+  '((request_id "person-roll-1")
+    (required_execution_integration_ref person-repl)
+    (input ((sides 20) (seed 7)))))
+(set person-example/invocation
+  (cwr/request-invocation person-example/caller 'roller 'roll--die
+    person-example/request '(you-roll)))
+(if (no (id 'pending (std/field (person-example/read person-example/invocation) 'state)))
+    (err 'request-did-not-remain-pending))
+(if (safe (cwr/await-outcome person-example/caller person-example/invocation))
+    (err 'pending-work-has-final-outcome))
+```
+
+```rbel example=pending-person-roll
+(std/field (person-example/read person-example/invocation) 'execution_integration_ref)
+=> person-repl
+
+(std/field (person-example/read person-example/invocation) 'state)
+=> pending
+```
+
+## Receive the invocation as Roller
+
+The executor's own session receives the recorded action input and context. This
+marks the invocation running, and returns the same invocation identity. Repeated
+receives of running work only read its context.
+
+```rbel code=receive-person-roll
+(set person-example/context
+  (cwr/receive-invocation person-example/executor person-example/invocation '(roller-work)))
+(if (no (= '((sides 20) (seed 7)) (std/field person-example/context 'input)))
+    (err 'wrong-executor-input))
+(if (no (= person-example/invocation (std/field person-example/context 'invocation_ref)))
+    (err 'wrong-executor-invocation))
+```
+
+## Submit and correct a result
+
+The person first supplies 9, an in-range value that disagrees with the seeded result of 8. Its rejection is an outcome, but it
+does not complete the invocation. A corrected submission uses a new ID. The
+runtime accepts the valid result and records final completion.
+
+```rbel code=submit-person-roll
+(set person-example/invalid
+  (cwr/submit-result person-example/executor person-example/invocation
+    '((submission_id "answer-1") (result ((value 9)))) '(roller-work)))
+(if (std/field person-example/invalid 'complete) (err 'invalid-result-completed-work))
+(if (std/field (person-example/read person-example/invocation) 'final_outcome_ref)
+    (err 'rejection-closed-invocation))
+(if (no (= 400 (std/field (person-example/read (std/field person-example/invalid 'outcome_ref))
+                        'status_code)))
+    (err 'missing-rejection-outcome))
+(set person-example/result
+  '((submission_id "answer-2") (result ((value 8)))))
+(set person-example/completed
+  (cwr/submit-result person-example/executor person-example/invocation
+    person-example/result '(roller-work)))
+(set person-example/outcome
+  (cwr/await-outcome person-example/caller person-example/invocation))
+(if (no (and (std/field person-example/completed 'complete)
+             (= person-example/outcome (std/field person-example/completed 'outcome_ref))
+             (= 8 (std/field (std/field (person-example/read person-example/outcome) 'result) 'value))
+             (= 2 (len (std/field (person-example/read person-example/invocation) 'outcome_refs)))))
+    (err 'incorrect-person-completion))
+```
+
+```rbel example=completed-person-roll
+(std/field (person-example/read person-example/invocation) 'state)
+=> completed
+
+(std/field (std/field (person-example/read person-example/outcome) 'result) 'value)
+=> 8
+```
+
+## Verify identity and duplicate protection
+
+A repeated submission recovers the original receipt. A different answer under
+that ID conflicts, and a new answer after completion is rejected. Even with a
+completion grant, the caller cannot complete work assigned to Roller. These
+attempts must leave the graph checkpoint unchanged.
+
+```rbel code=verify-person-completion
+(set person-example/checkpoint (car (cwr/demo-state person-example/graph)))
+(if (no (= person-example/completed
+  (cwr/submit-result person-example/executor person-example/invocation
+    person-example/result '(roller-work))))
+    (err 'completion-replayed))
+(if (safe (list (cwr/submit-result person-example/executor person-example/invocation
+  '((submission_id "answer-2") (result ((value 9)))) '(roller-work))))
+    (err 'changed-submission-accepted))
+(if (safe (list (cwr/submit-result person-example/executor person-example/invocation
+  '((submission_id "answer-3") (result ((value 9)))) '(roller-work))))
+    (err 'completed-work-reopened))
+(if (safe (list (cwr/submit-result person-example/caller person-example/invocation
+  '((submission_id "forged-answer") (result ((value 8)))) '(you-complete))))
+    (err 'wrong-executor-accepted))
+(if (no (= person-example/checkpoint (car (cwr/demo-state person-example/graph))))
+    (err 'repeated-or-rejected-submit-changed-graph))
+'person-lifecycle-passed
+```
+
+The runtime retains graph and invocation state only for this process. Pending
+work survives later calls in the same REPL, not a restart. `await-outcome`
+currently reads the final outcome or reports that it is unavailable; it does
+not block or dispatch work. The older conversation response operations retain
+their existing interfaces. A native or AI adapter can use the same executor
+receive/submit boundary; connecting one is subsequent work.

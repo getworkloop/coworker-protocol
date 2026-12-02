@@ -12,7 +12,7 @@ The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) runs the 
 
 Readers play Pocket Monsters, a creature-collecting and exploration adventure. They act as the coworker named @you. The coworker named @gm describes the world and decides what happens after the player acts; Roller is a software coworker that supplies repeatable dice rolls.
 
-From the RBel REPL, readers create a runtime, the software that connects CWP to its host, and assemble an instance, one adventure with its own resources and game state. They send an unaddressed message as @you. @gm discovers it through its inbox and chooses to start a response. A person backs the @gm first, then software that asks Roller for a dice roll, then AI. The @gm keeps the same identity and action contract—the required inputs and results of the action—through all three turns.
+From the RBel REPL, readers create a runtime, the software that connects CWP to its host, and assemble a graph, one adventure with its own resources and game state. They send an unaddressed message as @you. @gm discovers it through its inbox and chooses to start a response. A person backs the @gm first, then software that asks Roller for a dice roll, then AI. The @gm keeps the same identity and action contract—the required inputs and results of the action—through all three turns.
 
 Readers can inspect who sent each message, which request started the work, and what result the coworker produced. Reading those records does not repeat the turn. After running the transcript, readers can send their own next message and continue the same adventure with the AI-backed @gm.
 
@@ -20,7 +20,7 @@ Readers can inspect who sent each message, which request started the work, and w
 
 - Apply the [Coworker Protocol intent](../INTENT.md) and keep Text Adventuring small enough to introduce CWP to a new reader.
 - Keep the @gm’s identity and action contract stable when selecting a person, software, or AI execution integration for an invocation.
-- Put reusable game definitions in the pack. Let the runtime execute requests, the instance hold one adventure’s resources and state, and the invocation example show the turns.
+- Put reusable game definitions in the pack. Let the runtime execute requests, the graph hold one adventure’s resources and state, and the invocation example show the turns.
 - Keep the first runtime in memory: stopping it loses the adventure’s state. Saving and reopening Pocket Monsters remains later work.
 - Follow the [RBel style guide](../../rbel/style-guide.rbel.md). Randall edits walkthrough prose; the assistant handles code blocks and structure. Resolve disagreements between prose and executable behavior with Randall.
 
@@ -34,7 +34,7 @@ Choose designs that let readers follow a player’s request through the @gm’s 
 
 ## Escalation Conditions
 
-Ask Randall before changing what the adventure teaches, the @gm’s shared action contract, or the boundary between the first in-memory adventure and later saved-state work. If implementation requires resolving the conflicting runtime and graph-instance definitions in the CWP draft, raise that decision with Randall using the distinction recorded in the [scratchpad](./scratchpad.rbel.md).
+Ask Randall before changing what the adventure teaches, the @gm’s shared action contract, or the boundary between the first in-memory adventure and later saved-state work. Use CWP graph for the adventure’s resources and state, and runtime for the software operating on it. Raise proposed changes to that distinction with Randall.
 
 ## Verification Steps
 
@@ -52,7 +52,7 @@ Use this intent while building the first playable Text Adventuring example. Revi
 
 - [Parent Coworker Protocol intent](../INTENT.md)
 - [Runtime intent](./runtime-intent.md)
-- [Instance intent](./instance-intent.md)
+- [Graph intent](./instance-intent.md)
 - [Pack intent](./pack-intent.md)
 - [Invocation intent](./invocation-intent.md)
 - [Deferred decisions](./scratchpad.rbel.md)

@@ -6,7 +6,7 @@ Define reusable coworkers, actions, roles, adapters, and integrations for a smal
 
 ## Current State
 
-The pack introduces @you, @gm, and Roller. Its reusable RBel definitions and assembly are still drafts. The runnable Pocket Monsters walkthrough uses an [instance fixture](./instance-pocket-monster-fixture.rbel.md) with the demo runtime.
+The pack introduces @you, @gm, and Roller. Its reusable RBel definitions and assembly are still drafts. The runnable Pocket Monsters walkthrough uses an [graph fixture](./instance-pocket-monster-fixture.rbel.md) with the demo runtime.
 
 ## End State
 
@@ -16,8 +16,8 @@ The pack supplies the definitions needed to assemble an adventure with @you, @gm
 
 - Inherit the [Text Adventuring root intent](./INTENT.md).
 - Define dependencies before executable uses and introduce each idea before its code.
-- Keep scenario-specific state in the instance and host implementation behavior in the runtime.
-- Define the `conversations` collection, its conversation item contract, and supported actions including `create--conversation`. Each instance assembles its own collection; the play walkthrough creates individual conversations within it.
+- Keep scenario-specific state in the graph and host implementation behavior in the runtime.
+- Define the `conversations` collection, its conversation item contract, and supported actions including `create--conversation`. Each graph assembles its own collection; the play walkthrough creates individual conversations within it.
 - Packs name adapter bindings; the runtime supplies implementations.
 - Treat coworkers equally. Define person, software, and AI execution integrations for the @gm, with person as the default. Each invocation can prefer another integration or require it explicitly without changing the @gm’s identity. Routing is configurable per coworker; the runtime validates and records the executor. Keep execution adapters distinct from communication adapters.
 - Define the dice action and repeatable seed behavior clearly enough to verify the software @gm’s use of its result.
@@ -37,7 +37,7 @@ Raise changes to shared action contracts or coworker identity. Resolve prose/cod
 ## Verification Steps
 
 - Assemble the pack with resolvable resources and required adapter bindings.
-- Verify the instance can reuse the definitions without embedding its scenario state in the pack.
+- Verify the graph can reuse the definitions without embedding its scenario state in the pack.
 - Verify person, software, and AI integrations use the same @gm identity and response contract.
 - Verify Roller produces the defined result for the example’s seed.
 
@@ -50,4 +50,4 @@ Applies to reusable Text Adventuring definitions. Revalidate when another scenar
 - [Parent Text Adventuring intent](./INTENT.md)
 - [Pack walkthrough](./pack.rbel.md)
 - [CWP definitions](../cwp.rbel.md)
-- [Instance intent](./instance-intent.md)
+- [Graph intent](./instance-intent.md)

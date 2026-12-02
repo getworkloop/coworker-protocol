@@ -1,1 +1,1 @@
-# Pocket Monsters instance
+# Pocket Monsters graph
