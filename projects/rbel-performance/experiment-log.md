@@ -778,6 +778,38 @@ known, unconditional continuation transfer whose value can be lowered
 without accessing its temporary continuation binding. For other control
 flow, keep the original continuation and unwinding behavior.
 
+**Control-flow gate passed.** Guarded lowering elides the continuation
+only for an immediate, statically known transfer with a literal value
+and no intervening control effects. A first trial did not find the
+builtin `ccc` handler because the public form registry only tracks
+overrides. The retained rule checks both the private registry and
+live public overrides. Five samples gave 0.291 µs for `catch` /
+`throw` and 0.292 µs for the direct `ccc` dynamic abort. Native
+checks passed for literal identity, unreachable code, `after`
+cleanup, live catch macro replacement, and the compiled dynamic
+transfer. An escaping or otherwise unsupported continuation uses the
+reference implementation.
+
+**Numeric identity follow-up.** A baseline probe confirmed that
+different parsed numbers have fresh imaginary-component records, even
+when both are zero. The first binary parser and sampler prototypes
+shared that record. Pass the imaginary part explicitly through the
+reference constructor in the parser and allocate the same fresh
+record in the sampler. A native regression checked both operations,
+and the full random timing remained below the gate at 125.541 µs.
+
+### Exact arithmetic
+
+Fractional arithmetic is now the largest remaining case at 185.178 ms
+median. Of 1,418 timed samples, the closest named functions included
+`append` in 434, `reduce` in 199, and unary drop in 139. Nested public
+addition and division repeatedly enter unary arithmetic and fraction
+normalization. Trial a bounded compilation of the same nonnegative
+real arithmetic using native lowering of Bel unary-list operations,
+Euclidean normalization, and the original result representation.
+Preserve public error handling and fallback for unsupported numbers,
+divisors, and intermediate products.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

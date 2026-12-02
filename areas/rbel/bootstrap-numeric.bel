@@ -114,7 +114,7 @@
 (def rbel/binary-number-word (digits base)
   (if (and digits (= base i2))
       (let count (rbel/binary-digits digits nil '(t t t t t t t t))
-        (and count (list (buildnum (list '+ (car count) i1)))))))
+        (and count (list (buildnum (list '+ (car count) i1) srzero))))))
 
 (def rbel/ceiling-half-count (count)
   (if count

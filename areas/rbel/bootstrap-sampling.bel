@@ -22,5 +22,5 @@
     (if (rbel/unary-less count bound)
         (list (list 'lit 'num
                     (list '+ (if count (rbel/unary-copy-onto (cdr count) i1) nil) i1)
-                    srzero))
+                    (list '+ nil i1)))
         (rbel/compiled-sample-below bound width))))
