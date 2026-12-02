@@ -983,15 +983,15 @@ mod tests {
         ])).unwrap();
         let Value::Closure(compiled) = &closure else { panic!("expected closure") };
         assert!(compiled.program.get().is_some());
-        assert_eq!(
-            evaluator.call(closure.clone(), vec![], &lexical, 0).unwrap().to_string(),
+        crate::assert_value(
+            &evaluator.call(closure.clone(), vec![], &lexical, 0).unwrap(),
             "(lit . before)",
         );
         let operands = Reader::new("(nil (lit . before) (lit . after))")
             .read_one().unwrap();
         Primitive::Xdr.call(&mut evaluator, &[body, operands]).unwrap();
-        assert_eq!(
-            evaluator.call(closure, vec![], &lexical, 0).unwrap().to_string(),
+        crate::assert_value(
+            &evaluator.call(closure, vec![], &lexical, 0).unwrap(),
             "(lit . after)",
         );
     }
@@ -1012,7 +1012,7 @@ fn changed_operand_list_still_gets_validated_on_static_cache_hit() {
         symbol("lit"), symbol("static-mac"), transformer,
     ]));
 
-    assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "first");
+    crate::assert_value(&evaluator.runtime_form(form.clone()).unwrap(), "first");
     assert_eq!(evaluator.runtime_form(form).err().unwrap(), "expected a proper list");
 }
 
@@ -1035,7 +1035,7 @@ fn prepared_expansion_calls_the_live_primitive() {
         vec![symbol("bootstrap-primitives"), table], &Scope::default(), 0).unwrap();
     let form = parse("(static-probe)");
     for _ in 0..2 {
-        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "original");
+        crate::assert_value(&evaluator.runtime_form(form.clone()).unwrap(), "original");
     }
     let Value::Pair(pair) = &form else { unreachable!() };
     assert!(pair.host_expansion.borrow().as_ref().unwrap().immediate_call.is_some());
@@ -1048,7 +1048,7 @@ fn prepared_expansion_calls_the_live_primitive() {
     evaluator.call(Value::Primitive(Primitive::BindHost),
         vec![symbol("bootstrap-primitives"), registry], &Scope::default(), 0).unwrap();
     for _ in 0..2 {
-        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "changed");
+        crate::assert_value(&evaluator.runtime_form(form.clone()).unwrap(), "changed");
     }
 }
 
@@ -1073,7 +1073,7 @@ fn template_plan_reads_callable_again_after_argument_mutates_it() {
     let closure = evaluator.runtime_form(list([symbol("rbel-closure"), Value::Nil, body])).unwrap();
     let Value::Closure(compiled) = &closure else { unreachable!() };
     assert!(matches!(compiled.program.get().unwrap().form, ControlForm::Template { .. }));
-    assert_eq!(evaluator.call(closure, vec![], &Scope::default(), 0).unwrap().to_string(), "after");
+    crate::assert_value(&evaluator.call(closure, vec![], &Scope::default(), 0).unwrap(), "after");
 }
 
 #[cfg(test)]
@@ -1098,9 +1098,9 @@ fn unsupported_template_operand_preserves_every_macro_effect() {
     for _ in 0..2 {
         outputs.push(evaluator.call(builder.clone(), vec![symbol("item")], &Scope::default(), 0).unwrap());
     }
-    assert_eq!(hits.to_string(), "(nil hit hit)");
-    assert_eq!(outputs[0].to_string(), "((item))");
-    assert_eq!(outputs[1].to_string(), "((item))");
+    crate::assert_value(&hits, "(nil hit hit)");
+    crate::assert_value(&outputs[0], "((item))");
+    crate::assert_value(&outputs[1], "((item))");
     assert!(!identical(&outputs[0], &outputs[1]));
 }
 
@@ -1111,7 +1111,7 @@ fn closure_argument_binding_preserves_rest_lists_and_arity_errors() {
     let parse = |source| crate::Reader::new(source).read_one().unwrap();
 
     let form = parse("((rbel-closure (head . rest) rest) 'first 'second 'third)");
-    assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "(second third)");
+    crate::assert_value(&evaluator.runtime_form(form).unwrap(), "(second third)");
 
     for (source, error) in [
         ("((rbel-closure (item) item))", "not enough bootstrap arguments"),
@@ -1137,7 +1137,7 @@ fn compiled_template_preserves_evaluation_depth_limit() {
 
     let compiled = evaluator.call(callable.clone(), vec![], &scope, 1982).unwrap();
     let fallback = evaluator.call(callable.clone(), vec![], &scope, 1983).unwrap();
-    assert_eq!(compiled.to_string(), fallback.to_string());
+    assert!(crate::eval::structurally_equal(&compiled, &fallback));
     assert_eq!(
         evaluator.call(callable, vec![], &scope, 1984).err().unwrap(),
         "bootstrap evaluation depth exceeded",
@@ -1159,7 +1159,7 @@ fn symbol_operator_preserves_lexical_lookup_and_error_order() {
     let parse = |source| crate::Reader::new(source).read_one().unwrap();
     let source = "((rbel-closure (action) (action t))
                    (rbel-closure (ignored) (lit . local)))";
-    assert_eq!(evaluator.runtime_form(parse(source)).unwrap().to_string(), "(lit . local)");
+    crate::assert_value(&evaluator.runtime_form(parse(source)).unwrap(), "(lit . local)");
 
     let scope = Scope::default();
     let cases = [
@@ -1190,9 +1190,9 @@ fn branch_test_preserves_live_macro_and_runs_only_selected_branch() {
     ]));
     for _ in 0..2 {
         let value = evaluator.call(callable.clone(), vec![], &Scope::default(), 0).unwrap();
-        assert_eq!(value.to_string(), "(lit . chosen)");
+        crate::assert_value(&value, "(lit . chosen)");
     }
-    assert_eq!(hits.to_string(), "(nil hit hit)");
+    crate::assert_value(&hits, "(nil hit hit)");
 }
 
 #[cfg(test)]
@@ -1203,10 +1203,10 @@ fn closures_keep_captured_bindings_and_ordered_rest_arguments() {
     let captured = parse("((rbel-closure (saved)
                              ((rbel-closure (read) ((rbel-closure (saved) (read)) 'changed))
                               (rbel-closure nil saved))) 'original)");
-    assert_eq!(evaluator.runtime_form(captured).unwrap().to_string(), "original");
+    crate::assert_value(&evaluator.runtime_form(captured).unwrap(), "original");
     let arguments = parse("((rbel-closure (first second . rest) (list first second rest))
                               (id t t) (join 'x nil) 'last)");
-    assert_eq!(evaluator.runtime_form(arguments).unwrap().to_string(), "(t (x) (last))");
+    crate::assert_value(&evaluator.runtime_form(arguments).unwrap(), "(t (x) (last))");
 }
 
 
@@ -1218,15 +1218,15 @@ fn global_symbol_cache_preserves_lexical_shadowing_and_live_rebinding() {
     let name = "cache-probe";
     evaluator.runtime_form(parse("(rbel-bind 'cache-probe 'before)")).unwrap();
     let form = parse(name);
-    assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "before");
+    crate::assert_value(&evaluator.runtime_form(form.clone()).unwrap(), "before");
 
     let mut scope = Scope::default();
     scope.insert(Rc::from(name), symbol("local"));
-    assert_eq!(evaluator.eval(form.clone(), &scope, 0).unwrap().to_string(), "local");
+    crate::assert_value(&evaluator.eval(form.clone(), &scope, 0).unwrap(), "local");
 
     evaluator.runtime_form(parse("(rbel-bind 'cache-probe 'after)")).unwrap();
-    assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "after");
-    assert_eq!(evaluator.eval(form, &scope, 0).unwrap().to_string(), "local");
+    crate::assert_value(&evaluator.runtime_form(form.clone()).unwrap(), "after");
+    crate::assert_value(&evaluator.eval(form, &scope, 0).unwrap(), "local");
 }
 
 #[cfg(test)]
@@ -1245,9 +1245,9 @@ fn native_argument_tree_preserves_effects_and_error_order_on_fallback() {
 
     let form = parse("(list (id t t) (id (id t t) (argument-probe t)) (id t t))");
     for _ in 0..2 {
-        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "(t t t)");
+        crate::assert_value(&evaluator.runtime_form(form.clone()).unwrap(), "(t t t)");
     }
     let error = parse("(list (id missing (argument-probe t)))");
     assert_eq!(evaluator.runtime_form(error).err().unwrap(), "unbound symbol: missing");
-    assert_eq!(hits.to_string(), "(nil hit hit)");
+    crate::assert_value(&hits, "(nil hit hit)");
 }

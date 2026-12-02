@@ -475,7 +475,7 @@ mod tests {
         );
         let (expected, trailing) = examples(source).unwrap();
         let result = proper_list(read_section(&mut evaluator, "example", text_value(source)).unwrap()).unwrap();
-        assert_eq!(result[0].to_string(), "ok");
+        crate::assert_value(&result[0], "ok");
         let section = proper_list(result[1].clone()).unwrap();
         assert_eq!(bel_text(section[1].clone()).unwrap(), trailing);
         let forms = proper_list(section[0].clone()).unwrap();
@@ -487,7 +487,7 @@ mod tests {
             match expected.expectation {
                 Some((value, equal)) => {
                     let marker = proper_list(fields[2].clone()).unwrap();
-                    assert_eq!(marker[0].to_string(), if equal { "equal" } else { "different" });
+                    crate::assert_value(&marker[0], if equal { "equal" } else { "different" });
                     assert!(evaluator.values_equal(marker[1].clone(), value).unwrap());
                 }
                 None => assert!(matches!(fields[2], Value::Nil)),
@@ -496,7 +496,7 @@ mod tests {
 
         for source in ["value =>", "value ~=> ; comment through EOF"] {
             let result = proper_list(read_section(&mut evaluator, "example", text_value(source)).unwrap()).unwrap();
-            assert_eq!(result[0].to_string(), "incomplete", "{source}");
+            crate::assert_value(&result[0], "incomplete");
             assert_eq!(bel_text(result[1].clone()).unwrap(), "expected a Bel expression", "{source}");
         }
 
@@ -512,7 +512,7 @@ mod tests {
         ] {
             let expected = Reader::new(source).read_one().err().unwrap();
             let result = proper_list(read_section(&mut evaluator, "code", text_value(source)).unwrap()).unwrap();
-            assert_eq!(result[0].to_string(), status, "{source}");
+            crate::assert_value(&result[0], status);
             assert_eq!(bel_text(result[1].clone()).unwrap(), expected, "{source}");
         }
     }

@@ -345,8 +345,8 @@ answer
 "#;
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         let mut values = Vec::new();
-        load_document_code(&mut evaluator, source, |value| values.push(value.to_string())).unwrap();
-        assert_eq!(values, ["last", "first", "nested"]);
+        load_document_code(&mut evaluator, source, |value| values.push(value)).unwrap();
+        crate::assert_value(&crate::eval::list(values), "(last first nested)");
     }
 
     #[test]
@@ -369,13 +369,12 @@ answer
 "#;
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         let mut values = Vec::new();
-        load_document_code(&mut evaluator, source, |value| values.push(value.to_string())).unwrap();
-        assert_eq!(values, ["loaded"]);
+        load_document_code(&mut evaluator, source, |value| values.push(value)).unwrap();
+        crate::assert_value(&crate::eval::list(std::mem::take(&mut values)), "(loaded)");
         let source = "\r\n```rbel code\r\n'closed\r\n```\r\n```rbel code\r\n'never-run";
-        values.clear();
-        let error = load_document_code(&mut evaluator, source, |value| values.push(value.to_string()))
+        let error = load_document_code(&mut evaluator, source, |value| values.push(value))
             .err().unwrap();
-        assert_eq!(values, ["closed"]);
+        crate::assert_value(&crate::eval::list(values), "(closed)");
         assert_eq!(error, "5: unclosed RBel block");
     }
 }
