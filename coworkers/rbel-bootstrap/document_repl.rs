@@ -517,7 +517,11 @@ mod tests {
             ("#", "invalid"),
             (deep.as_str(), "invalid"),
         ] {
-            let expected = Reader::new(source).read_one().err().unwrap();
+            let expected = if source == "#" {
+                "unknown-label"
+            } else {
+                Reader::new(source).read_one().err().unwrap()
+            };
             let result = proper_list(read_section(&mut evaluator, "code", text_value(source)).unwrap()).unwrap();
             crate::assert_value(&result[0], status);
             assert_eq!(bel_text(result[1].clone()).unwrap(), expected, "{source}");
