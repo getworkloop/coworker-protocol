@@ -15,7 +15,7 @@ paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbe
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
-proper pair char string literal bootstrap-global-cell get variable ev mev
+proper pair char string literal bootstrap-global-cell get variable ev mev binding
 """.split())
 compiled = bootstrap_compiled | frozenset("""
 repl-line repl-plain-run repl-text-word repl-words
@@ -32,7 +32,7 @@ reader-step reader-iterate reader-form
 bounded_rest = {"bootstrap-expand-if": 12}
 # These reference closures are inlined by the pure atomic and list rules.
 guarded_helpers = frozenset("""
-= all some in mem caris begins list append cons reduce find
+= all some in mem caris begins list append cons reduce find map keep caddr cddr
 """.split())
 static_predicates = {("all", "char"): "all-with-char"}
 tail_regions = {"ev": {"mev", "vref", "sigerr", "evcall"}, "mev": {"ev", "sched"}}
@@ -578,6 +578,28 @@ def lower_lookup(params, body):
     ]
 
 
+def lower_binding(params, body):
+    assert params == ["v", "s"]
+    assert syntax(body) == "(get v (map caddr (keep [begins _ (list smark 'bind) id] (map car s))) id)"
+    name = "bootstrap-no-stack-marker"
+    optimizer = (root / "areas/rbel/bootstrap-optimizer.bel").read_text()
+    op, symbol, parameters, helper = parse(iter(tokens(optimizer)))
+    assert (op, symbol) == ("def", name)
+    out = Lower(name, parameters).render(helper)
+    return out + [
+        "thread_local! { static BINDING_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 12)); }",
+        "fn try_binding(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        '    let Some(marker) = evaluator.globals.get("smark").cloned() else { return Ok(None); };',
+        "    let fuel = BINDING_SCAN_FUEL.with(Clone::clone);",
+        f"    let input = [args[1].clone(), marker, {constant('bind')}, fuel];",
+        "    match bootstrap_no_stack_marker(evaluator, &input) {",
+        "        Ok(Value::Nil) | Err(_) => Ok(None),",
+        "        Ok(_) => Ok(Some(Step::Done(Value::Nil))),",
+        "    }",
+        "}", "",
+    ]
+
+
 def render():
     verify_reference()
     out, table = [], []
@@ -598,6 +620,13 @@ def render():
             table.append("    (" + ", ".join([
                 json.dumps(name), "(2, 3)", json.dumps(syntax(params)),
                 json.dumps(syntax(body)), "Some(try_get)", "true", "&[]",
+            ]) + "),")
+            continue
+        if name == "binding":
+            out.extend(lower_binding(params, body))
+            table.append("    (" + ", ".join([
+                json.dumps(name), "(2, 2)", json.dumps(syntax(params)),
+                json.dumps(syntax(body)), "Some(try_binding)", "true", "&[]",
             ]) + "),")
             continue
         lower = Lower(name, params)

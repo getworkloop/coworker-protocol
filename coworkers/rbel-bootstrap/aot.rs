@@ -294,6 +294,34 @@ mod tests {
     }
 
     #[test]
+    fn compiled_binding_scan_preserves_marker_identity_and_falls_back() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(binding) = &evaluator.globals["binding"] else { unreachable!() };
+        let plan = binding.aot.get();
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(plan.is_some());
+        }
+
+        let frame = |marker, cell| list([list([marker, symbol("bind"), cell]), Value::Nil]);
+        let marker = evaluator.globals["smark"].clone();
+        let fake = Value::pair(Value::Nil, Value::Nil);
+        assert!(!identical(&marker, &fake));
+        let inner = Value::pair(symbol("name"), Value::Nil);
+        let decoy = Value::pair(symbol("name"), symbol("decoy"));
+        let stack = list([frame(fake.clone(), decoy.clone()), frame(marker, inner.clone())]);
+        if let Some(plan) = plan {
+            assert!((plan.code)(&mut evaluator, &[symbol("name"), stack.clone()]).unwrap().is_none());
+            let no_marker = list([frame(fake, decoy)]);
+            assert!(matches!((plan.code)(&mut evaluator, &[symbol("name"), no_marker]).unwrap(),
+                Some(Step::Done(Value::Nil))));
+            let long_stack = list(std::iter::repeat_n(list([symbol("ordinary"), Value::Nil]), 13));
+            assert!((plan.code)(&mut evaluator, &[symbol("name"), long_stack]).unwrap().is_none());
+        }
+        let actual = evaluator.runtime_call("binding", vec![symbol("name"), stack]).unwrap();
+        assert!(identical(&actual, &inner));
+    }
+
+    #[test]
     fn compiled_quote_returns_the_payload_pair_it_was_given() {
         let mut evaluator = evaluator();
         let payload = Reader::new("(ready . tail)").read_one().unwrap();
