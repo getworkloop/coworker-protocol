@@ -2341,7 +2341,7 @@ and both work through their arguments two at a time.
 We use `iflet` to define `aif`, which implicitly binds the variable `it`
 to the value of the preceding test expression.
 
-```rbel code pending
+```rbel code
 ; (rbel: used in bootstrap so disabled here)
 (mac aif args
   `(iflet it ,@args))
@@ -3143,7 +3143,7 @@ one, it calls it using `applyf`, which we'll get to later. If there
 isn't a binding for `err`, then there's an error in the interpreter 
 itself, and we call `err` about it. 
 
-```rbel code pending
+```rbel code
 ; (rbel: used in bootstrap so disabled here)
 (def sigerr (msg s r m)
   (aif (binding 'err s)
