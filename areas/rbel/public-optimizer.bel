@@ -70,7 +70,10 @@
                               (join (join 'rbel-compiled-self (join 'rbel-compiled-self arguments)) fuel)
                               nil)
                           (public-plan-member callable owners) nil
-                          (public-plan-closure callable arguments owners environment fuel))
+                          (let bridge (public-plan-library callable environment (public-plan-library-specs))
+                            (if bridge
+                                (join (join bridge arguments) fuel)
+                                (public-plan-closure callable arguments owners environment fuel))))
                       nil))
               nil))
         nil)))
@@ -93,7 +96,7 @@
 (def public-plan-application (form parameters owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
-      (let handler (bootstrap-global-cell operator (cdr environment))
+      (let handler (bootstrap-global-cell operator (cadr environment))
         (if (and handler (id operator 'quote))
             (if (and (pair operands) (no (cdr operands)))
                 (public-plan-quote (car operands) fuel)
@@ -119,4 +122,51 @@
             (id (car form) 'lit) (public-plan-quote form remaining)
             (public-plan-string form fuel) (public-plan-quote form remaining)
             (public-plan-application form parameters owners environment remaining tail)))
+      nil))
+
+; The list builders are closed functions in both layers. A bridge requires
+; exact live definitions for the named closures and canonical primitives.
+(def public-plan-library-specs ()
+  (list (list 'append (list 'append 'no 'cons 'reduce) (list 'car 'cdr 'join 'id))
+        (list 'cons (list 'cons 'reduce 'no) (list 'car 'cdr 'join 'id))
+        (list 'list (list 'list 'append 'no 'cons 'reduce) (list 'car 'cdr 'join 'id))))
+
+(def public-plan-same-syntax (expected actual)
+  (if (id expected actual) t
+      (or (atom expected) (atom actual)) nil
+      (and (public-plan-same-syntax (car expected) (car actual))
+           (public-plan-same-syntax (cdr expected) (cdr actual)))))
+
+(def public-plan-library-functions (names globe runtime)
+  (if names
+      (let name (car names)
+        (let actual (bootstrap-global-cell name globe)
+          (let expected (bootstrap-global-cell name runtime)
+            (if (and actual expected (public-plan-same-syntax (cadr expected) (cdr actual)))
+                (public-plan-library-functions (cdr names) globe runtime)
+                nil))))
+      t))
+
+(def public-plan-library-primitives (names globe)
+  (if names
+      (let name (car names)
+        (let actual (bootstrap-global-cell name globe)
+          (if (and actual (public-plan-same-syntax (list 'lit 'prim name) (cdr actual)))
+              (public-plan-library-primitives (cdr names) globe)
+              nil)))
+      t))
+
+(def public-plan-library (callable environment specs)
+  (if specs
+      (let spec (car specs)
+        (let globe (car environment)
+          (let runtime (car (cddr environment))
+            (let live (bootstrap-global-cell (car spec) globe)
+              (if (and live (id callable (cdr live)))
+                  (let known (bootstrap-global-cell (car spec) runtime)
+                    (if (and known (public-plan-library-functions (cadr spec) globe runtime)
+                             (public-plan-library-primitives (car (cddr spec)) globe))
+                        (car (cddr known))
+                        nil))
+                  (public-plan-library callable environment (cdr specs)))))))
       nil))

@@ -43,8 +43,17 @@ include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
 pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value) -> Option<Value> {
     let globe = evaluator.globals.get("globe")?.clone();
     let forms = evaluator.globals.get("forms")?.clone();
+    let library = list(PUBLIC_LIBRARY.iter().filter_map(|name| {
+        let Value::Closure(closure) = evaluator.globals.get(*name)? else { return None };
+        let syntax = list([
+            super::symbol("lit"), super::symbol("clo"), Value::Nil,
+            closure.parameters.clone(), closure.body.clone(),
+        ]);
+        Some(list([super::symbol(name), syntax, Value::Closure(closure.clone())]))
+    }));
     let fuel = list(std::iter::repeat_n(Value::Nil, 128));
-    let input = [form, Value::Nil, Value::Nil, Value::pair(globe, forms), fuel, super::symbol("t")];
+    let environment = list([globe, forms, library]);
+    let input = [form, Value::Nil, Value::Nil, environment, fuel, super::symbol("t")];
     let prepared = PUBLIC_PLAN?(evaluator, &input).ok()?;
     if let Value::Pair(result) = prepared {
         Some(result.borrow().0.clone())
@@ -427,6 +436,41 @@ mod tests {
         assert!(make_public_plan(&mut evaluator, effect.clone()).is_none());
         evaluator.evaluate_bel(effect).unwrap();
         assert_eq!(evaluator.evaluate_bel(symbol("seen")).unwrap().to_string(), "(once)");
+    }
+
+    #[test]
+    fn public_library_preserves_aliases_tail_identity_and_live_dependencies() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let setup = Reader::new("(set build append)").read_one().unwrap();
+        evaluator.evaluate_bel(setup).unwrap();
+        let head = list([symbol("head")]);
+        let tail = Value::pair(symbol("end"), symbol("dotted"));
+        let quote = |value| list([symbol("quote"), value]);
+        let form = list([
+            symbol("build"), quote(list([head.clone()])), quote(tail.clone()),
+        ]);
+        let actual = evaluator.evaluate_bel(form.clone()).unwrap();
+        assert!(identical(&car(&actual).unwrap(), &head));
+        assert!(identical(&cdr(&actual).unwrap(), &tail));
+        if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(matches!(&evaluator.public_plan, Some((source, Some(_), _)) if identical(source, &form)));
+        }
+
+        let replace = Reader::new("(def cons (head tail) 'overridden)").read_one().unwrap();
+        evaluator.evaluate_bel(replace).unwrap();
+        assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
+        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "overridden");
+    }
+
+    #[test]
+    fn public_library_does_not_replace_a_rebound_primitive() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new("(cons 'first 'last)").read_one().unwrap();
+        assert_eq!(evaluator.evaluate_bel(form.clone()).unwrap().to_string(), "(first . last)");
+        let rebind = Reader::new("(def join (left right) 'replacement)").read_one().unwrap();
+        evaluator.evaluate_bel(rebind).unwrap();
+        assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
+        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "replacement");
     }
 
     #[test]
