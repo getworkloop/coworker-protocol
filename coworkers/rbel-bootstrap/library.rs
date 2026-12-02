@@ -21,7 +21,7 @@ const NUMERIC: &[&str] = &[
     "udrop", "i<", "i+", "i-", "i*", "i/", "i^", "r+", "r-", "r*", "r/",
     "sr+", "sr-", "srinv", "sr*", "sr/", "srrecip", "sr<", "c+", "c*",
     "litnum", "inv", "abs", "simplify", "factor", "common",
-    "recip", "+", "-", "*", "/", "inc", "dec",
+    "recip", "+", "-", "*", "/", "inc", "dec", "drop", "nth",
 ];
 const SUPPORT: &[&str] = &[
     "con", "compose", "combine", "cand", "cor", "foldr", "fuse", "is", "of",
@@ -68,7 +68,12 @@ impl Library {
         let roots = FUNCTIONS.iter().chain(DEPENDENCIES).chain(NUMERIC).chain(SUPPORT).chain(CONSTANTS);
         for &name in roots.clone() {
             let expected = bindings.get(name);
-            if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) = (expected, globals.get(name)) {
+            let host_name = match name {
+                "drop" => "rbel/whole-drop",
+                "nth" => "rbel/whole-index",
+                name => name,
+            };
+            if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) = (expected, globals.get(host_name)) {
                 if NUMERIC.contains(&name) {
                     library.targets.insert(Rc::as_ptr(callable), (Rc::from(name), Value::Closure(host.clone())));
                 } else if FUNCTIONS.contains(&name) {
@@ -238,6 +243,7 @@ impl Evaluator {
         // These routines can allocate fresh pairs but cannot mutate or perform
         // I/O. A failed speculation leaves the public error path in control.
         Ok(match self.call(target, args, &Scope::default(), 0) {
+            Ok(value) if matches!(name.as_ref(), "drop" | "nth") => value,
             Ok(value) => list([value]),
             Err(_) => Value::Nil,
         })
