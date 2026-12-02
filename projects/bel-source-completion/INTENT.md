@@ -6,11 +6,9 @@ Make the full checked-in Bel source executable in RBel. Preserve Paul Graham’s
 
 ## Current State
 
-The CLI and REPL already read forms and display evaluation results through bootstrap, RBel reader, and host formatting paths. Rust’s `impl Display for Value` in `coworkers/rbel-bootstrap/bootstrap.rs` formats values for CLI output and the REPL’s `display-text` host operation. That does not make Bel’s public `read`, `print`, `pr`, and `prn` available: the reference reader and printer remain pending in [bel.rbel.md](../../areas/rbel/bel.rbel.md).
+RBel runs the reference `read`, `print`, `pr`, and `prn`, their dependencies, and the remaining library in [bel.rbel.md](../../areas/rbel/bel.rbel.md). The CLI and REPL use Bel for value output, saved transcripts, and value-bearing diagnostics. The host provides stream handles and primitive I/O. The bespoke Rust printer and the REPL’s `display-text` operation have been removed.
 
-The printer depends on much of the remaining Bel library. Shared-structure detection needs list utilities, mutation, and numeric counters. Number formatting needs arithmetic. Symbol escaping calls `saferead`, which brings in the reader, numeric parsing, and error handling. Character queues depend on queue operations and assignment. Some pending reference definitions have active bootstrap replacements; activating them requires reconciling those roles rather than loading duplicate definitions indiscriminately.
-
-The remaining source also defines library operations beyond the reader and printer, including iteration, sorting, random values, file helpers, arrays, tables, and templates. The dependency set, missing primitives, and behavior of bootstrap replacements still need a complete audit. This project is planned; no new Bel definitions have been activated under it.
+The reference differs from `9485fe0` only in its 357 enabling fence directives. Four definitions use documented bootstrap equivalents. The implementation is integrated, and combined verification is underway. [Reference coverage](reference-coverage.md) · [Integration](integration.md)
 
 ## End State
 
