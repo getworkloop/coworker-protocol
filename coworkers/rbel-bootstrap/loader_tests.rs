@@ -38,6 +38,55 @@ fn run(path: &Path) -> Evaluator {
 }
 
 #[test]
+fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments() {
+    let files = Files::new();
+    files.write("owner.bel", r#"; The owner and its setter.
+(set feature/value 'initial feature/secondary 'initial)
+(def owner-setter (value)
+  (set feature/value value))
+(def reporter () 'original)
+(mac show-value () 'feature/value)
+(mac generate (value)
+  (list 'set 'feature/value value))"#);
+    let path = files.document("caller.rbel.md", r#"(load "owner.bel")
+(load "./owner.bel")
+(owner-setter 'quiet)
+(let feature/value 'local (set feature/value 'quiet-lexical))
+(set feature/value 'external)
+(unsafeset feature/value (set feature/secondary 'inner) feature/secondary 'safe)
+(def reporter () 'updated)
+(mac show-value () 'feature/secondary)
+(generate 'expanded)
+(list feature/value feature/secondary (reporter) (show-value))"#);
+    let mut evaluator = run(&path);
+    let events = evaluator.runtime_form(
+        Reader::new("(cdr rbel/assignment-events)").read_one().unwrap(),
+    ).unwrap();
+    let events = super::eval::proper_list(events).unwrap();
+    let mut actual = Vec::new();
+    for event in events.into_iter().rev() {
+        let fields = super::eval::proper_list(event).unwrap();
+        let to_line = |location| {
+            let location = super::eval::proper_list(location).unwrap();
+            let path = super::document_repl::bel_text(location[0].clone()).unwrap();
+            let line = super::document_repl::bel_text(location[1].clone()).unwrap();
+            format!("{}:{line}", Path::new(&path).file_name().unwrap().to_str().unwrap())
+        };
+        actual.push((fields[0].to_string(), to_line(fields[1].clone()), to_line(fields[2].clone())));
+    }
+    let actual: Vec<_> = actual.iter().map(|(a, b, c)| (a.as_str(), b.as_str(), c.as_str())).collect();
+    assert_eq!(actual, [
+        ("feature/value", "owner.bel:2", "caller.rbel.md:6"),
+        ("feature/secondary", "owner.bel:2", "caller.rbel.md:7"),
+        ("reporter", "owner.bel:5", "caller.rbel.md:8"),
+        ("show-value", "owner.bel:6", "caller.rbel.md:9"),
+        ("feature/value", "owner.bel:2", "caller.rbel.md:10"),
+    ]);
+    assert_eq!(value(&mut evaluator, "(list feature/value feature/secondary (reporter) (show-value))").unwrap(),
+        "(expanded safe updated safe)");
+}
+
+#[test]
 fn local_layers_replace_definitions_in_source_order() {
     let files = Files::new();
     files.write("guide/foundation/base.bel", "(set order (join (version) order))\n(def version () 'plain)");

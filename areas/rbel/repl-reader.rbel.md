@@ -233,24 +233,25 @@ as shallow ones.
 (def rbel/reader-done (status detail)
   (list 'done (rbel/reader-error status detail)))
 
-(def rbel/reader-deliver (parsed frames budget)
+(def rbel/reader-deliver (parsed frames budget site)
   (rbel/repl-let (status value rest) parsed
     (if (id status 'ok)
-        (rbel/reader-more rest frames budget (list (rbel/repl-host 'located value)))
+        (rbel/reader-more rest frames budget (list (rbel/repl-host 'located value site)))
         (list 'done parsed))))
 
 (def rbel/reader-close (source frames budget frame value)
-  (rbel/reader-more source (cdr frames) (join nil budget)
-    (list (rbel/repl-host 'located
-            (if (car (cdr (cdr (cdr frame)))) (list 'fn '(_) value) value)))))
+  (rbel/repl-let (kind end items bracket site) frame
+    (let body (rbel/repl-host 'located value site)
+      (rbel/reader-more source (cdr frames) (join nil budget)
+        (list (if bracket (rbel/repl-host 'located (list 'fn '(_) body) site) body))))))
 
 (def rbel/reader-accept (source frames budget value)
   (if (no frames) (list 'done (rbel/reader-ok value source))
       (let frame (car frames)
         (if (id (car frame) 'wrap)
             (rbel/reader-accept source (cdr frames) (join nil budget)
-              (rbel/repl-host 'located (list (cadr frame) value)))
-            (rbel/repl-let (kind end items bracket) frame
+              (rbel/repl-host 'located (list (cadr frame) value) (caddr frame)))
+            (rbel/repl-let (kind end items bracket site) frame
               (if (id kind 'dotted)
                   (let closing (rbel/reader-skip source)
                     (if (id (car closing) end)
@@ -258,21 +259,21 @@ as shallow ones.
                           (rbel/repl-reverse-onto items value))
                         (rbel/reader-done 'invalid "expected closing parenthesis after dotted tail")))
                   (rbel/reader-more source
-                    (join (list kind end (join value items) bracket) (cdr frames))
+                    (join (list kind end (join value items) bracket site) (cdr frames))
                     budget nil)))))))
 
 (def rbel/reader-open (source frames budget frame)
   (rbel/reader-more source (join frame frames) (cdr budget) nil))
 
 (def rbel/reader-in-list (source frames budget frame)
-  (rbel/repl-let (kind end items bracket) frame
+  (rbel/repl-let (kind end items bracket site) frame
     (let c (car source)
       (if (no c) (rbel/reader-done 'incomplete "unterminated list")
           (id c end)
           (rbel/reader-close (cdr source) frames budget frame (repl-reverse items))
           (and (id c \.) (rbel/repl-break (cadr source)))
           (if items
-              (rbel/reader-more (cdr source) (join (list 'dotted end items bracket) (cdr frames))
+              (rbel/reader-more (cdr source) (join (list 'dotted end items bracket site) (cdr frames))
                 budget nil)
               (rbel/reader-done 'invalid "expected an element before dot"))
           (rbel/reader-dispatch source frames budget)))))
@@ -294,14 +295,14 @@ cursor is known.
           (if (no c)
               (if frames (rbel/reader-done 'incomplete "expected a Bel expression")
                   (list 'done (list 'eof nil nil)))
-              (id c \() (rbel/reader-open tail frames budget (list 'list \) nil nil))
-              (id c \[) (rbel/reader-open tail frames budget (list 'list \] nil t))
+              (id c \() (rbel/reader-open tail frames budget (list 'list \) nil nil source))
+              (id c \[) (rbel/reader-open tail frames budget (list 'list \] nil t source))
               (id c \)) (rbel/reader-done 'invalid "unexpected closing parenthesis")
-              (id c \') (rbel/reader-open tail frames budget (list 'wrap 'quote))
-              (id c \`) (rbel/reader-open tail frames budget (list 'wrap 'quasiquote))
-              (id c \,) (rbel/reader-open tail frames budget (list 'wrap 'unquote))
-              (id c \\) (rbel/reader-deliver (rbel/reader-character tail) frames budget)
-              (id c \") (rbel/reader-deliver (rbel/reader-string tail) frames budget)
+              (id c \') (rbel/reader-open tail frames budget (list 'wrap 'quote source))
+              (id c \`) (rbel/reader-open tail frames budget (list 'wrap 'quasiquote source))
+              (id c \,) (rbel/reader-open tail frames budget (list 'wrap 'unquote source))
+              (id c \\) (rbel/reader-deliver (rbel/reader-character tail) frames budget source)
+              (id c \") (rbel/reader-deliver (rbel/reader-string tail) frames budget source)
               (rbel/repl-break c) (rbel/reader-done 'invalid "syntax is outside the bootstrap reader subset")
               (and (id c \.) (rbel/repl-break (car tail))) (rbel/reader-done 'invalid "unexpected dot")
               (rbel/repl-let (word end) (rbel/repl-word-span tail (join c nil))

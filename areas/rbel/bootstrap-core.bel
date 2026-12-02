@@ -109,8 +109,9 @@
      (fn (bindings name value)
        (let cell (bootstrap-global-cell name bindings)
          (if cell (xdr cell value)
-                  (let updated (xdr bindings (join (join name value) (cdr bindings)))
-                    value))))
+                  (let new-cell (rbel/source 'remember (join name value) bootstrap-source-marker)
+                    (let updated (xdr bindings (join new-cell (cdr bindings)))
+                      value)))))
      bootstrap-expand-def
      (fn (name parameters body)
        `(set ,name (fn ,parameters ,body)))

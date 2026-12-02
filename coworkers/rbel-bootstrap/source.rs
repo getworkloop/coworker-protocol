@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 const BUNDLED: [(&str, &str); 10] = [
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),
@@ -19,6 +20,12 @@ const BUNDLED: [(&str, &str); 10] = [
 pub(super) enum Source {
     File(PathBuf),
     Bundled(&'static str),
+}
+
+#[derive(Clone)]
+pub(super) struct SourceSite {
+    pub(super) file: Option<Rc<Source>>,
+    pub(super) line: Option<usize>,
 }
 
 impl Source {

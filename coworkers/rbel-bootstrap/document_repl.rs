@@ -1,4 +1,4 @@
-use super::{eval::{Evaluator, list, proper_list, symbol, text_value}, source::Source, Reader, Value};
+use super::{eval::{Evaluator, list, proper_list, symbol, text_value}, source::{Source, SourceSite}, Reader, Value};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -185,14 +185,10 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
         } else {
             Value::Nil
         }),
-        ("located", [value]) => {
-            let (Value::Pair(pair), Some(source)) = (value, evaluator.source()) else {
-                return Ok(value.clone());
-            };
-            let (car, cdr) = pair.borrow().clone();
-            let Value::Pair(mut located) = Value::list([car].into_iter(), cdr) else { unreachable!() };
-            Rc::get_mut(&mut located).expect("fresh reader pair").source = Some(source);
-            Ok(Value::Pair(located))
+        ("located", [value, cursor]) => {
+            let site = cursor.source_site().cloned()
+                .unwrap_or_else(|| Rc::new(SourceSite { file: evaluator.source(), line: None }));
+            Ok(value.clone().with_source(site))
         }
         ("symbol", [word]) => bel_text(word.clone()).map(|word| read_symbol(&word)),
         ("evaluate", [Value::Symbol(kind), form]) => {
