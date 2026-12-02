@@ -89,3 +89,28 @@
                 (fn (name . spec)
                   (list 'do1 (apply reference name spec)
                         (list '(lit prim rbel/register-form) (list 'quote name))))))))
+
+; The initial fn form is needed to assemble the library. Once its public
+; macro exists, ordinary operator evaluation resolves fn and its aliases.
+; The constructor can reuse the source-aware implementation for the intact
+; transformer. Mutated syntax and replacements use ordinary macro dispatch.
+(def rbel/copy-syntax (syntax)
+  (if (pair syntax)
+      (join (rbel/copy-syntax (car syntax)) (rbel/copy-syntax (cdr syntax)))
+      syntax))
+
+(set rbel/source-fn (cdr (get 'fn globe id))
+     rbel/source-fn-shape (rbel/copy-syntax rbel/source-fn)
+     rbel/source-fn-handler (cdr (get 'fn forms id))
+     rbel/source-list (cdr (get 'list globe id))
+     rbel/apply-source-macro applym)
+
+(set forms (keep (fn (entry) (no (id (car entry) 'fn))) forms))
+
+(def applym (mac args a s r m)
+  (if (and (id mac rbel/source-fn)
+           (rbel/fast-library 'matches-syntax mac rbel/source-fn-shape)
+           (id (cdr (lookup 'list a s (cadr m))) rbel/source-list)
+           (id (cdr (lookup 'scope a s (cadr m))) a))
+      (rbel/source-fn-handler args a s r m)
+      (rbel/apply-source-macro mac args a s r m)))

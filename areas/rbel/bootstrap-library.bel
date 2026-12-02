@@ -10,7 +10,7 @@
 ; fn is a special form in the bootstrap evaluator. Sequence additional
 ; expressions using Bel's public do macro, capturing the caller's environment.
 (form fn (operands env s r m)
-  (if (cdr operands)
+  (if operands
       (let body (if (cddr operands) (cons 'do (cdr operands)) (cadr operands))
         (mev s (cons (list 'lit 'clo env (car operands) body) r) m))
-      (sigerr 'bad-form s r m)))
+      (sigerr 'underargs s r m)))
