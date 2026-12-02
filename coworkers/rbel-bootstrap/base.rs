@@ -839,7 +839,7 @@ impl Evaluator {
                     #[cfg(rbel_startup_images)]
                     if let Some(plan) = closure.aot.get() {
                         if plan.dependencies == self.compiler_dependencies()
-                            && arguments.len() == plan.arity && machine.depth < 1900
+                            && (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
                         {
                             let result = (plan.code)(self, &arguments)?;
                             if !plan.declines_nil || !matches!(result, Value::Nil) {

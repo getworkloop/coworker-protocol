@@ -5,7 +5,7 @@ pub(in super::super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Value>
 #[derive(Clone, Copy)]
 pub(in super::super) struct Plan {
     pub(super) dependencies: (u64, u64),
-    pub(super) arity: usize,
+    pub(super) arity: (usize, usize),
     pub(super) code: Native,
     pub(super) declines_nil: bool,
 }
@@ -36,7 +36,7 @@ fn type_value(evaluator: &mut Evaluator, value: Value) -> Result<Value> {
     Primitive::Type.call(evaluator, &[value])
 }
 
-type Entry = (&'static str, usize, &'static str, &'static str, Native, bool, bool, &'static [(usize, &'static str)]);
+type Entry = (&'static str, (usize, usize), &'static str, &'static str, Native, bool, bool, &'static [(usize, &'static str)]);
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
 
@@ -174,6 +174,29 @@ mod tests {
         let rebind = Reader::new("(rbel-bind 'id (rbel-closure (left right) nil))").read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
         assert!(matches!(evaluator.runtime_call("no", vec![Value::Nil]).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    fn compiled_rest_transformer_preserves_operands_and_handles_large_calls() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(transformer) = &evaluator.globals["bootstrap-expand-if"] else { unreachable!() };
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert_eq!(transformer.aot.get().unwrap().arity, (0, 12));
+        }
+        let operand = Reader::new("(quote (a))").read_one().unwrap();
+        let run = |evaluator: &mut Evaluator, args| evaluator.runtime_call("bootstrap-expand-if", args).unwrap();
+        assert!(matches!(run(&mut evaluator, vec![]), Value::Nil));
+        assert!(identical(&run(&mut evaluator, vec![operand.clone()]), &operand));
+        let expanded = proper_list(run(&mut evaluator, vec![symbol("t"), operand.clone(), Value::Nil])).unwrap();
+        assert!(identical(&expanded[2], &operand));
+
+        let mut args = vec![Value::Nil; 12];
+        args.push(operand.clone());
+        let mut expanded = run(&mut evaluator, args);
+        for _ in 0..6 {
+            expanded = proper_list(expanded).unwrap().pop().unwrap();
+        }
+        assert!(identical(&expanded, &operand));
     }
 
     #[test]

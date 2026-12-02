@@ -12,7 +12,10 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbel/bel.rbel.md", "areas/rbel/rbel.rbel.md")
-bootstrap_compiled = frozenset("no atom cadr bootstrap-parameter-list-p bootstrap-expand-fn".split())
+bootstrap_compiled = frozenset("""
+no atom cadr bootstrap-parameter-list-p
+bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
+""".split())
 compiled = bootstrap_compiled | frozenset("""
 repl-line repl-plain-run repl-text-word repl-words
 repl-run-example repl-finish-example repl-example-result repl-render-loaded
@@ -24,6 +27,8 @@ reader-ok reader-error reader-skip-comment reader-skip reader-word
 reader-more reader-done reader-accept reader-open reader-in-list reader-dispatch
 reader-step reader-iterate reader-form
 """.split())
+# Bound recursive expansion so the generated plan stays within the VM depth margin.
+bounded_rest = {"bootstrap-expand-if": 12}
 fallback = frozenset("""reader-close reader-deliver reader-character reader-string
 repl-render rbel-evaluate-form repl-finish-example""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
@@ -76,6 +81,12 @@ def read_defs():
             assert binder == ["cdr", ["lit", ".", name]] and closure == "rbel-closure"
             yield name, params, body
             continue
+        marker = "(rbel-bind '" + name
+        if (match := re.search(re.escape(marker) + r"(?=\s)", core)):
+            _, binder, (closure, params, body) = parse(iter(tokens(core[match.start():])))
+            assert binder == "'" + name and closure == "fn"
+            yield name, params, body
+            continue
         matches = [s[match.start():] for s in sources if (match := re.search(r"(?m)^\(def " + re.escape(name) + r"\s+\(", s))]
         assert len(matches) == 1, name
         definition, actual, params, body = parse(iter(tokens(matches[0])))
@@ -119,6 +130,10 @@ def replace_form(form, old, new):
 class Lower:
     def __init__(self, name, params):
         self.name = name
+        self.rest = params if name in bounded_rest else None
+        if self.rest is not None:
+            assert isinstance(params, str) and params != "nil"
+            params = [params]
         self.params = {arg: f"v_{i}" for i, arg in enumerate(params)}
         self.index = len(self.params)
         self.literals = {}
@@ -177,6 +192,14 @@ class Lower:
             return f"car(&cdr({ref(args[0])})?)?"
         if op == "join":
             return f"Value::pair({', '.join(map(sub, args))})"
+        if op == "rbel-host-call" and self.rest is not None:
+            fn, remaining = args
+            assert fn == self.name
+            tail = remaining
+            while isinstance(tail, list) and len(tail) == 2 and tail[0] == "cdr":
+                tail = tail[1]
+            assert tail == self.rest and remaining != self.rest
+            return f"{call_name(self.name)}_rest(evaluator, {sub(remaining)})?"
         if op == "list":
             return f"list([{', '.join(map(sub, args))}])"
         if op == "repl-host" and args[0] == "'space":
@@ -324,6 +347,15 @@ class Lower:
         body = self.reversed_accumulator(form) or ["    loop {", *self.emit(form, self.params, 2), "    }"]
         out = ["#[allow(unused_variables, unused_mut, unused_parens, clippy::never_loop)]",
                f"fn {call_name(self.name)}(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {{"]
+        if self.rest is not None:
+            function = call_name(self.name)
+            out.extend([
+                f"    {function}_rest(evaluator, list(args.iter().cloned()))",
+                "}", "",
+                "#[allow(unused_variables, unused_mut, unused_parens, clippy::never_loop)]",
+                f"fn {function}_rest(evaluator: &mut Evaluator, mut v_0: Value) -> Result<Value> {{",
+            ])
+            return out + body + ["}", ""]
         for i, slot in enumerate(self.params.values()):
             out.append(f"    let mut {slot} = args[{i}].clone();")
         return out + body + ["}", ""]
@@ -421,7 +453,8 @@ def render():
         refs = ", ".join(f"({slot}, {json.dumps(lower.paths[key])})" for key, slot in lower.literals.items())
         routine = "rbel_constant_result" if name == "rbel-evaluate-form" else call_name(name)
         guarded = str(name == "rbel-evaluate-form").lower()
-        metadata = [json.dumps(name), str(len(params)), json.dumps(syntax(params), ensure_ascii=False),
+        arities = f"(0, {bounded_rest[name]})" if lower.rest is not None else f"({len(params)}, {len(params)})"
+        metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
                     json.dumps(syntax(body), ensure_ascii=False), routine, guarded, str(name in bootstrap_compiled).lower(), f"&[{refs}]"]
         table.append("    (" + ", ".join(metadata) + "),")
     symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
