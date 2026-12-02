@@ -49,7 +49,7 @@ public-plan-application public-plan-form public-plan-library-specs public-plan-s
 public-plan-library-functions public-plan-library-primitives public-plan-library
 """.split())
 fallback = frozenset("""rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
-rbel/repl-render rbel/evaluate-form rbel/repl-finish-example""".split())
+rbel/repl-render rbel/evaluate-form rbel/repl-finish-example rbel/repl-saved-result""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
 def tokens(source):

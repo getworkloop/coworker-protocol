@@ -81,15 +81,31 @@ An example with an expectation keeps its original source and displays
 a check mark or diagnostic. If an example without an expectation fails
 during evaluation, the REPL displays the error and omits the failed form
 from the transcript. Add saved fragments directly to the reversed transcript.
+Inside a multiline result, escape the first backtick when a line starts
+with three or more. This also protects lines with leading whitespace.
 
 ```rbel code runtime
+(def rbel/repl-escape-result-lines (text leading reversed)
+  (if text
+      (let first (car text)
+        (if (and leading (id first \`) (id (cadr text) \`) (id (caddr text) \`))
+            (rbel/repl-escape-result-lines (cdr text) nil (join first (join \\ reversed)))
+            (rbel/repl-escape-result-lines (cdr text)
+              (or (id first \lf) (and leading (rbel/repl-space first)))
+              (join first reversed))))
+      (repl-reverse reversed)))
+
+(def rbel/repl-saved-result (text)
+  (if (mem \lf text id) (rbel/repl-escape-result-lines text nil nil) text))
+
 (def rbel/repl-example-result (transcript output source separator status detail)
   (let prefix (if (and separator (no (id (car source) \lf)))
                 (join (list \lf) transcript)
                 transcript)
     (if (id status 'generated)
         (let result (list "=> " detail)
-          (list (rbel/repl-reverse-onto result (join (list \lf) (join source prefix)))
+          (list (rbel/repl-reverse-onto (list (car result) (rbel/repl-saved-result detail))
+                  (join (list \lf) (join source prefix)))
                 (join result output)
                 t))
         (id status 'checked)
