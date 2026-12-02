@@ -561,7 +561,7 @@ def lower_symbol_span(params, form):
 # The lowering rules use these macro and fallback semantics.
 REFERENCE_SOURCES = {
     'bel.rbel.md': '88a8e6abf02a314446b36fc64412e4ccde11a8b87b56e848ae0b992d05870472',
-    'bootstrap-core.bel': 'b837afa82ad04076dc58ba868d1e4366c643f12b70a0eee544df12941eff6767',
+    'bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
     'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
 }
 
@@ -569,8 +569,8 @@ REFERENCE_FORMS = {
     ('def', 'rbel/evaluate-form'): '7333e478c85dd81c93f2dbdf15fbfb6475a3abe1dfd385b9f5a98cd775dc92d6',
     ('def', 'rbel/example-result'): 'de19b564faa9872a80d2bf197a1324f399a2d1ed2b1cdc75af11b4c9858fccf3',
     ('def', 'rbel/repl-render'): 'caa19d8bf69e29d33c823983805d54ca8a7517844e23573e796c8499e41b7365',
-    ('def', 'rbel/reader-close'): '843cc6813d6751a2a5e19dac3765cf3e8fdf8f03b96fee14545374c292cbad1b',
-    ('def', 'rbel/reader-deliver'): '511ee4ffc96e3de74e8ce808fb6afe9df20d16ff9e0338a9bdc40893f5dce988',
+    ('def', 'rbel/reader-close'): '23d0fe29be92bdcc17860f75350e07d983cd13e2e222eda8cbb095b9d20837d7',
+    ('def', 'rbel/reader-deliver'): 'e779ea46c31995871258403b935a0e87affd67eca2c34823395f8b876a9bd4c7',
     ('def', 'rbel/reader-character'): 'f65a6403955c96479ddf94a4a3cecd1097cb74874161d8c15d2df391644b4f70',
     ('def', 'rbel/reader-string'): '569d08a30ccbeeb640509ad96f6738d28ed83d66f20ec9a35af0a6cafda8b3fe',
     ('set', 'rbel/repl-bind-fields'): '331d36e46286e5de80b49116dc0c7e7b5c8d1a7b41612f2ed90d134e97685a3e',

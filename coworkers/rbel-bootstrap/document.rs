@@ -98,15 +98,14 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     let mut public = public.into_iter();
     let (kind, line, body) = public.next().ok_or("missing Bel foundation block")?;
     execute_block(evaluator, kind, line, &body, &mut |_| {})?;
-    read_forms(
-        include_str!("../../areas/rbel/bootstrap-assignment.bel"),
-        None,
-        |form| evaluator.runtime_form(form).map(Some),
-    )?;
+    let assignment = Source::bundled("bootstrap-assignment.bel")?;
+    read_forms(&assignment.read()?, Some(Rc::new(assignment)), |form| {
+        evaluator.runtime_form(form).map(Some)
+    })?;
     for (kind, line, body) in public {
         execute_block(evaluator, kind, line, &body, &mut |_| {})?;
     }
-    Ok(())
+    evaluator.runtime_call("rbel/install-printer-bindings", vec![]).map(|_| ())
 }
 
 pub(super) fn scan_document(

@@ -250,7 +250,7 @@ as shallow ones.
       (let frame (car frames)
         (if (id (car frame) 'wrap)
             (rbel/reader-accept source (cdr frames) (join nil budget)
-              (rbel/repl-host 'located (list (cadr frame) value) (caddr frame)))
+              (rbel/repl-host 'located (list (cadr frame) value) (car (cdr (cdr frame)))))
             (rbel/repl-let (kind end items bracket site) frame
               (if (id kind 'dotted)
                   (let closing (rbel/reader-skip source)
