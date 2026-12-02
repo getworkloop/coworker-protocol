@@ -186,9 +186,11 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
             Value::Nil
         }),
         ("located", [value, cursor]) => {
-            let site = cursor.source_site().cloned()
-                .unwrap_or_else(|| Rc::new(SourceSite { file: evaluator.source(), line: None }));
-            Ok(value.clone().with_source(site))
+            if let Value::Pair(pair) = value {
+                pair.source.get_or_init(|| cursor.source_site().cloned()
+                    .unwrap_or_else(|| Rc::new(SourceSite { file: None, line: None })));
+            }
+            Ok(value.clone())
         }
         ("symbol", [word]) => bel_text(word.clone()).map(|word| read_symbol(&word)),
         ("evaluate", [Value::Symbol(kind), form]) => {
