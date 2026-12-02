@@ -48,6 +48,17 @@ struct Pair {
     source: std::cell::OnceCell<Rc<source::SourceSite>>,
 }
 
+impl Drop for Pair {
+    fn drop(&mut self) {
+        // Release a uniquely owned list spine without recursing once per cell.
+        let mut tail = std::mem::replace(&mut self.parts.get_mut().1, Value::Nil);
+        while let Value::Pair(pair) = tail {
+            let Ok(mut pair) = Rc::try_unwrap(pair) else { break };
+            tail = std::mem::replace(&mut pair.parts.get_mut().1, Value::Nil);
+        }
+    }
+}
+
 impl std::ops::Deref for Pair {
     type Target = RefCell<(Value, Value)>;
     fn deref(&self) -> &Self::Target { &self.parts }
