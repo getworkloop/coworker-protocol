@@ -1,0 +1,13 @@
+[0mdirenv: loading /Volumes/Extra/code/getworkloop/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+native semantic-checks matching status 0
+wasm semantic-checks matching status 0
+native marker-checks matching status 0
+wasm marker-checks matching status 0
+native marker-location matching status 1
+wasm marker-location matching status 1
+native marker-unknown matching status 1
+wasm marker-unknown matching status 1

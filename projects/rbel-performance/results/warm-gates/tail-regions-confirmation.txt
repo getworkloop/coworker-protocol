@@ -1,0 +1,241 @@
+[0mdirenv: loading /Volumes/Extra/code/getworkloop/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Volumes/Extra/code/getworkloop/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+
+running 6 tests
+test eval::base::aot::tests::bootstrap_compilation_uses_live_dependencies_outside_the_repl ... ok
+test eval::base::aot::tests::compiled_lookup_preserves_entries_and_falls_back_for_tree_keys ... ok
+test eval::base::aot::tests::compiled_proper_uses_the_live_pair_predicate ... ok
+test eval::base::aot::tests::compiled_rest_transformer_preserves_operands_and_handles_large_calls ... ok
+test eval::base::aot::tests::compiled_literal_returns_fresh_membership_results_and_checks_dependencies ... ok
+test eval::base::aot::tests::compiled_tail_regions_keep_results_and_observe_live_dispatch ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.76s
+
+run 1 lookup-final
+cold-startup 0.004940917
+bootstrap-closure-calls 0.000000224
+bootstrap-nested-arguments 0.000104860
+bel-two-parameter-call 0.001148542
+bel-list-traversal-8 0.016125333
+bel-list-traversal-16 0.031882403
+bel-list-traversal-32 0.065415153
+bel-list-allocation 0.001919225
+bel-append-eight 0.166740500
+runtime-append-eight 0.000030274
+bel-string-concatenation-5 0.034282166
+bel-string-concatenation-25 0.156591584
+launch-cons-list 0.014731596
+launch-destructure 0.002498450
+launch-apply-or 0.002906292
+repl-example-paste 0.000646825
+bel-reader-checked-example 0.000475175
+repl-checked-submission 0.002193208
+public-get-first-id 0.011977958
+public-get-last-id 0.106485416
+public-get-last-default 0.105241167
+run 1 tail-final
+cold-startup 0.005038166
+bootstrap-closure-calls 0.000000223
+bootstrap-nested-arguments 0.000101998
+bel-two-parameter-call 0.000948538
+bel-list-traversal-8 0.013393014
+bel-list-traversal-16 0.026720625
+bel-list-traversal-32 0.054120375
+bel-list-allocation 0.001600983
+bel-append-eight 0.144685791
+runtime-append-eight 0.000029229
+bel-string-concatenation-5 0.029349250
+bel-string-concatenation-25 0.135480291
+launch-cons-list 0.012436033
+launch-destructure 0.002117708
+launch-apply-or 0.002381029
+repl-example-paste 0.000636796
+bel-reader-checked-example 0.000485200
+repl-checked-submission 0.002183666
+public-get-first-id 0.009888750
+public-get-last-id 0.090779000
+public-get-last-default 0.089159209
+run 2 tail-final
+cold-startup 0.004918500
+bootstrap-closure-calls 0.000000243
+bootstrap-nested-arguments 0.000114497
+bel-two-parameter-call 0.000980421
+bel-list-traversal-8 0.013409333
+bel-list-traversal-16 0.027804333
+bel-list-traversal-32 0.054927875
+bel-list-allocation 0.001589850
+bel-append-eight 0.145421041
+runtime-append-eight 0.000029373
+bel-string-concatenation-5 0.029251667
+bel-string-concatenation-25 0.133983917
+launch-cons-list 0.012340850
+launch-destructure 0.002130308
+launch-apply-or 0.002352946
+repl-example-paste 0.000644779
+bel-reader-checked-example 0.000466404
+repl-checked-submission 0.002144542
+public-get-first-id 0.010050709
+public-get-last-id 0.089769458
+public-get-last-default 0.097920875
+run 2 lookup-final
+cold-startup 0.005024000
+bootstrap-closure-calls 0.000000223
+bootstrap-nested-arguments 0.000103846
+bel-two-parameter-call 0.001161517
+bel-list-traversal-8 0.015887764
+bel-list-traversal-16 0.031579194
+bel-list-traversal-32 0.063442792
+bel-list-allocation 0.001865108
+bel-append-eight 0.165321167
+runtime-append-eight 0.000029348
+bel-string-concatenation-5 0.033928083
+bel-string-concatenation-25 0.153728000
+launch-cons-list 0.014622988
+launch-destructure 0.002492533
+launch-apply-or 0.002864562
+repl-example-paste 0.000667004
+bel-reader-checked-example 0.000479000
+repl-checked-submission 0.002217250
+public-get-first-id 0.011834500
+public-get-last-id 0.103619667
+public-get-last-default 0.103461167
+run 3 lookup-final
+cold-startup 0.004876042
+bootstrap-closure-calls 0.000000220
+bootstrap-nested-arguments 0.000103172
+bel-two-parameter-call 0.001112512
+bel-list-traversal-8 0.015539486
+bel-list-traversal-16 0.031206430
+bel-list-traversal-32 0.062321139
+bel-list-allocation 0.001890433
+bel-append-eight 0.163732125
+runtime-append-eight 0.000029206
+bel-string-concatenation-5 0.033745958
+bel-string-concatenation-25 0.154674709
+launch-cons-list 0.014422879
+launch-destructure 0.002490288
+launch-apply-or 0.002813713
+repl-example-paste 0.000662446
+bel-reader-checked-example 0.000468325
+repl-checked-submission 0.002096959
+public-get-first-id 0.012135042
+public-get-last-id 0.104154583
+public-get-last-default 0.103327167
+run 3 tail-final
+cold-startup 0.004904958
+bootstrap-closure-calls 0.000000221
+bootstrap-nested-arguments 0.000103338
+bel-two-parameter-call 0.000922125
+bel-list-traversal-8 0.013277208
+bel-list-traversal-16 0.026768347
+bel-list-traversal-32 0.053689625
+bel-list-allocation 0.001591358
+bel-append-eight 0.144419000
+runtime-append-eight 0.000029477
+bel-string-concatenation-5 0.030306917
+bel-string-concatenation-25 0.135003625
+launch-cons-list 0.012526304
+launch-destructure 0.002149342
+launch-apply-or 0.002424329
+repl-example-paste 0.000639975
+bel-reader-checked-example 0.000504571
+repl-checked-submission 0.002201583
+public-get-first-id 0.010505000
+public-get-last-id 0.094772417
+public-get-last-default 0.088983000
+run 4 tail-final
+cold-startup 0.004941167
+bootstrap-closure-calls 0.000000223
+bootstrap-nested-arguments 0.000103797
+bel-two-parameter-call 0.000949738
+bel-list-traversal-8 0.013346639
+bel-list-traversal-16 0.026775125
+bel-list-traversal-32 0.053657583
+bel-list-allocation 0.001619425
+bel-append-eight 0.145532584
+runtime-append-eight 0.000029286
+bel-string-concatenation-5 0.029620291
+bel-string-concatenation-25 0.135434417
+launch-cons-list 0.012294496
+launch-destructure 0.002114625
+launch-apply-or 0.002380388
+repl-example-paste 0.000640904
+bel-reader-checked-example 0.000467221
+repl-checked-submission 0.002144125
+public-get-first-id 0.010292458
+public-get-last-id 0.089881875
+public-get-last-default 0.089449500
+run 4 lookup-final
+cold-startup 0.004930334
+bootstrap-closure-calls 0.000000221
+bootstrap-nested-arguments 0.000104703
+bel-two-parameter-call 0.001109704
+bel-list-traversal-8 0.015438097
+bel-list-traversal-16 0.031535667
+bel-list-traversal-32 0.062426750
+bel-list-allocation 0.001843167
+bel-append-eight 0.165070750
+runtime-append-eight 0.000029242
+bel-string-concatenation-5 0.033656958
+bel-string-concatenation-25 0.154216166
+launch-cons-list 0.014266721
+launch-destructure 0.002459200
+launch-apply-or 0.002797879
+repl-example-paste 0.000635512
+bel-reader-checked-example 0.000471038
+repl-checked-submission 0.002130917
+public-get-first-id 0.012006292
+public-get-last-id 0.103713375
+public-get-last-default 0.103676167
+run 5 lookup-final
+cold-startup 0.004906584
+bootstrap-closure-calls 0.000000221
+bootstrap-nested-arguments 0.000104052
+bel-two-parameter-call 0.001118879
+bel-list-traversal-8 0.015934236
+bel-list-traversal-16 0.031722750
+bel-list-traversal-32 0.062810667
+bel-list-allocation 0.001872692
+bel-append-eight 0.164311917
+runtime-append-eight 0.000029352
+bel-string-concatenation-5 0.034153708
+bel-string-concatenation-25 0.155365583
+launch-cons-list 0.014545246
+launch-destructure 0.002481050
+launch-apply-or 0.002830925
+repl-example-paste 0.000648737
+bel-reader-checked-example 0.000485775
+repl-checked-submission 0.002277917
+public-get-first-id 0.011657125
+public-get-last-id 0.104368625
+public-get-last-default 0.105399750
+run 5 tail-final
+cold-startup 0.005353292
+bootstrap-closure-calls 0.000000237
+bootstrap-nested-arguments 0.000106521
+bel-two-parameter-call 0.000937483
+bel-list-traversal-8 0.013728361
+bel-list-traversal-16 0.027242111
+bel-list-traversal-32 0.054150042
+bel-list-allocation 0.001659575
+bel-append-eight 0.167308875
+runtime-append-eight 0.000029881
+bel-string-concatenation-5 0.029658042
+bel-string-concatenation-25 0.134535833
+launch-cons-list 0.012946313
+launch-destructure 0.002181021
+launch-apply-or 0.002465117
+repl-example-paste 0.000637437
+bel-reader-checked-example 0.000498325
+repl-checked-submission 0.002144958
+public-get-first-id 0.010182375
+public-get-last-id 0.090452458
+public-get-last-default 0.091129458
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.38s
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.54s
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.57s
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.48s
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.49s

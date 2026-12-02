@@ -843,7 +843,7 @@ impl Evaluator {
                         {
                             if let Some(result) = (plan.code)(self, &arguments)? {
                                 machine.recycle_operands(arguments);
-                                step = Step::Done(result);
+                                step = result;
                                 continue;
                             }
                         }
