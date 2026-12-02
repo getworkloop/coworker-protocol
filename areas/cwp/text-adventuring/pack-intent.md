@@ -17,6 +17,7 @@ The pack supplies the definitions needed to assemble an adventure with @you, @gm
 - Inherit the [Text Adventuring root intent](./INTENT.md).
 - Define dependencies before executable uses and introduce each idea before its code.
 - Keep scenario-specific state in the instance and host implementation behavior in the runtime.
+- Define the `conversations` collection, its conversation item contract, and supported actions including `create--conversation`. Each instance assembles its own collection; the play walkthrough creates individual conversations within it.
 - Packs name adapter bindings; the runtime supplies implementations.
 - Treat coworkers equally. Define person, software, and AI execution integrations for the @gm, with person as the default. Each invocation can prefer another integration or require it explicitly without changing the @gm’s identity. Routing is configurable per coworker; the runtime validates and records the executor. Keep execution adapters distinct from communication adapters.
 - Define the dice action and repeatable seed behavior clearly enough to verify the software @gm’s use of its result.
