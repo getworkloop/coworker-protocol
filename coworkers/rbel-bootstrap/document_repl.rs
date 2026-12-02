@@ -138,6 +138,22 @@ pub(super) fn read_section(evaluator: &mut Evaluator, kind: &str, cursor: Value)
     evaluator.runtime_call("rbel/repl-read", vec![symbol(kind), cursor])
 }
 
+pub(super) fn read_one(evaluator: &mut Evaluator, source: &str) -> Result<Value, String> {
+    let (status, value, rest) = reader_result(evaluator, text_value(source), &reader_budget())?;
+    match status.as_str() {
+        "ok" => {
+            let rest = evaluator.runtime_call("rbel/reader-skip", vec![rest])?;
+            if !matches!(rest, Value::Nil) {
+                return Err("expected exactly one Bel expression".into());
+            }
+            Ok(value)
+        }
+        "eof" => Err("expected a Bel expression".into()),
+        "invalid" | "incomplete" => Err(bel_text(value)?),
+        _ => Err("invalid Bel reader status".into()),
+    }
+}
+
 fn diagnostic(error: &str) -> Value {
     text_value(error.strip_prefix("Bel evaluator: ").unwrap_or(error))
 }
