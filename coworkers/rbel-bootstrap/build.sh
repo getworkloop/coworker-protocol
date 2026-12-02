@@ -19,6 +19,7 @@ if ! command -v python3 >/dev/null 2>&1 || ! python3 -I "$bootstrap/compile_bel.
 const LITERALS: usize = 0;
 const NATIVE: &[Entry] = &[];
 const PUBLIC_PLAN: Option<PublicLowerer> = None;
+const PUBLIC_LIBRARY: &[&str] = &[];
 RUST
 fi
 RBEL_STARTUP_IMAGES="$work" rustc --edition=2021 -O --cfg rbel_startup_images \

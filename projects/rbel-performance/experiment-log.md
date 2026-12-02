@@ -517,6 +517,14 @@ The fixed gate is the existing 25-character-prefix concatenation. Its Bel helper
 
 The fixed gate is the existing public append of eight entries onto a dotted tail. The shared private Bel append plan already copies those spines in about 0.8 µs. Test whether a compiled public call can reuse a verified bootstrap closure when its actual public definition and transitive call dependencies have the same meaning. Check the live public globals at preparation, retain the original input identities, and invalidate on rebinding. Begin with the standard pure list-building definitions in plain Bel and keep arbitrary callbacks and overrides on the ordinary public evaluator. Compare public append and the variadic cons sibling before re-running all eleven.
 
+**Public library screen.** Three alternating paired samples moved public append 55.649 → 0.00129 ms and variadic cons 5.523 → 0.00185 ms. The rules and dependency checks are written in Bel. The bootstrap passes the audited closure syntax and callable values to the compiler. The compiler checks the current public function, primitive, and transitive definitions before reusing a closure. An alias can reuse the same verified target. A replaced public cons or join must disable the shortcut and remain visible to append or cons. Full verification uses the original public workloads and explicitly checks identity and the two override cases. [Three paired samples](results/warm-gates/library-bridge-screen.txt)
+
+**Gate three passed.** Public append reached **0.00121 ms** (0.00121–0.00129) and variadic cons **0.00183 ms**. All eleven original cases and the three new lookup probes were rerun. Apply-or remains at 1.088 ms. The prior gates stayed below target, including destructuring at a 0.983 ms median. All 64 native tests passed in five optimized runs and with compilation disabled. Wasm passed the language document and all 20 supported cases in both modes. The library tests checked original element and tail identity from an alias and observed public replacements of cons and join. [Medians and ranges](results/warm-gates/library-bridge-medians.txt) · [Full verification](results/warm-gates/library-bridge-confirmation.txt)
+
+### Gate four, complex calls and binding
+
+The only original case still above 1 ms is apply-or. Profile the exact timed path after the untimed expectation check. Then test guarded lowering of the built-in marker dispatcher using existing VM tail steps. Start with its small identity-based case selection and keep the interpreter branch for protection markers. The check compares continuation argument identity, scheduling, locations, unknown tags, and live handler replacement. If the marker trial misses the screen, use the new profile to select the next shared control-flow improvement.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

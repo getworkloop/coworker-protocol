@@ -41,7 +41,8 @@ optimizer_helpers = {"bootstrap-no-stack-marker", "bootstrap-reverse-onto", "boo
 public_helpers = frozenset("""
 public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
-public-plan-application public-plan-form
+public-plan-application public-plan-form public-plan-library-specs public-plan-same-syntax
+public-plan-library-functions public-plan-library-primitives public-plan-library
 """.split())
 fallback = frozenset("""reader-close reader-deliver reader-character reader-string
 repl-render rbel-evaluate-form repl-finish-example""".split())
@@ -599,12 +600,17 @@ def lower_lookup(params, body):
     ]
 
 
-def lower_optimizer_helper(name, file="bootstrap-optimizer.bel"):
+def read_optimizer_helper(name, file="bootstrap-optimizer.bel"):
     optimizer = (root / "areas" / "rbel" / file).read_text()
     marker = re.search(r"(?m)^\(def " + re.escape(name) + r"(?=\s)", optimizer)
     assert marker is not None, name
     op, symbol, parameters, helper = parse(iter(tokens(optimizer[marker.start():])))
     assert (op, symbol) == ("def", name)
+    return parameters, helper
+
+
+def lower_optimizer_helper(name, file="bootstrap-optimizer.bel"):
+    parameters, helper = read_optimizer_helper(name, file)
     return Lower(name, parameters).render(helper)
 
 
@@ -700,8 +706,20 @@ def render():
     symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
     storage = [f"thread_local! {{ static CONSTANTS: [Value; {len(symbol_indices)}] = [{symbols}]; }}",
                "fn constant(index: usize) -> Value { CONSTANTS.with(|values| values[index].clone()) }"]
-    entry = "const PUBLIC_PLAN: Option<PublicLowerer> = Some(public_plan_form);"
-    return "\n".join(storage + [f"const LITERALS: usize = {literal_count};", entry] +
+    _, libraries = read_optimizer_helper("public-plan-library-specs", "public-optimizer.bel")
+    assert libraries[0] == "list"
+    dependencies = set()
+    for constructor, name, functions, primitives in libraries[1:]:
+        assert constructor == functions[0] == primitives[0] == "list" and name in functions
+        assert all(dep.startswith("'") for dep in functions[1:])
+        dependencies.update(dep[1:] for dep in functions[1:])
+    assert dependencies <= bootstrap_compiled | guarded_helpers
+    names = ", ".join(json.dumps(name) for name in sorted(dependencies))
+    public = [
+        "const PUBLIC_PLAN: Option<PublicLowerer> = Some(public_plan_form);",
+        f"const PUBLIC_LIBRARY: &[&str] = &[{names}];",
+    ]
+    return "\n".join(storage + [f"const LITERALS: usize = {literal_count};"] + public +
                      out + ["const NATIVE: &[Entry] = &[", *table, "];", ""])
 
 if __name__ == "__main__":
@@ -710,5 +728,6 @@ if __name__ == "__main__":
         text = render()
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
         text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\n"
-                "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n")
+                "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
+                "const PUBLIC_LIBRARY: &[&str] = &[];\n")
     output.write_text(text, encoding="utf-8")
