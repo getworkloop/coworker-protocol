@@ -124,7 +124,8 @@ impl Library {
 
     pub(super) fn initial_forms(&self, globe: &Value) -> bool {
         self.expected.get("forms").is_none_or(|expected|
-            value_for(&symbol("forms"), globe.clone()).is_some_and(|actual| identical(&actual, expected)))
+            symbol_bindings(globe.clone()).is_some_and(|bindings|
+                bindings.get("forms").is_some_and(|actual| identical(actual, expected))))
     }
 
     fn matches(&mut self, revision: u64, globe: &Value) -> bool {
