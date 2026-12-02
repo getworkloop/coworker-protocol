@@ -15,7 +15,7 @@ paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbe
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
-proper pair char
+proper pair char string literal
 """.split())
 compiled = bootstrap_compiled | frozenset("""
 repl-line repl-plain-run repl-text-word repl-words
@@ -30,6 +30,11 @@ reader-step reader-iterate reader-form
 """.split())
 # Bound recursive expansion so the generated plan stays within the VM depth margin.
 bounded_rest = {"bootstrap-expand-if": 12}
+# These reference closures are inlined by the pure atomic and list rules.
+guarded_helpers = frozenset("""
+= all some in mem caris begins list append cons reduce
+""".split())
+static_predicates = {("all", "char"): "all-with-char"}
 fallback = frozenset("""reader-close reader-deliver reader-character reader-string
 repl-render rbel-evaluate-form repl-finish-example""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
@@ -71,6 +76,33 @@ def parse(items):
     while (tok := next(items)) != ")":
         children.append(parse(chain([tok], items)) if tok == "(" else tok)
     return children
+
+def read_active_reference(name):
+    source = (root / "areas/rbel/bel.rbel.md").read_text()
+    fence = r"^```"
+    blocks = re.findall(fence + r"rbel code (?:bootstrap|runtime)\n(.*?)" + fence + "$",
+                       source, re.M | re.S)
+    signature = r"(?m)^\(def " + re.escape(name) + r"(?=\s)"
+    matches = [block[match.start():] for block in blocks if (match := re.search(signature, block))]
+    assert len(matches) == 1, name
+    op, symbol, params, body = parse(iter(tokens(matches[0])))
+    assert op == "def" and symbol == name
+    return params, body
+
+
+def bind_predicate(form, function, parameter, predicate, specialized):
+    if not isinstance(form, list):
+        assert form != parameter
+        return form
+    operator, *arguments = form
+    if operator == function:
+        assert arguments and arguments[0] == parameter
+        operator, arguments = specialized, arguments[1:]
+    elif operator == parameter:
+        operator = predicate
+    return [operator, *(bind_predicate(arg, function, parameter, predicate, specialized)
+                        for arg in arguments)]
+
 
 def read_defs():
     sources = [(root / file).read_text() for file in paths]
@@ -131,7 +163,7 @@ def replace_form(form, old, new):
 def known_atom(form):
     if isinstance(form, list):
         return len(form) == 2 and form[0] == "type"
-    return form in ("nil", "t") or (form.startswith("'") and len(form) > 1)
+    return form in ("nil", "t", "o") or (form.startswith("'") and len(form) > 1)
 
 
 class Lower:
@@ -160,8 +192,8 @@ class Lower:
                 return slots[form] + ".clone()"
             if form == "nil":
                 return "Value::Nil"
-            if form == "t":
-                return constant("t")
+            if form in ("t", "o"):
+                return constant(form)
             if form[0] == "'":
                 return constant(form[1:])
             if form[0] == '"':
@@ -227,8 +259,25 @@ class Lower:
             vals = ", ".join(map(sub, args))
             values = self.slot()
             return f"{{ let {values} = vec![{vals}]; evaluator.runtime_call(\"{op}\", {values})? }}"
-        if op == "=" and op not in slots and len(args) == 2 and all(map(known_atom, args)):
+        # A comparison against an atom takes the audited identity arm of =.
+        if op == "=" and op not in slots and len(args) == 2 and any(map(known_atom, args)):
             return f"truth(identical({ref(args[0])}, {ref(args[1])}))"
+        if op == "in" and op not in slots and args and all(map(known_atom, args[1:])):
+            item, candidates = self.slot(), self.slot()
+            opts = ", ".join(map(sub, args[1:]))
+            return (f"{{ let {item} = {sub(args[0])}; let {candidates}: [Value; {len(args) - 1}] = [{opts}]; "
+                    f"match {candidates}.iter().position(|candidate| identical(&{item}, candidate)) {{ "
+                    f"Some(index) => list({candidates}[index..].iter().cloned()), None => Value::Nil }} }}")
+        if op == "caris" and op not in slots and len(args) == 2 and known_atom(args[1]):
+            item, head = self.slot(), self.slot()
+            return (f"{{ let {item} = {sub(args[0])}; let {head} = {sub(args[1])}; "
+                    f"if matches!(atom(evaluator, &[{item}.clone()])?, Value::Nil) {{ "
+                    f"truth(identical(&car(&{item})?, &{head})) }} else {{ Value::Nil }} }}")
+        if op not in slots and args and isinstance(args[0], str) and args[0] not in slots:
+            specialized = static_predicates.get((op, args[0]))
+            if specialized:
+                values = ", ".join(map(sub, args[1:]))
+                return f"{call_name(specialized)}(evaluator, &[{values}])?"
         if op in ("no", "id"):
             return f"if {cond(form)} {{ {constant('t')} }} else {{ Value::Nil }}"
         raise ValueError((op, form))
@@ -466,6 +515,17 @@ def verify_reference():
 def render():
     verify_reference()
     out, table = [], []
+    for (function, predicate), specialized in static_predicates.items():
+        params, body = read_active_reference(function)
+        parameter, *remaining = params
+        specialized_body = bind_predicate(body, function, parameter, predicate, specialized)
+        out.extend(Lower(specialized, remaining).render(specialized_body))
+    for name in sorted(guarded_helpers):
+        params, body = read_active_reference(name)
+        table.append("    (" + ", ".join([
+            json.dumps(name), "(0, 0)", json.dumps(syntax(params)),
+            json.dumps(syntax(body)), "None", "false", "true", "&[]",
+        ]) + "),")
     for name, params, body in read_defs():
         lower = Lower(name, params)
         if name != "rbel-evaluate-form":
@@ -477,7 +537,7 @@ def render():
         guarded = str(name == "rbel-evaluate-form").lower()
         arities = f"(0, {bounded_rest[name]})" if lower.rest is not None else f"({len(params)}, {len(params)})"
         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
-                    json.dumps(syntax(body), ensure_ascii=False), routine, guarded, str(name in bootstrap_compiled).lower(), f"&[{refs}]"]
+                    json.dumps(syntax(body), ensure_ascii=False), f"Some({routine})", guarded, str(name in bootstrap_compiled).lower(), f"&[{refs}]"]
         table.append("    (" + ", ".join(metadata) + "),")
     symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
     storage = [f"thread_local! {{ static CONSTANTS: [Value; {len(symbol_indices)}] = [{symbols}]; }}",
