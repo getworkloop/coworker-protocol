@@ -235,6 +235,56 @@ hit using default structural equality.
 => (last . last-value)
 ```
 
+## Public Bel evaluator examples
+
+These cases exercise the public Bel evaluator with inputs from the
+[Bel reference examples](bel.rbel.md).
+
+Multi-list `map` stops at the shortest list.
+
+```rbel id=bel-map-two-lists example
+(map cons '(a b c) '(1 2))
+=> ((a . 1) (b . 2))
+```
+
+`find` calls a Bel predicate for each candidate through the first match.
+
+```rbel id=bel-find-closure-predicate example
+(find [= (car _) \a] '("pear" "apple" "grape"))
+=> "apple"
+```
+
+Assignment resolves a nested list location before changing it. Each invocation
+creates a fresh list so the expectation check and timed run see the same input.
+
+```rbel id=bel-set-generalized-place example
+(let x (list 'a 'b 'c)
+  (set (cadr x) 'z)
+  x)
+=> (a z c)
+```
+
+The first nonlocal exit invokes a continuation through a dynamic binding.
+The second uses the public `catch` and `throw` macros.
+
+```rbel id=bel-continuation-dynamic-abort example
+(ccc (fn (c)
+       (dyn abort c
+         (do (abort 'a)
+             (car 'b)))))
+=> a
+```
+
+```rbel id=bel-catch-throw example
+(catch
+  (throw 'a)
+  (/ 1 0))
+=> a
+```
+
+The [slow benchmark document](benchmark-slow.rbel.md) covers public arithmetic
+and reading separately.
+
 ## Sampling
 
 When comparing revisions, use the same machine, optimized build profile, inputs, and iteration counts. Take five samples and report the median and range for each ID. Build before timing. Check the expected result outside the timed region for the batched workloads. Keep the full test-suite timing as an end-to-end check alongside these examples. The suite runs the language correctness cases in [tests.rbel.md](tests.rbel.md) as well as the Rust tests.
