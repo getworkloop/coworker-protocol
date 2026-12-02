@@ -16,7 +16,7 @@ The host creates a ready Pocket Monsters graph instance from the Text Adventurin
 
 - Inherit the [Text Adventuring root intent](./INTENT.md).
 - Each instance file defines its own scenario prompt and setup directly, without shared scenario-setup code. Both reuse the pack and runtime.
-- Assemble the pack-defined `conversations` collection and export its instance-local ref as `text-adventuring/conversations-ref`. The play walkthrough creates the adventure conversation with @you and @gm participating after opening their sessions. Store the scenario prompt as a separate resource available to @gm.
+- Assemble the pack-defined `conversations` collection and export its instance-local ref as `pocket-monster/conversations-ref`. The play walkthrough creates the adventure conversation with @you and @gm participating after opening their sessions. Store the scenario prompt as a separate resource available to @gm.
 - Establish @you as graph owner. Ownership and the current viewer or acting session remain distinct.
 - Use the runtime’s instance namespace and readiness guarantees.
 - The first instance is in memory. Do not treat the saved-instance placeholder as implemented persistence.

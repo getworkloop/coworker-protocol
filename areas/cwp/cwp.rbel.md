@@ -134,7 +134,7 @@ A capability names the kind of work that a policy can govern. Multiple actions c
 
 ## CWP Action
 
-An action declares operations that a participant can perform. The action has a name, and strongly typed inputs and outputs. Actions declare any capabilities that they exercise so that the runtime can evaluate applicable policies. Actions are usually created using the format participant--verb--object.
+An action declares operations that a participant can perform. The action has a name, and strongly typed inputs and outputs. Actions declare any capabilities that they exercise so that the runtime can evaluate applicable policies. Action names use `verb_with_snake_case--object_with_snake_case`, such as `respond_to--message`, `reply_to--message`, and `create--conversation`. The target participant is supplied separately. See the [CWP style guide](./style-guide.md).
 
 ## CWP Role
 

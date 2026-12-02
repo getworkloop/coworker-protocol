@@ -8,7 +8,9 @@ Use one REPL for the first iteration, showing both @you's and the person-backed 
 
 ## REPL interface decisions
 
-Use explicit participant-bound session arguments for operations after opening a session. One REPL can hold `text-adventuring/you-session` and `text-adventuring/gm-session`; this does not require separate REPL processes.
+Use `pocket-monster/@you/…` and `pocket-monster/@gm/…` for participant-specific bindings, including sessions, integrations, grants, and working values. Keep shared adventure bindings directly under `pocket-monster/`, including `pocket-monster/instance` and conversation refs. Reusable pack definitions remain under `text-adventuring/`. These prefixes are conveniences for ordinary symbols; they establish no ownership, access policy, or authority.
+
+Use explicit participant-bound session arguments for operations after opening a session. One REPL can hold `pocket-monster/@you/session` and `pocket-monster/@gm/session`; this does not require separate REPL processes.
 
 The proposed low-level invocation shape is session, target resource ref, action name, inputs, and an optional execution integration ref. An invocation returns its ref without waiting for completion. A separate wait operation returns the outcome ref. Use one resource-read operation, with session and ref, for scenarios, messages, invocations, and outcomes. Listing conversation messages or pending invocations returns refs to read individually.
 
@@ -17,6 +19,18 @@ The person @gm fulfills a response invocation by submitting a proposal using its
 Use `cwp/` for the proposed REPL operation names, following the [RBel implementation plan](../../rbel/implementation-plan.md). These names and signatures are design sketches, not implemented functions. The earlier message-posting helper returned only a message ref; the current plain-send decision below returns a receipt containing the message ref, posting invocation ref, and committed checkpoint. Underlying actions and collection contracts still need definitions; older pending examples do not establish final API signatures.
 
 Execution integration selection happens per invocation. Omission uses the coworker's default routing; an explicit integration selection is a preference unless marked required. A required integration must be honored or the request rejected. Retain the requested selection, preference/requirement, resolved integration, and settings with the invocation. The @gm defaults to person execution; the walkthrough can require the software and AI integrations for their respective demonstration turns. Execution adapters remain distinct from communication adapters that handle message delivery.
+
+## RBel continuations and external waiting
+
+Randall raised how asynchronous CWP work should connect to RBel execution. The Bel source contains `ccc` for capturing callable continuations, plus `thread` and evaluator scheduling. Those language mechanisms do not establish how the host suspends a computation awaiting an external event and resumes it when an outcome arrives. End-to-end host integration remains to be designed and verified; `cwp/await-outcome` in pending examples is a proposed API, not evidence of implemented waiting.
+
+Keep these questions open rather than choosing async/await, futures, generators, or observables now:
+
+- How does a waiting RBel computation yield control to the host, and how does an external event resume it?
+- How do other language threads and REPL input continue while one computation waits?
+- How do wakeups, timeout, and cancellation interact with the existing invocation and outcome lifecycle?
+
+For the person-backed walkthrough, the proposed simple path is to start work and return its invocation ref, perform @gm's work through its session, then inspect the outcome. Avoid blocking the single REPL before the person can supply the reply. This is a walkthrough proposal, not a replacement for the previously described next-outcome and final-outcome waiting contracts. Resolve the host execution model before making those waits executable.
 
 ## Inbox notifications, mentions, and direct requests
 
@@ -158,11 +172,11 @@ Configuration rules for the first implementation:
 - The AI integration uses a bound credential through the runtime for an authorized provider request without putting the credential value in @gm’s prompt or conversation. Permission to use a credential and permission to disclose it remain distinct.
 - Denied secret use records a denial for that invocation. The instance remains available for person and software turns; do not silently switch execution integrations.
 
-Each scenario’s starting prompt stays directly in its own instance file. These configuration rules do not introduce shared scenario-setup code.
+The pack declares a scenario variable; each graph instance supplies its scenario-specific value during assembly. For Pocket Monsters, this value describes the desired Pokémon-inspired game, rather than generic instructions for acting as a game master. The scenario text stays in the instance file; the pack declares the reusable configuration slot. The exact binding and how it is exposed through the scenario resource remain design work. These configuration rules do not introduce shared scenario-setup code.
 
 ## Collections and capabilities
 
-The Text Adventuring pack defines a collection named `conversations`, its conversation item contract, and its supported actions, including `create--conversation`. Instance assembly creates an instance-local collection from that definition and exports its ref as `text-adventuring/conversations-ref`. The Pocket Monsters play walkthrough invokes creation on that collection after opening the sessions and keeps the returned individual `text-adventuring/conversation-ref`. The instance prepares the scenario and game state; it does not precreate the play conversation. The new conversation includes @you and @gm as participants. Collection definitions, assembly, and action schemas remain pending implementation.
+The Text Adventuring pack defines a collection named `conversations`, its conversation item contract, and its supported actions, including `create--conversation`. Instance assembly creates an instance-local collection from that definition and exports its ref as `pocket-monster/conversations-ref`. The Pocket Monsters play walkthrough invokes creation on that collection after opening the sessions and keeps the returned individual `pocket-monster/conversation-ref`. The instance prepares the scenario and game state; it does not precreate the play conversation. The new conversation includes @you and @gm as participants. Collection definitions, assembly, and action schemas remain pending implementation.
 
 A collection is a CWP node that groups individually addressable item nodes. Name its item contract and how membership is established. A collection of conversations and a conversation containing messages are different collections with different item types.
 
@@ -216,11 +230,21 @@ These decisions describe the intended API, not implemented behavior. Where the o
 
 ### Prepared instance and acting sessions
 
-The instance file loads the pack and runtime and supplies the configured adventure, including its scenario, initial grants, and empty conversation with @you and @gm participating. The invocation walkthrough uses that environment to play rather than assembling the adventure again.
+The instance file loads the pack and runtime and supplies the configured adventure, including its scenario, initial grants, and instance-local conversation collection. The invocation walkthrough uses that environment to play rather than assembling the adventure again.
+
+Loading the prepared instance makes the runtime, instance ref, `pocket-monster/conversations-ref`, @you and @gm refs, and scenario/game-state refs available. The playing transcript opens participant-bound sessions and then creates the play conversation. These resource refs identify the prepared adventure; they do not themselves grant authority. The remaining export names and session-opening signatures still need definitions.
+
+For the first demo, use simple host-bound sessions. The host establishes the participant/integration binding, and operations derive identity from that session while still checking applicable authority. The signed challenge/delegation flow in older pending sketches is deferred, along with production authentication. This is a demo session choice, not a protocol-wide authentication requirement.
+
+Opening a session explicitly names both the participant and integration. The host validates that binding and the authority to establish the session; naming those refs alone does not authenticate the caller or grant authority. Exact session-opening signatures and authentication mechanics remain to be defined.
 
 Use explicit participant-bound session arguments throughout. The runtime derives acting identity from the session. @gm keeps the same identity and response action contract across person, software, and AI execution integrations. Select the integration per request, with person as the default. Each integration receives the shared scenario and conversation through the triggering player message; private execution state stays separate.
 
 ### Sending and completing a turn
+
+Use `cwp/request-invocation` to request an ordinary action invocation instead of a separate `cwp/submit-proposal` operation. For the opening reply, the proposed `reply_to--message` action targets the conversation and names the response invocation it fulfills. Request admission returns the new reply-action invocation ref, not an immediate successful completion. Inspect its outcome separately; pending reads do not redispatch the work.
+
+The reply-action contract validates the executor's authority to fulfill the named response, derives trusted authorship and the source-message link, and checks edits and resource-version preconditions. Successful execution atomically stores the reply and permitted edits, completes the original response, and records the reply action's successful outcome. The reply action and original response have distinct invocation and outcome refs. A rejected reply action records its own outcome and leaves the original response pending with none of the requested edits applied. Request-ID deduplication prevents repeated effects; a corrected request uses a new ID. Earlier proposal/submission descriptions below retain the intended validation and atomicity rules, but do not establish a separate submission API. Exact action and request schemas remain pending design.
 
 In the person-backed opening walkthrough, @you sends “Let's play” to the conversation. Then, using @gm's session, the person inspects @gm's inbox, reads the referenced message, and chooses to respond. This demonstrates inbox-driven participation rather than treating the player's send as an automatic request for a @gm reply.
 
@@ -304,6 +328,8 @@ API results distinguish conflicts, authority denials, and invalid proposals thro
 
 ### Outcomes and waiting
 
+The “is responding” indicator is derived from audience-visible published activity and the response invocation's current lifecycle state. Show it only while the published activity is `responding` and that invocation remains pending. Successful completion, failure, or cancellation clears the indicator without a separate reset action. The earlier non-final progress outcome remains in the append-only history; ending the indicator does not erase it. A rejected reply-action invocation leaves the original response pending, so rejection alone does not clear its indicator. Inbox acknowledgement is private and does not itself publish responding activity. Readers must evaluate activity and lifecycle at a consistent checkpoint and under applicable visibility policies. RBel state spellings in the pending example are proposed representations, not implemented lifecycle APIs.
+
 Reuse HTTP status codes generally. An invocation can produce multiple outcomes, each with an explicit completion indicator. Status code and completion are separate fields; callers do not infer lifecycle solely from the code.
 
 Outcomes share an envelope identifying the invocation, status code, completion indicator, and checkpoint when applicable. The action contract defines the result body. Outcomes accompanying committed changes carry their checkpoint refs.
@@ -337,7 +363,7 @@ Keep these blocks pending until the required operations are implemented. Show pr
 
 ### Remaining API questions
 
-- Exact instance exports and session setup, including how the existing signed-session sketches relate to the prepared playing environment.
+- Exact names for the agreed instance exports and session-opening signatures, replacing the deferred signed-session sketches with simple host-bound sessions for the demo.
 - Response-start receipt fields and duplicate protection, including coordination between integrations handling the same inbox item.
 - How callers discover voluntary response work from the source message or conversation without exposing private delivery and triage records.
 - Privacy defaults for notification and delivery resources, and how resource discovery, change feeds, and checkpoint metadata respect those policies.
@@ -393,36 +419,36 @@ other stuff i moved
 The person supplies a fixed opening reply. `fulfill--response` is a proposed host action for completing @gm’s pending response request. The runtime checks that this session may fulfill that invocation. In one operation, it stores a @gm-authored reply in the source conversation, links it to the player’s message, and completes the original invocation with `reply_message_ref`. It must not create a second reply if the original invocation is already complete.
 
 ```rbel code pending
-(set text-adventuring/opening-fulfillment-ref
-  (cwp/invoke text-adventuring/gm-session text-adventuring/host-ref 'fulfill--response
+(set pocket-monster/@gm/opening-fulfillment-ref
+  (cwp/invoke pocket-monster/@gm/session pocket-monster/host-ref 'fulfill--response
     (list
-      (list 'invocation_ref text-adventuring/opening-response-ref)
+      (list 'invocation_ref pocket-monster/@you/opening-response-ref)
       (list 'text
         "You stand beside a sunlit meadow. A small moss-backed creature peeks from the tall grass. It watches the berry pouch at your belt. What do you do?"))
-    (list text-adventuring/gm-fulfill-grant-ref)))
+    (list pocket-monster/@gm/fulfill-grant-ref)))
 
-(cwp/await-outcome text-adventuring/gm-session text-adventuring/opening-fulfillment-ref)
+(cwp/await-outcome pocket-monster/@gm/session pocket-monster/@gm/opening-fulfillment-ref)
 ```
 
 Return to @you’s session. Read the conversation for the story, then inspect the original response outcome for the work’s completion.
 
 ```rbel code pending
-(cwp/read-resource text-adventuring/you-session text-adventuring/conversation-ref
-  (list text-adventuring/you-read-grant-ref))
+(cwp/read-resource pocket-monster/@you/session pocket-monster/conversation-ref
+  (list pocket-monster/@you/read-grant-ref))
 
-(set text-adventuring/opening-response-outcome-ref
-  (cwp/await-outcome text-adventuring/you-session text-adventuring/opening-response-ref))
+(set pocket-monster/@you/opening-response-outcome-ref
+  (cwp/await-outcome pocket-monster/@you/session pocket-monster/@you/opening-response-ref))
 
-(set text-adventuring/opening-response-outcome
-  (cwp/read-resource text-adventuring/you-session text-adventuring/opening-response-outcome-ref
-    (list text-adventuring/you-read-grant-ref)))
+(set pocket-monster/@you/opening-response-outcome
+  (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/opening-response-outcome-ref
+    (list pocket-monster/@you/read-grant-ref)))
 
-(set text-adventuring/opening-reply-ref
-  (std/field (std/field text-adventuring/opening-response-outcome 'result)
+(set pocket-monster/opening-reply-ref
+  (std/field (std/field pocket-monster/@you/opening-response-outcome 'result)
     'reply_message_ref))
 
-(cwp/read-resource text-adventuring/you-session text-adventuring/opening-reply-ref
-  (list text-adventuring/you-read-grant-ref))
+(cwp/read-resource pocket-monster/@you/session pocket-monster/opening-reply-ref
+  (list pocket-monster/@you/read-grant-ref))
 ```
 
 For this draft, the conversation record contains ordered `message_refs`. Following those refs reads the messages; the outcome identifies the exact reply that fulfilled the request.
@@ -436,23 +462,23 @@ The creature is close enough to approach. The next turn combines exploring the g
 Create the next player message with the same conversation action and capability grant.
 
 ```rbel code pending
-(set text-adventuring/berry-post-ref
-  (cwp/invoke text-adventuring/you-session text-adventuring/conversation-ref 'create--message
+(set pocket-monster/@you/berry-post-ref
+  (cwp/invoke pocket-monster/@you/session pocket-monster/conversation-ref 'create--message
     (list
-      (list 'recipients (list text-adventuring/gm-ref))
+      (list 'recipients (list pocket-monster/@gm/ref))
       (list 'text
         "I step into the tall grass, crouch down, and offer the creature a berry."))
-    (list text-adventuring/you-create-grant-ref)))
+    (list pocket-monster/@you/create-grant-ref)))
 
-(set text-adventuring/berry-post-outcome-ref
-  (cwp/await-outcome text-adventuring/you-session text-adventuring/berry-post-ref))
+(set pocket-monster/@you/berry-post-outcome-ref
+  (cwp/await-outcome pocket-monster/@you/session pocket-monster/@you/berry-post-ref))
 
-(set text-adventuring/berry-post-outcome
-  (cwp/read-resource text-adventuring/you-session text-adventuring/berry-post-outcome-ref
-    (list text-adventuring/you-read-grant-ref)))
+(set pocket-monster/@you/berry-post-outcome
+  (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/berry-post-outcome-ref
+    (list pocket-monster/@you/read-grant-ref)))
 
-(set text-adventuring/berry-message-ref
-  (std/field (std/field text-adventuring/berry-post-outcome 'result)
+(set pocket-monster/berry-message-ref
+  (std/field (std/field pocket-monster/@you/berry-post-outcome 'result)
     'message_ref))
 ```
 
@@ -461,25 +487,25 @@ Create the next player message with the same conversation action and capability 
 Request the same response action, this time explicitly selecting the software execution integration. This selection applies to this invocation; it does not change @gm’s default or identity.
 
 ```rbel code pending
-(set text-adventuring/berry-response-ref
-  (cwp/invoke text-adventuring/you-session text-adventuring/gm-ref 'respond_to--message
-    (list (list 'source_message_ref text-adventuring/berry-message-ref))
-    (list text-adventuring/you-request-grant-ref)
-    text-adventuring/software-integration-ref))
+(set pocket-monster/@you/berry-response-ref
+  (cwp/invoke pocket-monster/@you/session pocket-monster/@gm/ref 'respond_to--message
+    (list (list 'source_message_ref pocket-monster/berry-message-ref))
+    (list pocket-monster/@you/request-grant-ref)
+    pocket-monster/@gm/software-integration-ref))
 
-(set text-adventuring/berry-response-outcome-ref
-  (cwp/await-outcome text-adventuring/you-session text-adventuring/berry-response-ref))
+(set pocket-monster/@you/berry-response-outcome-ref
+  (cwp/await-outcome pocket-monster/@you/session pocket-monster/@you/berry-response-ref))
 
-(set text-adventuring/berry-response-outcome
-  (cwp/read-resource text-adventuring/you-session text-adventuring/berry-response-outcome-ref
-    (list text-adventuring/you-read-grant-ref)))
+(set pocket-monster/@you/berry-response-outcome
+  (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/berry-response-outcome-ref
+    (list pocket-monster/@you/read-grant-ref)))
 
-(set text-adventuring/berry-reply-ref
-  (std/field (std/field text-adventuring/berry-response-outcome 'result)
+(set pocket-monster/berry-reply-ref
+  (std/field (std/field pocket-monster/@you/berry-response-outcome 'result)
     'reply_message_ref))
 
-(cwp/read-resource text-adventuring/you-session text-adventuring/berry-reply-ref
-  (list text-adventuring/you-read-grant-ref))
+(cwp/read-resource pocket-monster/@you/session pocket-monster/berry-reply-ref
+  (list pocket-monster/@you/read-grant-ref))
 ```
 
 The software integration implements a small, fixed procedure in the pack: request one roll from Roller, then choose one of two prepared replies. For this first draft, propose `roll--die` inputs `sides = 20` and `seed = 7`, with the deterministic result defined as `1 + (seed modulo sides)`, giving **8**. This deliberately simple rule is an example contract to implement and verify, not a claim about an existing random generator.
@@ -493,23 +519,23 @@ A result of 8 or higher selects: “The creature takes the berry and settles bes
 With the proposed roll of 8, the creature has joined you. Send the next message, leaving the shared conversation and scenario intact.
 
 ```rbel code pending
-(set text-adventuring/trail-post-ref
-  (cwp/invoke text-adventuring/you-session text-adventuring/conversation-ref 'create--message
+(set pocket-monster/@you/trail-post-ref
+  (cwp/invoke pocket-monster/@you/session pocket-monster/conversation-ref 'create--message
     (list
-      (list 'recipients (list text-adventuring/gm-ref))
+      (list 'recipients (list pocket-monster/@gm/ref))
       (list 'text
         "I follow the trail toward the ruined watchtower with my new companion. What do we notice?"))
-    (list text-adventuring/you-create-grant-ref)))
+    (list pocket-monster/@you/create-grant-ref)))
 
-(set text-adventuring/trail-post-outcome-ref
-  (cwp/await-outcome text-adventuring/you-session text-adventuring/trail-post-ref))
+(set pocket-monster/@you/trail-post-outcome-ref
+  (cwp/await-outcome pocket-monster/@you/session pocket-monster/@you/trail-post-ref))
 
-(set text-adventuring/trail-post-outcome
-  (cwp/read-resource text-adventuring/you-session text-adventuring/trail-post-outcome-ref
-    (list text-adventuring/you-read-grant-ref)))
+(set pocket-monster/@you/trail-post-outcome
+  (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/trail-post-outcome-ref
+    (list pocket-monster/@you/read-grant-ref)))
 
-(set text-adventuring/trail-message-ref
-  (std/field (std/field text-adventuring/trail-post-outcome 'result)
+(set pocket-monster/trail-message-ref
+  (std/field (std/field pocket-monster/@you/trail-post-outcome 'result)
     'message_ref))
 ```
 
@@ -518,25 +544,25 @@ With the proposed roll of 8, the creature has joined you. Send the next message,
 Select the AI integration for the same response action. It receives the scenario and conversation so far, including the person’s opening and the software turn. It can decide whether to request Roller within its granted authority.
 
 ```rbel code pending
-(set text-adventuring/trail-response-ref
-  (cwp/invoke text-adventuring/you-session text-adventuring/gm-ref 'respond_to--message
-    (list (list 'source_message_ref text-adventuring/trail-message-ref))
-    (list text-adventuring/you-request-grant-ref)
-    text-adventuring/ai-integration-ref))
+(set pocket-monster/@you/trail-response-ref
+  (cwp/invoke pocket-monster/@you/session pocket-monster/@gm/ref 'respond_to--message
+    (list (list 'source_message_ref pocket-monster/trail-message-ref))
+    (list pocket-monster/@you/request-grant-ref)
+    pocket-monster/@gm/ai-integration-ref))
 
-(set text-adventuring/trail-response-outcome-ref
-  (cwp/await-outcome text-adventuring/you-session text-adventuring/trail-response-ref))
+(set pocket-monster/@you/trail-response-outcome-ref
+  (cwp/await-outcome pocket-monster/@you/session pocket-monster/@you/trail-response-ref))
 
-(set text-adventuring/trail-response-outcome
-  (cwp/read-resource text-adventuring/you-session text-adventuring/trail-response-outcome-ref
-    (list text-adventuring/you-read-grant-ref)))
+(set pocket-monster/@you/trail-response-outcome
+  (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/trail-response-outcome-ref
+    (list pocket-monster/@you/read-grant-ref)))
 
-(set text-adventuring/trail-reply-ref
-  (std/field (std/field text-adventuring/trail-response-outcome 'result)
+(set pocket-monster/trail-reply-ref
+  (std/field (std/field pocket-monster/@you/trail-response-outcome 'result)
     'reply_message_ref))
 
-(cwp/read-resource text-adventuring/you-session text-adventuring/trail-reply-ref
-  (list text-adventuring/you-read-grant-ref))
+(cwp/read-resource pocket-monster/@you/session pocket-monster/trail-reply-ref
+  (list pocket-monster/@you/read-grant-ref))
 ```
 
 The wording can vary. Check that the reply continues this adventure, answers the trail message, and is authored by @gm. A valid reply completes the same contract as the person and software replies.
@@ -548,38 +574,38 @@ The runtime uses the integration’s bound provider credential only for an autho
 The runtime records the target, caller, selected execution integration, grant refs, and outcome for each invocation. Read those records without resubmitting their actions.
 
 ```rbel code pending
-(cwp/read-resource text-adventuring/you-session text-adventuring/opening-response-ref
-  (list text-adventuring/you-read-grant-ref))
+(cwp/read-resource pocket-monster/@you/session pocket-monster/@you/opening-response-ref
+  (list pocket-monster/@you/read-grant-ref))
 
-(set text-adventuring/berry-response
-  (cwp/read-resource text-adventuring/you-session text-adventuring/berry-response-ref
-    (list text-adventuring/you-read-grant-ref)))
+(set pocket-monster/@you/berry-response
+  (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/berry-response-ref
+    (list pocket-monster/@you/read-grant-ref)))
 
-(cwp/read-resource text-adventuring/you-session text-adventuring/trail-response-ref
-  (list text-adventuring/you-read-grant-ref))
+(cwp/read-resource pocket-monster/@you/session pocket-monster/@you/trail-response-ref
+  (list pocket-monster/@you/read-grant-ref))
 ```
 
 For the software turn, propose that an invocation exposes `child_invocation_refs`, in creation order. Its sole coworker child in this fixed procedure is the Roller request. The record shape must distinguish coworker children from host operations if those are also recorded as children; this sketch uses the list for coworker children only.
 
 ```rbel code pending
-(set text-adventuring/roll-invocation-ref
-  (car (std/field text-adventuring/berry-response 'child_invocation_refs)))
+(set pocket-monster/@you/roll-invocation-ref
+  (car (std/field pocket-monster/@you/berry-response 'child_invocation_refs)))
 
-(set text-adventuring/roll-invocation
-  (cwp/read-resource text-adventuring/you-session text-adventuring/roll-invocation-ref
-    (list text-adventuring/you-read-grant-ref)))
+(set pocket-monster/@you/roll-invocation
+  (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/roll-invocation-ref
+    (list pocket-monster/@you/read-grant-ref)))
 
-(set text-adventuring/roll-outcome-ref
-  (std/field text-adventuring/roll-invocation 'outcome_ref))
+(set pocket-monster/@you/roll-outcome-ref
+  (std/field pocket-monster/@you/roll-invocation 'outcome_ref))
 
-(cwp/read-resource text-adventuring/you-session text-adventuring/roll-outcome-ref
-  (list text-adventuring/you-read-grant-ref))
+(cwp/read-resource pocket-monster/@you/session pocket-monster/@you/roll-outcome-ref
+  (list pocket-monster/@you/read-grant-ref))
 
-(cwp/read-resource text-adventuring/you-session text-adventuring/berry-reply-ref
-  (list text-adventuring/you-read-grant-ref))
+(cwp/read-resource pocket-monster/@you/session pocket-monster/berry-reply-ref
+  (list pocket-monster/@you/read-grant-ref))
 ```
 
-Check that the child targets `text-adventuring/roller-ref`, its caller is @gm, its inputs specify the proposed die and seed, and its outcome contains 8. The parent link should lead back to `text-adventuring/berry-response-ref`. For this draft, the reply message’s `evidence_refs` includes the roll outcome ref, and its `reply_to_message_ref` identifies `text-adventuring/berry-message-ref`. The @gm response outcome identifies that reply. These links explain the decision without repeating the roll.
+Check that the child targets `pocket-monster/roller-ref`, its caller is @gm, its inputs specify the proposed die and seed, and its outcome contains 8. The parent link should lead back to `pocket-monster/@you/berry-response-ref`. For this draft, the reply message’s `evidence_refs` includes the roll outcome ref, and its `reply_to_message_ref` identifies `pocket-monster/berry-message-ref`. The @gm response outcome identifies that reply. These links explain the decision without repeating the roll.
 
 Reading the conversation should now expose six messages in order: three from @you and three from @gm. Internal roll work is linked evidence, not an extra player-facing story message. Repeat these reads and confirm the message and invocation lists have not grown.
 
@@ -588,41 +614,41 @@ Reading the conversation should now expose six messages in order: three from @yo
 The adventure is still running. Replace the text below with your next move, then submit a new response request using the AI integration. This creates new work in the same instance; it does not recreate the scenario or replay the preceding turns.
 
 ```rbel code pending
-(set text-adventuring/next-post-ref
-  (cwp/invoke text-adventuring/you-session text-adventuring/conversation-ref 'create--message
+(set pocket-monster/@you/next-post-ref
+  (cwp/invoke pocket-monster/@you/session pocket-monster/conversation-ref 'create--message
     (list
-      (list 'recipients (list text-adventuring/gm-ref))
+      (list 'recipients (list pocket-monster/@gm/ref))
       (list 'text "I ask my companion to help me inspect the watchtower entrance."))
-    (list text-adventuring/you-create-grant-ref)))
+    (list pocket-monster/@you/create-grant-ref)))
 
-(set text-adventuring/next-post-outcome-ref
-  (cwp/await-outcome text-adventuring/you-session text-adventuring/next-post-ref))
+(set pocket-monster/@you/next-post-outcome-ref
+  (cwp/await-outcome pocket-monster/@you/session pocket-monster/@you/next-post-ref))
 
-(set text-adventuring/next-post-outcome
-  (cwp/read-resource text-adventuring/you-session text-adventuring/next-post-outcome-ref
-    (list text-adventuring/you-read-grant-ref)))
+(set pocket-monster/@you/next-post-outcome
+  (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/next-post-outcome-ref
+    (list pocket-monster/@you/read-grant-ref)))
 
-(set text-adventuring/next-message-ref
-  (std/field (std/field text-adventuring/next-post-outcome 'result)
+(set pocket-monster/next-message-ref
+  (std/field (std/field pocket-monster/@you/next-post-outcome 'result)
     'message_ref))
 
-(set text-adventuring/next-response-ref
-  (cwp/invoke text-adventuring/you-session text-adventuring/gm-ref 'respond_to--message
-    (list (list 'source_message_ref text-adventuring/next-message-ref))
-    (list text-adventuring/you-request-grant-ref)
-    text-adventuring/ai-integration-ref))
+(set pocket-monster/@you/next-response-ref
+  (cwp/invoke pocket-monster/@you/session pocket-monster/@gm/ref 'respond_to--message
+    (list (list 'source_message_ref pocket-monster/next-message-ref))
+    (list pocket-monster/@you/request-grant-ref)
+    pocket-monster/@gm/ai-integration-ref))
 
-(set text-adventuring/next-response-outcome-ref
-  (cwp/await-outcome text-adventuring/you-session text-adventuring/next-response-ref))
+(set pocket-monster/@you/next-response-outcome-ref
+  (cwp/await-outcome pocket-monster/@you/session pocket-monster/@you/next-response-ref))
 
-(set text-adventuring/next-response-outcome
-  (cwp/read-resource text-adventuring/you-session text-adventuring/next-response-outcome-ref
-    (list text-adventuring/you-read-grant-ref)))
+(set pocket-monster/@you/next-response-outcome
+  (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/next-response-outcome-ref
+    (list pocket-monster/@you/read-grant-ref)))
 
-(cwp/read-resource text-adventuring/you-session
-  (std/field (std/field text-adventuring/next-response-outcome 'result)
+(cwp/read-resource pocket-monster/@you/session
+  (std/field (std/field pocket-monster/@you/next-response-outcome 'result)
     'reply_message_ref)
-  (list text-adventuring/you-read-grant-ref))
+  (list pocket-monster/@you/read-grant-ref))
 ```
 
 Continue while the instance is running and your grants remain valid. This first runtime stores state in memory; stopping it loses the adventure. Once the proposed contracts are implemented, copying the code blocks in order should take you from the opening request to your own next turn.

@@ -36,7 +36,7 @@ All coworkers are treated equally, and only vary in their integrations with adap
 You get to play. Pick your character and scenario.
 
 ```rbel code=you-coworker pending
-(set text-adventuring/you-coworker
+(set text-adventuring/@you/coworker
   '((ref ~@/coworkers/you)
     (name "@you")))
 ```
@@ -59,7 +59,7 @@ Our coworker Rolly is our dice roller who can roll various dice to fulfill needs
 ## Integrations
 
 ```rbel code=you-rbel-session-integration pending
-(set text-adventuring/you-rbel-session-integration
+(set text-adventuring/@you/rbel-session-integration
   '((ref ~@/integrations/you-rbel-session)
     (coworker_ref ~@/coworkers/you)
     (adapter_ref ~@/adapters/rbel-session)))
@@ -73,9 +73,9 @@ Our coworker Rolly is our dice roller who can roll various dice to fulfill needs
     (list 'ref '~@/packs/text-adventuring)
     (list 'name "Text Adventuring")
     (list 'actions (list text-adventuring/respond-to-message-action))
-    (list 'coworkers (list text-adventuring/you-coworker))
+    (list 'coworkers (list text-adventuring/@you/coworker))
     (list 'adapters (list text-adventuring/rbel-session-adapter))
-    (list 'integrations (list text-adventuring/you-rbel-session-integration))))
+    (list 'integrations (list text-adventuring/@you/rbel-session-integration))))
 ```
 
 ## What's next
