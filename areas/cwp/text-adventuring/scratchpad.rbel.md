@@ -196,6 +196,83 @@ For example, an adventure-creation operation should declare that it creates an i
 
 A UI can display predictable changes optimistically as pending, then reconcile them with the actual result. Conditional effects must remain conditional: a possible roll is not a completed roll. The declaration format and how the runtime checks effects against it remain open design work.
 
+## Gameplay API decisions
+
+These decisions describe the intended API, not implemented behavior. Where the older pending transcripts below differ, update those sketches to follow these decisions. Exact function names and record schemas remain to be defined.
+
+### Prepared instance and acting sessions
+
+The instance file loads the pack and runtime and supplies the configured adventure, including its scenario, initial grants, and empty conversation with You™ and GM™ participating. The invocation walkthrough uses that environment to play rather than assembling the adventure again.
+
+Use explicit participant-bound session arguments throughout. The runtime derives acting identity from the session. GM™ keeps the same identity and response action contract across person, software, and AI execution integrations. Select the integration per request, with person as the default. Each integration receives the shared scenario and conversation through the triggering player message; private execution state stays separate.
+
+### Sending and completing a turn
+
+One gameplay send operation posts the player's message and requests GM™'s response. It returns immediately with the message ref, invocation ref, and admission checkpoint. It checks permission for both operations before posting, then commits the message and admitted request together or posts neither. Successful send guarantees admission, not successful execution. Failures after admission remain recorded against the invocation.
+
+The same send ID and request content return the original refs without posting another message or dispatching another turn. Delivery retries are distinct from new turns.
+
+Person, software, and AI integrations use the same proposal mechanism and runtime checks. GM™ submits reply content, game-state edits, and version preconditions, using its session and the invocation ref. The runtime constructs the message, trusted attribution, protocol links, and outcome records. It derives the conversation and source-message link from the request. It validates the proposal's authority, contracts, and preconditions before committing the batch.
+
+A proposal explicitly requests either committing changes and keeping the invocation pending, or committing changes and completing it. Final successful completion groups the reply, state changes, and completing outcome. Intermediate commits may have non-final outcomes and need no final reply. A coworker can explicitly finish an invocation as failed without supplying a successful reply. Previously committed changes and child-work records remain intact.
+
+Change submissions carry submission IDs. Repeating an ID with the same proposal returns its recorded result without applying changes again. A revised proposal gets a new ID, including revisions under the same pending invocation.
+
+### Shared game state and resource edits
+
+Keep companions, inventory, location, and other game state in explicit instance resources. The conversation records what happened; all GM™ integrations use the same authoritative game state. Resource shapes remain to be defined.
+
+Initially support create, whole-resource replace, and delete. Replacements and deletions require expected resource versions; creation requires an explicit “must not exist” precondition. Patches within resources and field-level merging are deferred.
+
+### Checkpoints and batching
+
+Each instance has one checkpoint history accepted as canonical. This is a general rule, not a demo-only restriction. Branches may exist in a future design; branching and merging are outside the current scope.
+
+A checkpoint identifies an immutable, consistent version of the whole instance, including pending work. Each committed change advances the canonical history and creates a checkpoint. Related updates can share a commit; reads create no new checkpoints.
+
+Invocation admission and completion are the default batch boundaries. Intermediate commits are allowed when work needs to become visible before its parent completes. Child work can commit while its parent remains pending, and those committed records survive a later parent failure. Do not hold a transaction open while a person or AI works.
+
+API results return checkpoint refs for their committed records. Completion returns its checkpoint with outcome and reply refs when applicable. Reads can select an exact checkpoint or explicitly request latest state. A latest read returns the exact canonical checkpoint it used, alongside resource data and version refs, so subsequent reads can gather a consistent view at that checkpoint.
+
+### Conflicts and rejected proposals
+
+Detect conflicts at whole-resource granularity. Coworkers explicitly declare additional resource-version dependencies; incidental reads do not automatically become dependencies. Alongside the mandatory write preconditions, these declarations identify the resources checked for a proposal. Unrelated resource changes need not invalidate it.
+
+A conflicting submission applies none of its proposed batch. Return it as conflicted with the submitted change, affected resource refs, and expected and current versions. Retain conflict details and leave the original invocation pending for an explicit revised submission. Unrelated work continues. This is distinct from retrying a completed or failed invocation.
+
+An invalid proposal also applies none of its proposed changes and leaves the invocation pending for correction. Rejecting a submission and ending an invocation are separate events.
+
+API results distinguish conflicts, authority denials, and invalid proposals through structured statuses, so callers need not parse error text. The precise codes and detail schemas remain to be defined. Whether an authority-denied proposal leaves its invocation pending is still an open question; the latest recommendation has not been agreed. Runtime-enforced expiry is a separate boundary.
+
+GM™ decides whether to use an existing roll or request another within its authority. The runtime does not prescribe that game decision. Committed child records remain inspectable without rerunning them.
+
+### Outcomes and waiting
+
+Reuse HTTP status codes generally. An invocation can produce multiple outcomes, each with an explicit completion indicator. Status code and completion are separate fields; callers do not infer lifecycle solely from the code.
+
+Outcomes share an envelope identifying the invocation, status code, completion indicator, and checkpoint when applicable. The action contract defines the result body. Outcomes accompanying committed changes carry their checkpoint refs.
+
+An invocation's outcomes form an ordered, append-only history. Progress outcomes remain inspectable after completion. Callers can request outcomes after the last one seen. A final outcome closes the history; no further outcomes are appended to that invocation.
+
+Waiting supports both the next outcome after a caller-specified outcome and the final outcome. Either can time out without cancelling or failing the work. The caller can inspect or wait again without dispatching another invocation. A timeout reports the state observed rather than guaranteeing it will remain pending.
+
+### Action redirection
+
+Initially, action redirection means the recipient is not performing the action and identifies where the caller can request it instead. The redirect completes the original invocation. Following it is explicit caller-initiated, linked work with fresh authority checks. It does not automatically reroute or repeat the original action.
+
+A reference to an existing result and delegation to child work remain distinct. Exact redirect codes, parameter forwarding, and redirect chains are deferred.
+
+### Remaining API questions
+
+- Whether authority denial of a proposal ends the invocation or only rejects that submission.
+- Exact function signatures, schemas, HTTP code mappings, and action-specific outcome bodies.
+- Representation of resource versions, absence preconditions, and collection membership dependencies.
+- Submission/send ID scope and retention, and handling an ID reused with different content.
+- Linking successive proposals and conflict records to their pending invocation.
+- Recording pre-admission rejections and any checkpoints created by rejection records, separately from the rejected changes.
+- Outcome ordering tokens, pagination, and what next-outcome waiting returns after the caller has already seen the final outcome.
+- Failure-completion authority checks and the relationship between explicit completion and runtime-enforced expiry.
+
 ## Prior art
 
 These references informed the discussion; only the named documents were read, without following their links. Use workspace-bound references rather than personal drive URLs or machine-local paths:
@@ -208,6 +285,7 @@ These are reference notes, not adoption of the older documents’ complete contr
 
 ## Follow up later
 
+- Define how filesystem-backed resources and subresources fit the resource model, including addressing, read/update operations, and authority boundaries. Explicit game-state resources do not yet imply a filesystem layout or a particular subresource model. Keep this as follow-up design work.
 - Reconcile runtime and graph instance in [the CWP definitions](../cwp.rbel.md). Randall clarified that a runtime defines how a host uses Coworker Protocol and can host multiple graph instances. The current CWP Runtime definition instead calls it the current graph instance, and graph instance has no definition of its own. Add that definition and revisit which unit is addressable and produces checkpoints. For this example, proceed with the runtime hosting multiple instances; defer the core definition changes until we return to this distinction.
 - Define CWP collections and CWP collection actions.
 - Show invocation-time execution selection: the GM™ defaults to the person integration, while the software and AI invocations select theirs explicitly. Preserve GM™ identity and action contract; no separate active-integration switch is needed.
