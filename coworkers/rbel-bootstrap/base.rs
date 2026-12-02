@@ -260,6 +260,11 @@ impl Primitive {
                         .unwrap_or_else(|| Rc::new(SourceSite { file: None, line: None })));
                     Ok(value.clone())
                 }
+                [Value::Symbol(operation), call, origin] if operation.as_ref() == "copy-site" => {
+                    let site = origin.source_site().cloned()
+                        .unwrap_or_else(|| Rc::new(SourceSite { file: None, line: None }));
+                    Ok(call.clone().with_source(site))
+                }
                 _ => Err("invalid source metadata operation".into()),
             };
         }
@@ -848,13 +853,13 @@ impl Evaluator {
             Continuation::Macro => Step::Eval(value),
             Continuation::Source { body } => {
                 let Value::Pair(pair) = value else { return Ok(Step::Eval(body)) };
-                let Some(origin) = pair.source.get().and_then(|source| source.file.clone()) else {
+                let Some(site) = pair.source.get() else {
                     return Ok(Step::Eval(body));
                 };
-                if self.origin.as_ref() == Some(&origin) {
+                if self.origin == site.file {
                     return Ok(Step::Eval(body));
                 }
-                let previous = self.origin.replace(origin);
+                let previous = std::mem::replace(&mut self.origin, site.file.clone());
                 // Adjacent restorations have no intervening evaluation that can observe the
                 // intermediate origin. Keep the outer restoration in a tail call.
                 if matches!(machine.frames.last(), Some(Frame {

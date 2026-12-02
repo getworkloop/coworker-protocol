@@ -27,6 +27,24 @@ def check_warnings(lines, expected):
 
 with TemporaryDirectory() as temporary:
     directory = Path(temporary)
+    (directory / "cwd.bel").write_text("(set loaded-from-cwd t)\n")
+    (directory / "macro-library").mkdir()
+    (directory / "macro-library" / "main.bel").write_text(
+        '(mac generated-load () (list (quote load) "cwd.bel"))\n'
+    )
+    result = run(
+        directory, "--eval",
+        '(if (no (load "cwd.bel")) "direct load")',
+        '(do (load "cwd.bel") (if loaded-from-cwd "load in do"))',
+        '((fn () (do (load "cwd.bel") (if loaded-from-cwd "load in function"))))',
+        '(if (no (load "macro-library/main.bel")) "macro loaded")',
+        '(do (generated-load) (if loaded-from-cwd "generated load"))',
+    )
+    assert result.stdout.splitlines() == [
+        '"direct load"', '"load in do"', '"load in function"', '"macro loaded"', '"generated load"',
+    ], result
+    assert not result.stderr, result
+
     (directory / "owner.bel").write_text(
         "(set feature/value 'initial feature/nested 'initial)\n"
         "(def owner-setter (value) (set feature/value value))\n"

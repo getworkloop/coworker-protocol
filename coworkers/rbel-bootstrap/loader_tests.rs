@@ -207,7 +207,7 @@ fn local_layers_replace_definitions_in_source_order() {
 #[test]
 fn explicit_library_preserves_user_closures_and_loads_from_the_issuing_file() {
     let files = Files::new();
-    files.write("parts/reader.bel", r#"(def read-sibling (path) (load path))"#);
+    files.write("parts/reader.bel", r#"(def read-sibling (path) (do 'before-load (load path)))"#);
     files.write("parts/next.bel", r#"(set sibling 'from-parts)"#);
     files.write("next.bel", r#"(err 'wrong-source-directory)"#);
     let path = files.document("main.rbel.md", r#"(def role () 'early)

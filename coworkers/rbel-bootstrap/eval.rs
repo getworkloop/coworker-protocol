@@ -270,9 +270,8 @@ impl Evaluator {
             && ["bel.rbel.md", "stdlib.rbel.md"].iter().all(|name|
                 self.document.resolve(name, Some(&source)).is_ok_and(|child|
                     child.read().is_ok_and(|contents| child.matches_bundle(name, &contents))));
-        self.document.chain.push(source.clone());
         let mut output = Vec::new();
-        let result = self.at_source(Some(Rc::new(source.clone())), |evaluator| {
+        let result = self.in_document(source.clone(), |evaluator| {
             let examples = if let Some(kind) = evaluator.block_kind {
                 !matches!(evaluator.runtime_call("rbel/run-example-p", vec![symbol(kind)])?, Value::Nil)
             } else {
@@ -285,7 +284,6 @@ impl Evaluator {
             }
         });
         self.loaded_output.extend(output);
-        self.document.chain.pop();
         if trusted_setup && result.is_ok() && self.syntax_revision == previous_syntax {
             self.activate_bundled_compiler(false);
         }
@@ -301,6 +299,13 @@ impl Evaluator {
         let previous = self.origin.replace(origin);
         let result = evaluate(self);
         self.origin = previous;
+        result
+    }
+
+    pub(super) fn in_document<T>(&mut self, source: Source, evaluate: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        self.document.chain.push(source.clone());
+        let result = self.at_source(Some(Rc::new(source)), evaluate);
+        self.document.chain.pop();
         result
     }
 

@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 
 pub(super) fn prepare(mut evaluator: Evaluator, startup: Source, text: &str) -> Result<(Evaluator, Value), String> {
     evaluator.load_repl()?;
-    let state = evaluator.at_source(Some(Rc::new(startup)), |evaluator| {
+    let state = evaluator.in_document(startup, |evaluator| {
         evaluator.runtime_call("rbel/repl-init", vec![text_value(text)])
     })?;
     Ok((evaluator, state))
