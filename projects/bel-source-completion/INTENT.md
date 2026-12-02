@@ -6,7 +6,7 @@ Make the full checked-in Bel source executable in RBel. Preserve Paul Graham’s
 
 ## Current State
 
-The CLI and REPL already read forms and display evaluation results through bootstrap, RBel reader, and host formatting paths. That does not make Bel’s public `read`, `print`, `pr`, and `prn` available: the reference reader and printer remain pending in [bel.rbel.md](../../areas/rbel/bel.rbel.md).
+The CLI and REPL already read forms and display evaluation results through bootstrap, RBel reader, and host formatting paths. Rust’s `impl Display for Value` in `coworkers/rbel-bootstrap/bootstrap.rs` formats values for CLI output and the REPL’s `display-text` host operation. That does not make Bel’s public `read`, `print`, `pr`, and `prn` available: the reference reader and printer remain pending in [bel.rbel.md](../../areas/rbel/bel.rbel.md).
 
 The printer depends on much of the remaining Bel library. Shared-structure detection needs list utilities, mutation, and numeric counters. Number formatting needs arithmetic. Symbol escaping calls `saferead`, which brings in the reader, numeric parsing, and error handling. Character queues depend on queue operations and assignment. Some pending reference definitions have active bootstrap replacements; activating them requires reconciling those roles rather than loading duplicate definitions indiscriminately.
 
@@ -16,16 +16,18 @@ The remaining source also defines library operations beyond the reader and print
 
 Every reference definition in [bel.rbel.md](../../areas/rbel/bel.rbel.md) works in RBel, either through the Bel definition itself or an explicitly documented and behaviorally verified bootstrap equivalent. The source’s executable examples pass. Any reference ambiguity or incompatibility is resolved explicitly; marking unsupported behavior as pending does not establish completion.
 
-People and programs can use Bel’s `read`, `print`, `pr`, and `prn` through RBel documents, CLI expressions, and the interactive REPL. Printing handles symbols, escaped strings, characters, Bel numbers, proper and dotted lists, and shared or cyclic pair structure according to the Bel source.
+Coworkers can use Bel’s `read`, `print`, `pr`, and `prn` through RBel documents, CLI expressions, and the interactive REPL. Printing handles symbols, escaped strings, characters, Bel numbers, proper and dotted lists, and shared or cyclic pair structure according to the Bel source.
 
 Readable output can be read back with equivalent values and the represented sharing and cycles intact. Objects without a readable representation, such as streams, retain Bel’s documented behavior. Character queues and standard output work; a distinct diagnostic stream is available for later warnings without mixing diagnostics into program output.
+
+Rust exposes stdin, stdout, stderr, and generic primitive stream I/O. Bel formats values for program output, CLI results, REPL display and saved transcripts, and diagnostics that contain Bel values. The bespoke Rust value printer and REPL `display-text` value-formatting operation have been removed. The host writes already-formatted text or bytes without interpreting Bel objects.
 
 Required host primitives work through the supported entry points. Existing evaluator, loading, document, REPL, and startup-image behavior continues to work. The implementation remains an execution of Graham’s Bel source rather than a redesign of the language.
 
 ## Constraints
 
 - Follow the [RBel intent](../../areas/rbel/INTENT.md). Keep Bel’s source authoritative for language behavior, including evaluation, binding, mutation, control flow, library operations, formatting, numeric representation, and shared-structure notation.
-- Keep parsing and formatting in Bel. The host supplies primitive operations, stream handles and lifecycle, and the predefined character information needed to connect Bel characters to stream bits. Do not introduce a separate host printer to satisfy this project.
+- Keep parsing and formatting in Bel. The host supplies primitive operations, stream handles and lifecycle, and the predefined character information needed to connect Bel characters to stream bits. Remove the existing bespoke Rust value printer as Bel’s printer becomes available; do not retain or introduce another host path for formatting Bel objects. Host-originated plain-text failures may still be reported without a functioning evaluator, but must not require an alternate Bel value printer.
 - Preserve the distinction between `print` for readable objects, `pr` for human-facing messages, and `prn` for data followed by a newline. Verify their actual Bel return values as well as output.
 - Reconcile reference definitions with bootstrap replacements explicitly. Keep enough bootstrap machinery to start the evaluator and reader; identify which definitions serve programs and which serve the evaluator itself.
 - Cover the whole reference source, including definitions after the printer. Features outside the reader/printer dependency chain may follow the first milestone, but remain part of project completion. Distinguish executable examples from illustrative fragments and alternate definitions so examples are checked in their intended context.
@@ -41,7 +43,7 @@ Use the reader and printer as the first concrete milestone while retaining compl
 ## Milestones
 
 1. **Establish coverage.** Identify reference definitions, their active or pending state, bootstrap equivalents, and missing primitives. Separate ordinary program bindings from evaluator-internal definitions. Account for each definition and applicable example without treating raw fence counts as proof of coverage.
-2. **Complete the reader and printer.** Enable their dependencies, verify exact queue output and read-back behavior, wire primitive streams, and exercise `read`, `print`, `pr`, and `prn` through the supported entry points. Keep shared and cyclic structure intact.
+2. **Complete the reader and printer.** Enable their dependencies, verify exact queue output and read-back behavior, wire primitive streams, and exercise `read`, `print`, `pr`, and `prn` through the supported entry points. Keep shared and cyclic structure intact. Route CLI and REPL value output through Bel and remove the Rust formatter and its host formatting entry points.
 3. **Complete the remaining library.** Bring the definitions outside that dependency chain online, including the operations after the printer. Verify the applicable source examples and add focused checks where examples do not establish the behavior.
 4. **Verify full-source execution.** Confirm every definition has a working path, resolve outstanding differences, and run the source examples and existing RBel checks from fresh startup and restored images.
 
@@ -51,7 +53,7 @@ Start with exact output into Bel character queues, then exercise primitive strea
 
 Use existing Bel examples and the same values across reader and printer checks. Test pair identity and mutation when checking sharing; equal-looking printed output alone does not establish that sharing survived. A successful round trip also does not establish that the printed syntax matches Bel, so check representative output directly.
 
-The existing CLI/REPL display paths may remain during activation. Any change to their user-visible formatting or saved-session syntax should be deliberate and verified. General performance optimization belongs to the [performance project](../rbel-performance/INTENT.md); this project may activate and reconcile definitions in `bel.rbel.md` to make language features work.
+The existing Rust formatter may serve intermediate activation steps, but its removal is required for completion. Keep REPL layout and transcript assembly in Bel, using the Bel printer for object syntax. Identify bootstrap diagnostics and test assertions that currently format values in Rust and move their value formatting to Bel or use structural checks. Verify deliberate changes from the old host rendering to Bel’s defined syntax, including saved-session read-back. General performance optimization belongs to the [performance project](../rbel-performance/INTENT.md); this project may activate and reconcile definitions in `bel.rbel.md` to make language features work.
 
 ## Escalation Conditions
 
@@ -66,7 +68,8 @@ Resolve character encoding and diagnostic-stream exposure consistently with Bel�
 - Run `read`, `print`, `pr`, and `prn` through documents, CLI expressions, and the REPL. Check results, exact output, and relevant errors.
 - Check symbols requiring escaping, strings containing quotes and backslashes, named characters, empty values, proper and dotted lists, and real, rational, negative, and complex Bel numbers.
 - Print shared tails, repeated pairs, and cyclic structures. Read the output back and verify both values and pair identity, including mutation visible through shared references.
-- Check character queues and primitive stream I/O, including newlines, the initial output stream, diagnostic output, and relevant invalid or closed-stream errors. Keep diagnostics out of captured program output.
+- Check character queues and primitive stream I/O, including stdin, stdout, stderr, newlines, the initial output stream, and relevant invalid or closed-stream errors. Keep diagnostics out of captured program output.
+- Verify that CLI results, REPL display, saved transcripts, and diagnostics containing values use Bel formatting. Confirm the bespoke Rust value formatter and `display-text` host formatting path are removed, including test and error-formatting dependencies. Check that startup failures can still report plain-text errors without invoking the Bel printer.
 - Enable and run applicable examples beside the activated Bel definitions. Keep an inspectable account of bootstrap replacements retained or superseded and any remaining unsupported dependencies.
 - Run the existing evaluator, document loading, CLI, REPL, and startup-image checks. Verify newly active definitions are available after both fresh initialization and startup-image restoration. Check native and Wasm behavior where the implementation affects both.
 

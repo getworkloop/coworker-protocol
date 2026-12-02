@@ -22,7 +22,7 @@ Writes originating in the owning file remain quiet, including when that file is 
 
 - Follow the [RBel intent](../../areas/rbel/INTENT.md). Preserve assignment results, evaluation order, binding precedence, and effects. Warnings neither reject nor silently skip assignments.
 - Apply the rule at the shared global-assignment path so `set`, `def`, and `mac` receive the same behavior. Preserve generalized assignment behavior; writing a pair field is not automatically a write to a named global binding.
-- Keep warning policy and message construction in Bel. Implement `rbel/warn` using Bel’s printing operations directed to stderr. The host supplies primitive I/O and source information that execution requires, rather than a separate warning printer.
+- Keep warning policy and message construction in Bel. Implement `rbel/warn` using Bel’s printing operations directed to stderr. The host supplies stdin, stdout, stderr, primitive I/O, and source information that execution requires. It writes already-formatted output rather than formatting Bel values or warning messages.
 - Keep ownership stable across writes, nested loads, same-file reloads, and startup-image restoration. Recognize the same file consistently when it is reached through different load paths.
 - Preserve useful assignment attribution through function calls and macro expansion. Do not mistake the calling file, or a macro implementation’s internal assignment machinery, for the source of every write.
 - Define and document source-less REPL and generated-code behavior before relying on the warning. Display uncertainty honestly when no source location is available.
