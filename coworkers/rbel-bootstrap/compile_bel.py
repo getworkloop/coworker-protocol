@@ -18,7 +18,8 @@ bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
 proper pair char string literal bootstrap-global-cell get variable ev mev binding append evmark
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
 rbel/finish-token rbel/token-whitespace rbel/tokenize-characters rbel/tokens-default
-rbel/simple-reader-member rbel/simple-reader-text
+rbel/character-member rbel/simple-reader-text
+rbel/dedup-characters rbel/dedup-default
 rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
 rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed-text
 rbel/reader-ok rbel/reader-error rbel/reader-skip-comment rbel/reader-skip rbel/reader-word

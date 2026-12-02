@@ -28,6 +28,7 @@ const SPECIALIZED: &[(&str, &str)] = &[
     ("parsenum", "rbel/binary-number-word"),
     ("rand", "rbel/sample-whole"),
     ("tokens", "rbel/tokens-default"),
+    ("dedup", "rbel/dedup-default"),
     ("read", "rbel/read-simple-queue"),
 ];
 const SUPPORT: &[&str] = &[

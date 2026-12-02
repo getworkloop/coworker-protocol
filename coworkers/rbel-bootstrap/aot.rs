@@ -618,6 +618,20 @@ mod tests {
     }
 
     #[test]
+    fn public_character_dedup_preserves_first_occurrences_and_explicit_comparisons() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        for (source, expected) in [
+            (r#"(dedup "AéAaé")"#, r#""Aéa""#),
+            (r#"(dedup "abc" (fn (left right) t))"#, r#""a""#),
+            ("(dedup '(a (a) a (a)))", "(a (a))"),
+            ("(dedup nil)", "nil"),
+        ] {
+            let form = Reader::new(source).read_one().unwrap();
+            crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
+        }
+    }
+
+    #[test]
     fn public_tokens_preserves_whitespace_rules_and_live_break_predicates() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let tokens = |text: &str, delimiter: Option<Value>| {
