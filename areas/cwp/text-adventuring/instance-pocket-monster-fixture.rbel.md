@@ -7,12 +7,16 @@ runtime, the coworkers, their integrations, and the resources the opening uses.
 
 ```rbel code=pocket-monster-fixture-refs
 (load "rbel.rbel.md")
+(load "coworker-gm-software.rbel.md")
+(load "coworker-roller-software.rbel.md")
 
 (set pocket-monster/runtime 'pocket-monsters-runtime)
 (set pocket-monster/@you/ref 'you)
 (set pocket-monster/@gm/ref 'gm)
 (set pocket-monster/@you/rbel-integration-ref 'you-rbel-session)
 (set pocket-monster/@gm/person-integration-ref 'gm-person-integration)
+(set pocket-monster/@gm/software-integration-ref 'gm-software-integration)
+(set pocket-monster/roller-ref 'roller)
 (set pocket-monster/conversations-ref 'pocket-monsters-conversations)
 (set pocket-monster/@gm/inbox-ref 'gm-inbox)
 (set pocket-monster/scenario-ref 'pocket-monsters-scenario)
@@ -28,6 +32,7 @@ to the opening message.
 ```rbel code=pocket-monster-fixture-grant-refs
 (set pocket-monster/@you/invocation-grant-ref 'you-invocation-grant)
 (set pocket-monster/@you/read-grant-ref 'you-read-grant)
+(set pocket-monster/@you/request-response-grant-ref 'you-request-response-grant)
 (set pocket-monster/@gm/read-grant-ref 'gm-read-grant)
 (set pocket-monster/@gm/read-receipt-grant-ref 'gm-read-receipt-grant)
 (set pocket-monster/@gm/react-grant-ref 'gm-react-grant)
@@ -35,6 +40,7 @@ to the opening message.
 (set pocket-monster/@gm/acknowledge-grant-ref 'gm-acknowledge-grant)
 (set pocket-monster/@gm/publish-progress-grant-ref 'gm-publish-progress-grant)
 (set pocket-monster/@gm/fulfill-grant-ref 'gm-fulfill-grant)
+(set pocket-monster/@gm/roll-grant-ref 'gm-roll-grant)
 ```
 
 The conversation collection supplies the participants and subscribes @gm to
@@ -52,13 +58,25 @@ the [demo runtime](./runtime-demo.rbel.md).
     (list 'bindings
       (list
         (list pocket-monster/@you/ref pocket-monster/@you/rbel-integration-ref)
-        (list pocket-monster/@gm/ref pocket-monster/@gm/person-integration-ref)))
+        (list pocket-monster/@gm/ref pocket-monster/@gm/person-integration-ref)
+        (list pocket-monster/roller-ref 'roller-software-integration)))
+    (list 'software_responses
+      (list
+        (list (list pocket-monster/@gm/ref pocket-monster/@gm/software-integration-ref)
+          (fn (session invocation source conversation)
+            (text-adventuring/gm-software-respond session invocation conversation
+              pocket-monster/roller-ref pocket-monster/@gm/roll-grant-ref
+              pocket-monster/@gm/read-grant-ref pocket-monster/@gm/fulfill-grant-ref)))))
+    (list 'rollers
+      (list (list pocket-monster/roller-ref text-adventuring/roller-fixture-roll)))
     (list 'grants
       (list
         (list pocket-monster/@you/invocation-grant-ref pocket-monster/@you/ref
           '(create--conversation send-message read-resource))
         (list pocket-monster/@you/read-grant-ref pocket-monster/@you/ref
           '(read-resource))
+        (list pocket-monster/@you/request-response-grant-ref pocket-monster/@you/ref
+          '(respond_to--message))
         (list pocket-monster/@gm/read-grant-ref pocket-monster/@gm/ref
           '(read-resource))
         (list pocket-monster/@gm/read-receipt-grant-ref pocket-monster/@gm/ref
@@ -72,7 +90,9 @@ the [demo runtime](./runtime-demo.rbel.md).
         (list pocket-monster/@gm/publish-progress-grant-ref pocket-monster/@gm/ref
           '(publish-progress))
         (list pocket-monster/@gm/fulfill-grant-ref pocket-monster/@gm/ref
-          '(reply_to--message))))
+          '(reply_to--message))
+        (list pocket-monster/@gm/roll-grant-ref pocket-monster/@gm/ref
+          '(roll--die))))
     (list 'resources
       (list
         (list pocket-monster/conversations-ref

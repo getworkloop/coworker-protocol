@@ -512,3 +512,131 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (checkpoint_ref 6)
     (result ((activity responding))))
 ```
+
+## The software-backed @gm turn
+
+### @you offers the creature a berry
+
+```rbel code=send-berry-offer
+(set pocket-monster/@you/berry-post-receipt
+  (cwr/send-message
+    pocket-monster/@you/session
+    pocket-monster/conversation-ref
+    (list
+      (list 'send_id "pocket-monsters-berry-offer-1")
+      (list 'text "I step into the tall grass, crouch down, and offer the creature a berry."))
+    (list pocket-monster/@you/invocation-grant-ref)))
+
+(set pocket-monster/berry-message-ref
+  (std/field pocket-monster/@you/berry-post-receipt 'message_ref))
+```
+
+### @you requests a response from @gm’s software integration
+
+```rbel code=request-software-response
+(set pocket-monster/@you/berry-response-ref
+  (cwr/request-invocation
+    pocket-monster/@you/session
+    pocket-monster/@gm/ref
+    'respond_to--message
+    (list
+      (list 'request_id "pocket-monsters-berry-response-1")
+      (list 'source_message_ref pocket-monster/berry-message-ref)
+      (list 'required_execution_integration_ref pocket-monster/@gm/software-integration-ref))
+    (list pocket-monster/@you/request-response-grant-ref)))
+
+(set pocket-monster/@you/berry-response-outcome-ref
+  (cwr/await-outcome pocket-monster/@you/session pocket-monster/@you/berry-response-ref))
+```
+
+### @you reads @gm’s reply and checks which integration ran
+
+```rbel code=inspect-software-response
+(set pocket-monster/@you/berry-response-outcome-read
+  (cwr/read-resource
+    pocket-monster/@you/session pocket-monster/@you/berry-response-outcome-ref
+    'latest (list pocket-monster/@you/read-grant-ref)))
+
+(set pocket-monster/@you/berry-checkpoint
+  (std/field pocket-monster/@you/berry-response-outcome-read 'checkpoint_ref))
+
+(set pocket-monster/@you/berry-response
+  (std/field
+    (cwr/read-resource
+      pocket-monster/@you/session pocket-monster/@you/berry-response-ref
+      pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
+    'data))
+
+(set pocket-monster/berry-reply-ref
+  (std/field
+    (std/field (std/field pocket-monster/@you/berry-response-outcome-read 'data) 'result)
+    'reply_message_ref))
+
+(set pocket-monster/@you/berry-reply
+  (std/field
+    (cwr/read-resource
+      pocket-monster/@you/session pocket-monster/berry-reply-ref
+      pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
+    'data))
+```
+
+```rbel example=inspect-software-response
+(= (std/field pocket-monster/@you/berry-response 'execution_integration_ref)
+   pocket-monster/@gm/software-integration-ref)
+=> t
+
+(std/field pocket-monster/@you/berry-reply 'author_ref)
+=> gm
+
+(= (std/field pocket-monster/@you/berry-reply 'reply_to_message_ref)
+   pocket-monster/berry-message-ref)
+=> t
+
+(std/field pocket-monster/@you/berry-reply 'text)
+=> "The creature takes the berry and settles beside you. It seems willing to follow. Beyond the meadow, a narrow trail leads toward a ruined watchtower."
+```
+
+### @you follows the reply to Roller’s outcome
+
+```rbel code=inspect-berry-roll
+(set pocket-monster/@you/berry-roll-outcome
+  (std/field
+    (cwr/read-resource
+      pocket-monster/@you/session
+      (car (std/field pocket-monster/@you/berry-reply 'evidence_refs))
+      pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
+    'data))
+
+(set pocket-monster/@you/berry-roll-invocation
+  (std/field
+    (cwr/read-resource
+      pocket-monster/@you/session
+      (std/field pocket-monster/@you/berry-roll-outcome 'invocation_ref)
+      pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
+    'data))
+```
+
+```rbel example=inspect-berry-roll
+(std/field (std/field pocket-monster/@you/berry-roll-outcome 'result) 'value)
+=> 8
+
+(std/field pocket-monster/@you/berry-roll-invocation 'action)
+=> roll--die
+
+(std/field pocket-monster/@you/berry-roll-invocation 'caller_ref)
+=> gm
+
+(std/field pocket-monster/@you/berry-roll-invocation 'executor_ref)
+=> roller
+
+(std/field pocket-monster/@you/berry-roll-invocation 'input)
+=> ((sides 20) (seed 7))
+
+(= (std/field pocket-monster/@you/berry-roll-invocation 'source_message_ref)
+   pocket-monster/berry-message-ref)
+=> t
+
+(= (std/field pocket-monster/@you/berry-roll-invocation 'parent_invocation_ref)
+   pocket-monster/@you/berry-response-ref)
+=> t
+```
