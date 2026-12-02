@@ -515,7 +515,12 @@ mod tests {
             ("plain", eval::Evaluator::for_stdin_document().unwrap()),
             ("library", eval::Evaluator::bundled_document("scratch.rbel.md").unwrap()),
         ] {
-            document::check_examples(&mut evaluator, source)
+            // Runtime assertions deliberately replace private primitives.
+            // Each is self-contained; public setup and examples remain shared.
+            document::check_examples_with_runtime_factory(&mut evaluator, source, || {
+                if mode == "plain" { eval::Evaluator::for_stdin_document() }
+                else { eval::Evaluator::bundled_document("scratch.rbel.md") }
+            })
                 .unwrap_or_else(|error| panic!("tests.rbel.md ({mode}):{error}"));
         }
     }

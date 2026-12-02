@@ -329,7 +329,28 @@ fn read_forms_at(source: &str, origin: Option<Rc<Source>>, first_line: usize,
 
 #[cfg(test)]
 pub(super) fn check_examples(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
+    check_examples_inner(evaluator, source, None)
+}
+
+#[cfg(test)]
+pub(super) fn check_examples_with_runtime_factory(
+    evaluator: &mut Evaluator, source: &str,
+    mut factory: impl FnMut() -> Result<Evaluator, String>,
+) -> Result<(), String> {
+    check_examples_inner(evaluator, source, Some(&mut factory))
+}
+
+fn check_examples_inner(
+    evaluator: &mut Evaluator, source: &str,
+    mut runtime_factory: Option<&mut dyn FnMut() -> Result<Evaluator, String>>,
+) -> Result<(), String> {
     scan_document(evaluator, source, |evaluator, kind, line, body| {
+        if let BlockKind::Runtime(_) = &kind {
+            if let Some(factory) = runtime_factory.as_mut() {
+                let mut isolated = (**factory)()?;
+                return execute_block(&mut isolated, kind, line, &body, &mut |_, _| Ok(()));
+            }
+        }
         let BlockKind::Example(name) = kind else {
             return execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(()));
         };
