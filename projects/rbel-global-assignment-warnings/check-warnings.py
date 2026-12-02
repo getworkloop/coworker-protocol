@@ -71,12 +71,12 @@ with TemporaryDirectory() as temporary:
     result = run(
         directory, "--eval", "(set prnice 'rebound)", "(set car 'rebound)",
         "(set std/field 'rebound)",
-        "(rbel/warn \"message on stderr\")",
+        "(rbel/warn \"message on stderr\")", "(rbel/warn \\a)", "(rbel/warn '(x y))",
     )
-    assert result.stdout == "rebound\nrebound\nrebound\nnil\n", result
+    assert result.stdout == "rebound\nrebound\nrebound\nnil\nnil\nnil\n", result
     lines = result.stderr.splitlines()
-    assert lines and lines[-1] == "message on stderr", result
-    check_warnings(lines[:-1], [
+    assert lines[-3:] == ["message on stderr", "a", "(x y)"], result
+    check_warnings(lines[:-3], [
         ("prnice", "bel.rbel.md:", "an unknown source"),
         ("car", "bel.rbel.md", "an unknown source"),
         ("std/field", "stdlib.rbel.md:", "an unknown source"),

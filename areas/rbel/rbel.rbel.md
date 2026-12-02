@@ -170,7 +170,7 @@ Interactive submissions and code without a file site have an unknown source. An 
 
 Use `unsafeset` for a deliberate override. It accepts the same assignments as `set` and suppresses the warnings from its own writes. Assignments performed while evaluating its values still follow the ordinary rules. Direct pair mutations, including reference helpers such as `zap` and `push`, can bypass named assignment diagnostics.
 
-`rbel/warn` prints a message and newline to stderr using Bel's printer.
+`rbel/warn` renders a message as Bel's `prnice` would, then writes the characters and a newline to stderr as UTF-8. Bel's bit-stream printing operations use the installed `chars` table.
 
 ### Example directive
 

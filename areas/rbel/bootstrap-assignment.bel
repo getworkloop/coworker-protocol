@@ -155,12 +155,16 @@
 (def rbel/evaluate-printing (form)
   (bel form rbel/printer-globe))
 
+; The character and string cases of prnice emit their existing text verbatim.
+(def rbel/prnice-text (value)
+  (if (char value) (list value)
+      (string value) value
+      (rbel/evaluate-printing
+        (list '(fn (object queue) (do (prnice object queue) (car queue)))
+              (list 'quote value) '(newq)))))
+
 (def rbel/warn (message)
-  (rbel/evaluate-printing
-    (list 'do
-          (list 'prnice (list 'quote message) 'rbel/stderr)
-          '(prc \lf rbel/stderr)
-          nil)))
+  (rbel/write-text (append (rbel/prnice-text message) (list \lf)) rbel/stderr))
 
 (set bootstrap-primitives
      (cons (cons 'rbel/warn rbel/warn) bootstrap-primitives))

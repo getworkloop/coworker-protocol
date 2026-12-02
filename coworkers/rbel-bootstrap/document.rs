@@ -110,6 +110,7 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     read_forms(&assignment.read()?, Some(Rc::new(assignment)), |form| {
         evaluator.runtime_form(form).map(Some)
     })?;
+    evaluator.activate_bundled_compiler(false);
     for (kind, line, body) in public {
         execute_block(evaluator, kind, line, &body, &mut |_| {})?;
     }
