@@ -18,8 +18,7 @@ expansions = {
 }
 definitions = re.compile(r'^\((?:def|mac|form|vir|syn|loc|com|tem)\s')
 illustrative_bindings = {3215, 4354, 7003, 7891}
-retained = {(1800, 'vmark'), (2346, 'aif'), (3104, 'smark'),
-            (3148, 'sigerr'), (5410, 'set'), (7620, 'load')}
+retained = {(1800, 'vmark'), (3104, 'smark'), (5410, 'set'), (7620, 'load')}
 # Match reader prefixes separately so a quoted value is one field of set.
 tokens = re.compile(r'''\s+|;[^\n]*|"(?:\\.|[^"\\])*"|¦(?:\\.|[^¦\\])*¦|\\(?:[A-Za-z]+|.)|,@|['`,()\[\]]|[^\s;()\[\]'"`,]+''', re.S)
 
