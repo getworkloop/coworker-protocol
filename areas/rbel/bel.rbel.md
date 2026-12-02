@@ -2367,7 +2367,7 @@ and if so returns the `car` of it.
 With `aif` and `some`, it's trivial to define `find`, which returns the
 first element of a list that matches some test.
 
-```rbel code runtime
+```rbel code bootstrap
 (def find (f xs)
   (let match (some f xs)
     (if match (car match))))
@@ -2516,7 +2516,7 @@ stores represented as lists of pairs like this one:
 
 The first, `get`, retrieves entries,
 
-```rbel code runtime
+```rbel code bootstrap
 (def get (k kvs . options)
   (let f (if options (car options) =)
     (find [f (car _) k] kvs)))

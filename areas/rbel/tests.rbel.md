@@ -425,3 +425,30 @@ Control forms preserve lexical shadowing and laziness.
            (id (case 'pick miss (err 'case-eager) pick value (err 'case-eager)) 'outer))
       t (err 'control-templates)))
 ```
+
+## Association lists
+
+`get` returns the first matching entry, including an entry whose value is `nil`. Its default comparison matches equal trees; callers can supply a different comparison.
+
+```rbel example=association-list-get
+(get 'state '((state . completed) (state . pending)))
+=> (state . completed)
+
+(get 'missing '((state . completed)))
+=> nil
+
+(get 'state nil)
+=> nil
+
+(get 'state '((state . nil)))
+=> (state)
+
+(get '(state) '(((state) . completed)))
+=> ((state) . completed)
+
+(get '(state) '(((state) . completed)) id)
+=> nil
+
+(get 'state '((state . completed)) id)
+=> (state . completed)
+```
