@@ -3,7 +3,8 @@
 (def host-pattern-contains (name tree)
   (if (id name tree) t
       (id (type tree) 'pair)
-      (or (host-pattern-contains name (car tree))
+      (if (host-pattern-contains name (car tree))
+          t
           (host-pattern-contains name (cdr tree)))))
 
 (def host-fresh-name (name tree)

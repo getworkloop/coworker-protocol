@@ -542,6 +542,74 @@ mod tests {
     }
 
     #[test]
+    fn public_random_repetition_produces_ten_draws_and_guards_live_coin() {
+        if PUBLIC_PLAN.is_none() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+            return;
+        }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let bound = "(lit num (+ (t t t t t t t t t t) (t)) (+ nil (t)))";
+        let source = format!("(nof {bound} (rand {bound}))");
+        let form = Reader::new(&source).read_one().unwrap();
+        assert!(make_public_plan(&mut evaluator, form.clone()).is_some());
+
+        let draws = proper_list(evaluator.evaluate_bel(form.clone()).unwrap()).unwrap();
+        assert_eq!(draws.len(), 10);
+        let allowed: Vec<_> = (0..10).map(|n| {
+            let numerator = if n == 0 { "nil".to_string() } else {
+                format!("({})", vec!["t"; n].join(" "))
+            };
+            Reader::new(&format!("(lit num (+ {numerator} (t)) (+ nil (t)))"))
+                .read_one().unwrap()
+        }).collect();
+        assert!(draws.iter().all(|draw| {
+            allowed.iter().any(|value| crate::eval::structurally_equal(draw, value))
+        }));
+
+        let replace = Reader::new("(def coin () t)").read_one().unwrap();
+        evaluator.evaluate_bel(replace).unwrap();
+        assert!(make_public_plan(&mut evaluator, form).is_none());
+    }
+
+    #[test]
+    fn public_repetition_keeps_the_order_and_identity_of_a_repeated_value() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let source = "(nof (lit num (+ (t t t) (t)) (+ nil (t))) '(a . b))";
+        let form = Reader::new(source).read_one().unwrap();
+        let draws = proper_list(evaluator.evaluate_bel(form).unwrap()).unwrap();
+
+        assert_eq!(draws.len(), 3);
+        crate::assert_value(&draws[0], "(a . b)");
+        assert!(draws.iter().all(|value| identical(value, &draws[0])));
+    }
+
+    #[test]
+    fn binary_number_parser_observes_live_numeric_constructor_after_warming() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new(r#"(parsenum "0010" '(t t))"#).read_one().unwrap();
+        let actual = evaluator.evaluate_bel(form.clone()).unwrap();
+        crate::assert_value(&actual, "(lit num (+ (t t) (t)) (+ nil (t)))");
+
+        let update = Reader::new("(def buildnum args 'replacement)").read_one().unwrap();
+        evaluator.evaluate_bel(update).unwrap();
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "replacement");
+    }
+
+    #[test]
+    fn rational_comparison_observes_live_comparison_table_after_warming() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new(concat!(
+            "(> (lit num (+ (t t t) (t t t t)) (+ nil (t))) ",
+            "   (lit num (+ (t t) (t t t)) (+ nil (t))))",
+        )).read_one().unwrap();
+        crate::assert_value(&evaluator.evaluate_bel(form.clone()).unwrap(), "t");
+
+        let update = Reader::new("(set comfns (list (cons real (fn (left right) nil))))")
+            .read_one().unwrap();
+        evaluator.evaluate_bel(update).unwrap();
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "nil");
+    }
+
+    #[test]
     fn public_library_preserves_aliases_tail_identity_and_live_dependencies() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let setup = Reader::new("(set build append)").read_one().unwrap();
