@@ -158,9 +158,38 @@
           (cons (rbel/source 'remember (join (car cell) (cdr cell)) cell) copies)))
       (rev copies)))
 
+; The decimal reader treats an ASCII letter followed by these characters as
+; one bare symbol. A standalone slash also has a bare spelling.
+(def rbel/plain-symbol-name (value)
+  (if (id (type value) 'symbol)
+      (let name (nom value)
+        (if (or (and (id (car name) \/) (no (cdr name)))
+                (and (mem (car name) "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" id)
+                     (all [mem _ "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/-" id]
+                          (cdr name))))
+            name))))
+
+(set bootstrap-primitives
+     (cons (join 'rbel/plain-symbol-name rbel/plain-symbol-name) bootstrap-primitives))
+
+; Batch a bare symbol's characters into the private printer's queue.
+; The reference printer handles streams and all other spellings.
+(def rbel/printer-bindings (cells)
+  (let printer (get 'prsymbol cells id)
+    (let original (cdr printer)
+      (let optimized
+           '(lit clo nil (value stream)
+              (let text (rbel/plain-symbol-name value)
+                (if (and text (pair stream))
+                    (do (atomic (xar stream (append (car stream) text nil))) nil)
+                    (rbel/reference-prsymbol value stream))))
+        (cdr (join (xdr printer optimized)
+          (cons (join 'rbel/reference-prsymbol original)
+                (join (join 'rbel/plain-symbol-name '(lit prim rbel/plain-symbol-name)) cells))))))))
+
 (def rbel/install-printer-bindings ()
-  (if (and (get 'print globe id) (get 'prnice globe id) (get 'prc globe id))
-      (rbel-bind 'rbel/printer-globe (rbel/copy-global-cells globe nil))
+  (if (and (get 'print globe id) (get 'prnice globe id) (get 'prc globe id) (get 'prsymbol globe id))
+      (rbel-bind 'rbel/printer-globe (rbel/printer-bindings (rbel/copy-global-cells globe nil)))
       nil))
 
 (def rbel/evaluate-printing (form)
@@ -195,7 +224,8 @@
                        " and overwritten from " (rbel/warning-site writer))
     (rbel/primitive-result rbel/write-text (list (rbel/warning-line message) rbel/stderr))))
 (def rbel/print-text (value)
-  (or (prstring-text value)
+  (or (rbel/plain-symbol-name value)
+      (prstring-text value)
       (rbel/evaluate-printing
         (list '(fn (value queue) (do (print value queue) (car queue)))
               (list 'quote value)

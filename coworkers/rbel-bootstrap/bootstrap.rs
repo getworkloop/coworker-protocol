@@ -484,6 +484,9 @@ mod tests {
         let expected = r#""a \"quoted\" word and a \\ path""#;
         assert_eq!(evaluator.format_value(eval::text_value(text)).unwrap(), expected);
         assert_eq!(evaluator.format_value(Value::Character('a')).unwrap(), "\\a");
+        for (value, expected) in [(eval::symbol("std/field"), "std/field"), (eval::symbol("/"), "/"), (Value::Nil, "nil")] {
+            assert_eq!(evaluator.format_value(value).unwrap(), expected);
+        }
 
         let expression = r#"(eif payload (err '(rbel/problem "message")) payload 'unexpected)"#;
         let form = document_repl::read_one(&mut evaluator, expression).unwrap();
