@@ -6,7 +6,7 @@ The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.
 
 The runnable [Pocket Monsters walkthrough](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) opens with a person as @gm, then requires @gm’s software integration for the berry turn. @gm’s reply links to the player’s offer and Roller’s stored result of 8. Both turns run with an in-memory instance.
 
-A live AI turn, reusable pack assembly, and saved adventures remain planned. RBel’s standard library supplies `std/field`, which the walkthrough uses to read protocol records. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
+The [live Pocket Monsters demo](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) opens a fresh watchtower conversation in the RBel REPL. Each player move uses the same Codex thread. Continuing directly from the prepared transcript into live play remains part of the walkthrough plan. Reusable pack assembly and saved adventures remain planned. RBel’s standard library supplies `std/field`, which the walkthrough uses to read protocol records. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
 
 ## Walkthrough structure
 

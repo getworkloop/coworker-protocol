@@ -6,7 +6,7 @@ Show how a person, software, and AI can each run the same adventure through Cowo
 
 ## Current State
 
-The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) runs the person-backed opening and the software-backed berry turn in RBel. The [demo runtime](./runtime-demo.rbel.md) keeps the adventure in memory. Readers can follow @gm’s berry reply to the player’s message and Roller’s stored outcome. A live AI turn is planned.
+The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) runs the person-backed opening and the software-backed berry turn in RBel. The [demo runtime](./runtime-demo.rbel.md) keeps the adventure in memory. Readers can follow @gm’s berry reply to the player’s message and Roller’s stored outcome. The [live watchtower demo](./play-pocket-monsters.rbel.md) starts a fresh conversation and keeps one Codex thread open across moves in the RBel REPL.
 
 ## End State
 

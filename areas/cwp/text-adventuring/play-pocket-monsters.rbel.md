@@ -2,8 +2,9 @@
 
 Load this document from the RBel REPL to play the watchtower scene. The native
 adapter starts one local Codex app server and retains its thread until you
-exit the REPL. The demo uses your configured Codex account and sends the
-watchtower scene and player messages to Codex.
+exit the REPL. Have a signed-in Codex CLI on PATH. The demo uses that account
+and sends the watchtower scene and player messages to Codex. It starts its
+own in-memory conversation at the watchtower.
 
 Build the native adapter from the repository root, then start RBel from the
 adventure directory so the REPL can find the documents.

@@ -6,7 +6,7 @@ Connect a terminal session and the Chief of Staff agent to the same standalone C
 
 ## Current State
 
-The pack names a Chief of Staff adapter binding. The terminal session and agent adapter still need implementations.
+The pack names a Chief of Staff adapter binding. The terminal session and agent adapter still need implementations. The [Pocket Monsters REPL demo](../../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) provides a working example of keeping a Codex thread open across player moves.
 
 ## End State
 
