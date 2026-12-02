@@ -38,19 +38,19 @@ The runtime records each submitted edit as an invocation. It links both invocati
 (load "rbel.rbel.md")
 ```
 ```rbel code
-(def edit-in-scope ((grantee granted-operation granted-target)
-                    editor operation target)
+(def cwp/edit-in-scope ((grantee granted-operation granted-target)
+                        editor operation target)
   (and (= grantee editor)
        (= granted-operation operation)
        (= granted-target target)))
 ```
 
 ```rbel code
-(def plan-edit ((grant-ref grantee granted-operation granted-target)
-                (editor operation target filename))
+(def cwp/plan-edit ((grant-ref grantee granted-operation granted-target)
+                    (editor operation target filename))
   (list 'decision grant-ref
-    (and (edit-in-scope (list grantee granted-operation granted-target)
-                        editor operation target)
+    (and (cwp/edit-in-scope (list grantee granted-operation granted-target)
+                            editor operation target)
          (list 'dispatch editor operation filename))))
 ```
 
@@ -63,29 +63,29 @@ The document uses these records to produce the grant and both decisions. Each de
      other-edit '(editor apply-patch cwp://org.example/other-meeting.md other-meeting.md))
 
 grant
-(plan-edit grant team-edit)
-(plan-edit grant other-edit)
+(cwp/plan-edit grant team-edit)
+(cwp/plan-edit grant other-edit)
 ```
 
 ```rbel example
-(plan-edit grant team-edit)
+(cwp/plan-edit grant team-edit)
 => (decision ~@/grants/meeting-location (dispatch editor apply-patch team-meeting.md))
 ```
 
 ```rbel example
-(plan-edit grant other-edit)
+(cwp/plan-edit grant other-edit)
 => (decision ~@/grants/meeting-location nil)
 ```
 
 The proposed edits stay the same when the person grants access to the other document.
 
 ```rbel example
-(plan-edit alternate-grant team-edit)
+(cwp/plan-edit alternate-grant team-edit)
 => (decision ~@/grants/meeting-location nil)
 ```
 
 ```rbel example
-(plan-edit alternate-grant other-edit)
+(cwp/plan-edit alternate-grant other-edit)
 => (decision ~@/grants/meeting-location (dispatch editor apply-patch other-meeting.md))
 ```
 
@@ -123,25 +123,25 @@ All four examples use the same grant. The first call matches it. Each remaining 
 ```
 
 ```rbel example
-(edit-in-scope meeting-edit-grant
-               'editor 'apply-patch "cwp://org.example/team-meeting.md")
+(cwp/edit-in-scope meeting-edit-grant
+                   'editor 'apply-patch "cwp://org.example/team-meeting.md")
 => t
 ```
 
 ```rbel example
-(edit-in-scope meeting-edit-grant
-               'editor 'apply-patch "cwp://org.example/other-meeting.md")
+(cwp/edit-in-scope meeting-edit-grant
+                   'editor 'apply-patch "cwp://org.example/other-meeting.md")
 => nil
 ```
 
 ```rbel example
-(edit-in-scope meeting-edit-grant
-               'other-editor 'apply-patch "cwp://org.example/team-meeting.md")
+(cwp/edit-in-scope meeting-edit-grant
+                   'other-editor 'apply-patch "cwp://org.example/team-meeting.md")
 => nil
 ```
 
 ```rbel example
-(edit-in-scope meeting-edit-grant
-               'editor 'replace-document "cwp://org.example/team-meeting.md")
+(cwp/edit-in-scope meeting-edit-grant
+                   'editor 'replace-document "cwp://org.example/team-meeting.md")
 => nil
 ```

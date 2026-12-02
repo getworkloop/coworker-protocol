@@ -17,7 +17,7 @@ The first thing we do is load the CWP definitions. This makes it so we can defin
 There's a few actions we have to define for each coworker... the first is the most basic: `respond_to--message`. This action is the building block of coworker protocol... it's the action that any coworker that can reply to a chat message can respond to.
 
 ```rbel code=respond-to-message-action pending
-(set respond-to-message-action
+(set text-adventuring/respond-to-message-action
   '((name respond_to--message)
     (input
       ((source_message_ref (ref message) required)))
@@ -36,7 +36,7 @@ All coworkers are treated equally, and only vary in their integrations with adap
 You get to play. Pick your character and scenario.
 
 ```rbel code=you-coworker pending
-(set you-coworker
+(set text-adventuring/you-coworker
   '((ref ~@/coworkers/you)
     (name "@you")))
 ```
@@ -50,7 +50,7 @@ Our coworker Rolly is our dice roller who can roll various dice to fulfill needs
 ## Adapters
 
 ```rbel code=rbel-session-adapter pending
-(set rbel-session-adapter
+(set text-adventuring/rbel-session-adapter
   '((ref ~@/adapters/rbel-session)
     (name "RBel session")
     (binding rbel-session)))
@@ -59,7 +59,7 @@ Our coworker Rolly is our dice roller who can roll various dice to fulfill needs
 ## Integrations
 
 ```rbel code=you-rbel-session-integration pending
-(set you-rbel-session-integration
+(set text-adventuring/you-rbel-session-integration
   '((ref ~@/integrations/you-rbel-session)
     (coworker_ref ~@/coworkers/you)
     (adapter_ref ~@/adapters/rbel-session)))
@@ -68,14 +68,14 @@ Our coworker Rolly is our dice roller who can roll various dice to fulfill needs
 ## Pack assembly
 
 ```rbel code=text-adventuring-pack pending
-(set text-adventuring-pack
+(set text-adventuring/pack
   (list
     (list 'ref '~@/packs/text-adventuring)
     (list 'name "Text Adventuring")
-    (list 'actions (list respond-to-message-action))
-    (list 'coworkers (list you-coworker))
-    (list 'adapters (list rbel-session-adapter))
-    (list 'integrations (list you-rbel-session-integration))))
+    (list 'actions (list text-adventuring/respond-to-message-action))
+    (list 'coworkers (list text-adventuring/you-coworker))
+    (list 'adapters (list text-adventuring/rbel-session-adapter))
+    (list 'integrations (list text-adventuring/you-rbel-session-integration))))
 ```
 
 ## What's next

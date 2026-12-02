@@ -1,0 +1,13 @@
+# Library naming verification
+
+The standard record lookup is `std/field`. RBel’s document scanner, block evaluator, reader, REPL, and CLI use the same `rbel/` names in Bel definitions, host calls, and compiled startup. The document-edit trace uses `cwp/` for its protocol helpers. The Text Adventuring sketches use `cwp/` for protocol operations and `text-adventuring/` for their own globals, including `text-adventuring/pack`. Record lookups in the sketches use `std/field` with the record first.
+
+The private evaluator retains its bootstrap and optimizer vocabulary, including `rbel-bind`, `rbel-branch`, `rbel-closure`, `rbel-at-source`, `rbel-host-call`, and `bootstrap-primitives`. The protected Bel reference also establishes `bootstrap-and`, `bootstrap-evaluator`, `bootstrap-expand-aif`, `bootstrap-expand-iflet`, `document-output-p`, `prstring-escape`, and `prstring-text`. Its printer calls the private `repl-fold`, `repl-reverse`, and `repl-single-line-string` by their existing names. The migration adds no aliases and makes no changes to the reference.
+
+- All six `std/field` expectations passed, including explicit `nil`, a missing key with and without a default, first match, and nested lookup. The bare `field` binding is absent from the bundled setup.
+- The Nix development toolchain passed 67 optimized tests and 41 tests without startup images. Compiler generation produced the native routines for the new names. The 256-example checked REPL benchmark completed in 1.6–1.7 ms in native smoke runs.
+- CLI reading, evaluation, output, and rereading preserve each of the four prefixes and the symbol `/`. Repeated reads preserve symbol identity. The reader comparison, nested file and bundled loads, `--eval-with`, stdin, and restored terminal REPL passed. The REPL saved slash symbols in its generated transcript.
+- Native and Wasm reported the same values for record lookup, symbol identity, and the document-edit trace. The trace reports the same grant and decisions as the baseline, and its examples passed when loaded from the terminal REPL.
+- CWP and Text Adventuring fences, quoted protocol data, action identifiers, and resource references matched the baseline. Seven CWP sketch documents ran with empty output. The CWP benchmark setup loads, and its timing examples require the deferred runtime operations.
+
+Arithmetic `/` is unbound on the naming branch’s starting revision. Its arithmetic behavior depends on activation in the [Bel source completion project](../bel-source-completion/INTENT.md). Assignment diagnostics for slash names depend on the [assignment warnings project](../rbel-global-assignment-warnings/INTENT.md).
