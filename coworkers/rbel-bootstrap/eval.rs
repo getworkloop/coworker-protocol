@@ -110,6 +110,7 @@ pub(super) enum Primitive {
     Xdr,
     BindHost,
     ReplHost,
+    Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
 }
 
 struct BundledCompiler {
@@ -119,6 +120,7 @@ struct BundledCompiler {
 
 pub(super) struct Evaluator {
     globals: GlobalBindings,
+    streams: super::streams::Streams,
     document: Document,
     origin: Option<Rc<Source>>,
     pub(super) block_kind: Option<&'static str>,
@@ -182,6 +184,7 @@ pub(super) fn identical(left: &Value, right: &Value) -> bool {
     match (left, right) {
         (Value::Nil, Value::Nil) => true,
         (Value::Symbol(a), Value::Symbol(b)) => a == b,
+        (Value::Stream(a), Value::Stream(b)) => a == b,
         (Value::Character(a), Value::Character(b)) => a == b,
         (Value::Pair(a), Value::Pair(b)) => Rc::ptr_eq(a, b),
         (Value::Closure(a), Value::Closure(b)) => Rc::ptr_eq(a, b),

@@ -232,8 +232,9 @@ impl Primitive {
             return super::super::document_repl::host(evaluator, args);
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error => 1,
-            Self::Id | Self::Join | Self::Xdr | Self::BindHost => 2,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat => 1,
+            Self::Coin => 0,
+            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::BindHost => 2,
             Self::Load | Self::ReplHost => unreachable!(),
         };
         if args.len() > arity {
@@ -250,12 +251,14 @@ impl Primitive {
             Self::Type => Ok(Value::Symbol(Rc::from(match first {
                 Value::Nil | Value::Symbol(_) => "symbol",
                 Value::Character(_) => "char",
+                Value::Stream(_) => "stream",
                 Value::Pair(_) | Value::Closure(_) | Value::Primitive(_) => "pair",
             }))),
             Self::Car | Self::Cdr => pair_field(first, self == Self::Car),
-            Self::Xdr => {
+            Self::Xar | Self::Xdr => {
                 let Value::Pair(pair) = first else { return Err("expected a pair".into()) };
-                pair.borrow_mut().1 = second.clone();
+                if self == Self::Xar { pair.borrow_mut().0 = second.clone(); }
+                else { pair.borrow_mut().1 = second.clone(); }
                 if pair.compiled_syntax.get() {
                     evaluator.syntax_revision += 1;
                 }
@@ -269,6 +272,25 @@ impl Primitive {
                 evaluator.globals.insert(name.clone(), value.clone());
                 evaluator.expansion_revision += 1;
                 Ok(value.clone())
+            }
+            Self::Wrb => evaluator.streams.write_bit(first, second),
+            Self::Rdb => evaluator.streams.read_bit(first),
+            Self::Ops => evaluator.streams.open(&super::super::document_repl::bel_text(first.clone())?, second),
+            Self::Cls => evaluator.streams.close(first),
+            Self::Stat => evaluator.streams.status(first),
+            Self::Sym => {
+                let name = super::super::document_repl::bel_text(first.clone())?;
+                Ok(if name == "nil" { Value::Nil } else { symbol(&name) })
+            }
+            Self::Nom => match first {
+                Value::Nil => Ok(super::text_value("nil")),
+                Value::Symbol(name) => Ok(super::text_value(name)),
+                _ => Err("nom expects a symbol".into()),
+            },
+            Self::Coin => {
+                use std::hash::BuildHasher;
+                let bits = std::collections::hash_map::RandomState::new().hash_one(0u8);
+                Ok(if bits & 1 == 1 { symbol("t") } else { Value::Nil })
             }
             Self::Error => Err(first.to_string()),
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
@@ -323,7 +345,10 @@ impl Evaluator {
         for (name, primitive) in [
             ("id", Primitive::Id), ("type", Primitive::Type), ("join", Primitive::Join),
             ("car", Primitive::Car), ("cdr", Primitive::Cdr), ("err", Primitive::Error),
-            ("load", Primitive::Load), ("xdr", Primitive::Xdr),
+            ("load", Primitive::Load), ("xdr", Primitive::Xdr), ("xar", Primitive::Xar),
+            ("sym", Primitive::Sym), ("nom", Primitive::Nom), ("wrb", Primitive::Wrb),
+            ("rdb", Primitive::Rdb), ("ops", Primitive::Ops), ("cls", Primitive::Cls),
+            ("stat", Primitive::Stat), ("coin", Primitive::Coin),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
@@ -333,6 +358,15 @@ impl Evaluator {
             globals.insert(Rc::from(name), symbol(name));
             public.push(entry(symbol(name), symbol(name)));
         }
+        for (name, value) in [
+            ("ins", Value::Nil), ("outs", Value::Nil), ("chars", super::super::streams::characters()),
+            ("rbel/stdin", Value::Stream(super::super::streams::STDIN)),
+            ("rbel/stdout", Value::Stream(super::super::streams::STDOUT)),
+            ("rbel/stderr", Value::Stream(super::super::streams::STDERR)),
+        ] {
+            globals.insert(Rc::from(name), value.clone());
+            public.push(entry(symbol(name), value));
+        }
         // Live continuation frames and lexical variables keep these identities across loads.
         for name in ["smark", "vmark"] {
             globals.insert(Rc::from(name), entry(Value::Nil, Value::Nil));
@@ -340,7 +374,7 @@ impl Evaluator {
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
-        let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, bundled_compiler: None,
+        let mut evaluator = Self { streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, bundled_compiler: None,
             #[cfg(rbel_startup_images)]
             compiled_literals: Vec::new(),
             #[cfg(rbel_startup_images)]
