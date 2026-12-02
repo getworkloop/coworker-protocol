@@ -831,6 +831,28 @@ scanning, validation, evaluation/checks, and transcript assembly. Run
 the same phase instrumentation on one checked example to distinguish
 per-submission setup from per-example work.
 
+Three current phase runs measured 83.798–85.682 ms for the checked
+batch. Validation alone took 82.400–84.216 ms, while scanning was
+0.608–0.670 ms and checking 256 already parsed examples took
+0.087–0.092 ms. The evaluator host fallback was called zero times.
+Five uninstrumented single checks had a 0.851 ms median. They now
+have a separate fixture in the regular benchmark document.
+
+**First REPL screen.** Attach the compiled reader's
+ordinary acceptance branch and specialize its existing word decoder
+for plain ASCII symbols, with the same source metadata and cursor.
+Unusual syntax, virtual extensions, and numerical words keep the
+general decoder. Measure the same complete batch, including scanning
+and transcript assembly.
+
+The first screen measured 79.696 ms median (78.131–80.359 ms)
+versus 84.716 ms. It missed the 10% cutoff. Deeper instrumentation
+then attributed 82.958 ms of 83.439 ms in validation to 513 reader
+calls. Copying 256 saved spans took 0.157 ms. The new candidate
+tries the existing reader's ordinary top-level symbol and quoted
+symbol path directly, preserving the source site and unread cursor.
+The general parser still handles the other cases.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
