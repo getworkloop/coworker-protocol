@@ -42,28 +42,28 @@ Now, we'll do the same thing for @gm. @gm has three adapters, with three integra
 First thing to do is create a new conversation, and add coworkers who you need to talk to. By default, our instance already adds @gm as a default in our conversation.
 
 ```rbel code pending
-(set conversation-create-ref
-  (cwp-invoke you-session conversations-ref
+(set text-adventuring/conversation-create-ref
+  (cwp/invoke text-adventuring/you-session text-adventuring/conversations-ref
     'create--conversation nil
-    (list you-invocation-grant-ref)))
+    (list text-adventuring/you-invocation-grant-ref)))
 
-(set conversation-create-outcome-ref
-  (cwp-await-outcome you-session conversation-create-ref))
+(set text-adventuring/conversation-create-outcome-ref
+  (cwp/await-outcome text-adventuring/you-session text-adventuring/conversation-create-ref))
 
-(set conversation-create-outcome
-  (cwp-read-resource you-session conversation-create-outcome-ref
-    (list you-invocation-grant-ref)))
+(set text-adventuring/conversation-create-outcome
+  (cwp/read-resource text-adventuring/you-session text-adventuring/conversation-create-outcome-ref
+    (list text-adventuring/you-invocation-grant-ref)))
 
-(std/field conversation-create-outcome 'state)
+(std/field text-adventuring/conversation-create-outcome 'state)
 ```
 
 ```rbel code pending
-(set conversation-ref
-  (std/field (std/field conversation-create-outcome 'result)
+(set text-adventuring/conversation-ref
+  (std/field (std/field text-adventuring/conversation-create-outcome 'result)
     'conversation_ref))
 
-(cwp-read-resource you-session conversation-ref
-  (list you-invocation-grant-ref))
+(cwp/read-resource text-adventuring/you-session text-adventuring/conversation-ref
+  (list text-adventuring/you-invocation-grant-ref))
 ```
 
 ## @you say “Let’s play”
@@ -71,40 +71,40 @@ First thing to do is create a new conversation, and add coworkers who you need t
 Let's send our first message to the conversation. We'll start by creating a message.
 
 ```rbel code pending
-(set opening-message
+(set text-adventuring/opening-message
   (list
-    (list 'recipients (list gm-ref))
+    (list 'recipients (list text-adventuring/gm-ref))
     (list 'text "Let’s play")))
 ```
 
 Now, we're going to call an action which is asking the runtime to deliver a message to a conversation. The action may notify participants; it does not request a @gm response.
 
 ```rbel code pending
-(set opening-post-ref
-  (cwp-invoke you-session conversation-ref 'create--message
-    opening-message
-    (list you-invocation-grant-ref)))
+(set text-adventuring/opening-post-ref
+  (cwp/invoke text-adventuring/you-session text-adventuring/conversation-ref 'create--message
+    text-adventuring/opening-message
+    (list text-adventuring/you-invocation-grant-ref)))
 
-(set opening-post-outcome-ref
-  (cwp-await-outcome you-session opening-post-ref))
+(set text-adventuring/opening-post-outcome-ref
+  (cwp/await-outcome text-adventuring/you-session text-adventuring/opening-post-ref))
 
-(set opening-post-outcome
-  (cwp-read-resource you-session opening-post-outcome-ref
-    (list you-invocation-grant-ref)))
+(set text-adventuring/opening-post-outcome
+  (cwp/read-resource text-adventuring/you-session text-adventuring/opening-post-outcome-ref
+    (list text-adventuring/you-invocation-grant-ref)))
 
-(std/field opening-post-outcome 'state)
+(std/field text-adventuring/opening-post-outcome 'state)
 ```
 
 ```rbel code pending
-(set opening-message-ref
-  (std/field (std/field opening-post-outcome 'result)
+(set text-adventuring/opening-message-ref
+  (std/field (std/field text-adventuring/opening-post-outcome 'result)
     'message_ref))
 
-(cwp-read-resource you-session opening-message-ref
-  (list you-invocation-grant-ref))
+(cwp/read-resource text-adventuring/you-session text-adventuring/opening-message-ref
+  (list text-adventuring/you-invocation-grant-ref))
 
-(cwp-read-resource you-session conversation-ref
-  (list you-invocation-grant-ref))
+(cwp/read-resource text-adventuring/you-session text-adventuring/conversation-ref
+  (list text-adventuring/you-invocation-grant-ref))
 ```
 
 The message should show @you as author, @gm as recipient, and “Let’s play” as its text. Now request a response to that message. Omitting an execution integration selects @gm’s default, which is the person session we set up earlier.

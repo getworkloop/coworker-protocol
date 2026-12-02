@@ -8,7 +8,7 @@ The pack has introductory prose and pending definitions for the response action,
 
 Later turns and authority decisions are preserved in the scratchpad. Pocket Monsters and Dungeon Crawler have separate instance files; both are title-only placeholders. The first runtime will keep state in memory. Saving and reopening adventures is later work.
 
-RBel now exposes Bel’s `get` and `find` to programs. The draft standard library adds `field`, loads it after Bel, and uses it in the Pocket Monsters invocation. The agreed `std/field` name and broader library naming convention have not yet been applied. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
+RBel exposes Bel’s `get` and `find` to programs. The standard library loads `std/field` after Bel, and the Pocket Monsters invocation sketch uses it to read protocol records. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
 
 ## Walkthrough structure
 

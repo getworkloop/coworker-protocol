@@ -4,11 +4,11 @@
 
 Loaded files share one program global environment. Loading a file evaluates its active code again; it is not a cached import. Later global assignments replace earlier values. Lexical bindings and the evaluator’s internal environment remain separate from program globals.
 
-Bel’s `get` and its dependency `find` are available to programs. The draft [standard library](stdlib.rbel.md) supplies `field` for records represented as lists of `(key value)` entries. It preserves an explicit `nil` value and uses the optional default only when the key is absent. The RBel setup loads it after Bel. Its current name is still `field`.
+Bel’s `get` and its dependency `find` are available to programs. The [standard library](stdlib.rbel.md) supplies `std/field` for records represented as lists of `(key value)` entries. It preserves an explicit `nil` value and uses the optional default only when the key is absent. The RBel setup loads it after Bel.
 
 The VM also has a fix for tail calls that change source files: adjacent source-restoration frames are combined without losing the outer source restoration. A regression test exercises calls across two sources.
 
-The naming changes, cross-file warnings, `unsafeset`, `rbel/warn`, and Bel printing described below remain to be implemented. Bel’s printer and its dependencies are still marked pending.
+Cross-file warnings, `unsafeset`, `rbel/warn`, and Bel printing described below remain to be implemented. Bel’s printer and its dependencies are still marked pending.
 
 ## Library names
 
@@ -21,7 +21,7 @@ Use `/` between a library and a name, with kebab-case within each segment:
 - Use `rbel/…` for operations specific to RBel documents, the REPL, and VM access.
 - Use `cwp/…` for protocol definitions and `text-adventuring/…` for the game library.
 
-These are naming conventions for ordinary symbols. They do not add module isolation or change global lookup. Prefixes describe the operation’s purpose regardless of its implementation language. Existing draft names and runtime entry points still need migration, including their callers and host bindings. Quoted protocol field names and action identifiers keep their own contracts; this convention concerns Bel binding names.
+These are naming conventions for ordinary symbols in a shared global environment. Prefixes describe the operation’s purpose regardless of its implementation language. The RBel document, reader, REPL, and CLI bindings use `rbel/` in Bel and host code. The CWP and Text Adventuring sketches use their respective prefixes. Protocol field names, action identifiers, and resource references keep their existing values.
 
 ## Printing before warnings
 
@@ -49,7 +49,7 @@ Before implementation, settle how source-less REPL forms and macro-generated ass
 2. Implement `rbel/warn` through the Bel printer and verify it writes to diagnostics without changing program results.
 3. Add source ownership and assignment warnings. Check same-file reloads, cross-file `set`/`def`/`mac`, lexical updates, owner-defined setters called by another file, and macro-generated writes. Ensure assignment still succeeds and diagnostics identify the sources.
 4. Add `unsafeset` and verify suppression stays confined to its writes, including when a value expression performs another assignment.
-5. Apply slash-prefixed names to definitions and callers. Rename `field` to `std/field`; retain Bel’s original names.
+5. Verify the slash-prefixed names across definitions and callers, including `std/field`. Check that original Bel names still work.
 6. Run bootstrap, startup-image, document-loading, CLI, and REPL checks. Use the Text Adventuring load chain to verify the resulting definitions before enabling its pending turns.
 
 Load dependencies before their first use. The instance and pack setup must establish the needed RBel definitions before the invocation uses them; avoid a later redundant RBel load that could reset bindings. Explicit imports, exports, and static dependency analysis remain possible later work.
