@@ -205,6 +205,13 @@ including validation, evaluation, and transcript assembly.
 => t
 ```
 
+A single checked example measures the fixed cost of the same submission path.
+
+```rbel id=repl-checked-single example timing=repl-submit lines=1
+"'ready => ready"
+=> t
+```
+
 ## Association-list lookup
 
 Find a key in a prepared list of 16 entries through the public evaluator.
