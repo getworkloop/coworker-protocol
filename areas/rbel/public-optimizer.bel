@@ -111,16 +111,17 @@
       (and (pair value) fuel (id (car value) t))
       (public-plan-unary (cdr value) (cdr fuel))))
 
+(def public-plan-whole-value (number fuel)
+  (if (and (pair number) (id (car number) 'lit) (id (cadr number) 'num))
+      (let n (cadr (car (cddr number)))
+        (and (public-plan-unary n fuel)
+             (public-plan-same-syntax number
+               (list 'lit 'num (list '+ n (list t)) (list '+ nil (list t))))
+             (list n)))))
+
 (def public-plan-known-whole (prepared fuel)
   (if (and prepared (pair (car prepared)) (id (car (car prepared)) 'quote))
-      (let number (cadr (car prepared))
-        (if (and (pair number) (id (car number) 'lit)
-                 (id (cadr number) 'num))
-            (let n (cadr (car (cddr number)))
-              (and (public-plan-unary n fuel)
-                   (public-plan-same-syntax number
-                     (list 'lit 'num (list '+ n (list t)) (list '+ nil (list t))))
-                   (list n)))))))
+      (public-plan-whole-value (cadr (car prepared)) fuel)))
 
 (def public-plan-repeat-random (body parameters owners environment fuel)
   (if (and (pair body) (id (car body) 'rand)
@@ -173,6 +174,47 @@
             (public-plan-form form parameters owners environment fuel tail)))
       (public-plan-form form parameters owners environment fuel tail)))
 
+(def public-plan-sort-order (name parameters environment)
+  (if (and (in name '< '>)
+           (no (public-plan-member name parameters))
+           (public-plan-current-library-binding name environment))
+      (list (id name '>))))
+
+(def public-plan-sort-mode (comparator parameters environment)
+  (if (and (pair comparator) (id (car comparator) 'of)
+           (pair (cdr comparator)) (pair (cddr comparator))
+           (no (cdr (cddr comparator))) (id (car (cddr comparator)) 'len)
+           (no (public-plan-member 'of parameters)) (no (public-plan-member 'len parameters))
+           (public-plan-current-library-binding 'of environment)
+           (public-plan-current-library-binding 'len environment))
+      (let order (public-plan-sort-order (cadr comparator) parameters environment)
+        (if order (list (car order) t)))
+      (public-plan-sort-order comparator parameters environment)))
+
+(def public-plan-sort-proper (items fuel)
+  (if (no items) t
+      (and fuel (pair items))
+      (public-plan-sort-proper (cdr items) (cdr fuel))))
+
+(def public-plan-sort-input (items by-length fuel)
+  (if (no items) t
+      (and fuel (pair items)
+           (if by-length (public-plan-sort-proper (car items) fuel)
+               (public-plan-whole-value (car items) fuel)))
+      (public-plan-sort-input (cdr items) by-length (cdr fuel))))
+
+(def public-plan-sort (operands parameters owners environment fuel)
+  (if (and (pair operands) (pair (cdr operands)) (no (cddr operands)))
+      (let mode (public-plan-sort-mode (car operands) parameters environment)
+        (if mode
+            (let prepared (public-plan-form (cadr operands) parameters owners environment fuel nil)
+              (if (and prepared (pair (car prepared)) (id (car (car prepared)) 'quote))
+                  (let items (cadr (car prepared))
+                    (if (public-plan-sort-input items (cadr mode) fuel)
+                        (join (list rbel/sort-known-keys (car prepared)
+                                    (list 'quote (car mode)) (list 'quote (cadr mode)))
+                              (cdr prepared))))))))))
+
 (def public-plan-application (form parameters owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
@@ -191,6 +233,10 @@
                  (no (public-plan-member operator parameters))
                  (public-plan-current-library-binding operator environment))
             (public-plan-do-with-literal-tail operands parameters owners environment fuel nil)
+            (and (id operator 'sort) (car (cddr (cddr environment)))
+                 (no (public-plan-member operator parameters))
+                 (public-plan-current-library-binding operator environment))
+            (public-plan-sort operands parameters owners environment fuel)
             (or handler (no (id (type operator) 'symbol))
                 (public-plan-member operator parameters))
             nil

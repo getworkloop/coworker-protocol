@@ -1,0 +1,31 @@
+; Sort validated immutable comparison keys in the same insertion order as
+; Bel's reference sort. Every result cell is fresh, while elements are reused.
+(def rbel/sort-length-count (items count)
+  (if items (rbel/sort-length-count (cdr items) (join t count)) count))
+
+(def rbel/sort-key (value by-length)
+  (if by-length (rbel/sort-length-count value nil)
+      (cadr (car (cddr value)))))
+
+(def rbel/sort-insert-key (entry ordered descending)
+  (if (no ordered) (list entry)
+      (if descending
+          (rbel/unary-less (car (car ordered)) (car entry))
+          (rbel/unary-less (car entry) (car (car ordered))))
+      (join entry ordered)
+      (join (car ordered) (rbel/sort-insert-key entry (cdr ordered) descending))))
+
+(def rbel/sort-values (ordered)
+  (if ordered (join (cdr (car ordered)) (rbel/sort-values (cdr ordered)))))
+
+(def rbel/sort-keyed (items ordered descending by-length)
+  (if items
+      (let item (car items)
+        (rbel/sort-keyed (cdr items)
+                         (rbel/sort-insert-key (join (rbel/sort-key item by-length) item)
+                                               ordered descending)
+                         descending by-length))
+      (rbel/sort-values ordered)))
+
+(def rbel/sort-known-keys (items descending by-length)
+  (rbel/sort-keyed items nil descending by-length))
