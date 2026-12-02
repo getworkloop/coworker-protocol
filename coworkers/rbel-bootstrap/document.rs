@@ -76,6 +76,8 @@ pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static s
 }
 
 pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
+    read_forms(include_str!("../../areas/rbel/bootstrap-patterns.bel"), evaluator.source(),
+               |form| evaluator.runtime_form(form).map(Some))?;
     let mut public = Vec::new();
     scan_document(evaluator, source, |evaluator, kind, line, body| {
         match &kind {
@@ -298,6 +300,28 @@ pub(super) fn check_value(evaluator: &mut Evaluator, actual: Value, expected: Va
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn active_reference_examples_run_in_source_order() {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        let source = include_str!("../../areas/rbel/bel.rbel.md");
+        scan_document(&mut evaluator, source, |evaluator, kind, line, body| {
+            if let BlockKind::Example(name) = kind {
+                let parsed = proper_list(read_section(evaluator, "example", text_value(&body))?)?;
+                let diagnostic = |error: &str| code_diagnostic(line, name.as_deref(), error);
+                if !is_status(&parsed[0], "ok") { return Err(diagnostic(&bel_text(parsed[1].clone())?)); }
+                for entry in proper_list(proper_list(parsed[1].clone())?[0].clone())? {
+                    let fields = proper_list(entry)?;
+                    let (status, value) = evaluate_form(evaluator, "example", fields[1].clone(), fields[2].clone())
+                        .map_err(|e| diagnostic(&e))?;
+                    if status.as_ref() != "checked" {
+                        return Err(diagnostic(&bel_text(value).unwrap_or_else(|_| "missing expectation".into())));
+                    }
+                }
+            }
+            Ok(None)
+        }).unwrap_or_else(|error| panic!("bel.rbel.md:{error}"));
+    }
 
     #[test]
     fn named_code_runs_in_order_without_binding_the_label() {
