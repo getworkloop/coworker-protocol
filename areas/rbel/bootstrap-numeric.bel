@@ -21,3 +21,28 @@
       (rbel/reference-simplify (list s n d))))
 
 (set buildnum (of litnum simplify))
+
+; A canonical nonnegative integer has a unary numerator and a unit
+; denominator. Positive indexing drops one element on each unary step.
+; Return a one-element list on success so nil remains a valid element.
+; A rejected representation or location uses the reference typed call.
+(def rbel/whole-count (n)
+  (let u (cadr (caddr n))
+    (and (rbel/finite-spine u u) (proper u) (all [id _ t] u)
+         (= n (litnum (list '+ u i1))) (list u))))
+
+(def rbel/drop-count (u xs)
+  (if (no u) (list xs)
+      (or (no xs) (pair xs)) (rbel/drop-count (cdr u) (cdr xs))))
+
+(def rbel/index-count (u xs)
+  (if (and u (pair xs))
+      (if (cdr u) (rbel/index-count (cdr u) (cdr xs)) (list (car xs)))))
+
+(def rbel/whole-drop (n xs)
+  (let count (rbel/whole-count n)
+    (and count (rbel/drop-count (car count) xs))))
+
+(def rbel/whole-index (n xs)
+  (let count (rbel/whole-count n)
+    (and count (rbel/index-count (car count) xs))))
