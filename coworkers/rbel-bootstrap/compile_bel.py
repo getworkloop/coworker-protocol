@@ -12,7 +12,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbel/bel.rbel.md", "areas/rbel/rbel.rbel.md")
-compiled = frozenset("""
+bootstrap_compiled = frozenset("no atom cadr bootstrap-parameter-list-p bootstrap-expand-fn".split())
+compiled = bootstrap_compiled | frozenset("""
 repl-line repl-plain-run repl-text-word repl-words
 repl-run-example repl-finish-example repl-example-result repl-render-loaded
 repl-validate repl-validate-sections rbel-constant-result
@@ -22,7 +23,6 @@ repl-expectation-marker repl-read-example repl-read-forms repl-read
 reader-ok reader-error reader-skip-comment reader-skip reader-word
 reader-more reader-done reader-accept reader-open reader-in-list reader-dispatch
 reader-step reader-iterate reader-form
-no atom cadr bootstrap-parameter-list-p bootstrap-expand-fn
 """.split())
 fallback = frozenset("""reader-close reader-deliver reader-character reader-string
 repl-render rbel-evaluate-form repl-finish-example""".split())
@@ -422,7 +422,7 @@ def render():
         routine = "rbel_constant_result" if name == "rbel-evaluate-form" else call_name(name)
         guarded = str(name == "rbel-evaluate-form").lower()
         metadata = [json.dumps(name), str(len(params)), json.dumps(syntax(params), ensure_ascii=False),
-                    json.dumps(syntax(body), ensure_ascii=False), routine, guarded, f"&[{refs}]"]
+                    json.dumps(syntax(body), ensure_ascii=False), routine, guarded, str(name in bootstrap_compiled).lower(), f"&[{refs}]"]
         table.append("    (" + ", ".join(metadata) + "),")
     symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
     storage = [f"thread_local! {{ static CONSTANTS: [Value; {len(symbol_indices)}] = [{symbols}]; }}",

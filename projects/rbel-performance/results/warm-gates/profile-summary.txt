@@ -1,0 +1,76 @@
+Revision d107420. Optimized rustc 1.100.0, Apple Silicon. All captures start after the expectation check.
+Native captures: 3 seconds each, 2 ms interval. Top sampled leaf counts:
+
+bel-append-eight.sample.txt
+ 189 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator8run_step
+ 117 _RNvNtCs79gWOvKy0Dx_9bootstrap4eval14read_list_into
+ 101 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator13lookup_symbol
+  96 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator21try_native_expression
+  72 _xzm_free_main
+  68 _xzm_xzone_malloc_tiny
+  67 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator13next_argument
+  55 _RNvMs3_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Primitive4call
+  33 _malloc_zone_malloc
+  30 _RINvNtCsjSAAZcmtVt9_4core3ptr9drop_glueSNtCs79gWOvKy0Dx_9bootstrap5ValueEBE_
+  23 _RNvMs0_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB5_7Machine10await_step
+  22 _RNvXs3_NtNtCsjSAAZcmtVt9_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCs79gWOvKy0Dx_9bootstrap
+
+bel-list-allocation.sample.txt
+ 201 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator8run_step
+ 120 _RNvNtCs79gWOvKy0Dx_9bootstrap4eval14read_list_into
+ 119 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator13lookup_symbol
+  78 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator21try_native_expression
+  74 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator13next_argument
+  70 _xzm_xzone_malloc_tiny
+  51 _xzm_free_main
+  50 _RNvMs3_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Primitive4call
+  30 _RNvXs3_NtNtCsjSAAZcmtVt9_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCs79gWOvKy0Dx_9bootstrap
+  26 _RINvNtCsjSAAZcmtVt9_4core3ptr9drop_glueSNtCs79gWOvKy0Dx_9bootstrap5ValueEBE_
+  26 _malloc_zone_malloc
+  25 _RNvYTNtCs79gWOvKy0Dx_9bootstrap5ValueB3_ENtNtCsjSAAZcmtVt9_4core5clone5Clone5cloneB5_
+
+bel-list-traversal-32.sample.txt
+ 178 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator8run_step
+ 121 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator13lookup_symbol
+ 108 _RNvNtCs79gWOvKy0Dx_9bootstrap4eval14read_list_into
+  76 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator13next_argument
+  71 _xzm_xzone_malloc_tiny
+  67 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator21try_native_expression
+  64 _xzm_free_main
+  56 _RNvMs3_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Primitive4call
+  30 _free
+  26 _RINvNtCsjSAAZcmtVt9_4core3ptr9drop_glueSNtCs79gWOvKy0Dx_9bootstrap5ValueEBE_
+  26 _RNvYTNtCs79gWOvKy0Dx_9bootstrap5ValueB3_ENtNtCsjSAAZcmtVt9_4core5clone5Clone5cloneB5_
+  25 _RNvXsp_NtCs6eGy9mWPo3p_5alloc3vecINtB5_3VecNtCs79gWOvKy0Dx_9bootstrap5ValueENtNtNtCsjSAAZcmtVt9_4core3ops4drop4Drop4dropBH_
+
+bel-two-parameter-call.sample.txt
+ 206 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator8run_step
+ 117 _RNvNtCs79gWOvKy0Dx_9bootstrap4eval14read_list_into
+ 100 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator13lookup_symbol
+  80 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator21try_native_expression
+  75 _RNvMs5_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Evaluator13next_argument
+  70 _xzm_free_main
+  69 _xzm_xzone_malloc_tiny
+  54 _RNvMs3_NtNtCs79gWOvKy0Dx_9bootstrap4eval4baseNtB7_9Primitive4call
+  31 _platform_memcmp
+  30 _RNvYTNtCs79gWOvKy0Dx_9bootstrap5ValueB3_ENtNtCsjSAAZcmtVt9_4core5clone5Clone5cloneB5_
+  29 _malloc_zone_malloc
+  28 <deduplicated_symbol>
+
+Bel phase samples (jittered 450–1249 µs sleep, seed 734); phase and transformer shares overlap.
+
+bel-append-eight.owner.txt: 4814 samples
+Phases: literal 39.0%, lookup 20.2%, dispatch 12.3%, application 11.0%, marker 8.7%, schedule 4.2%, closure-binding 3.3%, primitive 0.9%, variable 0.3%
+Transformers: outside-transformer 56.5%, fn 14.5%, apply 8.4%, if 7.6%, or 5.1%, let 2.8%, and 2.4%, case 2.3%, quasiquote 0.3%, quote 0.1%
+
+bel-list-allocation.owner.txt: 5206 samples
+Phases: literal 38.1%, application 16.1%, dispatch 15.4%, lookup 14.8%, marker 9.2%, schedule 4.1%, primitive 1.9%, variable 0.4%
+Transformers: outside-transformer 57.3%, fn 14.5%, if 8.1%, apply 7.6%, or 4.2%, let 2.9%, and 2.8%, case 2.0%, quasiquote 0.4%, quote 0.1%
+
+bel-list-traversal-32.owner.txt: 4682 samples
+Phases: literal 42.9%, dispatch 14.6%, lookup 14.4%, application 10.1%, marker 10.0%, schedule 3.5%, closure-binding 3.4%, primitive 0.7%, variable 0.3%
+Transformers: outside-transformer 56.4%, fn 15.0%, if 8.1%, apply 6.3%, or 5.5%, and 3.2%, let 2.8%, case 2.3%, quasiquote 0.3%, quote 0.1%
+
+bel-two-parameter-call.owner.txt: 5102 samples
+Phases: literal 50.8%, dispatch 15.2%, marker 10.2%, closure-binding 8.5%, application 6.2%, lookup 5.5%, schedule 3.2%, variable 0.4%
+Transformers: outside-transformer 53.7%, fn 16.6%, if 9.7%, apply 6.4%, or 5.2%, and 3.5%, case 2.4%, let 2.3%, quasiquote 0.1%, quote 0.1%

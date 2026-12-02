@@ -363,10 +363,7 @@ impl Evaluator {
         evaluator.start_bel()?;
         evaluator.install_reader()?;
         super::super::document::install_runtime_blocks(&mut evaluator, "rbel.rbel.md")?;
-        evaluator.bundled_compiler = Some(super::BundledCompiler {
-            expansion: evaluator.expansion_revision,
-            dependencies: None,
-        });
+        evaluator.activate_bundled_compiler(false);
         Ok(evaluator)
     }
 

@@ -36,7 +36,7 @@ fn type_value(evaluator: &mut Evaluator, value: Value) -> Result<Value> {
     Primitive::Type.call(evaluator, &[value])
 }
 
-type Entry = (&'static str, usize, &'static str, &'static str, Native, bool, &'static [(usize, &'static str)]);
+type Entry = (&'static str, usize, &'static str, &'static str, Native, bool, bool, &'static [(usize, &'static str)]);
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
 
@@ -95,28 +95,31 @@ pub(in super::super) fn protect_dependencies(evaluator: &Evaluator) -> bool {
     true
 }
 
-pub(in super::super) fn attach(evaluator: &mut Evaluator) {
+pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) -> bool {
     use super::super::super::Reader;
 
-    if std::env::var_os("RBEL_AOT_DISABLE").is_some() {
-        return;
+    if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+        return false;
     }
     // Attach the complete dependency group or leave all of it in the VM.
     let mut plan = Vec::with_capacity(NATIVE.len());
     let mut literals = vec![Value::Nil; LITERALS];
-    for &(name, arity, params, body, code, declines_nil, refs) in NATIVE {
-        let Some(Value::Closure(closure)) = evaluator.globals.get(name) else { return };
-        let Ok(expected_params) = Reader::new(params).read_one() else { return };
-        let Ok(expected_body) = Reader::new(body).read_one() else { return };
+    for &(name, arity, params, body, code, declines_nil, bootstrap, refs) in NATIVE {
+        if !bootstrap && !include_repl {
+            continue;
+        }
+        let Some(Value::Closure(closure)) = evaluator.globals.get(name) else { return false };
+        let Ok(expected_params) = Reader::new(params).read_one() else { return false };
+        let Ok(expected_body) = Reader::new(body).read_one() else { return false };
         if !closure.lexical.local_pair.iter().all(Option::is_none)
             || !closure.lexical.other_locals.is_empty()
             || !same_syntax(&expected_params, &closure.parameters)
             || !same_syntax(&expected_body, &closure.body)
         {
-            return;
+            return false;
         }
         for &(index, path) in refs {
-            let Some(literal) = literal_at(closure.body.clone(), path) else { return };
+            let Some(literal) = literal_at(closure.body.clone(), path) else { return false };
             literals[index] = literal;
         }
         plan.push((closure.clone(), arity, code, declines_nil));
@@ -127,7 +130,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator) {
         ("repl-host", Primitive::ReplHost),
     ] {
         if !matches!(evaluator.globals.get(name), Some(Value::Primitive(actual)) if *actual == expected) {
-            return;
+            return false;
         }
     }
     protect_dependencies(evaluator);
@@ -136,6 +139,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator) {
     for (closure, arity, code, declines_nil) in plan {
         closure.aot.set(Some(Plan { dependencies, arity, code, declines_nil }));
     }
+    true
 }
 
 #[cfg(test)]
@@ -156,6 +160,20 @@ mod tests {
 
     fn eval_example(evaluator: &mut Evaluator, form: Value, expectation: Value) -> Value {
         evaluator.runtime_call("rbel-evaluate-form", vec![symbol("example"), form, expectation]).unwrap()
+    }
+
+    #[test]
+    fn bootstrap_compilation_uses_live_dependencies_outside_the_repl() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(no) = &evaluator.globals["no"] else { unreachable!() };
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(no.aot.get().is_some());
+        }
+        assert!(identical(&evaluator.runtime_call("no", vec![Value::Nil]).unwrap(), &symbol("t")));
+
+        let rebind = Reader::new("(rbel-bind 'id (rbel-closure (left right) nil))").read_one().unwrap();
+        evaluator.runtime_form(rebind).unwrap();
+        assert!(matches!(evaluator.runtime_call("no", vec![Value::Nil]).unwrap(), Value::Nil));
     }
 
     #[test]
