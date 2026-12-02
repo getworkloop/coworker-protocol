@@ -95,6 +95,14 @@ with TemporaryDirectory() as temporary:
         ("std/field", "stdlib.rbel.md:", "an unknown source"),
     ])
 
+    result = run(
+        directory, "--eval", '(if (no (cls rbel/stderr)) "closed stderr")',
+        '(if (id (set car (quote rebound)) (quote rebound)) "assigned")',
+        '(if (id car (quote rebound)) "binding retained")',
+    )
+    assert result.stdout == '"closed stderr"\n"assigned"\n"binding retained"\n', result
+    assert not result.stderr, result
+
     (directory / "資料.bel").write_text("(set 世界/value 'original)\n", encoding="utf-8")
     (directory / "更新.bel").write_text(
         '(load "資料.bel")\n(set 世界/value \'overwritten)\n', encoding="utf-8",

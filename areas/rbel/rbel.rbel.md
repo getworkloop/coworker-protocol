@@ -162,7 +162,7 @@ When you run an RBel document, evaluate its code blocks in document order. Withi
 
 ### Shared global assignments
 
-Loaded files share global bindings. The first assignment records the binding's owner. If another file assigns to the same global through `set`, `def`, or `mac`, RBel writes a warning to stderr and uses the new value. The original file stays the owner, and assignments from that file remain quiet when it is reloaded.
+Loaded files share global bindings. The first assignment records the binding's owner. If another file assigns to the same global through `set`, `def`, or `mac`, RBel writes a warning to stderr and uses the new value. The assignment also succeeds when stderr is unavailable. The original file stays the owner, and assignments from that file remain quiet when it is reloaded.
 
 Assignments to lexical and dynamic bindings are quiet. A write in a function uses the source containing the assignment. A macro's generated form uses the invocation site, while an original source form passed through the expansion keeps its own site. A generated function retains the site that supplied its body.
 

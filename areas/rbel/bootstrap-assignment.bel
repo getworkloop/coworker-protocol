@@ -163,8 +163,11 @@
         (list '(fn (object queue) (do (prnice object queue) (car queue)))
               (list 'quote value) '(newq)))))
 
+(def rbel/warning-line (message)
+  (append (rbel/prnice-text message) (list \lf)))
+
 (def rbel/warn (message)
-  (rbel/write-text (append (rbel/prnice-text message) (list \lf)) rbel/stderr))
+  (rbel/write-text (rbel/warning-line message) rbel/stderr))
 
 (set bootstrap-primitives
      (cons (cons 'rbel/warn rbel/warn) bootstrap-primitives))
@@ -176,9 +179,10 @@
       (append (car site) ":" (cadr site))))
 
 (def rbel/assignment-warning (name owner writer)
-  (rbel/warn (append "warning: " (nom name)
-                     " was first assigned in " (rbel/warning-site owner)
-                     " and overwritten from " (rbel/warning-site writer))))
+  (let message (append "warning: " (nom name)
+                       " was first assigned in " (rbel/warning-site owner)
+                       " and overwritten from " (rbel/warning-site writer))
+    (rbel/primitive-result rbel/write-text (list (rbel/warning-line message) rbel/stderr))))
 (def rbel/print-text (value)
   (or (prstring-text value)
       (rbel/evaluate-printing
