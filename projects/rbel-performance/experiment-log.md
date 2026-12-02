@@ -1244,8 +1244,10 @@ Generalized assignment is now the slowest warm case at 17.358 ms, followed
 by find at 8.628 ms, destructuring at 4.949 ms, and multi-list map at
 4.017 ms. The checked REPL stayed below target at 0.946 ms. The first
 sweep showed single-call shifts of 0.333 µs for integer sort and 0.167 µs
-for integer comparison. Both need alternating batched measurements before
-attributing those differences to the candidate.
+for integer comparison. In five alternating samples with 10,000 calls per
+sample, integer sort was 1.877 → 1.900 µs (+1.2%) and comparison was
+1.344 → 1.330 µs (−1.0%). Both ranges overlapped. The original single-call
+shifts did not reproduce at the regression threshold.
 
 **Generalized assignment breakdown.** With the same fresh local list,
 binding and returning it took 4.709 ms, reading its second element took
@@ -1255,6 +1257,66 @@ returned. Returning the complete list after writing took 17.404 ms, and
 assigning the local variable itself took 9.540 ms. These one-sample runs
 identify location resolution and evaluation of the surrounding binding as
 the next costs to investigate.
+
+**Pair-location screen.** In a scratch build, the existing library
+guard allowed the Bel evaluator to construct the canonical location
+for a one-argument car, cdr, or cadr call. The candidate still passed
+the phase fixtures and left an unsupported target to the ordinary
+location predicates. It lowered the nested location probe from 12.280
+to 5.140 ms, and the complete assignment from 17.404 to 10.143 ms.
+Constructing and returning the local list took 4.925 ms on the same
+build, which leaves significant unrelated evaluator cost. The location
+candidate is still experimental. Verify custom location predicates,
+argument and value evaluation order, dynamic bindings, and errors
+before retaining it.
+
+**Ordinary macro assembly screen.** The pair-location trial still spent
+roughly five milliseconds on the surrounding local binding. In a second
+scratch build, the Bel evaluator assembled the original let and do expansions
+directly after checking the ordinary library context. On the same phase
+fixtures, local binding took 0.938 ms, nested location resolution 1.075 ms,
+the assignment expression 1.543 ms, and assignment returning the complete
+list 2.277 ms. These are single samples. The remaining cost includes closure
+construction for the generated fn forms. The next trial checks whether the
+existing library guard can avoid repeated comparisons of the canonical fn
+helpers. Retain the original dynamic and user-defined fallback paths.
+
+Reusing the guarded ordinary context for canonical fn helper
+validation lowered the complete assignment phase to 1.906 ms in a
+scratch sample. Also assembling set's existing expansion directly
+measured 2.002 ms with the remaining phase times moving in the same
+direction. That incremental change is inconclusive.
+
+**Lexical planning screen.** A separate Bel plan lowers an ordinary
+one-body let into an immediate VM closure and a canonical list call
+into a fresh spine. The binding-only and nested read probes measured
+1.433 and 2.217 µs in this trial. The assignment fixture still entered
+the reference evaluator. The next candidate plans writes only to the
+spine this same scope just allocated. The initializer, right-hand
+side, and final expression still run in the original order. A scratch build ran the full assignment fixture
+at 0.292 ms. The optimization is now on the working branch for
+confirmation. Five serial runs of both benchmark documents put the
+same assignment at **0.286 ms median** (0.274–0.295 ms). The native
+test passed with compilation enabled and disabled, including writes
+to car and cdr locations, preservation of shared elements, fresh
+result identity, and a locally shadowed location function. A
+separate direct CLI probe installed a custom cadr location and
+returned (z b c) on both the baseline and candidate. One of the
+full-suite batches ran during other build and test work and several
+unrelated timings moved by more than 10%. The five-pair recheck
+alternated the two binaries on thirteen identical fences and
+did not reproduce those changes. The largest increase was 2.8%
+for brackets. The assignment was 18.569 → 0.271 ms median on
+that comparison. The checked REPL median was 0.9997 ms, near
+its ceiling, and cold startup was 13.965 → 13.150 ms.
+
+The remaining warm cases rank as find (8.974 ms), nested destructuring
+(5.220 ms), and multi-list map (4.296 ms). A find trial builds an ordinary
+effect-free VM closure, uses the reference equality rule for comparisons
+with a known atom, and searches left to right with a Bel loop. It returned
+the original element in the unchanged fixture in 6.608 µs in one native
+sample. Test captured variables, callback effects and short-circuiting
+before retaining it.
 
 ## Trial entry template
 

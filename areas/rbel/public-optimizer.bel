@@ -24,7 +24,7 @@
       (or (no fuel) (no arguments) (atom parameters) (atom arguments)) nil
       (let name (car parameters)
         (if (or (no (id (type name) 'symbol)) (literal name)
-                (in name 'rbel-compiled-self 'rbel-compiled-target 'quote 'rbel-branch 'rbel-closure)
+                (in name 'rbel-compiled-self 'rbel-compiled-target 'rbel-compiled-assigned 'rbel-compiled-discard 'quote 'rbel-branch 'rbel-closure)
                 (public-plan-member name seen))
             nil
             (public-plan-parameters (cdr parameters) (cdr arguments)
@@ -348,6 +348,96 @@
                                 (list 'quote (cadr (cddr environment))))
                           (cdr right)))))))))
 
+; Only the spine allocated by the canonical list call is writable here.
+; Its elements may be shared with the caller. Follow cdr through the fresh
+; spine and keep the count of remaining fields in the source operands.
+(def public-plan-local-spine (form name fields environment fuel)
+  (if (and fuel fields)
+      (if (id form name) (list form fields)
+          (and (pair form) (id (car form) 'cdr)
+               (pair (cdr form)) (no (cddr form))
+               (public-plan-current-library-binding 'cdr environment)
+               (no (public-plan-form-entry 'cdr environment)))
+          (let parent (public-plan-local-spine (cadr form) name fields environment (cdr fuel))
+            (if (and parent (cdr (cadr parent)))
+                (list (list (list 'lit 'prim 'cdr) (car parent))
+                      (cdr (cadr parent))))))))
+
+(def public-plan-local-location (place name fields environment fuel)
+  (if (and (pair place) (pair (cdr place)) (no (cddr place))
+           (in (car place) 'car 'cdr 'cadr)
+           (public-plan-current-library-binding (car place) environment)
+           (no (public-plan-form-entry (car place) environment)))
+      (let spine (public-plan-local-spine (cadr place) name fields environment fuel)
+        (if spine
+            (if (id (car place) 'car) (list (car spine) 'xar)
+                (id (car place) 'cdr) (list (car spine) 'xdr)
+                (cdr (cadr spine)) (list (list (list 'lit 'prim 'cdr) (car spine)) 'xar))))))
+
+(def public-plan-fresh-let-body (operands parameters owners environment fuel tail)
+  (let initializer (cadr operands)
+    (let assignment (car (cddr operands))
+      (if (and (pair initializer) (id (car initializer) 'list)
+               (public-plan-current-library-binding 'list environment)
+               (no (public-plan-form-entry 'list environment))
+               (pair assignment) (id (car assignment) 'set)
+               (no (public-plan-member 'set parameters))
+               (no (public-plan-member 'do parameters))
+               (no (public-plan-member 'car parameters))
+               (no (public-plan-member 'cdr parameters))
+               (no (public-plan-member 'cadr parameters))
+               (public-plan-current-library-binding 'do environment)
+               (no (public-plan-form-entry 'do environment))
+               (pair (cdr assignment)) (pair (cddr assignment))
+               (no (cdr (cddr assignment)))
+               (public-plan-current-library-binding 'set environment)
+               (public-plan-current-library-binding 'locfns environment)
+               (no (public-plan-form-entry 'set environment))
+               (no (public-plan-public-form 'rbel/assign environment)))
+          (let place (public-plan-local-location (cadr assignment) (car operands)
+                                                   (cdr initializer) environment fuel)
+            (if place
+                (let value (public-plan-form (car (cddr assignment)) parameters owners environment fuel nil)
+                  (if value
+                      (let final (public-plan-form (cadr (cddr operands)) parameters owners
+                                                    environment (cdr value) tail)
+                        (if final
+                            (let write (list (list 'lit 'prim (cadr place))
+                                              (car place) 'rbel-compiled-assigned)
+                              (let body (list (list 'rbel-closure (list 'rbel-compiled-discard)
+                                                    (car final)) write)
+                                (join (list (list 'rbel-closure (list 'rbel-compiled-assigned) body)
+                                            (car value))
+                                      (cdr final))))))))))))))
+
+; The ordinary let expands to an immediately called fn. Retain the
+; initializer in the outer scope and compile the body in the extended scope.
+(def public-plan-let (operands parameters owners environment fuel tail)
+  (if (and (pair operands) (pair (cdr operands)) (pair (cddr operands))
+           (public-plan-parameters (list (car operands)) (list t) nil fuel)
+           (no (public-plan-member 'fn (join (car operands) parameters)))
+           (public-plan-current-library-binding 'fn environment)
+           (no (public-plan-form-entry 'fn environment)))
+      (let initializer (public-plan-form (cadr operands) parameters owners environment fuel nil)
+        (if initializer
+            (let locals (join (car operands) parameters)
+              (let tail-forms (cdr (cddr operands))
+                (let body (if (no tail-forms)
+                              (public-plan-form (car (cddr operands)) locals owners environment
+                                                (cdr initializer) tail)
+                              (and (pair tail-forms) (no (cdr tail-forms)))
+                              (public-plan-fresh-let-body operands locals owners environment
+                                                           (cdr initializer) tail))
+                  (if body
+                      (join (list (list 'rbel-closure (list (car operands)) (car body))
+                                  (car initializer))
+                            (cdr body))))))))))
+
+(def public-plan-new-list (items)
+  (if items
+      (list (list 'lit 'prim 'join) (car items) (public-plan-new-list (cdr items)))
+      nil))
+
 (def public-plan-application (form parameters owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
@@ -358,6 +448,17 @@
                 nil)
             (and handler (id operator 'if))
             (public-plan-if operands parameters owners environment fuel tail)
+            (and (id operator 'let) (car (cddr (cddr environment))) (no handler)
+                 (no (public-plan-public-form 'let environment))
+                 (no (public-plan-member operator parameters))
+                 (public-plan-current-library-binding operator environment))
+            (public-plan-let operands parameters owners environment fuel tail)
+            (and (id operator 'list) (car (cddr (cddr environment))) (no handler)
+                 (no (public-plan-public-form 'list environment))
+                 (no (public-plan-member operator parameters))
+                 (public-plan-current-library-binding operator environment))
+            (let prepared (public-plan-arguments operands parameters owners environment fuel)
+              (if prepared (join (public-plan-new-list (car prepared)) (cdr prepared))))
             (and (id operator 'nof) (car (cddr (cddr environment)))
                  (no (public-plan-member operator parameters))
                  (public-plan-current-library-binding operator environment))

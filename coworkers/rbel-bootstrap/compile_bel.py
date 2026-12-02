@@ -75,7 +75,8 @@ public-plan-library-functions public-plan-library-primitives
 public-plan-get-arguments public-plan-library-call
 public-plan-current-library-binding public-plan-unary public-plan-known-whole
 public-plan-repeat-random public-plan-repeat public-plan-do-with-literal-tail public-plan-root
-public-plan-first-true public-plan-apply-or
+public-plan-first-true public-plan-apply-or public-plan-let public-plan-new-list
+public-plan-local-spine public-plan-local-location public-plan-fresh-let-body
 public-plan-whole-value public-plan-sort-order public-plan-sort-mode public-plan-proper-list public-plan-sort-input public-plan-sort
 public-plan-read-queue
 public-plan-public-form public-plan-form-entry public-plan-builtin-form
