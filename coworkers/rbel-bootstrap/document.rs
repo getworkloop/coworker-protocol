@@ -115,14 +115,31 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     evaluator.activate_bundled_compiler(false);
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     let mut numeric = Vec::new();
+    let mut source_aif = None;
     for (kind, line, body) in public {
         let BlockKind::Code(name, false) = kind else { unreachable!() };
         read_source_forms(evaluator, &body, line + 1, |evaluator, form| {
             let result = evaluate_document_form(evaluator, form.clone(), &mut |_, _| Ok(()))?;
+            if let Value::Pair(call) = &form {
+                let fields = call.borrow();
+                if is_status(&fields.0, "mac") {
+                    if let Value::Pair(operands) = &fields.1 {
+                        if is_status(&operands.borrow().0, "aif") {
+                            source_aif = result.clone();
+                        }
+                    }
+                }
+            }
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             evaluator.collect_numeric(&form, &mut numeric);
             Ok(result)
         }).map_err(|error| code_diagnostic(line, name.as_deref(), &error))?;
+    }
+    // The frozen guide installs its bootstrap aif immediately after the
+    // original macro. Restore the original closure for ordinary programs.
+    if let Some(aif) = source_aif {
+        let globe = evaluator.runtime_form(symbol("globe"))?;
+        evaluator.runtime_call("bootstrap-bind-global", vec![globe, symbol("aif"), aif])?;
     }
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     {
