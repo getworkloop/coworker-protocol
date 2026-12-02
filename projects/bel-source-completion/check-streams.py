@@ -29,7 +29,8 @@ def read_byte(port, function='rdb'):
 
 
 assert run('rbel/stdout').stdout == b'<stream>\n'
-assert run(read_byte('rbel/stdin'), data=b'A').stdout == b'"01000001"\n'
+next_bit = "(def next-bit (s) (let b (rdb s) (if b b (next-bit s))))"
+assert run(f"(do {next_bit} {read_byte('rbel/stdin', 'next-bit')})", data=b'A').stdout == b'"01000001"\n'
 with tempfile.TemporaryDirectory() as directory:
     write = write_byte('s', 65)
     read = read_byte('s')
@@ -43,7 +44,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert pathlib.Path(directory, 'stream-test').read_bytes() == b'A'
     assert result.stdout == b'"pass"\n' and not result.stderr, result
 
-result = run(f'''(do (def next-bit (s) (let b (rdb s) (if b b (next-bit s))))
+result = run(f'''(do {next_bit}
     (if (and (= {read_byte('nil', 'next-bit')} "01000001")
              (id (next-bit rbel/stdin) 'eof)) "pass" "fail"))''', data=b'A')
 assert result.stdout == b'"pass"\n', result

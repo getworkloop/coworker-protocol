@@ -105,7 +105,7 @@ checks = {
                (let ys (read q) (id (car ys) (cadr ys))))))""",
 }
 def bel_string(text):
-    return '"' + text.replace(chr(92), chr(92) * 2).replace('"', chr(92) + '"') + '"'
+    return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
 
 
 for name, expression, printed in [
