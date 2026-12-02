@@ -21,4 +21,4 @@ The baseline optimized startup-image test executable passed all 67 tests. Before
 
 Audit compiler source hashes when bundled definitions or fences change. Successful interpreter fallback alone does not establish that the compiled path remains available. End-to-end printing and diagnostic tests must capture stdout and stderr separately.
 
-No implementation milestones have been integrated yet. Project owners retain local tested commits until they are reviewed and combined here.
+The `std/field` migration is integrated, including its Pocket Monsters invocation callers. An independent bundled CLI check passed for ordinary lookup, defaults, explicit nil, first-match behavior, and nested records. Stream I/O and warning attribution remain in their project worktrees.
