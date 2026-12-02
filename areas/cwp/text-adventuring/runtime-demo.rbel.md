@@ -50,16 +50,22 @@ the version of the resource found there.
   (let fixture (car instance)
     (if (and integration
              (id runtime (std/field fixture 'runtime_ref))
-             (id integration (std/field (std/field fixture 'bindings) participant)))
+             (or (id integration (std/field (std/field fixture 'bindings) participant))
+                 (std/field (std/field fixture 'software_responses)
+                   (list participant integration))))
         (let session (list 'session)
           (set cwr/demo-sessions
-            (cons (list session participant instance) cwr/demo-sessions))
+            (cons (list session participant instance integration) cwr/demo-sessions))
           session)
         (err 'invalid-session-binding))))
 
-(def cwr/demo-session (session)
+(def cwr/demo-session-binding (session)
   (or (cdr (find (fn (entry) (id session (car entry))) cwr/demo-sessions))
       (err 'invalid-session)))
+
+(def cwr/demo-session (session)
+  (let (actor instance integration) (cwr/demo-session-binding session)
+    (list actor instance)))
 
 (def cwr/demo-authorize (session operation grants)
   (let (actor instance) (cwr/demo-session session)
@@ -237,43 +243,51 @@ item in the same commit. The inbox record stays visible to its owner.
                          items))))
                 (err 'inbox-item-unavailable))))))))
 
-(def cwr/demo-admit-response (instance actor request key)
+(def cwr/demo-admit-response (instance caller actor integration request key)
   (let (latest records requests) (cwr/demo-state instance)
     (with (source (std/field request 'source_message_ref)
            item-ref (std/field request 'acknowledge_inbox_item_ref)
            checkpoint (+ latest 1))
       (let (ref version members message) (cwr/demo-read instance actor source latest)
         (let conversation (std/field message 'conversation_ref)
-          (if (and conversation (pair source) (id 'message (cadr source)))
-              (with (invocation (cwr/demo-ref instance 'response checkpoint)
-                     integration (std/field (std/field (car instance) 'bindings) actor))
+          (if (and conversation (pair source) (id 'message (cadr source))
+                   (mem caller members))
+              (let invocation (cwr/demo-ref instance 'response checkpoint)
                 (let receipt (list (list 'invocation_ref invocation)
                                    (list 'checkpoint_ref checkpoint)
                                    (list 'execution_integration_ref integration))
                   (cwr/demo-commit instance checkpoint
                     (cons
                       (list invocation checkpoint members
-                        (list '(state pending)
-                              (list 'source_message_ref source)
-                              (list 'conversation_ref conversation)
-                              (list 'executor_ref actor)
-                              (list 'execution_integration_ref integration)))
+                        (append
+                          (list '(state pending)
+                                (list 'source_message_ref source)
+                                (list 'conversation_ref conversation)
+                                (list 'executor_ref actor)
+                                (list 'execution_integration_ref integration))
+                          (if (id 'respond_to--message (car key))
+                              (list '(action respond_to--message)
+                                    (list 'caller_ref caller)
+                                    (list 'required_execution_integration_ref integration)))))
                       (if item-ref
                           (list (cwr/demo-acknowledge instance actor conversation
                                   source item-ref latest checkpoint))))
-                    (cons (list key request receipt) requests))
+                    (cons (list key (list actor request) receipt) requests))
                   receipt))
               (err 'invalid-source-message)))))))
 
 (def cwr/start-response (session participant request grants)
   (let (actor instance) (cwr/demo-authorize session 'start-response grants)
-    (if (no (id actor participant)) (err 'permission-denied)
-        (do
-          (if (std/field request 'acknowledge_inbox_item_ref)
-              (cwr/demo-authorize session 'acknowledge-inbox-item grants))
-          (let key (cwr/demo-request-key 'start-response actor (std/field request 'request_id))
-            (or (cwr/demo-retry key request (caddr (cwr/demo-state instance)))
-                (cwr/demo-admit-response instance actor request key)))))))
+    (let integration (caddr (cwr/demo-session-binding session))
+      (if (no (and (id actor participant)
+                   (id integration (std/field (std/field (car instance) 'bindings) actor))))
+          (err 'permission-denied)
+          (do
+            (if (std/field request 'acknowledge_inbox_item_ref)
+                (cwr/demo-authorize session 'acknowledge-inbox-item grants))
+            (let key (cwr/demo-request-key 'start-response actor (std/field request 'request_id))
+              (or (cwr/demo-retry key (list participant request) (caddr (cwr/demo-state instance)))
+                  (cwr/demo-admit-response instance actor participant integration request key))))))))
 ```
 
 `reply_to--message` checks the declared resource versions before storing
@@ -287,15 +301,17 @@ completes the response and the reply action together.
             (no (= expected version))))
         dependencies))
 
-(def cwr/demo-finish-response (instance actor conversation request key)
+(def cwr/demo-finish-response (instance actor integration conversation request key)
   (let (latest records requests) (cwr/demo-state instance)
     (let response (std/field request 'fulfills_invocation_ref)
       (let (ref version members data) (cwr/demo-read instance actor response latest)
         (if (no (and (id actor (std/field data 'executor_ref))
+                     (id integration (std/field data 'execution_integration_ref))
                      (= conversation (std/field data 'conversation_ref))
                      (id 'pending (std/field data 'state))))
             (err 'response-unavailable)
             (with (text (std/field (std/field request 'reply) 'text)
+                   evidence (std/field request 'evidence_refs)
                    dependencies (std/field request 'resource_version_dependencies)
                    checkpoint (+ latest 1))
               (with (invocation (cwr/demo-ref instance 'reply-action checkpoint)
@@ -304,7 +320,11 @@ completes the response and the reply action together.
                      response-outcome (cwr/demo-ref instance 'response-outcome checkpoint))
                 (let conflict (cwr/demo-reply-conflict instance actor latest dependencies)
                   (let status (if conflict 409
-                                  (and text (string text) (no (std/field request 'game_state_edits))) 200
+                                  (and text (string text)
+                                       (no (std/field request 'game_state_edits))
+                                       (all (fn (evidence-ref)
+                                              (cwr/demo-read instance actor evidence-ref latest))
+                                            evidence)) 200
                                   400)
                     (cwr/demo-commit instance checkpoint
                       (if (= status 200)
@@ -312,11 +332,13 @@ completes the response and the reply action together.
                                (cwr/demo-read instance actor conversation latest)
                             (list
                               (list reply checkpoint members
-                                (list (list 'author_ref actor)
-                                      (list 'conversation_ref conversation)
-                                      (list 'reply_to_message_ref (std/field data 'source_message_ref))
-                                      (list 'fulfilled_invocation_ref response)
-                                      (list 'text text)))
+                                (append
+                                  (list (list 'author_ref actor)
+                                        (list 'conversation_ref conversation)
+                                        (list 'reply_to_message_ref (std/field data 'source_message_ref))
+                                        (list 'fulfilled_invocation_ref response)
+                                        (list 'text text))
+                                  (if evidence (list (list 'evidence_refs evidence)))))
                               (list conversation checkpoint readers
                                 (cwr/demo-append-ref thread 'message_refs reply))
                               (list response checkpoint members
@@ -341,12 +363,96 @@ completes the response and the reply action together.
                       (cons (list key (list conversation request) invocation) requests))
                     invocation)))))))))
 
+```
+
+A response request can require an installed software integration. The runtime
+admits the response under @gm’s identity, then calls that integration with its
+own session. Repeating the request returns the original invocation ref.
+
+```rbel code=demo-request-response
+(def cwr/demo-fail-unfinished-response (instance actor invocation)
+  (let (latest records requests) (cwr/demo-state instance)
+    (let (ref version readers data) (cwr/demo-read instance actor invocation latest)
+      (if (id 'pending (std/field data 'state))
+          (let checkpoint (+ latest 1)
+            (let outcome (cwr/demo-ref instance 'response-outcome checkpoint)
+              (cwr/demo-commit instance checkpoint
+                (list
+                  (list invocation checkpoint readers
+                    (put 'final_outcome_ref (list outcome) (put 'state '(failed) data)))
+                  (list outcome checkpoint readers
+                    (cwr/demo-outcome 500 invocation checkpoint
+                      '((reason software-response-failed)))))
+                requests)))))))
+
+(def cwr/demo-dispatch-response (instance caller target request key)
+  (with (fixture (car instance)
+         integration (std/field request 'required_execution_integration_ref))
+    (let handler (std/field (std/field fixture 'software_responses)
+                   (list target integration))
+      (if (no handler) (err 'unsupported-response-integration)
+          (if (std/field request 'acknowledge_inbox_item_ref) (err 'invalid-response-request)
+              (let receipt (cwr/demo-admit-response instance caller target integration request key)
+                (with (invocation (std/field receipt 'invocation_ref)
+                       session (cwr/open-session (std/field fixture 'runtime_ref)
+                                 instance target integration))
+                  (let (ref version readers data)
+                       (cwr/demo-read instance target invocation (std/field receipt 'checkpoint_ref))
+                    (safe (handler session invocation
+                            (std/field data 'source_message_ref) (std/field data 'conversation_ref)))
+                    (cwr/demo-fail-unfinished-response instance target invocation)
+                    invocation))))))))
+
 (def cwr/request-invocation (session target action request grants)
-  (if (no (id action 'reply_to--message)) (err 'unsupported-invocation)
+  (if (no (mem action '(reply_to--message respond_to--message))) (err 'unsupported-invocation)
       (let (actor instance) (cwr/demo-authorize session action grants)
         (let key (cwr/demo-request-key action actor (std/field request 'request_id))
-          (or (cwr/demo-retry key (list target request) (caddr (cwr/demo-state instance)))
-              (cwr/demo-finish-response instance actor target request key))))))
+          (let previous (cwr/demo-retry key (list target request) (caddr (cwr/demo-state instance)))
+            (if (id action 'respond_to--message)
+                (if previous (std/field previous 'invocation_ref)
+                    (cwr/demo-dispatch-response instance actor target request key))
+                (or previous
+                    (cwr/demo-finish-response instance actor
+                      (caddr (cwr/demo-session-binding session)) target request key))))))))
+```
+
+Roller’s outcome and invocation are stored together. The response supplies
+the source message and the readers for both records, so @you can follow the
+reply’s evidence back to the roll and the request that caused it.
+
+```rbel code=demo-request-roll
+(def cwr/demo-request-roll (session target parent sides seed grants)
+  (let (actor instance) (cwr/demo-authorize session 'roll--die grants)
+    (let (latest records requests) (cwr/demo-state instance)
+      (let (ref version readers response) (cwr/demo-read instance actor parent latest)
+        (with (handler (std/field (std/field (car instance) 'rollers) target)
+               integration (std/field (std/field (car instance) 'bindings) target))
+          (if (and handler integration
+                   (id 'pending (std/field response 'state))
+                   (id actor (std/field response 'executor_ref))
+                   (id (caddr (cwr/demo-session-binding session))
+                       (std/field response 'execution_integration_ref)))
+              (let checkpoint (+ latest 1)
+                (with (invocation (cwr/demo-ref instance 'roll checkpoint)
+                       outcome (cwr/demo-ref instance 'roll-outcome checkpoint)
+                       value (handler sides seed))
+                  (if (no (and (int value) (<= 1 value sides))) (err 'invalid-roll-result))
+                  (cwr/demo-commit instance checkpoint
+                    (list
+                      (list invocation checkpoint readers
+                        (append (cwr/demo-completed outcome)
+                          (list '(action roll--die)
+                                (list 'caller_ref actor)
+                                (list 'executor_ref target)
+                                (list 'execution_integration_ref integration)
+                                (list 'parent_invocation_ref parent)
+                                (list 'source_message_ref (std/field response 'source_message_ref))
+                                (list 'input (list (list 'sides sides) (list 'seed seed))))))
+                      (list outcome checkpoint readers
+                        (cwr/demo-outcome 200 invocation checkpoint (list (list 'value value)))))
+                    requests)
+                  outcome))
+              (err 'roll-unavailable)))))))
 ```
 
 A read receipt identifies the version @gm saw. A reaction records the emoji
