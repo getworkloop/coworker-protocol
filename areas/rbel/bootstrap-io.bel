@@ -34,6 +34,11 @@
 (set bootstrap-primitives (cons (cons 'bel bel) bootstrap-primitives))
 (bootstrap-bind-global globe 'bel '(lit prim bel))
 
+(def rbel/copy-syntax (syntax)
+  (if (pair syntax)
+      (join (rbel/copy-syntax (car syntax)) (rbel/copy-syntax (cdr syntax)))
+      syntax))
+
 ; The guide's dynamic x example evaluates each statement in the caller's
 ; stack. Do's reduce callback and its list predicates also bind x/y. Remove
 ; only collisions with those private locals while assembling the expansion.
@@ -50,9 +55,12 @@
                 (cons frame tail)))))))
 
 (set rbel/source-do (cdr (get 'do globe id))
+     rbel/source-do-shape (rbel/copy-syntax rbel/source-do)
      rbel/source-applym applym)
 (def applym (mac args a stack r m)
-  (if (and (id mac rbel/source-do) (or (binding 'x stack) (binding 'y stack)))
+  (if (and (id mac rbel/source-do)
+           (or (binding 'x stack) (binding 'y stack))
+           (rbel/fast-library 'matches-syntax mac rbel/source-do-shape))
       (applyf (caddr mac) args a
               (cons (fu (unused results machine)
                       (mev (cons (list (car results) a) stack) (cdr results) machine))
@@ -98,11 +106,6 @@
 ; macro exists, ordinary operator evaluation resolves fn and its aliases.
 ; The constructor can reuse the source-aware implementation for the intact
 ; transformer. Mutated syntax and replacements use ordinary macro dispatch.
-(def rbel/copy-syntax (syntax)
-  (if (pair syntax)
-      (join (rbel/copy-syntax (car syntax)) (rbel/copy-syntax (cdr syntax)))
-      syntax))
-
 (def rbel/fn-dependency (name)
   (let value (cdr (get name globe id))
     (list name value (rbel/copy-syntax value))))
