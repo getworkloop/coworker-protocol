@@ -1,0 +1,14 @@
+; Pure scans compiled only after checking the bundled evaluator dependencies.
+
+; Decline when the scan exhausts its fuel or an expression has the marker.
+; A true result proves that the reference binding lookup has no candidate.
+(def bootstrap-no-stack-marker (stack marker tag fuel)
+  (if (no stack) t
+      (no fuel) nil
+      (let expression (car (car stack))
+        (if (and (pair expression)
+                 (id (car expression) marker)
+                 (pair (cdr expression))
+                 (id (cadr expression) tag))
+            nil
+            (bootstrap-no-stack-marker (cdr stack) marker tag (cdr fuel))))))
