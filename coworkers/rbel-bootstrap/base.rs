@@ -343,6 +343,8 @@ impl Evaluator {
         let mut evaluator = Self { globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, bundled_compiler: None,
             #[cfg(rbel_startup_images)]
             compiled_literals: Vec::new(),
+            #[cfg(rbel_startup_images)]
+            public_plan: None,
             syntax_revision: 0, primitive_resolution: (0, Bindings::new()) };
         for source in [
             include_str!("../../areas/rbel/bootstrap-core.bel"),

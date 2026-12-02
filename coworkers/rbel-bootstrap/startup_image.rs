@@ -375,6 +375,8 @@ impl Evaluator {
             expansion_revision: 0, bundled_compiler: None,
             #[cfg(rbel_startup_images)]
             compiled_literals: Vec::new(),
+            #[cfg(rbel_startup_images)]
+            public_plan: None,
             syntax_revision: 0, primitive_resolution: (0, Bindings::new()),
         };
         Ok((evaluator, state))

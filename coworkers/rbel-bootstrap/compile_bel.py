@@ -38,6 +38,11 @@ static_predicates = {("all", "char"): "all-with-char"}
 tail_regions = {"ev": {"mev", "vref", "sigerr", "evcall"}, "mev": {"ev", "sched"}}
 region_globals = {"vmark", "forms"}
 optimizer_helpers = {"bootstrap-no-stack-marker", "bootstrap-reverse-onto", "bootstrap-append-prefixes"}
+public_helpers = frozenset("""
+public-plan-quote public-plan-member public-plan-parameters public-plan-string
+public-plan-arguments public-plan-closure public-plan-operator public-plan-if
+public-plan-application public-plan-form
+""".split())
 fallback = frozenset("""reader-close reader-deliver reader-character reader-string
 repl-render rbel-evaluate-form repl-finish-example""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
@@ -230,6 +235,15 @@ class Lower:
         cond = lambda item: self.test(item, slots)
         if op == "if":
             return sub(lower_if(args))
+        if op in ("and", "or"):
+            if not args:
+                return sub("t" if op == "and" else "nil")
+            if len(args) == 1:
+                return sub(args[0])
+            first = self.slot()
+            value, rest = sub(args[0]), sub([op, *args[1:]])
+            nil_case, other = (f"{first}", rest) if op == "and" else (rest, first)
+            return f"{{ let {first} = {value}; if matches!({first}, Value::Nil) {{ {nil_case} }} else {{ {other} }} }}"
         if op == "rbel-branch":
             test, yes, no = args
             return f"if {cond(test)} {{ {sub(yes)} }} else {{ {sub(no)} }}"
@@ -243,6 +257,8 @@ class Lower:
             return f"{op}({ref(args[0])})?"
         if op == "cadr":
             return f"car(&cdr({ref(args[0])})?)?"
+        if op == "cddr":
+            return f"cdr(&cdr({ref(args[0])})?)?"
         if op == "get" and op not in slots and len(args) == 3 and args[2] == "id" and "id" not in slots:
             values = ", ".join(map(sub, args[:2]))
             return f"bootstrap_global_cell(evaluator, &[{values}])?"
@@ -268,7 +284,7 @@ class Lower:
                 raise ValueError(f"unsupported host operation {args[0]}")
             vs = ", ".join(map(sub, args))
             return f"host(evaluator, &[{vs}])?"
-        if (op in compiled or op in optimizer_helpers or op == "repl-word-span-symbol") and op not in fallback and op not in slots and op not in tail_regions:
+        if (op in compiled or op in optimizer_helpers or op in public_helpers or op == "repl-word-span-symbol") and op not in fallback and op not in slots and op not in tail_regions:
             vals = ", ".join(map(sub, args))
             values = self.slot()
             return f"{{ let {values} = [{vals}]; {call_name(op)}(evaluator, &{values})? }}"
@@ -583,8 +599,8 @@ def lower_lookup(params, body):
     ]
 
 
-def lower_optimizer_helper(name):
-    optimizer = (root / "areas/rbel/bootstrap-optimizer.bel").read_text()
+def lower_optimizer_helper(name, file="bootstrap-optimizer.bel"):
+    optimizer = (root / "areas" / "rbel" / file).read_text()
     marker = re.search(r"(?m)^\(def " + re.escape(name) + r"(?=\s)", optimizer)
     assert marker is not None, name
     op, symbol, parameters, helper = parse(iter(tokens(optimizer[marker.start():])))
@@ -638,6 +654,8 @@ def lower_append(params, body):
 def render():
     verify_reference()
     out, table = [], []
+    for name in sorted(public_helpers):
+        out.extend(lower_optimizer_helper(name, "public-optimizer.bel"))
     for (function, predicate), specialized in static_predicates.items():
         params, body = read_active_reference(function)
         parameter, *remaining = params
@@ -682,12 +700,15 @@ def render():
     symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
     storage = [f"thread_local! {{ static CONSTANTS: [Value; {len(symbol_indices)}] = [{symbols}]; }}",
                "fn constant(index: usize) -> Value { CONSTANTS.with(|values| values[index].clone()) }"]
-    return "\n".join(storage + [f"const LITERALS: usize = {literal_count};"] + out + ["const NATIVE: &[Entry] = &[", *table, "];", ""])
+    entry = "const PUBLIC_PLAN: Option<PublicLowerer> = Some(public_plan_form);"
+    return "\n".join(storage + [f"const LITERALS: usize = {literal_count};", entry] +
+                     out + ["const NATIVE: &[Entry] = &[", *table, "];", ""])
 
 if __name__ == "__main__":
     output = Path(sys.argv[1])
     try:
         text = render()
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
-        text = "const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\n"
+        text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\n"
+                "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n")
     output.write_text(text, encoding="utf-8")

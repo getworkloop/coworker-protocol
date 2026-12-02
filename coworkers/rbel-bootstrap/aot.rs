@@ -1,6 +1,7 @@
 use super::{identical, list, pair_field, Evaluator, Primitive, Rc, Result, Step, Value};
 
 pub(super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Option<Step>>;
+type PublicLowerer = fn(&mut Evaluator, &[Value]) -> Result<Value>;
 
 #[derive(Clone, Copy)]
 pub(in super::super) struct Plan {
@@ -38,6 +39,19 @@ fn type_value(evaluator: &mut Evaluator, value: Value) -> Result<Value> {
 type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, &'static [(usize, &'static str)]);
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
+
+pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value) -> Option<Value> {
+    let globe = evaluator.globals.get("globe")?.clone();
+    let forms = evaluator.globals.get("forms")?.clone();
+    let fuel = list(std::iter::repeat_n(Value::Nil, 128));
+    let input = [form, Value::Nil, Value::Nil, Value::pair(globe, forms), fuel, super::symbol("t")];
+    let prepared = PUBLIC_PLAN?(evaluator, &input).ok()?;
+    if let Value::Pair(result) = prepared {
+        Some(result.borrow().0.clone())
+    } else {
+        None
+    }
+}
 
 fn same_syntax(expected: &Value, actual: &Value) -> bool {
     match (expected, actual) {
@@ -131,6 +145,12 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
         ("repl-host", Primitive::ReplHost),
     ] {
         if !matches!(evaluator.globals.get(name), Some(Value::Primitive(actual)) if *actual == expected) {
+            return false;
+        }
+        if matches!(expected, Primitive::Id | Primitive::Car | Primitive::Cdr | Primitive::Join | Primitive::Type)
+            && !matches!(evaluator.resolve_primitive(&super::symbol(name)),
+                         Some(Value::Primitive(actual)) if actual == expected)
+        {
             return false;
         }
     }
@@ -356,6 +376,60 @@ mod tests {
     }
 
     #[test]
+    fn public_plan_preserves_fresh_results_and_reads_rebound_functions() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let definition = Reader::new(
+            "(def scan (xs tail) (if xs (scan (cdr xs) (join (car xs) tail)) tail))",
+        ).read_one().unwrap();
+        evaluator.evaluate_bel(definition).unwrap();
+        let form = Reader::new("(scan '(a b) nil)").read_one().unwrap();
+        let first = evaluator.evaluate_bel(form.clone()).unwrap();
+        let next = evaluator.evaluate_bel(form.clone()).unwrap();
+        assert_eq!(first.to_string(), "(b a)");
+        assert_eq!(next.to_string(), "(b a)");
+        assert!(!identical(&first, &next));
+        if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(matches!(&evaluator.public_plan, Some((source, Some(_), _)) if identical(source, &form)));
+        }
+
+        let replacement = Reader::new("(def scan (xs tail) (join 'replacement tail))").read_one().unwrap();
+        evaluator.evaluate_bel(replacement).unwrap();
+        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "(replacement)");
+    }
+
+    #[test]
+    fn public_plan_keeps_quoted_identity_and_observes_syntax_mutation() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new("(quote (first . tail))").read_one().unwrap();
+        let payload = car(&cdr(&form).unwrap()).unwrap();
+        let value = evaluator.evaluate_bel(form.clone()).unwrap();
+        assert!(identical(&value, &payload));
+        let replacement = list([symbol("replacement")]);
+        Primitive::Xdr.call(&mut evaluator, &[form.clone(), list([replacement.clone()])]).unwrap();
+        let value = evaluator.evaluate_bel(form).unwrap();
+        assert!(identical(&value, &replacement));
+    }
+
+    #[test]
+    fn public_plan_declines_non_tail_recursion_and_effects() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let definition = Reader::new(
+            "(def collect (xs) (if xs (join (car xs) (collect (cdr xs))) nil))",
+        ).read_one().unwrap();
+        evaluator.evaluate_bel(definition).unwrap();
+        let form = Reader::new("(collect '(a b))").read_one().unwrap();
+        assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
+        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "(a b)");
+
+        let setup = Reader::new("(set seen nil)").read_one().unwrap();
+        evaluator.evaluate_bel(setup).unwrap();
+        let effect = Reader::new("(set seen (join 'once seen))").read_one().unwrap();
+        assert!(make_public_plan(&mut evaluator, effect.clone()).is_none());
+        evaluator.evaluate_bel(effect).unwrap();
+        assert_eq!(evaluator.evaluate_bel(symbol("seen")).unwrap().to_string(), "(once)");
+    }
+
+    #[test]
     fn compiled_quote_returns_the_payload_pair_it_was_given() {
         let mut evaluator = evaluator();
         let payload = Reader::new("(ready . tail)").read_one().unwrap();
@@ -451,6 +525,8 @@ mod tests {
     #[test]
     fn changing_the_live_quote_handler_invalidates_the_compiler() {
         let mut evaluator = evaluator();
+        let form = Reader::new("'ready").read_one().unwrap();
+        assert_eq!(evaluator.evaluate_bel(form.clone()).unwrap().to_string(), "ready");
         let form_registry = evaluator.globals["forms"].clone();
         let quote = crate::eval::association(&symbol("quote"), form_registry).unwrap();
         let handler = Reader::new("(fn (operands env stack results machine) 'replacement)").read_one().unwrap();
@@ -461,7 +537,7 @@ mod tests {
             assert_ne!(before, evaluator.compiler_dependencies());
         }
 
-        let form = Reader::new("'ready").read_one().unwrap();
+        assert_eq!(evaluator.evaluate_bel(form.clone()).unwrap().to_string(), "replacement");
         let expectation = Reader::new("(equal replacement)").read_one().unwrap();
         let result = proper_list(eval_example(&mut evaluator, form, expectation)).unwrap();
         assert!(identical(&result[0], &symbol("checked")));
