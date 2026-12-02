@@ -23,6 +23,8 @@ These are naming conventions for ordinary symbols. They do not add module isolat
 
 ## Printing before warnings
 
+The [reader and printer subproject intent](../../projects/rbel-reader-printer/INTENT.md) defines the scope and completion checks for this work. The printer brings in much of the remaining Bel library, including reader and numeric support.
+
 Enable the Bel printer and the definitions it depends on, including `print`, `prc`, `pr`, and `prn`. The host supplies stream I/O primitives, including `wrb`, and standard output and diagnostic streams. Bel owns character encoding and object formatting.
 
 Build `rbel/warn` in Bel using those printing operations with output directed to stderr. Avoid a separate host operation that formats and prints warning messages. Program output and diagnostic output must remain distinguishable. The stream binding and the warning function’s exact signature remain to be implemented.
