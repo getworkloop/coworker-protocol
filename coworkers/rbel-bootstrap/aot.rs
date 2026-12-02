@@ -511,6 +511,32 @@ mod tests {
     }
 
     #[test]
+    fn compiled_find_preserves_items_and_leaves_effectful_callbacks_live() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let read = |source| Reader::new(source).read_one().unwrap();
+        let predicate = read(r"(fn (item) (= (car item) \a))");
+        let found = read(r#""apple""#);
+        let items = list([read("\"pear\""), found.clone(), symbol("unvisited")]);
+        let form = list([symbol("find"), predicate, list([symbol("quote"), items])]);
+        if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(make_public_plan(&mut evaluator, form.clone()).is_some());
+        }
+        assert!(identical(&evaluator.evaluate_bel(form).unwrap(), &found));
+
+        let captured = read("(let key 'second (find (fn (x) (id key x)) '(first second)))");
+        crate::assert_value(&evaluator.evaluate_bel(captured).unwrap(), "second");
+
+        let effect = read("(find (fn (item) (set find-seen item) item) '(nil ready skipped))");
+        assert!(make_public_plan(&mut evaluator, effect.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(effect).unwrap(), "ready");
+        crate::assert_value(&evaluator.evaluate_bel(symbol("find-seen")).unwrap(), "ready");
+
+        let comparison = read(r#"(find (fn (item) (= (car item) \a)) '("pear" "apple"))"#);
+        evaluator.evaluate_bel(read("(def = (left right) t)")).unwrap();
+        crate::assert_value(&evaluator.evaluate_bel(comparison).unwrap(), r#""pear""#);
+    }
+
+    #[test]
     fn public_plan_preserves_fresh_results_and_reads_rebound_functions() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let definition = Reader::new(
