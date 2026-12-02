@@ -1,0 +1,48 @@
+; Public handlers are Bel closures. Run an installed extension with the
+; caller's global environment, including a Bel-in-Bel interpreter's globe.
+(def rbel/call-library (f args g)
+  (bel (cons (list 'quote f) (map [list 'quote _] args)) g))
+
+(def rbel/find-location (f locs g)
+  (if locs
+      (if (rbel/call-library (car (car locs)) (list f) g)
+          (car locs)
+          (rbel/find-location f (cdr locs) g))))
+
+; The frozen RBel applylit references an unbound tag in its virtual branch.
+; Keep its built-in cases, but dispatch extensions on the object's actual tag.
+(set rbel/builtin-applylit applylit)
+
+(def applylit (f args a s r m)
+  (let g (cadr m)
+    (let loc (if (inwhere s) (rbel/find-location f (cdr (get 'locfns g id)) g))
+      (if loc
+          (rbel/call-library (cadr loc) (list f args a s r m) g)
+          (in (cadr f) 'prim 'clo 'mac 'cont)
+          (rbel/builtin-applylit f args a s r m)
+          (let virtual (get (cadr f) (cdr (get 'virfns g id)))
+            (if virtual
+                (let e (rbel/call-library (cdr virtual) (list f (map [list 'quote _] args)) g)
+                  (mev (cons (list e a) s) r m))
+                (sigerr 'unapplyable s r m)))))))
+
+; Reference extension handlers resume the evaluator on the supplied stacks.
+; The primitive bridge preserves the same pair identities across both layers.
+(set bootstrap-primitives (cons (cons 'mev mev) bootstrap-primitives))
+(bootstrap-bind-global globe 'mev '(lit prim mev))
+
+(def sigerr (msg s r m)
+  (let handler (binding 'err s)
+    (if handler (applyf (cdr handler) (list msg) nil s r m)
+        (err msg))))
+
+; Convert a failed primitive operation into a resumable Bel error. The
+; ordinary evaluator still decides how dynamic handlers and continuations run.
+(def applyprim (name arguments s r m)
+  (let primitive (get name bootstrap-primitives id)
+    (if primitive
+        (let outcome (rbel/primitive-result (cdr primitive) arguments)
+          (if (car outcome)
+              (mev s (cons (cdr outcome) r) m)
+              (sigerr (cdr outcome) s r m)))
+        (mev s (cons (rbel-host-call name arguments) r) m))))

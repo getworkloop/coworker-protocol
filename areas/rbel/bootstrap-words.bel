@@ -1,0 +1,74 @@
+; Before the reference reader can read its own source, recognize the word
+; syntax and numeric literals used in its definitions. Parentheses, strings,
+; source positions and splicing come from the RBel reader.
+(def rbel/word-split (cs breaks reversed)
+  (if (or (no cs) (mem (car cs) breaks))
+      (list (rev reversed) cs)
+      (rbel/word-split (cdr cs) breaks (join (car cs) reversed))))
+
+(def rbel/word-integer (cs n)
+  (if (no cs) (list n)
+      (let digit (mem (car cs) "9876543210")
+        (if digit
+            (rbel/word-integer (cdr cs)
+              (append n n n n n n n n n n (map [if _ t] (cdr digit))))))))
+
+(def rbel/word-number (cs)
+  (let neg (id (car cs) \-)
+    (let digits (if (or neg (id (car cs) \+)) (cdr cs) cs)
+      (if digits
+          (let halves (rbel/word-split digits "/" nil)
+            (let n (and (car halves) (rbel/word-integer (car halves) nil))
+              (let d (if (cadr halves)
+                         (and (cdr (cadr halves)) (rbel/word-integer (cdr (cadr halves)) nil))
+                         '((t)))
+                (if (and n d (car d))
+                    (list 'lit 'num (list (if (and neg (car n)) '- '+) (car n) (car d))
+                                     '(+ nil (t)))))))))))
+
+(def rbel/word-no (cs)
+  (if (id (car cs) \~)
+      (if (cdr cs) (list 'compose 'no (rbel/word-no (cdr cs))) 'no)
+      (or (rbel/word-number cs) (sym cs))))
+
+(def rbel/word-components (cs)
+  (let parts (rbel/word-split cs ":" nil)
+    (join (rbel/word-no (car parts))
+          (if (cadr parts) (rbel/word-components (cdr (cadr parts)))))))
+
+(def rbel/word-compose (cs)
+  (if (mem \: cs)
+      (join 'compose (rbel/word-components cs))
+      (rbel/word-no cs)))
+
+(def rbel/word-arguments (cs)
+  (if cs
+      (let parts (rbel/word-split (cdr cs) ".!" nil)
+        (if (no (car parts)) (err 'missing-intrasymbol-argument)
+            (let value (rbel/word-compose (car parts))
+              (join (if (id (car cs) \!) (list 'quote value) value)
+                    (rbel/word-arguments (cadr parts))))))))
+
+(def rbel/word-call (cs)
+  (let parts (rbel/word-split cs ".!" nil)
+    (if (cadr parts)
+        (join (if (car parts) (rbel/word-compose (car parts)) 'upon)
+              (rbel/word-arguments (cadr parts)))
+        (rbel/word-compose cs))))
+
+(def rbel/word-special (cs)
+  (if cs
+      (let c (car cs)
+        (or (id c \|) (id c \:) (id c \!) (id c \.) (rbel/word-special (cdr cs))))))
+
+(def rbel/reader-word-value (cs)
+  (if (or (rbel/word-special cs) (id (car cs) \~)
+          (id (car cs) \+) (id (car cs) \-) (mem (car cs) "0123456789"))
+      (rbel/word-expression cs)
+      (sym cs)))
+
+(def rbel/word-expression (cs)
+  (if (mem \| cs)
+      (let parts (rbel/word-split cs "|" nil)
+        (list t (rbel/word-call (car parts)) (rbel/word-call (cdr (cadr parts)))))
+      (rbel/word-call cs)))

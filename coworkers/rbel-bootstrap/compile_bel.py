@@ -48,7 +48,7 @@ public-plan-arguments public-plan-closure public-plan-operator public-plan-if
 public-plan-application public-plan-form public-plan-library-specs public-plan-same-syntax
 public-plan-library-functions public-plan-library-primitives public-plan-library
 """.split())
-fallback = frozenset("""rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+fallback = frozenset("""rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-render rbel/evaluate-form rbel/repl-finish-example""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
@@ -560,7 +560,7 @@ def lower_symbol_span(params, form):
 
 # The lowering rules use these macro and fallback semantics.
 REFERENCE_SOURCES = {
-    'bel.rbel.md': '88a8e6abf02a314446b36fc64412e4ccde11a8b87b56e848ae0b992d05870472',
+    'bel.rbel.md': '15953530c947a079f7d65b56a75367df7fb2ab33ed02de9dd711c1c5347988d7',
     'bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
     'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
 }

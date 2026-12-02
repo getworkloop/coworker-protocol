@@ -90,7 +90,7 @@ impl Scope {
 }
 
 pub(super) struct Closure {
-    #[cfg(rbel_startup_images)]
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     aot: std::cell::Cell<Option<base::aot::Plan>>,
     parameters: Value,
     body: Value,
@@ -111,7 +111,7 @@ pub(super) enum Primitive {
     BindHost,
     ReplHost,
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
-    SourceMetadata,
+    SourceMetadata, PrimitiveResult,
 }
 
 struct BundledCompiler {
@@ -128,9 +128,9 @@ pub(super) struct Evaluator {
     pub(super) loaded_output: Vec<Value>,
     expansion_revision: u64,
     bundled_compiler: Option<BundledCompiler>,
-    #[cfg(rbel_startup_images)]
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     compiled_literals: Vec<Value>,
-    #[cfg(rbel_startup_images)]
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     public_plan: Option<(Value, Option<Value>, u64)>,
     syntax_revision: u64,
     primitive_resolution: (u64, Bindings),
@@ -285,7 +285,7 @@ impl Evaluator {
         self.runtime_call("rbel/evaluate-printing", vec![form])
     }
 
-    fn install_reader(&mut self) -> Result<()> {
+    pub(super) fn install_reader(&mut self) -> Result<()> {
         self.globals.insert(Rc::from("rbel/repl-host"), Value::Primitive(Primitive::ReplHost));
         self.evaluate_source(Source::Bundled("repl-reader.rbel.md")).map(|_| ())
     }
@@ -326,7 +326,7 @@ impl Evaluator {
     }
 
     pub(super) fn protect_bundled_compiler(&mut self) {
-        #[cfg(rbel_startup_images)]
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if self.bundled_compiler.as_ref().is_some_and(|state| state.dependencies.is_none())
             && self.has_bundled_compiler() && base::aot::protect_dependencies(self)
         {
@@ -340,7 +340,7 @@ impl Evaluator {
             expansion: self.expansion_revision,
             dependencies: None,
         });
-        #[cfg(rbel_startup_images)]
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if base::aot::attach(self, _include_repl) {
             let dependencies = self.compiler_dependencies();
             self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
@@ -358,7 +358,7 @@ impl Evaluator {
             .map(|value| !matches!(value, Value::Nil))
     }
 
-    #[cfg(rbel_startup_images)]
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     fn public_plan(&mut self, form: &Value) -> Option<Value> {
         if !matches!(form, Value::Pair(_))
             || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
@@ -376,7 +376,7 @@ impl Evaluator {
     }
 
     pub(super) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {
-        #[cfg(rbel_startup_images)]
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if let Some(plan) = self.public_plan(&form) {
             if let Ok(value) = self.eval(plan, &Scope::default(), 0) {
                 return Ok(value);
