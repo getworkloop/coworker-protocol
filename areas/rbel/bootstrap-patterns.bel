@@ -1,0 +1,43 @@
+; Destructure only the host closures that need it. The checked-in pass and
+; destructure functions bind the public Bel closures.
+(def host-pattern-contains (name tree)
+  (if (id name tree) t
+      (id (type tree) 'pair)
+      (or (host-pattern-contains name (car tree))
+          (host-pattern-contains name (cdr tree)))))
+
+(def host-fresh-name (name tree)
+  (if (host-pattern-contains name tree)
+      (host-fresh-name (sym (join \* (nom name))) tree)
+      name))
+
+(def host-pattern-let (name expression body)
+  (list (list 'rbel-closure (list name) body) expression))
+
+(def host-pattern-bind (pat value body)
+  (if (no pat) (list 'if value '(err 'overargs) body)
+      (id (type pat) 'symbol) (host-pattern-let pat value body)
+      (id (car pat) 't)
+      (list 'if (list (caddr pat) value)
+            (host-pattern-bind (cadr pat) value body) '(err 'mistype))
+      (host-pattern-list pat value body)))
+
+(def host-pattern-list (pat value body)
+  (let head (car pat)
+    (let tail (host-pattern-bind (cdr pat) (list 'cdr value) body)
+      (if (and (id (type head) 'pair) (id (car head) 'o))
+          (let tmp (host-fresh-name 'rbel/argument (list pat value body))
+            (host-pattern-let tmp (list 'if value (list 'car value) (caddr head))
+              (host-pattern-bind (cadr head) tmp tail)))
+          (list 'if (list 'id (list 'type value) ''pair)
+                (host-pattern-bind head (list 'car value) tail) '(err 'underargs))))))
+
+(def host-expand-pattern-fn (parameters body)
+  (if (bootstrap-parameter-list-p parameters)
+      (bootstrap-expand-fn parameters body)
+      (let args (host-fresh-name 'rbel/arguments (list parameters body))
+        (list 'rbel-closure args (host-pattern-bind parameters args body)))))
+
+(set bootstrap-primitives (join (join 'host-expand-pattern-fn host-expand-pattern-fn)
+                                bootstrap-primitives)
+     fn '(lit static-mac (lit prim host-expand-pattern-fn)))

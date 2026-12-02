@@ -369,7 +369,9 @@ impl Evaluator {
         }
         // Live continuation frames and lexical variables keep these identities across loads.
         for name in ["smark", "vmark"] {
-            globals.insert(Rc::from(name), entry(Value::Nil, Value::Nil));
+            let marker = entry(Value::Nil, Value::Nil);
+            globals.insert(Rc::from(name), marker.clone());
+            public.push(entry(symbol(name), marker));
         }
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));

@@ -536,8 +536,8 @@ mod tests {
             let form = Reader::new(source).read_one().unwrap();
             assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), expected);
         }
-        let form = Reader::new("(fn ((x)) x)").read_one().unwrap();
-        assert!(evaluator.runtime_form(form).err().unwrap().contains("invalid-bootstrap-parameters"));
+        let form = Reader::new("((fn ((x)) x) '(value))").read_one().unwrap();
+        assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "value");
     }
 
     #[test]
