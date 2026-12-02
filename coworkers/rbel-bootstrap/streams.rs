@@ -113,6 +113,21 @@ impl Streams {
         Ok(())
     }
 
+    pub(super) fn wait_for_input(&mut self, input: &Value) -> Result<(), String> {
+        let stream = self.stream(input, STDIN)?;
+        let fd = match &stream.port {
+            Port::Stdin => 0,
+            Port::Input(file, _) => raw_fd(file),
+            _ => return Err("expected an input stream".into()),
+        };
+        loop {
+            match ready(fd, -1) {
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                result => return result.map_err(|error| error.to_string()),
+            }
+        }
+    }
+
     pub(super) fn read_bit(&mut self, input: &Value) -> Result<Value, String> {
         let stream = self.stream(input, STDIN)?;
         if stream.bits == 0 {
@@ -147,7 +162,7 @@ impl Stream {
 }
 
 #[cfg(any(unix, target_os = "wasi"))]
-fn ready(fd: i32) -> io::Result<()> {
+fn ready(fd: i32, timeout: i32) -> io::Result<()> {
     #[repr(C)]
     struct PollFd { fd: i32, events: i16, revents: i16 }
     #[cfg(any(target_os = "macos", target_os = "ios", target_os = "wasi"))]
@@ -157,7 +172,7 @@ fn ready(fd: i32) -> io::Result<()> {
     extern "C" { fn poll(fds: *mut PollFd, n: Count, timeout: i32) -> i32; }
     let mut p = PollFd { fd, events: 1, revents: 0 };
     // poll writes only to this single pollfd, for the duration of the call.
-    match unsafe { poll(&mut p, 1, 0) } {
+    match unsafe { poll(&mut p, 1, timeout) } {
         -1 => Err(io::Error::last_os_error()),
         0 => Err(io::ErrorKind::WouldBlock.into()),
         _ => Ok(()),
@@ -165,16 +180,21 @@ fn ready(fd: i32) -> io::Result<()> {
 }
 
 #[cfg(any(unix, target_os = "wasi"))]
-fn read_ready(file: &mut File, buf: &mut [u8; 1]) -> io::Result<usize> {
+fn raw_fd(file: &File) -> i32 {
     #[cfg(unix)] use std::os::fd::AsRawFd;
     #[cfg(target_os = "wasi")] use std::os::wasi::io::AsRawFd;
-    ready(file.as_raw_fd())?;
+    file.as_raw_fd()
+}
+
+#[cfg(any(unix, target_os = "wasi"))]
+fn read_ready(file: &mut File, buf: &mut [u8; 1]) -> io::Result<usize> {
+    ready(raw_fd(file), 0)?;
     file.read(buf)
 }
 
 #[cfg(any(unix, target_os = "wasi"))]
 fn stdin_byte(buf: &mut [u8; 1]) -> io::Result<usize> {
-    ready(0)?;
+    ready(0, 0)?;
     extern "C" { fn read(fd: i32, data: *mut std::ffi::c_void, size: usize) -> isize; }
     // Read exactly one byte after polling, so no private stdin buffer can
     // hide available bytes from the next poll.

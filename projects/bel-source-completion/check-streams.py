@@ -1,8 +1,10 @@
 """Check Bel bit I/O, file lifecycle, stdout/stderr, and the system primitive."""
 import argparse
 import pathlib
+import select
 import subprocess
 import tempfile
+import time
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--timeout', type=int, default=120)
@@ -56,10 +58,35 @@ for expression in ["(wrb 'bad nil)", '(rdb rbel/stdout)', '(wrb \\0 rbel/stdin)'
                    '(do (cls rbel/stderr) (wrb \\0 rbel/stderr))', "(stat 'bad)"]:
     result = run(expression, ok=False)
     assert result.stderr, result
+
+
+def check_live_reader(expression, expected):
+    with subprocess.Popen([*options.command, '--eval', "'ready", expression],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          bufsize=0) as child:
+        try:
+            assert select.select([child.stdout], [], [], options.timeout)[0], 'reader did not start'
+            assert child.stdout.readline() == b'ready\n'
+            # Let the reader reach an empty stdin pipe before writing.
+            time.sleep(0.25)
+            child.stdin.write(b'a\n')
+            assert select.select([child.stdout], [], [], 4)[0], f'{expression} stalled on a live pipe'
+            assert child.stdout.readline() == expected
+            assert child.wait(timeout=options.timeout) == 0
+        finally:
+            if child.poll() is None:
+                child.kill()
+
+
 if options.wasi:
     result = run('(sys "true")', ok=False)
     assert b'unavailable' in result.stderr, result
 else:
+    result = run('(rbel/write-text "café" rbel/stdout)')
+    assert result.stdout == "cafénil\n".encode() and not result.stderr, result
+    check_live_reader('(rdc)', b'\\a\n')
+    check_live_reader('(peek)', b'\\a\n')
+    check_live_reader('(read)', b'a\n')
     result = run('(if (sys "true") "fail" "pass")')
     assert result.stdout == b'"pass"\n', result
     assert run('(sys "false")', ok=False).stderr

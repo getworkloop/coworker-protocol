@@ -286,6 +286,13 @@
                                  (if saved (xdr cell nil)))
                   (list (if (id c 'eof) nil c)))))))))
 
+; rdc, peek and read wait for input. This path is called only when no
+; other Bel thread is runnable. Leave bitc and rdb nonblocking.
+(def rbel/wait-stream-character (name stream cell buffer chars)
+  (or (rbel/stream-character name stream cell buffer chars)
+      (let waited (rbel/fast-library 'wait-input stream)
+        (rbel/wait-stream-character name stream cell buffer chars))))
+
 ; Keep the delimiter in the stream's own lookahead cell. For the other
 ; word spellings, resume parseword with the accumulated text and default base.
 (def rbel/stream-finish-word (letters global)
@@ -296,9 +303,8 @@
           (list (cdr (get 'parseword global id)) (list text (cdr (get 'i10 global id))))))))
 
 (def rbel/stream-word-tail (stream cell buffer chars global syntax letters)
-  (let next (rbel/stream-character 'peek stream cell buffer chars)
-    (if (no next) (rbel/stream-word-tail stream cell buffer chars global syntax letters)
-        (cdr next) next
+  (let next (rbel/wait-stream-character 'peek stream cell buffer chars)
+    (if (cdr next) next
         (let c (car next)
           (if (or (no c) (rbel/token-whitespace c) (id c \;) (get c syntax id))
               (rbel/stream-finish-word letters global)
@@ -306,7 +312,7 @@
                 (rbel/stream-word-tail stream cell buffer chars global syntax (join c letters))))))))
 
 (def rbel/stream-word (stream cell buffer chars global)
-  (let peeked (rbel/stream-character 'peek stream cell buffer chars)
+  (let peeked (rbel/wait-stream-character 'peek stream cell buffer chars)
     (if (cdr peeked) peeked
         (rbel/alphabetic-character (car peeked))
         (let first (car peeked)
@@ -325,7 +331,7 @@
                     (let cell (rbel/stream-lookahead stream ports)
                       (if cell
                           (if (id name 'read) (rbel/stream-word stream cell buffer chars global)
-                              (rbel/stream-character name stream cell buffer chars)))))))))))
+                              (rbel/wait-stream-character name stream cell buffer chars)))))))))))
 
 (def rbel/try-reader (name args stack global)
   (if (no (cdr args))

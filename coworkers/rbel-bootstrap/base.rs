@@ -262,6 +262,10 @@ impl Primitive {
                         symbol("t")
                     } else { Value::Nil });
                 }
+                if operation.as_ref() == "wait-input" {
+                    evaluator.streams.wait_for_input(value)?;
+                    return Ok(Value::Nil);
+                }
             }
             if let [Value::Symbol(operation), actual, expected] = args {
                 if operation.as_ref() == "find-binding" {
