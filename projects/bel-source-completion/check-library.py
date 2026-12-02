@@ -104,6 +104,27 @@ checks = {
           (and (= (car q) "(#1=(b) #1)")
                (let ys (read q) (id (car ys) (cadr ys))))))""",
 }
+def bel_string(text):
+    return '"' + text.replace(chr(92), chr(92) * 2).replace('"', chr(92) + '"') + '"'
+
+
+for name, expression, printed in [
+    ('empty', 'nil', 'nil'),
+    ('character-space', r'\sp', '\\ '),
+    ('character-lf', r'\lf', '\\\n'),
+    ('escaped-symbol', '(sym ' + bel_string('a b¦c\\d') + ')', '¦a b\\¦c\\\\d¦'),
+    ('quoted-string', bel_string('a"b\\c'), bel_string('a"b\\c')),
+    ('proper-list', "'(a b)", '(a b)'),
+    ('dotted-list', "'(a . b)", '(a . b)'),
+    ('negative-rational', '-3/2', '-3/2'),
+    ('decimal', '0.5', '1/2'),
+    ('complex', '-2+3i', '-2+3i'),
+]:
+    checks['queue-' + name] = f"""(with (value {expression} q (newq))
+        (print value q)
+        (and (= (car q) {bel_string(printed)})
+             (= (read q) value)))"""
+
 selected = os.environ.get('RBEL_CHECK_CASE')
 if selected is not None:
     names = [name.strip() for name in selected.split(',')]
