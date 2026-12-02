@@ -865,6 +865,56 @@ median (2.238–2.588 ms) with all 256 expectations checked. The
 native cursor/site and interactive-reader parity tests passed.
 This is a partial improvement. The batch gate remains 1 ms.
 
+**Scanner and transcript screen.** In an instrumented build, a cursor
+scan cut plain-text capture work by finding the next fence before copying
+the completed span. Its three end-to-end samples varied from 3.381 to
+4.010 ms, so the standalone change did not establish a gain. Compiling
+the existing example fold together with that scanner gave 1.919–1.985 ms
+(median 1.981 ms). Reader validation still took 1.063–1.116 ms. The
+committed reader checkpoint passed all 100 native tests. The two new
+scanner and transcript changes remain in scratch pending uninstrumented
+samples and checks of fences, diagnostics and transcript order.
+
+**Next validation screen.** Lower the fixed character membership test
+as a predicate and use the existing compiler's forward capture for
+alphabetic words. Return EOF directly when the root parser reaches the
+end after skipping trivia with a valid budget. Keep the general parser
+for other syntax and errors, and retain the original unread cursor and
+source metadata. Time the same complete 256-example submission.
+
+The five paired instrumented follow-ups measured 2.429 ms median on
+the committed build and 1.840 ms on cursor scanning with the compiled
+fold. After the membership and EOF changes, five instrumented samples
+measured 1.490–1.586 ms (median 1.563 ms), and validation fell to
+0.720–0.777 ms. Prepare an uninstrumented build for correctness and
+paired confirmation. A separate scratch trial passes fixed reader
+results directly into destructuring callers to remove temporary lists.
+
+**Rejected allocation screens.** Passing two fixed reader results
+directly into destructuring callers measured 1.529 ms (1.449–1.782)
+on the instrumented workload, versus 1.563 ms without that change.
+Moving host expansion metadata out of the VM's pair allocation gave
+2.518 ms versus 2.533 ms in five alternating samples against the
+committed build. Neither change cleared 10%, and the latter would add
+allocation on expansion misses.
+
+**Next submission screen.** Use the original Bel fold body to compile
+loops for statically known submission callbacks. Compile the surrounding
+submission and scanner orchestration without changing their order. The
+benchmark still validates every section before evaluating a form, and
+still constructs the complete checked transcript. Also compare
+short-circuit predicates compiled as booleans so repeated scans can
+avoid constructing a Bel truth value used only for branching.
+
+**Publication checkpoint.** Five uninstrumented samples on the retained
+cursor, alphabetic scan, EOF, and example fold changes measured
+1.550 ms median (1.465–1.680), versus 2.448 ms (2.383–2.464) before
+those changes. All 10 focused native REPL tests passed, including
+mixed outcomes, fence handling, and validation before evaluation.
+The full batch still checks all 256 examples. Further compiler trials
+are kept local for review. The fastest trial measured 1.163 ms median
+(1.041–1.168) and still exceeds the 1 ms gate.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

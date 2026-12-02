@@ -178,26 +178,60 @@
 
 ; Recognize a narrow spelling shared by the ordinary reader. Leave
 ; punctuation, named syntax, and incomplete forms to the general parser.
-(def rbel/read-alphabetic-word (cursor reversed fuel)
-  (if (rbel/repl-break (car cursor))
-      (if reversed
-          (list (rbel/repl-host 'symbol (bootstrap-reverse-onto reversed nil)) cursor))
-      (and fuel
-           (rbel/character-member (car cursor)
-             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"))
-      (rbel/read-alphabetic-word (cdr cursor) (join (car cursor) reversed) (cdr fuel))))
+(def rbel/alphabetic-character (c)
+  (if (in c \a \b \c \d \e \f \g \h \i \j \k \l \m
+            \n \o \p \q \r \s \t \u \v \w \x \y \z
+            \A \B \C \D \E \F \G \H \I \J \K \L \M
+            \N \O \P \Q \R \S \T \U \V \W \X \Y \Z
+            \_) t))
+
+(def rbel/read-alphabetic-word (cursor fuel reversed)
+  (if (or (no fuel) (no (rbel/alphabetic-character (car cursor))))
+      (let word (repl-reverse reversed)
+        (if (and word (rbel/repl-break (car cursor)))
+            (list (rbel/repl-host 'symbol word) cursor)))
+      (rbel/read-alphabetic-word (cdr cursor) (cdr fuel) (join (car cursor) reversed))))
 
 (def rbel/read-ordinary-atom (source budget)
   (if budget
       (let start (rbel/reader-skip source)
-        (let quoted (id (car start) \')
-          (if (or (no quoted) (cdr budget))
-              (let cursor (if quoted (rbel/reader-skip (cdr start)) start)
-                (let parsed (rbel/read-alphabetic-word cursor nil budget)
-                  (if parsed
-                      (let value (car parsed)
-                        (list 'ok
-                              (if quoted
-                                  (rbel/repl-host 'located (list 'quote value) start)
-                                  value)
-                              (cadr parsed)))))))))))
+        (if (no (car start)) (list 'eof nil nil)
+            (let quoted (id (car start) \')
+              (if (or (no quoted) (cdr budget))
+                  (let cursor (if quoted (rbel/reader-skip (cdr start)) start)
+                    (let parsed (rbel/read-alphabetic-word cursor budget nil)
+                      (if parsed
+                          (let value (car parsed)
+                            (list 'ok
+                                  (if quoted
+                                      (rbel/repl-host 'located (list 'quote value) start)
+                                      value)
+                                  (cadr parsed))))))))))))
+
+; Find a candidate fence without constructing a reversed copy of the
+; intervening text. Copy each completed plain span once, in source order.
+(def rbel/repl-next-fence (source line leading)
+  (if source
+      (let head (car source)
+        (let tail (cdr source)
+          (if (id head \lf)
+              (rbel/repl-next-fence tail tail t)
+              (and leading (id head \`)) line
+              (rbel/repl-next-fence tail line (and leading (rbel/repl-space head))))))))
+
+(def rbel/repl-split-cursors (source chunks)
+  (let candidate (rbel/repl-next-fence source source t)
+    (let preceding (if (id source candidate) chunks
+                       (join (list (rbel/repl-consumed-text source candidate nil) nil) chunks))
+      (if candidate
+          (rbel/repl-let (line rest) (rbel/repl-line (car candidate) (cdr candidate) nil)
+            (let text (repl-reverse line)
+              (rbel/repl-split-cursors rest (join (list text (rbel/repl-words text nil)) preceding))))
+          (repl-reverse preceding)))))
+
+; The REPL has already validated these entries. Keep the same example
+; evaluator and result builder while threading the state directly.
+(def rbel/repl-run-examples (state entries)
+  (if entries
+      (rbel/repl-run-examples (rbel/repl-run-example state (car entries)) (cdr entries))
+      state))
