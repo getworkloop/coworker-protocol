@@ -25,12 +25,7 @@ turn. Submit another `pocket-monster/move` in the same session to continue.
 ```rbel code=connect-live-game-master
 (load "rbel.rbel.md")
 
-(def pocket-monster/codex-live-text (text)
-  (rbel/codex-turn
-    (append
-      "You are @gm in Pocket Monsters, a lighthearted creature adventure. The player befriended a creature with a berry and followed the trail toward a ruined watchtower. Continue from the conversation so far. Describe what happens without choosing the player's actions. Reply with brief narration and a question. Do not use tools."
-      (list \lf)
-      text)))
+(load "codex-live-hook.rbel.md")
 
 (load "runtime-demo.rbel.md")
 (load "instance-pocket-monster-fixture.rbel.md")

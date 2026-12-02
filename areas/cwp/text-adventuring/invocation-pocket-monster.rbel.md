@@ -28,7 +28,7 @@ OK, let's create a session that will be @you's graph session. Your coworker defi
 ```
 
 ## Open @gm's session
-Now, we'll do the same thing for @gm. @gm has three adapters, with three integrations. We'll start with the first one, where it's just @gm backed by a person.
+Now, we'll do the same thing for @gm. @gm is a coworker with three integrations, which means it can execute or communicate three separate ways. We'll start with the first one, where it's just @gm using a "person integration." Right now, that means you can use it in a rebl repl.
 
 ```rbel code=open-gm-person-session
 (set pocket-monster/@gm/session
@@ -729,3 +729,91 @@ pocket-monster/@gm/opening-reply-invocation-ref
       (= text text-adventuring/gm-codex-prepared-text)))
 => t
 ```
+
+## Take another turn
+
+Call `(send-next-message "I ask my companion to inspect the entrance.")` in
+this REPL to continue the same adventure. Each call assigns fresh IDs, posts
+your message, asks @gm to respond through the live Codex hook, and reads the
+outcome and reply. The first call installs the hook if one is not already
+defined. Use the adapter build and environment setup in
+[Play Pocket Monsters with Codex](./play-pocket-monsters.rbel.md) before calling it.
+
+The function returns the records below so you can inspect how the turn worked.
+It also keeps them in `pocket-monster/last-turn`. Defining the function does not
+send a message.
+
+```rbel code=send-next-message
+(set pocket-monster/next-turn-number 0)
+
+(def send-next-message (text)
+  (if (and text (string text))
+      (do
+        (if (no (get 'pocket-monster/codex-live-text globe id))
+            (load "codex-live-hook.rbel.md"))
+        (let number
+             (set pocket-monster/next-turn-number
+               (+ pocket-monster/next-turn-number 1))
+          (with (session pocket-monster/@you/session
+                 conversation pocket-monster/conversation-ref
+                 read-grants (list pocket-monster/@you/read-grant-ref))
+            (let receipt
+                 (cwr/send-message session conversation
+                   (list
+                     (list 'send_id (append "next-message-" (prs number)))
+                     (list 'text text))
+                   (list pocket-monster/@you/invocation-grant-ref))
+              (let message-ref (std/field receipt 'message_ref)
+                (let invocation-ref
+                     (cwr/request-invocation session pocket-monster/@gm/ref
+                       'respond_to--message
+                       (list
+                         (list 'request_id (append "next-response-" (prs number)))
+                         (list 'source_message_ref message-ref)
+                         (list 'required_execution_integration_ref
+                           pocket-monster/@gm/codex-integration-ref))
+                       (list pocket-monster/@you/request-response-grant-ref))
+                  (let outcome-read
+                       (cwr/read-resource session
+                         (cwr/await-outcome session invocation-ref)
+                         'latest read-grants)
+                    (let outcome (std/field outcome-read 'data)
+                      (let reply-ref
+                           (std/field (std/field outcome 'result) 'reply_message_ref)
+                        (let reply
+                             (if reply-ref
+                                 (std/field
+                                   (cwr/read-resource session reply-ref
+                                     (std/field outcome-read 'checkpoint_ref)
+                                     read-grants)
+                                   'data))
+                          (set pocket-monster/last-turn
+                            (list
+                              (list 'post_receipt receipt)
+                              (list 'message_ref message-ref)
+                              (list 'response_invocation_ref invocation-ref)
+                              (list 'outcome_read outcome-read)
+                              (list 'reply_message_ref reply-ref)
+                              (list 'reply reply)))))))))))))
+      (err 'expected-message-text)))
+```
+
+After loading the walkthrough, try this in the REPL. These examples are shown
+as Lisp so loading the walkthrough does not send an extra turn.
+
+```lisp
+(send-next-message "hi")
+
+; Read just the narration from the latest turn.
+(std/field (std/field pocket-monster/last-turn 'reply) 'text)
+
+; Inspect the posting receipt and response outcome.
+(std/field pocket-monster/last-turn 'post_receipt)
+(std/field pocket-monster/last-turn 'outcome_read)
+```
+
+Call the function again with your next move; the counter supplies new IDs even
+when you repeat the same text. Keep the existing session and counter while
+playing. Each call uses `pocket-monster/codex-live-text`; an existing custom
+hook is preserved. The walkthrough’s opening remains prepared, so loading it
+does not start Codex. Calling `send-next-message` starts live play.
