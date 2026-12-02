@@ -1328,6 +1328,15 @@ and multi-list map (4.328 ms) are the remaining warm targets. Run the
 final comparison alternating the same binaries and fixtures, because
 the nonalternating runs also captured machine-load variation.
 
+**Nested destructuring.** The planner now uses the bootstrap pattern
+binder for bounded ordinary pair patterns with distinct names. It
+extends the lexical scope before planning the body and uses the same
+reference fallback for optional bindings, typed patterns, or a failing
+shape check. The unchanged fixture took 3.558 µs in the scratch build.
+The native regression passed for dotted-tail identity, optional
+default evaluation, a shadowed helper, and the reference underargs
+error. The standalone interpreted sweep is still running.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

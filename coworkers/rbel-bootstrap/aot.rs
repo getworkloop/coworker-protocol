@@ -537,6 +537,33 @@ mod tests {
     }
 
     #[test]
+    fn compiled_let_patterns_preserve_the_dotted_tail_and_reference_errors() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let read = |source| Reader::new(source).read_one().unwrap();
+        let tail = read("(remaining fields)");
+        let value = Value::pair(read("(local port)"), tail.clone());
+        let pattern = read("((host port) . tags)");
+        let form = list([symbol("let"), pattern,
+            list([symbol("quote"), value]), symbol("tags")]);
+        if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(make_public_plan(&mut evaluator, form.clone()).is_some());
+        }
+        assert!(identical(&evaluator.evaluate_bel(form).unwrap(), &tail));
+
+        let optional = read("(let (a (o b 'default)) '(first) (list a b))");
+        assert!(make_public_plan(&mut evaluator, optional.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(optional).unwrap(), "(first default)");
+
+        let shadowed = read("(let car 'value (let (x) '(first) (list car x)))");
+        assert!(make_public_plan(&mut evaluator, shadowed.clone()).is_none());
+        crate::assert_value(&evaluator.evaluate_bel(shadowed).unwrap(), "(value first)");
+
+        let malformed = read("(let (a b) '(first) (list a b))");
+        let Err(error) = evaluator.evaluate_bel(malformed) else { panic!("expected underargs") };
+        assert!(error.contains("underargs"), "{error}");
+    }
+
+    #[test]
     fn public_plan_preserves_fresh_results_and_reads_rebound_functions() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let definition = Reader::new(

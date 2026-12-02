@@ -24,7 +24,7 @@
       (or (no fuel) (no arguments) (atom parameters) (atom arguments)) nil
       (let name (car parameters)
         (if (or (no (id (type name) 'symbol)) (literal name)
-                (in name 'rbel-compiled-self 'rbel-compiled-target 'rbel-compiled-assigned 'rbel-compiled-discard 'quote 'rbel-branch 'rbel-closure)
+                (in name 'rbel-compiled-self 'rbel-compiled-target 'rbel-compiled-assigned 'rbel-compiled-discard 'rbel-compiled-pattern 'quote 'rbel-branch 'rbel-closure)
                 (public-plan-member name seen))
             nil
             (public-plan-parameters (cdr parameters) (cdr arguments)
@@ -433,6 +433,45 @@
                                   (car initializer))
                             (cdr body))))))))))
 
+; Collect ordinary names in a bounded pair pattern. Optional and typed
+; patterns must still run their expressions in the reference evaluator.
+(def public-plan-pattern-names (pattern names fuel)
+  (if fuel
+      (if (no pattern) (join names (cdr fuel))
+          (pair pattern)
+          (let head (public-plan-pattern-names (car pattern) names (cdr fuel))
+            (if head
+                (public-plan-pattern-names (cdr pattern) (car head) (cdr head))))
+          (public-plan-parameters (list pattern) (list t) names fuel)
+          (join (join pattern names) (cdr fuel)))))
+
+(def public-plan-host-pattern-scope (names)
+  (if names
+      (and (no (in (car names) 'if 'id 'type 'car 'cdr 'err))
+           (public-plan-host-pattern-scope (cdr names)))
+      t))
+
+(def public-plan-pattern-let (operands parameters owners environment fuel tail)
+  (if (and (pair operands) (pair (car operands))
+           (pair (cdr operands)) (pair (cddr operands)) (no (cdr (cddr operands)))
+           (public-plan-current-library-binding 'fn environment)
+           (no (public-plan-form-entry 'fn environment))
+           (no (public-plan-member 'fn parameters)))
+      (let names (public-plan-pattern-names (car operands) nil fuel)
+        (if (and names (public-plan-host-pattern-scope (car names))
+                 (public-plan-host-pattern-scope parameters))
+            (let initializer (public-plan-form (cadr operands) parameters owners environment
+                                                (cdr names) nil)
+              (if initializer
+                  (let body (public-plan-form (car (cddr operands))
+                                               (public-plan-bind-locals (car names) parameters)
+                                               owners environment (cdr initializer) tail)
+                    (if body
+                        (let bound (host-pattern-bind (car operands) 'rbel-compiled-pattern (car body))
+                          (join (list (list 'rbel-closure (list 'rbel-compiled-pattern) bound)
+                                      (car initializer))
+                                (cdr body)))))))))))
+
 (def public-plan-new-list (items)
   (if items
       (list (list 'lit 'prim 'join) (car items) (public-plan-new-list (cdr items)))
@@ -505,7 +544,8 @@
                  (no (public-plan-public-form 'let environment))
                  (no (public-plan-member operator parameters))
                  (public-plan-current-library-binding operator environment))
-            (public-plan-let operands parameters owners environment fuel tail)
+            (or (public-plan-let operands parameters owners environment fuel tail)
+                (public-plan-pattern-let operands parameters owners environment fuel tail))
             (and (id operator 'list) (car (cddr (cddr environment))) (no handler)
                  (no (public-plan-public-form 'list environment))
                  (no (public-plan-member operator parameters))
