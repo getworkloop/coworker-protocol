@@ -319,6 +319,14 @@ impl Evaluator {
         matches!(self.globals.get("rbel/printer-globe"), Some(Value::Pair(_)))
     }
 
+    pub(super) fn stable_printer_spelling(&self) -> bool {
+        // Attached compiler dependencies mark the snapshot's shared pair values.
+        // A write to a marked value invalidates bare spelling for this evaluator.
+        self.syntax_revision == 0 && self.bundled_compiler.as_ref().is_some_and(|compiler| {
+            compiler.dependencies == Some(self.compiler_dependencies())
+        })
+    }
+
     pub(super) fn install_reader(&mut self) -> Result<()> {
         self.globals.insert(Rc::from("rbel/repl-host"), Value::Primitive(Primitive::ReplHost));
         self.evaluate_source(Source::Bundled("repl-reader.rbel.md")).map(|_| ())

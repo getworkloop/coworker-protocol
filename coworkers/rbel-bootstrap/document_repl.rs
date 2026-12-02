@@ -174,6 +174,7 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
     };
     match (operation.as_ref(), args) {
         ("reader-budget", []) => Ok(reader_budget()),
+        ("stable-printer-spelling", []) => Ok(if evaluator.stable_printer_spelling() { symbol("t") } else { Value::Nil }),
         ("space", [value]) => Ok(if space(value) {
             symbol("t")
         } else {

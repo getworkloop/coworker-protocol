@@ -161,7 +161,7 @@
 ; The decimal reader treats an ASCII letter followed by these characters as
 ; one bare symbol. A standalone slash also has a bare spelling.
 (def rbel/plain-symbol-name (value)
-  (if (id (type value) 'symbol)
+  (if (and (id (type value) 'symbol) (rbel/repl-host 'stable-printer-spelling))
       (let name (nom value)
         (if (or (and (id (car name) \/) (no (cdr name)))
                 (and (mem (car name) "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" id)
