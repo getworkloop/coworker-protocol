@@ -1,17 +1,17 @@
 ; Pure scans compiled only after checking the bundled evaluator dependencies.
 
-; Decline when the scan exhausts its fuel or an expression has the marker.
-; A true result proves that the reference binding lookup has no candidate.
-(def bootstrap-no-stack-marker (stack marker tag fuel)
-  (if (no stack) t
+; Scan the same frames as binding's map/keep/get pipeline. Continue after a
+; match because an ill-formed later frame must still reach the reference path.
+(def bootstrap-stack-binding (stack marker var found fuel)
+  (if (no stack) (list found)
       (no fuel) nil
-      (let expression (car (car stack))
-        (if (and (pair expression)
-                 (id (car expression) marker)
-                 (pair (cdr expression))
-                 (id (cadr expression) tag))
-            nil
-            (bootstrap-no-stack-marker (cdr stack) marker tag (cdr fuel))))))
+      (let expr (car (car stack))
+        (let cell (if (and (pair expr) (id (car expr) marker)
+                           (pair (cdr expr)) (id (cadr expr) 'bind))
+                      (car (cdr (cdr expr))))
+          (bootstrap-stack-binding (cdr stack) marker var
+            (if (and cell (id (car cell) var) (no found)) cell found)
+            (cdr fuel))))))
 
 (def bootstrap-reverse-onto (items tail)
   (if items

@@ -41,7 +41,7 @@ tail_regions = {
     "evmark": {"mev", "sigerr"},
 }
 region_globals = {"vmark", "forms"}
-optimizer_helpers = {"bootstrap-no-stack-marker", "bootstrap-reverse-onto", "bootstrap-append-prefixes"}
+optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes"}
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
@@ -631,17 +631,19 @@ def lower_optimizer_helper(name, file="bootstrap-optimizer.bel"):
 def lower_binding(params, body):
     assert params == ["v", "s"]
     assert syntax(body) == "(get v (map caddr (keep [begins _ (list smark 'bind) id] (map car s))) id)"
-    name = "bootstrap-no-stack-marker"
+    name = "bootstrap-stack-binding"
     out = lower_optimizer_helper(name)
     return out + [
         "thread_local! { static BOOTSTRAP_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 12)); }",
+        "thread_local! { static BINDING_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512)); }",
         "fn try_binding(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
         '    let Some(marker) = evaluator.globals.get("smark").cloned() else { return Ok(None); };',
-        "    let fuel = BOOTSTRAP_SCAN_FUEL.with(Clone::clone);",
-        f"    let input = [args[1].clone(), marker, {constant('bind')}, fuel];",
-        "    match bootstrap_no_stack_marker(evaluator, &input) {",
-        "        Ok(Value::Nil) | Err(_) => Ok(None),",
-        "        Ok(_) => Ok(Some(Step::Done(Value::Nil))),",
+        "    if matches!(args[0], Value::Nil) { return Ok(None); }",
+        "    let fuel = BINDING_SCAN_FUEL.with(Clone::clone);",
+        "    let input = [args[1].clone(), marker, args[0].clone(), Value::Nil, fuel];",
+        "    match bootstrap_stack_binding(evaluator, &input) {",
+        "        Ok(Value::Pair(result)) => Ok(Some(Step::Done(result.borrow().0.clone()))),",
+        "        _ => Ok(None),",
         "    }",
         "}", "",
     ]

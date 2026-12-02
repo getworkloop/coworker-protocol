@@ -344,11 +344,12 @@ mod tests {
         let decoy = Value::pair(symbol("name"), symbol("decoy"));
         let stack = list([frame(fake.clone(), decoy.clone()), frame(marker, inner.clone())]);
         if let Some(plan) = plan {
-            assert!((plan.code)(&mut evaluator, &[symbol("name"), stack.clone()]).unwrap().is_none());
+            let found = (plan.code)(&mut evaluator, &[symbol("name"), stack.clone()]).unwrap();
+            assert!(matches!(found, Some(Step::Done(cell)) if identical(&cell, &inner)));
             let no_marker = list([frame(fake, decoy)]);
             assert!(matches!((plan.code)(&mut evaluator, &[symbol("name"), no_marker]).unwrap(),
                 Some(Step::Done(Value::Nil))));
-            let long_stack = list(std::iter::repeat_n(list([symbol("ordinary"), Value::Nil]), 13));
+            let long_stack = list(std::iter::repeat_n(list([symbol("ordinary"), Value::Nil]), 513));
             assert!((plan.code)(&mut evaluator, &[symbol("name"), long_stack]).unwrap().is_none());
         }
         let actual = evaluator.runtime_call("binding", vec![symbol("name"), stack]).unwrap();
