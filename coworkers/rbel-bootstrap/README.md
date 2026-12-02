@@ -13,7 +13,7 @@ evaluator and keeps its own document context. The build also uses Python 3 to
 compile supported bundled Bel routines. The runtime attaches them after
 checking their source and dependencies and falls back to interpretation when
 a dependency changes. The launcher caches this
-executable and regenerates it when the build inputs change.
+executable and regenerates it when the build inputs change. [Maintaining the compiler source hashes](../../memos/rbel-compiler-source-hashes.md)
 
 Pass `--target wasm32-wasip1` after the output path to build for Wasm. The
 image generator runs on the build host.
