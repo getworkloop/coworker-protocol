@@ -12,7 +12,7 @@ if not command:
 
 def run(directory, *args):
     result = subprocess.run(
-        [*command, *args], cwd=directory, capture_output=True, text=True, check=False,
+        [*command, *args], cwd=directory, capture_output=True, encoding="utf-8", check=False,
     )
     assert result.returncode == 0, result
     return result
@@ -49,9 +49,12 @@ with TemporaryDirectory() as temporary:
         '(load "other.bel")\n'
         '```\n'
     )
-    result = run(directory, "--eval-with", "main.rbel.md",
-                 "(list feature/value feature/nested cell)")
-    assert result.stdout == "(third nested (pair . tail))\n", result
+    result = run(
+        directory, "--eval-with", "main.rbel.md",
+        "(if (= (list feature/value feature/nested cell) '(third nested (pair . tail))) "
+        "\"values assigned\" \"unexpected values\")",
+    )
+    assert result.stdout == '"values assigned"\n', result
     check_warnings(result.stderr.splitlines(), [
         ("feature/nested", "owner.bel:1", "main.rbel.md:9"),
         ("feature/value", "owner.bel:1", "main.rbel.md:10"),
@@ -60,20 +63,30 @@ with TemporaryDirectory() as temporary:
     ])
 
     (directory / "argument.bel").write_text("(set own/argument 'source)\n")
-    result = run(directory, "--eval-with", "argument.bel", "(set own/argument 'argument)")
-    assert result.stdout == "argument\n", result
+    result = run(
+        directory, "--eval-with", "argument.bel",
+        "(if (id (set own/argument 'argument) 'argument) \"assigned\" \"unexpected value\")",
+    )
+    assert result.stdout == '"assigned"\n', result
     check_warnings(result.stderr.splitlines(), [
         ("own/argument", "argument.bel:1", "an unknown source"),
     ])
 
-    result = run(directory, "--eval", "'ordinary")
-    assert result.stdout == "ordinary\n" and not result.stderr, result
+    result = run(directory, "--eval", '"ordinary"')
+    assert result.stdout == '"ordinary"\n' and not result.stderr, result
     result = run(
-        directory, "--eval", "(set prnice 'rebound)", "(set car 'rebound)",
-        "(set std/field 'rebound)",
-        "(rbel/warn \"message on stderr\")", "(rbel/warn \\a)", "(rbel/warn '(\\a . \\b))",
+        directory, "--eval",
+        "(if (id (set prnice 'rebound) 'rebound) \"assigned prnice\")",
+        "(if (id (set car 'rebound) 'rebound) \"assigned car\")",
+        "(if (id (set std/field 'rebound) 'rebound) \"assigned std/field\")",
+        "(if (no (rbel/warn \"message on stderr\")) \"printed string\")",
+        "(if (no (rbel/warn \\a)) \"printed char\")",
+        "(if (no (rbel/warn '(\\a . \\b))) \"printed pair\")",
     )
-    assert result.stdout == "rebound\nrebound\nrebound\nnil\nnil\nnil\n", result
+    assert result.stdout.splitlines() == [
+        '"assigned prnice"', '"assigned car"', '"assigned std/field"',
+        '"printed string"', '"printed char"', '"printed pair"',
+    ], result
     lines = result.stderr.splitlines()
     assert lines[-3:] == ["message on stderr", "a", "(\\a . \\b)"], result
     check_warnings(lines[:-3], [
@@ -86,8 +99,11 @@ with TemporaryDirectory() as temporary:
     (directory / "更新.bel").write_text(
         '(load "資料.bel")\n(set 世界/value \'overwritten)\n', encoding="utf-8",
     )
-    result = run(directory, "--eval-with", "更新.bel", "世界/value")
-    assert result.stdout == "overwritten\n", result
+    result = run(
+        directory, "--eval-with", "更新.bel",
+        "(if (id 世界/value 'overwritten) \"updated\" \"unexpected value\")",
+    )
+    assert result.stdout == '"updated"\n', result
     check_warnings(result.stderr.splitlines(), [("世界/value", "資料.bel:1", "更新.bel:2")])
 
 print("Passed named assignments, source attribution, suppression, and stderr output.")
