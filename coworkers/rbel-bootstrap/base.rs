@@ -5,11 +5,11 @@
 //! startup forms and the closures that implement the Bel evaluator.
 
 use super::{
-    entry, identical, list, proper_list, read_list_into, symbol, value_for,
+    entry, identical, list, proper_list, read_list_into, symbol, text_value, value_for,
     Bindings, Closure, Document, Evaluator, GlobalBindings, Primitive, Rc, Result, Scope, Value,
 };
 
-use super::super::{source::Source, HostExpansion, ImmediateCall, Pair};
+use super::super::{source::{Source, SourceSite}, HostExpansion, ImmediateCall, Pair};
 
 #[cfg(rbel_startup_images)]
 #[path = "aot.rs"]
@@ -231,11 +231,37 @@ impl Primitive {
         if self == Self::ReplHost {
             return super::super::document_repl::host(evaluator, args);
         }
+        if self == Self::SourceMetadata {
+            return match args {
+                [Value::Symbol(operation), value] if operation.as_ref() == "location" => {
+                    Ok(value.source_site().and_then(|site| {
+                        let file = site.file.as_ref()?;
+                        let line = site.line.map_or(Value::Nil, |line| text_value(&line.to_string()));
+                        Some(list([text_value(&file.path().to_string_lossy()), line]))
+                    }).unwrap_or(Value::Nil))
+                }
+                [Value::Symbol(operation), value] if operation.as_ref() == "located-p" => {
+                    Ok(if value.source_site().is_some() { symbol("t") } else { Value::Nil })
+                }
+                [Value::Symbol(operation), left, right] if operation.as_ref() == "same-file" => {
+                    fn file(value: &Value) -> Option<&Source> {
+                        value.source_site()?.file.as_deref()
+                    }
+                    Ok(if file(left) == file(right) { symbol("t") } else { Value::Nil })
+                }
+                [Value::Symbol(operation), value @ Value::Pair(pair), origin] if operation.as_ref() == "remember" => {
+                    pair.source.get_or_init(|| origin.source_site().cloned()
+                        .unwrap_or_else(|| Rc::new(SourceSite { file: None, line: None })));
+                    Ok(value.clone())
+                }
+                _ => Err("invalid source metadata operation".into()),
+            };
+        }
         let arity = match self {
             Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::BindHost => 2,
-            Self::Load | Self::ReplHost => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata => unreachable!(),
         };
         if args.len() > arity {
             return Err("too many arguments to bootstrap primitive".into());
@@ -294,7 +320,7 @@ impl Primitive {
             }
             Self::Error => Err(first.to_string()),
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
-            Self::Load | Self::ReplHost => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata => unreachable!(),
         }
     }
 }
@@ -342,6 +368,9 @@ impl Evaluator {
         let mut globals = GlobalBindings::default();
         let mut primitives = Vec::new();
         let mut public = Vec::new();
+        let builtin = Rc::new(SourceSite {
+            file: Some(Rc::new(Source::Bundled("bel.rbel.md"))), line: None,
+        });
         for (name, primitive) in [
             ("id", Primitive::Id), ("type", Primitive::Type), ("join", Primitive::Join),
             ("car", Primitive::Car), ("cdr", Primitive::Cdr), ("err", Primitive::Error),
@@ -352,11 +381,12 @@ impl Evaluator {
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
-            public.push(entry(symbol(name), list([symbol("lit"), symbol("prim"), symbol(name)])));
+            public.push(entry(symbol(name), list([symbol("lit"), symbol("prim"), symbol(name)]))
+                .with_source(builtin.clone()));
         }
         for name in ["t", "o", "apply"] {
             globals.insert(Rc::from(name), symbol(name));
-            public.push(entry(symbol(name), symbol(name)));
+            public.push(entry(symbol(name), symbol(name)).with_source(builtin.clone()));
         }
         for (name, value) in [
             ("ins", Value::Nil), ("outs", Value::Nil), ("chars", super::super::streams::characters()),
@@ -374,6 +404,8 @@ impl Evaluator {
             public.push(entry(symbol(name), marker));
         }
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
+        globals.insert(Rc::from("rbel/source"), Value::Primitive(Primitive::SourceMetadata));
+        globals.insert(Rc::from("bootstrap-source-marker"), Value::pair(Value::Nil, Value::Nil).with_source(builtin));
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
         let mut evaluator = Self { streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), expansion_revision: 0, bundled_compiler: None,
@@ -768,7 +800,9 @@ impl Evaluator {
             Continuation::Macro => Step::Eval(value),
             Continuation::Source { body } => {
                 let Value::Pair(pair) = value else { return Ok(Step::Eval(body)) };
-                let Some(origin) = pair.source.clone() else { return Ok(Step::Eval(body)) };
+                let Some(origin) = pair.source.get().and_then(|source| source.file.clone()) else {
+                    return Ok(Step::Eval(body));
+                };
                 if self.origin.as_ref() == Some(&origin) {
                     return Ok(Step::Eval(body));
                 }

@@ -45,8 +45,8 @@ struct Pair {
     // Cached lowering of trusted bootstrap instructions.
     host_expansion: RefCell<Option<HostExpansion>>,
     stable_expansion_shape: Cell<bool>,
-    // Only original source forms carry a location. Constructed lists inherit the call site.
-    source: Option<Rc<source::Source>>,
+    // A missing site distinguishes generated syntax from syntax read without a file.
+    source: std::cell::OnceCell<Rc<source::SourceSite>>,
 }
 
 impl std::ops::Deref for Pair {
@@ -56,11 +56,28 @@ impl std::ops::Deref for Pair {
 
 impl Value {
     fn pair(car: Self, cdr: Self) -> Self {
-        Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: None }))
+        Self::pair_at(car, cdr, None)
+    }
+
+    fn pair_at(car: Self, cdr: Self, source: Option<Rc<source::SourceSite>>) -> Self {
+        Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
     }
 
     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {
         items.rev().fold(tail, |cdr, car| Self::pair(car, cdr))
+    }
+
+    fn with_source(self, source: Rc<source::SourceSite>) -> Self {
+        let Self::Pair(pair) = self else { return self };
+        let (car, cdr) = pair.borrow().clone();
+        Self::pair_at(car, cdr, Some(source))
+    }
+
+    fn source_site(&self) -> Option<&Rc<source::SourceSite>> {
+        match self {
+            Self::Pair(pair) => pair.source.get(),
+            _ => None,
+        }
     }
 }
 
@@ -103,7 +120,7 @@ impl Display for Value {
 }
 
 #[derive(Clone)]
-struct Input<'a>(Chars<'a>);
+struct Input<'a>(Chars<'a>, usize);
 
 impl<'a> Input<'a> {
     fn rest(&self) -> &'a str { self.0.as_str() }
@@ -118,7 +135,11 @@ impl<'a> Input<'a> {
 
 impl Iterator for Input<'_> {
     type Item = char;
-    fn next(&mut self) -> Option<char> { self.0.next() }
+    fn next(&mut self) -> Option<char> {
+        let next = self.0.next()?;
+        self.1 += usize::from(next == '\n');
+        Some(next)
+    }
 }
 
 const READER_NESTING_LIMIT: usize = 128;
@@ -132,7 +153,7 @@ struct Reader<'a> {
 impl<'a> Reader<'a> {
     fn new(source: &'a str) -> Self {
         Self {
-            input: Input(source.chars()),
+            input: Input(source.chars(), 1),
             symbols: HashSet::new(),
             source: None,
         }
@@ -238,7 +259,8 @@ impl<'a> Reader<'a> {
             return Err("expression nesting exceeds the bootstrap reader limit");
         }
         self.skip_trivia();
-        let mut form = match self.input.next() {
+        let line = self.input.1;
+        let form = match self.input.next() {
             Some('(') => self.read_list(depth + 1, ')'),
             Some('[') => {
                 let body = self.read_list(depth + 1, ']')?;
@@ -269,8 +291,11 @@ impl<'a> Reader<'a> {
             }
             None => Err("expected a Bel expression"),
         }?;
-        if let Value::Pair(pair) = &mut form {
-            Rc::get_mut(pair).expect("freshly read form").source = self.source.clone();
+        if let Value::Pair(pair) = &form {
+            pair.source.get_or_init(|| Rc::new(source::SourceSite {
+                file: self.source.clone(),
+                line: self.source.as_ref().map(|_| line),
+            }));
         }
         Ok(form)
     }

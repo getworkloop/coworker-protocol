@@ -6,7 +6,7 @@ use super::super::{HostExpansion, ImmediateCall, Pair};
 use super::base::Program;
 use std::cell::{Cell, OnceCell, RefCell};
 
-const MAGIC: &[u8; 4] = b"RBS3";
+const MAGIC: &[u8; 4] = b"RBS4";
 
 #[cfg(any(rbel_startup_builder, test))]
 #[derive(Eq, Hash, PartialEq)]
@@ -98,10 +98,17 @@ impl Encoder {
                 word(bytes, self.id(head));
                 word(bytes, self.id(tail));
                 bytes.push(pair.compiled_syntax.get() as u8);
-                match pair.source.as_deref() {
-                    None => text(bytes, ""),
-                    Some(Source::Bundled(name)) => text(bytes, name),
-                    Some(Source::File(_)) => return Err("startup image contains a file source".into()),
+                match pair.source.get().map(Rc::as_ref) {
+                    None => bytes.push(0),
+                    Some(SourceSite { file: None, .. }) => bytes.push(1),
+                    Some(SourceSite { file: Some(file), line }) => {
+                        let Source::Bundled(name) = file.as_ref() else {
+                            return Err("startup image contains a file source".into());
+                        };
+                        bytes.push(2);
+                        text(bytes, name);
+                        word(bytes, line.unwrap_or_default().try_into().map_err(|_| "source line overflow")?);
+                    }
                 }
                 let expansion = pair.host_expansion.borrow();
                 let expansion = expansion.as_ref().filter(|cache| cache.revision == self.expansion_revision);
@@ -203,16 +210,22 @@ impl<'a> Input<'a> {
                     Primitive::Car, Primitive::Cdr, Primitive::Error, Primitive::Load,
                     Primitive::Xdr, Primitive::BindHost, Primitive::ReplHost,
                     Primitive::Xar, Primitive::Sym, Primitive::Nom, Primitive::Wrb, Primitive::Rdb,
-                    Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin];
+                    Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin, Primitive::SourceMetadata];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
                 let head = self.word()?;
                 let tail = self.word()?;
                 let compiled = self.byte()? != 0;
-                let source = match self.text()? {
-                    "" => None,
-                    name => Some(Rc::new(Source::bundled(name)?)),
+                let source = match self.byte()? {
+                    0 => None,
+                    1 => Some(Rc::new(SourceSite { file: None, line: None })),
+                    2 => {
+                        let file = Rc::new(Source::bundled(self.text()?)?);
+                        let line = self.word()? as usize;
+                        Some(Rc::new(SourceSite { file: Some(file), line: (line != 0).then_some(line) }))
+                    }
+                    _ => return Err("bad startup source location".into()),
                 };
                 let expansion = if self.byte()? != 0 {
                     Some(StoredExpansion {
@@ -229,7 +242,7 @@ impl<'a> Input<'a> {
                     compiled_syntax: Cell::new(compiled),
                     host_expansion: RefCell::new(None),
                     stable_expansion_shape: Cell::new(false),
-                    source,
+                    source: source.map(OnceCell::from).unwrap_or_default(),
                 }), head, tail, expansion));
             }
             5 => {

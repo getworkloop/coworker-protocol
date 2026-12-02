@@ -1,4 +1,4 @@
-use super::{eval::{Evaluator, fence_words, proper_list, symbol, text_value}, document_repl::{bel_text, fragments, read_section, reader_budget, reader_result}, source::Source, Reader, Value};
+use super::{eval::{Evaluator, fence_words, proper_list, source_text, symbol, text_value}, document_repl::{bel_text, fragments, read_section, reader_budget, reader_result}, source::Source, Reader, Value};
 use std::{path::Path, rc::Rc};
 
 pub(super) enum BlockKind {
@@ -17,7 +17,7 @@ pub(super) fn load_example_document(
     evaluator: &mut Evaluator, path: &Path, source: &str, mut report: impl FnMut(Value),
 ) -> Result<Option<Value>, String> {
     if path.extension().is_some_and(|extension| extension == "bel") {
-        return load_code(evaluator, source, &mut |_| {})
+        return load_code(evaluator, source, 1, &mut |_| {})
             .map_err(|error| format!("{}: {error}", path.display()));
     }
     scan_document(evaluator, source, |evaluator, kind, line, body| {
@@ -25,7 +25,8 @@ pub(super) fn load_example_document(
             return execute_block(evaluator, kind, line, &body, &mut |_| {});
         };
         let result = (|| {
-            let parsed = proper_list(read_section(evaluator, "example", text_value(&body))?)?;
+            let cursor = source_text(&body, evaluator.source(), line + 1);
+            let parsed = proper_list(read_section(evaluator, "example", cursor)?)?;
             if !is_status(&parsed[0], "ok") {
                 return Err(bel_text(parsed[1].clone())?);
             }
@@ -92,6 +93,16 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
             BlockKind::Example(_) => Ok(None),
         }
     })?;
+    // The first public reference block loads the bootstrap copy of the
+    // foundational functions. Its bindings belong to the reference library.
+    let mut public = public.into_iter();
+    let (kind, line, body) = public.next().ok_or("missing Bel foundation block")?;
+    execute_block(evaluator, kind, line, &body, &mut |_| {})?;
+    read_forms(
+        include_str!("../../areas/rbel/bootstrap-assignment.bel"),
+        None,
+        |form| evaluator.runtime_form(form).map(Some),
+    )?;
     for (kind, line, body) in public {
         execute_block(evaluator, kind, line, &body, &mut |_| {})?;
     }
@@ -139,7 +150,7 @@ pub(super) fn scan_document(
 pub(super) fn run_source(evaluator: &mut Evaluator, path: &Path, source: &str,
                          mut report: impl FnMut(Value)) -> Result<Option<Value>, String> {
     if path.extension().is_some_and(|extension| extension == "bel") {
-        load_code(evaluator, source, &mut report).map_err(|error| format!("{}: {error}", path.display()))
+        load_code(evaluator, source, 1, &mut report).map_err(|error| format!("{}: {error}", path.display()))
     } else {
         load_document_code(evaluator, source, report).map_err(|error| format!("{}:{error}", path.display()))
     }
@@ -194,8 +205,8 @@ fn execute_block(evaluator: &mut Evaluator, kind: BlockKind, line: usize, body: 
     let name = match &kind { BlockKind::Code(name, _) | BlockKind::Runtime(name) => name.as_deref(), _ => None };
     match kind {
         BlockKind::Example(_) => Ok(None),
-        BlockKind::Code(_, false) => load_code(evaluator, body, report),
-        _ => read_source_forms(evaluator, body, |evaluator, form| {
+        BlockKind::Code(_, false) => load_code(evaluator, body, line + 1, report),
+        _ => read_source_forms(evaluator, body, line + 1, |evaluator, form| {
             evaluator.runtime_form(form.clone())?;
             if matches!(kind, BlockKind::Runtime(_)) { return Ok(None) }
             evaluate_document_form(evaluator, form, report)
@@ -210,24 +221,26 @@ fn code_diagnostic(line: usize, name: Option<&str>, error: &str) -> String {
     }
 }
 
-pub(super) fn load_code(
+fn load_code(
     evaluator: &mut Evaluator,
     source: &str,
+    first_line: usize,
     report: &mut impl FnMut(Value),
 ) -> Result<Option<Value>, String> {
-    read_source_forms(evaluator, source, |evaluator, form| evaluate_document_form(evaluator, form, report))
+    read_source_forms(evaluator, source, first_line, |evaluator, form| evaluate_document_form(evaluator, form, report))
 }
 
 fn read_source_forms(
     evaluator: &mut Evaluator,
     source: &str,
+    first_line: usize,
     mut evaluate: impl FnMut(&mut Evaluator, Value) -> Result<Option<Value>, String>,
 ) -> Result<Option<Value>, String> {
     if !evaluator.has_bel_reader() {
-        return read_forms(source, evaluator.source(), |form| evaluate(evaluator, form));
+        return read_forms_at(source, evaluator.source(), first_line, |form| evaluate(evaluator, form));
     }
     let budget = reader_budget();
-    let mut cursor = text_value(source);
+    let mut cursor = source_text(source, evaluator.source(), first_line);
     let mut last = None;
     loop {
         let (status, value, rest) = reader_result(evaluator, cursor, &budget)?;
@@ -246,9 +259,15 @@ fn read_source_forms(
 }
 
 pub(super) fn read_forms(source: &str, origin: Option<Rc<Source>>,
+              evaluate: impl FnMut(Value) -> Result<Option<Value>, String>) -> Result<Option<Value>, String> {
+    read_forms_at(source, origin, 1, evaluate)
+}
+
+fn read_forms_at(source: &str, origin: Option<Rc<Source>>, first_line: usize,
               mut evaluate: impl FnMut(Value) -> Result<Option<Value>, String>) -> Result<Option<Value>, String> {
     let mut reader = Reader::new(source);
     reader.source = origin;
+    reader.input.1 = first_line;
     let mut last = None;
     loop {
         reader.skip_trivia();

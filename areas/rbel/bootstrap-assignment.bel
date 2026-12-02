@@ -1,0 +1,144 @@
+; Preserve original syntax sites across macro expansion. Generated code uses
+; the calling form's site; a syntax object supplied by the reader keeps its own.
+(set rbel/source-mark (join nil nil)
+     rbel/assignment-mark (join nil nil)
+     rbel/reference-evcall2 evcall2
+     rbel/reference-vref vref
+     rbel/reference-fn-form (cdr (get 'fn forms id)))
+
+(def rbel/stack-source (stack)
+  (cdr (binding rbel/source-mark stack)))
+
+(def rbel/source-frame (site stack)
+  (let top (car (car stack))
+    (let rest (if (and (pair top)
+                       (id (car top) smark)
+                       (id (cadr top) 'bind)
+                       (id (car (caddr top)) rbel/source-mark))
+                   (cdr stack)
+                   stack)
+      (cons (list (list smark 'bind (cons rbel/source-mark site)) nil)
+            rest))))
+
+(def rbel/source-call (call stack)
+  (if (rbel/source 'located-p call) call
+      (rbel/stack-source stack)))
+
+(def evcall2 (call environment stack results machine)
+  (rbel/reference-evcall2 call environment
+    (if ((isa 'mac) (car results))
+        (rbel/source-frame (rbel/source-call call stack) stack)
+        stack)
+    results machine))
+
+; A function built by a macro can be called after the expansion has returned.
+; Preserve the expansion site for its generated body without wrapping an
+; original source expression.
+(form rbel/source-body (operands environment stack results machine)
+  (mev (cons (list (cadr operands) environment)
+             (rbel/source-frame (car operands) stack))
+       results machine))
+
+(form fn (operands environment stack results machine)
+  (let site (rbel/stack-source stack)
+    (rbel/reference-fn-form
+      (if (and site (cdr operands) (no (cddr operands))
+               (pair (cadr operands))
+               (no (rbel/source 'located-p (cadr operands))))
+          (list (car operands) (list 'rbel/source-body site (cadr operands)))
+          operands)
+      environment stack results machine)))
+
+; A bare variable can resolve to a named global cell. Generalized locations
+; such as (cdr pair) return only their pair and field, even for a global cell.
+(def vref (name environment stack results machine)
+  (if (id (cadr (inwhere stack)) rbel/assignment-mark)
+      (let global (cadr machine)
+        (let prior (lookup name environment stack global)
+          (let cell (if prior prior
+                        (let new (cons name nil)
+                          (let linked (xdr global (cons new (cdr global)))
+                            new)))
+            (mev (cdr stack)
+                 (cons (list cell 'd
+                             (if (and (id (type name) 'symbol)
+                                      (id cell (get name global id)))
+                                 name nil))
+                       results)
+                 machine))))
+      (rbel/reference-vref name environment stack results machine)))
+
+; This sink allows the ownership and origin path to run during bootstrap
+; before the diagnostic stream and Bel printer are installed.
+(set rbel/assignment-events (join nil nil))
+
+(def rbel/assignment-warning (name owner writer)
+  (xdr rbel/assignment-events
+       (cons (list name owner writer) (cdr rbel/assignment-events))))
+
+(def rbel/assignment-note (name cell site suppress)
+  (if (rbel/source 'located-p cell)
+      (if (or suppress (rbel/source 'same-file cell site))
+          nil
+          (rbel/assignment-warning name
+            (rbel/source 'location cell)
+            (rbel/source 'location site)))
+      (rbel/source 'remember cell site)))
+
+(def rbel/assignment-write (site suppress stack results machine)
+  (let location (car results)
+    (let cell (car location)
+      (let value (cadr results)
+        (let assigned (if (id (cadr location) 'a) (xar cell value) (xdr cell value))
+          (let noted (if (caddr location)
+                         (rbel/assignment-note (caddr location) cell site suppress)
+                         nil)
+            (mev stack (cons assigned (cddr results)) machine)))))))
+
+(def rbel/assignment-place (place environment site suppress stack results machine)
+  (mev (cons (list place environment)
+             (list (list smark 'loc t rbel/assignment-mark) nil)
+             (fu (s r m) (rbel/assignment-write site suppress s r m))
+             stack)
+       results machine))
+
+; Bel set evaluates each value before looking up its location and holds
+; lock across both operations. Suppression travels only with this write.
+(form rbel/assign (operands environment stack results machine)
+  (let suppress (car operands)
+    (let place (cadr operands)
+      (let site (rbel/stack-source stack)
+        (mev (cons (list (caddr operands) environment)
+                   (fu (s r m) (rbel/assignment-place place environment site suppress s r m))
+                   (list (list smark 'bind (cons 'lock t)) nil)
+                   stack)
+             results machine)))))
+
+(def rbel/expand-assignment (operands suppress)
+  (if (no operands) nil
+      (let write (list 'rbel/assign suppress (car operands)
+                       (if (cdr operands) (cadr operands) t))
+        (if (cddr operands)
+            (list '(lit prim cdr)
+                  (list '(lit prim join) write
+                        (rbel/expand-assignment (cddr operands) suppress)))
+            write))))
+
+(def rbel/expand-set operands
+  (rbel/expand-assignment operands nil))
+
+(def rbel/expand-unsafeset operands
+  (rbel/expand-assignment operands t))
+
+(set bootstrap-primitives
+     (cons (cons 'rbel/expand-set rbel/expand-set)
+           (cons 'rbel/expand-unsafeset rbel/expand-unsafeset)
+           bootstrap-primitives))
+
+(bootstrap-bind-global globe 'set '(lit mac (lit prim rbel/expand-set)))
+(bootstrap-bind-global globe 'unsafeset '(lit mac (lit prim rbel/expand-unsafeset)))
+
+(set rbel/reference-document-output-p document-output-p)
+(def document-output-p (form)
+  (and (no (caris form 'unsafeset))
+       (rbel/reference-document-output-p form)))

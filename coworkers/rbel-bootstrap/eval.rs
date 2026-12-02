@@ -4,7 +4,7 @@ mod startup_image;
 #[path = "base.rs"]
 mod base;
 
-use super::{source::{Document, Source}, Value};
+use super::{source::{Document, Source, SourceSite}, Value};
 use std::collections::HashMap;
 use std::path::Path;
 use std::rc::Rc;
@@ -111,6 +111,7 @@ pub(super) enum Primitive {
     BindHost,
     ReplHost,
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
+    SourceMetadata,
 }
 
 struct BundledCompiler {
@@ -383,6 +384,21 @@ impl Evaluator {
 
 pub(super) fn text_value(text: &str) -> Value {
     list(text.chars().map(Value::Character).collect::<Vec<_>>())
+}
+
+pub(super) fn source_text(text: &str, file: Option<Rc<Source>>, first_line: usize) -> Value {
+    let Some(file) = file else { return text_value(text) };
+    let mut line = first_line + text.bytes().filter(|&byte| byte == b'\n').count();
+    let mut site = Rc::new(SourceSite { file: Some(file.clone()), line: Some(line) });
+    let mut tail = Value::Nil;
+    for character in text.chars().rev() {
+        if character == '\n' {
+            line -= 1;
+            site = Rc::new(SourceSite { file: Some(file.clone()), line: Some(line) });
+        }
+        tail = Value::pair_at(Value::Character(character), tail, Some(site.clone()));
+    }
+    tail
 }
 
 pub(super) fn fence_words(line: &str) -> Value {
