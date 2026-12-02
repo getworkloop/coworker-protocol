@@ -4,7 +4,7 @@ The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.
 
 ## Current state
 
-The pack has introductory prose and pending definitions for the response action, You™’s adapter and integration, and partial assembly. The [Pocket Monsters invocation](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) sketches session opening, conversation creation, the player’s opening message, and the start of the person-backed GM™ turn. Those blocks remain pending: the runtime and instance assembly are not implemented, and the adventure is not yet runnable.
+The pack has introductory prose and pending definitions for the response action, @you’s adapter and integration, and partial assembly. The [Pocket Monsters invocation](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) sketches session opening, conversation creation, the player’s opening message, and the start of the person-backed @gm turn. Those blocks remain pending: the runtime and instance assembly are not implemented, and the adventure is not yet runnable.
 
 Later turns and authority decisions are preserved in the scratchpad. Pocket Monsters and Dungeon Crawler have separate instance files; both are title-only placeholders. The first runtime will keep state in memory. Saving and reopening adventures is later work.
 
@@ -21,14 +21,14 @@ RBel now exposes Bel’s `get` and `find` to programs. The draft standard librar
 ## First milestone: order of work
 
 1. Advance [Bel source completion](../bel-source-completion/INTENT.md), starting with the reader, printer, and stream I/O milestone. Use that foundation for [global assignment warnings](../rbel-global-assignment-warnings/INTENT.md) and [library naming](../rbel-library-naming/INTENT.md), coordinated through the [RBel implementation plan](../../areas/rbel/implementation-plan.md).
-2. Define the GM™ response and Rolly dice action contracts, with the CWP definitions they require. Complete the pack’s coworkers, roles, adapters, integrations, and assembly. Keep execution adapters distinct from communication adapters.
-3. Implement the in-memory runtime and each scenario’s instance setup. Establish You™ as graph owner, store the scenario as a separate resource, and create a conversation with You™ and GM™ already participating. Connect the dependency loads before activating the examples.
-4. Run the person-backed GM™ turn. You™ posts an unaddressed “Let’s play.” GM™ reads its inbox and source message, starts a voluntary response with optional atomic acknowledgement, reads scenario and game state, and submits a reply-only proposal. Commit its reply and final outcome together.
-5. Run the software-backed GM™ turn with a required software execution integration. Define a repeatable dice roll and verify that its result determines the prepared reply.
-6. Run the AI-backed GM™ turn through the same action contract. Give it the scenario and conversation so far, then leave readers able to continue the adventure.
+2. Define the @gm response and Rolly dice action contracts, with the CWP definitions they require. Complete the pack’s coworkers, roles, adapters, integrations, and assembly. Keep execution adapters distinct from communication adapters.
+3. Implement the in-memory runtime and each scenario’s instance setup. Establish @you as graph owner, store the scenario as a separate resource, and create a conversation with @you and @gm already participating. Connect the dependency loads before activating the examples.
+4. Run the person-backed @gm turn. @you posts an unaddressed “Let’s play.” @gm reads its inbox and source message, starts a voluntary response with optional atomic acknowledgement, reads scenario and game state, and submits a reply-only proposal. Commit its reply and final outcome together.
+5. Run the software-backed @gm turn with a required software execution integration. Define a repeatable dice roll and verify that its result determines the prepared reply.
+6. Run the AI-backed @gm turn through the same action contract. Give it the scenario and conversation so far, then leave readers able to continue the adventure.
 7. Inspect completed messages, invocations, and outcomes without replaying work. Verify authorship, addressees, conversation membership, reply links, selected integrations, and authority. Verify that stopping the runtime discards instance state.
 
-The GM™ defaults to the person execution integration. Software and AI demonstration turns require their integration per invocation, preserving the coworker’s identity and action contract. Other caller selections are preferences unless explicitly required.
+The @gm defaults to the person execution integration. Software and AI demonstration turns require their integration per invocation, preserving the coworker’s identity and action contract. Other caller selections are preferences unless explicitly required.
 
 Follow the [RBel style guide](../../areas/rbel/style-guide.rbel.md). Randall edits the walkthrough prose; the assistant handles code blocks and structure and flags disagreements for Randall.
 
