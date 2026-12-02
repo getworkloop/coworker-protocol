@@ -17,6 +17,7 @@ no atom cadr bootstrap-parameter-list-p
 bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
 proper pair char string literal bootstrap-global-cell get variable ev mev binding append evmark
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
+rbel/finish-token rbel/token-whitespace rbel/tokenize-characters rbel/tokens-default
 """.split())
 compiled = bootstrap_compiled | frozenset("""
 rbel/repl-line rbel/repl-plain-run rbel/repl-text-word rbel/repl-words
@@ -52,7 +53,7 @@ public-plan-get-arguments public-plan-library-call
 public-plan-current-library-binding public-plan-unary public-plan-known-whole
 public-plan-repeat-random public-plan-repeat public-plan-do-with-literal-tail public-plan-root
 """.split())
-fallback = frozenset("""coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+fallback = frozenset("""coin rbel/finite-spine rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-render rbel/evaluate-form rbel/repl-finish-example rbel/repl-saved-result""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
@@ -124,6 +125,7 @@ def bind_predicate(form, function, parameter, predicate, specialized):
 def read_defs():
     sources = [(root / file).read_text() for file in paths if file != "areas/rbel/bel.rbel.md"]
     sources.append((root / "areas/rbel/bootstrap-sampling.bel").read_text())
+    sources.append((root / "areas/rbel/bootstrap-words.bel").read_text())
     core = (root / "areas/rbel/bootstrap-core.bel").read_text()
     for name in sorted(compiled | {"rbel/evaluate-form"}):
         marker = "(rbel-bind (cdr (lit . " + name + "))"
@@ -665,7 +667,7 @@ def lower_append(params, body):
         ["cons", ["car", ["car", "args"]],
          ["apply", "append", ["cdr", ["car", "args"]], ["cdr", "args"]]],
     ]
-    out = lower_optimizer_helper("bootstrap-reverse-onto")
+    out = lower_optimizer_helper("bootstrap-reverse-onto", "bootstrap-words.bel")
     out.extend(lower_optimizer_helper("bootstrap-append-prefixes"))
     return out + [
         "fn try_append(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",

@@ -542,6 +542,27 @@ mod tests {
     }
 
     #[test]
+    fn public_tokens_preserves_whitespace_rules_and_live_break_predicates() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let tokens = |text: &str, delimiter: Option<Value>| {
+            list([symbol("tokens"), list([symbol("quote"), text_value(text)])]
+                .into_iter().chain(delimiter))
+        };
+
+        let default = tokens("  one\ttwo\r\n\u{a0}three  ", None);
+        crate::assert_value(&evaluator.evaluate_bel(default).unwrap(), "(\"one\" \"two\" \"\u{a0}three\")");
+
+        let explicit = tokens("one,two,,three", Some(Value::Character(',')));
+        crate::assert_value(&evaluator.evaluate_bel(explicit).unwrap(), r#"("one" "two" "three")"#);
+
+        let live = tokens("one,two", None);
+        crate::assert_value(&evaluator.evaluate_bel(live.clone()).unwrap(), r#"("one,two")"#);
+        let change = Reader::new(r#"(def whitec (character) (id character \,))"#).read_one().unwrap();
+        evaluator.evaluate_bel(change).unwrap();
+        crate::assert_value(&evaluator.evaluate_bel(live).unwrap(), r#"("one" "two")"#);
+    }
+
+    #[test]
     fn public_random_repetition_produces_ten_draws_and_guards_live_coin() {
         if PUBLIC_PLAN.is_none() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
             return;

@@ -22,7 +22,12 @@ const NUMERIC: &[&str] = &[
     "sr+", "sr-", "srinv", "sr*", "sr/", "srrecip", "sr<", "c+", "c*",
     "litnum", "inv", "abs", "simplify", "factor", "common",
     "recip", "+", "-", "*", "/", "inc", "dec", "drop", "nth", "<", ">", "<=", ">=",
-    "number", "real", "int", "whole", "pint", "parsenum", "rand",
+    "number", "real", "int", "whole", "pint",
+];
+const SPECIALIZED: &[(&str, &str)] = &[
+    ("parsenum", "rbel/binary-number-word"),
+    ("rand", "rbel/sample-whole"),
+    ("tokens", "rbel/tokens-default"),
 ];
 const SUPPORT: &[&str] = &[
     "con", "compose", "combine", "cand", "cor", "foldr", "fuse", "is", "of",
@@ -66,9 +71,12 @@ impl Library {
         let mut library = Self::default();
         let Some(reference) = globals.get("rbel/printer-globe") else { return library };
         let Some(bindings) = symbol_bindings(reference.clone()) else { return library };
-        let roots = FUNCTIONS.iter().chain(DEPENDENCIES).chain(NUMERIC).chain(SUPPORT).chain(CONSTANTS);
+        let roots = FUNCTIONS.iter().chain(DEPENDENCIES).chain(NUMERIC).chain(SUPPORT)
+            .chain(CONSTANTS).chain(SPECIALIZED.iter().map(|(public, _)| public));
         for &name in roots.clone() {
             let expected = bindings.get(name);
+            let specialized = SPECIALIZED.iter()
+                .find_map(|&(public, private)| (public == name).then_some(private));
             let host_name = match name {
                 "drop" => "rbel/whole-drop",
                 "nth" => "rbel/whole-index",
@@ -76,12 +84,10 @@ impl Library {
                 "<=" => "rbel/whole-le", ">=" => "rbel/whole-ge",
                 "number" | "real" | "int" | "whole" => "rbel/whole-predicate",
                 "pint" => "rbel/positive-predicate",
-                "parsenum" => "rbel/binary-number-word",
-                "rand" => "rbel/sample-whole",
-                name => name,
+                name => specialized.unwrap_or(name),
             };
             if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) = (expected, globals.get(host_name)) {
-                if NUMERIC.contains(&name) {
+                if NUMERIC.contains(&name) || specialized.is_some() {
                     library.targets.insert(Rc::as_ptr(callable), (Rc::from(name), Value::Closure(host.clone())));
                 } else if FUNCTIONS.contains(&name) {
                     let Ok(parts) = proper_list(Value::Pair(callable.clone())) else { return Self::default() };
@@ -256,9 +262,11 @@ impl Evaluator {
         // The sampler validates its input before using the canonical coin.
         // The remaining routines are pure. A failed speculation leaves
         // public error handling in control.
+        let can_decline = SPECIALIZED.iter().any(|&(public, _)| public == name.as_ref())
+            || matches!(name.as_ref(), "drop" | "nth" | "<" | ">" | "<=" | ">="
+                        | "number" | "real" | "int" | "whole" | "pint");
         Ok(match self.call(target, args, &Scope::default(), 0) {
-            Ok(value) if matches!(name.as_ref(), "drop" | "nth" | "<" | ">" | "<=" | ">="
-                                | "number" | "real" | "int" | "whole" | "pint" | "parsenum" | "rand") => value,
+            Ok(value) if can_decline => value,
             Ok(value) => list([value]),
             Err(_) => Value::Nil,
         })
