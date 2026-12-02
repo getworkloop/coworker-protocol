@@ -74,7 +74,7 @@ Resolve character encoding and diagnostic-stream exposure consistently with Belâ
 
 Use this intent when bringing any remaining Bel reference definitions or supporting host primitives online. Revisit it if the coverage audit exposes a different host boundary, a reference ambiguity, or a concrete incompatibility with existing RBel behavior.
 
-Cross-file assignment warnings, `unsafeset`, and library-name migration follow this project under the [RBel implementation plan](../../areas/rbel/implementation-plan.md). They are separate from Bel source completion and may build on the reader/printer milestone without waiting for unrelated library activation.
+[Global assignment warnings](../rbel-global-assignment-warnings/INTENT.md), including `unsafeset` and `rbel/warn`, and [library naming](../rbel-library-naming/INTENT.md) have dedicated follow-up intents under the [RBel implementation plan](../../areas/rbel/implementation-plan.md). They are separate from Bel source completion and may build on the reader/printer milestone without waiting for unrelated library activation.
 
 ## Appendix
 

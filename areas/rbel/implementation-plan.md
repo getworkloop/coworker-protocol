@@ -6,11 +6,13 @@ Loaded files share one program global environment. Loading a file evaluates its 
 
 Bel’s `get` and its dependency `find` are available to programs. The draft [standard library](stdlib.rbel.md) supplies `field` for records represented as lists of `(key value)` entries. It preserves an explicit `nil` value and uses the optional default only when the key is absent. The RBel setup loads it after Bel. Its current name is still `field`.
 
-The VM also has a draft fix for tail calls that change source files: adjacent source-restoration frames are combined without losing the outer source restoration. A regression test exercises calls across two sources.
+The VM also has a fix for tail calls that change source files: adjacent source-restoration frames are combined without losing the outer source restoration. A regression test exercises calls across two sources.
 
 The naming changes, cross-file warnings, `unsafeset`, `rbel/warn`, and Bel printing described below remain to be implemented. Bel’s printer and its dependencies are still marked pending.
 
 ## Library names
+
+The [library naming intent](../../projects/rbel-library-naming/INTENT.md) defines the migration and verification scope.
 
 Use `/` between a library and a name, with kebab-case within each segment:
 
@@ -30,6 +32,8 @@ Enable the Bel printer and the definitions it depends on, including `print`, `pr
 Build `rbel/warn` in Bel using those printing operations with output directed to stderr. Avoid a separate host operation that formats and prints warning messages. Program output and diagnostic output must remain distinguishable. The stream binding and the warning function’s exact signature remain to be implemented.
 
 ## Cross-file global assignments
+
+The [global assignment warnings intent](../../projects/rbel-global-assignment-warnings/INTENT.md) covers source ownership, `rbel/warn`, and `unsafeset`.
 
 Track the source file that first establishes a global binding. A later assignment originating in another file warns and still takes effect. Preserve the original owner when an overwrite occurs. Show the full symbol and the owner and assignment locations; report a line when available.
 
