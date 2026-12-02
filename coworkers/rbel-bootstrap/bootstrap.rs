@@ -306,6 +306,20 @@ fn cli_action(args: &[String], terminal: bool) -> Result<Value, String> {
     evaluator.runtime_call("rbel/cli-action", vec![args, terminal])
 }
 
+#[cfg(not(rbel_startup_builder))]
+fn cli_evaluator() -> Result<eval::Evaluator, String> {
+    #[cfg(not(rbel_startup_images))]
+    return eval::Evaluator::bundled_document("scratch.rbel.md");
+    #[cfg(rbel_startup_images)]
+    {
+        let document = source::Document::stdin()?;
+        let (mut evaluator, _) = eval::Evaluator::decode_startup(document,
+            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))?;
+        evaluator.activate_bundled_compiler(false);
+        Ok(evaluator)
+    }
+}
+
 #[cfg(rbel_startup_builder)]
 fn main() -> Result<(), String> {
     let directory = std::env::args_os().nth(1).ok_or("missing image output directory")?;
@@ -352,24 +366,12 @@ fn main() -> ExitCode {
     };
     let result = match (action.as_ref(), args.as_slice()) {
         ("stdin", []) => run_stdin(),
-        ("read", [_, source]) => Reader::new(source)
-            .read_one()
-            .map(|value| println!("{value}"))
-            .map_err(String::from),
-        ("eval", [_, sources @ ..]) => {
-            #[cfg(not(rbel_startup_images))]
-            let evaluator = eval::Evaluator::bundled_document("scratch.rbel.md");
-            #[cfg(rbel_startup_images)]
-            let evaluator = source::Document::stdin().and_then(|document| {
-                eval::Evaluator::decode_startup(document,
-                    include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))
-                    .map(|(mut evaluator, _)| {
-                        evaluator.activate_bundled_compiler(false);
-                        evaluator
-                    })
-            });
-            evaluator.and_then(|evaluator| print_evaluations(evaluator, sources))
-        }
+        ("read", [_, source]) => cli_evaluator().and_then(|mut evaluator| {
+            let value = document_repl::read_one(&mut evaluator, source)?;
+            println!("{value}");
+            Ok(())
+        }),
+        ("eval", [_, sources @ ..]) => cli_evaluator().and_then(|evaluator| print_evaluations(evaluator, sources)),
         ("eval-with", [_, path, sources @ ..]) => {
             load_document(path, |_| {}).and_then(|evaluator| print_evaluations(evaluator, sources))
         }
@@ -418,7 +420,8 @@ fn run_stdin() -> Result<(), String> {
 
 fn print_evaluations(mut evaluator: eval::Evaluator, sources: &[String]) -> Result<(), String> {
     for source in sources {
-        let value = evaluator.evaluate_bel(Reader::new(source).read_one()?)?;
+        let form = document_repl::read_one(&mut evaluator, source)?;
+        let value = evaluator.evaluate_bel(form)?;
         println!("{value}");
     }
     Ok(())
