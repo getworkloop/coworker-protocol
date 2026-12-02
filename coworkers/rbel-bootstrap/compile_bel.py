@@ -257,7 +257,7 @@ class Lower:
         if op == "type":
             return f"type_value(evaluator, {sub(args[0])})?"
         if op == "err":
-            return f"return Err({sub(args[0])}.to_string())"
+            return f"{{ let error = {sub(args[0])}; return Err(evaluator.error_text(error)); }}"
         if op in ("car", "cdr"):
             return f"{op}({ref(args[0])})?"
         if op == "cadr":
@@ -568,7 +568,7 @@ REFERENCE_SOURCES = {
 REFERENCE_FORMS = {
     ('def', 'rbel/evaluate-form'): '7333e478c85dd81c93f2dbdf15fbfb6475a3abe1dfd385b9f5a98cd775dc92d6',
     ('def', 'rbel/example-result'): 'de19b564faa9872a80d2bf197a1324f399a2d1ed2b1cdc75af11b4c9858fccf3',
-    ('def', 'rbel/repl-render'): 'caa19d8bf69e29d33c823983805d54ca8a7517844e23573e796c8499e41b7365',
+    ('def', 'rbel/repl-render'): '1b87ce33cccd0c6a264187de5d84e5b5764464b77e3e0976eed55a21b778b346',
     ('def', 'rbel/reader-close'): '23d0fe29be92bdcc17860f75350e07d983cd13e2e222eda8cbb095b9d20837d7',
     ('def', 'rbel/reader-deliver'): 'e779ea46c31995871258403b935a0e87affd67eca2c34823395f8b876a9bd4c7',
     ('def', 'rbel/reader-character'): 'f65a6403955c96479ddf94a4a3cecd1097cb74874161d8c15d2df391644b4f70',

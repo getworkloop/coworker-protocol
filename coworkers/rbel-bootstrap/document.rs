@@ -7,22 +7,22 @@ pub(super) enum BlockKind {
     Example(Option<String>),
 }
 
-pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut report: impl FnMut(Value)) -> Result<Option<Value>, String> {
+pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
     scan_document(evaluator, source, |evaluator, kind, line, body| {
         execute_block(evaluator, kind, line, &body, &mut report)
     })
 }
 
 pub(super) fn load_example_document(
-    evaluator: &mut Evaluator, path: &Path, source: &str, mut report: impl FnMut(Value),
+    evaluator: &mut Evaluator, path: &Path, source: &str, mut report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>,
 ) -> Result<Option<Value>, String> {
     if path.extension().is_some_and(|extension| extension == "bel") {
-        return load_code(evaluator, source, 1, &mut |_| {})
+        return load_code(evaluator, source, 1, &mut |_, _| Ok(()))
             .map_err(|error| format!("{}: {error}", path.display()));
     }
     scan_document(evaluator, source, |evaluator, kind, line, body| {
         let BlockKind::Example(name) = kind else {
-            return execute_block(evaluator, kind, line, &body, &mut |_| {});
+            return execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(()));
         };
         let result = (|| {
             let cursor = source_text(&body, evaluator.source(), line + 1);
@@ -34,10 +34,12 @@ pub(super) fn load_example_document(
             for entry in proper_list(entries[0].clone())? {
                 let fields = proper_list(entry)?;
                 let result = evaluate_form(evaluator, "example", fields[1].clone(), fields[2].clone());
-                std::mem::take(&mut evaluator.loaded_output).into_iter().for_each(&mut report);
+                for value in std::mem::take(&mut evaluator.loaded_output) {
+                    report(evaluator, value)?;
+                }
                 let (status, value) = result?;
                 match status.as_ref() {
-                    "generated" => report(value),
+                    "generated" => report(evaluator, value)?,
                     "checked" => {}
                     _ => return Err(bel_text(value)?),
                 }
@@ -69,7 +71,7 @@ pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static s
         scan_document(evaluator, &contents, |evaluator, kind, line, body| {
             match kind {
                 BlockKind::Runtime(id) | BlockKind::Code(id, true) =>
-                    execute_block(evaluator, BlockKind::Runtime(id), line, &body, &mut |_| {}),
+                    execute_block(evaluator, BlockKind::Runtime(id), line, &body, &mut |_, _| Ok(())),
                 _ => Ok(None),
             }
         })
@@ -82,10 +84,10 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     let mut public = Vec::new();
     scan_document(evaluator, source, |evaluator, kind, line, body| {
         match &kind {
-            BlockKind::Runtime(_) => execute_block(evaluator, kind, line, &body, &mut |_| {}),
+            BlockKind::Runtime(_) => execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(())),
             BlockKind::Code(name, bootstrap) => {
                 if *bootstrap {
-                    execute_block(evaluator, BlockKind::Runtime(name.clone()), line, &body, &mut |_| {})?;
+                    execute_block(evaluator, BlockKind::Runtime(name.clone()), line, &body, &mut |_, _| Ok(()))?;
                 }
                 public.push((BlockKind::Code(name.clone(), false), line, body));
                 Ok(None)
@@ -105,14 +107,14 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     // foundational functions. Its bindings belong to the reference library.
     let mut public = public.into_iter();
     let (kind, line, body) = public.next().ok_or("missing Bel foundation block")?;
-    execute_block(evaluator, kind, line, &body, &mut |_| {})?;
+    execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(()))?;
     let assignment = Source::bundled("bootstrap-assignment.bel")?;
     read_forms(&assignment.read()?, Some(Rc::new(assignment)), |form| {
         evaluator.runtime_form(form).map(Some)
     })?;
     evaluator.activate_bundled_compiler(false);
     for (kind, line, body) in public {
-        execute_block(evaluator, kind, line, &body, &mut |_| {})?;
+        execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(()))?;
     }
     evaluator.runtime_call("rbel/install-printer-bindings", vec![]).map(|_| ())
 }
@@ -156,7 +158,7 @@ pub(super) fn scan_document(
 }
 
 pub(super) fn run_source(evaluator: &mut Evaluator, path: &Path, source: &str,
-                         mut report: impl FnMut(Value)) -> Result<Option<Value>, String> {
+                         mut report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
     if path.extension().is_some_and(|extension| extension == "bel") {
         load_code(evaluator, source, 1, &mut report).map_err(|error| format!("{}: {error}", path.display()))
     } else {
@@ -189,19 +191,21 @@ fn fence_name(name: &Value) -> Result<Option<String>, String> {
     }
 }
 
-fn evaluate_document_form(evaluator: &mut Evaluator, form: Value, report: &mut impl FnMut(Value))
+fn evaluate_document_form(evaluator: &mut Evaluator, form: Value, report: &mut impl FnMut(&mut Evaluator, Value) -> Result<(), String>)
                           -> Result<Option<Value>, String> {
     if !evaluator.has_block_evaluator() {
         let show = evaluator.document_output(form.clone())?;
         let value = evaluator.evaluate_bel(form)?;
-        if show { report(value.clone()); }
+        if show { report(evaluator, value.clone())?; }
         return Ok(Some(value));
     }
     let result = evaluate_form(evaluator, "code", form, Value::Nil);
-    std::mem::take(&mut evaluator.loaded_output).into_iter().for_each(&mut *report);
+    for value in std::mem::take(&mut evaluator.loaded_output) {
+        report(evaluator, value)?;
+    }
     let (status, value) = result?;
     match status.as_ref() {
-        "visible" => report(value.clone()),
+        "visible" => report(evaluator, value.clone())?,
         "quiet" => {}
         _ => return Err(format!("Bel evaluator: {}", bel_text(value)?)),
     }
@@ -209,7 +213,7 @@ fn evaluate_document_form(evaluator: &mut Evaluator, form: Value, report: &mut i
 }
 
 fn execute_block(evaluator: &mut Evaluator, kind: BlockKind, line: usize, body: &str,
-                 report: &mut impl FnMut(Value)) -> Result<Option<Value>, String> {
+                 report: &mut impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
     let name = match &kind { BlockKind::Code(name, _) | BlockKind::Runtime(name) => name.as_deref(), _ => None };
     match kind {
         BlockKind::Example(_) => Ok(None),
@@ -233,7 +237,7 @@ fn load_code(
     evaluator: &mut Evaluator,
     source: &str,
     first_line: usize,
-    report: &mut impl FnMut(Value),
+    report: &mut impl FnMut(&mut Evaluator, Value) -> Result<(), String>,
 ) -> Result<Option<Value>, String> {
     read_source_forms(evaluator, source, first_line, |evaluator, form| evaluate_document_form(evaluator, form, report))
 }
@@ -292,7 +296,7 @@ fn read_forms_at(source: &str, origin: Option<Rc<Source>>, first_line: usize,
 pub(super) fn check_examples(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
     scan_document(evaluator, source, |evaluator, kind, line, body| {
         let BlockKind::Example(name) = kind else {
-            return execute_block(evaluator, kind, line, &body, &mut |_| {});
+            return execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(()));
         };
         let diagnostic = |error: &str| code_diagnostic(line, name.as_deref(), error);
         let (examples, _) = super::document_repl::examples(&body).map_err(diagnostic)?;
@@ -372,7 +376,7 @@ answer
 "#;
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         let mut values = Vec::new();
-        load_document_code(&mut evaluator, source, |value| values.push(value)).unwrap();
+        load_document_code(&mut evaluator, source, |_, value| { values.push(value); Ok(()) }).unwrap();
         crate::assert_value(&crate::eval::list(values), "(last first nested)");
     }
 
@@ -396,10 +400,10 @@ answer
 "#;
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         let mut values = Vec::new();
-        load_document_code(&mut evaluator, source, |value| values.push(value)).unwrap();
+        load_document_code(&mut evaluator, source, |_, value| { values.push(value); Ok(()) }).unwrap();
         crate::assert_value(&crate::eval::list(std::mem::take(&mut values)), "(loaded)");
         let source = "\r\n```rbel code\r\n'closed\r\n```\r\n```rbel code\r\n'never-run";
-        let error = load_document_code(&mut evaluator, source, |value| values.push(value))
+        let error = load_document_code(&mut evaluator, source, |_, value| { values.push(value); Ok(()) })
             .err().unwrap();
         crate::assert_value(&crate::eval::list(values), "(closed)");
         assert_eq!(error, "5: unclosed RBel block");

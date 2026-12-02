@@ -211,7 +211,9 @@ can still run.
 
 Examples use their original source spans so comments and whitespace
 stay with the right form. The REPL collects saved fragments and display
-lines as each example runs.
+lines as each example runs. The Bel printer supplies the value text.
+For long lists, the REPL finds item boundaries in that text and inserts
+line breaks between items.
 
 ```rbel code runtime
 (def rbel/repl-push (base item) (join item base))
@@ -233,33 +235,35 @@ lines as each example runs.
         (rbel/repl-render-join (cdr items) separator (rbel/repl-reverse-onto separator next))
         (rbel/repl-reverse-onto (join \) next) nil))))
 
-(def rbel/repl-render-items (value indent columns items)
-  (let head (rbel/repl-render-value (car value) indent columns)
-    (let items (join head items)
-      (let tail (cdr value)
-        (if (no tail) (repl-reverse items)
-            (rbel/repl-host 'pair tail)
-            (let quoted (prstring-text tail)
-              (if quoted (repl-reverse (join (join \. (join \sp quoted)) items))
-                  (rbel/repl-render-items tail indent columns items)))
-            (repl-reverse (join (join \. (join \sp (rbel/repl-host 'display-text tail))) items)))))))
+(def rbel/repl-render-items (source indent columns budget items)
+  (let start (rbel/reader-skip source)
+    (if (id (car start) \)) (repl-reverse items)
+        (let dot (and (id (car start) \.) (rbel/repl-break (car (cdr start))))
+          (let item (if dot (rbel/reader-skip (cdr start)) start)
+            (rbel/repl-let (status value rest) (rbel/reader-form item budget)
+              (if (id status 'ok)
+                  (let text (rbel/repl-consumed-text item rest nil)
+                    (if dot (repl-reverse (join (join \. (join \sp text)) items))
+                        (rbel/repl-render-items rest indent columns budget
+                          (join (rbel/repl-render-value text indent columns budget) items)))))))))))
 
-(def rbel/repl-render-value (value indent columns)
-  (let quoted (prstring-text value)
-    (if quoted quoted
-        (rbel/repl-host 'pair value)
-        (let inner (join \sp indent)
-          (let items (rbel/repl-render-items value inner (cdr columns) nil)
-            (rbel/repl-render-join items
-              (if (rbel/repl-render-fits items (cdr columns))
-                  " " (join \lf inner))
-              (list \())))
-        (rbel/repl-host 'display-text value))))
+(def rbel/repl-render-value (text indent columns budget)
+  (if (and (id (car text) \() (no (rbel/repl-render-columns text columns)))
+      (let inner (join \sp indent)
+        (let items (rbel/repl-render-items (cdr text) inner (cdr columns) budget nil)
+          (if items
+              (rbel/repl-render-join items
+                (if (rbel/repl-render-fits items (cdr columns))
+                    " " (join \lf inner))
+                (list \())
+              text)))
+      text))
 
 (def rbel/repl-render (value)
   ; The result marker and a margin leave 76 columns for the value.
-  (rbel/repl-render-value value nil
-    "                                                                            "))
+  (rbel/repl-render-value (rbel/repl-host 'print-text value) nil
+    "                                                                            "
+    (rbel/repl-host 'reader-budget)))
 
 (def rbel/repl-render-loaded (values output)
   (if values

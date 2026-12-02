@@ -34,7 +34,7 @@ fn value(evaluator: &mut Evaluator, expression: &str) -> Result<Value, String> {
 }
 
 fn run(path: &Path) -> Evaluator {
-    load_document(path.to_str().unwrap(), |_| {}).unwrap()
+    load_document(path.to_str().unwrap(), |_, _| Ok(())).unwrap()
 }
 
 fn record_assignment_warnings(path: &Path) -> Evaluator {

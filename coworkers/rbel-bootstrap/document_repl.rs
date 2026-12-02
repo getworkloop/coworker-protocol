@@ -71,7 +71,8 @@ pub(super) fn bel_text(value: Value) -> Result<String, String> {
     }).collect()
 }
 
-pub(super) struct Example {
+pub(super) struct Example<'a> {
+    pub(super) form_source: &'a str,
     #[cfg(test)]
     source_start: usize,
     #[cfg(test)]
@@ -80,7 +81,7 @@ pub(super) struct Example {
     pub(super) expectation: Option<(Value, bool)>,
 }
 
-pub(super) fn examples(source: &str) -> Result<(Vec<Example>, &str), &'static str> {
+pub(super) fn examples(source: &str) -> Result<(Vec<Example<'_>>, &str), &'static str> {
     let mut reader = Reader::new(source);
     let mut start = 0;
     let mut examples = Vec::new();
@@ -91,6 +92,7 @@ pub(super) fn examples(source: &str) -> Result<(Vec<Example>, &str), &'static st
         }
         let form = reader.read_form(0)?;
         let end = source.len() - reader.input.rest().len();
+        let form_source = &source[start..end];
         // Use the same tokenizer to distinguish an expectation marker from a symbol in a form.
         let mut marker = Reader::new(reader.input.rest());
         marker.skip_trivia();
@@ -107,6 +109,7 @@ pub(super) fn examples(source: &str) -> Result<(Vec<Example>, &str), &'static st
         };
         let end = if expectation.is_some() { source.len() - reader.input.rest().len() } else { end };
         examples.push(Example {
+            form_source,
             #[cfg(test)]
             source_start: start,
             #[cfg(test)]
@@ -204,7 +207,7 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
                 Err(error) => list([symbol("error"), diagnostic(&error)]),
             })
         }
-        ("display-text", [value]) => Ok(text_value(&value.to_string())),
+        ("print-text", [value]) => evaluator.print_text(value.clone()),
         ("pair", [value]) => Ok(if matches!(value, Value::Pair(_)) { symbol("t") } else { Value::Nil }),
         ("loaded-output", []) => Ok(list(std::mem::take(&mut evaluator.loaded_output))),
         ("bytes-text", [bytes]) => Ok(text_value(&String::from_utf8_lossy(&editing_bytes(bytes.clone())?))),

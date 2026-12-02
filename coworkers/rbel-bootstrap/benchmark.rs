@@ -6,7 +6,7 @@ pub(super) fn run(path: &str) -> Result<(), String> {
     let lines: Vec<_> = source.lines().collect();
     let mut evaluator = Evaluator::for_document(Path::new(path))?;
     evaluator.protect_bundled_compiler();
-    document::run_source(&mut evaluator, Path::new(path), &source, |_| {})?;
+    document::run_source(&mut evaluator, Path::new(path), &source, |_, _| Ok(()))?;
     let mut ids = HashSet::new();
     document::scan_document(&mut evaluator, &source, |evaluator, kind, line, body| {
         let BlockKind::Example(name) = kind else { return Ok(None) };
@@ -74,14 +74,15 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
         if calls != 1 { return Err("cold startup requires one call per process".into()); }
         let executable = std::env::current_exe().map_err(|error| error.to_string())?;
         let mut command = Command::new(executable);
-        command.arg("--eval").arg(example.form.to_string());
+        command.arg("--eval").arg(example.form_source);
         let start = Instant::now();
         let output = command.output().map_err(|error| error.to_string())?;
         let elapsed = start.elapsed().as_secs_f64();
         if !output.status.success() {
             return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
         }
-        let actual = super::Reader::new(std::str::from_utf8(&output.stdout).map_err(|error| error.to_string())?).read_one()?;
+        let text = std::str::from_utf8(&output.stdout).map_err(|error| error.to_string())?;
+        let actual = document_repl::read_one(evaluator, text)?;
         document::check_value(evaluator, actual, expected.clone(), true)?;
         return Ok(elapsed);
     }
