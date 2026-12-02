@@ -6,6 +6,27 @@ connect that piece to the next. If a reader has to scroll past an entire
 implementation before learning why its parts exist, move the explanation
 next to the parts it describes.
 
+## Start with a preamble
+
+Begin an RBel document with a short preamble that introduces what something
+is, why we need it, and how we use it. Give the reader enough context to
+understand its purpose and begin using it before walking through definitions.
+
+Name the thing, explain the problem it helps solve, and describe how a person
+or program uses it. Use concrete actors and actions. Let the following
+sections develop the details through prose, code, and examples.
+
+## Introduce concepts in dependency order
+
+After the preamble, begin with the building blocks that have no dependencies
+on other concepts introduced in the document. Explain and define each one
+before introducing concepts that use it. Continue building on those
+definitions until the reader can follow the full example.
+
+For each concept, introduce its purpose, show its definition, and illustrate
+its behavior with a small example. End with a full example that brings the
+pieces together to do the work described in the preamble.
+
 ## Break code at meaningful boundaries
 
 Give each fence a coherent job. Keep closely related definitions together.
@@ -20,10 +41,10 @@ Keep the same names in prose, examples, and implementation.
 
 ## Let examples carry the explanation
 
-Start with an outcome or a short transcript when it gives the reader a reason
-to care about the implementation. Put smaller, runnable examples near the
-rules they illustrate. Show an ordinary case first, then change one condition
-at a time when the difference matters.
+Put small, runnable examples beside the concepts and definitions they
+illustrate. Show an ordinary case first, then change one condition at a time
+when the difference matters. Use the full example to show how the concepts
+work together.
 
 For example, a transcript stores the newest entry at the head of a list.
 Adding a line joins it onto the existing transcript and leaves the older
