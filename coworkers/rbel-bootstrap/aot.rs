@@ -625,9 +625,22 @@ mod tests {
         let setup = Reader::new("(set prior-user-value 'ready)").read_one().unwrap();
         evaluator.evaluate_bel(setup).unwrap();
         assert_ne!(evaluator.expansion_revision, before);
+        evaluator.evaluate_source(crate::source::Source::Bundled("rbel.rbel.md")).unwrap();
+        assert!(evaluator.has_bundled_compiler());
         evaluator.load_repl().unwrap();
         let Value::Closure(closure) = &evaluator.globals["rbel/evaluate-form"] else { unreachable!() };
         assert!(closure.aot.get().is_some());
+    }
+
+    #[test]
+    fn bundled_setup_keeps_compilation_disabled_after_runtime_rebinding() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let rebind = Reader::new(
+            "(rbel-bind 'rbel/repl-space (fn (c) (rbel/repl-host 'space c)))",
+        ).read_one().unwrap();
+        evaluator.runtime_form(rebind).unwrap();
+        evaluator.evaluate_source(crate::source::Source::Bundled("rbel.rbel.md")).unwrap();
+        assert!(!evaluator.has_bundled_compiler());
     }
 
     #[test]
