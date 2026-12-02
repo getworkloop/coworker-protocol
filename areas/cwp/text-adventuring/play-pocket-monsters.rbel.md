@@ -31,10 +31,23 @@ turn. Submit another `pocket-monster/move` in the same session to continue.
       (list \lf)
       text)))
 
-(load "invocation-pocket-monster.rbel.md")
+(load "runtime-demo.rbel.md")
+(load "instance-pocket-monster-fixture.rbel.md")
 
-(def pocket-monster/scene ()
-  (std/field pocket-monster/@you/trail-reply 'text))
+(set pocket-monster/instance (cwr/demo-instance pocket-monster/instance-fixture))
+(set pocket-monster/@you/session
+  (cwr/open-session pocket-monster/runtime pocket-monster/instance
+                    pocket-monster/@you/ref pocket-monster/@you/rbel-integration-ref))
+(set pocket-monster/live-conversation-create
+  (cwr/invoke pocket-monster/@you/session pocket-monster/conversations-ref
+    'create--conversation nil (list pocket-monster/@you/invocation-grant-ref)))
+(set pocket-monster/live-conversation-outcome
+  (std/field
+    (cwr/read-resource pocket-monster/@you/session
+      (cwr/await-outcome pocket-monster/@you/session pocket-monster/live-conversation-create)
+      'latest (list pocket-monster/@you/read-grant-ref)) 'data))
+(set pocket-monster/conversation-ref
+  (std/field (std/field pocket-monster/live-conversation-outcome 'result) 'conversation_ref))
 ```
 
 ```rbel code=continue-live-adventure
@@ -68,4 +81,10 @@ turn. Submit another `pocket-monster/move` in the same session to continue.
                                    'text))
                       (err 'game-master-turn-failed))))))))
       (err 'expected-player-move)))
+
+(set pocket-monster/live-opening
+  (pocket-monster/move "I follow the trail toward the ruined watchtower with my new companion. What do we notice?"))
+
+(def pocket-monster/scene ()
+  pocket-monster/live-opening)
 ```
