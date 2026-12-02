@@ -54,12 +54,12 @@ First thing to do is create a new conversation, and add coworkers who you need t
   (cwp-read-resource you-session conversation-create-outcome-ref
     (list you-invocation-grant-ref)))
 
-(field conversation-create-outcome 'state)
+(std/field conversation-create-outcome 'state)
 ```
 
 ```rbel code pending
 (set conversation-ref
-  (field (field conversation-create-outcome 'result)
+  (std/field (std/field conversation-create-outcome 'result)
     'conversation_ref))
 
 (cwp-read-resource you-session conversation-ref
@@ -92,12 +92,12 @@ Now, we're going to call an action which is asking the runtime to deliver a mess
   (cwp-read-resource you-session opening-post-outcome-ref
     (list you-invocation-grant-ref)))
 
-(field opening-post-outcome 'state)
+(std/field opening-post-outcome 'state)
 ```
 
 ```rbel code pending
 (set opening-message-ref
-  (field (field opening-post-outcome 'result)
+  (std/field (std/field opening-post-outcome 'result)
     'message_ref))
 
 (cwp-read-resource you-session opening-message-ref
