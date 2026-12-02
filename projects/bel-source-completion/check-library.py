@@ -13,6 +13,35 @@ checks = {
     'document-shared-labels': """(with (xs '(#1=(a) #1) cyc '#1=(a . #1))
         (and (id (car xs) (cadr xs)) (id cyc (cdr cyc)) (id (car cyc) 'a)
              (id '¦hello world¦ (sym "hello world"))))""",
+    'numeric-aliases-and-guards': """(let n (list t t t)
+        (let result (simplify (list '+ n i1))
+          (let quotient (cadr result)
+            (xar n 'changed)
+            (and (= quotient '(t t t)) (no (id quotient n))
+                 (id (cddr quotient) i1) (id (caddr result) i1)
+                 (id (cadr (simplify (list '- i1 i1))) i1)
+                 (id (car (simplify (list '- nil i1))) '+)
+                 (let original i+
+                   (set append (fn args 'replaced))
+                   (id (original '(t) '(t)) 'replaced))))))""",
+    'array-elements-and-subarrays': """(let a (array '(2 3) 'empty)
+        (set (a 1 2) 'marked)
+        (let row (a 1)
+          (swap (a 1) (a 2))
+          (and (id row (a 2)) (id (a 2 2) 'marked) (id (a 1 2) 'empty))))""",
+    'template-defaults-and-readas': """(do
+        (tem point x 'default y (join 'fresh))
+        (with (p (make point x 'set) q (make point))
+          (let restored (readas 'point (list "(lit tab (x . saved))"))
+            (and (id (p 'x) 'set) (id (q 'x) 'default)
+                 (no (id (p 'y) (q 'y))) (id (restored 'x) 'saved)
+                 (id (car (restored 'y)) 'fresh)))))""",
+    'withfile-and-readall': """(do (to "items.bel" (pr "a nil (b . c)"))
+        (= (from "items.bel" (readall)) '(a nil (b . c))))""",
+    'constructors-and-markers': """(and (id (car (uvar)) vmark)
+        (id (car (car forms)) smark)
+        (= (parameters '(x . rest)) '(x rest))
+        (id (applyprim 'car '((working)) nil nil (list nil globe)) 'working))""",
     'table-and-sorting': """(let tab (table '((a . b)))
         (set (tab 'a) 'changed)
         (= (list (tab 'a) (tab 'absent 'default) (dedup '(a a b c b))
@@ -31,9 +60,12 @@ checks = {
             (and dyn-result (= tested '((b . two) (b a)))
                  (id (original 'a '((a . original))) 'changed)))))""",
     'mutable-function-body': """(let original get
-        (let before (original 'a '((a . found)))
-          (xar (cddr (cddr original)) '(quote changed))
-          (and (= before '(a . found)) (id (original 'a '((a . found))) 'changed))))""",
+        (let body (cddr (cddr original))
+          (with (saved (car body) before (original 'a '((a . found))))
+            (xar body '(quote changed))
+            (let after (original 'a '((a . found)))
+              (xar body saved)
+              (and (= before '(a . found)) (id after 'changed))))))""",
     'cycle-print-and-read': """(let x (join 'a)
         (xdr x x)
         (let q (newq)
@@ -50,9 +82,11 @@ checks = {
 }
 with TemporaryDirectory() as directory:
     for name, expression in checks.items():
+        if os.environ.get('RBEL_CHECK_CASE') and name not in os.environ['RBEL_CHECK_CASE'].split(','):
+            continue
         Path(directory, 'check.bel').write_text(f'(set result {expression})\n')
-        proc = subprocess.run([*cmd, '--eval', '(load "check.bel")', 'result'], cwd=directory,
+        proc = subprocess.run([*cmd, '--eval', '(load "check.bel")', '(if result "pass" "fail")'], cwd=directory,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
-        if proc.returncode or proc.stdout.splitlines()[-1:] != [b't']:
+        if proc.returncode or proc.stdout.splitlines()[-1:] != [b'"pass"']:
             raise SystemExit(f'{name} failed: {proc.stdout!r} {proc.stderr!r}')
         print(name, flush=True)

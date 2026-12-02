@@ -1,51 +1,65 @@
-"""Exercise public stream primitives through an RBel CLI, native or WASI."""
+"""Check Bel bit I/O, file lifecycle, stdout/stderr, and the system primitive."""
+import argparse
 import pathlib
 import subprocess
-import sys
 import tempfile
 
-command = sys.argv[1:]
-if not command:
-    raise SystemExit('usage: python3 check-streams.py /path/to/rbel')
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--timeout', type=int, default=120)
+parser.add_argument('--wasi', action='store_true', help='expect the WASI subprocess capability error')
+parser.add_argument('command', nargs=argparse.REMAINDER)
+options = parser.parse_args()
+if not options.command:
+    parser.error('supply an RBel CLI command')
 
-def run(*forms, data=b'', cwd=None, ok=True):
-    result = subprocess.run([*command, '--eval', *forms], cwd=cwd, input=data,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    assert (result.returncode == 0) == ok, (forms, result)
+
+def run(expression, *, data=b'', cwd=None, ok=True):
+    result = subprocess.run([*options.command, '--eval', expression], cwd=cwd, input=data,
+                            capture_output=True, timeout=options.timeout)
+    assert (result.returncode == 0) == ok, (expression, result)
     return result
 
+
 def write_byte(port, byte):
-    return ' '.join(f'(wrb \\{bit} {port})' for bit in f'{byte:08b}')
+    return '(list ' + ' '.join(f'(wrb \\{bit} {port})' for bit in f'{byte:08b}') + ')'
 
-def read_byte(port):
-    return '(list ' + ' '.join(f'(rdb {port})' for _ in range(8)) + ')'
 
-bits = b'"01000001"'
+def read_byte(port, function='rdb'):
+    return '(list ' + ' '.join(f'({function} {port})' for _ in range(8)) + ')'
+
+
+assert run('rbel/stdout').stdout == b'<stream>\n'
+assert run(read_byte('rbel/stdin'), data=b'A').stdout == b'"01000001"\n'
 with tempfile.TemporaryDirectory() as directory:
-    result = run('(set s (ops "stream-test" \'out))', '(if (id (stat s) \'out) "out")',
-                 '(list ' + write_byte('s', 65) + ')', '(if (no (cls s)) "closed output")',
-                 '(if (id (stat s) \'closed) "closed")',
-                 '(if (set input (ops "stream-test" \'in)) "opened input")',
-                 read_byte('input'), '(if (id (rdb input) \'eof) "eof")',
-                 '(if (no (cls input)) "closed input")', cwd=directory)
+    write = write_byte('s', 65)
+    read = read_byte('s')
+    result = run(f'''(let s (ops "stream-test" 'out)
+        (if (and (id (stat s) 'out) (= {write} "01000001")
+                 (no (cls s)) (id (stat s) 'closed)
+                 (let s (ops "stream-test" 'in)
+                   (and (id (stat s) 'in) (= {read} "01000001")
+                        (id (rdb s) 'eof) (no (cls s)))))
+            "pass" "fail"))''', cwd=directory)
     assert pathlib.Path(directory, 'stream-test').read_bytes() == b'A'
-    assert result.stdout.splitlines() == [
-        b'<stream>', b'"out"', bits, b'"closed output"', b'"closed"',
-        b'"opened input"', bits, b'"eof"', b'"closed input"',
-    ], result
-    assert result.stderr == b''
-result = run('(if (def next-bit (s) (let b (rdb s) (if b b (next-bit s)))) "ready")',
-             read_byte('nil').replace('(rdb ', '(next-bit '),
-             '(if (id (next-bit rbel/stdin) \'eof) "eof")', data=b'A')
-assert result.stdout.splitlines()[-2:] == [bits, b'"eof"'], result
-result = run('(list ' + write_byte('nil', 65) + ')',
-             '(list ' + write_byte('rbel/stderr', 66) + ')')
-assert result.stdout.startswith(b'A"') and result.stderr == b'B', result
-result = run('(if (= (list (type rbel/stderr) (stat rbel/stdin) (stat rbel/stdout) (stat rbel/stderr)) '
-             '\'(stream in out out)) "stream modes")')
-assert result.stdout == b'"stream modes"\n', result
-for forms in [("(wrb 'bad nil)",), ('(rdb rbel/stdout)',), ('(wrb \\0 rbel/stdin)',),
-              ('(cls rbel/stderr)', '(wrb \\0 rbel/stderr)'), ("(stat 'bad)",)]:
-    result = run(*forms, ok=False)
+    assert result.stdout == b'"pass"\n' and not result.stderr, result
+
+result = run(f'''(do (def next-bit (s) (let b (rdb s) (if b b (next-bit s))))
+    (if (and (= {read_byte('nil', 'next-bit')} "01000001")
+             (id (next-bit rbel/stdin) 'eof)) "pass" "fail"))''', data=b'A')
+assert result.stdout == b'"pass"\n', result
+result = run(f'''(do {write_byte('nil', 65)} {write_byte('rbel/stderr', 66)}
+    (if (= (list (type rbel/stderr) (stat rbel/stdin) (stat rbel/stdout) (stat rbel/stderr))
+           '(stream in out out)) "pass" "fail"))''')
+assert result.stdout == b'A"pass"\n' and result.stderr == b'B', result
+for expression in ["(wrb 'bad nil)", '(rdb rbel/stdout)', '(wrb \\0 rbel/stdin)',
+                   '(do (cls rbel/stderr) (wrb \\0 rbel/stderr))', "(stat 'bad)"]:
+    result = run(expression, ok=False)
     assert result.stderr, result
-print('Passed stream bytes, direction, closure, stdout/stderr separation and EOF.')
+if options.wasi:
+    result = run('(sys "true")', ok=False)
+    assert b'unavailable' in result.stderr, result
+else:
+    result = run('(if (sys "true") "fail" "pass")')
+    assert result.stdout == b'"pass"\n', result
+    assert run('(sys "false")', ok=False).stderr
+print('Passed bit and stream lifecycle checks, separate stdout/stderr, EOF, and system capability.')

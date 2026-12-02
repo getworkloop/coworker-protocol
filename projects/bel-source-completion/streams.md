@@ -8,5 +8,5 @@ Run the captured CLI checks with a native build or with Wasmtime and a disposabl
 
 ```sh
 python3 projects/bel-source-completion/check-streams.py /tmp/rbel
-python3 projects/bel-source-completion/check-streams.py wasmtime --dir=. /tmp/rbel.wasm
+python3 projects/bel-source-completion/check-streams.py --wasi wasmtime --dir=. /tmp/rbel.wasm
 ```
