@@ -20,6 +20,10 @@ Execution integration selection happens per invocation. Omission uses the cowork
 
 ## Inbox notifications, mentions, and direct requests
 
+The shared delivery interface is placing an item in the participant's inbox under applicable policies. The adapter decides whether to discover items by polling or notification and how to decide what merits a response. The runtime does not prescribe the triage strategy. A person can choose manually; an AI coworker can use another coworker or participant to run a quick model for triage. Such helper work remains subject to applicable authority and disclosure policies; inbox delivery itself supplies neither permission to share message contents nor permission to initiate further work.
+
+Inbox items reference the underlying message or request rather than duplicating its contents. They carry delivery metadata and the reason for arrival. The adapter reads the referenced resource under its applicable access policies; possession of the inbox item does not itself grant access to the source.
+
 A coworker’s inbox can contain three distinct reasons to pay attention:
 
 - **Subscription:** “This happened.” Joining the adventure conversation subscribes GM™ to new-message notifications by default. GM™ receives the messages and decides whether to react.
@@ -208,15 +212,39 @@ Use explicit participant-bound session arguments throughout. The runtime derives
 
 ### Sending and completing a turn
 
-One gameplay send operation posts the player's message and requests GM™'s response. It returns immediately with the message ref, invocation ref, and admission checkpoint. It checks permission for both operations before posting, then commits the message and admitted request together or posts neither. Successful send guarantees admission, not successful execution. Failures after admission remain recorded against the invocation.
+Send targets the conversation; a named recipient is optional. An unaddressed send completes when the message is stored, whether or not anyone replies. Participants may choose to respond, starting separate work linked to that message under applicable authority. Notification delivery does not itself grant authority or require a response.
 
-The same send ID and request content return the original refs without posting another message or dispatching another turn. Delivery retries are distinct from new turns.
+This revises the earlier assumption that every gameplay send admits a GM™ response request. The earlier combined post-and-request design committed both together or posted neither and returned message, response invocation, and admission checkpoint refs. That contract describes an explicitly combined operation, not ordinary unaddressed posting. Whether to expose that convenience alongside plain send, and the exact plain-send return shape, remain to be settled.
+
+The same send ID and request content return the original refs without posting another message or dispatching duplicate work. Delivery retries are distinct from new turns.
 
 Person, software, and AI integrations use the same proposal mechanism and runtime checks. GM™ submits reply content, game-state edits, and version preconditions, using its session and the invocation ref. The runtime constructs the message, trusted attribution, protocol links, and outcome records. It derives the conversation and source-message link from the request. It validates the proposal's authority, contracts, and preconditions before committing the batch.
 
 A proposal explicitly requests either committing changes and keeping the invocation pending, or committing changes and completing it. Final successful completion groups the reply, state changes, and completing outcome. Intermediate commits may have non-final outcomes and need no final reply. A coworker can explicitly finish an invocation as failed without supplying a successful reply. Previously committed changes and child-work records remain intact.
 
 Change submissions carry submission IDs. Repeating an ID with the same proposal returns its recorded result without applying changes again. A revised proposal gets a new ID, including revisions under the same pending invocation.
+
+### Delivery privacy and canonical state
+
+Participant notification and delivery handling can update the canonical graph without making those updates visible to every conversation participant. Sharing a conversation or reading its messages does not by itself entitle someone to know that another participant was notified, received a delivery, or saw a message. Resource visibility and notification audiences are governed by applicable privacy policies.
+
+One canonical history does not imply that everyone can inspect every resource or receive every change notification. The visibility rules for delivery records, resource discovery, checkpoint metadata, and change feeds remain to be defined. In particular, a private delivery update must not automatically become a conversation-wide notification about that delivery.
+
+### Policy declaration and application
+
+Policies should normally be declared at the resource-definition level, including the privacy behavior of notification and delivery resources. Definition-level policies are constraints by default, with the definition explicitly identifying what may be overridden. Resource-specific policy application must preserve constraints that have not been made overridable. Proposed direction: applying new policies or changing policy application is itself governed by a capability, rather than being an unrestricted edit. The capability contract and precise override and composition rules remain to be defined. Recipient privacy should be expressed through these policies rather than a separate hardcoded delivery mechanism.
+
+Distinguish what the protocol prescribes, what a host/adapter/runtime claims to enforce, and what has been verified for that implementation. Declaring a policy does not itself prevent an implementation from exposing data or bypassing a rule. Enforcement claims are implementation-specific. For this demo, specify and test the runtime's required behavior without claiming control over every host or adapter.
+
+Policy changes require authority under the policies in effect before the change; a proposed policy cannot authorize its own application.
+
+Access-control design rule: compare Google Cloud IAM, Cloudflare account IAM, AWS IAM, and Azure RBAC for each decision. Adopt behavior shared by all four; otherwise use the majority model. Where there is no majority, or the established model does not serve a concrete CWP requirement, identify the gap and make a deliberate exception. Missing documentation is not a vote, and similarly named products are not interchangeable: Cloudflare Access is useful related prior art, but is not a second vote or a substitute for Cloudflare account IAM.
+
+Use z-index as an expression and visualization of constrained IAM precedence, not freely reorderable authorization semantics. Applicable explicit denials sit above grants; lack of a sufficient grant results in implicit denial. A grant, including an owner approval, cannot be moved above an applicable explicit denial. Permission boundaries constrain which grants can take effect without themselves granting access; a single winning rule does not replace that constraint check. This revises the earlier unrestricted highest-priority-first model while retaining its layered representation. Exact scope, boundary composition, and policy-attachment rules still need comparison before being specified. Earlier assumptions about definition-level constraints and owner-based policies must be reconciled with that comparison; an owner rule does not imply universal access.
+
+Privacy and capability authorization may use the same policy evaluation model. Capabilities describe the work and its parameters; policies decide whether it is allowed under the applicable identity, grants, resource, and other facts. A separate privacy mechanism has not been established.
+
+Proposed organization from Randall: resource reads and mutations can have distinct policy sets, including CRUD and collection-item operations. An action is associated with the policy sets for the capabilities it exercises. Specify how action inputs and effects select those capabilities, resources, and policy sets; the exact binding model and evaluation across multiple required capabilities remain open. This should retain the existing distinction between a capability and an action name, so a different action cannot bypass the policy governing the same capability.
 
 ### Shared game state and resource edits
 
@@ -242,7 +270,11 @@ A conflicting submission applies none of its proposed batch. Return it as confli
 
 An invalid proposal also applies none of its proposed changes and leaves the invocation pending for correction. Rejecting a submission and ending an invocation are separate events.
 
-API results distinguish conflicts, authority denials, and invalid proposals through structured statuses, so callers need not parse error text. The precise codes and detail schemas remain to be defined. Whether an authority-denied proposal leaves its invocation pending is still an open question; the latest recommendation has not been agreed. Runtime-enforced expiry is a separate boundary.
+Rejected proposals submitted by the invocation's authorized executor appear as non-final outcomes in its ordered history. This preserves conflicts, invalid proposals, and denied changes alongside later corrections without completing the invocation. Authority to submit for the invocation is distinct from authority to apply every proposed edit.
+
+Outcomes are ordinary instance resources, governed by the same checkpoint model as other resources. Committing a rejection outcome and its rejection record creates a new canonical checkpoint. The rejected proposal's edits remain unapplied; recording their rejection is itself a committed resource change. The outcome carries that checkpoint ref.
+
+API results distinguish conflicts, authority denials, and invalid proposals through structured statuses, so callers need not parse error text. The precise codes and detail schemas remain to be defined. An authority-denied proposal applies none of its proposed batch and leaves the invocation pending by default. The coworker can submit a narrower authorized proposal or explicitly report failure. Runtime-enforced expiry remains a separate boundary; rejection does not extend authority or lifetime.
 
 GM™ decides whether to use an existing roll or request another within its authority. The runtime does not prescribe that game decision. Committed child records remain inspectable without rerunning them.
 
@@ -264,16 +296,36 @@ A reference to an existing result and delegation to child work remain distinct. 
 
 ### Remaining API questions
 
-- Whether authority denial of a proposal ends the invocation or only rejects that submission.
+- Privacy defaults for notification and delivery resources, and how resource discovery, change feeds, and checkpoint metadata respect those policies.
+- Exact plain-send results and whether to expose an explicitly combined post-and-response-request operation.
+- Whether inbox items identify the source version or checkpoint that triggered delivery; this is proposed, not yet agreed.
 - Exact function signatures, schemas, HTTP code mappings, and action-specific outcome bodies.
 - Representation of resource versions, absence preconditions, and collection membership dependencies.
 - Submission/send ID scope and retention, and handling an ID reused with different content.
 - Linking successive proposals and conflict records to their pending invocation.
-- Recording pre-admission rejections and any checkpoints created by rejection records, separately from the rejected changes.
+- How pre-admission rejections are represented and where their records belong before a response invocation is admitted.
 - Outcome ordering tokens, pagination, and what next-outcome waiting returns after the caller has already seen the final outcome.
 - Failure-completion authority checks and the relationship between explicit completion and runtime-enforced expiry.
 
 ## Prior art
+
+### Cloud IAM comparison — December 2, 2026
+
+Randall requested comparing established IAM models before making further policy-composition decisions. The official documentation shows common building blocks, but different combining algorithms. The access-control design rule above adopts agreement-first, majority-next use of established cloud IAM behavior. Constrained z-index layers remain an agreed representation of that precedence, not an independent combining algorithm.
+
+| System | Documented model |
+| --- | --- |
+| [AWS IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html) | Identity and resource policies can grant access; explicit deny overrides allow. Permissions boundaries constrain permissions by intersection. Detailed evaluation depends on policy and principal type. |
+| [Google Cloud IAM](https://docs.cloud.google.com/iam/docs/policy-types) | Resource-attached role bindings grant permissions and inherit through the resource hierarchy. Deny policies and principal access boundaries restrict access. Required permissions must be granted and not blocked by applicable denials or boundaries. |
+| [Azure RBAC](https://learn.microsoft.com/en-us/azure/role-based-access-control/overview) | Principal, role definition, and scope form an assignment. Role permissions are additive; an applicable deny assignment blocks access. Management and data operations have distinct permission sets. |
+| [Cloudflare account IAM](https://developers.cloudflare.com/fundamentals/manage-members/policies/) | Policies combine actor, resource group (scope), and permission group (roles). Effective permissions are the union of direct and group-assigned policies. |
+| [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/) | Application-access policies use action-type precedence and configured order. Bypass and Service Auth are evaluated before Block and Allow. The first matching Allow or Block ends evaluation. This is distinct from account IAM. |
+
+Synthesis: model a request using principal, operation/permission, resource scope, and conditions. Roles group permissions; assignments or grants bind them to principals at a scope. Cloud IAM permissions are not automatically equivalent to CWP's independently defined action contracts. Policy attachment to resources and hierarchy does not establish that all policy must live on resource definitions.
+
+Direction under the agreement-first, majority-next rule: use the established IAM default-deny and explicit-grant approach, with explicit denials overriding grants as supported by AWS, Google Cloud, and Azure. Permission boundaries are relevant prior art; their exact CWP counterpart and composition rules still require comparison rather than blanket adoption. A nonmatching rule contributes no decision. Default denial is the absence of a sufficient grant, not an explicit deny rule that would defeat every grant. Treat read, mutation, notification delivery, and policy administration as permissions evaluated through the same model. Constrained layers may express this precedence; freely reorderable first-match rules are not the general authorization model.
+
+### Earlier workspace references
 
 These references informed the discussion; only the named documents were read, without following their links. Use workspace-bound references rather than personal drive URLs or machine-local paths:
 
