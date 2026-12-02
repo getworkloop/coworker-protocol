@@ -24,12 +24,23 @@
   (if (rbel/source 'located-p call) call
       (rbel/stack-source stack)))
 
+(def rbel/load-operator (operator)
+  (or (id operator 'apply)
+      (and (pair operator)
+           (pair (cdr operator))
+           (id (cadr operator) 'prim)
+           (pair (cddr operator))
+           (id (caddr operator) 'load))))
+
 (def evcall2 (call environment stack results machine)
-  (rbel/reference-evcall2 call environment
-    (if ((isa 'mac) (car results))
-        (rbel/source-frame (rbel/source-call call stack) stack)
-        stack)
-    results machine))
+  (let operator (car results)
+    (if ((isa 'mac) operator)
+        (rbel/reference-evcall2 call environment
+          (rbel/source-frame (rbel/source-call call stack) stack) results machine)
+        (let located (if (and (rbel/load-operator operator) (no (rbel/source 'located-p call)))
+                         (rbel/source 'copy-site call (rbel/stack-source stack))
+                         call)
+          (rbel/reference-evcall2 located environment stack results machine)))))
 
 ; A function built by a macro can be called after the expansion has returned.
 ; Preserve the expansion site for its generated body without wrapping an
