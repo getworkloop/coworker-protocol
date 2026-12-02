@@ -113,7 +113,7 @@ for expression, data, error in [
     ('(rbel/read-line)', b'\xff\n', b'invalid UTF-8 input line'),
     ('(rbel/read-line rbel/stdout)', b'', b'expected an input stream'),
     ('(do (rbel/read-line) (rdb rbel/stdin))', b'a\nb\n', b'already in line mode'),
-    ('(do (rdb rbel/stdin) (rbel/read-line))', b'a\n', b'already in bit mode'),
+    (f'(do {next_bit} (next-bit rbel/stdin) (rbel/read-line))', b'a\n', b'already in bit mode'),
 ]:
     assert error in run(expression, data=data, ok=False).stderr
 
