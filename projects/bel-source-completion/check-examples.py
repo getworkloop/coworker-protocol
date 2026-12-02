@@ -74,8 +74,9 @@ def legacy_check(record, command, truthiness):
         # The printed random sequence is illustrative; check the documented
         # length and range rather than asking the host for a fixed sequence.
         form = f"(let xs {expression} (if (and (= (len xs) 10) (all [and (<= 0 _) (< _ 10)] xs)) 'source-example-passed (err 'source-example-mismatch)))"
-    elif record['line'] == 4413 and truthiness:
-        form = f"(if (= (map [if _ t nil] {expression}) '{expected}) 'source-example-passed (err 'source-example-mismatch))"
+    elif record['line'] in (4413, 5645) and truthiness:
+        actual = f'(map [if _ t nil] {expression})' if record['line'] == 4413 else f'(if {expression} t nil)'
+        form = f"(if (= {actual} '{expected}) 'source-example-passed (err 'source-example-mismatch))"
     else:
         form = f"(if (= {expression} '{expected}) 'source-example-passed (err 'source-example-mismatch))"
     try:
@@ -96,14 +97,14 @@ def legacy_check(record, command, truthiness):
     return dict(line=record['line'], status='passed' if passed else 'failed',
                 kind=kind, stdout=result.stdout.decode(errors='replace'),
                 stderr=result.stderr.decode(errors='replace'),
-                interpretation='truthiness' if record['line'] == 4413 and truthiness else kind)
+                interpretation='truthiness' if record['line'] in (4413, 5645) and truthiness else kind)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=pathlib.Path)
     parser.add_argument('--truthiness-illustration', action='store_true',
-                        help='check line 4413 as a documented truthiness illustration')
+                        help='check lines 4413 and 5645 as documented truthiness illustrations')
     parser.add_argument('--command', nargs=argparse.REMAINDER,
                         help='CLI command to check all legacy examples')
     args = parser.parse_args()
