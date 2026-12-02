@@ -595,6 +595,9 @@ mod tests {
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         let form = Reader::new("(set host-first 'value host-second host-first)").read_one().unwrap();
         assert_value(&evaluator.runtime_form(form).unwrap(), "value");
+        // Only private data names changed. Revalidate the unchanged helpers;
+        // this assertion concerns assignment order, not printer deoptimization.
+        evaluator.activate_bundled_compiler(false);
         let form = Reader::new("(set host-first 'wrong unmatched)").read_one().unwrap();
         assert!(evaluator.runtime_form(form).err().unwrap().contains("invalid-set-form"));
         let form = Reader::new("host-first").read_one().unwrap();
