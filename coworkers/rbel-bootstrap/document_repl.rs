@@ -413,6 +413,28 @@ mod tests {
     }
 
     #[test]
+    fn terminal_commands_save_to_a_path_with_spaces_clear_and_quit() {
+        let startup = Source::bundled("repl-start.rbel.md").unwrap();
+        let source = startup.read().unwrap();
+        let (mut evaluator, state) = prepare(Evaluator::for_stdin_document().unwrap(), startup, &source).unwrap();
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let path = std::env::temp_dir().join(format!("rbel saved {} {stamp}.rbel.md", std::process::id()));
+        let script = format!("'ready => ready\r\x1b:w {}\r'next => next\r\x1b:w\r\x1b:clear\r\x1b:q\r\x04", path.display());
+        let mut input = io::Cursor::new(script.as_bytes());
+        let mut output = Vec::new();
+        let result = interact(&mut evaluator, state, &source, &mut input, &mut output);
+        let saved = std::fs::read_to_string(&path);
+        if saved.is_ok() { std::fs::remove_file(&path).unwrap(); }
+        result.unwrap();
+
+        assert_eq!(saved.unwrap(), format!("{source}'ready => ready\n'next => next\n```\n"));
+        let output = String::from_utf8(output).unwrap();
+        assert_eq!(output.matches(&format!("Wrote {}", path.display())).count(), 2);
+        assert!(output.contains("\x1b[2J\x1b[H"));
+        assert_eq!(input.position(), script.len() as u64 - 1);
+    }
+
+    #[test]
     fn quoted_string_output_round_trips_as_a_saved_example() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         evaluator.load_repl().unwrap();
