@@ -1,6 +1,5 @@
 """Replay the guide's illustrated REPL sessions with their local setup."""
 import argparse
-import json
 import re
 import runpy
 import subprocess
@@ -34,6 +33,10 @@ def prompts(text):
         yield '\n'.join(lines[:split]), '\n'.join(lines[split:])
 
 
+def bel_string(text):
+    return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+
 def sessions():
     groups = {}
     for line, text in fences.items():
@@ -48,7 +51,7 @@ def sessions():
                 tag = expected.removeprefix('Error: ')
                 check = f"(eif message {expression} (id message '{tag}) nil)"
             elif line in display:
-                check = f'(= (record (print {expression})) {json.dumps(expected, ensure_ascii=False)})'
+                check = f'(= (record (print {expression})) {bel_string(expected)})'
             else:
                 check = f"(= {expression} '{expected})"
             forms.append(f'''(if {check} nil (err 'session-{line}-{index}))''')
@@ -61,8 +64,13 @@ if __name__ == '__main__':
     parser.add_argument('--only', type=int, nargs='+', help='replay particular session groups')
     parser.add_argument('--command', nargs=argparse.REMAINDER, required=True)
     args = parser.parse_args()
+    groups = sessions()
+    if args.only:
+        unknown = set(args.only) - groups.keys()
+        if unknown:
+            parser.error(f'unknown session groups {sorted(unknown)}')
     failures = []
-    for line, forms in sessions().items():
+    for line, forms in groups.items():
         if args.only and line not in args.only:
             continue
         with tempfile.TemporaryDirectory() as temp:
