@@ -15,7 +15,7 @@ paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbe
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
-proper pair char string literal bootstrap-global-cell get variable ev mev binding append
+proper pair char string literal bootstrap-global-cell get variable ev mev binding append evmark
 """.split())
 compiled = bootstrap_compiled | frozenset("""
 repl-line repl-plain-run repl-text-word repl-words
@@ -35,11 +35,15 @@ guarded_helpers = frozenset("""
 = all some in mem caris begins list cons reduce find map keep caddr cddr
 """.split())
 static_predicates = {("all", "char"): "all-with-char"}
-tail_regions = {"ev": {"mev", "vref", "sigerr", "evcall"}, "mev": {"ev", "sched"}}
+tail_regions = {
+    "ev": {"mev", "vref", "sigerr", "evcall"},
+    "mev": {"ev", "sched"},
+    "evmark": {"mev", "sigerr"},
+}
 region_globals = {"vmark", "forms"}
 optimizer_helpers = {"bootstrap-no-stack-marker", "bootstrap-reverse-onto", "bootstrap-append-prefixes"}
 public_helpers = frozenset("""
-public-plan-quote public-plan-member public-plan-parameters public-plan-string
+public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
 public-plan-application public-plan-form public-plan-library-specs public-plan-same-syntax
 public-plan-library-functions public-plan-library-primitives public-plan-library
@@ -388,6 +392,16 @@ class Lower:
                                 line(f"if !matches!({slot}, Value::Nil) {{"),
                                 "    " + return_value(slot), line("}")])
             return out + self.emit(operands[-1], slots, indent)
+        if self.name in tail_regions and isinstance(form, list) and form[0] == "case":
+            _, key, *arms = form
+            slot = self.slot()
+            out = [line(f"let {slot} = {self.expr(key, slots)};")]
+            for tag, body in zip(arms[::2], arms[1::2]):
+                assert isinstance(tag, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", tag)
+                test = f"matches!(&{slot}, Value::Symbol(name) if name.as_ref() == {json.dumps(tag)})"
+                out.extend([line(f"if {test} {{"), *self.emit(body, slots, indent+1), line("}")])
+            default = arms[-1] if len(arms) % 2 else "nil"
+            return out + self.emit(default, slots, indent)
         if self.name in tail_regions and isinstance(form, list):
             operator, *arguments = form
             if isinstance(operator, list) and operator[0] == "fn":

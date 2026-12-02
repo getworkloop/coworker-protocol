@@ -40,6 +40,10 @@ type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<N
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
 
+thread_local! {
+    static PUBLIC_LOOKUP_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512));
+}
+
 pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value) -> Option<Value> {
     let globe = evaluator.globals.get("globe")?.clone();
     let forms = evaluator.globals.get("forms")?.clone();
@@ -52,7 +56,8 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
         Some(list([super::symbol(name), syntax, Value::Closure(closure.clone())]))
     }));
     let fuel = list(std::iter::repeat_n(Value::Nil, 128));
-    let environment = list([globe, forms, library]);
+    let lookup_fuel = PUBLIC_LOOKUP_FUEL.with(Clone::clone);
+    let environment = list([globe, forms, library, lookup_fuel]);
     let input = [form, Value::Nil, Value::Nil, environment, fuel, super::symbol("t")];
     let prepared = PUBLIC_PLAN?(evaluator, &input).ok()?;
     if let Value::Pair(result) = prepared {
@@ -471,6 +476,63 @@ mod tests {
         evaluator.evaluate_bel(rebind).unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
         assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "replacement");
+    }
+
+    #[test]
+    fn compiled_marker_passes_future_arguments_and_defers_protection() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(marker) = &evaluator.globals["evmark"] else { unreachable!() };
+        let plan = marker.aot.get();
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(plan.is_some());
+        }
+
+        let future = Reader::new("(fn (stack results machine) results)").read_one().unwrap();
+        let future = evaluator.runtime_form(future).unwrap();
+        let stack = list([symbol("stack")]);
+        let results = list([symbol("kept")]);
+        let machine = list([Value::Nil, evaluator.globals["globe"].clone()]);
+        let args = [list([symbol("fut"), future.clone()]), Value::Nil, stack.clone(), results.clone(), machine.clone()];
+        if let Some(plan) = plan {
+            let Some(Step::Call(callable, passed)) = (plan.code)(&mut evaluator, &args).unwrap() else {
+                panic!("expected a future tail call");
+            };
+            assert!(identical(&callable, &future));
+            assert!(identical(&passed[0], &stack));
+            assert!(identical(&passed[1], &results));
+            assert!(identical(&passed[2], &machine));
+        }
+        assert!(identical(&evaluator.runtime_call("evmark", args.into()).unwrap(), &results));
+
+        let protection = Reader::new("(prot (quote discarded))").read_one().unwrap();
+        let args = [protection, Value::Nil, Value::Nil, results, machine];
+        if let Some(plan) = plan {
+            assert!((plan.code)(&mut evaluator, &args).unwrap().is_none());
+        }
+        assert_eq!(evaluator.runtime_call("evmark", args.into()).unwrap().to_string(), "kept");
+    }
+
+    #[test]
+    fn public_plan_declines_speculative_lookup_on_a_cyclic_globe() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let define = Reader::new("(def target () 'kept)").read_one().unwrap();
+        evaluator.evaluate_bel(define).unwrap();
+        let globe = evaluator.globals["globe"].clone();
+        let previous = cdr(&globe).unwrap();
+        let binding = crate::eval::association(&symbol("target"), globe.clone()).unwrap();
+        let cycle = Value::pair(Value::pair(symbol("unrelated"), Value::Nil), Value::Nil);
+        Primitive::Xdr.call(&mut evaluator, &[cycle.clone(), cycle.clone()]).unwrap();
+        let lookup = Value::pair(binding, cycle.clone());
+        Primitive::Xdr.call(&mut evaluator, &[globe.clone(), lookup]).unwrap();
+
+        let form = Reader::new("(target)").read_one().unwrap();
+        let declined = make_public_plan(&mut evaluator, form.clone()).is_none();
+        let actual = evaluator.evaluate_bel(form);
+        Primitive::Xdr.call(&mut evaluator, &[globe, previous]).unwrap();
+        Primitive::Xdr.call(&mut evaluator, &[cycle, Value::Nil]).unwrap();
+
+        assert!(declined);
+        assert_eq!(actual.unwrap().to_string(), "kept");
     }
 
     #[test]

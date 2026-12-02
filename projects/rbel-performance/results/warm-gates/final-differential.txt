@@ -1,0 +1,8 @@
+native semantic-checks matching expected status 0
+wasm semantic-checks matching expected status 0
+native marker-checks matching expected status 0
+wasm marker-checks matching expected status 0
+native marker-location matching expected status 1
+wasm marker-location matching expected status 1
+native marker-unknown matching expected status 1
+wasm marker-unknown matching expected status 1
