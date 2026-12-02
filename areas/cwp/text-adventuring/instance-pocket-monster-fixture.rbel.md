@@ -1,6 +1,9 @@
 # Pocket Monsters instance fixture
 
-The opening turn starts with @you as graph owner and @gm backed by a person.
+The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) loads
+this fixture to give each run the same starting data. The fixture names the
+runtime, the coworkers, their integrations, and the resources the opening uses.
+@you owns the graph and plays from the RBel REPL. A person plays @gm.
 
 ```rbel code=pocket-monster-fixture-refs
 (load "rbel.rbel.md")
@@ -16,7 +19,11 @@ The opening turn starts with @you as graph owner and @gm backed by a person.
 (set pocket-monster/game-state-ref 'pocket-monsters-game-state)
 ```
 
-The walkthrough supplies these grant refs when making requests as @you or @gm.
+The walkthrough passes grant refs with requests. Each grant below is assigned
+to a coworker and names the operations that coworker may request. @you’s
+invocation grant covers creating the conversation, sending a message, and
+reading the stored result. @gm’s read grant lets them follow the inbox item
+to the opening message.
 
 ```rbel code=pocket-monster-fixture-grant-refs
 (set pocket-monster/@you/invocation-grant-ref 'you-invocation-grant)
@@ -30,8 +37,11 @@ The walkthrough supplies these grant refs when making requests as @you or @gm.
 (set pocket-monster/@gm/fulfill-grant-ref 'gm-fulfill-grant)
 ```
 
-The instance starts with a conversation collection, an empty @gm inbox, and
-the scenario and game state @gm reads before replying.
+The conversation collection supplies the participants and subscribes @gm to
+new messages. @gm’s inbox is empty at the start, and the scenario and game
+state are available to @gm. Each resource lists its readers alongside its data.
+The walkthrough creates the conversation and posts the opening message through
+the [demo runtime](./runtime-demo.rbel.md).
 
 ```rbel code=pocket-monster-fixture-instance
 (set pocket-monster/instance-fixture
