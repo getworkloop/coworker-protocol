@@ -1,0 +1,174 @@
+//! Bel streams carry bits most-significant first. Each evaluator owns its
+//! initial streams and their pending bits, including after image restoration.
+use super::{eval::{symbol, text_value}, Value};
+use std::collections::HashMap;
+use std::fs::File;
+use std::io::{self, Read, Write};
+
+pub(super) const STDIN: u32 = 0;
+pub(super) const STDOUT: u32 = 1;
+pub(super) const STDERR: u32 = 2;
+
+enum Port { Input(File, bool), Output(File), Stdin, Stdout, Stderr }
+
+struct Stream { port: Port, byte: u8, bits: u8 }
+
+pub(super) struct Streams { open: HashMap<u32, Stream>, next: u32 }
+
+impl Default for Streams {
+    fn default() -> Self {
+        let open = [(STDIN, Port::Stdin), (STDOUT, Port::Stdout), (STDERR, Port::Stderr)]
+            .map(|(id, port)| (id, Stream { port, byte: 0, bits: 0 })).into();
+        Self { open, next: 3 }
+    }
+}
+
+impl Streams {
+    pub(super) fn open(&mut self, path: &str, mode: &Value) -> Result<Value, String> {
+        let port = match mode {
+            Value::Symbol(name) if name.as_ref() == "in" => {
+                let file = File::open(path).map_err(|e| e.to_string())?;
+                let regular = file.metadata().map_err(|e| e.to_string())?.is_file();
+                Port::Input(file, regular)
+            }
+            Value::Symbol(name) if name.as_ref() == "out" => Port::Output(File::create(path).map_err(|e| e.to_string())?),
+            _ => return Err("ops expects in or out".into()),
+        };
+        let id = self.next;
+        self.next = id.checked_add(1).ok_or("too many streams")?;
+        self.open.insert(id, Stream { port, byte: 0, bits: 0 });
+        Ok(Value::Stream(id))
+    }
+
+    pub(super) fn status(&self, stream: &Value) -> Result<Value, String> {
+        let Value::Stream(id) = stream else { return Err("stat expects a stream".into()) };
+        Ok(symbol(match self.open.get(id).map(|s| &s.port) {
+            Some(Port::Input(..) | Port::Stdin) => "in",
+            Some(_) => "out",
+            None => "closed",
+        }))
+    }
+
+    pub(super) fn close(&mut self, stream: &Value) -> Result<Value, String> {
+        let Value::Stream(id) = stream else { return Err("cls expects a stream".into()) };
+        let stream = self.open.get_mut(id).ok_or("stream is closed")?;
+        if matches!(stream.port, Port::Output(_) | Port::Stdout | Port::Stderr) {
+            if stream.bits != 0 { return Err("incomplete byte on output stream".into()) }
+            stream.writer()?.flush().map_err(|e| e.to_string())?;
+        }
+        self.open.remove(id);
+        Ok(Value::Nil)
+    }
+
+    fn stream(&mut self, value: &Value, initial: u32) -> Result<&mut Stream, String> {
+        let id = match value {
+            Value::Nil => initial,
+            Value::Stream(id) => *id,
+            _ => return Err("expected a stream".into()),
+        };
+        self.open.get_mut(&id).ok_or_else(|| "stream is closed".into())
+    }
+
+    pub(super) fn write_bit(&mut self, bit: &Value, output: &Value) -> Result<Value, String> {
+        let Value::Character(c @ ('0' | '1')) = bit else { return Err("wrb expects a bit".into()) };
+        let stream = self.stream(output, STDOUT)?;
+        if !matches!(stream.port, Port::Output(_) | Port::Stdout | Port::Stderr) {
+            return Err("expected an output stream".into());
+        }
+        let byte = (stream.byte << 1) | u8::from(*c == '1');
+        if stream.bits == 7 {
+            let mut writer = stream.writer()?;
+            writer.write_all(&[byte]).map_err(|e| e.to_string())?;
+            writer.flush().map_err(|e| e.to_string())?;
+            drop(writer);
+            stream.bits = 0;
+            stream.byte = 0;
+        } else {
+            stream.bits += 1;
+            stream.byte = byte;
+        }
+        Ok(bit.clone())
+    }
+
+    pub(super) fn read_bit(&mut self, input: &Value) -> Result<Value, String> {
+        let stream = self.stream(input, STDIN)?;
+        if stream.bits == 0 {
+            let mut buf = [0];
+            let read = match &mut stream.port {
+                Port::Input(file, true) => file.read(&mut buf),
+                Port::Input(file, false) => read_ready(file, &mut buf),
+                Port::Stdin => stdin_byte(&mut buf),
+                _ => return Err("expected an input stream".into()),
+            };
+            match read {
+                Ok(0) => return Ok(symbol("eof")),
+                Ok(_) => { stream.byte = buf[0]; stream.bits = 8; }
+                Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted) => return Ok(Value::Nil),
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+        stream.bits -= 1;
+        Ok(Value::Character(if stream.byte & (1 << stream.bits) == 0 { '0' } else { '1' }))
+    }
+}
+
+impl Stream {
+    fn writer(&mut self) -> Result<Box<dyn Write + '_>, String> {
+        match &mut self.port {
+            Port::Output(file) => Ok(Box::new(file)),
+            Port::Stdout => Ok(Box::new(io::stdout().lock())),
+            Port::Stderr => Ok(Box::new(io::stderr().lock())),
+            _ => Err("expected an output stream".into()),
+        }
+    }
+}
+
+#[cfg(any(unix, target_os = "wasi"))]
+fn ready(fd: i32) -> io::Result<()> {
+    #[repr(C)]
+    struct PollFd { fd: i32, events: i16, revents: i16 }
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "wasi"))]
+    type Count = u32;
+    #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "wasi")))]
+    type Count = usize;
+    extern "C" { fn poll(fds: *mut PollFd, n: Count, timeout: i32) -> i32; }
+    let mut p = PollFd { fd, events: 1, revents: 0 };
+    // poll writes only to this single pollfd, for the duration of the call.
+    match unsafe { poll(&mut p, 1, 0) } {
+        -1 => Err(io::Error::last_os_error()),
+        0 => Err(io::ErrorKind::WouldBlock.into()),
+        _ => Ok(()),
+    }
+}
+
+#[cfg(any(unix, target_os = "wasi"))]
+fn read_ready(file: &mut File, buf: &mut [u8; 1]) -> io::Result<usize> {
+    #[cfg(unix)] use std::os::fd::AsRawFd;
+    #[cfg(target_os = "wasi")] use std::os::wasi::io::AsRawFd;
+    ready(file.as_raw_fd())?;
+    file.read(buf)
+}
+
+#[cfg(any(unix, target_os = "wasi"))]
+fn stdin_byte(buf: &mut [u8; 1]) -> io::Result<usize> {
+    ready(0)?;
+    extern "C" { fn read(fd: i32, data: *mut std::ffi::c_void, size: usize) -> isize; }
+    // Read exactly one byte after polling, so no private stdin buffer can
+    // hide available bytes from the next poll.
+    match unsafe { read(0, buf.as_mut_ptr().cast(), 1) } {
+        -1 => Err(io::Error::last_os_error()),
+        n => Ok(n as usize),
+    }
+}
+
+pub(super) fn characters() -> Value {
+    // Latin-1 covers the reference reader's syntax (including broken bar).
+    // Include other characters present in the bundled guide as well.
+    let characters: std::collections::BTreeSet<_> = (0..=255).map(|n| char::from(n as u8))
+        .chain(include_str!("../../areas/rbel/bel.rbel.md").chars()).collect();
+    Value::list(characters.into_iter().map(|c| {
+        let bits: String = c.to_string().bytes().flat_map(|b| (0..8).rev().map(move |shift|
+            if b & (1 << shift) == 0 { '0' } else { '1' })).collect();
+        Value::pair(Value::Character(c), text_value(&bits))
+    }), Value::Nil)
+}

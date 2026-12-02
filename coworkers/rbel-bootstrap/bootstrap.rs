@@ -3,6 +3,7 @@ mod document;
 mod document_repl;
 mod eval;
 mod source;
+mod streams;
 #[cfg(test)]
 mod loader_tests;
 
@@ -19,6 +20,7 @@ enum Value {
     Nil,
     Symbol(Rc<str>),
     Character(char),
+    Stream(u32),
     Closure(Rc<eval::Closure>),
     Primitive(eval::Primitive),
     Pair(Rc<Pair>),
@@ -78,6 +80,7 @@ impl Display for Value {
                 }
                 write!(f, "\\{character}")
             }
+            Self::Stream(_) => f.write_str("<stream>"),
             Self::Closure(_) => f.write_str("#<closure>"),
             Self::Primitive(_) => f.write_str("#<primitive>"),
             Self::Pair(_) => {

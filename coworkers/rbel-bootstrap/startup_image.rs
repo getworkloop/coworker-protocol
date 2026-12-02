@@ -15,6 +15,7 @@ enum Key {
     Closure(*const Closure),
     Symbol(Rc<str>),
     Character(char),
+    Stream(u32),
     Primitive(u8),
     Nil,
 }
@@ -36,6 +37,7 @@ impl Encoder {
             Value::Pair(pair) => Key::Pair(Rc::as_ptr(pair)),
             Value::Closure(closure) => Key::Closure(Rc::as_ptr(closure)),
             Value::Symbol(symbol) => Key::Symbol(symbol.clone()),
+            Value::Stream(id) => Key::Stream(*id),
             Value::Character(character) => Key::Character(*character),
             Value::Primitive(primitive) => Key::Primitive(*primitive as u8),
             Value::Nil => Key::Nil,
@@ -82,6 +84,11 @@ impl Encoder {
     fn value(&mut self, bytes: &mut Vec<u8>, value: Value) -> Result<()> {
         match value {
             Value::Nil => bytes.push(0),
+            Value::Stream(id) => {
+                if id > super::super::streams::STDERR { return Err("startup image contains an open file handle".into()) }
+                bytes.push(6);
+                word(bytes, id);
+            }
             Value::Symbol(value) => { bytes.push(1); text(bytes, &value); }
             Value::Character(value) => { bytes.push(2); word(bytes, value as u32); }
             Value::Primitive(value) => { bytes.push(3); bytes.push(value as u8); }
@@ -194,7 +201,9 @@ impl<'a> Input<'a> {
             3 => {
                 let primitives = [Primitive::Id, Primitive::Type, Primitive::Join,
                     Primitive::Car, Primitive::Cdr, Primitive::Error, Primitive::Load,
-                    Primitive::Xdr, Primitive::BindHost, Primitive::ReplHost];
+                    Primitive::Xdr, Primitive::BindHost, Primitive::ReplHost,
+                    Primitive::Xar, Primitive::Sym, Primitive::Nom, Primitive::Wrb, Primitive::Rdb,
+                    Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
@@ -229,6 +238,11 @@ impl<'a> Input<'a> {
                 let scope = self.scope(scopes)?;
                 let compiled = self.byte()? != 0;
                 return Ok(Node::Closure { parameters, body, scope, compiled });
+            }
+            6 => {
+                let id = self.word()?;
+                if id > super::super::streams::STDERR { return Err("bad startup stream".into()); }
+                Value::Stream(id)
             }
             _ => return Err("bad startup image tag".into()),
         };
@@ -371,7 +385,7 @@ impl Evaluator {
         let state = decoder.value(state)?;
         let globals = GlobalBindings { values: decoder.bindings(&bindings)?, ..GlobalBindings::default() };
         let evaluator = Self {
-            globals, document, origin: None, block_kind: None, loaded_output: Vec::new(),
+            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(),
             expansion_revision: 0, bundled_compiler: None,
             #[cfg(rbel_startup_images)]
             compiled_literals: Vec::new(),
