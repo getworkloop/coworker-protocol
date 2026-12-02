@@ -8,7 +8,7 @@ Bel’s `get` and its dependency `find` are available to programs. The [standard
 
 The VM also has a fix for tail calls that change source files: adjacent source-restoration frames are combined without losing the outer source restoration. A regression test exercises calls across two sources.
 
-The reference reader, printer, and their dependencies are available to programs. Cross-file global assignments warn through `rbel/warn`. Use `unsafeset` for an intentional overwrite. Combined verification is underway. [Integration status](../../projects/bel-source-completion/integration.md)
+The reference reader, printer, and their dependencies are available to programs. Cross-file global assignments warn through `rbel/warn`. Use `unsafeset` for an intentional overwrite. Combined verification passes; implementation is ready for review in PR #18. [Integration status](../../projects/bel-source-completion/integration.md)
 
 ## Library names
 

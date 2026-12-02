@@ -1,6 +1,6 @@
 # RBel project integration
 
-The three projects started at `9485fe0`. Their implementations are combined on `work/rbel-project-integration`. Final verification of the combined build is underway.
+The three projects started at `9485fe0`. Their implementations are combined on `work/rbel-project-integration`. Combined verification passes. The implementation is ready for review in [PR #18](https://github.com/getworkloop/coworker-protocol/pull/18). [Verification results](verification.md)
 
 | Project | Implementation branch | Integrated changes |
 | --- | --- | --- |

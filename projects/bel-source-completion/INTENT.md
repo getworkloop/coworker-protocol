@@ -8,7 +8,7 @@ Make the full checked-in Bel source executable in RBel. Preserve Paul Graham’s
 
 RBel runs the reference `read`, `print`, `pr`, and `prn`, their dependencies, and the remaining library in [bel.rbel.md](../../areas/rbel/bel.rbel.md). The CLI and REPL use Bel for value output, saved transcripts, and value-bearing diagnostics. The host provides stream handles and primitive I/O. The bespoke Rust printer and the REPL’s `display-text` operation have been removed.
 
-The reference differs from `9485fe0` only in its 357 enabling fence directives. Four definitions use documented bootstrap equivalents. The implementation is integrated, and combined verification is underway. [Reference coverage](reference-coverage.md) · [Integration](integration.md)
+The reference differs from `9485fe0` only in its 357 enabling fence directives. Four definitions use documented bootstrap equivalents. The implementation is integrated and combined verification passes. [Verification results](verification.md) [Reference coverage](reference-coverage.md) · [Integration](integration.md)
 
 ## End State
 
