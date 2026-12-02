@@ -203,13 +203,24 @@
                   r m))
       (rbel/apply-source-macro mac args a s r m)))
 
+; Ask the installed bracket transformer to wrap an empty body. Its quoted
+; parameter list is shared by every invocation, including general reads.
+(set rbel/public-bracket-parameters
+  (bel '(dyn rdlist (fn (source end base share) (list nil share))
+          (cadr (car ((cdr (get \[ syntax id)) (list "]") nil nil))))))
+
+(def rbel/public-reader-form (text budget)
+  (or (rbel/read-ordinary-atom text budget)
+      (let root (list 'root (join nil nil) rbel/public-bracket-parameters)
+        (rbel/reader-iterate (list text (list root) budget nil)))))
+
 ; Parse a supported queue without changing it until a complete public form
 ; is known. The returned cursor is the exact unread tail of the queue.
 (def rbel/read-simple-queue (source)
   (if (pair source)
       (let text (car source)
         (if (and text (rbel/finite-spine text text) (rbel/simple-reader-text text))
-            (let parsed (rbel/reader-form text (rbel/repl-host 'reader-budget))
+            (let parsed (rbel/public-reader-form text (rbel/repl-host 'reader-budget))
               (if (id (car parsed) 'ok)
                   (let changed (xar source (caddr parsed))
                     (list (cadr parsed)))))))))
@@ -218,7 +229,7 @@
 ; syntax it has already checked. Parse at runtime and leave invalid input
 ; to the ordinary reader.
 (def rbel/read-compiled-text (text)
-  (let parsed (rbel/reader-form text (rbel/repl-host 'reader-budget))
+  (let parsed (rbel/public-reader-form text (rbel/repl-host 'reader-budget))
     (if (id (car parsed) 'ok)
         (cadr parsed)
         (err 'unsupported-compiled-reader-input))))

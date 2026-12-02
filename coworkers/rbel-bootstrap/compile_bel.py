@@ -605,7 +605,7 @@ REFERENCE_FORMS = {
     ('def', 'rbel/evaluate-form'): '7333e478c85dd81c93f2dbdf15fbfb6475a3abe1dfd385b9f5a98cd775dc92d6',
     ('def', 'rbel/example-result'): 'de19b564faa9872a80d2bf197a1324f399a2d1ed2b1cdc75af11b4c9858fccf3',
     ('def', 'rbel/repl-render'): '3c76f67acc89ede384f21ca7ed22580c740763d7dff7094f09bfbef6bff0b120',
-    ('def', 'rbel/reader-close'): '23d0fe29be92bdcc17860f75350e07d983cd13e2e222eda8cbb095b9d20837d7',
+    ('def', 'rbel/reader-close'): '538cbc013f62d3cf99c7b68d170acc54ed6bc2c7eb6590a6edccf85f539f58e2',
     ('def', 'rbel/reader-deliver'): 'e779ea46c31995871258403b935a0e87affd67eca2c34823395f8b876a9bd4c7',
     ('def', 'rbel/reader-character'): 'f65a6403955c96479ddf94a4a3cecd1097cb74874161d8c15d2df391644b4f70',
     ('def', 'rbel/reader-string'): '569d08a30ccbeeb640509ad96f6738d28ed83d66f20ec9a35af0a6cafda8b3fe',

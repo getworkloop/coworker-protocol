@@ -671,11 +671,22 @@ mod tests {
         let numeric_bracket = read(r#"(read (list "[a1]"))"#);
         if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
             assert!(make_public_plan(&mut evaluator, plain).is_some());
+            assert!(make_public_plan(&mut evaluator, simple_bracket.clone()).is_some());
         }
-        assert!(make_public_plan(&mut evaluator, simple_bracket.clone()).is_none());
         let simple = evaluator.evaluate_bel(simple_bracket).unwrap();
         let numeric = evaluator.evaluate_bel(numeric_bracket).unwrap();
-        assert!(identical(&car(&cdr(&simple).unwrap()).unwrap(), &car(&cdr(&numeric).unwrap()).unwrap()));
+        let parameters = |form: &Value| car(&cdr(form).unwrap()).unwrap();
+        let reference = parameters(&numeric);
+        assert!(identical(&parameters(&simple), &reference));
+
+        let queue = list([text_value("[[a]] tail")]);
+        let form = list([symbol("read"), list([symbol("quote"), queue.clone()])]);
+        let nested = evaluator.evaluate_bel(form).unwrap();
+        crate::assert_value(&nested, "(fn (_) ((fn (_) (a))))");
+        let body = car(&cdr(&cdr(&nested).unwrap()).unwrap()).unwrap();
+        assert!(identical(&parameters(&nested), &reference));
+        assert!(identical(&parameters(&car(&body).unwrap()), &reference));
+        crate::assert_value(&car(&queue).unwrap(), r#"" tail""#);
     }
 
     #[test]
