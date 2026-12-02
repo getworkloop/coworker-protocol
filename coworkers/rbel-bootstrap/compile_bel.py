@@ -77,6 +77,7 @@ public-plan-current-library-binding public-plan-unary public-plan-known-whole
 public-plan-repeat-random public-plan-repeat public-plan-do-with-literal-tail public-plan-root
 public-plan-first-true public-plan-apply-or public-plan-let public-plan-new-list
 public-plan-local-spine public-plan-local-location public-plan-fresh-let-body
+public-plan-pattern-names public-plan-host-pattern-scope public-plan-pattern-let
 public-plan-quoted-atom public-plan-atomic-equality public-plan-bind-locals public-plan-callback public-plan-find
 public-plan-whole-value public-plan-sort-order public-plan-sort-mode public-plan-proper-list public-plan-sort-input public-plan-sort
 public-plan-read-queue
@@ -85,7 +86,7 @@ public-plan-exit-value public-plan-continuation-exit
 public-plan-immediate-catch public-plan-ccc-body public-plan-immediate-ccc
 public-plan-real-value public-plan-real-operand public-plan-real-arithmetic
 """.split())
-fallback = frozenset("""coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+fallback = frozenset("""host-pattern-bind coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-render rbel/evaluate-form repl-fold rbel/repl-finish-example rbel/repl-saved-result""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
@@ -707,6 +708,7 @@ def lower_symbol_span(params, form):
 REFERENCE_SOURCES = {
     'bel.rbel.md': 'e0e2cd50f5a2ede8fea7017776fea6e6eac0f580ae151774cf5e58a41db8647d',
     'bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
+    'bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
     'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
 }
 
