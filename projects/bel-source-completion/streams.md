@@ -39,3 +39,5 @@ Run `check-codex-stdio.py --benchmark <rbel>` for the 64-, 256-, and
 initialize handshake, or add `--turn` to exercise streaming text and
 completion with a fixed prompt. `--direct` connects the same driver
 directly to the app-server as a control.
+
+For live gameplay, the [Pocket Monsters REPL guide](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) uses a Rust adapter that owns the Codex connection across moves. The Python commands above exercise the RBel line transport.

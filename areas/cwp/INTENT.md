@@ -6,7 +6,7 @@ Let people, AI, and deterministic software work together as coworkers. Give each
 
 ## Current State
 
-The CWP draft explains the cooperation model and introduces resources and references. Many core definitions remain incomplete. The [Pocket Monsters walkthrough](text-adventuring/invocation-pocket-monster.rbel.md) runs a person-backed opening and a software-backed turn. Readers can inspect the selected integration, reply, and Roller’s outcome. A live AI-backed turn is planned.
+The CWP draft explains the cooperation model and introduces resources and references. Many core definitions remain incomplete. The [Pocket Monsters walkthrough](text-adventuring/invocation-pocket-monster.rbel.md) runs a person-backed opening and a software-backed turn. Readers can inspect the selected integration, reply, and Roller’s outcome. The [live watchtower demo](text-adventuring/play-pocket-monsters.rbel.md) lets readers take successive turns with Codex-backed @gm in the RBel REPL.
 
 ## End State
 

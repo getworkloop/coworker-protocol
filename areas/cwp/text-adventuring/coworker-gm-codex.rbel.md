@@ -1,7 +1,9 @@
 # Codex adapter fixture
 
-@gm’s Codex integration uses this deterministic RBel adapter for the watchtower
-turn. It submits a prepared reply through the same action as the berry turn.
+@gm’s Codex integration uses this adapter for the watchtower turn. The
+walkthrough supplies prepared text. The [live REPL demo](./play-pocket-monsters.rbel.md)
+reads the player’s message and obtains a Codex reply. Both submit the text
+through the same CWR reply action.
 
 ```rbel code=gm-codex-respond
 (load "rbel.rbel.md")
