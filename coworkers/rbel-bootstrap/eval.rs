@@ -193,6 +193,15 @@ pub(super) fn identical(left: &Value, right: &Value) -> bool {
     }
 }
 
+pub(super) fn structurally_equal(left: &Value, right: &Value) -> bool {
+    if identical(left, right) { return true }
+    if let (Value::Pair(a), Value::Pair(b)) = (left, right) {
+        let (a, b) = (a.borrow(), b.borrow());
+        return structurally_equal(&a.0, &b.0) && structurally_equal(&a.1, &b.1);
+    }
+    false
+}
+
 impl Evaluator {
     #[cfg(any(test, not(rbel_startup_images)))]
     pub(super) fn bundled_document(name: &'static str) -> Result<Self> {
@@ -368,15 +377,7 @@ impl Evaluator {
             return self.call(equality, vec![actual, expected], &Scope::default(), 0)
                 .map(|value| !matches!(value, Value::Nil));
         }
-        fn equal(left: &Value, right: &Value) -> bool {
-            if identical(left, right) { return true }
-            if let (Value::Pair(a), Value::Pair(b)) = (left, right) {
-                let (a, b) = (a.borrow(), b.borrow());
-                return equal(&a.0, &b.0) && equal(&a.1, &b.1);
-            }
-            false
-        }
-        Ok(equal(&actual, &expected))
+        Ok(structurally_equal(&actual, &expected))
     }
 }
 

@@ -1,4 +1,4 @@
-use super::{eval::Evaluator, load_document, Reader};
+use super::{eval::Evaluator, load_document, Reader, Value};
 use std::{fs, path::{Path, PathBuf}, sync::atomic::{AtomicUsize, Ordering}, time::{SystemTime, UNIX_EPOCH}};
 
 struct Files(PathBuf);
@@ -29,8 +29,8 @@ impl Drop for Files {
     fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
 }
 
-fn value(evaluator: &mut Evaluator, expression: &str) -> Result<String, String> {
-    evaluator.evaluate_bel(Reader::new(expression).read_one().unwrap()).map(|v| v.to_string())
+fn value(evaluator: &mut Evaluator, expression: &str) -> Result<Value, String> {
+    evaluator.evaluate_bel(Reader::new(expression).read_one().unwrap())
 }
 
 fn run(path: &Path) -> Evaluator {
@@ -68,7 +68,7 @@ fn local_layers_replace_definitions_in_source_order() {
 (def current () (version))
 (load "rbel.rbel.md")
 (set order (join (current) order))"#);
-    assert_eq!(value(&mut run(&path), "order").unwrap(), "(rbel literate plain caller)");
+    crate::assert_value(&value(&mut run(&path), "order").unwrap(), "(rbel literate plain caller)");
 
 }
 
@@ -84,9 +84,9 @@ fn explicit_library_preserves_user_closures_and_loads_from_the_issuing_file() {
 (load "rbel.rbel.md")
 (def role () 'late)"#);
     let mut evaluator = run(&path);
-    assert_eq!(value(&mut evaluator, "(captured)").unwrap(), "(outer . late)");
-    assert_eq!(value(&mut evaluator, r#"(list (read-sibling "next.bel") sibling)"#).unwrap(), "(nil from-parts)");
-    assert_eq!(value(&mut evaluator, r#"(list (load "rbel.rbel.md") (role))"#).unwrap(), "(nil late)");
+    crate::assert_value(&value(&mut evaluator, "(captured)").unwrap(), "(outer . late)");
+    crate::assert_value(&value(&mut evaluator, r#"(list (read-sibling "next.bel") sibling)"#).unwrap(), "(nil from-parts)");
+    crate::assert_value(&value(&mut evaluator, r#"(list (load "rbel.rbel.md") (role))"#).unwrap(), "(nil late)");
 }
 
 #[test]
@@ -99,22 +99,22 @@ fn plain_document_runs_in_bel_and_sees_definitions_from_a_nested_load() {
 (set saved (hold (err 'not-evaluated)))
 (set loaded (list (load "definitions.bel") (prior) (added)))"#);
     let mut evaluator = run(&path);
-    assert_eq!(value(&mut evaluator, "saved").unwrap(), "(err (quote not-evaluated))");
-    assert_eq!(value(&mut evaluator, "loaded").unwrap(), "(nil updated updated)");
-    assert_eq!(
-        value(&mut evaluator, "(or nil (case 'key key 'selected) (err 'not-evaluated))").unwrap(),
+    crate::assert_value(&value(&mut evaluator, "saved").unwrap(), "(err (quote not-evaluated))");
+    crate::assert_value(&value(&mut evaluator, "loaded").unwrap(), "(nil updated updated)");
+    crate::assert_value(
+        &value(&mut evaluator, "(or nil (case 'key key 'selected) (err 'not-evaluated))").unwrap(),
         "selected",
     );
-    assert!(value(&mut evaluator, "(quote a b)").unwrap_err().contains("bad-form"));
+    assert!(value(&mut evaluator, "(quote a b)").err().unwrap().contains("bad-form"));
     assert!(value(&mut evaluator, "library-loaded").is_err());
     value(&mut evaluator, r#"(load "rbel.rbel.md")"#).unwrap();
-    assert_eq!(value(&mut evaluator, "library-loaded").unwrap(), "yes");
-    assert_eq!(
-        value(&mut evaluator, r#"(list (load "definitions.bel") (prior) (added))"#).unwrap(),
+    crate::assert_value(&value(&mut evaluator, "library-loaded").unwrap(), "yes");
+    crate::assert_value(
+        &value(&mut evaluator, r#"(list (load "definitions.bel") (prior) (added))"#).unwrap(),
         "(nil updated updated)",
     );
-    assert_eq!(
-        value(&mut evaluator, "(list (set first 'value second first) second)").unwrap(),
+    crate::assert_value(
+        &value(&mut evaluator, "(list (set first 'value second first) second)").unwrap(),
         "(value value)",
     );
 }
@@ -126,10 +126,10 @@ fn cyclic_or_failed_loads_restore_the_source_stack() {
     files.write("ok.bel", "(set restored 'yes)");
     let path = files.document("main.rbel.md", "");
     let mut evaluator = run(&path);
-    assert!(value(&mut evaluator, r#"(load "parts/loop.rbel.md")"#).unwrap_err().contains("cyclic load"));
-    assert!(value(&mut evaluator, r#"(load "parts/missing.bel")"#).unwrap_err().contains("missing.bel"));
+    assert!(value(&mut evaluator, r#"(load "parts/loop.rbel.md")"#).err().unwrap().contains("cyclic load"));
+    assert!(value(&mut evaluator, r#"(load "parts/missing.bel")"#).err().unwrap().contains("missing.bel"));
     value(&mut evaluator, r#"(load "ok.bel")"#).unwrap();
-    assert_eq!(value(&mut evaluator, "restored").unwrap(), "yes");
+    crate::assert_value(&value(&mut evaluator, "restored").unwrap(), "yes");
 }
 
 #[test]
@@ -143,9 +143,9 @@ fn file_load_keeps_earlier_definitions_when_later_syntax_is_invalid() {
         ("broken.bel", "before-plain-error"),
         ("broken.rbel.md", "before-markdown-error"),
     ] {
-        let error = value(&mut evaluator, &format!("(load \"{file}\")")).unwrap_err();
+        let error = value(&mut evaluator, &format!("(load \"{file}\")")).err().unwrap();
         assert!(error.contains("unexpected closing parenthesis"), "{error}");
-        assert_eq!(value(&mut evaluator, binding).unwrap(), "kept");
+        crate::assert_value(&value(&mut evaluator, binding).unwrap(), "kept");
     }
 }
 

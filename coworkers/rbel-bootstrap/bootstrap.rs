@@ -428,6 +428,13 @@ fn print_evaluations(mut evaluator: eval::Evaluator, sources: &[String]) -> Resu
 }
 
 #[cfg(test)]
+#[track_caller]
+fn assert_value(actual: &Value, expected: &str) {
+    let parsed = Reader::new(expected).read_one().unwrap();
+    assert!(eval::structurally_equal(actual, &parsed), "expected {expected}");
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -449,7 +456,7 @@ mod tests {
             let strings = args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>();
             let action = cli_action(&strings, terminal).unwrap();
             let expected = Reader::new(expected).read_one().unwrap();
-            assert_eq!(action.to_string(), expected.to_string(), "{args:?}, terminal={terminal}");
+            assert!(eval::structurally_equal(&action, &expected), "{args:?}, terminal={terminal}");
         }
     }
 
@@ -460,16 +467,16 @@ mod tests {
         let mut file_values = Vec::new();
         let evaluator = eval::Evaluator::for_document(std::path::Path::new(path)).unwrap();
         evaluate_document(path, source, evaluator, |value| {
-            file_values.push(value.to_string());
+            file_values.push(value);
         }).unwrap();
 
         let mut stdin_values = Vec::new();
         let evaluator = eval::Evaluator::for_stdin_document().unwrap();
         evaluate_document("stdin", source, evaluator, |value| {
-            stdin_values.push(value.to_string());
+            stdin_values.push(value);
         }).unwrap();
         assert!(!file_values.is_empty());
-        assert_eq!(stdin_values, file_values);
+        assert!(eval::structurally_equal(&eval::list(stdin_values), &eval::list(file_values)));
     }
 
     #[test]
@@ -524,7 +531,7 @@ mod tests {
                    (list (id (car entry) smark) (cadr entry)
                          ((caddr entry) 'inner) (cadr frame)))))",
         ).read_one().unwrap();
-        assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "(t fut (outer . inner) nil)");
+        assert_value(&evaluator.runtime_form(form).unwrap(), "(t fut (outer . inner) nil)");
     }
 
     #[test]
@@ -537,7 +544,7 @@ mod tests {
              "(captured tail)"),
         ] {
             let form = Reader::new(source).read_one().unwrap();
-            assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), expected);
+            assert_value(&evaluator.runtime_form(form).unwrap(), expected);
         }
         let form = Reader::new("((fn ((x)) x) '(value))").read_one().unwrap();
         assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "value");
@@ -547,18 +554,18 @@ mod tests {
     fn bootstrap_quote_preserves_dotted_data_without_evaluating_it() {
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         let form = Reader::new("(let cdr 'shadowed (quote (unbound . tail)))").read_one().unwrap();
-        assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "(unbound . tail)");
+        assert_value(&evaluator.runtime_form(form).unwrap(), "(unbound . tail)");
     }
 
     #[test]
     fn bootstrap_set_runs_assignments_in_order_and_rejects_odd_arity_before_writing() {
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         let form = Reader::new("(set host-first 'value host-second host-first)").read_one().unwrap();
-        assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "value");
+        assert_value(&evaluator.runtime_form(form).unwrap(), "value");
         let form = Reader::new("(set host-first 'wrong unmatched)").read_one().unwrap();
         assert!(evaluator.runtime_form(form).err().unwrap().contains("invalid-set-form"));
         let form = Reader::new("host-first").read_one().unwrap();
-        assert_eq!(evaluator.runtime_form(form).unwrap().to_string(), "value");
+        assert_value(&evaluator.runtime_form(form).unwrap(), "value");
     }
 
     #[test]
@@ -574,7 +581,7 @@ mod tests {
         assert!(!Rc::ptr_eq(&pair, &other));
 
         pair.borrow_mut().0 = reader.symbol("b");
-        assert_eq!(Value::Pair(alias).to_string(), "(b)");
-        assert_eq!(Value::Pair(other).to_string(), "(a)");
+        assert_value(&Value::Pair(alias), "(b)");
+        assert_value(&Value::Pair(other), "(a)");
     }
 }

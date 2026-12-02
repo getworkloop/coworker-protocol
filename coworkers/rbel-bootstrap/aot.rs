@@ -266,10 +266,10 @@ mod tests {
         };
         let first = classify(&mut evaluator, symbol("t"));
         let next = classify(&mut evaluator, symbol("t"));
-        assert_eq!(first.to_string(), "(t nil o apply)");
+        crate::assert_value(&first, "(t nil o apply)");
         assert!(!identical(&first, &next));
-        assert_eq!(classify(&mut evaluator, Value::Character('a')).to_string(), "(char stream)");
-        assert_eq!(classify(&mut evaluator, text_value("abc")).to_string(), "t");
+        crate::assert_value(&classify(&mut evaluator, Value::Character('a')), "(char stream)");
+        crate::assert_value(&classify(&mut evaluator, text_value("abc")), "t");
         let ordinary = Reader::new("(a b)").read_one().unwrap();
         assert!(matches!(classify(&mut evaluator, ordinary), Value::Nil));
 
@@ -319,12 +319,12 @@ mod tests {
         }
 
         let form = Reader::new("((fn (x) (if x x 'fallback)) 'kept)").read_one().unwrap();
-        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "kept");
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "kept");
         let rebind = Reader::new(
             "(rbel-bind 'vref (rbel-closure (v a s r m) (quote replaced)))",
         ).read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
-        assert_eq!(evaluator.evaluate_bel(symbol("test-variable")).unwrap().to_string(), "replaced");
+        crate::assert_value(&evaluator.evaluate_bel(symbol("test-variable")).unwrap(), "replaced");
     }
 
     #[test]
@@ -386,7 +386,7 @@ mod tests {
         let rebind = Reader::new("(rbel-bind 'cons (rbel-closure args (quote replaced)))").read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
         let actual = evaluator.runtime_call("append", vec![prefix, Value::Nil]).unwrap();
-        assert_eq!(actual.to_string(), "replaced");
+        crate::assert_value(&actual, "replaced");
     }
 
     #[test]
@@ -399,8 +399,8 @@ mod tests {
         let form = Reader::new("(scan '(a b) nil)").read_one().unwrap();
         let first = evaluator.evaluate_bel(form.clone()).unwrap();
         let next = evaluator.evaluate_bel(form.clone()).unwrap();
-        assert_eq!(first.to_string(), "(b a)");
-        assert_eq!(next.to_string(), "(b a)");
+        crate::assert_value(&first, "(b a)");
+        crate::assert_value(&next, "(b a)");
         assert!(!identical(&first, &next));
         if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
             assert!(matches!(&evaluator.public_plan, Some((source, Some(_), _)) if identical(source, &form)));
@@ -408,7 +408,7 @@ mod tests {
 
         let replacement = Reader::new("(def scan (xs tail) (join 'replacement tail))").read_one().unwrap();
         evaluator.evaluate_bel(replacement).unwrap();
-        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "(replacement)");
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "(replacement)");
     }
 
     #[test]
@@ -433,14 +433,14 @@ mod tests {
         evaluator.evaluate_bel(definition).unwrap();
         let form = Reader::new("(collect '(a b))").read_one().unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
-        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "(a b)");
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "(a b)");
 
         let setup = Reader::new("(set seen nil)").read_one().unwrap();
         evaluator.evaluate_bel(setup).unwrap();
         let effect = Reader::new("(set seen (join 'once seen))").read_one().unwrap();
         assert!(make_public_plan(&mut evaluator, effect.clone()).is_none());
         evaluator.evaluate_bel(effect).unwrap();
-        assert_eq!(evaluator.evaluate_bel(symbol("seen")).unwrap().to_string(), "(once)");
+        crate::assert_value(&evaluator.evaluate_bel(symbol("seen")).unwrap(), "(once)");
     }
 
     #[test]
@@ -464,18 +464,18 @@ mod tests {
         let replace = Reader::new("(def cons (head tail) 'overridden)").read_one().unwrap();
         evaluator.evaluate_bel(replace).unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
-        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "overridden");
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "overridden");
     }
 
     #[test]
     fn public_library_does_not_replace_a_rebound_primitive() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let form = Reader::new("(cons 'first 'last)").read_one().unwrap();
-        assert_eq!(evaluator.evaluate_bel(form.clone()).unwrap().to_string(), "(first . last)");
+        crate::assert_value(&evaluator.evaluate_bel(form.clone()).unwrap(), "(first . last)");
         let rebind = Reader::new("(def join (left right) 'replacement)").read_one().unwrap();
         evaluator.evaluate_bel(rebind).unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
-        assert_eq!(evaluator.evaluate_bel(form).unwrap().to_string(), "replacement");
+        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "replacement");
     }
 
     #[test]
@@ -509,7 +509,7 @@ mod tests {
         if let Some(plan) = plan {
             assert!((plan.code)(&mut evaluator, &args).unwrap().is_none());
         }
-        assert_eq!(evaluator.runtime_call("evmark", args.into()).unwrap().to_string(), "kept");
+        crate::assert_value(&evaluator.runtime_call("evmark", args.into()).unwrap(), "kept");
     }
 
     #[test]
@@ -532,7 +532,7 @@ mod tests {
         Primitive::Xdr.call(&mut evaluator, &[cycle, Value::Nil]).unwrap();
 
         assert!(declined);
-        assert_eq!(actual.unwrap().to_string(), "kept");
+        crate::assert_value(&actual.unwrap(), "kept");
     }
 
     #[test]
@@ -562,10 +562,10 @@ mod tests {
         ] {
             let form = Reader::new(form).read_one().unwrap();
             let expectation = Reader::new(expectation).read_one().unwrap();
-            assert_eq!(
-                eval_example(&mut evaluator, form.clone(), expectation.clone()).to_string(),
-                eval_example(&mut reference, form, expectation).to_string()
-            );
+            assert!(crate::eval::structurally_equal(
+                &eval_example(&mut evaluator, form.clone(), expectation.clone()),
+                &eval_example(&mut reference, form, expectation),
+            ));
         }
     }
 
@@ -583,7 +583,7 @@ mod tests {
         let lines: Vec<_> = proper_list(fields[3].clone()).unwrap().into_iter()
             .map(|line| crate::document_repl::fragments(line).unwrap()).collect();
         assert_eq!(lines.iter().filter(|line| line.as_str() == "✓").count(), 2);
-        assert_eq!(evaluator.evaluate_bel(symbol("seen")).unwrap().to_string(), "(once)");
+        crate::assert_value(&evaluator.evaluate_bel(symbol("seen")).unwrap(), "(once)");
         let Value::Closure(evaluate) = &evaluator.globals["rbel/evaluate-form"] else { unreachable!() };
         if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
             assert_eq!(evaluate.aot.get().unwrap().dependencies, evaluator.compiler_dependencies());
@@ -632,7 +632,7 @@ mod tests {
     fn changing_the_live_quote_handler_invalidates_the_compiler() {
         let mut evaluator = evaluator();
         let form = Reader::new("'ready").read_one().unwrap();
-        assert_eq!(evaluator.evaluate_bel(form.clone()).unwrap().to_string(), "ready");
+        crate::assert_value(&evaluator.evaluate_bel(form.clone()).unwrap(), "ready");
         let form_registry = evaluator.globals["forms"].clone();
         let quote = crate::eval::association(&symbol("quote"), form_registry).unwrap();
         let handler = Reader::new("(fn (operands env stack results machine) 'replacement)").read_one().unwrap();
@@ -643,7 +643,7 @@ mod tests {
             assert_ne!(before, evaluator.compiler_dependencies());
         }
 
-        assert_eq!(evaluator.evaluate_bel(form.clone()).unwrap().to_string(), "replacement");
+        crate::assert_value(&evaluator.evaluate_bel(form.clone()).unwrap(), "replacement");
         let expectation = Reader::new("(equal replacement)").read_one().unwrap();
         let result = proper_list(eval_example(&mut evaluator, form, expectation)).unwrap();
         assert!(identical(&result[0], &symbol("checked")));

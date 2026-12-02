@@ -417,11 +417,11 @@ mod tests {
         assert!(identical(&closure.body, &state[1]));
         assert!(identical(&restored.globals["probe"], &state[0]));
         assert!(closure.program.get().is_some());
-        assert_eq!(restored.runtime_call("probe", vec![]).unwrap().to_string(), "(lit . before)");
+        crate::assert_value(&restored.runtime_call("probe", vec![]).unwrap(), "(lit . before)");
 
         let operands = Reader::new("(nil (lit . before) (lit . after))").read_one().unwrap();
         restored.runtime_call("xdr", vec![state[1].clone(), operands]).unwrap();
-        assert_eq!(restored.runtime_call("probe", vec![]).unwrap().to_string(), "(lit . after)");
+        crate::assert_value(&restored.runtime_call("probe", vec![]).unwrap(), "(lit . after)");
     }
 
     #[test]
@@ -459,13 +459,13 @@ mod tests {
         assert!(first.program.get().is_some());
 
         let call = |evaluator: &mut Evaluator, closure: &Value| {
-            evaluator.call(closure.clone(), vec![], &Scope::default(), 0).unwrap().to_string()
+            evaluator.call(closure.clone(), vec![], &Scope::default(), 0).unwrap()
         };
-        assert_eq!(call(&mut restored, &values[0]), "((shared) overflow)");
-        assert_eq!(call(&mut restored, &values[1]), "overflow");
+        crate::assert_value(&call(&mut restored, &values[0]), "((shared) overflow)");
+        crate::assert_value(&call(&mut restored, &values[1]), "overflow");
         restored.runtime_call("xdr", vec![values[2].clone(), parse("(third nil)")]).unwrap();
-        assert_eq!(call(&mut restored, &values[0]), "(overflow)");
-        assert_eq!(call(&mut fresh, &separate[0]), "((shared) overflow)");
+        crate::assert_value(&call(&mut restored, &values[0]), "(overflow)");
+        crate::assert_value(&call(&mut fresh, &separate[0]), "((shared) overflow)");
     }
 
     #[test]
@@ -484,7 +484,7 @@ mod tests {
         );
         evaluator.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
         let form = parse("(static-probe)");
-        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "original");
+        crate::assert_value(&evaluator.runtime_form(form.clone()).unwrap(), "original");
 
         let image = evaluator.encode_startup(&form).unwrap();
         let (mut restored, form) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
@@ -498,14 +498,14 @@ mod tests {
         }
         assert!(restored.primitive_resolution.1.is_empty());
         assert!(restored.globals.cache.borrow().iter().all(Option::is_none));
-        assert_eq!(restored.runtime_form(form.clone()).unwrap().to_string(), "original");
+        crate::assert_value(&restored.runtime_form(form.clone()).unwrap(), "original");
 
         let registry = Value::list(
             [entry(symbol("prepared-probe"), Value::Primitive(Primitive::Car))].into_iter(),
             restored.globals["bootstrap-primitives"].clone(),
         );
         restored.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
-        assert_eq!(restored.runtime_form(form).unwrap().to_string(), "lit");
+        crate::assert_value(&restored.runtime_form(form).unwrap(), "lit");
     }
 
     #[test]
@@ -520,7 +520,7 @@ mod tests {
         evaluator.globals.insert("static-probe".into(), list([
             symbol("lit"), symbol("static-mac"), transformer,
         ]));
-        assert_eq!(evaluator.runtime_form(form.clone()).unwrap().to_string(), "first");
+        crate::assert_value(&evaluator.runtime_form(form.clone()).unwrap(), "first");
         let image = evaluator.encode_startup(&form).unwrap();
         let (mut restored, form) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
         let Value::Pair(pair) = &form else { panic!("expected restored syntax") };
