@@ -1,0 +1,92 @@
+
+PHASE startup control 0.017 diag 0.119 parity True
+
+PHASE load_prepared_adventure control 4.541 diag 4.684 parity True
+META {'total_ms': 4570.739792, 'pending': 0, 'crossing': 0, 'excluded': []}
+DEEPEST COMPLETED/BALANCED (nonoverlapping)
+<unobserved> ms 1770.057 calls 0 inclusive_ms 0.0
+map ms 779.447 calls 42 inclusive_ms 2623.129
+reduce ms 750.692 calls 585 inclusive_ms 1339.467
+len ms 296.028 calls 280 inclusive_ms 2577.589
+all ms 240.006 calls 135 inclusive_ms 5918.795
+compose ms 219.906 calls 195 inclusive_ms 972.37
+inc ms 198.234 calls 195 inclusive_ms 198.234
+dups ms 113.308 calls 101 inclusive_ms 603.295
+mem ms 71.743 calls 160 inclusive_ms 71.743
+spa ms 26.185 calls 71 inclusive_ms 26.413
+put ms 19.383 calls 18 inclusive_ms 40.359
++ ms 19.135 calls 18 inclusive_ms 19.135
+rem ms 17.248 calls 18 inclusive_ms 20.827
+<= ms 13.542 calls 12 inclusive_ms 13.542
+std/field ms 5.067 calls 293 inclusive_ms 5.067
+cons ms 4.759 calls 1118 inclusive_ms 4.759
+atom ms 4.457 calls 1098 inclusive_ms 4.457
+keep ms 3.898 calls 21 inclusive_ms 3.898
+no ms 3.432 calls 1160 inclusive_ms 3.432
+find ms 3.146 calls 42 inclusive_ms 3.848
+some ms 2.831 calls 40 inclusive_ms 2.837
+prs ms 1.644 calls 4 inclusive_ms 1.644
+int ms 1.575 calls 3 inclusive_ms 1.575
+append ms 1.102 calls 100 inclusive_ms 1.102
+with guard measured ms 84.257 sum 4570.739792
+UNMATCHED []
+
+PHASE examine_bell control 0.714 diag 0.742 parity True
+META {'total_ms': 722.230958, 'pending': 8, 'crossing': 9, 'excluded': ['cwr/await-outcome', 'cwr/demo-dispatch-response', 'cwr/demo-post', 'cwr/demo-request-message-invocation', 'cwr/request-invocation', 'cwr/select-action', 'dungeon-crawler/submit-reply']}
+DEEPEST COMPLETED/BALANCED (nonoverlapping)
+<unobserved> ms 70.505 calls 0 inclusive_ms 0.0
+cwr/submit-result ms 62.802 calls 1 inclusive_ms 147.079
+cwr/demo-find ms 50.31 calls 26 inclusive_ms 50.31
+cwr/request-action ms 49.26 calls 1 inclusive_ms 130.185
+cwr/run-invocation ms 46.693 calls 1 inclusive_ms 262.733
+cwr/demo-read ms 37.522 calls 26 inclusive_ms 88.197
+reduce ms 35.651 calls 27 inclusive_ms 63.763
+cwr/demo-session-binding ms 34.611 calls 25 inclusive_ms 34.94
+cwr/demo-request-roll ms 27.041 calls 1 inclusive_ms 453.271
+cwr/demo-finish-response ms 24.037 calls 1 inclusive_ms 48.246
+cwr/demo-authorize ms 19.488 calls 10 inclusive_ms 41.294
+cwr/send-message ms 16.035 calls 1 inclusive_ms 38.835
+dungeon-crawler/respond-to-door ms 15.339 calls 1 inclusive_ms 539.363
++ ms 15.12 calls 14 inclusive_ms 15.12
+cwr/executor-data ms 14.987 calls 4 inclusive_ms 50.827
+len ms 14.654 calls 14 inclusive_ms 104.273
+cwr/demo-session ms 13.618 calls 19 inclusive_ms 40.121
+cwr/open-session ms 13.481 calls 2 inclusive_ms 13.655
+cwr/demo-commit ms 12.344 calls 9 inclusive_ms 12.484
+put ms 11.868 calls 11 inclusive_ms 21.96
+cwr/demo-admit-response ms 11.459 calls 1 inclusive_ms 17.059
+cwr/finish-action ms 11.326 calls 1 inclusive_ms 24.73
+cwr/read-resource ms 11.045 calls 3 inclusive_ms 38.892
+compose ms 10.69 calls 9 inclusive_ms 46.435
+with guard measured ms 21.88 sum 722.230958
+UNMATCHED [('cwr/demo-post', 22985625), ('cwr/demo-dispatch-response', 66546542), ('cwr/select-action', 264290417), ('cwr/await-outcome', 522828833), ('cwr/await-outcome', 543890083), ('dungeon-crawler/submit-reply', 604814875), ('cwr/request-invocation', 607728500), ('cwr/demo-request-message-invocation', 608769958)]
+
+PHASE leave_crypt control 0.817 diag 0.848 parity True
+META {'total_ms': 824.634208, 'pending': 8, 'crossing': 10, 'excluded': ['cwr/await-outcome', 'cwr/demo-dispatch-response', 'cwr/demo-post', 'cwr/demo-request-message-invocation', 'cwr/request-invocation', 'cwr/select-action', 'dungeon-crawler/submit-reply']}
+DEEPEST COMPLETED/BALANCED (nonoverlapping)
+cwr/demo-find ms 69.154 calls 28 inclusive_ms 69.154
+reduce ms 66.908 calls 51 inclusive_ms 119.707
+cwr/submit-result ms 62.559 calls 1 inclusive_ms 147.367
+dungeon-play/move ms 54.909 calls 1 inclusive_ms 722.608
+cwr/request-action ms 49.654 calls 1 inclusive_ms 132.707
+cwr/run-invocation ms 46.596 calls 1 inclusive_ms 265.829
+cwr/demo-read ms 40.769 calls 28 inclusive_ms 110.314
+cwr/demo-session-binding ms 37.964 calls 27 inclusive_ms 38.353
+cwr/demo-request-roll ms 26.927 calls 1 inclusive_ms 460.055
+len ms 26.335 calls 23 inclusive_ms 378.303
+cwr/demo-finish-response ms 24.206 calls 1 inclusive_ms 50.611
+cwr/demo-authorize ms 23.368 calls 12 inclusive_ms 49.975
+compose ms 19.464 calls 17 inclusive_ms 86.528
+cwr/read-resource ms 18.752 calls 5 inclusive_ms 71.126
+inc ms 17.988 calls 17 inclusive_ms 17.988
+cwr/send-message ms 16.046 calls 1 inclusive_ms 39.215
++ ms 15.311 calls 14 inclusive_ms 15.311
+dungeon-crawler/respond-to-door ms 15.24 calls 1 inclusive_ms 550.301
+cwr/demo-session ms 15.177 calls 21 inclusive_ms 44.991
+cwr/executor-data ms 15.077 calls 4 inclusive_ms 53.185
+<= ms 13.321 calls 8 inclusive_ms 13.321
+cwr/open-session ms 13.272 calls 2 inclusive_ms 13.447
+cwr/demo-commit ms 12.313 calls 9 inclusive_ms 12.457
+put ms 11.668 calls 11 inclusive_ms 21.596
+with guard measured ms 22.31 sum 824.634208
+UNMATCHED [('cwr/demo-post', 15352042), ('cwr/demo-dispatch-response', 59263750), ('cwr/select-action', 259305000), ('cwr/await-outcome', 520740125), ('cwr/await-outcome', 542685667), ('dungeon-crawler/submit-reply', 605878417), ('cwr/request-invocation', 608647792), ('cwr/demo-request-message-invocation', 609745708)]

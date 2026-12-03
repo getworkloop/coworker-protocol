@@ -1,0 +1,28 @@
+startup parity True
+load_prepared_adventure parity True
+ADMISSION_TRACE 2 execute anonymous-call:std/field success
+ADMISSION_TRACE 18 execute rem error rbel-region-declined
+ADMISSION_TRACE 293 execute std/field success
+HOST_LIFETIME EXECUTE:general-region 615 597 62117843
+examine_bell parity True
+ADMISSION_TRACE 1 error-arm-probe cwr/demo-read original=false removed_error=true removed_error_shadowed=true
+ADMISSION_TRACE 1 error-arm-probe cwr/demo-session-binding original=false removed_error=true removed_error_shadowed=true
+ADMISSION_TRACE 2 execute cwr/action-contract success
+ADMISSION_TRACE 2 execute cwr/demo-completed success
+ADMISSION_TRACE 26 execute cwr/demo-find success
+ADMISSION_TRACE 4 execute cwr/demo-outcome success
+ADMISSION_TRACE 10 execute cwr/demo-ref success
+ADMISSION_TRACE 36 execute cwr/demo-state success
+ADMISSION_TRACE 11 execute rem error rbel-region-declined
+ADMISSION_TRACE 127 execute std/field success
+HOST_LIFETIME EXECUTE:general-region 258 247 53182586
+leave_crypt parity True
+ADMISSION_TRACE 2 execute cwr/action-contract success
+ADMISSION_TRACE 2 execute cwr/demo-completed success
+ADMISSION_TRACE 28 execute cwr/demo-find success
+ADMISSION_TRACE 4 execute cwr/demo-outcome success
+ADMISSION_TRACE 10 execute cwr/demo-ref success
+ADMISSION_TRACE 38 execute cwr/demo-state success
+ADMISSION_TRACE 11 execute rem error rbel-region-declined
+ADMISSION_TRACE 135 execute std/field success
+HOST_LIFETIME EXECUTE:general-region 274 263 69875993

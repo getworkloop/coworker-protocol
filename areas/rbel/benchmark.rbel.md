@@ -544,6 +544,30 @@ Time both writes and the intervening read as one operation. Each call writes the
 => (gm ready)
 ```
 
+## Loaded mutation and sequencing
+
+Prepare the destination and writer before timing. The single-call case isolates an ordinary loaded function boundary around one mutation. The sequence adds a second writer call and an intervening read with the same dynamic lock and error handler, using literal values to isolate sequencing from field lookup.
+
+```rbel code
+(def bench/store-value (destination value)
+  (xar destination value))
+```
+
+```rbel id=loaded-writer-dynamic example calls=100
+(dyn lock t (dyn err (fn (message) 'caught)
+  (bench/store-value bench/destination 'gm)))
+=> gm
+```
+
+```rbel id=loaded-two-writes-dynamic example calls=100
+(dyn lock t (dyn err (fn (message) 'caught)
+  (let first (bench/store-value bench/destination 'gm)
+    (let observed (car bench/destination)
+      (let second (bench/store-value bench/destination 'ready)
+        (list observed (car bench/destination)))))))
+=> (gm ready)
+```
+
 ## Sampling
 
 When comparing revisions, use the same machine, optimized build profile, inputs, and iteration counts. Take five samples and report the median and range for each ID. Build before timing. Check the expected result outside the timed region for the batched workloads. Keep the full test-suite timing as an end-to-end check alongside these examples. The suite runs the language correctness cases in [tests.rbel.md](tests.rbel.md) as well as the Rust tests.
