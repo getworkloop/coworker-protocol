@@ -1789,6 +1789,18 @@ These counters updated private Rust maps without changing Bel's mutation
 revision. The trace adds time, so use the uninstrumented PTY to judge
 whether reducing host expansion improves latency.
 
+**Integrated macro and arithmetic candidate at `446fd73`.** Five warm
+launches of the unmodified repository reproducer measured median
+startup 909 ms, load 8.749 s, bell 1.661 s (1.567–1.920), and exit
+1.863 s (1.758–1.994). Each run used `direnv exec .`, recorded zero
+provider calls, and matched the stock submission and output strings for
+the load and both moves. Two extra runs rebuilt the binary at launch
+after test-source edits and are excluded. Other builds and tests were
+active on the machine. On this macOS host the reproducer can stay in
+`waitpid` after writing its complete JSON. The driver ended that
+process only after validating the saved records, beyond the timed
+boundary. [Five warm samples](results/dungeon-moves/guarded-macros-arithmetic.tsv)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
