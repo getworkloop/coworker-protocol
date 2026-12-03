@@ -1,0 +1,6 @@
+predicate hit 100 99861920 miss 700 694837002 pending false
+timer-pair 10000 150962
+rem-captured 0.019956069
+predicate hit 100 43037666 miss 700 301905044 pending false
+timer-pair 10000 150675
+rem-direct 0.015284574

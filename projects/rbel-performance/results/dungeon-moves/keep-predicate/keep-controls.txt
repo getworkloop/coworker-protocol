@@ -1,0 +1,15 @@
+keep-rem-predicate 0.003038227
+keep-trivial-predicate 0.000518227
+standalone-rem-predicate 0.001321835
+keep-rem-predicate 0.003023296
+keep-trivial-predicate 0.000498742
+standalone-rem-predicate 0.001313506
+keep-rem-predicate 0.003090000
+keep-trivial-predicate 0.000495219
+standalone-rem-predicate 0.001304483
+keep-rem-predicate 0.003034365
+keep-trivial-predicate 0.000495202
+standalone-rem-predicate 0.001315442
+keep-rem-predicate 0.003025594
+keep-trivial-predicate 0.000510804
+standalone-rem-predicate 0.001297829

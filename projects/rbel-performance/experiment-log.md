@@ -2435,6 +2435,14 @@ A separate three-second macOS stack sample during a 400-call batch of dynamic `p
 
 To reproduce, build a native binary from the named revision with `direnv exec . ./coworkers/rbel-bootstrap/build.sh /tmp/rbel-put`. Run it five times with `--benchmark projects/rbel-performance/results/dungeon-moves/put-components.rbel.md` using the fixture from this entry. The separate stack sample used the same dynamic update and expected value with `calls=400`. This pass measured warm in-memory operations.
 
+## One rem predicate inside keep on main
+
+On main `78996b2`, a diagnostic timed the actual public `rem` predicate from entry after argument evaluation through its existing continuation return. Five samples each observed 100 removed rows and 700 retained rows, with every return matched. Median within-sample mean duration was 0.998 ms for removed rows and 0.993 ms for retained rows. A comparator calling equality directly gave 0.435 and 0.437 ms. Instrumentation adds overhead, so these are diagnostic durations. The empty timer pair cost about 15 ns. [Raw samples and instrumentation](results/dungeon-moves/keep-predicate/RESULTS.md)
+
+The normal five-sample 1 ms suite passed all 49 expected results. The new singleton `bel-keep-rem-predicate-dynamic` measured 3.051 ms (3.036–3.132), above its 2 ms buffered ceiling. It prepares the same lexical predicate before timing and includes one real `keep` call, its accepted row and result construction under Dungeon bindings. The captured comparator measured 0.897 ms. [Tier output](results/dungeon-moves/keep-predicate/1ms-tier.txt)
+
+Five separate controls measured the singleton workflow around 3.03 ms, an always-true predicate workflow around 0.50 ms, and the standalone prepared `rem` predicate around 1.31 ms. These distinct call contexts require further attribution before subtracting durations as component costs. [Control fixture](results/dungeon-moves/keep-predicate/keep-controls.rbel.md) · [Control samples](results/dungeon-moves/keep-predicate/keep-controls.txt)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

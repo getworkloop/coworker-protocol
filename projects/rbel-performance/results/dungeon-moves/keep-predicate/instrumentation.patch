@@ -1,0 +1,99 @@
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -3,6 +3,7 @@
+ #[cfg(not(target_os = "wasi"))]
+ mod codex_adapter;
+ mod benchmark;
++mod pred_public;
+ mod document;
+ mod document_repl;
+ mod eval;
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -150,9 +150,12 @@
+         return Err(format!("unknown timing mode {timing}"));
+     }
+     document::check_expectation(evaluator, example.form.clone(), expected.clone(), true)?;
++    evaluator.pred_start();
+     let start = Instant::now();
+     for _ in 0..calls {
+         black_box(evaluator.evaluate_bel(example.form.clone())?);
+     }
+-    Ok(start.elapsed().as_secs_f64() / f64::from(calls))
++    let elapsed = start.elapsed().as_secs_f64() / f64::from(calls);
++    crate::pred_public::finish();
++    Ok(elapsed)
+ }
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -1059,6 +1059,7 @@
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), mut arguments) => {
++                    crate::pred_public::step(Rc::as_ptr(&closure) as usize, &arguments);
+                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                     if let Some(plan) = closure.aot.get() {
+                         if plan.dependencies == self.compiler_dependencies()
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -2,7 +2,7 @@
+ #[path = "startup_image.rs"]
+ mod startup_image;
+ #[path = "base.rs"]
+-mod base;
++pub(super) mod base;
+ #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+ #[path = "library.rs"]
+ mod library;
+@@ -557,3 +557,5 @@
+     }
+     assert!(child.get("missing").is_none());
+ }
++
++impl Evaluator { pub(crate) fn pred_start(&self) {crate::pred_public::start(self.globals.get("mev").unwrap());} }
+--- a/coworkers/rbel-bootstrap/library.rs
++++ b/coworkers/rbel-bootstrap/library.rs
+@@ -332,6 +332,7 @@
+             }
+         }
+         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
++        crate::pred_public::enter(pair, stack);
+         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
+         if target.is_none() {
+             if self
+--- /dev/null
++++ b/coworkers/rbel-bootstrap/pred_public.rs
+@@ -0,0 +1,33 @@
++use crate::{Value, Pair};
++use std::{cell::RefCell, rc::Rc, time::Instant};
++#[derive(Default)]
++struct Profile { mev:usize, pending:Option<(usize,Instant,Value)>, count:[u64;2], ns:[u128;2] }
++thread_local! {static P:RefCell<Profile>=RefCell::default();}
++fn addr(v:&Value)->usize {match v { Value::Nil=>1, Value::Pair(p)=>Rc::as_ptr(p) as usize,_=>0 }}
++pub fn start(mev:&Value) { let Value::Closure(m)=mev else {panic!("mev not closure")}; P.with_borrow_mut(|p|*p=Profile{mev:Rc::as_ptr(m) as usize,..Profile::default()}); }
++pub fn enter(pair:&Rc<Pair>,stack:&Value) {P.with_borrow_mut(|p|{
++ if p.mev==0 || p.pending.is_some(){return}
++ let Ok(parts)=crate::eval::proper_list(Value::Pair(pair.clone())) else{return};
++ if parts.len()!=5 {return}
++ let body=crate::Reader::new("(no (f _ x))").read_one().unwrap();
++ let parms=crate::Reader::new("(_)").read_one().unwrap();
++ if !same(&parts[3],&parms) || !same(&parts[4],&body) {return}
++ // Both argument evaluation and closure construction have already happened.
++ p.pending=Some((addr(stack),Instant::now(),stack.clone()));
++ });}
++pub fn step(call:usize,args:&[Value]) {P.with_borrow_mut(|p|{
++ if p.mev!=call{return}
++ let Some(s)=args.first() else{return};
++ if !p.pending.as_ref().is_some_and(|(a,_,_)| *a==addr(s)){return}
++ let (_,start,_)=p.pending.take().unwrap(); let ns=start.elapsed().as_nanos();
++ let r=args.get(1).unwrap();
++ let Value::Pair(r)=r else {panic!("return stack empty")};
++ let value=r.borrow().0.clone();
++ // mev stack is in arg 0; return value is inspected below after signature confirmation.
++ let i=if matches!(value,Value::Nil){0}else{1};
++ p.count[i]+=1;p.ns[i]+=ns;
++ });}
++pub fn finish() {P.with_borrow_mut(|p| {eprintln!("predicate hit {} {} miss {} {} pending {}",p.count[0],p.ns[0],p.count[1],p.ns[1],p.pending.is_some());p.mev=0;});
++ let mut ns=0u128;for _ in 0..10000 {let t=Instant::now();ns+=t.elapsed().as_nanos();}eprintln!("timer-pair 10000 {ns}");}
++
++fn same(a:&Value,b:&Value)->bool {match (a,b) { (Value::Nil,Value::Nil)=>true,(Value::Symbol(a),Value::Symbol(b))=>a==b,(Value::Pair(a),Value::Pair(b))=>{let a=a.borrow();let b=b.borrow();same(&a.0,&b.0)&&same(&a.1,&b.1)},_=>false}}
