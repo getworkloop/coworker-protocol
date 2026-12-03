@@ -1,9 +1,5 @@
 # The Coworker Protocol
 
-```rbel code pending
-(load "rbel.rbel.md")
-```
-
 #### By Randall Bennett 24 Nov 2026, 06:15 EST
 
 Every organism in the known universe has one goal: Acquire and use energy to survive. In the physical world, all energy dissipates. The amount of energy a physical system produces is almost always less than the amount of energy put into the system. There is one exception that we're aware of, and that's nuclear fusion. Miraculously, once a reaction of hydrogen turns into helium, the amount of usable energy can exceed the amount it takes to put into the system. 

@@ -35,9 +35,6 @@ The runtime records each submitted edit as an invocation. It links both invocati
 | `~@/invocations/other-meeting-edit` | `cwp://org.example/other-meeting.md` | The target falls outside the grant. |
 
 ```rbel code
-(load "rbel.rbel.md")
-```
-```rbel code
 (def cwp/edit-in-scope ((grantee granted-operation granted-target)
                         editor operation target)
   (and (= grantee editor)

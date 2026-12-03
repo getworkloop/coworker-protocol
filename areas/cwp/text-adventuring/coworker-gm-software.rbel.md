@@ -10,8 +10,6 @@ demonstration roll. A roll of 8 or higher means the creature accepts the
 berry. The reply proposal carries the roll outcome ref as evidence.
 
 ```rbel code=gm-software-berry-reply
-(load "rbel.rbel.md")
-
 (def text-adventuring/gm-software-berry-reply (roll roll-outcome-ref)
   (let text
        (if (<= 8 roll)

@@ -6,7 +6,6 @@ with `--benchmark areas/cwp/benchmark.rbel.md`. The runner checks each
 expected result before reporting seconds per call.
 
 ```rbel code
-(load "rbel.rbel.md")
 (load "../cwr/runtime.rbel.md")
 (set cwp/benchmark-pack '((participants player gm roller)))
 ```

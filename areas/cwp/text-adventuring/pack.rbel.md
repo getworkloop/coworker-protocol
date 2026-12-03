@@ -9,7 +9,6 @@ This pack is a Dungeons and Dragons style adventure with you, a game master, and
 The first thing we do is load the CWP definitions. This makes it so we can define the various resources used by the pack.
 
 ```rbel code=load-pack-definitions
-(load "rbel.rbel.md")
 (load "../cwp.rbel.md")
 (load "coworker-roller-software.rbel.md")
 ```

@@ -19,8 +19,6 @@ existed at a particular checkpoint. Starting a new graph gives the
 walkthrough a fresh adventure.
 
 ```rbel code=graph-storage
-(load "rbel.rbel.md")
-
 (def cwr/initialize-graph (configuration)
   (let records (map (fn ((ref data readers)) (list ref 0 readers data))
                     (std/field configuration 'resources))

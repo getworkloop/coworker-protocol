@@ -10,10 +10,6 @@ process values as they arrive. Await completion when a computation needs the
 result before continuing. Each subscriber chooses how to use the values:
 print them, collect them, or update a display.
 
-```rbel code=observable-language pending
-(load "rbel.rbel.md")
-```
-
 ## Sources and values
 
 A producer publishes values through a source. Programs observe those values
