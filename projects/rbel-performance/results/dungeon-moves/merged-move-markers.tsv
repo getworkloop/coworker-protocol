@@ -1,0 +1,11 @@
+phase	marker	seconds
+examine_bell	send-start	0.017536
+examine_bell	request-start	0.138538
+examine_bell	await-start	1.435563
+examine_bell	outcome-read-start	1.466381
+examine_bell	reply-read-start	1.511451
+leave_crypt	send-start	0.005741
+leave_crypt	request-start	0.130023
+leave_crypt	await-start	1.431318
+leave_crypt	outcome-read-start	1.466206
+leave_crypt	reply-read-start	1.515281
