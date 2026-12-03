@@ -1,0 +1,221 @@
+startup parity True
+load_prepared_adventure parity True
+examine_bell parity True
+ADMISSION_TRACE 7 lower-none anonymous-call:and
+ADMISSION_TRACE 1 lower-none anonymous-call:cwr/demo-commit
+ADMISSION_TRACE 3 lower-none anonymous-call:cwr/demo-delivery
+ADMISSION_TRACE 3 lower-none anonymous-call:cwr/demo-read
+ADMISSION_TRACE 1 lower-none anonymous-call:dungeon-crawler/read
+ADMISSION_TRACE 45 lower-none anonymous-call:fn
+ADMISSION_TRACE 56 lower-none anonymous-call:if
+ADMISSION_TRACE 1 lower-none cwr/action-permitted
+ADMISSION_TRACE 1 lower-none cwr/admit-action
+ADMISSION_TRACE 4 lower-none cwr/await-outcome
+ADMISSION_TRACE 1 lower-none cwr/demo-admit-response
+ADMISSION_TRACE 3 lower-none cwr/demo-append-ref
+ADMISSION_TRACE 10 lower-none cwr/demo-authorize
+ADMISSION_TRACE 9 lower-none cwr/demo-commit
+ADMISSION_TRACE 1 lower-none cwr/demo-delivery
+ADMISSION_TRACE 1 lower-none cwr/demo-dispatch-response
+ADMISSION_TRACE 1 lower-none cwr/demo-fail-unfinished-response
+ADMISSION_TRACE 1 lower-none cwr/demo-finish-response
+ADMISSION_TRACE 1 lower-none cwr/demo-post
+ADMISSION_TRACE 26 lower-none cwr/demo-read
+ADMISSION_TRACE 1 lower-none cwr/demo-reply-conflict
+ADMISSION_TRACE 4 lower-none cwr/demo-request-key
+ADMISSION_TRACE 4 lower-none cwr/demo-retry
+ADMISSION_TRACE 19 lower-none cwr/demo-session
+ADMISSION_TRACE 25 lower-none cwr/demo-session-binding
+ADMISSION_TRACE 4 lower-none cwr/executor-data
+ADMISSION_TRACE 1 lower-none cwr/finish-action
+ADMISSION_TRACE 2 lower-none cwr/open-session
+ADMISSION_TRACE 3 lower-none cwr/read-resource
+ADMISSION_TRACE 1 lower-none cwr/receive-invocation
+ADMISSION_TRACE 1 lower-none cwr/request-action
+ADMISSION_TRACE 1 lower-none cwr/select-action
+ADMISSION_TRACE 1 lower-none cwr/send-message
+ADMISSION_TRACE 1 lower-none cwr/submit-result
+ADMISSION_TRACE 2 lower-none dungeon-crawler/read
+ADMISSION_TRACE 7 prepare anonymous-call:and false
+ADMISSION_TRACE 11 prepare anonymous-call:and true
+ADMISSION_TRACE 2 prepare anonymous-call:cwr/await-outcome false
+ADMISSION_TRACE 1 prepare anonymous-call:cwr/demo-commit false
+ADMISSION_TRACE 3 prepare anonymous-call:cwr/demo-delivery false
+ADMISSION_TRACE 3 prepare anonymous-call:cwr/demo-read false
+ADMISSION_TRACE 1 prepare anonymous-call:dungeon-crawler/read false
+ADMISSION_TRACE 1 prepare anonymous-call:dungeon-crawler/submit-reply false
+ADMISSION_TRACE 45 prepare anonymous-call:fn false
+ADMISSION_TRACE 25 prepare anonymous-call:id true
+ADMISSION_TRACE 60 prepare anonymous-call:if false
+ADMISSION_TRACE 1 prepare anonymous-call:if true
+ADMISSION_TRACE 12 prepare anonymous-call:no true
+ADMISSION_TRACE 2 prepare cwr/action-contract true
+ADMISSION_TRACE 1 prepare cwr/action-permitted false
+ADMISSION_TRACE 1 prepare cwr/admit-action false
+ADMISSION_TRACE 4 prepare cwr/await-outcome false
+ADMISSION_TRACE 1 prepare cwr/demo-admit-response false
+ADMISSION_TRACE 3 prepare cwr/demo-append-ref false
+ADMISSION_TRACE 10 prepare cwr/demo-authorize false
+ADMISSION_TRACE 9 prepare cwr/demo-commit false
+ADMISSION_TRACE 2 prepare cwr/demo-completed true
+ADMISSION_TRACE 1 prepare cwr/demo-delivery false
+ADMISSION_TRACE 1 prepare cwr/demo-dispatch-response false
+ADMISSION_TRACE 1 prepare cwr/demo-fail-unfinished-response false
+ADMISSION_TRACE 26 prepare cwr/demo-find true
+ADMISSION_TRACE 1 prepare cwr/demo-finish-response false
+ADMISSION_TRACE 4 prepare cwr/demo-outcome true
+ADMISSION_TRACE 1 prepare cwr/demo-post false
+ADMISSION_TRACE 26 prepare cwr/demo-read false
+ADMISSION_TRACE 10 prepare cwr/demo-ref true
+ADMISSION_TRACE 1 prepare cwr/demo-reply-conflict false
+ADMISSION_TRACE 4 prepare cwr/demo-request-key false
+ADMISSION_TRACE 2 prepare cwr/demo-request-message-invocation false
+ADMISSION_TRACE 1 prepare cwr/demo-request-roll false
+ADMISSION_TRACE 4 prepare cwr/demo-retry false
+ADMISSION_TRACE 19 prepare cwr/demo-session false
+ADMISSION_TRACE 25 prepare cwr/demo-session-binding false
+ADMISSION_TRACE 36 prepare cwr/demo-state true
+ADMISSION_TRACE 4 prepare cwr/executor-data false
+ADMISSION_TRACE 1 prepare cwr/finish-action false
+ADMISSION_TRACE 2 prepare cwr/open-session false
+ADMISSION_TRACE 3 prepare cwr/read-resource false
+ADMISSION_TRACE 1 prepare cwr/receive-invocation false
+ADMISSION_TRACE 1 prepare cwr/request-action false
+ADMISSION_TRACE 3 prepare cwr/request-invocation false
+ADMISSION_TRACE 1 prepare cwr/run-invocation false
+ADMISSION_TRACE 1 prepare cwr/select-action false
+ADMISSION_TRACE 1 prepare cwr/send-message false
+ADMISSION_TRACE 1 prepare cwr/submit-result false
+ADMISSION_TRACE 2 prepare dungeon-crawler/read false
+ADMISSION_TRACE 1 prepare dungeon-crawler/respond-to-door false
+ADMISSION_TRACE 1 prepare dungeon-crawler/submit-reply false
+ADMISSION_TRACE 127 prepare std/field true
+ADMISSION_TRACE 3 shadow-reject anonymous-call:cwr/demo-read mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 35 shadow-reject anonymous-call:if mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 3 shadow-reject cwr/await-outcome mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 6 shadow-reject cwr/demo-authorize mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/demo-finish-response mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 18 shadow-reject cwr/demo-read mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/demo-reply-conflict mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 3 shadow-reject cwr/demo-request-key mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 3 shadow-reject cwr/demo-retry mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 14 shadow-reject cwr/demo-session mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 20 shadow-reject cwr/demo-session-binding mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 4 shadow-reject cwr/executor-data mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/finish-action mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/open-session mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/read-resource mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/receive-invocation mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/request-action mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/select-action mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/submit-result mask=1 shadows=["err", "lock"]
+leave_crypt parity True
+ADMISSION_TRACE 7 lower-none anonymous-call:and
+ADMISSION_TRACE 1 lower-none anonymous-call:cwr/demo-commit
+ADMISSION_TRACE 3 lower-none anonymous-call:cwr/demo-delivery
+ADMISSION_TRACE 3 lower-none anonymous-call:cwr/demo-read
+ADMISSION_TRACE 1 lower-none anonymous-call:dungeon-crawler/read
+ADMISSION_TRACE 85 lower-none anonymous-call:fn
+ADMISSION_TRACE 62 lower-none anonymous-call:if
+ADMISSION_TRACE 1 lower-none cwr/action-permitted
+ADMISSION_TRACE 1 lower-none cwr/admit-action
+ADMISSION_TRACE 4 lower-none cwr/await-outcome
+ADMISSION_TRACE 1 lower-none cwr/demo-admit-response
+ADMISSION_TRACE 3 lower-none cwr/demo-append-ref
+ADMISSION_TRACE 12 lower-none cwr/demo-authorize
+ADMISSION_TRACE 9 lower-none cwr/demo-commit
+ADMISSION_TRACE 1 lower-none cwr/demo-delivery
+ADMISSION_TRACE 1 lower-none cwr/demo-dispatch-response
+ADMISSION_TRACE 1 lower-none cwr/demo-fail-unfinished-response
+ADMISSION_TRACE 1 lower-none cwr/demo-finish-response
+ADMISSION_TRACE 1 lower-none cwr/demo-post
+ADMISSION_TRACE 28 lower-none cwr/demo-read
+ADMISSION_TRACE 1 lower-none cwr/demo-reply-conflict
+ADMISSION_TRACE 4 lower-none cwr/demo-request-key
+ADMISSION_TRACE 4 lower-none cwr/demo-retry
+ADMISSION_TRACE 21 lower-none cwr/demo-session
+ADMISSION_TRACE 27 lower-none cwr/demo-session-binding
+ADMISSION_TRACE 4 lower-none cwr/executor-data
+ADMISSION_TRACE 1 lower-none cwr/finish-action
+ADMISSION_TRACE 2 lower-none cwr/open-session
+ADMISSION_TRACE 5 lower-none cwr/read-resource
+ADMISSION_TRACE 1 lower-none cwr/receive-invocation
+ADMISSION_TRACE 1 lower-none cwr/request-action
+ADMISSION_TRACE 1 lower-none cwr/select-action
+ADMISSION_TRACE 1 lower-none cwr/send-message
+ADMISSION_TRACE 1 lower-none cwr/submit-result
+ADMISSION_TRACE 4 lower-none dungeon-crawler/read
+ADMISSION_TRACE 7 prepare anonymous-call:and false
+ADMISSION_TRACE 13 prepare anonymous-call:and true
+ADMISSION_TRACE 2 prepare anonymous-call:cwr/await-outcome false
+ADMISSION_TRACE 1 prepare anonymous-call:cwr/demo-commit false
+ADMISSION_TRACE 3 prepare anonymous-call:cwr/demo-delivery false
+ADMISSION_TRACE 3 prepare anonymous-call:cwr/demo-read false
+ADMISSION_TRACE 1 prepare anonymous-call:dungeon-crawler/read false
+ADMISSION_TRACE 1 prepare anonymous-call:dungeon-crawler/submit-reply false
+ADMISSION_TRACE 85 prepare anonymous-call:fn false
+ADMISSION_TRACE 27 prepare anonymous-call:id true
+ADMISSION_TRACE 66 prepare anonymous-call:if false
+ADMISSION_TRACE 1 prepare anonymous-call:if true
+ADMISSION_TRACE 12 prepare anonymous-call:no true
+ADMISSION_TRACE 2 prepare cwr/action-contract true
+ADMISSION_TRACE 1 prepare cwr/action-permitted false
+ADMISSION_TRACE 1 prepare cwr/admit-action false
+ADMISSION_TRACE 4 prepare cwr/await-outcome false
+ADMISSION_TRACE 1 prepare cwr/demo-admit-response false
+ADMISSION_TRACE 3 prepare cwr/demo-append-ref false
+ADMISSION_TRACE 12 prepare cwr/demo-authorize false
+ADMISSION_TRACE 9 prepare cwr/demo-commit false
+ADMISSION_TRACE 2 prepare cwr/demo-completed true
+ADMISSION_TRACE 1 prepare cwr/demo-delivery false
+ADMISSION_TRACE 1 prepare cwr/demo-dispatch-response false
+ADMISSION_TRACE 1 prepare cwr/demo-fail-unfinished-response false
+ADMISSION_TRACE 28 prepare cwr/demo-find true
+ADMISSION_TRACE 1 prepare cwr/demo-finish-response false
+ADMISSION_TRACE 4 prepare cwr/demo-outcome true
+ADMISSION_TRACE 1 prepare cwr/demo-post false
+ADMISSION_TRACE 28 prepare cwr/demo-read false
+ADMISSION_TRACE 10 prepare cwr/demo-ref true
+ADMISSION_TRACE 1 prepare cwr/demo-reply-conflict false
+ADMISSION_TRACE 4 prepare cwr/demo-request-key false
+ADMISSION_TRACE 2 prepare cwr/demo-request-message-invocation false
+ADMISSION_TRACE 1 prepare cwr/demo-request-roll false
+ADMISSION_TRACE 4 prepare cwr/demo-retry false
+ADMISSION_TRACE 21 prepare cwr/demo-session false
+ADMISSION_TRACE 27 prepare cwr/demo-session-binding false
+ADMISSION_TRACE 38 prepare cwr/demo-state true
+ADMISSION_TRACE 4 prepare cwr/executor-data false
+ADMISSION_TRACE 1 prepare cwr/finish-action false
+ADMISSION_TRACE 2 prepare cwr/open-session false
+ADMISSION_TRACE 5 prepare cwr/read-resource false
+ADMISSION_TRACE 1 prepare cwr/receive-invocation false
+ADMISSION_TRACE 1 prepare cwr/request-action false
+ADMISSION_TRACE 3 prepare cwr/request-invocation false
+ADMISSION_TRACE 1 prepare cwr/run-invocation false
+ADMISSION_TRACE 1 prepare cwr/select-action false
+ADMISSION_TRACE 1 prepare cwr/send-message false
+ADMISSION_TRACE 1 prepare cwr/submit-result false
+ADMISSION_TRACE 4 prepare dungeon-crawler/read false
+ADMISSION_TRACE 1 prepare dungeon-crawler/respond-to-door false
+ADMISSION_TRACE 1 prepare dungeon-crawler/submit-reply false
+ADMISSION_TRACE 1 prepare dungeon-play/move false
+ADMISSION_TRACE 135 prepare std/field true
+ADMISSION_TRACE 3 shadow-reject anonymous-call:cwr/demo-read mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 35 shadow-reject anonymous-call:if mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 3 shadow-reject cwr/await-outcome mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 6 shadow-reject cwr/demo-authorize mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/demo-finish-response mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 18 shadow-reject cwr/demo-read mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/demo-reply-conflict mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 3 shadow-reject cwr/demo-request-key mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 3 shadow-reject cwr/demo-retry mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 14 shadow-reject cwr/demo-session mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 20 shadow-reject cwr/demo-session-binding mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 4 shadow-reject cwr/executor-data mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/finish-action mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/open-session mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/read-resource mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/receive-invocation mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/request-action mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/select-action mask=1 shadows=["err", "lock"]
+ADMISSION_TRACE 1 shadow-reject cwr/submit-result mask=1 shadows=["err", "lock"]

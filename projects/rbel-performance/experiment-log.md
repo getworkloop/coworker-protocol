@@ -2474,6 +2474,28 @@ Fresh five-sample document comparisons showed singleton keep at 3.058 → 0.450 
 
 Five fresh alternating real PTY pairs, following an excluded priming pair, matched every submission and rendered output exactly with zero provider calls. Bell improved 927 → 705 ms (23.9%) and exit 1,027 → 800 ms (22.1%). Startup through the direct native driver stayed around 17–18 ms; this clock excludes the repository launcher. The goal’s end-to-end move clock still spans PTY submission through the next prompt. [Integrated verification and raw samples](results/dungeon-moves/keep-admission/rebased/)
 
+## Post-captured-call reranking
+
+Status running on December 3 after merging PR #60 at `e9d690c`. Both moves remain above 20 ms. Profile the merged runtime’s public call lifetimes and admission overhead, preserving the stock submissions and checking rendered output against an uninstrumented control. In parallel, inspect the existing sequential-writes benchmark for shared effectful-call limitations. Rank measured contributions before choosing the next VM change. The known checked-submission regression from upstream remains represented in the 1 ms tier.
+
+The user resumed the saved goal engine after the first milestone, resolving the paused-status limitation.
+
+A corrected interval-sweep profile excluded incomplete named calls and attributed each observed time interval once to the most recently entered complete call. Both real moves matched their control submissions and rendered outputs after stripping diagnostics. This observation attribution includes unobserved callees and private VM work. Bell’s leading balanced scopes were submit-result (62.8 ms), graph find (50.3), request-action (49.3), run-invocation (46.7), read (37.5), reduce (35.7), and session binding (34.6). Exit’s leading scopes included graph find (69.2), reduce (66.9), and submit-result (62.6). Guard preparation was about 22 ms per move. Keep and field access were about 2 ms each in aggregate; put was about 22 ms inclusive. [Profiler, intervals and attribution](results/dungeon-moves/post-captured/README.md)
+
+Five clean component samples measured prepared session binding under lock/err at 1.857 ms (1.827–1.899), a two-argument loaded writer at 0.981 ms (0.964–0.996), and a two-write literal-value sequence at 3.291 ms (3.242–3.366). Direct mutation under the same bindings was 0.615 ms. Added representative session-binding, loaded-writer and two-write-sequence cases to the 1 ms tier. These separate ordinary call and sequencing costs from the existing 6.3 ms field-reading sequence. [Diagnostic fixture and samples](results/dungeon-moves/post-captured/writer-controls.rbel.md)
+
+Lightweight admission tracing found graph find prepares a target on every observed call but still invokes the public find path. Session binding fails lowering on all observed calls. Trace execution decline results and isolate unsupported error arms before choosing a candidate.
+
+Execution-result tracing corrected the initial graph-find inference: all 26/28 named graph-find target executions succeeded. Public find events came from other wrappers. Rem’s 11 speculative executions each declined with the existing private region-decline error. Compiler-only probes proved session binding and demo-read both fail original-body admission, while copied bodies with only error-call subforms replaced by nil are admitted, including under lock/err. The copied targets were never executed and the actual workload remained unchanged.
+
+The exact new suite fixtures passed all expected results across five serial samples of all 52 warm cases using direnv. New medians were session binding 1.848 ms (1.839–1.873), loaded writer 0.979 ms (0.975–0.987), and two-write sequence 3.282 ms (3.260–3.305). [Full warm samples](results/dungeon-moves/post-captured/new-tier-samples.tsv)
+
+Next trial planned: lower trusted public error calls in otherwise pure regions to the private decline mechanism, keeping ordinary public error replay and live handlers on failure. Prove operator calls separately from error-binding reads, scan operands and respect lexical/macro shadows. Any effectful operand must return to ordinary execution before effects run. This is a general compiler facility for successful functions with error arms.
+
+For the collective 12-hour ceiling, the prior goal had used 12,855 seconds before this resumed investigation. Current-turn work began before the first recorded clock at 22:44 UTC and continued while the goal engine was paused. Use a conservative overall stop by 07:00 UTC on December 4 (02:00 Eastern), with confirmation/debrief starting by 05:00 UTC if still working. This includes the uncounted paused-engine work. Finish earlier on verified success or exhausted useful in-scope experiments.
+
+
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
