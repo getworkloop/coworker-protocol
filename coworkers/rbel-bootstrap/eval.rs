@@ -140,6 +140,7 @@ pub(super) struct Evaluator {
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     public_plan: Option<(Value, Option<Value>, u64)>,
     syntax_revision: u64,
+    public_syntax_revision: u64,
     primitive_resolution: (u64, Bindings),
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     public_cells: Option<(u64, Bindings)>,

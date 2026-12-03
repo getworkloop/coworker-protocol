@@ -241,6 +241,7 @@ impl<'a> Input<'a> {
                 return Ok(Node::Pair(Rc::new(Pair {
                     parts: RefCell::new((Value::Nil, Value::Nil)),
                     compiled_syntax: Cell::new(compiled),
+                    public_syntax: Cell::new(false),
                     host_expansion: RefCell::new(None),
                     stable_expansion_shape: Cell::new(false),
                     source: source.map(OnceCell::from).unwrap_or_default(),
@@ -411,7 +412,7 @@ impl Evaluator {
             public_cells: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             library: Default::default(),
-            syntax_revision: 0, primitive_resolution: (0, Bindings::new()),
+            syntax_revision: 0, public_syntax_revision: 0, primitive_resolution: (0, Bindings::new()),
         };
         Ok((evaluator, state))
     }

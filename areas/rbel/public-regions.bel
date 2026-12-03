@@ -1,0 +1,292 @@
+; Reusable, effect-free execution regions for ordinary loaded functions.
+; Public-plan owns literals, conditionals, argument order and bounded lookup.
+; The caller supplies guarded live bindings and exact host bridge values.
+(def public-region-names (pattern names fuel)
+  (if (no fuel) nil
+      (no pattern) (join names (cdr fuel))
+      (atom pattern)
+        (if (public-plan-parameters (list pattern) (list t) names fuel)
+              (join (join pattern names) (cdr fuel)))
+      (id (car pattern) vmark) nil
+      (id (car pattern) 't) nil
+      (id (car pattern) 'lit) nil
+      (id (car pattern) 'o)
+        (if (and
+              (pair (cdr pattern))
+              (or (no (cddr pattern)) (and (pair (cddr pattern)) (no (cdr (cddr pattern))))))
+              (public-region-names (cadr pattern) names (cdr fuel)))
+      (let head (public-region-names (car pattern) names (cdr fuel))
+        (if head (public-region-names (cdr pattern) (car head) (cdr head))))))
+
+(def public-region-pattern (pattern locals owners environment fuel)
+  (if (no fuel) nil
+      (atom pattern) (join pattern (cdr fuel))
+      (id (car pattern) 'o)
+        (let value (public-plan-form
+            (if (cddr pattern) (car (cddr pattern)))
+            locals
+            owners
+            environment
+            (cdr fuel)
+            nil)
+          (if value (join (list 'o (cadr pattern) (car value)) (cdr value))))
+      (let head (public-region-pattern (car pattern) locals owners environment (cdr fuel))
+        (if head
+              (let names (public-region-names (car pattern) nil (cdr head))
+                (if names
+                      (let tail (public-region-pattern
+                          (cdr pattern)
+                          (public-plan-bind-locals (car names) locals)
+                          owners
+                          environment
+                          (cdr names))
+                        (if tail (join (join (car head) (car tail)) (cdr tail))))))))))
+
+(def public-region-symbol (fuel chars)
+  (if fuel (public-region-symbol (cdr fuel) (join \* chars))
+      (sym chars)))
+
+(def public-region-contains (name tree fuel)
+  (if (no fuel) (err 'public-region-budget)
+      (id name tree) t
+      (and (pair tree) (in (car tree) 'quote 'lit)) nil
+      (pair tree)
+        (or
+          (public-region-contains name (car tree) (cdr fuel))
+          (public-region-contains name (cdr tree) (cdr fuel)))))
+
+(def public-region-fresh (name tree fuel)
+  (if (no fuel) (err 'public-region-budget)
+      (public-region-contains name tree fuel)
+        (public-region-fresh (sym (join \* (nom name))) tree (cdr fuel))
+      name))
+
+(def public-region-bind (pattern subject body fuel)
+  (if (no fuel) nil
+      (no pattern)
+        (join
+          (list 'rbel-branch subject (list (list 'quote err) (list 'quote 'overargs)) body)
+          (cdr fuel))
+      (atom pattern) (join (list (list 'rbel-closure (list pattern) body) subject) (cdr fuel))
+      (let rest (public-region-bind (cdr pattern) (list (list 'lit 'prim 'cdr) subject) body (cdr fuel))
+        (if rest
+              (let head (car pattern)
+                (if (and (pair head) (id (car head) 'o))
+                      (let name (public-region-fresh
+                          (public-region-symbol
+                            (cdr rest)
+                            (list \r \b \e \l \- \r \e \g \i \o \n \-))
+                          (list pattern subject body)
+                          (cdr rest))
+                        (let bound (public-region-bind (cadr head) name (car rest) (cdr rest))
+                          (if bound
+                                (join
+                                  (list
+                                    (list 'rbel-closure (list name) (car bound))
+                                    (list
+                                      'rbel-branch
+                                      subject
+                                      (list (list 'lit 'prim 'car) subject)
+                                      (car (cddr head))))
+                                  (cdr bound)))))
+                    (let bound (public-region-bind
+                        head
+                        (list (list 'lit 'prim 'car) subject)
+                        (car rest)
+                        (cdr rest))
+                      (if bound
+                            (join
+                              (list
+                                'rbel-branch
+                                (list
+                                  (list 'lit 'prim 'id)
+                                  (list (list 'lit 'prim 'type) subject)
+                                  (list 'quote 'pair))
+                                (car bound)
+                                (list (list 'quote err) (list 'quote 'underargs)))
+                              (cdr bound))))))))))
+
+(def public-region-function (pattern body captures owners environment fuel)
+  (let names (if (public-region-proper-parameters pattern fuel) (public-region-names pattern nil fuel))
+    (if names
+          (let locals (public-plan-bind-locals (car names) captures)
+            (let pattern (public-region-pattern pattern captures owners environment (cdr names))
+              (if pattern
+                    (let prepared (public-plan-form body locals owners environment (cdr pattern) t)
+                      (if prepared
+                            (if (bootstrap-parameter-list-p (car pattern))
+                                  (join
+                                    (list 'rbel-closure (car pattern) (car prepared))
+                                    (cdr prepared))
+                                (let bound (public-region-bind
+                                    (car pattern)
+                                    'rbel-compiled-target
+                                    (car prepared)
+                                    (cdr prepared))
+                                  (if bound
+                                        (join
+                                          (list 'rbel-closure 'rbel-compiled-target (car bound))
+                                          (cdr bound)))))))))))))
+
+(def public-region-logical (operands locals owners environment fuel conjunction)
+  (if (no fuel) nil
+      (no operands) (public-plan-quote (if conjunction t) (cdr fuel))
+      (no (cdr operands)) (public-plan-form (car operands) locals owners environment (cdr fuel) nil)
+      (let first (public-plan-form (car operands) locals owners environment (cdr fuel) nil)
+        (if first
+              (let rest (public-region-logical
+                  (cdr operands)
+                  locals
+                  owners
+                  environment
+                  (cdr first)
+                  conjunction)
+                (if rest
+                      (join
+                        (list
+                          (list
+                            'rbel-closure
+                            (list 'rbel-compiled-discard)
+                            (if conjunction
+                                  (list
+                                    'rbel-branch
+                                    'rbel-compiled-discard
+                                    (car rest)
+                                    'rbel-compiled-discard)
+                                (list
+                                  'rbel-branch
+                                  'rbel-compiled-discard
+                                  'rbel-compiled-discard
+                                  (car rest))))
+                          (car first))
+                        (cdr rest))))))))
+
+(def public-region-entry (callable bridges)
+  (if bridges
+        (if (id callable (car (car bridges))) (car bridges)
+            (public-region-entry callable (cdr bridges)))))
+
+(def public-region-callback (form locals owners environment fuel)
+  (if (and
+        (pair form)
+        (id (car form) 'fn)
+        (pair (cdr form))
+        (pair (cddr form))
+        (no (cdr (cddr form)))
+        (no (public-region-shadowed (list 'fn 'list 'scope) locals)))
+        (public-region-function (cadr form) (car (cddr form)) locals owners environment fuel)
+      (and (id (type form) 'symbol) (no (public-plan-member form locals)))
+        (let entry (public-plan-cell form (car environment) (cadr (cddr environment)))
+          (if entry
+                (let bridge (public-region-entry (cdr entry) (car (cdr (cddr (cddr environment)))))
+                  (if (and bridge (car (cddr (cdr bridge)))) (public-plan-quote (cadr bridge) fuel)))))))
+
+(def public-region-arguments (operands callback locals owners environment fuel)
+  (if (no operands) (join nil fuel)
+      (or (no fuel) (atom operands)) nil
+      (let first (if (id callback 'first)
+              (public-region-callback (car operands) locals owners environment fuel)
+            (public-plan-form (car operands) locals owners environment fuel nil))
+        (if first
+              (let rest (public-region-arguments
+                  (cdr operands)
+                  (if (id callback 'third) 'second
+                      (id callback 'second) 'first)
+                  locals
+                  owners
+                  environment
+                  (cdr first))
+                (if rest (join (join (car first) (car rest)) (cdr rest))))))))
+
+(def public-region-operator (callable operands locals owners environment fuel)
+  (let bridge (public-region-entry callable (car (cdr (cddr (cddr environment)))))
+    (if bridge
+          (let arguments (public-region-arguments operands (car (cddr bridge)) locals owners environment fuel)
+            (if arguments (join (join (list 'quote (cadr bridge)) (car arguments)) (cdr arguments))))
+        (and
+          (pair callable)
+          (id (car callable) 'lit)
+          (id (cadr callable) 'clo)
+          (pair (cddr callable))
+          (no (car (cddr callable)))
+          (pair (cdr (cddr callable)))
+          (pair (cddr (cddr callable)))
+          (no (cdr (cddr (cddr callable))))
+          (no (public-plan-member callable owners)))
+          (let function (public-region-function
+              (cadr (cddr callable))
+              (car (cddr (cddr callable)))
+              nil
+              (join callable owners)
+              environment
+              fuel)
+            (if function
+                  (let arguments (public-plan-arguments operands locals owners environment (cdr function))
+                    (if arguments (join (join (car function) (car arguments)) (cdr arguments)))))))))
+
+(def public-region-application (form locals owners environment fuel tail)
+  (let operator (car form)
+    (let operands (cdr form)
+      (if (or
+            (no (id (type operator) 'symbol))
+            (public-plan-member operator locals)
+            (and
+              (in operator 'let 'or)
+              (public-region-shadowed (list 'fn 'list 'scope 'let) locals)))
+            nil
+          (id operator 'quote)
+            (if (and (pair operands) (no (cdr operands))) (public-plan-quote (car operands) fuel))
+          (id operator 'if)
+            (if (no operands) (public-plan-quote nil fuel)
+                (no (cdr operands))
+                  (public-plan-form (car operands) locals owners environment fuel tail)
+                (public-plan-if
+                  (list (car operands) (cadr operands) (join 'if (cddr operands)))
+                  locals
+                  owners
+                  environment
+                  fuel
+                  tail))
+          (id operator 'rbel/source-body)
+            (if (and (pair operands) (pair (cdr operands)) (no (cddr operands)))
+                  (public-plan-form (cadr operands) locals owners environment fuel tail))
+          (in operator 'and 'or)
+            (public-region-logical operands locals owners environment fuel (id operator 'and))
+          (id operator 'let)
+            (if (and
+                  (pair operands)
+                  (pair (cdr operands))
+                  (pair (cddr operands))
+                  (no (cdr (cddr operands))))
+                  (let value (public-plan-form (cadr operands) locals owners environment fuel nil)
+                    (if value
+                          (let function (public-region-function
+                              (list (car operands))
+                              (car (cddr operands))
+                              locals
+                              owners
+                              environment
+                              (cdr value))
+                            (if function (join (list (car function) (car value)) (cdr function)))))))
+          (let entry (public-plan-cell operator (car environment) (cadr (cddr environment)))
+            (if entry (public-region-operator (cdr entry) operands locals owners environment fuel)))))))
+
+(def public-region-form (form locals owners environment fuel tail)
+  (if fuel
+        (if (atom form)
+              (if (literal form) (public-plan-quote form (cdr fuel))
+                  (public-plan-member form locals) (join form (cdr fuel))
+                  (let entry (public-plan-cell form (car environment) (cadr (cddr environment)))
+                    (if entry (public-plan-quote (cdr entry) (cdr fuel)))))
+            (id (car form) 'lit) (public-plan-quote form (cdr fuel))
+            (public-plan-string form fuel) (public-plan-quote form (cdr fuel))
+            (public-region-application form locals owners environment (cdr fuel) tail))))
+
+(def public-region-shadowed (names locals)
+  (if names (or (public-plan-member (car names) locals) (public-region-shadowed (cdr names) locals))))
+
+
+(def public-region-proper-parameters (pattern fuel)
+  (if (no pattern) t
+      (and fuel (pair pattern))
+      (public-region-proper-parameters (cdr pattern) (cdr fuel))))

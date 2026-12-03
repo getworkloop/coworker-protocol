@@ -258,7 +258,7 @@ impl Primitive {
         if self == Self::FastLibrary {
             if let [Value::Symbol(operation), value] = args {
                 if operation.as_ref() == "data-cell" {
-                    return Ok(if matches!(value, Value::Pair(pair) if !pair.compiled_syntax.get()) {
+                    return Ok(if matches!(value, Value::Pair(pair) if !pair.compiled_syntax.get() && !pair.public_syntax.get()) {
                         symbol("t")
                     } else { Value::Nil });
                 }
@@ -351,6 +351,9 @@ impl Primitive {
                 else { pair.borrow_mut().1 = second.clone(); }
                 if pair.compiled_syntax.get() {
                     evaluator.syntax_revision += 1;
+                }
+                if pair.public_syntax.get() {
+                    evaluator.public_syntax_revision += 1;
                 }
                 evaluator.expansion_revision += 1;
                 Ok(second.clone())
@@ -538,7 +541,7 @@ impl Evaluator {
             public_cells: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             library: Default::default(),
-            syntax_revision: 0, primitive_resolution: (0, Bindings::new()) };
+            syntax_revision: 0, public_syntax_revision: 0, primitive_resolution: (0, Bindings::new()) };
         for source in [
             include_str!("../../areas/rbel/bootstrap-core.bel"),
             include_str!("../../areas/rbel/bootstrap-control.bel"),

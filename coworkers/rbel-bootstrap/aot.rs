@@ -85,6 +85,17 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
     }
 }
 
+pub(in super::super) fn make_region(evaluator: &mut Evaluator, parameters: Value, body: Value, captures: Value, globe: Value) -> Option<Value> {
+    let bridges = evaluator.public_region_bridges()?;
+    let environment = list([globe, evaluator.globals.get("forms")?.clone(), Value::Nil,
+        PUBLIC_LOOKUP_FUEL.with(Clone::clone), super::symbol("t"), bridges]);
+    let fuel = list(std::iter::repeat_n(Value::Nil, 512));
+    let prepared = PUBLIC_REGION?(evaluator, &[parameters, body, captures.clone(), Value::Nil, environment, fuel]).ok()?;
+    let Value::Pair(prepared) = prepared else { return None };
+    let body = prepared.borrow().0.clone();
+    evaluator.runtime_form(list([super::symbol("rbel-closure"), captures, body])).ok()
+}
+
 pub(in super::super) fn same_syntax(expected: &Value, actual: &Value) -> bool {
     match (expected, actual) {
         (Value::Pair(expected), Value::Pair(actual)) => {
