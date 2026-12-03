@@ -70,7 +70,7 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
         }
         return Ok(start.elapsed().as_secs_f64() / f64::from(calls));
     }
-    if matches!(timing, "cold" | "stdin") {
+    if matches!(timing, "cold" | "cold-text" | "stdin") {
         if calls != 1 { return Err(format!("{timing} requires one call per process")); }
         let input = if timing == "stdin" {
             let token = directive("input=").filter(|token| !token.is_empty())
@@ -98,9 +98,39 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
             return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
         }
         let text = std::str::from_utf8(&output.stdout).map_err(|error| error.to_string())?;
+        if timing == "cold-text" {
+            let expected = document_repl::bel_text(expected.clone())?;
+            if text.strip_suffix('\n') != Some(expected.as_str()) {
+                return Err(format!("expected stdout {expected:?} followed by LF, got {text:?}"));
+            }
+            return Ok(elapsed);
+        }
         let actual = document_repl::read_one(evaluator, text)?;
         document::check_value(evaluator, actual, expected.clone(), true)?;
         return Ok(elapsed);
+    }
+    if timing == "format" {
+        let value = evaluator.evaluate_bel(example.form.clone())?;
+        let expected = document_repl::bel_text(expected.clone())?;
+        let actual = evaluator.format_value(value.clone())?;
+        if actual != expected {
+            return Err(format!("expected formatted text {expected:?}, got {actual:?}"));
+        }
+        let start = Instant::now();
+        for _ in 0..calls {
+            black_box(evaluator.format_value(value.clone())?);
+        }
+        return Ok(start.elapsed().as_secs_f64() / f64::from(calls));
+    }
+    if timing == "read-one" {
+        let source = document_repl::bel_text(example.form.clone())?;
+        let actual = document_repl::read_one(evaluator, &source)?;
+        document::check_value(evaluator, actual, expected.clone(), true)?;
+        let start = Instant::now();
+        for _ in 0..calls {
+            black_box(document_repl::read_one(evaluator, &source)?);
+        }
+        return Ok(start.elapsed().as_secs_f64() / f64::from(calls));
     }
     if timing == "closure" {
         let mut form = proper_list(example.form.clone())?.into_iter();
