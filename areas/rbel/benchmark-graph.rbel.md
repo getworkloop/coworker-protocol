@@ -1,4 +1,4 @@
-# Prepared graph lookup · under 1 ms
+# Prepared graph lookup · 1 ms target (+1 ms buffer)
 
 Load a fresh adventure graph before timing in a separate evaluator. Both cases check the identity of the returned inbox record.
 
