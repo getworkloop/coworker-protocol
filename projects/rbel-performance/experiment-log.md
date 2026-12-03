@@ -1959,6 +1959,37 @@ as its parameter lost the identity of that public function. Each
 reproduced on the prototype and passed on the integrated evaluator.
 The prototype remains outside the branch while these cases are fixed.
 
+### Ordinary argument evaluation in the Dungeon moves
+
+A scratch build of `15f9b7b` counted calls at the live `evcall2` entry
+during each move assignment. It classified operands by syntax shape
+before evaluation. The counts exclude the profiling hook and omit the
+adventure load and subsequent REPL examples. Both submissions completed.
+Of 4,537 ordinary calls for bell, 2,436 used simple names with optional
+literal operands, 28 used only literals or no operands, and 2,073 had
+nested expressions. Exit counted 2,476, 28 and 2,103 respectively across
+4,607 ordinary calls. Each move also invoked 1,122 macros. Character-
+headed lists were grouped with literals in this diagnostic. A compiler
+still has to validate actual string and quote semantics before entry.
+[Counts by operator](results/dungeon-moves/application-shapes.tsv)
+
+For bell, `car` alone received simple name or literal operands 605 times.
+An isolated `(id owner owner)` call with `owner` bound in the supplied
+environment took 172 µs from `evcall2` in a 100-call screen. Two quoted
+operands took 150 µs, and two nested `car` calls took 491 µs. These
+measurements favor compiling ordinary variable reads and nested calls
+together. Optimizing the literal-only case would cover under 1% of the
+ordinary applications in either move.
+
+The pure closure prototype subsequently passed the dynamic-binding,
+implicit-macro-constructor and optional-default regressions described
+above. The first strict stack guard also declined common loaded calls.
+The mixed execution prototype preserved the effect trace when the same
+continuation resumed twice but skipped the final write in a 66-form
+`do` and in a long argument list. The unfixed prototype returned
+`a` in both cases. The reference returned `ret` and `last` and wrote
+`complete` both times. These inputs remain part of prototype review.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
