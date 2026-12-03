@@ -2160,6 +2160,24 @@ One long-running loader test also passed independently on both builds
 in 88.1 and 87.6 seconds. The new candidate leaves the protected Bel
 reference documents untouched.
 
+## Dec 3 — Native compilation of three bootstrap pattern helpers
+
+A separate trial on the 71276d3 evaluator compiled the existing
+host-expand-pattern-fn, host-fresh-name and host-pattern-contains
+definitions. Optional guards preserved helper rebinding and source
+mutation. A constructor check preserved the already-selected callable
+when an operand changed its body during evaluation. The broad native
+suite passed 142 tests before this final constructor change. Three
+focused tests passed with the final guard, including a callback that
+mutates the constructor body and must execute exactly once.
+
+Three alternating PTY pairs gave medians of 1,587 to 1,513 ms for bell
+(4.7%) and 1,791 to 1,716 ms for exit (4.2%). All six runs matched
+the raw move output with zero provider calls. The gain missed the
+10% retention cutoff, so the patch remains experimental. The next
+trial targets longer stretches of evaluator execution between effects.
+[All six runs](results/dungeon-moves/pattern-helper-screen.tsv)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
