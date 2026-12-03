@@ -1,15 +1,18 @@
-# RBel benchmarks
+# RBel benchmarks by latency target
 
-Each example supplies the expression and expected result for a benchmark. The runner discovers active examples by their fence IDs. Use `--benchmark <file>` on an optimized RBel executable to run one sample of every example.
+Use the median of five samples on the same machine. A missed target stays in its assigned tier. The runner reports the median and range in milliseconds per operation.
 
-## Cold startup
+| Expected time | Workloads | Run from the repository root |
+| --- | --- | --- |
+| Under 1 ms | Warm evaluator, reader, printer and [prepared graph lookup](benchmark-graph.rbel.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 1ms` |
+| Under 20 ms | [Fresh native CLI invocations and two complete Dungeon moves](benchmark-slow.rbel.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 20ms` |
+| Over 20 ms | [Real REPL startup and adventure load](benchmark-workflows.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh over-20ms` |
 
-Measure from launching an already-built RBel executable to its exit after loading the bootstrap and evaluating one expression. Use a fresh process for each sample. This captures startup and evaluation with the same generated image as the repository launcher.
+Run all three with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh all`. Running the script without arguments also builds and times the optimized correctness suite. For a single document sample, use `./coworkers/bin/rbel --benchmark <file>`; its output is in seconds per operation.
 
-```rbel id=cold-startup example timing=cold
-(id 'ready 'ready)
-=> t
-```
+## Under 1 ms
+
+The following benchmarks run in an initialized evaluator.
 
 ## Repeated bootstrap closure calls
 
@@ -289,8 +292,225 @@ The second uses the public `catch` and `throw` macros.
 => a
 ```
 
-The [slow benchmark document](benchmark-slow.rbel.md) covers public arithmetic
-and reading separately.
+## Public numeric comparison
+
+Read the operands during setup so the two cases time comparison. These
+benchmarks pair the [Bel reference ratio example](bel.rbel.md)
+with a whole-number comparison.
+
+```rbel code
+(set bench-integer-left (read '("3")))
+(set bench-integer-right (read '("2")))
+(set bench-ratio-left (read '("3/4")))
+(set bench-ratio-right (read '("2/3")))
+```
+
+```rbel id=bel-compare-integers example
+(> bench-integer-left bench-integer-right)
+=> t
+```
+
+```rbel id=bel-compare-ratios example
+(> bench-ratio-left bench-ratio-right)
+=> t
+```
+
+## Public addition and division
+
+Prepare the operands before timing. The result expectations use the
+underlying Bel number representation because the benchmark reader does
+not parse numeric shorthand.
+
+```rbel code
+(set bench-add-eight (read '("8"))
+     bench-add-five (read '("5"))
+     bench-add-decimal (read '(".05"))
+     bench-divide-nineteen (read '("19"))
+     bench-divide-twenty (read '("20")))
+```
+
+```rbel id=bel-add-integers example
+(+ bench-add-eight bench-add-five)
+=> (lit num (+ (t t t t t t t t t t t t t) (t)) (+ nil (t)))
+```
+
+```rbel id=bel-add-fractions example
+(+ bench-add-decimal (/ bench-divide-nineteen bench-divide-twenty))
+=> (lit num (+ (t) (t)) (+ nil (t)))
+```
+
+## Public sorting
+
+Compare sorting five whole numbers with sorting four lists by descending
+length. The length sort checks that ties retain their original order.
+
+```rbel code
+(set bench-sort-integers (read '("(5 1 3 2 4)")))
+```
+
+```rbel id=bel-sort-integers example
+(sort < bench-sort-integers)
+=> ((lit num (+ (t) (t)) (+ nil (t)))
+    (lit num (+ (t t) (t)) (+ nil (t)))
+    (lit num (+ (t t t) (t)) (+ nil (t)))
+    (lit num (+ (t t t t) (t)) (+ nil (t)))
+    (lit num (+ (t t t t t) (t)) (+ nil (t))))
+```
+
+```rbel id=bel-sort-by-length example
+(sort (of > len) '((a b) (c) (d e) (f)))
+=> ((a b) (d e) (c) (f))
+```
+
+## Public text operations
+
+Remove later instances of each character and split text at whitespace.
+
+```rbel id=bel-dedup-characters example
+(dedup "abracadabra")
+=> "abrcd"
+```
+
+```rbel id=bel-tokenize-words example
+(tokens "the age of the essay")
+=> ("the" "age" "of" "the" "essay")
+```
+
+## Public Bel reader
+
+Read one bracket shorthand expression from a fresh in-memory queue.
+Bel consumes the queue during each invocation. The expected result checks
+the anonymous function and quoted argument.
+
+```rbel id=bel-read-bracket-shorthand example
+(read (list "[cons _ 'b]"))
+=> (fn (_) (cons _ (quote b)))
+```
+
+## Public random sampling
+
+Evaluate `(nof 10 (rand 10))` using the numeric value prepared in setup.
+The result varies, so the fence checks that evaluation reaches the final
+expression.
+
+```rbel code
+(set bench-random-ten (read '("10")))
+```
+
+```rbel id=bel-nof-rand-ten example
+(do (nof bench-random-ten (rand bench-random-ten))
+    t)
+=> t
+```
+
+## Numeric dispatch, formatting, and decimal input
+
+The dispatch case uses a prepared integer and checks the same four
+predicates as the simple printer. The formatting cases send prepared Bel
+numbers through the normal CLI formatter, with no stream write in the
+timed region. The decimal reader case parses one short source string in a
+loaded evaluator. The runner checks each expected result before timing.
+
+```rbel id=bel-pcase-number example timing=eval calls=3
+(pcase (lit num (+ (t) (t)) (+ nil (t)))
+  symbol 'symbol
+  char 'character
+  stream 'stream
+  number 'number
+  'unknown)
+=> number
+```
+
+```rbel id=bel-format-integer example timing=format
+(lit num (+ (t) (t)) (+ nil (t)))
+=> "1"
+```
+
+```rbel id=bel-format-fraction example timing=format
+(lit num (+ (t t t) (t t)) (+ nil (t)))
+=> "3/2"
+```
+
+```rbel id=bel-read-decimal example timing=read-one
+"1.5"
+=> (lit num (+ (t t t) (t t)) (+ nil (t)))
+```
+
+## Dungeon Crawler printing
+
+Format the prepared door narration through the same printer used by the
+REPL. The expected text includes the surrounding quotes, the line break,
+and the newline before the closing quote.
+
+```rbel id=dungeon-format-multiline-narration example timing=format
+"The stone door scrapes open. Your torch reveals a narrow stairway descending
+into the crypt. A bronze bell hangs beside the first step. What do you do?
+"
+=> "\"The stone door scrapes open. Your torch reveals a narrow stairway descending
+into the crypt. A bronze bell hangs beside the first step. What do you do?
+\""
+```
+
+Serialize the prepared door turn's Roller request ID using public `prs`.
+The argument includes the parent response at checkpoint 6, Roller, the
+number of sides, and the seed. Prepare that list in a code block so the
+ordinary Bel reader constructs the numeric literals before timing.
+
+```rbel code
+(set bench-dungeon-roller-input '((dungeon-crawler response 6) roller 20 7))
+```
+
+```rbel id=dungeon-prs-roller-request-id example
+(prs bench-dungeon-roller-input)
+=> "((dungeon-crawler response 6) roller 20 7)"
+```
+
+## Updating an association list
+
+Replace one existing entry in an eight-row list. Run the same update under
+the dynamic lock and error handler found on the Dungeon move path. Each
+case must meet the 1 ms target independently.
+
+```rbel code
+(set bench-put-rows '((a . z) (b . z) (c . z) (d . z) (e . z) (f . z) (g . z) (h . z)))
+```
+
+```rbel id=bel-put-eight example calls=10
+(put 'd 'v bench-put-rows)
+=> ((d . v) (a . z) (b . z) (c . z) (e . z) (f . z) (g . z) (h . z))
+```
+
+```rbel id=bel-put-eight-dynamic example calls=10
+(dyn lock t (dyn err (fn (message) 'caught) (put 'd 'v bench-put-rows)))
+=> ((d . v) (a . z) (b . z) (c . z) (e . z) (f . z) (g . z) (h . z))
+```
+
+## Two writes through loaded functions
+
+Time both writes and the intervening read as one operation. Each call writes the owner before reading it, then replaces it with the status.
+
+```rbel code
+(set bench/fields '((status ready) (owner gm))
+     bench/destination (list 'unset))
+
+(def bench/read-field (record key)
+  (let entry (get key record)
+    (if entry (cadr entry) (err 'missing))))
+
+(def bench/store-field (destination record key)
+  (xar destination (bench/read-field record key)))
+
+(def bench/store-twice (destination record)
+  (let first (bench/store-field destination record 'owner)
+    (let observed (car destination)
+      (let second (bench/store-field destination record 'status)
+        (list observed (car destination))))))
+```
+
+```rbel id=loaded-sequential-writes example calls=10
+(bench/store-twice bench/destination bench/fields)
+=> (gm ready)
+```
 
 ## Sampling
 
@@ -298,48 +518,89 @@ When comparing revisions, use the same machine, optimized build profile, inputs,
 
 ## Benchmark runner
 
-From the repository development shell, run `./coworkers/rbel-bootstrap/bench.sh`.
-The launcher runs the shell block below from the repository root. It builds one
-optimized CLI and test binary and takes five samples of each workload.
-Example results are reported in seconds per operation.
+The shell entry point executes this block from the repository root.
 
 ```sh benchmark-runner
 set -eu
+case "$#:${1-}" in
+    0:) tier=all; run_tests=yes ;;
+    1:all|1:1ms|1:20ms|1:over-20ms) tier=$1; run_tests=no ;;
+    *) echo 'usage: bench.sh [all|1ms|20ms|over-20ms]' >&2; exit 2 ;;
+esac
 build_dir=$(mktemp -d)
-trap 'rm -f "$build_dir/rbel" "$build_dir/tests" "$build_dir/suite.times" "$build_dir/examples.times"; rmdir "$build_dir"' EXIT
+trap 'rm -rf -- "$build_dir"' EXIT
 trap 'exit 1' HUP INT TERM
 
-./coworkers/rbel-bootstrap/build.sh "$build_dir/tests" --test
-./coworkers/rbel-bootstrap/build.sh "$build_dir/rbel"
+binary=./coworkers/bin/rbel
+if [ "$run_tests" = yes ]; then
+    ./coworkers/rbel-bootstrap/build.sh "$build_dir/tests" --test
+    ./coworkers/rbel-bootstrap/build.sh "$build_dir/rbel"
+    binary="$build_dir/rbel"
 
-printf 'Five optimized suite runs (seconds, excluding compilation)\n'
+    printf 'Five optimized suite runs (seconds, excluding compilation)\n'
+    for run in 1 2 3 4 5; do
+        if ! output=$("$build_dir/tests"); then
+            printf '%s\n' "$output" >&2
+            exit 1
+        fi
+        seconds=$(printf '%s\n' "$output" | awk '/^test result: ok\./ { sub(/s$/, "", $NF); print $NF }')
+        case "$seconds" in
+            ''|*[!0-9.]*) printf 'Could not read test duration\n' >&2; exit 1 ;;
+        esac
+        printf 'Run %s: %s s\n' "$run" "$seconds"
+        printf '%s\n' "$seconds" >> "$build_dir/suite.times"
+    done
+
+    LC_ALL=C sort -n "$build_dir/suite.times" | awk '
+        NR == 1 { min = $0 }
+        NR == 3 { median = $0 }
+        NR == 5 { printf "Suite median %s s (range %s–%s s)\n", median, min, $0 }
+    '
+fi
+
+driver=projects/cwp-launch/repro-dungeon-repl.py
+if [ "$tier" != 1ms ]; then
+    python3 "$driver" "$build_dir/prime.json" >/dev/null
+fi
+
 for run in 1 2 3 4 5; do
-    if ! output=$("$build_dir/tests"); then
-        printf '%s\n' "$output" >&2
-        exit 1
+    if [ "$tier" = all ] || [ "$tier" = 1ms ]; then
+        "$binary" --benchmark areas/rbel/benchmark.rbel.md >> "$build_dir/1ms"
+        "$binary" --benchmark areas/rbel/benchmark-graph.rbel.md >> "$build_dir/1ms"
     fi
-    seconds=$(printf '%s\n' "$output" | awk '/^test result: ok\./ { sub(/s$/, "", $NF); print $NF }')
-    case "$seconds" in
-        ''|*[!0-9.]*) printf 'Could not read test duration\n' >&2; exit 1 ;;
-    esac
-    printf 'Run %s: %s s\n' "$run" "$seconds"
-    printf '%s\n' "$seconds" >> "$build_dir/suite.times"
+    if [ "$tier" = all ] || [ "$tier" = 20ms ]; then
+        "$binary" --benchmark areas/rbel/benchmark-slow.rbel.md >> "$build_dir/20ms"
+    fi
+    if [ "$tier" != 1ms ]; then
+        python3 "$driver" "$build_dir/run.json" >/dev/null
+        python3 - "$build_dir" "$tier" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+directory = Path(sys.argv[1])
+result = json.loads((directory / "run.json").read_text())
+if not result["completed"] or result["provider_calls"]:
+    sys.exit("Dungeon REPL run failed")
+tiers = {"startup": "over-20ms", "load_prepared_adventure": "over-20ms",
+         "examine_bell": "20ms", "leave_crypt": "20ms"}
+for record in result["phases"]:
+    name = record["phase"]
+    target = tiers[name]
+    if sys.argv[2] in ("all", target):
+        with (directory / target).open("a") as output:
+            print(name, record["elapsed_seconds"], file=output)
+PYTHON
+    fi
 done
 
-LC_ALL=C sort -n "$build_dir/suite.times" | awk '
-    NR == 1 { min = $0 }
-    NR == 3 { median = $0 }
-    NR == 5 { printf "Suite median %s s (range %s–%s s)\n", median, min, $0 }
-'
-
-doc=areas/rbel/benchmark.rbel.md
-for run in 1 2 3 4 5; do
-    "$build_dir/rbel" --benchmark "$doc" >> "$build_dir/examples.times"
+for target in 1ms 20ms over-20ms; do
+    [ -f "$build_dir/$target" ] || continue
+    printf '\nTarget tier %s (median and range, ms/op)\n' "$target"
+    LC_ALL=C sort -k1,1 -k2,2n "$build_dir/$target" | awk '
+        $1 != id { id = $1; count = 0; min = $2 }
+        ++count == 3 { median = $2 }
+        count == 5 { printf "%s %.6f (%.6f–%.6f)\n", id, median*1000, min*1000, $2*1000 }
+    '
 done
-
-LC_ALL=C sort -k1,1 -k2,2n "$build_dir/examples.times" | awk '
-    $1 != id { id = $1; count = 0; min = $2 }
-    ++count == 3 { median = $2 }
-    count == 5 { printf "%s median %s s/op (range %s–%s s/op)\n", id, median, min, $2 }
-'
 ```
