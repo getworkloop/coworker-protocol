@@ -93,7 +93,10 @@ public-plan-immediate-catch public-plan-ccc-body public-plan-immediate-ccc
 public-plan-real-value public-plan-real-operand public-plan-real-arithmetic
 """.split())
 fallback = frozenset("""sym nom host-pattern-bind coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+rbel/repl-rejoin-output rbel/repl-output-begin rbel/repl-output-end rbel/repl-output-lines rbel/repl-example-result-with-output
 rbel/repl-render rbel/evaluate-form repl-fold rbel/repl-finish-example rbel/repl-saved-result""".split())
+fallback = fallback | frozenset("""rbel/repl-run-example-with-output
+rbel/repl-run-section-with-output rbel/repl-finish-example-with-output""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
 def tokens(source):

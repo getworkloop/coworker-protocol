@@ -27,13 +27,21 @@ struct LineBuffer {
 
 struct Stream { port: Port, byte: u8, bits: u8, read_mode: ReadMode }
 
-pub(super) struct Streams { open: HashMap<u32, Stream>, next: u32 }
+pub(super) struct Streams {
+    open: HashMap<u32, Stream>, next: u32,
+    pub(super) repl_active: bool,
+    pub(super) repl_live: bool,
+    pub(super) repl_progress: bool,
+    pending: Vec<(u32, Vec<u8>)>,
+    utf8: Vec<u8>,
+    utf8_stream: u32,
+}
 
 impl Default for Streams {
     fn default() -> Self {
         let open = [(STDIN, Port::Stdin), (STDOUT, Port::Stdout), (STDERR, Port::Stderr)]
             .map(|(id, port)| (id, Stream { port, byte: 0, bits: 0, read_mode: ReadMode::Unused })).into();
-        Self { open, next: 3 }
+        Self { open, next: 3, repl_active: false, repl_live: false, repl_progress: false, pending: Vec::new(), utf8: Vec::new(), utf8_stream: STDOUT }
     }
 }
 
@@ -85,18 +93,21 @@ impl Streams {
 
     pub(super) fn write_bit(&mut self, bit: &Value, output: &Value) -> Result<Value, String> {
         let Value::Character(c @ ('0' | '1')) = bit else { return Err("wrb expects a bit".into()) };
+        let id = match output { Value::Stream(id) => *id, _ => STDOUT };
+        let capture = self.repl_active && matches!(id, STDOUT | STDERR);
         let stream = self.stream(output, STDOUT)?;
         if !matches!(stream.port, Port::Output(_) | Port::Stdout | Port::Stderr) {
             return Err("expected an output stream".into());
         }
         let byte = (stream.byte << 1) | u8::from(*c == '1');
         if stream.bits == 7 {
-            let mut writer = stream.writer()?;
-            writer.write_all(&[byte]).map_err(|e| e.to_string())?;
-            writer.flush().map_err(|e| e.to_string())?;
-            drop(writer);
+            if !capture {
+                let mut writer = stream.writer()?;
+                writer.write_all(&[byte]).and_then(|_| writer.flush()).map_err(|e| e.to_string())?;
+            }
             stream.bits = 0;
             stream.byte = 0;
+            if capture { self.pending.push((id, vec![byte])); }
         } else {
             stream.bits += 1;
             stream.byte = byte;
@@ -105,6 +116,8 @@ impl Streams {
     }
 
     pub(super) fn write_text(&mut self, text: &str, output: &Value) -> Result<(), String> {
+        let id = match output { Value::Stream(id) => *id, _ => STDOUT };
+        let capture = self.repl_active && matches!(id, STDOUT | STDERR);
         let stream = self.stream(output, STDOUT)?;
         let mut trailing = stream.byte;
         let bytes = if stream.bits == 0 {
@@ -119,11 +132,56 @@ impl Streams {
                 full
             }).collect())
         };
-        let mut writer = stream.writer()?;
-        writer.write_all(&bytes).and_then(|_| writer.flush()).map_err(|error| error.to_string())?;
-        drop(writer);
-        stream.byte = trailing;
+        if capture {
+            let bytes = bytes.into_owned();
+            stream.byte = trailing;
+            if !bytes.is_empty() { self.pending.push((id, bytes)); }
+        } else {
+            let mut writer = stream.writer()?;
+            writer.write_all(&bytes).and_then(|_| writer.flush()).map_err(|error| error.to_string())?;
+            drop(writer);
+            stream.byte = trailing;
+        }
         Ok(())
+    }
+
+    // Preserve incomplete UTF-8 between primitive bit writes. Bel receives text
+    // before any terminal write; it owns output framing and transcript state.
+    pub(super) fn repl_chunks(&mut self, finish: bool) -> Vec<(u32, String)> {
+        let mut chunks = Vec::new();
+        for (stream, bytes) in std::mem::take(&mut self.pending) {
+            if stream != self.utf8_stream && !self.utf8.is_empty() {
+                chunks.push((self.utf8_stream, String::from_utf8_lossy(&self.utf8).into_owned()));
+                self.utf8.clear();
+            }
+            self.utf8_stream = stream;
+            self.utf8.extend(bytes);
+            loop {
+                match std::str::from_utf8(&self.utf8) {
+                    Ok(text) => {
+                        if !text.is_empty() { chunks.push((stream, text.to_owned())); }
+                        self.utf8.clear();
+                        break;
+                    }
+                    Err(error) => {
+                        let valid = error.valid_up_to();
+                        if valid > 0 {
+                            chunks.push((stream, String::from_utf8_lossy(&self.utf8[..valid]).into_owned()));
+                            self.utf8.drain(..valid);
+                        }
+                        if let Some(length) = error.error_len() {
+                            chunks.push((stream, "�".into()));
+                            self.utf8.drain(..length);
+                        } else { break; }
+                    }
+                }
+            }
+        }
+        if finish && !self.utf8.is_empty() {
+            chunks.push((self.utf8_stream, String::from_utf8_lossy(&self.utf8).into_owned()));
+            self.utf8.clear();
+        }
+        chunks
     }
 
     pub(super) fn wait_for_input(&mut self, input: &Value) -> Result<(), String> {

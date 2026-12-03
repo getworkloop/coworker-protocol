@@ -44,7 +44,9 @@
     (if (id words nil)
         (rbel/fence-descriptor kind name bootstrap runtime binding)
         (let word (car words)
-          (if (rbel/fence-word-is word "pending") nil
+          (if (rbel/fence-word-is word "stdout") (join 'stdout (join nil nil))
+              (rbel/fence-word-is word "stderr") (join 'stderr (join nil nil))
+              (rbel/fence-word-is word "pending") nil
               (rbel/fence-directives
                 (cdr words)
                 (if (or (id kind 'example)

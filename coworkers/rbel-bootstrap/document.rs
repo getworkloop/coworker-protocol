@@ -2,6 +2,7 @@ use super::{eval::{Evaluator, fence_words, proper_list, source_text, symbol, tex
 use std::{path::Path, rc::Rc};
 
 pub(super) enum BlockKind {
+    Output,
     Runtime(Option<String>),
     Code(Option<String>, bool),
     Example(Option<String>),
@@ -100,7 +101,7 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
                 public.push((BlockKind::Code(name.clone(), false), line, body));
                 Ok(None)
             }
-            BlockKind::Example(_) | BlockKind::String(_) | BlockKind::Bound(_, _) => Ok(None),
+            BlockKind::Output | BlockKind::Example(_) | BlockKind::String(_) | BlockKind::Bound(_, _) => Ok(None),
         }
     })?;
     read_forms(include_str!("../../areas/rbel/bootstrap-library.bel"), evaluator.source(),
@@ -162,7 +163,55 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     evaluator.runtime_call("rbel/install-printer-bindings", vec![]).map(|_| ())
 }
 
+// Output fences interrupt examples without ending the form/expectation pair.
+// Keep newlines for skipped delimiters and output so source diagnostics retain
+// their original line numbers. Other blocks and intervening prose end the pair.
 pub(super) fn scan_document(
+    evaluator: &mut Evaluator,
+    source: &str,
+    mut execute: impl FnMut(&mut Evaluator, BlockKind, usize, String) -> Result<Option<Value>, String>,
+) -> Result<Option<Value>, String> {
+    let mut pending: Option<(Option<String>, usize, String)> = None;
+    let mut interrupted = false;
+    let mut last_end = 0;
+    let mut last = None;
+    scan_document_blocks(evaluator, source, |evaluator, kind, line, body| {
+        let contiguous = source.lines().skip(last_end).take(line.saturating_sub(last_end + 1))
+            .all(|text| text.trim().is_empty());
+        let end = line + body.bytes().filter(|byte| *byte == b'\n').count() + 1;
+        match kind {
+            BlockKind::Output if pending.is_some() && contiguous => { interrupted = true; }
+            BlockKind::Example(name) if pending.is_some() && interrupted && contiguous => {
+                let (_, start, saved) = pending.as_mut().unwrap();
+                let gap = line - *start - saved.bytes().filter(|byte| *byte == b'\n').count();
+                saved.push_str(&"\n".repeat(gap));
+                saved.push_str(&body);
+                // A newly reopened example can be interrupted again.
+                let _ = name;
+                interrupted = false;
+            }
+            kind => {
+                if let Some((name, start, saved)) = pending.take() {
+                    if let Some(value) = execute(evaluator, BlockKind::Example(name), start, saved)? { last = Some(value); }
+                }
+                interrupted = false;
+                match kind {
+                    BlockKind::Example(name) => pending = Some((name, line, body)),
+                    BlockKind::Output => {}
+                    kind => if let Some(value) = execute(evaluator, kind, line, body)? { last = Some(value); },
+                }
+            }
+        }
+        last_end = end;
+        Ok(None)
+    })?;
+    if let Some((name, line, body)) = pending {
+        if let Some(value) = execute(evaluator, BlockKind::Example(name), line, body)? { last = Some(value); }
+    }
+    Ok(last)
+}
+
+pub(super) fn scan_document_blocks(
     evaluator: &mut Evaluator,
     source: &str,
     mut execute: impl FnMut(&mut Evaluator, BlockKind, usize, String) -> Result<Option<Value>, String>,
@@ -218,6 +267,7 @@ fn block_kind(descriptor: Value) -> Result<Option<BlockKind>, String> {
         Some(name)
     } else { None };
     let kind = match fields.as_slice() {
+        [Value::Symbol(kind), _] if matches!(kind.as_ref(), "stdout" | "stderr") => BlockKind::Output,
         [Value::Symbol(kind), name] if kind.as_ref() == "runtime" => BlockKind::Runtime(fence_name(name)?),
         [Value::Symbol(kind), name] if kind.as_ref() == "example" => BlockKind::Example(fence_name(name)?),
         [Value::Symbol(kind), name] if kind.as_ref() == "string" => BlockKind::String(fence_name(name)?),
@@ -292,7 +342,7 @@ fn execute_block(evaluator: &mut Evaluator, kind: BlockKind, line: usize, body: 
                  report: &mut impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
     let name = match &kind { BlockKind::Code(name, _) | BlockKind::Runtime(name) | BlockKind::String(name) => name.clone(), _ => None };
     match kind {
-        BlockKind::Example(_) => Ok(None),
+        BlockKind::Output | BlockKind::Example(_) => Ok(None),
         BlockKind::String(_) => Ok(Some(text_value(body))),
         BlockKind::Bound(inner, binding) => {
             binding_symbol(evaluator, &binding)?;
