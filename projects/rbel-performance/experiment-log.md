@@ -2229,6 +2229,33 @@ Building without startup images and evaluating (+ 1 1) printed 2 and
 exited successfully. A stack sample during the long run showed it was
 formatting the result through the interpreter.
 
+## Dungeon Crawler checkpoint on ac08b00
+
+Five alternating pairs on the same two PTY submissions screened a staged
+call evaluator against merged main. All 20 move outputs matched byte for
+byte. Median bell time went from 1,114 to 1,086 ms (2.5%) and exit from
+1,238 to 1,174 ms (5.2%). Some samples overlapped test builds. Both moves
+missed the 10% retention cutoff. The active PG reference suite also failed
+on `(cut "foobar" 2 -1)`, and a call with a literal parameter pattern
+incorrectly evaluated its body. Keep this prototype out of the runtime.
+[Five paired runs](results/dungeon-moves/call-stage-v2-pairs.tsv)
+
+A separate plain-Bel list-constructor change took bell from 1,114 to
+1,029 ms and exit from 1,184 to 1,135 ms across three alternating pairs.
+The 13 region tests and focused list checks passed. A preliminary pair
+overlapped a build and was excluded. Neither move cleared the cutoff.
+[Three paired runs in seconds](results/dungeon-moves/list-region-screen.tsv)
+
+Tracing the admission guard on each move found 112 otherwise viable plans
+vetoed by a dynamic error binding, including 18 graph lookups. Removing
+trace lines reproduced both reference transcripts. In a prepared graph,
+lookup took 1.108 ms directly, 5.731 ms with a dynamic error handler,
+and 1.123 ms with a dynamic output stream. The error binding alone took
+0.169 ms. Reading a missing record delivered the expected error in 87.953 ms.
+This last probe exercises error delivery separately from successful moves.
+[Workload](results/dungeon-moves/graph-dynamic-cost.rbel.md) ·
+[Five samples per case](results/dungeon-moves/graph-dynamic-five.tsv)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
