@@ -233,7 +233,11 @@ impl Evaluator {
         #[cfg(rbel_startup_images)]
         return Self::restore_library(document, include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")));
         #[cfg(not(rbel_startup_images))]
-        Self::bootstrap(document)
+        {
+            let mut evaluator = Self::bootstrap(document)?;
+            evaluator.evaluate_source(Source::Bundled("rbel.rbel.md"))?;
+            Ok(evaluator)
+        }
     }
 
     #[cfg(any(rbel_startup_builder, rbel_startup_images))]

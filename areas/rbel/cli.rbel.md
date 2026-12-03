@@ -4,21 +4,13 @@
 
 `rbel <file>` evaluates the document's code blocks in order in one Bel environment and prints the results of its top-level expressions.
 
-Start a document that uses RBel definitions with this code block.
+Bel, RBel, the `std/` standard library, and `load` are available before the first block runs. Documents need no setup block. [Startup and loading](rbel.rbel.md#startup-and-loading) defines explicit loading and source resolution.
 
-```rbel code
-(load "rbel.rbel.md")
-```
-
-The bootstrap provides `load` before the first block runs. The RBel document loads `bel.rbel.md`, which loads the plain Bel source `base.bel`. Each load evaluates forms in order in the caller's environment. A plain `.bel` file supplies forms directly. An `.rbel.md` file supplies its active code blocks. File execution and interactive submissions share the [Bel reader](repl-reader.rbel.md). File execution reads and evaluates one form at a time. A loaded document's examples run when it is checked directly.
-
-A later definition replaces the earlier binding for its callers. A successful `load` returns `nil`. Only top-level results from the entry document are printed.
-
-Resolve relative loads from the file containing the load. For stdin, start in the working directory. When the bare name `rbel.rbel.md` has no local file, use the copy bundled with the CLI and its bundled dependencies.
+File execution and interactive submissions share the [Bel reader](repl-reader.rbel.md). File execution reads and evaluates one form at a time. Only top-level results from the entry document are printed. A loaded document's examples run when it is checked directly.
 
 With no arguments, `rbel` opens a scratch document when stdin is a terminal. When stdin is redirected or piped, `rbel` reads it as an RBel Markdown document using the same loader and evaluator as `rbel <file>`. This lets the same document run from a file or a pipeline. Resolve relative loads from stdin against the working directory and apply the usual source-read boundary there. Use `rbel --eval` for raw Bel expressions. Language functions have the same meaning across input sources.
 
-The interactive REPL starts from a bundled document that supplies its setup blocks and opening fence. Saved sessions include their startup blocks. The `--eval` option loads the standard RBel setup.
+The interactive REPL starts from a bundled document that supplies its opening fence. Saved sessions need no library setup block. The `--eval` option uses the same startup definitions as document execution.
 
 A document can use the host operations supplied for that run. Describe the operations and the files or resources they can affect in the document before the run instructions. Examples that exercise file effects use fresh disposable files.
 
