@@ -2385,6 +2385,46 @@ main at 1.038 ms for a lexical binding and 17.694 seconds for a dynamic
 binding. These times exclude process startup.
 [Reproduction fixture](results/dungeon-moves/unrelated-dynamic-binding.rbel.md)
 
+## Confirmed guard and list milestone
+
+Runtime `2a4b1c9` distinguishes a proved private error call from a read of
+the public error binding. It inspects error operands and conservatively
+scans unknown macro operands and binding patterns. The exception for the
+bundled conditional requires the original descriptor and live transformer
+registry entry. Ordinary list construction reuses the existing Bel
+compiler helper. Both protected reference documents and the checked-in
+reproducer are unchanged.
+
+Five alternating warm runs of that reproducer on clean checkouts gave
+the following wall times in milliseconds. An initial uncounted run
+primed each checkout. Every run used zero provider calls and matched
+all three submissions and rendered outputs. Five additional captures
+matched both move transcripts byte for byte.
+
+| Operation | Main median (range) | Final median (range) |
+| --- | ---: | ---: |
+| Startup | 890 (889–906) | 886 (882–889) |
+| Adventure load | 5,885 (5,843–5,906) | 5,568 (5,554–5,623) |
+| Examine bell | 1,180 (1,178–1,182) | 1,030 (1,022–1,032) |
+| Leave crypt | 1,295 (1,284–1,296) | 1,134 (1,126–1,136) |
+
+The moves improved 12.7% and 12.4%. The end-to-end goal remains 20 ms
+per move. The prepared graph lookup under a dynamic error handler
+improved from 6.175 to 1.353 ms. Direct lookup measured 1.181 and 1.183 ms.
+[Stock samples](results/dungeon-moves/guard-list-final-official.tsv) ·
+[Transcript hashes](results/dungeon-moves/guard-list-final-transcripts.tsv) ·
+[Graph samples](results/dungeon-moves/guard-list-final-graph.tsv)
+
+All 155 optimized native tests passed. The Wasm runtime passed all 15
+region tests, the Bel language examples, and the call and syntax error
+tests. Five alternating runs covered all 49 regular and slow benchmarks.
+The two largest relative increases were single-call continuation cases
+at 208–209 ns on main and 250 ns on the candidate. Five additional
+10,000-call batches measured 98 ns on main and 93–94 ns on the candidate.
+Checked REPL submission measured 0.924 and 0.925 ms in 150-call batches.
+[Full benchmark medians and ranges](results/dungeon-moves/guard-list-final-guardrails.tsv) ·
+[Longer batches](results/dungeon-moves/guard-list-final-repeats.tsv)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
