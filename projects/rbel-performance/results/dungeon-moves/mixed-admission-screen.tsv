@@ -1,0 +1,9 @@
+admission	sample	load_ms	examine_bell_ms	leave_crypt_ms
+disabled	1	5781	1090	1207
+disabled	2	5695	1032	1141
+disabled	3	5503	1036	1141
+disabled	median	5695	1036	1141
+enabled	1	4470	1020	1017
+enabled	2	4061	915	993
+enabled	3	4068	903	980
+enabled	median	4068	915	993
