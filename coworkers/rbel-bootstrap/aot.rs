@@ -1461,4 +1461,49 @@ mod tests {
         crate::assert_value(&evaluator.runtime_call("rbel/word-special", vec![text_value("ordinary")]).unwrap(), "changed");
     }
 
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn trusted_setup_reload_keeps_the_decoded_repl_compiler_tier() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let (mut evaluator, _) = Evaluator::decode_startup(crate::source::Document::stdin().unwrap(),
+            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs"))).unwrap();
+        evaluator.activate_bundled_compiler(true);
+        assert!(evaluator.bundled_compiler.as_ref().unwrap().repl);
+        let source = text_value("```rbel code\n(load \"rbel.rbel.md\")\n```\n");
+        let result = evaluator.runtime_call("rbel/repl-submit", vec![Value::Nil, Value::Nil, source]).unwrap();
+        let result = proper_list(result).unwrap();
+        crate::assert_value(&result[0], "t");
+        assert!(evaluator.bundled_compiler.as_ref().unwrap().repl);
+        for name in ["rbel/repl-read", "rbel/repl-validate-sections", "rbel/repl-run-section"] {
+            let Value::Closure(closure) = &evaluator.globals[name] else { unreachable!() };
+            assert_eq!(closure.aot.get().unwrap().dependencies, evaluator.compiler_dependencies(), "{name} must reattach");
+        }
+    }
+
+    #[test]
+    fn compiler_reattachment_retains_bootstrap_when_the_repl_group_declines() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = evaluator();
+        let update = Reader::new("(def rbel/repl-finish-example (state source outcome) 'live-finisher)").read_one().unwrap();
+        evaluator.runtime_form(update).unwrap();
+        evaluator.activate_bundled_compiler(true);
+        let compiler = evaluator.bundled_compiler.as_ref().unwrap();
+        assert!(!compiler.repl);
+        assert_eq!(compiler.dependencies, Some(evaluator.compiler_dependencies()));
+        let Value::Closure(reader) = &evaluator.globals["rbel/reader-form"] else { unreachable!() };
+        assert_eq!(reader.aot.get().unwrap().dependencies, evaluator.compiler_dependencies());
+        crate::assert_value(&evaluator.runtime_call("rbel/repl-finish-example", vec![Value::Nil,Value::Nil,Value::Nil]).unwrap(), "live-finisher");
+    }
+
+    #[test]
+    fn trusted_setup_reload_does_not_enable_an_unused_repl_tier() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        assert!(!evaluator.bundled_compiler.as_ref().unwrap().repl);
+        evaluator.evaluate_source(crate::source::Source::Bundled("rbel.rbel.md")).unwrap();
+        assert!(!evaluator.bundled_compiler.as_ref().unwrap().repl);
+        let Value::Closure(reader) = &evaluator.globals["rbel/repl-read"] else { unreachable!() };
+        assert!(reader.aot.get().is_none());
+    }
+
 }
