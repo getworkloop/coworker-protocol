@@ -1,10 +1,10 @@
 # RBel benchmarks by latency target
 
-Use the median of five samples on the same machine. The runner reports the median and range in milliseconds per operation. The 20 ms tier flags medians above target and allows a 5 ms buffer. Timing labels are informational. Each workload keeps its assigned tier across runs.
+Use the median of five samples on the same machine. The runner reports the median and range in milliseconds per operation. The 1 ms and 20 ms tiers flag medians above target and allow buffers of 1 ms and 5 ms, respectively. Timing labels are informational. Each workload keeps its assigned tier across runs.
 
 | Expected time | Workloads | Run from the repository root |
 | --- | --- | --- |
-| Under 1 ms | Warm evaluator, reader, printer and [prepared graph lookup](benchmark-graph.rbel.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 1ms` |
+| 1 ms target (+1 ms buffer) | Warm evaluator, reader, printer and [prepared graph lookup](benchmark-graph.rbel.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 1ms` |
 | 20 ms target (+5 ms buffer) | [Fresh native CLI invocations and two complete Dungeon moves](benchmark-slow.rbel.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 20ms` |
 | Over 20 ms | [Real REPL startup and adventure load](benchmark-workflows.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh over-20ms` |
 
@@ -598,13 +598,17 @@ for target in 1ms 20ms over-20ms; do
     [ -f "$build_dir/$target" ] || continue
     printf '\nTarget tier %s (median and range, ms/op)\n' "$target"
     LC_ALL=C sort -k1,1 -k2,2n "$build_dir/$target" | awk -v target="$target" '
+        function classify(seconds, limit, buffer) {
+            return seconds <= limit ? "meets target" : (seconds <= limit + buffer ? "uses buffer" : "exceeds buffer")
+        }
         $1 != id { id = $1; count = 0; min = $2 }
         ++count == 3 { median = $2 }
         count == 5 {
             label = ""
-            if (target == "20ms") {
-                label = median <= 0.020 ? "meets target" : (median <= 0.025 ? "uses buffer" : "exceeds buffer")
-                label = " [" label "]"
+            if (target == "1ms") {
+                label = " [" classify(median, 0.001, 0.001) "]"
+            } else if (target == "20ms") {
+                label = " [" classify(median, 0.020, 0.005) "]"
             }
             printf "%s %.6f (%.6f–%.6f)%s\n", id, median*1000, min*1000, $2*1000, label
         }
