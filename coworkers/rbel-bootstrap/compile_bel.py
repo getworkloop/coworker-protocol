@@ -20,7 +20,7 @@ rbel/number-ratio-shape rbel/number-shape rbel/plain-symbol-tail rbel/quoted-cha
 rbel/printable-count rbel/decimal-digit rbel/decimal-count-text rbel/zero-imaginary rbel/decimal-ratio-text rbel/real-number-text
 rbel/decimal-digit-value rbel/decimal-reader-ratio rbel/decimal-reader-word
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
-rbel/finish-token rbel/token-whitespace rbel/tokenize-characters rbel/tokens-default
+rbel/word-special rbel/finish-token rbel/token-whitespace rbel/tokenize-characters rbel/tokens-default
 rbel/character-member rbel/simple-reader-text rbel/finite-spine rbel/equal-to-text rbel/gets-text-entry
 rbel/read-alphabetic-word rbel/read-ordinary-atom rbel/alphabetic-character
 rbel/dedup-characters rbel/dedup-default

@@ -1826,6 +1826,21 @@ was 5.0% on startup. The 256-example checked submission measured
 modulus, 0.265 ms for floor, and 40.59 ms for a graph read.
 [All 49 paired benchmarks](results/dungeon-moves/guardrail-samples.tsv)
 
+**Reader compiler admission.** Adding the existing `rbel/word-special`
+function to the bootstrap compiler reduced its 32-character scan from
+687 µs to 0.52 µs. The calling classifier measured 56 µs. Parsing the
+unchanged bell code and example measured 5.87 and 0.28 ms, and the exit
+code and examples measured 1.56 and 1.78 ms. Two new native tests
+passed for punctuation, a 4,096-character word, helper rebinding, and
+mutation of the scanner's own body. The change uses the existing
+compiler and the existing Bel reader source.
+
+The Wasm language harness passed the language examples in both evaluator
+modes on the integrated arithmetic build. A separate CLI run of the
+entire test document in one environment was stopped after seven minutes.
+The repository harness installs a fresh evaluator for each private runtime
+mutation test.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
