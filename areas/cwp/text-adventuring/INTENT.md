@@ -8,6 +8,11 @@ Show how a person, software, and AI can each run the same adventure through Cowo
 
 The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) runs the person-backed opening and the software-backed berry turn in RBel. The [demo runtime](./runtime-demo.rbel.md) keeps the adventure in memory. Readers can follow @gm’s berry reply to the player’s message and Roller’s stored outcome. The [live watchtower demo](./play-pocket-monsters.rbel.md) starts a fresh conversation and keeps one Codex thread open across moves in the RBel REPL.
 
+[Dungeon Crawler](./invocation-dungeon-crawler.rbel.md) also assembles the same
+pack with its own crypt setup and game-master bindings. Its person-backed
+opening, deterministic software door check, and person-backed continuation
+exercise the shared conversation and dice contracts without a provider.
+
 ## End State
 
 Readers play Pocket Monsters, a creature-collecting and exploration adventure. They act as the coworker named @you. The coworker named @gm describes the world and decides what happens after the player acts; Roller is a software coworker that supplies repeatable dice rolls.

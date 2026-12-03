@@ -52,7 +52,7 @@ outcomes. They must never be recorded as successful dice actions.
   '((request_id "failed-executor") (input ((sides 20) (seed 7)))) '(you-roll))))
     (err 'executor-failure-unrecorded))
 
-(set roller-check/other (cwr/create-graph (car roller-example/graph)))
+(set roller-check/other (cwr/create-graph roller-example/pack roller-example/setup roller-example/adapters))
 (if (no (= 0 (car (cwr/demo-state roller-check/other)))) (err 'graph-state-shared))
 (if (cadr (cwr/demo-state roller-check/other)) (err 'graph-records-shared))
 'roller-failure-checks-passed

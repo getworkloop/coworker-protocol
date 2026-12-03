@@ -28,9 +28,8 @@ turn. Submit another `pocket-monster/move` in the same session to continue.
 (load "codex-live-hook.rbel.md")
 
 (load "runtime-demo.rbel.md")
-(load "instance-pocket-monster-fixture.rbel.md")
+(load "instance-pocket-monster.rbel.md")
 
-(set pocket-monster/instance (cwr/demo-instance pocket-monster/instance-fixture))
 (set pocket-monster/@you/session
   (cwr/open-session pocket-monster/runtime pocket-monster/instance
                     pocket-monster/@you/ref pocket-monster/@you/rbel-integration-ref))

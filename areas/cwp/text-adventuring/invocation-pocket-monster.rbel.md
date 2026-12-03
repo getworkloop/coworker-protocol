@@ -10,8 +10,7 @@ OK, let's go collect the graph and do any initial setup.
 
 ```rbel code=load-pocket-monster-fixture
 (load "runtime-demo.rbel.md")
-(load "instance-pocket-monster-fixture.rbel.md")
-(set pocket-monster/instance (cwr/demo-instance pocket-monster/instance-fixture))
+(load "instance-pocket-monster.rbel.md")
 ```
 
 ## Open @you’s session

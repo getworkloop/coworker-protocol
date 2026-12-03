@@ -24,12 +24,25 @@
      (car word) (car (cdr word)) (car (cdr (cdr word)))
      (car (cdr (cdr (cdr word)))) (cdr (cdr (cdr (cdr word)))))))
 
+(set rbel/fence-append-binding
+  (fn (descriptor binding)
+    (if descriptor (join (car descriptor) (rbel/fence-append-binding (cdr descriptor) binding))
+        (join binding nil))))
+
+; A binding is separate from the diagnostic label. Only bound blocks extend
+; the existing descriptor, so unbound code and example fences keep their shape.
+(set rbel/fence-descriptor
+  (fn (kind name bootstrap runtime binding)
+    (let descriptor
+         (if (id kind 'code)
+             (if runtime (join 'runtime (join name nil)) (join 'code (join name (join bootstrap nil))))
+             (if kind (join kind (join name nil))))
+      (if (and descriptor binding) (rbel/fence-append-binding descriptor binding) descriptor))))
+
 (set rbel/fence-directives
-  (fn (words kind name bootstrap runtime)
+  (fn (words kind name bootstrap runtime binding)
     (if (id words nil)
-        (if (id kind 'code)
-            (if runtime (join 'runtime (join name nil)) (join 'code (join name (join bootstrap nil))))
-            (if kind (join 'example (join name nil))))
+        (rbel/fence-descriptor kind name bootstrap runtime binding)
         (let word (car words)
           (if (rbel/fence-word-is word "pending") nil
               (rbel/fence-directives
@@ -39,6 +52,10 @@
                         (rbel/fence-word-is word "type=example")
                         (rbel/fence-prefix "example=" word))
                     'example
+                    (or (id kind 'string)
+                        (rbel/fence-word-is word "string")
+                        (rbel/fence-word-is word "type=string"))
+                    'string
                     (if (or (id kind 'code)
                             (rbel/fence-word-is word "code")
                             (rbel/fence-word-is word "type=code")
@@ -49,7 +66,8 @@
                          (rbel/fence-prefix "name=" word)
                          (rbel/fence-prefix "id=" word))
                 (or bootstrap (rbel/fence-word-is word "bootstrap"))
-                (or runtime (rbel/fence-word-is word "runtime"))))))))
+                (or runtime (rbel/fence-word-is word "runtime"))
+                (or binding (rbel/fence-prefix "bind=" word))))))))
 
 (set rbel/fence-opening
   (fn (word words ticks)
@@ -59,7 +77,7 @@
             (let tokens (if word (join word words) words)
               (let language (car tokens)
                 (join ticks (if (and language (rbel/fence-language-p language))
-                                (rbel/fence-directives (cdr tokens) nil nil nil nil)))))))))
+                                (rbel/fence-directives (cdr tokens) nil nil nil nil nil)))))))))
 
 (set rbel/fence-line
   (fn (words opening)

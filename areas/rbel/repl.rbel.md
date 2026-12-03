@@ -2,7 +2,9 @@
 
 The REPL builds a Markdown document as you work. You can edit prose, run
 code, check examples, and save the transcript. Each submission picks up
-in the fence where the last one ended.
+in the fence where the last one ended. String blocks and code blocks with
+`bind=` collect text until their closing fence, then assign the block's value.
+The transcript retains the original fence and body so saved blocks reload.
 
 ## From paste to save
 
@@ -62,13 +64,38 @@ show. The backticks supply the closing line when saving an open fence.
 ```rbel code runtime
 (def rbel/repl-fence-kind (fence)
   (let kind (car (cdr fence))
-    (if (or (id kind 'code) (id kind 'example)) kind 'text)))
+    (if (or (id kind 'code) (id kind 'example) (id kind 'string)) kind 'text)))
 
 (def rbel/repl-prompt (fence)
   (let kind (rbel/repl-fence-kind fence)
     (if (id kind 'example) "rbel example> "
         (id kind 'code) "rbel code> "
+        (id kind 'string) "rbel string> "
         "rbel md> ")))
+
+; The optional binding follows the existing descriptor fields. A string
+; fence also keeps text from earlier submissions after its binding slot.
+(def rbel/repl-fence-binding (fence)
+  (if (id (rbel/repl-fence-kind fence) 'code) (car (cdr (cdr (cdr (cdr fence)))))
+      (car (cdr (cdr (cdr fence))))))
+
+(def rbel/repl-buffered-p (fence)
+  (or (id (rbel/repl-fence-kind fence) 'string)
+      (and (id (rbel/repl-fence-kind fence) 'code) (rbel/repl-fence-binding fence))))
+
+(def rbel/repl-block-buffer (fence)
+  (if (id (rbel/repl-fence-kind fence) 'code)
+      (car (cdr (cdr (cdr (cdr (cdr fence))))))
+      (car (cdr (cdr (cdr (cdr fence)))))))
+
+(def rbel/repl-buffer-block (fence body)
+  (if (rbel/repl-buffered-p fence)
+      (let text (rbel/repl-flatten (join (rbel/repl-block-buffer fence) (repl-reverse body)))
+        (if (id (rbel/repl-fence-kind fence) 'code)
+            (list (car fence) 'code (car (cdr (cdr fence))) (car (cdr (cdr (cdr fence))))
+                  (rbel/repl-fence-binding fence) text)
+            (list (car fence) 'string (car (cdr (cdr fence))) (rbel/repl-fence-binding fence) text)))
+      fence))
 
 (def rbel/repl-closing-line (fence)
   (car fence))
@@ -176,9 +203,13 @@ lines as Markdown and groups the intervening text by fence kind.
 
 ; The scanner accumulates reversed text fragments and completed sections.
 ; A single captured fragment is already in source order.
-(def rbel/repl-section (kind fragments)
-  (list kind (if (cdr fragments) (rbel/repl-flatten (repl-reverse fragments))
-                 (car fragments))))
+(def rbel/repl-section (fence fragments)
+  (let source (if (cdr fragments) (rbel/repl-flatten (repl-reverse fragments))
+                 (car fragments))
+    (list (rbel/repl-fence-kind fence) source nil
+          (rbel/repl-fence-binding fence)
+          (if (rbel/repl-buffered-p fence)
+              (rbel/repl-flatten (list (rbel/repl-block-buffer fence) source))))))
 
 (def rbel/repl-scan (state chunk)
   (rbel/repl-let (fence body sections) state
@@ -187,17 +218,18 @@ lines as Markdown and groups the intervening text by fence kind.
           (if (and words (rbel/fence-line words (car fence)))
               (list nil nil
                 (join (list 'text text)
-                      (join (rbel/repl-section (rbel/repl-fence-kind fence) body) sections)))
+                      (join (rbel/repl-section fence body) sections)))
               (list fence (join text body) sections))
           (let opening (if words (rbel/fence-line words nil))
             (if opening
-                (list opening nil (join (rbel/repl-section 'text (join text body)) sections))
+                (list opening nil (join (rbel/repl-section nil (join text body)) sections))
                 (list nil (join text body) sections)))))))
 ```
 
 ## Read all forms before evaluating any
 
-Plain text needs no reader. For code and examples, the reader returns
+Plain text and string bodies need no Bel reader. Binding targets must be
+symbols. For code and examples, the reader returns
 parsed forms or a diagnostic. Validation stops at the first incomplete
 or invalid form, before any section can change the user's bindings.
 
@@ -205,12 +237,17 @@ or invalid form, before any section can change the user's bindings.
 (def rbel/repl-validate (state section)
   (rbel/repl-let (status sections) state
     (if (no (id status 'ok)) state
-        (rbel/repl-let (kind source) section
-          (if (id kind 'text) (list 'ok (join section sections))
-              (rbel/repl-let (status result) (rbel/repl-read kind source)
-                (if (id status 'ok)
-                    (list 'ok (join (list kind source result) sections))
-                    (list status result))))))))
+        (rbel/repl-let (kind source parsed binding literal) section
+          (if (and binding (no (or (id kind 'code) (id kind 'string))))
+              (list 'error "bind is supported on string and ordinary code blocks")
+              (let validation (if binding (rbel/repl-host 'binding-name (cdr binding)) (list 'ok nil))
+                (if (no (id (car validation) 'ok)) validation
+                    (id kind 'text) (list 'ok (join section sections))
+                    (id kind 'string) (list 'ok (join (list kind source literal binding) sections))
+                    (rbel/repl-let (status result) (rbel/repl-read kind (if binding literal source))
+                      (if (id status 'ok)
+                          (list 'ok (join (list kind source result binding) sections))
+                          (list status result))))))))))
 
 (def rbel/repl-validate-sections (state sections)
   (if sections
@@ -287,7 +324,7 @@ line breaks between items.
       output))
 
 (def rbel/repl-code-form (state form)
-  (rbel/repl-let (status output show-code) state
+  (rbel/repl-let (status output show-code last) state
     (if (id status 'error) state
         (rbel/repl-let (status value) (rbel/evaluate-form 'code form nil)
           (let loaded (rbel/repl-host 'loaded-output)
@@ -297,7 +334,7 @@ line breaks between items.
                   (and show-code (id status 'visible))
                   (join (list (rbel/repl-render value)) output)
                   output)
-              show-code)))))))
+              show-code value)))))))
 
 (def rbel/repl-finish-example (state source outcome)
   (rbel/repl-let (transcript output separator) state
@@ -331,12 +368,22 @@ line breaks between items.
 
 (def rbel/repl-run-section (state section)
   (rbel/repl-let (transcript output show-code) state
-    (rbel/repl-let (kind source parsed) section
+    (rbel/repl-let (kind source parsed binding) section
       (if (id kind 'text) (list (join source transcript) output show-code)
+          (id kind 'string)
+          (let outcome (if binding (rbel/repl-host 'bind-block (cdr binding) parsed) (list 'ok nil))
+            (list (join source transcript)
+                  (if (id (car outcome) 'error) (join (list "err> " (cadr outcome)) output) output)
+                  show-code))
           (id kind 'code)
-          (list (join source transcript)
-                (cadr (repl-fold rbel/repl-code-form (list 'ok output show-code) (car parsed)))
-                show-code)
+          (let executed (repl-fold rbel/repl-code-form (list 'ok output show-code nil) (car parsed))
+            (let outcome (if (and binding (no (id (car executed) 'error)))
+                            (rbel/repl-host 'bind-block (cdr binding) (car (cdr (cdr (cdr executed)))))
+                            (list 'ok nil))
+              (list (join source transcript)
+                    (if (id (car outcome) 'error)
+                        (join (list "err> " (cadr outcome)) (cadr executed)) (cadr executed))
+                    show-code)))
           (rbel/repl-let (saved displayed separator)
                (repl-fold rbel/repl-run-example (list transcript output nil) (car parsed))
             (list (join (cadr parsed) saved) displayed show-code))))))
@@ -354,12 +401,15 @@ updated fence and transcript with its display lines.
   (rbel/repl-let (next body sections)
        (repl-fold rbel/repl-scan (list fence nil nil) (rbel/repl-lines source))
     (rbel/repl-let (status result)
-         (let ordered (repl-reverse (join (rbel/repl-section (rbel/repl-fence-kind next) body) sections))
+         (let ordered (repl-reverse
+                (join (if (rbel/repl-buffered-p next)
+                          (list 'text (rbel/repl-flatten (repl-reverse body)))
+                          (rbel/repl-section next body)) sections))
            (rbel/repl-validate-sections (list 'ok nil) ordered))
       (if (id status 'ok)
           (rbel/repl-let (saved output)
                (repl-fold rbel/repl-run-section (list transcript nil show-code) (repl-reverse result))
-            (list t next saved (repl-reverse output)))
+            (list t (rbel/repl-buffer-block next body) saved (repl-reverse output)))
           (list nil fence transcript
             (list (if (id status 'incomplete) (list "Incomplete Bel form")
                       (list "err> " result))))))))

@@ -1,10 +1,12 @@
-use super::{eval::{Evaluator, fence_words, proper_list, source_text, symbol, text_value}, document_repl::{bel_text, fragments, read_section, reader_budget, reader_result}, source::Source, Reader, Value};
+use super::{eval::{Evaluator, fence_words, proper_list, source_text, symbol, text_value}, document_repl::{bel_text, fragments, read_section, reader_budget, reader_result}, source::{Source, SourceSite}, Reader, Value};
 use std::{path::Path, rc::Rc};
 
 pub(super) enum BlockKind {
     Runtime(Option<String>),
     Code(Option<String>, bool),
     Example(Option<String>),
+    String(Option<String>),
+    Bound(Box<BlockKind>, String),
 }
 
 pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
@@ -98,7 +100,7 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
                 public.push((BlockKind::Code(name.clone(), false), line, body));
                 Ok(None)
             }
-            BlockKind::Example(_) => Ok(None),
+            BlockKind::Example(_) | BlockKind::String(_) | BlockKind::Bound(_, _) => Ok(None),
         }
     })?;
     read_forms(include_str!("../../areas/rbel/bootstrap-library.bel"), evaluator.source(),
@@ -167,12 +169,12 @@ pub(super) fn scan_document(
 ) -> Result<Option<Value>, String> {
     let mut last = None;
     let mut state = Value::Nil;
-    let lines = source.lines().enumerate().map(Some).chain(std::iter::once(None));
+    let lines = source.split_inclusive('\n').enumerate().map(Some).chain(std::iter::once(None));
     for line in lines {
         let (text, words, number) = match line {
             Some((offset, line)) => {
                 let words = if line.trim_start().starts_with('`') { fence_words(line) } else { Value::Nil };
-                let text = Value::list(line.chars().chain(['\n']).map(Value::Character), Value::Nil);
+                let text = Value::list(line.chars().map(Value::Character), Value::Nil);
                 (text, words, text_value(&(offset + 1).to_string()))
             }
             None => (Value::Nil, Value::Nil, Value::Nil),
@@ -208,16 +210,49 @@ pub(super) fn run_source(evaluator: &mut Evaluator, path: &Path, source: &str,
 }
 
 fn block_kind(descriptor: Value) -> Result<Option<BlockKind>, String> {
-    let fields = proper_list(descriptor)?;
-    match fields.as_slice() {
-        [] => Ok(None),
-        [Value::Symbol(kind), name] if kind.as_ref() == "runtime" => Ok(Some(BlockKind::Runtime(fence_name(name)?))),
-        [Value::Symbol(kind), name] if kind.as_ref() == "example" => Ok(Some(BlockKind::Example(fence_name(name)?))),
-        [Value::Symbol(kind), name, bootstrap] if kind.as_ref() == "code" => {
-            Ok(Some(BlockKind::Code(fence_name(name)?, !matches!(bootstrap, Value::Nil))))
+    let mut fields = proper_list(descriptor)?;
+    let Some(Value::Symbol(kind)) = fields.first() else { return Ok(None) };
+    let unbound_len = if kind.as_ref() == "code" { 3 } else { 2 };
+    let binding = if fields.len() == unbound_len + 1 {
+        let name = fence_name(&fields.pop().unwrap())?.ok_or("missing bind target")?;
+        Some(name)
+    } else { None };
+    let kind = match fields.as_slice() {
+        [Value::Symbol(kind), name] if kind.as_ref() == "runtime" => BlockKind::Runtime(fence_name(name)?),
+        [Value::Symbol(kind), name] if kind.as_ref() == "example" => BlockKind::Example(fence_name(name)?),
+        [Value::Symbol(kind), name] if kind.as_ref() == "string" => BlockKind::String(fence_name(name)?),
+        [Value::Symbol(kind), name, bootstrap] if kind.as_ref() == "code" =>
+            BlockKind::Code(fence_name(name)?, !matches!(bootstrap, Value::Nil)),
+        _ => return Err("invalid fence descriptor".into()),
+    };
+    if let Some(binding) = binding {
+        if !matches!(kind, BlockKind::Code(_, false) | BlockKind::String(_)) {
+            return Err("bind is supported on string and ordinary code blocks".into());
         }
-        _ => Err("invalid fence descriptor".into()),
+        Ok(Some(BlockKind::Bound(Box::new(kind), binding)))
+    } else { Ok(Some(kind)) }
+}
+
+pub(super) fn binding_symbol(evaluator: &mut Evaluator, name: &str) -> Result<Value, String> {
+    let value = if evaluator.has_bel_reader() {
+        super::document_repl::read_one(evaluator, name)
+    } else { Reader::new(name).read_one().map_err(str::to_owned) }
+        .map_err(|_| "bind target must be one symbol")?;
+    if !matches!(&value, Value::Symbol(symbol) if symbol.as_ref() == name) {
+        return Err("bind target must be one symbol".into());
     }
+    Ok(value)
+}
+
+// Go through set so ownership, warnings, and compiler invalidation follow
+// exactly the same path as an explicit assignment at the block's source site.
+pub(super) fn bind_value(evaluator: &mut Evaluator, name: &str, value: Value,
+                         site: SourceSite) -> Result<(), String> {
+    let form = super::eval::list([symbol("set"), binding_symbol(evaluator, name)?,
+        super::eval::list([symbol("quote"), value])]);
+    if let Value::Pair(pair) = &form { let _ = pair.source.set(Rc::new(site)); }
+    evaluate_document_form(evaluator, form, &mut |_, _| Ok(()))?;
+    Ok(())
 }
 
 fn fence_name(name: &Value) -> Result<Option<String>, String> {
@@ -255,16 +290,24 @@ fn evaluate_document_form(evaluator: &mut Evaluator, form: Value, report: &mut i
 
 fn execute_block(evaluator: &mut Evaluator, kind: BlockKind, line: usize, body: &str,
                  report: &mut impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
-    let name = match &kind { BlockKind::Code(name, _) | BlockKind::Runtime(name) => name.as_deref(), _ => None };
+    let name = match &kind { BlockKind::Code(name, _) | BlockKind::Runtime(name) | BlockKind::String(name) => name.clone(), _ => None };
     match kind {
         BlockKind::Example(_) => Ok(None),
+        BlockKind::String(_) => Ok(Some(text_value(body))),
+        BlockKind::Bound(inner, binding) => {
+            binding_symbol(evaluator, &binding)?;
+            let value = execute_block(evaluator, *inner, line, body, report)?.unwrap_or(Value::Nil);
+            bind_value(evaluator, &binding, value.clone(),
+                SourceSite { file: evaluator.source(), line: Some(line) })?;
+            Ok(Some(value))
+        }
         BlockKind::Code(_, false) => load_code(evaluator, body, line + 1, report),
         _ => read_source_forms(evaluator, body, line + 1, |evaluator, form| {
             evaluator.runtime_form(form.clone())?;
             if matches!(kind, BlockKind::Runtime(_)) { return Ok(None) }
             evaluate_document_form(evaluator, form, report)
         }),
-    }.map_err(|error| code_diagnostic(line, name, &error))
+    }.map_err(|error| code_diagnostic(line, name.as_deref(), &error))
 }
 
 fn code_diagnostic(line: usize, name: Option<&str>, error: &str) -> String {

@@ -6,7 +6,7 @@ Define reusable coworkers, actions, roles, adapters, and integrations for a smal
 
 ## Current State
 
-The pack introduces @you, @gm, and Roller. Its reusable RBel definitions and assembly are still drafts. The runnable Pocket Monsters walkthrough uses an [graph fixture](./instance-pocket-monster-fixture.rbel.md) with the demo runtime.
+The executable pack declares @you, @gm, and Roller, action contracts, integration requirements, and resource templates. CWR validates it with the [Pocket Monsters setup](./instance-pocket-monster.rbel.md) and [local adapter bindings](./runtime-bindings.rbel.md) before returning checkpoint zero. Nested pack imports and full CWP schema resolution remain deferred.
 
 ## End State
 
