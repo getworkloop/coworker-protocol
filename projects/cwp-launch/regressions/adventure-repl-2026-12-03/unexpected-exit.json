@@ -1,0 +1,77 @@
+{
+  "completed": false,
+  "live_turns_requested": 6,
+  "phases": [
+    {
+      "phase": "startup",
+      "elapsed_seconds": 0.061,
+      "submission": null,
+      "output": "```rbel example\nrbel example> "
+    },
+    {
+      "phase": "load_both_play_guides",
+      "elapsed_seconds": 54.982,
+      "submission": "```\n```rbel code\n(load \"areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md\")\n(load \"areas/cwp/text-adventuring/play-pocket-monsters.rbel.md\")\n```\n```rbel example\n(map car (std/field (car dungeon-crawler/graph) 'bindings))\n(map car (std/field (car pocket-monster/graph) 'bindings))\n",
+      "output": "rbel example> ```\n```rbel code\n(load \"areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md\")\n(load \"areas/cwp/text-adventuring/play-pocket-monsters.rbel.md\")\n```\n```rbel example\n(map car (std/field (car dungeon-crawler/graph) 'bindings))\n(map car (std/field (car pocket-monster/graph) 'bindings))\n```\n```rbel code\n(load \"areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md\")\n(load \"areas/cwp/text-adventuring/play-pocket-monsters.rbel.md\")\n```\n```rbel example\n(map car (std/field (car dungeon-crawler/graph) 'bindings))\n(map car (std/field (car pocket-monster/graph) 'bindings))\n\nnil\nnil\n=> (you gm roller)\n=> (you gm roller monsterGM)\nrbel example> "
+    },
+    {
+      "phase": "dungeon_live_opening",
+      "elapsed_seconds": 27.515,
+      "submission": "(dungeon-crawler/move \"Let's play. I am Mira, and I carry a torch and a rope.\")\n",
+      "output": "rbel example> (dungeon-crawler/move \"Let's play. I am Mira, and I carry a torch and a rope.\")\nI am working through what happens next.\nI\u2019m working through what happens next.\n(dungeon-crawler/move \"Let's play. I am Mira, and I carry a torch and a rope.\")\n\n=> \"Mira, your torchlight flickers over a sealed stone door at the foot of the chapel steps. An iron ring hangs from its face; moisture beads along the threshold. Beyond the stone, water drips at uneven intervals. Your rope hangs at your side.\n\nWhat do you do?\"\nrbel example> "
+    },
+    {
+      "phase": "pocket_live_opening",
+      "elapsed_seconds": 31.326,
+      "submission": "(pocket-monster/move \"Let's play. I am Rowan. I crouch at the meadow edge and listen to the rustling without approaching.\")\n",
+      "output": "rbel example> (pocket-monster/move \"Let's play. I am Rowan. I crouch at the meadow edge and listen to the rustling without approaching.\")\nI am working through what happens next.\nI\u2019m working through what happens next.\nI\u2019m working through what happens next.\n(pocket-monster/move \"Let's play. I am Rowan. I crouch at the meadow edge and listen to the rustling without approaching.\")\n\n=> \"The rustling comes in uneven bursts, followed by a thin squeak and a faint metallic jingle. A few grass stems tremble several paces away, then go still. Whatever is hiding there hasn't emerged.\n\nWhat does Rowan do?\"\nrbel example> "
+    },
+    {
+      "phase": "define_rule_turn",
+      "elapsed_seconds": 0.015,
+      "submission": "```\n```rbel code\n(def dogfood/rule-turn (play target integration text)\n  (let (session conversation counter) play\n    (withs (post (cwr/send-message session conversation\n                   (list '(send_id \"dogfood-rule\") (list 'text text)) '(you-invocation-grant))\n            invocation (cwr/request-invocation session target 'respond_to--message\n                         (list '(request_id \"dogfood-rule-response\")\n                               (list 'source_message_ref (std/field post 'message_ref))\n                               (list 'required_execution_integration_ref integration))\n                         '(you-request-response-grant))\n            outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)\n                                                'latest '(you-read-grant)) 'data)\n            reply (std/field (cwr/read-resource session\n                              (std/field (std/field outcome 'result) 'reply_message_ref)\n                              'latest '(you-read-grant)) 'data)\n            roll (std/field (cwr/read-resource session (car (std/field reply 'evidence_refs))\n                                              'latest '(you-read-grant)) 'data))\n      (list (list 'author (std/field reply 'author_ref))\n            (list 'text (std/field reply 'text))\n            (list 'roll (std/field (std/field roll 'result) 'value))\n            (list 'reply_to (std/field reply 'reply_to_message_ref))))))\n```\n```rbel example\n",
+      "output": "rbel example> ```\n```rbel code\n(def dogfood/rule-turn (play target integration text)\n  (let (session conversation counter) play\n    (withs (post (cwr/send-message session conversation\n                   (list '(send_id \"dogfood-rule\") (list 'text text)) '(you-invocation-grant))\n            invocation (cwr/request-invocation session target 'respond_to--message\n                         (list '(request_id \"dogfood-rule-response\")\n                               (list 'source_message_ref (std/field post 'message_ref))\n                               (list 'required_execution_integration_ref integration))\n                         '(you-request-response-grant))\n            outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)\n                                                'latest '(you-read-grant)) 'data)\n            reply (std/field (cwr/read-resource session\n                              (std/field (std/field outcome 'result) 'reply_message_ref)\n                              'latest '(you-read-grant)) 'data)\n            roll (std/field (cwr/read-resource session (car (std/field reply 'evidence_refs))\n                                              'latest '(you-read-grant)) 'data))\n      (list (list 'author (std/field reply 'author_ref))\n            (list 'text (std/field reply 'text))\n            (list 'roll (std/field (std/field roll 'result) 'value))\n            (list 'reply_to (std/field reply 'reply_to_message_ref))))))\n```\n```rbel example\n```\n```rbel code\n(def dogfood/rule-turn (play target integration text)\n  (let (session conversation counter) play\n    (withs (post (cwr/send-message session conversation\n                   (list '(send_id \"dogfood-rule\") (list 'text text)) '(you-invocation-grant))\n            invocation (cwr/request-invocation session target 'respond_to--message\n                         (list '(request_id \"dogfood-rule-response\")\n                               (list 'source_message_ref (std/field post 'message_ref))\n                               (list 'required_execution_integration_ref integration))\n                         '(you-request-response-grant))\n            outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)\n                                                'latest '(you-read-grant)) 'data)\n            reply (std/field (cwr/read-resource session\n                              (std/field (std/field outcome 'result) 'reply_message_ref)\n                              'latest '(you-read-grant)) 'data)\n            roll (std/field (cwr/read-resource session (car (std/field reply 'evidence_refs))\n                                              'latest '(you-read-grant)) 'data))\n      (list (list 'author (std/field reply 'author_ref))\n            (list 'text (std/field reply 'text))\n            (list 'roll (std/field (std/field roll 'result) 'value))\n            (list 'reply_to (std/field reply 'reply_to_message_ref))))))\n```\n```rbel example\n\nrbel example> "
+    },
+    {
+      "phase": "dungeon_stock_software_door",
+      "elapsed_seconds": 60.523,
+      "submission": "(dogfood/rule-turn dungeon-crawler/play 'gm 'gm-software-integration \"I push the stone door open.\")\n",
+      "output": "rbel example> (dogfood/rule-turn dungeon-crawler/play 'gm 'gm-software-integration \"I push the stone door open.\")\n(dogfood/rule-turn dungeon-crawler/play 'gm 'gm-software-integration \"I push the stone door open.\")\n\n=> ((author gm)\n (text\n  \"The stone door scrapes open. Your torch reveals a narrow stairway descending\ninto the crypt. A bronze bell hangs beside the first step. What do you do?\n\")\n (roll 8)\n (reply_to (dungeon-crawler message 5)))\nrbel example> "
+    },
+    {
+      "phase": "pocket_custom_software_berry",
+      "elapsed_seconds": 60.048,
+      "submission": "(dogfood/rule-turn pocket-monster/play 'monsterGM 'software-gm-integration \"I step into the tall grass, crouch down, and offer the creature a berry.\")\n",
+      "output": "rbel example> (dogfood/rule-turn pocket-monster/play 'monsterGM 'software-gm-integration \"I step into the tall grass, crouch down, and offer the creature a berry.\")\n(dogfood/rule-turn pocket-monster/play 'monsterGM 'software-gm-integration \"I step into the tall grass, crouch down, and offer the creature a berry.\")\n\n=> ((author monsterGM)\n (text\n  \"The creature takes the berry and settles beside you. It seems willing to follow. Beyond the meadow, a narrow trail leads toward a ruined watchtower.\n\")\n (roll 8)\n (reply_to (pocket-monsters message 5)))\nrbel example> "
+    },
+    {
+      "phase": "dungeon_live_examine_bell",
+      "elapsed_seconds": 121.762,
+      "submission": "(dungeon-crawler/move \"I examine the bronze bell without touching it. What markings do I see?\")\n",
+      "output": "rbel example> (dungeon-crawler/move \"I examine the bronze bell without touching it. What markings do I see?\")\nI am working through what happens next.\n(dungeon-crawler/move \"I examine the bronze bell without touching it. What markings do I see?\")\n\n=> \"Beneath the green patina, three hooded figures bow their heads. An inscription circles the bell\u2019s rim: **\u201cOne toll for the departed. Two for those who return.\u201d** Its clapper hangs motionless; you find no other markings on the visible surface.\n\nWhat do you do?\"\nrbel example> "
+    },
+    {
+      "phase": "pocket_live_watchtower",
+      "elapsed_seconds": 130.101,
+      "submission": "(pocket-monster/move \"I let the creature follow at its own pace, and walk toward the ruined watchtower. What do we see at the entrance?\")\n",
+      "output": "rbel example> (pocket-monster/move \"I let the creature follow at its own pace, and walk toward the ruined watchtower. What do we see at the entrance?\")\nI am working through what happens next.\nI\u2019m working through what happens next.\n(pocket-monster/move \"I let the creature follow at its own pace, and walk toward the ruined watchtower. What do we see at the entrance?\")\n\n=> \"Ivy frames the watchtower\u2019s entrance, where a crooked wooden door hangs open. Fresh muddy footprints cross the threshold. Inside, sunlight falls through a broken roof, and a faint blue glow pulses beneath a stone stairway.\n\nYour small companion catches up beside you, then perks up at a soft tapping from within: three taps, a pause, then three more.\n\nWhat does Rowan do?\"\nrbel example> "
+    },
+    {
+      "phase": "dungeon_live_leave",
+      "elapsed_seconds": 174.807,
+      "submission": "(dungeon-crawler/move \"I decide to leave the crypt. I climb back to the chapel and step outside into daylight. What is around me now?\")\n",
+      "output": "rbel example> (dungeon-crawler/move \"I decide to leave the crypt. I climb back to the chapel and step outside into daylight. What is around me now?\")\nI am working through what happens next.\nI\u2019m working through what happens next.\n(dungeon-crawler/move \"I decide to leave the crypt. I climb back to the chapel and step outside into daylight. What is around me now?\")\n\n=> \"Daylight greets you outside the roofless chapel. Wind stirs long grass among leaning gravestones; a split yew shades the low churchyard wall. A winding path leads downhill toward patchwork fields and the smoking chimneys of a distant village. Behind you, the chapel doorway stands quiet.\n\nWhat do you do?\"\nrbel example> "
+    },
+    {
+      "phase": "pocket_live_recall",
+      "elapsed_seconds": 120.382,
+      "submission": "(pocket-monster/move \"Before entering, I pause beside my companion. Remind me how we met and what we know about this tower so far.\")\n",
+      "output": "rbel example> (pocket-monster/move \"Before entering, I pause beside my companion. Remind me how we met and what we know about this tower so far.\")\nI am working through what happens next.\n"
+    }
+  ],
+  "head": "ac08b001b453636fb71207d5b767ca1b9268328c",
+  "dirty": true,
+  "error": "REPL exited during pocket_live_recall",
+  "error_type": "RuntimeError",
+  "elapsed_seconds": 781.531
+}

@@ -1,0 +1,1350 @@
+diff --git a/areas/cwp/text-adventuring/codex-live-hook.rbel.md b/areas/cwp/text-adventuring/codex-live-hook.rbel.md
+index 81023fd..e346409 100644
+--- a/areas/cwp/text-adventuring/codex-live-hook.rbel.md
++++ b/areas/cwp/text-adventuring/codex-live-hook.rbel.md
+@@ -1,14 +1,10 @@
+ # Live Codex game master
+ 
+-This hook asks the native Codex adapter to continue the watchtower adventure.
+-The adapter retains its Codex thread for the REPL session. Defining the hook
+-does not start Codex or send a message.
++The shared hook accepts a conversation key and a prompt assembled from that
++graph's scenario, state, and messages. The native adapter keeps one Codex thread
++per key. Defining this hook starts no provider.
+ 
+ ```rbel code=codex-live-hook
+-(def pocket-monster/codex-live-text (text)
+-  (rbel/codex-turn
+-    (append
+-      "You are @gm in Pocket Monsters, a lighthearted creature adventure. The player befriended a creature with a berry and followed the trail toward a ruined watchtower. Continue from the conversation so far. Describe what happens without choosing the player's actions. Reply with brief narration and a question. Do not use tools."
+-      (list \lf)
+-      text)))
++(def text-adventuring/codex-live-text (conversation-key prompt)
++  (rbel/codex-turn (list conversation-key prompt)))
+ ```
+diff --git a/areas/cwp/text-adventuring/coworker-gm-codex.rbel.md b/areas/cwp/text-adventuring/coworker-gm-codex.rbel.md
+index 67cb10a..5dca34a 100644
+--- a/areas/cwp/text-adventuring/coworker-gm-codex.rbel.md
++++ b/areas/cwp/text-adventuring/coworker-gm-codex.rbel.md
+@@ -1,26 +1,39 @@
+-# Codex adapter fixture
++# Shared person/AI game master
+ 
+-@gm’s Codex integration uses this adapter for the watchtower turn. The
+-walkthrough supplies prepared text. The [live REPL demo](./play-pocket-monsters.rbel.md)
+-reads the player’s message and obtains a Codex reply. Both submit the text
+-through the same CWR reply action.
++The same @gm adapter serves both adventures. It reads the graph's scenario,
++game state, and conversation. Prepared runs use the scenario's prepared reply.
++Live runs pass a conversation key and context to the native hook, which retains
++one Codex thread per conversation and private `gm-notes.rbel.md` notes.
++The notes briefly summarize major changes that matter to future scenes and
++important secrets. They can mix prose with RBel data structures. Routine actions
++and rolls need no entry; unchanged notes are returned as-is. Later conversation
++events advance the state and take precedence over outdated notes. The host
++supplies and replaces the document after each completed turn; it does not
++evaluate the notes. Defining the adapter starts no provider.
+ 
+ ```rbel code=gm-codex-respond
+-(set text-adventuring/gm-codex-prepared-text
+-  "Your companion stops at the foot of the ruined watchtower. Fresh tracks lead around the fallen doorway, and a faint light flickers in an upstairs window. What do you do?")
++(def text-adventuring/gm-prompt (session conversation grants)
++  (let (actor graph) (cwr/demo-session session)
++    (withs (scenario (text-adventuring/scenario session grants)
++            state (std/field (cwr/read-resource session (cwr/graph-resource-ref graph 'game-state)
++                                              'latest grants) 'data)
++            thread (std/field (cwr/read-resource session conversation 'latest grants) 'data)
++            history (map (fn (ref)
++                           (std/field (cwr/read-resource session ref 'latest grants) 'data))
++                         (std/field thread 'message_refs)))
++      (append "You are @gm. Run this adventure using its scenario and conversation. Describe consequences without choosing the player's actions. Reply with brief narration and a question. The opening game state below is scenario setup only; private GM notes supplied by the host summarize major changes from earlier play. Later conversation events take precedence over outdated notes. Do not use tools."
++              (list \lf) "Scenario: " (std/field scenario 'text)
++              (list \lf) "Opening game state: " (prs state)
++              (list \lf) "Conversation: " (prs history)))))
+ 
+ (def text-adventuring/gm-codex-respond (session invocation source conversation read-grant reply-grant)
+-  (let live (cdr (get 'pocket-monster/codex-live-text globe id))
++  (let live (cdr (get 'text-adventuring/codex-live-text globe id))
+     (let text (if live
+-                  (let message (std/field (cwr/read-resource session source 'latest (list read-grant)) 'data)
+-                    (live (std/field message 'text)))
+-                  text-adventuring/gm-codex-prepared-text)
++                  (let (actor graph) (cwr/demo-session session)
++                    (live (prs (list (std/field (car graph) 'runtime_ref) conversation))
++                          (text-adventuring/gm-prompt session conversation (list read-grant))))
++                  (std/field (text-adventuring/scenario session (list read-grant)) 'prepared_reply))
+       (if (and text (string text))
+-          (cwr/request-invocation session conversation 'reply_to--message
+-            (list
+-              (list 'request_id (prs invocation))
+-              (list 'fulfills_invocation_ref invocation)
+-              (list 'reply (list (list 'text text))))
+-            (list reply-grant))
++          (text-adventuring/submit-reply session invocation conversation text nil (list reply-grant))
+           (err 'missing-codex-reply)))))
+ ```
+diff --git a/areas/cwp/text-adventuring/coworker-gm-software.rbel.md b/areas/cwp/text-adventuring/coworker-gm-software.rbel.md
+index c7b765c..5f43300 100644
+--- a/areas/cwp/text-adventuring/coworker-gm-software.rbel.md
++++ b/areas/cwp/text-adventuring/coworker-gm-software.rbel.md
+@@ -1,43 +1,41 @@
+-# Software-backed @gm
++# Software game-master rule interpreter
+ 
+-In the [person-backed turn](./invocation-pocket-monster.rbel.md), a person
+-supplies @gm's reply through the REPL. This file supplies the reply logic for
+-@gm's software integration. Both turns use the same coworker and response action.
++The stock @gm can execute a rule supplied by the scenario. Custom coworkers
++can reuse this interpreter with their own grants. Other moves receive a scope
++explanation without rolling again.
+ 
+-For the berry offer, the software uses the die value and outcome ref returned
+-by Roller. The [Roller action](./coworker-roller-software.rbel.md) supplies the
+-demonstration roll. A roll of 8 or higher means the creature accepts the
+-berry. The reply proposal carries the roll outcome ref as evidence.
++```rbel code=software-gm-response
++(def text-adventuring/submit-reply (session invocation conversation text evidence grants)
++  (cwr/request-invocation session conversation 'reply_to--message
++    (list (list 'request_id (prs invocation))
++          (list 'fulfills_invocation_ref invocation)
++          (list 'reply (list (list 'text text)))
++          (list 'evidence_refs evidence))
++    grants))
+ 
+-```rbel code=gm-software-berry-reply
+-(def text-adventuring/gm-software-berry-reply (roll roll-outcome-ref)
+-  (let text
+-       (if (<= 8 roll)
+-           "The creature takes the berry and settles beside you. It seems willing to follow. Beyond the meadow, a narrow trail leads toward a ruined watchtower."
+-           "The creature sniffs the berry, then retreats into the grass. You can wait quietly or follow the trail toward the ruined watchtower.")
+-    (list (list 'reply (list (list 'text text)))
+-          (list 'evidence_refs (list roll-outcome-ref)))))
+-```
+-
+-```rbel example=gm-software-berry-reply
+-(text-adventuring/gm-software-berry-reply 8 'roll-outcome)
+-=> ((reply ((text "The creature takes the berry and settles beside you. It seems willing to follow. Beyond the meadow, a narrow trail leads toward a ruined watchtower.")))
+-    (evidence_refs (roll-outcome)))
++(def text-adventuring/scenario (session grants)
++  (let (actor graph) (cwr/demo-session session)
++    (std/field (cwr/read-resource session (cwr/graph-resource-ref graph 'scenario)
++                                'latest grants) 'data)))
+ 
+-(text-adventuring/gm-software-berry-reply 7 'roll-outcome)
+-=> ((reply ((text "The creature sniffs the berry, then retreats into the grass. You can wait quietly or follow the trail toward the ruined watchtower.")))
+-    (evidence_refs (roll-outcome)))
+-```
++(def text-adventuring/gm-software-respond (session invocation source conversation)
++  (text-adventuring/rule-response session invocation source conversation
++    '(gm-read-grant) '(gm-fulfill-grant) '(gm-roll-grant)))
+ 
+-```rbel code=gm-software-respond
+-(def text-adventuring/gm-software-respond (session invocation conversation roller roll-grant read-grant reply-grant)
+-  (let outcome-ref (cwr/demo-request-roll session roller invocation 20 7 (list roll-grant))
+-    (let outcome (std/field (cwr/read-resource session outcome-ref 'latest (list read-grant)) 'data)
+-      (let reply (text-adventuring/gm-software-berry-reply
+-                   (std/field (std/field outcome 'result) 'value) outcome-ref)
+-        (cwr/request-invocation session conversation 'reply_to--message
+-          (append (list (list 'request_id (prs invocation))
+-                        (list 'fulfills_invocation_ref invocation))
+-                  reply)
+-          (list reply-grant))))))
++(def text-adventuring/rule-response (session invocation source conversation read-grants reply-grants roll-grants)
++  (withs (scenario (text-adventuring/scenario session read-grants)
++          rule (std/field scenario 'software_rule)
++          message (std/field (cwr/read-resource session source 'latest read-grants) 'data))
++    (if (= (std/field message 'text) (std/field rule 'move))
++        (withs (outcome-ref (cwr/demo-request-roll session 'roller invocation
++                             (std/field rule 'sides) (std/field rule 'seed) roll-grants)
++                outcome (std/field (cwr/read-resource session outcome-ref 'latest read-grants) 'data)
++                value (std/field (std/field outcome 'result) 'value))
++          (text-adventuring/submit-reply session invocation conversation
++            (std/field rule (if (<= (std/field rule 'threshold) value) 'success 'failure))
++            (list outcome-ref) reply-grants))
++        (text-adventuring/submit-reply session invocation conversation
++          (append "My software rule handles this move: " (std/field rule 'move)
++                  " Ask @gm to continue other actions.")
++          nil reply-grants))))
+ ```
+diff --git a/areas/cwp/text-adventuring/dungeon-runtime-bindings.rbel.md b/areas/cwp/text-adventuring/dungeon-runtime-bindings.rbel.md
+index faed089..eb79b17 100644
+--- a/areas/cwp/text-adventuring/dungeon-runtime-bindings.rbel.md
++++ b/areas/cwp/text-adventuring/dungeon-runtime-bindings.rbel.md
+@@ -1,85 +1,9 @@
+-# Local Dungeon Crawler bindings
++# Shared Dungeon Crawler bindings
+ 
+-Dungeon Crawler uses the same session and Roller adapters as Pocket Monsters.
+-Only the game-master narration changes. The software turn asks Roller for a
+-repeatable check and links its outcome as evidence. The Codex-named integration
+-retains a prepared dungeon reply for the demo; this file does not connect a
+-live AI provider.
+-
+-## Reuse the shared adapters
+-
+-Load the player session and Roller handlers before defining the dungeon's
+-responses. Each graph receives its own adapter registrations.
++Dungeon Crawler uses the stock host adapter registrations. Dungeon rules and
++narration live in the scenario; @gm executes the software rule.
+ 
+ ```rbel code=shared-dungeon-adapters
+ (load "runtime-bindings.rbel.md")
+-```
+-
+-## Publish a response
+-
+-A reply identifies the response invocation it fulfills. It can also cite a
+-stored outcome, so the reader can inspect the die roll behind the narration.
+-
+-```rbel code=dungeon-submit-reply
+-(def dungeon-crawler/submit-reply (session invocation conversation text evidence)
+-  (cwr/request-invocation session conversation 'reply_to--message
+-    (list (list 'request_id (append "dungeon-reply-" (prs (caddr invocation))))
+-          (list 'fulfills_invocation_ref invocation)
+-          (list 'reply (list (list 'text text)))
+-          (list 'evidence_refs evidence))
+-    '(gm-fulfill-grant)))
+-
+-```
+-
+-## Resolve the stone door
+-
+-Roller returns a d20 result. A value of at least 8 opens the door; a lower
+-value leaves it closed and reveals a clue. Seed 7 makes this demonstration
+-repeatable. Both branches cite the recorded roll outcome.
+-
+-The two possible replies are text values that the door rule selects.
+-
+-```rbel string id=dungeon-door-opens bind=dungeon-crawler/door-opens
+-The stone door scrapes open. Your torch reveals a narrow stairway descending
+-into the crypt. A bronze bell hangs beside the first step. What do you do?
+-```
+-
+-```rbel string id=dungeon-door-holds bind=dungeon-crawler/door-holds
+-The stone door holds fast. Beside its iron ring, your torch reveals three
+-shallow grooves in the stone. What do you try next?
+-```
+-
+-```rbel code=dungeon-door-response
+-(def dungeon-crawler/respond-to-door (session invocation source conversation)
+-  (let outcome-ref (cwr/demo-request-roll session 'roller invocation 20 7 '(gm-roll-grant))
+-    (let outcome (std/field (cwr/read-resource session outcome-ref 'latest '(gm-read-grant)) 'data)
+-      (let value (std/field (std/field outcome 'result) 'value)
+-        (dungeon-crawler/submit-reply session invocation conversation
+-          (if (<= 8 value)
+-              dungeon-crawler/door-opens
+-              dungeon-crawler/door-holds)
+-          (list outcome-ref))))))
+-
+-```
+-
+-## Register the game-master handlers
+-
+-The software integration uses the door rule above. The Codex-named integration
+-uses prepared narration until a live adapter is connected. The player session
+-and Roller keep their shared implementations.
+-
+-```rbel string id=dungeon-prepared-reply bind=dungeon-crawler/prepared-reply
+-Far below, something taps twice against stone. The bronze bell remains still,
+-and a cold draft climbs the stairs. What do you do?
+-```
+-
+-```rbel code=dungeon-adapter-registrations
+-(set dungeon-crawler/local-adapters
+-  (put 'gm-software (list 'response dungeon-crawler/respond-to-door)
+-    (put 'gm-codex
+-      (list 'response
+-        (fn (session invocation source conversation)
+-          (dungeon-crawler/submit-reply session invocation conversation
+-            dungeon-crawler/prepared-reply nil)))
+-      text-adventuring/local-adapters)))
++(set dungeon-crawler/local-adapters text-adventuring/local-adapters)
+ ```
+diff --git a/areas/cwp/text-adventuring/instance-dungeon-crawler.rbel.md b/areas/cwp/text-adventuring/instance-dungeon-crawler.rbel.md
+index 4d3d2bb..53efef0 100644
+--- a/areas/cwp/text-adventuring/instance-dungeon-crawler.rbel.md
++++ b/areas/cwp/text-adventuring/instance-dungeon-crawler.rbel.md
+@@ -1,88 +1,21 @@
+ # Dungeon Crawler graph
+ 
+-Explore the crypt beneath an abandoned hilltop chapel. You begin with a torch
+-and a rope at a sealed stone door. This adventure assembles the same
+-[Text Adventuring pack](./pack.rbel.md) as Pocket Monsters, using its own
+-scenario, starting state, and [game-master bindings](./dungeon-runtime-bindings.rbel.md).
++This adventure uses only the stock @you, @gm, and Roller coworkers.
++The stock @gm supports person, software, and AI integrations.
++Loading this document assembles checkpoint zero without starting game turns.
+ 
+-Loading this document creates one graph at checkpoint zero. It creates no
+-conversation and executes no adapter. The [playing walkthrough](./invocation-dungeon-crawler.rbel.md)
+-starts the first turn separately.
+-
+-## Load the pack and local adapters
+-
+-The pack defines the coworkers and actions. The local adapters provide the
+-session, game-master, and Roller implementations that will execute them.
+-
+-```rbel code=dungeon-dependencies
++```rbel code=dungeon-setup
+ (load "runtime-demo.rbel.md")
+ (load "pack.rbel.md")
+-(load "dungeon-runtime-bindings.rbel.md")
+-```
+-
+-## Describe the adventure
+-
+-The scenario tells @gm how to run the adventure. The opening scene tells the
+-player where they are and what they carry. Both become resources in the graph.
+-String blocks bind their literal text to names that the setup uses below.
+-Indentation and line breaks belong to those values.
+-
+-```rbel string id=dungeon-scenario bind=dungeon-crawler/scenario-text
+-Run a small fantasy dungeon beneath an abandoned hilltop chapel.
+-The player explores with a torch and a rope. Begin at a sealed stone door.
+-Keep choices open, describe consequences, and let the player decide their actions.
+-```
+-
+-```rbel string id=dungeon-opening-scene bind=dungeon-crawler/opening-scene
+-You stand at the bottom of worn stone steps beneath the ruined chapel.
+-Your torch lights a sealed stone door with an iron ring.
+-Water drips somewhere beyond it. You carry a rope.
+-```
+-
+-## Supply starting data and authority
+-
+-The graph owner explicitly grants the operations needed by this local demo.
+-These are the same pack-required capabilities used in Pocket Monsters, scoped
+-to this graph. Resource refs are generated by the runtime and exported by slot;
+-the setup does not prescribe their representation.
+-
+-```rbel code=dungeon-setup
++(load "runtime-bindings.rbel.md")
++(load "graph-setup.rbel.md")
++(load "instances/dungeon-crawler-scenario.rbel.md")
+ (set dungeon-crawler/runtime 'dungeon-runtime)
+ (set dungeon-crawler/setup
+-  `((ref dungeon-crawler) (runtime_ref dungeon-runtime) (owner_ref you)
+-    (parameters
+-      ((scenario ,dungeon-crawler/scenario-text)
+-       (game_state ((scene ,dungeon-crawler/opening-scene)))))
+-    (execution_grants (((roller roller-software-integration) (roller-execute-grant))))
+-    (grants
+-      ((roller-execute-grant roller (execute--invocation complete--invocation))
+-       (you-invocation-grant you (create--conversation send-message read-resource))
+-       (you-read-grant you (read-resource))
+-       (you-request-response-grant you (respond_to--message))
+-       (gm-read-grant gm (read-resource))
+-       (gm-read-receipt-grant gm (publish-read-receipt))
+-       (gm-react-grant gm (add-reaction))
+-       (gm-respond-grant gm (start-response))
+-       (gm-acknowledge-grant gm (acknowledge-inbox-item))
+-       (gm-publish-progress-grant gm (publish-progress))
+-       (gm-fulfill-grant gm (reply_to--message))
+-       (gm-roll-grant gm (roll--die))))))
+-```
+-
+-## Assemble and export the graph
+-
+-The pack, setup, and adapter registrations are validated together before the
+-graph is returned. The initial state is copied into this graph, independently
+-of other adventures created from the pack.
+-
+-```rbel code=assemble-dungeon bind=dungeon-crawler/graph
+-(cwr/create-graph text-adventuring/pack dungeon-crawler/setup dungeon-crawler/local-adapters)
+-```
+-
+-The assembly result is bound to `dungeon-crawler/graph`. Resolve its resource
+-slots so callers can open conversations and read the scenario and game state.
+-
+-```rbel code=dungeon-resource-refs
++  (text-adventuring/setup 'dungeon-crawler dungeon-crawler/runtime
++    text-adventuring/dungeon-crawler/scenario))
++(set dungeon-crawler/graph
++  (cwr/create-graph text-adventuring/pack dungeon-crawler/setup text-adventuring/local-adapters))
+ (set dungeon-crawler/conversations-ref (cwr/graph-resource-ref dungeon-crawler/graph 'conversations))
+ (set dungeon-crawler/inbox-ref (cwr/graph-resource-ref dungeon-crawler/graph 'gm-inbox))
+ (set dungeon-crawler/scenario-ref (cwr/graph-resource-ref dungeon-crawler/graph 'scenario))
+diff --git a/areas/cwp/text-adventuring/instance-pocket-monster.rbel.md b/areas/cwp/text-adventuring/instance-pocket-monster.rbel.md
+index 5b3674b..672ae6a 100644
+--- a/areas/cwp/text-adventuring/instance-pocket-monster.rbel.md
++++ b/areas/cwp/text-adventuring/instance-pocket-monster.rbel.md
+@@ -1,6 +1,6 @@
+ # Pocket Monsters graph
+ 
+-This setup supplies the starting scenario, game state, owner, and initial
++This setup supplies the scenario, owner, and initial
+ grants for one adventure. The [pack](./pack.rbel.md) supplies the reusable
+ coworkers, actions, integrations, and resources. The [local bindings](./runtime-bindings.rbel.md)
+ supply adapter implementations. Loading this document explicitly assembles
+@@ -10,13 +10,17 @@ one in-memory graph and runs no game turns or provider requests.
+ (load "runtime-demo.rbel.md")
+ (load "pack.rbel.md")
+ (load "runtime-bindings.rbel.md")
++(load "graph-setup.rbel.md")
++(load "pocket-monsters-coworkers.rbel.md")
++(load "instances/pocket-monsters-scenario.rbel.md")
+ 
+ (set pocket-monster/runtime 'pocket-monsters-runtime)
+ (set pocket-monster/@you/ref 'you)
+ (set pocket-monster/@gm/ref 'gm)
+ (set pocket-monster/@you/rbel-integration-ref 'you-rbel-session)
+ (set pocket-monster/@gm/person-integration-ref 'gm-person-integration)
+-(set pocket-monster/@gm/software-integration-ref 'gm-software-integration)
++(set pocket-monster/software-gm-ref 'monsterGM)
++(set pocket-monster/software-gm-integration-ref 'software-gm-integration)
+ (set pocket-monster/@gm/codex-integration-ref 'gm-codex-integration)
+ (set pocket-monster/roller-ref 'roller)
+ (set pocket-monster/conversations-ref 'pocket-monsters-conversations)
+@@ -45,62 +49,27 @@ to the opening message.
+ (set pocket-monster/@gm/roll-grant-ref 'gm-roll-grant)
+ ```
+ 
+-## Starting data and initial authority
++## Assemble the graph
+ 
+-The owner supplies these initial values and grants when creating the graph.
+-Resource-ref bindings preserve the walkthrough's familiar names inside this
+-graph; another graph can use the same names with separate records and state.
++The stock graph is instantiated first. Pocket Monsters then adds @monsterGM
++through an owner session. Explicit resource names retain the earlier
++walkthrough's references; the runtime otherwise generates them.
+ 
+ ```rbel code=pocket-monster-setup
+ (set pocket-monster/setup
+-  (list '(ref pocket-monsters)
+-        (list 'runtime_ref pocket-monster/runtime)
+-        (list 'owner_ref pocket-monster/@you/ref)
+-        (list 'parameters
+-          '((scenario "For this game, we want to play Pocket Monsters, a pokemon inspired game where you can live out pokemon but as a real person.")
+-            (game_state ((scene "The player is at the edge of a sunny meadow, with no monster companions yet. Something small rustles in the tall grass. A narrow trail leads toward a ruined watchtower. The adventure is waiting for the player's first move.")))))
+-        (list 'resource_refs
+-          (list (list 'conversations pocket-monster/conversations-ref)
++  (put 'resource_refs
++    (list (list (list 'conversations pocket-monster/conversations-ref)
+                 (list 'gm-inbox pocket-monster/@gm/inbox-ref)
+                 (list 'scenario pocket-monster/scenario-ref)
+                 (list 'game-state pocket-monster/game-state-ref)))
+-        '(execution_grants (((roller roller-software-integration) (roller-execute-grant))))
+-        (list 'grants
+-      (list
+-        (list 'roller-execute-grant pocket-monster/roller-ref
+-          '(execute--invocation complete--invocation))
+-        (list pocket-monster/@you/invocation-grant-ref pocket-monster/@you/ref
+-          '(create--conversation send-message read-resource))
+-        (list pocket-monster/@you/read-grant-ref pocket-monster/@you/ref
+-          '(read-resource))
+-        (list pocket-monster/@you/request-response-grant-ref pocket-monster/@you/ref
+-          '(respond_to--message))
+-        (list pocket-monster/@gm/read-grant-ref pocket-monster/@gm/ref
+-          '(read-resource))
+-        (list pocket-monster/@gm/read-receipt-grant-ref pocket-monster/@gm/ref
+-          '(publish-read-receipt))
+-        (list pocket-monster/@gm/react-grant-ref pocket-monster/@gm/ref
+-          '(add-reaction))
+-        (list pocket-monster/@gm/respond-grant-ref pocket-monster/@gm/ref
+-          '(start-response))
+-        (list pocket-monster/@gm/acknowledge-grant-ref pocket-monster/@gm/ref
+-          '(acknowledge-inbox-item))
+-        (list pocket-monster/@gm/publish-progress-grant-ref pocket-monster/@gm/ref
+-          '(publish-progress))
+-        (list pocket-monster/@gm/fulfill-grant-ref pocket-monster/@gm/ref
+-          '(reply_to--message))
+-        (list pocket-monster/@gm/roll-grant-ref pocket-monster/@gm/ref
+-          '(roll--die))))))
+-```
+-
+-## Assemble the graph
+-
+-Validation and template expansion finish before checkpoint zero is returned.
+-The graph is ready for sessions; the playing walkthrough creates the conversation
+-and submits its first message afterward.
+-
+-```rbel code=assemble-pocket-monsters
++    (text-adventuring/setup 'pocket-monsters pocket-monster/runtime
++      text-adventuring/pocket-monsters/scenario)))
+ (set pocket-monster/graph
+   (cwr/create-graph text-adventuring/pack pocket-monster/setup text-adventuring/local-adapters))
++(set pocket-monster/stock-coworkers
++  (map car (std/field (car pocket-monster/graph) 'bindings)))
++(set pocket-monster/setup-owner
++  (cwr/open-session pocket-monster/runtime pocket-monster/graph 'you 'you-rbel-session))
++(pocket-monster/add-coworkers pocket-monster/setup-owner)
+ (set pocket-monster/instance pocket-monster/graph)
+ ```
+diff --git a/areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md b/areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md
+index 21397e4..db6dedf 100644
+--- a/areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md
++++ b/areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md
+@@ -1,8 +1,8 @@
+ # Play Dungeon Crawler
+ 
+ Enter a chapel crypt, inspect a person-backed opening, and ask the software
+-@gm to resolve a door check through Roller. Both replies use the same @gm
+-identity and response contract. The [setup](./instance-dungeon-crawler.rbel.md)
++@gm to resolve a door check through Roller. The opening comes from @gm and the door reply from @gm.
++Both use the same response contract. The [setup](./instance-dungeon-crawler.rbel.md)
+ uses the same pack and runtime as Pocket Monsters.
+ 
+ From the repository root:
+@@ -91,9 +91,9 @@ that response invocation with the opening scene.
+       '(gm-respond-grant gm-acknowledge-grant))
+     'invocation_ref))
+ (set dungeon-crawler/opening-reply-action
+-  (dungeon-crawler/submit-reply dungeon-crawler/gm dungeon-crawler/opening-response
++  (text-adventuring/submit-reply dungeon-crawler/gm dungeon-crawler/opening-response
+     dungeon-crawler/conversation-ref
+-    (append (std/field dungeon-crawler/initial-state 'scene) "What do you do?") nil))
++    (append (std/field dungeon-crawler/initial-state 'scene) "What do you do?") nil '(gm-fulfill-grant)))
+ ```
+ 
+ ## Software resolves a door check
+@@ -147,7 +147,7 @@ find which @gm response requested it.
+ ```
+ 
+ The response succeeded, and Roller performed the child invocation. The
+-conversation contains the player's two messages and @gm's two replies.
++conversation contains the player's two messages and the two game-master replies.
+ 
+ ```rbel example=dungeon-recorded-turn
+ (std/field dungeon-crawler/door-outcome 'status_code)
+@@ -201,8 +201,8 @@ initial scene.
+                (list (list 'request_id (append "dungeon-person-" (prs number)))
+                      (list 'source_message_ref (std/field post 'message_ref)))
+                '(gm-respond-grant)) 'invocation_ref)
+-        (dungeon-crawler/submit-reply dungeon-crawler/gm response
+-          dungeon-crawler/conversation-ref narration nil)
++        (text-adventuring/submit-reply dungeon-crawler/gm response
++          dungeon-crawler/conversation-ref narration nil '(gm-fulfill-grant))
+         (dungeon-crawler/read dungeon-crawler/you
+           (cwr/await-outcome dungeon-crawler/you response) '(you-read-grant))))))
+ ```
+diff --git a/areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md b/areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md
+index 74d361a..58236d3 100644
+--- a/areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md
++++ b/areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md
+@@ -512,7 +512,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
+     (result ((activity responding))))
+ ```
+ 
+-## The software-backed @gm turn
++## The private @monsterGM software turn
+ 
+ ### @you offers the creature a berry
+ 
+@@ -530,18 +530,18 @@ pocket-monster/@gm/opening-reply-invocation-ref
+   (std/field pocket-monster/@you/berry-post-receipt 'message_ref))
+ ```
+ 
+-### @you requests a response from @gm’s software integration
++### @you requests a response from @monsterGM
+ 
+ ```rbel code=request-software-response
+ (set pocket-monster/@you/berry-response-ref
+   (cwr/request-invocation
+     pocket-monster/@you/session
+-    pocket-monster/@gm/ref
++    pocket-monster/software-gm-ref
+     'respond_to--message
+     (list
+       (list 'request_id "pocket-monsters-berry-response-1")
+       (list 'source_message_ref pocket-monster/berry-message-ref)
+-      (list 'required_execution_integration_ref pocket-monster/@gm/software-integration-ref))
++      (list 'required_execution_integration_ref pocket-monster/software-gm-integration-ref))
+     (list pocket-monster/@you/request-response-grant-ref)))
+ 
+ (set pocket-monster/@you/berry-response-outcome-ref
+@@ -581,11 +581,11 @@ pocket-monster/@gm/opening-reply-invocation-ref
+ 
+ ```rbel example=inspect-software-response
+ (= (std/field pocket-monster/@you/berry-response 'execution_integration_ref)
+-   pocket-monster/@gm/software-integration-ref)
++   pocket-monster/software-gm-integration-ref)
+ => t
+ 
+ (std/field pocket-monster/@you/berry-reply 'author_ref)
+-=> gm
++=> monsterGM
+ 
+ (= (std/field pocket-monster/@you/berry-reply 'reply_to_message_ref)
+    pocket-monster/berry-message-ref)
+@@ -623,7 +623,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
+ => roll--die
+ 
+ (std/field pocket-monster/@you/berry-roll-invocation 'caller_ref)
+-=> gm
++=> monsterGM
+ 
+ (std/field pocket-monster/@you/berry-roll-invocation 'executor_ref)
+ => roller
+@@ -723,9 +723,9 @@ pocket-monster/@gm/opening-reply-invocation-ref
+ => t
+ 
+ (let text (std/field pocket-monster/@you/trail-reply 'text)
+-  (if (get 'pocket-monster/codex-live-text globe id)
++  (if (get 'text-adventuring/codex-live-text globe id)
+       (and text (string text))
+-      (= text text-adventuring/gm-codex-prepared-text)))
++      (= text (std/field text-adventuring/pocket-monsters/scenario 'prepared_reply))))
+ => t
+ ```
+ 
+@@ -748,7 +748,7 @@ send a message.
+ (def send-next-message (text)
+   (if (and text (string text))
+       (do
+-        (if (no (get 'pocket-monster/codex-live-text globe id))
++        (if (no (get 'text-adventuring/codex-live-text globe id))
+             (load "codex-live-hook.rbel.md"))
+         (let number
+              (set pocket-monster/next-turn-number
+@@ -813,6 +813,6 @@ as Lisp so loading the walkthrough does not send an extra turn.
+ 
+ Call the function again with your next move; the counter supplies new IDs even
+ when you repeat the same text. Keep the existing session and counter while
+-playing. Each call uses `pocket-monster/codex-live-text`; an existing custom
++playing. Each call uses `text-adventuring/codex-live-text`; an existing custom
+ hook is preserved. The walkthrough’s opening remains prepared, so loading it
+ does not start Codex. Calling `send-next-message` starts live play.
+diff --git a/areas/cwp/text-adventuring/pack.rbel.md b/areas/cwp/text-adventuring/pack.rbel.md
+index e76f79f..2f4b3e8 100644
+--- a/areas/cwp/text-adventuring/pack.rbel.md
++++ b/areas/cwp/text-adventuring/pack.rbel.md
+@@ -4,7 +4,8 @@ Packs are how you create graphs of Coworker Protocol resources. Each pack can be
+ 
+ ## Prelude
+ 
+-This pack is a Dungeons and Dragons style adventure with you, a game master, and a software coworker dedicated to dice rolling. The goal is for this to be the simplest pack we can describe and use. You will play as the coworker named "@you" and your actions will drive the story forward. The coworker named @gm will use dice rolls to decide the outcome of your actions, and tell you the setting and implications of your actions. We'll start with a person backing the @gm, then introduce software, and finally AI. Each uses the same @gm identity and action contract; its integration selects how the work is carried out.
++This pack supplies you, a game master, and a software coworker dedicated to dice rolling for text adventures. The goal is for this to be the simplest pack we can describe and use. You will play as the coworker named "@you" and your actions will drive the story forward. The coworker named @gm will use dice rolls to decide the outcome of your actions, and tell you the setting and implications of your actions. We'll start with a person backing the @gm, then introduce software, and finally AI. People, software, and AI use @gm. An adventure can add its own coworkers
++after the stock pack is instantiated.
+ 
+ The first thing we do is load the CWP definitions. This makes it so we can define the various resources used by the pack.
+ 
+@@ -64,9 +65,9 @@ separately; loading this pack never starts an adapter or an adventure.
+ 
+ ## Resources and scenario parameters
+ 
+-Every graph gets its own conversation collection and game-master inbox. The
+-scenario and game state come from setup parameters. Resource markers are
+-resolved by the runtime when the graph is assembled.
++Every graph gets its own conversation collection, game-master inbox, scenario,
++and opening state. The pack treats the scenario as a record of adventure data.
++Adventure setup may add coworkers and give them access before play begins.
+ 
+ ```rbel code=adventure-resources
+ (set text-adventuring/resources
+@@ -76,8 +77,10 @@ resolved by the runtime when the graph is assembled.
+               (inboxes ((gm (cwr/resource gm-inbox))))))
+        (readers (you))))
+     (gm-inbox ((data ((items nil))) (readers (gm))))
+-    (scenario ((data ((text (cwr/parameter scenario)))) (readers (gm))))
+-    (game-state ((data (cwr/parameter game_state)) (readers (gm))))))
++    (scenario ((data (cwr/parameter scenario))
++               (readers (gm))))
++    (game-state ((data ((scene (cwr/parameter scenario opening_scene))))
++                 (readers (gm))))))
+ ```
+ 
+ ## Pack assembly
+@@ -109,7 +112,7 @@ entry points; their migration to the generic executor remains separate work.
+         (list 'integrations text-adventuring/integrations)
+         '(bindings ((you you-rbel-session) (gm gm-person-integration)
+                     (roller roller-software-integration)))
+-        '(parameters ((scenario text) (game_state ((scene text)))))
++        '(parameters ((scenario record)))
+         (list 'resources text-adventuring/resources)
+         (list 'actions
+           (list (list '(roller roll--die) text-adventuring/roll-contract)
+diff --git a/areas/cwp/text-adventuring/play-pocket-monsters.rbel.md b/areas/cwp/text-adventuring/play-pocket-monsters.rbel.md
+index ac25211..dc04d1b 100644
+--- a/areas/cwp/text-adventuring/play-pocket-monsters.rbel.md
++++ b/areas/cwp/text-adventuring/play-pocket-monsters.rbel.md
+@@ -1,85 +1,28 @@
+ # Play Pocket Monsters with Codex
+ 
+-Load this document from the RBel REPL to play the watchtower scene. The native
+-adapter starts one local Codex app server and retains its thread until you
+-exit the REPL. Have a signed-in Codex CLI on PATH. The demo uses that account
+-and sends the watchtower scene and player messages to Codex. It starts its
+-own in-memory conversation at the watchtower.
+-
+-Build the native adapter from the repository root, then start RBel from the
+-adventure directory so the REPL can find the documents.
++Build the native adapter from the repository root and start the REPL with a
++signed-in Codex CLI on PATH:
+ 
+ ```sh
+ nix develop -c cargo build --locked --manifest-path coworkers/rbel-codex/Cargo.toml
+ export RBEL_CODEX_ADAPTER="$PWD/coworkers/rbel-codex/target/debug/rbel-codex"
+-RBEL_ROOT="$PWD"
+-cd areas/cwp/text-adventuring
+-nix develop "$RBEL_ROOT" -c "$RBEL_ROOT/coworkers/bin/rbel"
++nix develop -c ./coworkers/bin/rbel
+ ```
+ 
+-In the REPL, submit `(load "play-pocket-monsters.rbel.md")`, then
+-`(pocket-monster/scene)` to read the opening. Use
+-`(pocket-monster/move "I whisper hello toward the watchtower.")` to take a
+-turn. Submit another `pocket-monster/move` in the same session to continue.
+-
+-```rbel code=connect-live-game-master
+-(load "rbel.rbel.md")
+-
+-(load "codex-live-hook.rbel.md")
++Load this document, then call `(pocket-monster/move "Let's play.")`.
++Loading creates a graph and conversation, without contacting Codex. Each move
++sends this graph's scenario and conversation to Codex. Both adventures can be
++loaded in the same REPL; each conversation retains its own thread.
+ 
+-(load "runtime-demo.rbel.md")
++```rbel code=play-pocket-monsters
+ (load "instance-pocket-monster.rbel.md")
+-
+-(set pocket-monster/@you/session
+-  (cwr/open-session pocket-monster/runtime pocket-monster/instance
+-                    pocket-monster/@you/ref pocket-monster/@you/rbel-integration-ref))
+-(set pocket-monster/live-conversation-create
+-  (cwr/invoke pocket-monster/@you/session pocket-monster/conversations-ref
+-    'create--conversation nil (list pocket-monster/@you/invocation-grant-ref)))
+-(set pocket-monster/live-conversation-outcome
+-  (std/field
+-    (cwr/read-resource pocket-monster/@you/session
+-      (cwr/await-outcome pocket-monster/@you/session pocket-monster/live-conversation-create)
+-      'latest (list pocket-monster/@you/read-grant-ref)) 'data))
+-(set pocket-monster/conversation-ref
+-  (std/field (std/field pocket-monster/live-conversation-outcome 'result) 'conversation_ref))
+-```
+-
+-```rbel code=continue-live-adventure
+-(set pocket-monster/live-move-number 0)
+-
++(load "play-session.rbel.md")
++(load "codex-live-hook.rbel.md")
++(set pocket-monster/play (text-adventuring/open-play pocket-monster/graph))
+ (def pocket-monster/move (text)
+-  (if (and text (string text))
+-      (let number (set pocket-monster/live-move-number (+ pocket-monster/live-move-number 1))
+-        (with (session pocket-monster/@you/session
+-               conversation pocket-monster/conversation-ref
+-               read-grants (list pocket-monster/@you/read-grant-ref))
+-          (let receipt
+-               (cwr/send-message session conversation
+-                 (list (list 'send_id (append "live-move-" (prs number)))
+-                       (list 'text text))
+-                 (list pocket-monster/@you/invocation-grant-ref))
+-            (let message (std/field receipt 'message_ref)
+-              (let invocation
+-                   (cwr/request-invocation session pocket-monster/@gm/ref 'respond_to--message
+-                     (list (list 'request_id (append "live-response-" (prs number)))
+-                           (list 'source_message_ref message)
+-                           (list 'required_execution_integration_ref pocket-monster/@gm/codex-integration-ref))
+-                     (list pocket-monster/@you/request-response-grant-ref))
+-                (let outcome
+-                     (std/field (cwr/read-resource session (cwr/await-outcome session invocation)
+-                                                 'latest read-grants) 'data)
+-                  (if (= (std/field outcome 'status_code) 200)
+-                      (let reply-ref (std/field (std/field outcome 'result) 'reply_message_ref)
+-                        (std/field (std/field (cwr/read-resource session reply-ref 'latest read-grants)
+-                                              'data)
+-                                   'text))
+-                      (err 'game-master-turn-failed))))))))
+-      (err 'expected-player-move)))
+-
+-(set pocket-monster/live-opening
+-  (pocket-monster/move "I follow the trail toward the ruined watchtower with my new companion. What do we notice?"))
+-
++  (text-adventuring/move pocket-monster/play text))
+ (def pocket-monster/scene ()
+-  pocket-monster/live-opening)
++  (std/field (std/field (cwr/read-resource
++    (cwr/open-session pocket-monster/runtime pocket-monster/graph 'gm 'gm-person-integration)
++    (cwr/graph-resource-ref pocket-monster/graph 'game-state) 'latest '(gm-read-grant)) 'data) 'scene))
+ ```
+diff --git a/areas/cwp/text-adventuring/runtime-bindings.rbel.md b/areas/cwp/text-adventuring/runtime-bindings.rbel.md
+index cc9e83a..4595d36 100644
+--- a/areas/cwp/text-adventuring/runtime-bindings.rbel.md
++++ b/areas/cwp/text-adventuring/runtime-bindings.rbel.md
+@@ -10,15 +10,13 @@ assembly does not start Codex or inspect account credentials.
+ (load "coworker-gm-codex.rbel.md")
+ (load "coworker-roller-software.rbel.md")
+ 
+-(set text-adventuring/local-adapters
++(if (no (get 'text-adventuring/local-adapters globe id))
++  (set text-adventuring/local-adapters
+   (list '(rbel-session session nil)
+-        (list 'gm-software 'response
+-          (fn (session invocation source conversation)
+-            (text-adventuring/gm-software-respond session invocation conversation
+-              'roller 'gm-roll-grant 'gm-read-grant 'gm-fulfill-grant)))
++        (list 'gm-software 'response text-adventuring/gm-software-respond)
+         (list 'gm-codex 'response
+           (fn (session invocation source conversation)
+             (text-adventuring/gm-codex-respond session invocation source conversation
+               'gm-read-grant 'gm-fulfill-grant)))
+-        (list 'roller-software 'action text-adventuring/roll-action)))
++        (list 'roller-software 'action text-adventuring/roll-action))))
+ ```
+diff --git a/areas/cwr/runtime.rbel.md b/areas/cwr/runtime.rbel.md
+index 739cf7e..a9d047f 100644
+--- a/areas/cwr/runtime.rbel.md
++++ b/areas/cwr/runtime.rbel.md
+@@ -795,7 +795,9 @@ by the response's audience so the player can follow the reply's evidence.
+ `cwr/create-graph` accepts reusable pack declarations, one graph's setup, and
+ installed adapters. Setup supplies identity, owner, parameter values, initial
+ grants, and optional resource-ref bindings. Pack resource templates refer to
+-parameters with `(cwr/parameter name)` and other resources with
++parameters with `(cwr/parameter name field ...)`. Parameter markers may also
++select coworkers and integration owners before validation. Values are checked
++against the parameter schema before expansion. Resource templates refer to parameters and other resources with
+ `(cwr/resource slot)`. Expansion constructs fresh data for each graph.
+ 
+ An integration declaration is `(ref coworker adapter mode)`. An installed
+@@ -821,17 +823,34 @@ native symbolic refs; nested imports and full CWP schema resolution remain later
+ (def cwr/assembly-value-p (schema value)
+   (if (id schema 'text) (and value (string value))
+       (id schema 'integer) (int value)
++      (id schema 'record) (cwr/assembly-record-p value)
++      (id schema 'symbol) (and value (symbol value))
+       (and (cwr/assembly-record-p schema) (cwr/assembly-record-p value)
+            (= (len schema) (len value))
+            (all (fn ((field type))
+                   (and (get field value)
+                        (cwr/assembly-value-p type (std/field value field)))) schema))))
+ 
++(def cwr/parameter-value (path parameters)
++  (if (no path) (cwr/copy-data parameters)
++      (if (get (car path) parameters)
++          (cwr/parameter-value (cdr path) (std/field parameters (car path)))
++          (err 'unknown-assembly-parameter))))
++
++(def cwr/expand-parameters (value parameters)
++  (if (atom value) value
++      (id (car value) 'cwr/parameter)
++        (if (and (proper value) (cdr value))
++            (cwr/parameter-value (cdr value) parameters)
++            (err 'unknown-assembly-parameter))
++      (cons (cwr/expand-parameters (car value) parameters)
++            (cwr/expand-parameters (cdr value) parameters))))
++
+ (def cwr/expand-template (value parameters refs)
+   (if (atom value) value
+       (id (car value) 'cwr/parameter)
+-        (if (and (proper value) (= 2 (len value)) (get (cadr value) parameters))
+-            (cwr/copy-data (std/field parameters (cadr value)))
++        (if (and (proper value) (cdr value))
++            (cwr/parameter-value (cdr value) parameters)
+             (err 'unknown-assembly-parameter))
+       (id (car value) 'cwr/resource)
+         (if (and (proper value) (= 2 (len value)) (std/field refs (cadr value)))
+@@ -848,6 +867,11 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
+ 
+ ```rbel code=validate-assembly
+ (def cwr/assembly-valid (pack setup adapters)
++  (and (cwr/assembly-value-p (std/field pack 'parameters) (std/field setup 'parameters))
++       (cwr/assembly-valid-expanded
++         (cwr/expand-parameters pack (std/field setup 'parameters)) setup adapters)))
++
++(def cwr/assembly-valid-expanded (pack setup adapters)
+   (with (actors (std/field pack 'coworkers)
+          integrations (std/field pack 'integrations)
+          defaults (std/field pack 'bindings)
+@@ -940,11 +964,18 @@ reference checks succeed. All intermediate values are local; failed assembly
+ does not register sessions or publish a partially usable graph.
+ 
+ ```rbel code=create-pack-graph
++(def cwr/create-graph (pack setup adapters)
++  (if (no (safe (cwr/assembly-value-p (std/field pack 'parameters)
++                                    (std/field setup 'parameters))))
++      (err 'invalid-graph-parameters))
++  (cwr/assemble-graph
++    (cwr/expand-parameters pack (std/field setup 'parameters)) setup adapters))
++
+ (def cwr/graph-resource-ref (graph slot)
+   (or (std/field (std/field (car graph) 'resource_refs) slot)
+       (err 'unknown-graph-resource)))
+ 
+-(def cwr/create-graph (pack setup adapters)
++(def cwr/assemble-graph (pack setup adapters)
+   (if (no (safe (cwr/assembly-valid pack setup adapters))) (err 'invalid-graph-configuration))
+   (with (integrations (std/field pack 'integrations)
+          refs (map (fn ((slot template))
+@@ -963,6 +994,7 @@ does not register sessions or publish a partially usable graph.
+                  (list 'runtime_ref (std/field setup 'runtime_ref))
+                  (list 'owner_ref (std/field setup 'owner_ref))
+                  (list 'pack_ref (std/field pack 'ref))
++                 (list 'assembly_inputs (list pack setup adapters))
+                  (list 'resource_refs refs)
+                  (list 'bindings (cwr/copy-data (std/field pack 'bindings)))
+                  (list 'grants (cwr/copy-data (std/field setup 'grants)))
+@@ -983,3 +1015,47 @@ does not register sessions or publish a partially usable graph.
+                         (std/field pack 'action_bindings))))
+         (cwr/initialize-graph configuration)))))
+ ```
++
++## Extend an instance before play
++
++An owner can add coworkers, integrations, actions, and grants after creating a
++graph. Resource templates can be replaced to include the new coworkers in the
++initial conversation and resource access. This setup operation requires the
++owner's session and checkpoint zero; it cannot reset a running adventure.
++Validation finishes before the existing graph changes, and existing session
++handles continue to refer to that graph. No adapter runs during extension.
++
++```rbel code=extend-pack-graph
++(def cwr/extend-graph (session additions setup-additions adapters)
++  (let (actor graph) (cwr/demo-session session)
++    (if (no (id actor (std/field (car graph) 'owner_ref)))
++        (err 'graph-owner-required))
++    (if (no (= 0 (car (cwr/demo-state graph)))) (err 'graph-already-started))
++    (if (no (and (cwr/assembly-record-p additions)
++                 (cwr/assembly-record-p setup-additions)
++                 (all (fn ((key value))
++                        (mem key '(coworkers integrations bindings actions action_bindings
++                                   capabilities required_grants resources))) additions)
++                 (all (fn ((key value))
++                        (mem key '(grants execution_grants))) setup-additions)))
++        (err 'invalid-graph-extension))
++    (withs ((pack setup installed) (std/field (car graph) 'assembly_inputs)
++            extended pack
++            extended-setup setup)
++      (map (fn ((key value))
++             (set extended
++               (put key
++                 (list (if (id key 'resources)
++                           (append value
++                             (keep (fn ((slot template)) (no (get slot value)))
++                                  (std/field extended key)))
++                           (append (std/field extended key) value))) extended))) additions)
++      (map (fn ((key value))
++             (set extended-setup
++               (put key (list (append (std/field extended-setup key) value)) extended-setup)))
++           setup-additions)
++      (let candidate (cwr/create-graph extended extended-setup (append installed adapters))
++        (xar graph (car candidate))
++        (xar (cdr graph) (cadr candidate))
++        graph))))
++```
+diff --git a/coworkers/rbel-bootstrap/base.rs b/coworkers/rbel-bootstrap/base.rs
+index 67a93d6..e691920 100644
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -393,11 +393,21 @@ impl Primitive {
+                 return Err("Codex subprocesses are unavailable on WASI".into());
+                 #[cfg(not(target_os = "wasi"))]
+                 {
+-                    let prompt = super::super::document_repl::bel_text(first.clone())?;
++                    let (key, prompt) = match super::super::document_repl::bel_text(first.clone()) {
++                        Ok(prompt) => ("default".to_owned(), prompt),
++                        Err(_) => {
++                            let values = super::proper_list(first.clone())?;
++                            if values.len() != 2 {
++                                return Err("expected Codex prompt or (conversation-key prompt)".into());
++                            }
++                            (super::super::document_repl::bel_text(values[0].clone())?,
++                             super::super::document_repl::bel_text(values[1].clone())?)
++                        }
++                    };
+                     if evaluator.codex.is_none() {
+                         evaluator.codex = Some(super::super::codex_adapter::CodexAdapter::start()?);
+                     }
+-                    evaluator.codex.as_mut().unwrap().turn(&prompt).map(|text| super::text_value(&text))
++                    evaluator.codex.as_mut().unwrap().turn(&key, &prompt).map(|text| super::text_value(&text))
+                 }
+             },
+             Self::Rdb => evaluator.streams.read_bit(first),
+diff --git a/coworkers/rbel-bootstrap/codex_adapter.rs b/coworkers/rbel-bootstrap/codex_adapter.rs
+index 7126bc3..d0689d9 100644
+--- a/coworkers/rbel-bootstrap/codex_adapter.rs
++++ b/coworkers/rbel-bootstrap/codex_adapter.rs
+@@ -27,12 +27,20 @@ impl CodexAdapter {
+         })
+     }
+ 
+-    pub(super) fn turn(&mut self, prompt: &str) -> Result<String, String> {
++    pub(super) fn turn(&mut self, key: &str, prompt: &str) -> Result<String, String> {
+         let exchange = (|| -> std::io::Result<(u8, Option<String>)> {
++            adapter_frame::write(self.input.as_mut().unwrap(), key)?;
+             adapter_frame::write(self.input.as_mut().unwrap(), prompt)?;
+-            let mut status = [0];
+-            self.output.read_exact(&mut status)?;
+-            Ok((status[0], adapter_frame::read(&mut self.output)?))
++            loop {
++                let mut status = [0];
++                self.output.read_exact(&mut status)?;
++                let text = adapter_frame::read(&mut self.output)?;
++                if status[0] == 2 {
++                    if let Some(text) = text { eprintln!("{text}"); }
++                } else {
++                    return Ok((status[0], text));
++                }
++            }
+         })();
+         match exchange {
+             Ok((0, Some(text))) => Ok(text),
+diff --git a/coworkers/rbel-codex/src/main.rs b/coworkers/rbel-codex/src/main.rs
+index 55c62ab..7cb30d1 100644
+--- a/coworkers/rbel-codex/src/main.rs
++++ b/coworkers/rbel-codex/src/main.rs
+@@ -1,4 +1,4 @@
+-//! Native host for one RBel REPL's Codex conversation.
++//! Native host for an RBel REPL's independent Codex conversations.
+ #[path = "../../rbel-bootstrap/adapter_frame.rs"]
+ mod adapter_frame;
+ 
+@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
+ 
+ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+ const SETUP: Duration = Duration::from_secs(30);
+-const TURN: Duration = Duration::from_secs(120);
++const FIRST_RESPONSE: Duration = Duration::from_secs(8);
+ 
+ struct Server {
+     child: Child,
+@@ -114,21 +114,39 @@ impl Server {
+             .to_owned())
+     }
+ 
+-    fn turn(&mut self, thread: &str, prompt: &str) -> Result<String> {
++    fn turn(&mut self, thread: &str, prompt: &str, output: &mut impl Write) -> Result<String> {
+         let id = self.request(
+             "turn/start",
+             json!({
+                 "threadId": thread,
+-                "input": [{"type": "text", "text": prompt, "text_elements": []}]
++                "input": [{"type": "text", "text": prompt, "text_elements": []}],
++                "outputSchema": {
++                    "type": "object", "additionalProperties": false,
++                    "properties": {"reply": {"type": "string"}, "notes": {"type": "string"}},
++                    "required": ["reply", "notes"]
++                }
+             }),
+         )?;
+-        let deadline = Instant::now() + TURN;
++        let first_response = Instant::now() + FIRST_RESPONSE;
++        let mut announced = false;
+         let mut turn = None;
+         let mut finished = None;
+         let mut replies = std::collections::HashMap::new();
+         // A completion notification can arrive before the turn/start response.
+         while turn.is_none() || finished.is_none() {
+-            let message = self.next(deadline)?;
++            let message = if announced {
++                self.events.recv().map_err(|_| "Codex app-server closed stdout")??
++            } else {
++                match self.events.recv_timeout(first_response.saturating_duration_since(Instant::now())) {
++                    Ok(message) => message?,
++                    Err(mpsc::RecvTimeoutError::Timeout) => {
++                        progress(output, "I’m working through what happens next.")?;
++                        announced = true;
++                        continue;
++                    }
++                    Err(mpsc::RecvTimeoutError::Disconnected) => return Err("Codex app-server closed stdout".into()),
++                }
++            };
+             if message["id"].as_u64() == Some(id) {
+                 turn = Some(
+                     rpc_result(&message)?["turn"]["id"]
+@@ -144,6 +162,12 @@ impl Server {
+             match message["method"].as_str() {
+                 Some("item/completed") => {
+                     let item = &params["item"];
++                    if item["type"] == "agentMessage" && item["phase"] == "commentary" {
++                        if let Some(text) = item["text"].as_str().filter(|text| !text.trim().is_empty()) {
++                            progress(output, text)?;
++                            announced = true;
++                        }
++                    }
+                     if item["type"] == "agentMessage" && item["phase"] != "commentary" {
+                         if let (Some(turn), Some(text)) =
+                             (params["turnId"].as_str(), item["text"].as_str())
+@@ -181,18 +205,59 @@ fn rpc_result(message: &Value) -> Result<&Value> {
+         .ok_or_else(|| format!("Codex request failed: {}", message["error"]).into())
+ }
+ 
++fn progress(output: &mut impl Write, text: &str) -> Result<()> {
++    output.write_all(&[2])?;
++    adapter_frame::write(output, text)?;
++    Ok(())
++}
++
++struct Adventure {
++    thread: String,
++    // Each running adventure owns an evolving private RBel Markdown file. Saved games
++    // across evaluator restarts remain a separate persistence milestone.
++    directory: tempfile::TempDir,
++}
++
+ fn serve(input: &mut impl io::Read, output: &mut impl Write) -> Result<()> {
+     let mut session = None;
+-    while let Some(prompt) = adapter_frame::read(input)? {
++    let mut threads = std::collections::HashMap::new();
++    while let Some(key) = adapter_frame::read(input)? {
++        let prompt = adapter_frame::read(input)?.ok_or("missing Codex prompt frame")?;
+         let reply = (|| -> Result<String> {
++            if !threads.contains_key(&key) {
++                progress(output, "I’m working through what happens next.")?;
++            }
+             if session.is_none() {
+                 let cwd = tempfile::tempdir()?;
+-                let mut server = Server::start()?;
+-                let thread = server.open_thread(cwd.path())?;
+-                session = Some((server, thread, cwd));
++                let server = Server::start()?;
++                session = Some((server, cwd));
+             }
+-            let (server, thread, _) = session.as_mut().unwrap();
+-            server.turn(thread, &prompt)
++            let (server, cwd) = session.as_mut().unwrap();
++            let thread = match threads.entry(key) {
++                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
++                std::collections::hash_map::Entry::Vacant(entry) => {
++                    entry.insert(Adventure {
++                        thread: server.open_thread(cwd.path())?,
++                        directory: tempfile::tempdir()?,
++                    })
++                }
++            };
++            let notes_path = thread.directory.path().join("gm-notes.rbel.md");
++            let notes = match std::fs::read_to_string(&notes_path) {
++                Ok(notes) => notes,
++                Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
++                Err(error) => return Err(error.into()),
++            };
++            let prompt = format!("{prompt}\nPrivate gm-notes.rbel.md (brief summary of earlier play):\n{notes}\nContinue this same adventure. Give brief player-facing commentary promptly when needed, without revealing private notes. Return JSON with reply (player-facing narration) and notes (the complete updated private gm-notes.rbel.md document as a string). Use Markdown prose and, when convenient, RBel data structures in fenced rbel code blocks (for example, a quoted association list assigned with set). Keep brief campaign notes for major changes that will matter in future scenes. Summarize the lasting consequence, without recording each action or roll. Update or replace outdated notes. When nothing significant changed, return the existing notes unchanged. Retain important secrets. Notes summarize earlier play. Later events in the supplied conversation, including replies from person or software GMs, advance that state and take precedence when they conflict. Use those events directly without requiring another notes entry. Do not undo a completed event merely because the previous notes predate it. Never include private notes in reply.");
++            let result = server.turn(&thread.thread, &prompt, output)?;
++            let result: Value = serde_json::from_str(&result)?;
++            let reply = result["reply"].as_str().filter(|text| !text.trim().is_empty())
++                .ok_or("Codex returned no player reply")?;
++            let notes = result["notes"].as_str().ok_or("Codex returned no GM notes")?;
++            let mut replacement = tempfile::NamedTempFile::new_in(thread.directory.path())?;
++            replacement.write_all(notes.as_bytes())?;
++            replacement.persist(&notes_path)?;
++            Ok(reply.to_owned())
+         })();
+         match reply {
+             Ok(text) => {
+diff --git a/areas/cwp/text-adventuring/graph-setup.rbel.md b/areas/cwp/text-adventuring/graph-setup.rbel.md
+new file mode 100644
+index 0000000..c0aa4a0
+--- /dev/null
++++ b/areas/cwp/text-adventuring/graph-setup.rbel.md
+@@ -0,0 +1,12 @@
++# Adventure graph setup
++
++The owner supplies the stock pack's grants. Scenario data does not select
++coworkers or adapters. Adventures can extend their graph after instantiation.
++
++```rbel code=adventure-setup
++(def text-adventuring/setup (ref runtime scenario)
++  (list (list 'ref ref) (list 'runtime_ref runtime) '(owner_ref you)
++        (list 'parameters (list (list 'scenario scenario)))
++        '(execution_grants (((roller roller-software-integration) (roller-execute-grant))))
++        (list 'grants text-adventuring/required-grants)))
++```
+diff --git a/areas/cwp/text-adventuring/instances/dungeon-crawler-scenario.rbel.md b/areas/cwp/text-adventuring/instances/dungeon-crawler-scenario.rbel.md
+new file mode 100644
+index 0000000..0d0b6ed
+--- /dev/null
++++ b/areas/cwp/text-adventuring/instances/dungeon-crawler-scenario.rbel.md
+@@ -0,0 +1,39 @@
++# Dungeon Crawler scenario
++
++This is adventure data for the shared pack and host adapters.
++
++```rbel string bind=text-adventuring/dungeon-crawler/instructions
++Run a small fantasy dungeon beneath an abandoned hilltop chapel.
++The player explores with a torch and a rope. Begin at a sealed stone door.
++Keep choices open, describe consequences, and let the player decide their actions.
++```
++
++```rbel string bind=text-adventuring/dungeon-crawler/opening
++You stand at the bottom of worn stone steps beneath the ruined chapel.
++Your torch lights a sealed stone door with an iron ring.
++Water drips somewhere beyond it. You carry a rope.
++```
++
++```rbel string bind=text-adventuring/dungeon-crawler/prepared
++Far below, something taps twice against stone. The bronze bell remains still,
++and a cold draft climbs the stairs. What do you do?
++```
++
++```rbel string bind=text-adventuring/dungeon-crawler/success
++The stone door scrapes open. Your torch reveals a narrow stairway descending
++into the crypt. A bronze bell hangs beside the first step. What do you do?
++```
++
++```rbel string bind=text-adventuring/dungeon-crawler/failure
++The stone door holds fast. Beside its iron ring, your torch reveals three
++shallow grooves in the stone. What do you try next?
++```
++
++```rbel code=dungeon-crawler-scenario
++(set text-adventuring/dungeon-crawler/scenario
++  `((text ,text-adventuring/dungeon-crawler/instructions)
++    (opening_scene ,text-adventuring/dungeon-crawler/opening)
++    (prepared_reply ,text-adventuring/dungeon-crawler/prepared)
++    (software_rule ((move "I push the stone door open.") (sides 20) (seed 7) (threshold 8)
++                    (success ,text-adventuring/dungeon-crawler/success) (failure ,text-adventuring/dungeon-crawler/failure)))))
++```
+diff --git a/areas/cwp/text-adventuring/instances/pocket-monsters-scenario.rbel.md b/areas/cwp/text-adventuring/instances/pocket-monsters-scenario.rbel.md
+new file mode 100644
+index 0000000..73a4177
+--- /dev/null
++++ b/areas/cwp/text-adventuring/instances/pocket-monsters-scenario.rbel.md
+@@ -0,0 +1,32 @@
++# Pocket Monsters scenario
++
++This is adventure data for the shared pack and host adapters.
++
++```rbel string bind=text-adventuring/pocket-monsters/instructions
++For this game, we want to play Pocket Monsters, a pokemon inspired game where you can live out pokemon but as a real person.
++```
++
++```rbel string bind=text-adventuring/pocket-monsters/opening
++The player is at the edge of a sunny meadow, with no monster companions yet. Something small rustles in the tall grass. A narrow trail leads toward a ruined watchtower. The adventure is waiting for the player's first move.
++```
++
++```rbel string bind=text-adventuring/pocket-monsters/prepared
++Your companion stops at the foot of the ruined watchtower. Fresh tracks lead around the fallen doorway, and a faint light flickers in an upstairs window. What do you do?
++```
++
++```rbel string bind=text-adventuring/pocket-monsters/success
++The creature takes the berry and settles beside you. It seems willing to follow. Beyond the meadow, a narrow trail leads toward a ruined watchtower.
++```
++
++```rbel string bind=text-adventuring/pocket-monsters/failure
++The creature sniffs the berry, then retreats into the grass. You can wait quietly or follow the trail toward the ruined watchtower.
++```
++
++```rbel code=pocket-monsters-scenario
++(set text-adventuring/pocket-monsters/scenario
++  `((text ,text-adventuring/pocket-monsters/instructions)
++    (opening_scene ,text-adventuring/pocket-monsters/opening)
++    (prepared_reply ,text-adventuring/pocket-monsters/prepared)
++    (software_rule ((move "I step into the tall grass, crouch down, and offer the creature a berry.") (sides 20) (seed 7) (threshold 8)
++                    (success ,text-adventuring/pocket-monsters/success) (failure ,text-adventuring/pocket-monsters/failure)))))
++```
+diff --git a/areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md b/areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md
+new file mode 100644
+index 0000000..6df26e5
+--- /dev/null
++++ b/areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md
+@@ -0,0 +1,28 @@
++# Play Dungeon Crawler with Codex
++
++Build the native adapter from the repository root and start the REPL with a
++signed-in Codex CLI on PATH:
++
++```sh
++nix develop -c cargo build --locked --manifest-path coworkers/rbel-codex/Cargo.toml
++export RBEL_CODEX_ADAPTER="$PWD/coworkers/rbel-codex/target/debug/rbel-codex"
++nix develop -c ./coworkers/bin/rbel
++```
++
++Load this document, then call `(dungeon-crawler/move "Let's play.")`.
++Loading creates a graph and conversation, without contacting Codex. Each move
++sends this graph's scenario and conversation to Codex. Both adventures can be
++loaded in the same REPL; each conversation retains its own thread.
++
++```rbel code=play-dungeon-crawler
++(load "instance-dungeon-crawler.rbel.md")
++(load "play-session.rbel.md")
++(load "codex-live-hook.rbel.md")
++(set dungeon-crawler/play (text-adventuring/open-play dungeon-crawler/graph))
++(def dungeon-crawler/move (text)
++  (text-adventuring/move dungeon-crawler/play text))
++(def dungeon-crawler/scene ()
++  (std/field (std/field (cwr/read-resource
++    (cwr/open-session dungeon-crawler/runtime dungeon-crawler/graph 'gm 'gm-person-integration)
++    (cwr/graph-resource-ref dungeon-crawler/graph 'game-state) 'latest '(gm-read-grant)) 'data) 'scene))
++```
+diff --git a/areas/cwp/text-adventuring/play-session.rbel.md b/areas/cwp/text-adventuring/play-session.rbel.md
+new file mode 100644
+index 0000000..4f8014d
+--- /dev/null
++++ b/areas/cwp/text-adventuring/play-session.rbel.md
+@@ -0,0 +1,39 @@
++# Shared adventure play session
++
++Open a conversation and take successive moves through the shared AI @gm.
++Both adventures use these functions. Each conversation keeps its own counter
++and native Codex thread. Loading the functions performs no game turns.
++
++```rbel code=shared-play-session
++(load "runtime-demo.rbel.md")
++
++(def text-adventuring/open-play (graph)
++  (withs (session (cwr/open-session (std/field (car graph) 'runtime_ref) graph 'you 'you-rbel-session)
++          creation (cwr/invoke session (cwr/graph-resource-ref graph 'conversations)
++                              'create--conversation nil '(you-invocation-grant))
++          outcome (std/field (cwr/read-resource session (cwr/await-outcome session creation)
++                                              'latest '(you-read-grant)) 'data))
++    (list session (std/field (std/field outcome 'result) 'conversation_ref) (list 0))))
++
++(def text-adventuring/move (play text)
++  (if (no (and text (string text))) (err 'expected-player-move))
++  (pr "I am working through what happens next." (list \lf))
++  (let (session conversation counter) play
++    (let number (xar counter (+ 1 (car counter)))
++      (withs (post (cwr/send-message session conversation
++                     (list (list 'send_id (append "play-move-" (prs (car counter)))) (list 'text text))
++                     '(you-invocation-grant))
++              invocation (cwr/request-invocation session 'gm 'respond_to--message
++                           (list (list 'request_id (append "play-response-" (prs (car counter))))
++                                 (list 'source_message_ref (std/field post 'message_ref))
++                                 '(required_execution_integration_ref gm-codex-integration))
++                           '(you-request-response-grant))
++              outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)
++                                                  'latest '(you-read-grant)) 'data))
++        (if (= 200 (std/field outcome 'status_code))
++            (std/field
++              (std/field (cwr/read-resource session
++                            (std/field (std/field outcome 'result) 'reply_message_ref)
++                            'latest '(you-read-grant)) 'data) 'text)
++            (err 'game-master-turn-failed))))))
++```
+diff --git a/areas/cwp/text-adventuring/pocket-monsters-coworkers.rbel.md b/areas/cwp/text-adventuring/pocket-monsters-coworkers.rbel.md
+new file mode 100644
+index 0000000..8362abd
+--- /dev/null
++++ b/areas/cwp/text-adventuring/pocket-monsters-coworkers.rbel.md
+@@ -0,0 +1,40 @@
++# Pocket Monsters custom coworker
++
++Pocket Monsters adds @monsterGM after the stock pack is instantiated. Its
++software adapter uses the shared rule interpreter with its own grants. The
++owner gives it access to the scenario and includes it in new conversations.
++Loading this definition does not change any graph or run an adapter.
++
++```rbel code=add-monster-game-master
++(load "runtime-demo.rbel.md")
++(load "coworker-gm-software.rbel.md")
++
++(def pocket-monster/software-response (session invocation source conversation)
++  (text-adventuring/rule-response session invocation source conversation
++    '(software-gm-read-grant) '(software-gm-reply-grant) '(software-gm-roll-grant)))
++
++(def pocket-monster/add-coworkers (owner)
++  (let (actor graph) (cwr/demo-session owner)
++    (let resources (std/field (car (std/field (car graph) 'assembly_inputs)) 'resources)
++      (cwr/extend-graph owner
++        (list '(coworkers (monsterGM))
++              '(integrations ((software-gm-integration monsterGM monster-software response)))
++              '(bindings ((monsterGM software-gm-integration)))
++              (list 'actions
++                (list (list '(monsterGM respond_to--message) text-adventuring/respond-to-message-action)))
++              (list 'resources
++                (list
++                  '(conversations
++                    ((data ((action create--conversation)
++                            (participants (you gm monsterGM))
++                            (inboxes ((gm (cwr/resource gm-inbox))))))
++                     (readers (you))))
++                  (list 'scenario
++                    (put 'readers '((gm monsterGM)) (std/field resources 'scenario)))
++                  (list 'game-state
++                    (put 'readers '((gm monsterGM)) (std/field resources 'game-state))))))
++        '((grants ((software-gm-read-grant monsterGM (read-resource))
++                   (software-gm-reply-grant monsterGM (reply_to--message))
++                   (software-gm-roll-grant monsterGM (roll--die)))))
++        (list (list 'monster-software 'response pocket-monster/software-response))))))
++```

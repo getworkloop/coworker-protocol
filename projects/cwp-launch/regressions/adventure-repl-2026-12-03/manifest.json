@@ -1,0 +1,13 @@
+{
+  "base_revision": "ac08b001b453636fb71207d5b767ca1b9268328c",
+  "status": "observed; intermittent; unresolved",
+  "snapshot_note": "Retained working-tree source after the captures. Runner includes the subsequent closed-PTY cleanup and exit-status recording change; original captures did not record process exit status. No evaluator or adapter fix is included by this regression commit.",
+  "files": {
+    "primitive-arity.json": "73482bd5b909b3158cacb2bad03e050f352103d854a609f948841c4841b0d388",
+    "primitive-arity.md": "30b6890c8dff578de5d537bc0526cfa66a1b84e963e118111d27d648d0e58ea3",
+    "run.py": "ed40b5a4ca97d3e6e4d64eb83246f4a78f36461ab0725d6d32dcd79b4cb1ecde",
+    "source-snapshot.patch": "c7d103b237ac54be3293f828b91f7255b4871e0277b77a06f77aaa16d7b671b0",
+    "unexpected-exit.json": "329975951a1cf405514d873565cf2adedaba8bda00b93735bdc95f57823cd3b7",
+    "unexpected-exit.md": "4495d1c247425ace80f007b036dddd2e0a4df45897c3c31f6a37ad91153a35a7"
+  }
+}
