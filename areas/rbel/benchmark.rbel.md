@@ -1,11 +1,11 @@
 # RBel benchmarks by latency target
 
-Use the median of five samples on the same machine. A missed target stays in its assigned tier. The runner reports the median and range in milliseconds per operation.
+Use the median of five samples on the same machine. The runner reports the median and range in milliseconds per operation. The 20 ms tier flags medians above target and allows a 5 ms buffer. Timing labels are informational. Each workload keeps its assigned tier across runs.
 
 | Expected time | Workloads | Run from the repository root |
 | --- | --- | --- |
 | Under 1 ms | Warm evaluator, reader, printer and [prepared graph lookup](benchmark-graph.rbel.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 1ms` |
-| Under 20 ms | [Fresh native CLI invocations and two complete Dungeon moves](benchmark-slow.rbel.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 20ms` |
+| 20 ms target (+5 ms buffer) | [Fresh native CLI invocations and two complete Dungeon moves](benchmark-slow.rbel.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 20ms` |
 | Over 20 ms | [Real REPL startup and adventure load](benchmark-workflows.md) | `direnv exec . ./coworkers/rbel-bootstrap/bench.sh over-20ms` |
 
 Run all three with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh all`. Running the script without arguments also builds and times the optimized correctness suite. For a single document sample, use `./coworkers/bin/rbel --benchmark <file>`; its output is in seconds per operation.
@@ -597,10 +597,17 @@ done
 for target in 1ms 20ms over-20ms; do
     [ -f "$build_dir/$target" ] || continue
     printf '\nTarget tier %s (median and range, ms/op)\n' "$target"
-    LC_ALL=C sort -k1,1 -k2,2n "$build_dir/$target" | awk '
+    LC_ALL=C sort -k1,1 -k2,2n "$build_dir/$target" | awk -v target="$target" '
         $1 != id { id = $1; count = 0; min = $2 }
         ++count == 3 { median = $2 }
-        count == 5 { printf "%s %.6f (%.6f–%.6f)\n", id, median*1000, min*1000, $2*1000 }
+        count == 5 {
+            label = ""
+            if (target == "20ms") {
+                label = median <= 0.020 ? "meets target" : (median <= 0.025 ? "uses buffer" : "exceeds buffer")
+                label = " [" label "]"
+            }
+            printf "%s %.6f (%.6f–%.6f)%s\n", id, median*1000, min*1000, $2*1000, label
+        }
     '
 done
 ```
