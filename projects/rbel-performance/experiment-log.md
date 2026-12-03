@@ -2154,6 +2154,12 @@ window. A preliminary comparison of 247 probes found 49 that timed out
 on both binaries, generally with invalid argument types. Their final
 results were not established.
 
+The full native suite passed all 152 tests, including the previously
+failing language examples and error cases (837.85 seconds serial).
+One long-running loader test also passed independently on both builds
+in 88.1 and 87.6 seconds. The new candidate leaves the protected Bel
+reference documents untouched.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
