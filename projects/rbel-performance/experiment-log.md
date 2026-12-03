@@ -1801,6 +1801,31 @@ active on the machine. On this macOS host the reproducer can stay in
 process only after validating the saved records, beyond the timed
 boundary. [Five warm samples](results/dungeon-moves/guarded-macros-arithmetic.tsv)
 
+**Document reading on the same build.** Passing each original fence
+body to `rbel/repl-read` with its source already prepared took 19.96 ms
+for the bell code and 0.94 ms for its example (medians of five samples,
+each averaging five calls). The exit code and examples took
+2.41 ms and 8.09 ms respectively. These probes checked for a successful
+parse and never evaluated the forms. Replacing the bell's words with
+same-length alphabetic strings took 19.98 ms. Shortening each word to
+one character took 7.04 ms. On a single 32-character identifier,
+finding the word boundary took 2.14 µs, classifying the word and
+returning its symbol took 751 µs, and the special-character scan within
+that classification took 687 µs. Calling `sym` alone took 0.64 µs.
+[Word benchmark](results/dungeon-moves/document-word.rbel.md)
+
+At `446fd73` all 134 native tests passed. Five interleaved samples
+against `d9107ec` covered every regular and slow benchmark. Three
+one-call medians rose more than 10%: catch/throw, dynamic abort,
+and sorting by length. All three ranges overlapped. With the same
+forms and expectations timed over 10,000 calls, five paired medians
+were 97 → 99 ns, 94 → 97 ns, and 1.776 → 1.730 µs respectively.
+The largest remaining median increase on the regular and slow suites
+was 5.0% on startup. The 256-example checked submission measured
+0.989 → 1.023 ms. Focused Wasm benchmarks passed at 0.365 ms for
+modulus, 0.265 ms for floor, and 40.59 ms for a graph read.
+[All 49 paired benchmarks](results/dungeon-moves/guardrail-samples.tsv)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
