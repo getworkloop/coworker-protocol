@@ -1,6 +1,6 @@
 # Coworker Protocol
 
-Coworker Protocol (CWP) defines how people, AI, and software work together.
+[Coworker Protocol (CWP)](areas/cwp/INTENT.md) defines how people, AI, and software work together.
 The [Coworker Runtime](areas/cwr/runtime.rbel.md) runs actions and records what happened.
 [RBel](areas/rbel/rbel.rbel.md) is a programming language built for people, ai, and software to work together.
 An RBel document can explain a rule, define it in executable code, and put a runnable example beside it.
