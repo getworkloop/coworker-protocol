@@ -1866,6 +1866,29 @@ group can still attach after passing its own checks. In the real PTY on
 exercise the decoded REPL image, a changed finisher, and a non-REPL
 environment.
 
+Five warm runs per build of the unchanged checked-in reproducer on
+clean checkouts of `426c09d` and `1be4621` measured the bell at
+7,100 → 1,685 ms and the exit at 8,033 → 1,902 ms. The adventure
+load took 21,416 → 7,879 ms. Each build had a separate uncounted
+cache-priming run, then sample order alternated. Other builds and tests
+ran on the same machine. Both builds recorded zero provider calls and
+matched the stock load and both move submissions and outputs exactly.
+All 137 native tests passed on `1be4621`. The newer reload fix at
+`d1a99d1` is separate from these paired samples. All three of its new
+tests and the language harness passed on Wasm.
+[Paired samples on universal startup](results/dungeon-moves/universal-startup-paired.tsv)
+
+A separate native PTY screen at `d1a99d1` measured 1,644 ms for the
+bell and 1,874 ms for the exit. A byte comparison with `426c09d`
+matched the complete terminal output, including escape sequences:
+2,424 bytes for the bell and 1,306 for the exit. In a scratch build
+with phase timers, work inside the Enter event outside top-level
+evaluation took 8.89 and 6.16 ms respectively. Section validation,
+including reading all forms, accounted for 6.25 and 3.23 ms of
+those totals. A separate sample on `426c09d` collected 1,670 stacks
+in the bell move. The leading leaf was VM dispatch (246 samples), then
+list decoding (129), symbol lookup (126), and allocator free (125).
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
