@@ -25,6 +25,8 @@ const NUMERIC: &[&str] = &[
     "number", "real", "int", "whole", "pint",
 ];
 const SPECIALIZED: &[(&str, &str)] = &[
+    ("floor", "rbel/floor-real"),
+    ("mod", "rbel/mod-real"),
     ("parseword", "rbel/decimal-reader-word"),
     ("parsenum", "rbel/binary-number-word"),
     ("rand", "rbel/sample-whole"),

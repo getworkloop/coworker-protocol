@@ -1360,4 +1360,73 @@ mod tests {
         };
         assert!(identical(&run(), &run()));
     }
+    #[test]
+    fn floor_and_mod_use_bounded_unary_arithmetic_with_source_sharing() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let mut run = |source| {
+            let form = crate::document_repl::read_one(&mut evaluator, source).unwrap();
+            evaluator.evaluate_bel(form).unwrap()
+        };
+        crate::assert_value(&run("(list (floor 0) (floor 7/20) (floor 7/2) (floor -7/2) (floor -4))"),
+            "((lit num (+ nil (t)) (+ nil (t))) (lit num (+ nil (t)) (+ nil (t))) (lit num (+ (t t t) (t)) (+ nil (t))) (lit num (- (t t t t) (t)) (+ nil (t))) (lit num (- (t t t t) (t)) (+ nil (t))))");
+        crate::assert_value(&run("(list (= (mod 7 20) 7) (= (mod 17 3) 2) (= (mod -17 3) 1) (= (mod 17 -3) -1) (= (mod 7/2 3/2) 1/2))"), "(t t t t t)");
+        crate::assert_value(&run("(let x 7 (let y (floor x) (list (id (cadr (numr y)) (cadr (numr x))) (id (caddr (numr y)) i1) (id (numi y) srzero))))"), "(nil t t)");
+        crate::assert_value(&run("(let y (floor -7/2) (id (cdr (cdr (cdr (cadr (numr y))))) i1))"), "t");
+        crate::assert_value(&run("(let x 7 (let y (mod x 20) (list (id (cadr (numr y)) (cadr (numr x))) (id (cdr (cdr (cdr (cdr (cdr (cdr (cadr (numr y)))))))) i1) (id (caddr (numr y)) i1) (id (numi y) srzero))))"), "(nil t t nil)");
+    }
+
+    #[test]
+    fn floor_and_mod_preserve_live_helpers_errors_and_mutated_syntax() {
+        for (probe, replacement, expected) in [
+            ("(floor 7/2)", "(def litnum args 'rebound)", "rebound"),
+            ("(mod 7 20)", "(def mod args 'rebound)", "rebound"),
+        ] {
+            let mut evaluator = Evaluator::for_stdin_document().unwrap();
+            let form = crate::document_repl::read_one(&mut evaluator, probe).unwrap();
+            evaluator.evaluate_bel(form.clone()).unwrap();
+            let update = crate::document_repl::read_one(&mut evaluator, replacement).unwrap();
+            evaluator.evaluate_bel(update).unwrap();
+            crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
+        }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let one = crate::document_repl::read_one(&mut evaluator, "1").unwrap();
+        let zero = crate::document_repl::read_one(&mut evaluator, "0").unwrap();
+        crate::assert_value(&evaluator.runtime_call("rbel/mod-real", vec![one, zero]).unwrap(), "nil");
+        let invalid = crate::document_repl::read_one(&mut evaluator, "(floor 'oops)").unwrap();
+        assert!(evaluator.evaluate_bel(invalid).is_err());
+        let form = crate::document_repl::read_one(&mut evaluator, "(mod 7 20)").unwrap();
+        evaluator.evaluate_bel(form.clone()).unwrap();
+        let update = crate::document_repl::read_one(&mut evaluator,
+            "(def / args (err 'observed-divide))").unwrap();
+        evaluator.evaluate_bel(update).unwrap();
+        assert!(evaluator.evaluate_bel(form).err().unwrap().contains("observed-divide"));
+
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let argument = crate::document_repl::read_one(&mut evaluator, "7/2").unwrap();
+        let callable = evaluator.evaluate_bel(symbol("floor")).unwrap();
+        let globe = evaluator.globals["globe"].clone();
+        let args = list([argument]);
+        assert!(!matches!(evaluator.fast_library(&[callable.clone(), args.clone(), Value::Nil, globe.clone()]).unwrap(), Value::Nil));
+        let mut body_cell = callable.clone();
+        for _ in 0..4 { body_cell = cdr(&body_cell).unwrap(); }
+        let body = Reader::new("(quote changed)").read_one().unwrap();
+        evaluator.runtime_call("xar", vec![body_cell, body]).unwrap();
+        crate::assert_value(&evaluator.fast_library(&[callable, args, Value::Nil, globe]).unwrap(), "nil");
+    }
+
+    #[test]
+    fn checked_real_part_declines_cyclic_counts_before_unbounded_traversal() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let count = Value::pair(symbol("t"), Value::Nil);
+        let Value::Pair(pair) = &count else { unreachable!() };
+        pair.borrow_mut().1 = count.clone();
+        let unit = list([symbol("t")]);
+        let real = list([symbol("+"), count, unit.clone()]);
+        let imaginary = list([symbol("+"), Value::Nil, unit]);
+        let value = list([symbol("lit"), symbol("num"), real, imaginary]);
+        let fuel = list(std::iter::repeat_n(Value::Nil, 16));
+        let actual = evaluator.runtime_call("rbel/checked-real-part", vec![value, fuel]).unwrap();
+        crate::assert_value(&actual, "nil");
+    }
+
 }
