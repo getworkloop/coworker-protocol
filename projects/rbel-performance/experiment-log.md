@@ -1889,6 +1889,31 @@ those totals. A separate sample on `426c09d` collected 1,670 stacks
 in the bell move. The leading leaf was VM dispatch (246 samples), then
 list decoding (129), symbol lookup (126), and allocator free (125).
 
+At `d1a99d1` all 140 native tests passed. In five paired samples of
+all 49 regular and slow benchmarks against `426c09d`, the largest
+median increase was 7.5% (1.125 → 1.209 µs for lookup by identity
+at the end of a list).
+[Paired guardrails](results/dungeon-moves/reload-guardrails.tsv)
+
+**Private macro preparation trial, deferred.** Reusing expansions of
+protected private `let` forms eliminated about 60% of first-time
+function-macro expansions in the bell move. Three paired PTY samples
+on `1be4621` measured median bell 1.651 → 1.486 s and exit
+1.881 → 1.665 s. The prototype added a Rust guard specific to the
+macro, including a copy of the transformer syntax. We deferred it in
+favor of testing whether the compiler can emit captured closures
+directly from their existing definitions. This preserves a useful
+comparison for that experiment.
+
+On the earlier arithmetic build, the bell assignment triggered 5,705
+public function or macro applications and approximately 3.32 million
+named bootstrap calls across interpreted and ahead-of-time compiled
+code. Exit counted 5,775 and 3.42 million. A standalone field lookup
+illustrates the cost difference: calling public `std/field` on a
+two-entry record took 1.34 ms on the integrated evaluator. Calling
+the same body with the same optional parameter directly in the host
+VM took 4.36 µs. Both returned the expected field.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
