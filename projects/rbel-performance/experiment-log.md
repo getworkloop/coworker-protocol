@@ -2260,7 +2260,7 @@ This last probe exercises error delivery separately from successful moves.
 
 The runtime tree matches ac08b00. A scratch trace identified closures by
 the source location of their body when their public descriptor had no
-name. On each move, 193 rejected calls originated in the predicate in
+name. On each move, 193 rejected admission attempts originated in the predicate in
 PG's `rem`, and 91 in the comparison function in `put`. Another 45 bell
 and 85 exit calls came from `compose`. Both transcripts matched the
 reference bytes after removing trace lines.
@@ -2271,7 +2271,7 @@ dependency-value invalidation (31 bell, 33 exit) first observed a change
 to `cwr/demo-sessions`. Admission counts do not measure elapsed time.
 [Source-site counts](results/dungeon-moves/region-source-sites.tsv)
 
-Five runs on the merged runtime with ten calls per sample kept eight
+Five runs on the merged runtime with ten calls per sample filtered eight
 rows with the same predicate and compared the output to seven expected
 rows. Calling equality directly took 0.224 ms (0.216–0.234). Supplying
 the same equality function as a lexical argument took 18.138 ms
@@ -2281,6 +2281,15 @@ VM change. A viable specialization must preserve operator selection order,
 live captures, and fallback for effectful or rebound callbacks.
 [Fixture](results/dungeon-moves/indirect-callbacks.rbel.md) ·
 [Five samples](results/dungeon-moves/indirect-callbacks.tsv)
+
+A second trace separated callable admission from execution. Each move
+called `put` 11 times. Its 11 calls to `rem` supplied a comparator
+capturing `=`. The 193 admission attempts at the `rem` predicate include
+102 checks as a callback argument and 91 public calls. Each of those 91
+calls actually invoked the `put` comparator, which selected the captured
+`=`. Both move transcripts again matched. This distinguishes the two
+levels of indirect call that an evaluator change can exercise.
+[Actual call counts and selected operators](results/dungeon-moves/put-callback-trace.tsv)
 
 The full native suite on the frozen staged evaluator from the previous
 trial passed 151 cases and failed the active PG document examples at
