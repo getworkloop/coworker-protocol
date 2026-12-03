@@ -1,0 +1,17 @@
+phase	operation	calls	total_ms
+examine_bell	dynamic stack check	1239	2.3272
+examine_bell	closure admission, inclusive	1239	27.14087
+examine_bell	cold or invalid template, inclusive	73	23.08762
+examine_bell	discover dependencies	73	8.70463
+examine_bell	lower region, inclusive	49	8.70542
+examine_bell	construct bridges	49	1.93712
+examine_bell	execute admitted direct calls	223	18.2865
+examine_bell	instantiate template	259	0.21929
+leave_crypt	dynamic stack check	1362	2.30762
+leave_crypt	closure admission, inclusive	1362	26.87333
+leave_crypt	cold or invalid template, inclusive	73	22.57651
+leave_crypt	discover dependencies	73	8.58754
+leave_crypt	lower region, inclusive	49	8.74625
+leave_crypt	construct bridges	49	1.93167
+leave_crypt	execute admitted direct calls	235	28.62222
+leave_crypt	instantiate template	275	0.23122

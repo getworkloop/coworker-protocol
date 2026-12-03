@@ -2178,6 +2178,26 @@ the raw move output with zero provider calls. The gain missed the
 trial targets longer stretches of evaluator execution between effects.
 [All six runs](results/dungeon-moves/pattern-helper-screen.tsv)
 
+## Dec 3 — Cost of pure evaluator regions on ac08b00
+
+A profiling build timed closure admission, compilation and execution
+during each complete Enter event. Bell made 1,239 admission attempts
+in 27.1 ms, including 73 cold or invalid templates in 23.1 ms.
+Building dependencies took 8.7 ms. The 49 lowerer calls took 8.7 ms,
+including 1.9 ms constructing host bridges. Executing 223 admitted
+direct calls took 18.3 ms. Exit made 1,362 admission attempts in
+26.9 ms and executed 235 direct calls in 28.6 ms. Timers overlap.
+Removing the single instrumentation line from each PTY capture
+reproduced all 2,424 bell bytes and all 1,306 exit bytes exactly.
+[Counts and inclusive times](results/dungeon-moves/region-profile.tsv)
+
+In a separate marker run, sending the message took 57 ms for bell and
+58 ms for exit. The synchronous request took 1,008 and 1,010 ms.
+Awaiting the completed outcome took 12 ms in each move, and the outcome
+read took 18 and 19 ms. The next experiment should cover whole call
+sequences: improving template construction alone cannot account for
+the remaining move latency.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
