@@ -49,6 +49,25 @@ We're doing a similar thing, but unlike 2019 when PG released Bel, we have large
 
 We will not be redefining Bel... PG's bel source is included as an RBel source for convenience and as an origin code tree, we'll mostly focus on the conventions that make RBel unique, which mostly has to do with the literate programming style we're using.
 
+## Startup and loading
+
+Every run starts with Bel, RBel, and the standard library available. Standard
+library names use the `std/` namespace. Documents, stdin, CLI expressions,
+and interactive sessions share this environment without a setup block or
+`!load` directive. Startup installs definitions without opening external
+resources.
+
+`load` is available for explicitly loading other code. It evaluates forms in
+order in the caller's shared environment. A plain `.bel` file supplies forms
+directly; an `.rbel.md` file supplies its active code blocks. Ordinary loads
+skip examples and pending blocks. A successful `load` returns `nil`.
+
+Resolve relative loads from the file containing the load. Anonymous code
+uses the active document, or the working directory when there is no active
+document. When the bare name `rbel.rbel.md` has no local file, use the bundled
+copy and its bundled dependencies. Explicit loads can still replace existing
+definitions and follow the shared assignment rules below.
+
 ## The syntax
 
 RBel only has two real concepts: Blocks and directives. Prose blocks are what you're reading now... they're not meant to be interpreted literally and serve as strategic guiding information for judgement in creation and maintainance of "interpreted blocks."

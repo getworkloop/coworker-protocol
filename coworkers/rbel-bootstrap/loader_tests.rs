@@ -158,6 +158,16 @@ fn named_writes_do_not_invent_a_source_for_anonymous_input() {
 }
 
 #[test]
+fn startup_provides_std_without_loading_a_local_setup() {
+    let files = Files::new();
+    files.document("rbel.rbel.md", "(err 'local-setup-must-be-explicit)");
+    let path = files.document("caller.rbel.md", "(set startup-state (std/field '((state ready)) 'state))");
+    let mut evaluator = run(&path);
+    super::assert_value(&value(&mut evaluator, "startup-state").unwrap(), "ready");
+    assert!(value(&mut evaluator, r#"(load "rbel.rbel.md")"#).is_err());
+}
+
+#[test]
 fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     let files = Files::new();
     files.write("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md"));
@@ -166,7 +176,12 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     let path = files.document("caller.rbel.md", "(load \"rbel.rbel.md\")");
     let mut evaluator = run_with_recorded_warnings(&path);
     super::assert_value(&value(&mut evaluator, "(std/field '((name useful)) 'name)").unwrap(), "useful");
-    assert!(assignment_events(&mut evaluator).is_empty());
+    // Bel is reused. Explicitly loading a local stdlib still records its
+    // assignment over the bundled standard library installed at startup.
+    let events = assignment_events(&mut evaluator);
+    assert_eq!(events.len(), 1);
+    let event = super::eval::proper_list(events[0].clone()).unwrap();
+    super::assert_value(&event[0], "std/field");
 }
 
 #[test]

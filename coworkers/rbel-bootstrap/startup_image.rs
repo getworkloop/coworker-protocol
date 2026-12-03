@@ -426,11 +426,12 @@ mod tests {
     fn restored_library_keeps_setup_and_globals_independent() {
         let mut first = Evaluator::for_stdin_document().unwrap();
         let mut second = Evaluator::for_stdin_document().unwrap();
-        let lookup = Reader::new("(no (get 'std/field globe id))").read_one().unwrap();
-        crate::assert_value(&first.runtime_form(lookup.clone()).unwrap(), "t");
-        first.evaluate_source(Source::Bundled("scratch.rbel.md")).unwrap();
-        crate::assert_value(&first.runtime_form(lookup.clone()).unwrap(), "nil");
-        crate::assert_value(&second.runtime_form(lookup).unwrap(), "t");
+        let lookup = Reader::new("(std/field '((state ready)) 'state)").read_one().unwrap();
+        crate::assert_value(&first.evaluate_bel(lookup.clone()).unwrap(), "ready");
+        let replace = Reader::new("(unsafeset std/field (fn args 'changed))").read_one().unwrap();
+        first.evaluate_bel(replace).unwrap();
+        crate::assert_value(&first.evaluate_bel(lookup.clone()).unwrap(), "changed");
+        crate::assert_value(&second.evaluate_bel(lookup).unwrap(), "ready");
     }
     use super::super::super::Reader;
 
