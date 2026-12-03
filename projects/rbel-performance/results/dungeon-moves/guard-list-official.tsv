@@ -1,0 +1,13 @@
+build	sample	startup_ms	load_ms	examine_bell_ms	leave_crypt_ms
+control	1	890	5841	1179	1480
+control	2	889	5819	1174	1292
+control	3	894	6359	2301	1556
+control	4	1373	6205	1179	1299
+control	5	1001	6329	1173	1358
+control	median	894	6205	1179	1358
+candidate	1	911	5651	1027	1138
+candidate	2	889	5612	1026	1131
+candidate	3	906	5626	1036	1157
+candidate	4	1418	5983	1047	1135
+candidate	5	904	5614	1038	1148
+candidate	median	906	5626	1036	1138
