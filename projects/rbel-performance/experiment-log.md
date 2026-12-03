@@ -1914,6 +1914,16 @@ two-entry record took 1.34 ms on the integrated evaluator. Calling
 the same body with the same optional parameter directly in the host
 VM took 4.36 µs. Both returned the expected field.
 
+The mixed-call fixture checks reads through a loaded function, a tail
+call that writes to a cell, and two nested calls that write different
+values to the same cell. The final case reads the cell after each write
+and checks both values in order. Five samples on `d1a99d1` measured
+medians of 1.359, 2.636, and 7.622 ms. The bootstrap VM executed the
+same sequential operation in 0.0188 ms with the lexical callables
+prepared before timing. This roughly 400-fold gap is a diagnostic for
+the public interpreter and compiler work.
+[Effectful call benchmark](results/dungeon-moves/effectful-calls.rbel.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
