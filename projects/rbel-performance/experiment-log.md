@@ -2106,6 +2106,39 @@ would therefore leave both moves above target. This supports testing
 general evaluator changes across all phases.
 [Raw marker arrival times](results/dungeon-moves/merged-move-markers.tsv)
 
+## Dec 3 — Corrected pure evaluator regions on merged main
+
+Candidate 9514fdb uses the existing VM to execute a guarded subset of
+loaded public functions. The Bel lowerer checks expression structure,
+parameter binding, optional defaults, and callback eligibility. The
+host retains bounded compiled templates, tracks exact dependencies
+and syntax mutation, and uses the actual call stack to guard dynamic
+bindings. Unsupported calls run through the public evaluator.
+
+Public apply must retain its caller's rest-list spine. The region call
+boundary converts operands into a vector, so calls with a root rest
+parameter stay in the evaluator. Both the entry guard and nested Bel
+lowerer decline literal parameter spines. All 154 differential
+parameter probes matched the control. Twelve focused Wasm tests and
+the Wasm language-example and error suites passed. Of 50 additional
+macro-shadowing probes, 49 returned identical results. One exceeded
+two seconds in both builds, leaving its result unverified.
+
+Five warm PTY pairs alternated 71276d3-equivalent native code and the
+candidate. All 20 raw move outputs matched the main reference. Median
+bell time fell from 1,621 to 1,184 ms (27.0%) and exit from 1,832 to
+1,295 ms (29.3%). Both used the stock submissions and recorded zero
+provider calls. An independent CPU sample of the integrated bell move
+showed 102 of 782 stacks in VM dispatch at the leaf, 70 in list
+decoding and 50 in symbol lookup.
+[Five paired PTY runs](results/dungeon-moves/guarded-regions-paired.tsv)
+
+Five alternating runs completed all 49 benchmarks on each build.
+The largest median increase was the 256-line checked submission,
+0.947 to 1.017 ms. A five-pair repeat over 150 submissions per sample
+measured 0.912 to 0.911 ms.
+[Guardrail samples](results/dungeon-moves/guarded-regions-guardrails.tsv)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

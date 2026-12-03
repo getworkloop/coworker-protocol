@@ -1,0 +1,13 @@
+build	sample	load_ms	examine_bell_ms	leave_crypt_ms
+baseline	1	6958	1642	1849
+baseline	2	7626	1888	1886
+baseline	3	6746	1590	1783
+baseline	4	6870	1621	1832
+baseline	5	6948	1615	1822
+baseline	median	6948	1621	1832
+candidate	1	6014	1193	1300
+candidate	2	5781	1188	1295
+candidate	3	5803	1184	1305
+candidate	4	5663	1150	1262
+candidate	5	5713	1164	1276
+candidate	median	5781	1184	1295
