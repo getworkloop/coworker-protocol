@@ -1539,6 +1539,128 @@ sample comes from the full slow suite. For the other four, extract the
 All 27 regular and 22 slow fixtures passed. Both new fixtures passed
 their exact-output checks in all five samples.
 
+## Shared execution and printer experiment
+
+The independent workload reads the GM inbox at checkpoint zero through
+public `cwr/read-resource` in a prepared Dungeon Crawler graph. The
+expected record has checkpoint and version zero and data `((items nil))`.
+Five serial native samples under `direnv exec .` on the benchmark baseline
+measured 81.755, 82.911, 85.137, 86.288 and 87.627 ms. Graph construction
+and checking the entire record were outside timing.
+
+Phase probes on flat strings ending in LF gave the following individual
+call timings in seconds. Each probe evaluates its expression and returns
+`t`. The escape probe maps the quote/backslash test across the input.
+The queue probe maps `enq` into a fresh queue. The direct `prstring` probe
+includes escaping and queue writes. These phases overlap.
+
+| Characters | `namedups` | Escape tests | Queue append | Direct `prstring` |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 1.100 | 0.024 | 0.138 | 0.255 |
+| 32 | 4.327 | 0.082 | 0.534 | 0.882 |
+| 128 | 16.739 | 0.329 | 2.195 | 3.734 |
+
+In a separate diagnostic build, an eight-character `namedups` call
+reached guarded dispatch for `cons` 1,147 times, all routed to the
+existing host closure. It reached `cells` and `simple` 17 times each.
+Neither has a registered target. This count includes the CLI evaluation
+and result formatting. The public `prnice` path for nonstrings explicitly
+passes nil for the duplicate table, so the multiline discovery result
+alone cannot account for the Roller timing.
+
+The stock public printer took 10.105 s to print the symbol
+`dungeon-crawler` into a fresh queue. Its `prsymbol` calls `saferead`
+to decide whether to escape the name. The Roller input contains three
+symbols. The phase timing includes queue writes.
+
+The following native trials used scratch builds from `5f2d66e`.
+Each row is a screening sample. Only the selected implementation went
+through the five-sample confirmation. All three outputs were checked.
+
+| Trial | Prepared graph read, ms | Narration, s | Roller, s |
+| --- | ---: | ---: | ---: |
+| Stock medians | 85.137 | 26.736 | 26.458 |
+| Guarded compiled `simple` and numeric shape predicates | 83.077 | 5.672 | 25.680 |
+| Dispatch matching host closures for `spa`, `spd`, `symbol`, and `function` | 76.000 | 26.052 | 24.890 |
+| Index both printer and public global binding cells and invalidate on writes to indexed pairs | 82.280 | 24.535 | 28.983 |
+| Lower closed fixed-arity calls at the interpreter boundary with the existing Bel planner | 86.639 | 29.073 | 28.246 |
+
+Rejected all four. The predicate trial sped up the discovery walk but
+missed the graph threshold. The matching-closure trial missed both
+printer thresholds. The scoped binding index and the general call trial
+each made at least one printer slower. The latter tried a bounded
+32-step plan, declined free variable reads, cached successful plans
+at the current mutation revision and remembered unsupported closures.
+These results apply to those implementations and workloads.
+
+The shared printer trial uses a fresh reversed character list. Flat
+strings check the spine for cycles, then escape their characters in
+one pass. For a tree of ordinary symbols and real numbers, the list
+traversal tracks pair identity and a finite work budget. Unsupported
+or repeated pairs defer to Bel's printer before any output becomes
+visible. Public `prs` checks its original transitive dependencies,
+including the original public `prsymbol`, before using this renderer.
+The code lives in the bootstrap and the existing compiler registry.
+[Phase probe inputs](results/dungeon-printers/phases.rbel.md)
+
+An eager version built the public printer guard during startup and tried
+the new tree path before checking the existing real-number formatter.
+Integer formatting regressed from 0.0427 to 0.0489 ms and fraction
+formatting from 0.0415 to 0.0515 ms across five pairs. Both regressed by
+more than 10% in every pair. The revised implementation tries the
+existing numeric path first and builds the public dependency map at
+the first public `prs` call through guarded dispatch. In a focused five-pair retest, the
+integer and fraction medians were 0.0322 and 0.0315 ms.
+
+### Final confirmation
+
+Retained the shared printer. Every native sample for each printer was
+under 1 ms. The general closure trial missed its independent graph
+read threshold. The renderer had little effect on that workload.
+
+| Native workload | Baseline median | Candidate median | Candidate range |
+| --- | ---: | ---: | ---: |
+| Format multiline narration | 26,736.155 ms | 0.078 ms | 0.076–0.091 ms |
+| Public `prs` on the Roller ID | 26,457.923 ms | 0.474 ms | 0.468–0.484 ms |
+| Prepared `cwr/read-resource` | 83.493 ms | 82.686 ms | 81.167–83.216 ms |
+
+On arm64 macOS 27.3 with rustc 1.100.0, build the native CLI with
+`direnv exec . ./coworkers/rbel-bootstrap/build.sh /tmp/rbel`.
+Run `direnv exec . /tmp/rbel --benchmark DOCUMENT` with
+`areas/rbel/benchmark.rbel.md`, `areas/rbel/benchmark-slow.rbel.md` and
+`projects/rbel-performance/dungeon-graph-read.rbel.md`. The five pairs
+alternated build order. The two original printer baselines come from
+the five samples above. For the other slow baseline cases, the runner
+kept every setup block and omitted just those two measured fences.
+The paired graph baseline is a fresh measurement of the same fixture.
+[All 50 workloads, individual native samples in milliseconds](results/dungeon-printers/paired.tsv)
+
+No suite median regressed by more than 10%. The largest increase was
+sort by length, from 2.125 to 2.292 microseconds (+7.9%). Piped
+`read` moved from 14.90 to 15.60 ms and cold startup from 13.50 to
+13.99 ms. The checked REPL submission stayed under 1 ms in all five
+candidate samples.
+
+The optimized native test build passed all 126 tests. A focused rerun
+also checked that mutating the snapshot's printer affects both multiline
+and tree output. The new tests cover shared and cyclic pairs, a dotted
+character pair, dynamic `outs`, rebinding `prsymbol`, and an effectful
+argument evaluated exactly once. The same candidate built with
+`--target wasm32-wasip1` passed the two exact printer expectations
+under Wasmtime in 0.087 and 0.640 ms and the prepared graph expectation
+in 186 ms (one sample each).
+
+The unmodified PTY reproducer used its normal Nix launcher and a warm
+binary cache. Startup took 0.870 s (previous warm check 0.877 s). The
+adventure load went from 75.418 to 17.787 s, examining the bell from
+63.616 to 6.144 s, and leaving the crypt from 64.357 to 6.568 s.
+These are individual end-to-end observations. The exact submissions
+and output bytes for the load and both moves matched the profiled
+stock run, including the GM reply and eight conversation messages.
+There were zero provider calls. On both builds the driver terminated
+the REPL after its post-measurement EOF timeout.
+[Warm REPL submissions, output and timings](results/dungeon-printers/warm-repl.json)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

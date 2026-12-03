@@ -160,13 +160,20 @@
 
 ; The decimal reader treats an ASCII letter followed by these characters as
 ; one bare symbol. A standalone slash also has a bare spelling.
+(def rbel/plain-symbol-tail (chars)
+  (if (no chars) t
+      (let c (car chars)
+        (and (no (id c \_))
+             (or (rbel/alphabetic-character c)
+                 (in c \0 \1 \2 \3 \4 \5 \6 \7 \8 \9 \/ \-))
+             (rbel/plain-symbol-tail (cdr chars))))))
+
 (def rbel/plain-symbol-name (value)
   (if (and (id (type value) 'symbol) (rbel/repl-host 'stable-printer-spelling))
       (let name (nom value)
         (if (or (and (id (car name) \/) (no (cdr name)))
-                (and (mem (car name) "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" id)
-                     (all [mem _ "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/-" id]
-                          (cdr name))))
+                (and (no (id (car name) \_)) (rbel/alphabetic-character (car name))
+                     (rbel/plain-symbol-tail (cdr name))))
             name))))
 
 (set bootstrap-primitives
@@ -233,16 +240,63 @@
                        " was first assigned in " (rbel/warning-site owner)
                        " and overwritten from " (rbel/warning-site writer))
     (rbel/primitive-result rbel/write-text (list (rbel/warning-line message) rbel/stderr))))
+; Render common finite values into fresh text. A failed attempt has no
+; observable writes. The public printer owns every other representation.
+(def rbel/quoted-chars (chars reversed)
+  (if (no chars) (repl-reverse (join \" reversed))
+      (and (pair chars) (char (car chars)))
+      (let c (car chars)
+        (rbel/quoted-chars (cdr chars)
+          (if (or (id c \") (id c \\))
+              (join c (join \\ reversed))
+              (join c reversed))))))
+
+(def rbel/tree-token (value fuel)
+  (or (rbel/plain-symbol-name value)
+      (and (pair value) (id (car value) 'lit)
+           (rbel/real-number-text value fuel))))
+
+; Each step returns the reversed output, visited pairs, and remaining fuel.
+(def rbel/tree-items (items reversed seen fuel)
+  (if (no items) (list (join \) reversed) seen fuel)
+      (and fuel (pair items) (no (mem items seen id))
+           (no (id (car items) 'lit)) (no (char (car items))))
+      (let item (rbel/tree-item (car items) reversed (join items seen) (cdr fuel))
+        (if item
+            (rbel/tree-items (cdr items)
+              (if (cdr items) (join \sp (car item)) (car item))
+              (cadr item) (car (cddr item)))))))
+
+(def rbel/tree-item (value reversed seen fuel)
+  (let token (rbel/tree-token value fuel)
+    (if token (list (rbel/repl-reverse-onto token reversed) seen fuel)
+        (pair value) (rbel/tree-items value (join \( reversed) seen fuel))))
+
+(def rbel/fresh-readable-text (value)
+  (if (and (pair value) (rbel/repl-host 'stable-printer-spelling))
+      (let fuel (rbel/repl-host 'reader-budget)
+        (if (char (car value)) (and (rbel/finite-spine value value) (rbel/quoted-chars value (list \")))
+            (let result (rbel/tree-item value nil nil fuel)
+              (if result (repl-reverse (car result))))))))
+
+(def rbel/prs-tree args
+  (if (and (no (cdr args)) (pair (car args)) (no (char (car (car args)))))
+      (let text (rbel/fresh-readable-text (car args))
+        (if text (list text)))))
+
 (def rbel/print-text (value)
   (or (and (char value) (rbel/repl-host 'stable-printer-spelling)
            (list \\ value))
       (rbel/plain-symbol-name value)
-      (prstring-text value)
       (and (pair value) (id (car value) 'lit)
            (rbel/repl-host 'stable-printer-spelling)
            (let result (rbel/primitive-result rbel/real-number-text
                            (list value (rbel/repl-host 'reader-budget)))
              (if (car result) (cdr result))))
+      (and (pair value)
+           (let result (rbel/primitive-result rbel/fresh-readable-text (list value))
+             (if (car result) (cdr result))))
+      (prstring-text value)
       (rbel/evaluate-printing
         (list '(fn (value queue) (do (print value queue) (car queue)))
               (list 'quote value)

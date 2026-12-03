@@ -71,6 +71,7 @@ pub(super) struct Library {
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
     all: LibraryGuard,
     characters: LibraryGuard,
+    printer: LibraryGuard,
 }
 
 #[derive(Default)]
@@ -120,6 +121,10 @@ impl Library {
         library.all.expected = reachable_bindings(&bindings, roots.copied());
         library.characters.expected = reachable_bindings(&bindings,
             ["rdc", "peek", "bitc", "forms", "locfns", "virfns"].into_iter());
+        if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) =
+            (bindings.get("prs"), globals.get("rbel/prs-tree")) {
+            library.targets.insert(Rc::as_ptr(callable), (Rc::from("prs"), Value::Closure(host.clone())));
+        }
         library
     }
 
@@ -131,7 +136,7 @@ impl Library {
         if let Some(bindings) = symbol_bindings(entries.clone()) {
             // Bare spelling depends on the canonical reader and printer.
             // The public apply plan also depends on the installed or and reduce.
-            let roots = ["print", "prsymbol", "rbel/reference-prsymbol", "saferead", "read",
+            let roots = ["prs", "print", "prsymbol", "rbel/reference-prsymbol", "saferead", "read",
                 "syntax", "i10", "or", "reduce", "let", "list", "set", "do", "cadr", "locfns", "find", "some", "map", "="];
             pending.extend(reachable_bindings(&bindings, roots.into_iter()).into_values());
         }
@@ -269,7 +274,17 @@ impl Evaluator {
             return Ok(Value::Nil);
         }
         if !identical(globe, &self.globals["rbel/printer-globe"]) {
-            let guard = if matches!(name.as_ref(), "rdc" | "peek" | "bitc") {
+            let guard = if name.as_ref() == "prs" {
+                if self.library.printer.expected.is_empty() {
+                    let Some(mut reference) = symbol_bindings(self.globals["rbel/printer-globe"].clone()) else { return Ok(Value::Nil) };
+                    // The private printer wraps prsymbol. Guard the public definition for prs.
+                    let Some(original) = reference.get("rbel/reference-prsymbol").cloned() else { return Ok(Value::Nil) };
+                    reference.insert(Rc::from("prsymbol"), original);
+                    self.library.printer.expected = reachable_bindings(&reference,
+                        ["prs", "forms", "locfns", "virfns"].into_iter());
+                }
+                &mut self.library.printer
+            } else if matches!(name.as_ref(), "rdc" | "peek" | "bitc") {
                 &mut self.library.characters
             } else {
                 &mut self.library.all
@@ -297,7 +312,7 @@ impl Evaluator {
         // Sampling and reading validate before using coin or moving a queue
         // cursor. The other specializations are pure. A failed speculation
         // leaves public error handling in control.
-        let can_decline = SPECIALIZED.iter().any(|&(public, _)| public == name.as_ref())
+        let can_decline = name.as_ref() == "prs" || SPECIALIZED.iter().any(|&(public, _)| public == name.as_ref())
             || matches!(name.as_ref(), "drop" | "nth" | "<" | ">" | "<=" | ">="
                         | "number" | "real" | "int" | "whole" | "pint");
         Ok(match self.call(target, args, &Scope::default(), 0) {

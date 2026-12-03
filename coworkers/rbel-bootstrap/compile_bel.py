@@ -16,7 +16,7 @@ bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
 proper pair char string literal bootstrap-global-cell inwhere get variable ev mev binding append evmark
-rbel/number-ratio-shape rbel/number-shape
+rbel/number-ratio-shape rbel/number-shape rbel/plain-symbol-tail rbel/quoted-chars
 rbel/printable-count rbel/decimal-digit rbel/decimal-count-text rbel/zero-imaginary rbel/decimal-ratio-text rbel/real-number-text
 rbel/decimal-digit-value rbel/decimal-reader-ratio rbel/decimal-reader-word
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
@@ -166,6 +166,7 @@ def read_defs():
     sources.append((root / "areas/rbel/bootstrap-words.bel").read_text())
     sources.append((root / "areas/rbel/bootstrap-sort.bel").read_text())
     sources.append((root / "areas/rbel/bootstrap-arithmetic.bel").read_text())
+    sources.append((root / "areas/rbel/bootstrap-assignment.bel").read_text())
     core = (root / "areas/rbel/bootstrap-core.bel").read_text()
     fences = (root / "areas/rbel/bootstrap-fences.bel").read_text()
     for name in sorted(compiled | {"rbel/evaluate-form"}):
