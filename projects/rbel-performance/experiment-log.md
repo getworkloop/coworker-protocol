@@ -2323,6 +2323,38 @@ The corrected staged evaluator independently passed all 158 native tests
 in 832.91 seconds, including the PG reference document and new regression
 cases. The earlier performance result remains below the retention cutoff.
 
+## Combined region guard and list lowering screen
+
+On `365617d`, the archived adventure regression fixtures verified with
+their capture checker. They leave the provider-free workload and VM
+unchanged. A candidate combined five lines of ordinary `list` lowering
+in the Bel compiler with a more precise distinction between calling the
+private error primitive and reading a dynamic error binding. An earlier
+diagnostic skipped the private error's operand expressions. The screened
+version traverses every operand, including nested calls.
+
+Five alternating warm runs of the unchanged reproducer on clean main
+and candidate `35a801a` measured bell at 1,179 → 1,036 ms (12.1%) and
+exit at 1,358 → 1,138 ms (16.2%). Both builds had an uncounted priming
+run. All ten runs matched the reference submissions and rendered outputs
+with zero provider calls. Five separate alternating pairs matched all
+20 raw move transcripts byte for byte, with medians of 1,212 → 1,047 ms
+and 1,305 → 1,153 ms. Some paired samples overlapped compilation or
+tests. Macro operands that can be binding patterns need an additional
+guard before promotion.
+[Unchanged reproducer](results/dungeon-moves/guard-list-official.tsv) ·
+[Raw-output-checked screen](results/dungeon-moves/guard-list-screen.tsv)
+
+A separate differential check found a slowdown outside these moves.
+With a small successful numeric comparison, a dynamic binding named
+`throw` took 19.20 s and an unrelated dynamic name took 19.08 s.
+The same check under an ordinary lexical `throw` binding took 0.062 s.
+Those are single wall-clock CLI samples including startup. Tracing the
+actual move submissions found zero rejections for nonstandard dynamic
+names in either the library or the region stack guard. Both full move
+transcripts still matched, so this case is outside the current critical
+path.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
