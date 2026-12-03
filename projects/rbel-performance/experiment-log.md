@@ -2449,6 +2449,23 @@ On main `8304ade`, five serial uninstrumented samples measured accepted singleto
 
 The always-true control spent only 0.00645 ms inside keep’s diagnostic span, consistent with a compiled-region coverage difference. The next experiment should trace admission and fallback for keep with the real captured predicate and its recursive empty call. Guard decisions require direct confirmation before changing dispatch. [Measurements, controls and reproducible instrumentation](results/dungeon-moves/keep-overhead/RESULTS.md)
 
+## Captured-predicate admission investigation
+
+Status confirmed for the first captured-call milestone on December 3. Baseline main `8304ade`, with the saved keep-overhead profile on `6e1ad13`. Hypothesis: a lexical call in keep or its nested predicate prevents a compiled region, leaving repeated reference-evaluator dispatch. Trace the exact guard declines before changing code. Reuse earlier captured-call experiments and preserve live captures, handlers, callback effects and fallback behavior.
+
+A disposable compiler trace on the unchanged singleton returned `((a . z))` and reported two local-operator declines: `(f _ x)` inside rem’s predicate, and `(f (car x) y)` inside put’s comparator. This confirms both nested captured calls reach the unsupported-local-operator guard. The earlier dispatcher’s blanket dynamic-shadow rejection must also be addressed for these calls to run inside Dungeon bindings.
+
+The first scratch candidate extends the prior general captured-call dispatcher. It replaces the blanket dynamic-shadow rejection with per-activation canonical dependency checks and recursively proves the current captured callees under the same shadows. One screen measured the captured singleton at 3.707 → 0.451 ms and dynamic put at 21.308 → 2.187 ms. One real PTY pair measured bell at 914 → 704 ms and exit at 1,014 → 791 ms. Every phase had identical submissions and outputs, completed normally and used zero provider calls. These are single screening pairs awaiting focused regression completion, repeated measurements and full verification. [Screen artifacts](results/dungeon-moves/keep-admission/)
+
+Confirmation passed all 164 native tests in 732.28 seconds, all 24 Wasm region tests, and the Wasm Bel language and call/syntax-error tests. Five alternating samples covered all 56 document benchmarks. Singleton keep improved 3.002 → 0.453 ms, plain put 20.101 → 1.965 ms, and dynamic put 20.401 → 2.212 ms. The only initial increase over 10% was a one-call narration formatter at 10.32%; five 1,000-call batches measured 0.076449 → 0.076930 ms (0.6%), so that regression did not repeat. [Guardrails](results/dungeon-moves/keep-admission/guardrails.tsv)
+
+Five clean alternating real-move pairs (4–8) all matched submissions and rendered output across every phase. Earlier pairs overlapping test compilation or a diagnostic test process were excluded from confirmation. [Move medians and ranges](results/dungeon-moves/keep-admission/confirmed-moves.tsv)
+
+No protected PG reference source changed. The new capability is generic dispatch through current captured values within proved pure regions. Templates retain reusable syntax and canonical rows; activation-specific proofs and derived callable rows stay outside the reusable cache. Dynamic shadow checks are applied to the selected canonical targets and recursively proved captures. A synthetic test that mutated the internal library registry outside its supported reattachment lifecycle was discarded as an invalid fixture; actual dynamic-read rejection and exactly-once error replay tests passed.
+
+The singleton now meets its 1 ms target. Plain put uses the buffer, dynamic put still exceeds the 2 ms ceiling, and both real moves remain well above the 20 ms goal. Rerank remaining move costs after merging this milestone. The existing benchmarks capture these remaining misses.
+ Add newly isolated repeatable costs to their expected target tier. Retain performance changes only after the protocol’s correctness and confirmation checks. The collective 12-hour ceiling includes earlier work and verification. The saved goal engine still reports paused after the user’s resume request. Available goal tools cannot set active status. Current-turn work continues under the explicit request, and the user has been notified that unattended continuation needs the Resume control. Finish each trial as soon as its evidence supports a decision.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

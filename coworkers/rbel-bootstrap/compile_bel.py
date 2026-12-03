@@ -60,7 +60,7 @@ predicate_helpers = frozenset({
 })
 # These reference closures are inlined by the pure atomic and list rules.
 guarded_helpers = frozenset("""
-= all some in mem caris begins list cons reduce find map keep caddr cddr
+rbel/region-dispatch = all some in mem caris begins list cons reduce find map keep caddr cddr
 """.split())
 static_predicates = {("all", "char"): "all-with-char"}
 tail_regions = {
@@ -70,7 +70,7 @@ tail_regions = {
 }
 region_globals = {"err", "rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
 optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
-region_helpers = frozenset("""public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
+region_helpers = frozenset("""public-region-root public-region-callees public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
@@ -138,6 +138,10 @@ def parse(items):
     return children
 
 def read_active_reference(name):
+    if name == "rbel/region-dispatch":
+        source = (root / "areas/rbel/bootstrap-library.bel").read_text()
+        _, _, params, body = parse(iter(tokens(source[source.index("(def " + name + " "): ])))
+        return params, body
     source = (root / "areas/rbel/bel.rbel.md").read_text()
     fence = r"^```"
     blocks = re.findall(fence + r"rbel code (?:bootstrap|runtime)\n(.*?)" + fence + "$",
@@ -1020,7 +1024,7 @@ def render():
     names = ", ".join(json.dumps(name) for name in sorted(dependencies))
     public = [
         "const PUBLIC_PLAN: Option<PublicLowerer> = Some(public_plan_root);",
-        "const PUBLIC_REGION: Option<PublicLowerer> = Some(public_region_function);",
+        "const PUBLIC_REGION: Option<PublicLowerer> = Some(public_region_root);",
         f"const PUBLIC_LIBRARY: &[&str] = &[{names}];",
     ]
     return "\n".join(storage + [f"const LITERALS: usize = {literal_count};"] + public +
