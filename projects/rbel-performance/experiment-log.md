@@ -2355,6 +2355,36 @@ names in either the library or the region stack guard. Both full move
 transcripts still matched, so this case is outside the current critical
 path.
 
+## Deferred evaluator experiments at the guard milestone
+
+A speculative lexical-call dispatcher verified each selected public
+callable and reused a proved private target. With a captured comparator
+it reduced eight-row `put` from 18.50 to 2.21 ms in an isolated screen.
+Five paired real moves measured 1,174 → 1,168 ms for bell and
+1,273 → 1,276 ms for exit. All move bytes matched. Tracing the dynamic
+stack explained the difference. All 91 comparator calls on each move
+ran under `lock`, and 88 also ran under `err`. The prototype declined
+every one of those calls because its guard rejected all standard dynamic
+bindings. An experiment that checks only the selected callable's
+dependencies could reach those calls. Its semantic requirements include
+checking the current captured cells on every call and preserving live
+handlers and callback effects. This change remains unimplemented.
+[Five paired samples](results/dungeon-moves/captured-callback-screen.tsv)
+
+The private control-flow prototype showed about 2–3% improvement in
+one pair. Profiling placed about 9.7% of bell time in the staged helpers
+and their attributed macro work combined. Specializing their selectors
+alone had little prospect of clearing the move cutoff.
+
+All 60 dynamic-handler, identity and control-flow differential checks
+on the combined operand-scanning trial matched. Ten cases exceeded an
+initial four-second observation window on both builds and returned
+matching results and diagnostics with a 60-second window. A standalone
+checked benchmark reproduced the unrelated dynamic-binding slowdown on
+main at 1.038 ms for a lexical binding and 17.694 seconds for a dynamic
+binding. These times exclude process startup.
+[Reproduction fixture](results/dungeon-moves/unrelated-dynamic-binding.rbel.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
