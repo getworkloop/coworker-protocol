@@ -2067,6 +2067,21 @@ dispatch and measure body identities, so they cannot be read as counts
 of distinct functions. This motivates measuring compiled execution of
 entire pure segments, including the cost of constructing fresh bodies.
 
+The native suite for the first paired candidate passed 148 of 150 tests.
+Public apply copied its supplied rest list, so mutating the result
+left the original list intact. Two invalid literal parameter patterns
+returned values instead of signaling literal-parm. Both error cases
+also reproduced on the later build with cached dynamic dependency
+flags. A separate set of 154 parameter probes found two further forms
+of the literal-parm failure in nested and optional destructuring. The
+other 152 matched the control. These findings block integration.
+
+The cached-flags build completed five alternating samples of all 49
+standard benchmarks. The largest slowdown was the single-call bracket
+reader, 220 to 258 µs. Five alternating samples of 150 calls with a
+fresh queue per call gave 221 versus 216 µs, so the slowdown did not
+repeat. These results apply to the candidate before the binding fixes.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
