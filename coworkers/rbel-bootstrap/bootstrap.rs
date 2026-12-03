@@ -519,6 +519,77 @@ mod tests {
 
     #[cfg(rbel_startup_images)]
     #[test]
+    fn real_number_spelling_matches_the_reference_and_observes_printer_mutation() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        for (source, expected) in [
+            ("(lit num (+ nil (t)) (+ nil (t)))", "0"),
+            ("(lit num (- (t) (t)) (+ nil (t)))", "-1"),
+            ("(lit num (+ (t t t) (t t)) (+ nil (t)))", "3/2"),
+            ("(lit num (+ (t t t t t t t t t t t t) (t)) (+ nil (t)))", "12"),
+            ("(lit num (+ (t) (t)) (+ (t t) (t)))", "1+2i"),
+        ] {
+            let value = Reader::new(source).read_one().unwrap();
+            assert_eq!(evaluator.format_value(value).unwrap(), expected);
+        }
+
+        let mutation = Reader::new(
+            r#"(xdr (get 'print rbel/printer-globe id) '(lit clo nil (value queue)
+                ((lit prim xar) queue "X")))"#,
+        ).read_one().unwrap();
+        evaluator.runtime_form(mutation).unwrap();
+        let one = Reader::new("(lit num (+ (t) (t)) (+ nil (t)))").read_one().unwrap();
+        assert_eq!(evaluator.format_value(one).unwrap(), "X");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn decimal_input_preserves_reference_spelling_and_live_parser_bindings() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        for (source, expected) in [
+            ("1.5", "(lit num (+ (t t t) (t t)) (+ nil (t)))"),
+            ("-.5", "(lit num (- (t) (t t)) (+ nil (t)))"),
+            ("2.", "(lit num (+ (t t) (t)) (+ nil (t)))"),
+            ("-0.0", "(lit num (+ nil (t)) (+ nil (t)))"),
+            ("1/2", "(lit num (+ (t) (t t)) (+ nil (t)))"),
+            ("1+2i", "(lit num (+ (t) (t)) (+ (t t) (t)))"),
+        ] {
+            let value = document_repl::read_one(&mut evaluator, source).unwrap();
+            assert_value(&value, expected);
+        }
+
+        let form = document_repl::read_one(&mut evaluator,
+            "(set parsenum (fn (word base) 'custom-number))").unwrap();
+        evaluator.evaluate_bel(form).unwrap();
+        let value = document_repl::read_one(&mut evaluator, "1.5").unwrap();
+        assert_value(&value, "custom-number");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn predicate_case_short_circuits_and_observes_live_predicates() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        let cases = [
+            ("(pcase 'a symbol 'first char (car 'unexpected) 'other)", "first"),
+            ("(pcase 'a number (car 'unexpected) symbol 'second 'other)", "second"),
+            ("(pcase 'a char 'wrong)", "nil"),
+            ("(pcase (car 'unexpected) 'default)", "default"),
+        ];
+        for (source, expected) in cases {
+            let form = document_repl::read_one(&mut evaluator, source).unwrap();
+            assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
+        }
+
+        let form = document_repl::read_one(&mut evaluator,
+            "(set symbol (fn (x) (do (set pcase-observed x) nil)))").unwrap();
+        evaluator.evaluate_bel(form).unwrap();
+        let form = document_repl::read_one(&mut evaluator,
+            "(pcase 'a symbol (car 'unexpected) char (car 'unexpected) 'other)").unwrap();
+        assert_value(&evaluator.evaluate_bel(form).unwrap(), "other");
+        assert_value(&evaluator.evaluate_bel(eval::symbol("pcase-observed")).unwrap(), "a");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
     fn changing_stream_lookahead_preserves_compiled_syntax() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();

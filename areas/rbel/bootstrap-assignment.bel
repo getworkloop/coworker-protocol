@@ -238,6 +238,11 @@
            (list \\ value))
       (rbel/plain-symbol-name value)
       (prstring-text value)
+      (and (pair value) (id (car value) 'lit)
+           (rbel/repl-host 'stable-printer-spelling)
+           (let result (rbel/primitive-result rbel/real-number-text
+                           (list value (rbel/repl-host 'reader-budget)))
+             (if (car result) (cdr result))))
       (rbel/evaluate-printing
         (list '(fn (value queue) (do (print value queue) (car queue)))
               (list 'quote value)

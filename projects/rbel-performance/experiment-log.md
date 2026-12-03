@@ -1427,6 +1427,83 @@ spelling, even for a spelling of the same number.
 | `cold-add-and-print` | 704.371 | 702.726–711.029 |
 | `cold-read-and-print-decimal` | 4243.256 | 4221.142–4268.903 |
 
+### Numeric I/O trials
+
+**Formatting.** The loaded formatter's first trial moved integer and
+fraction formatting to 41.5 and 39.5 µs. The same build took 13.30 ms
+for a fresh `1`, and 13.01 ms for `(+ 1 1)` including startup and
+printing. The parser still took 1.08 s for `1.5`. The Bel formatter
+checks the real and imaginary parts, bounds the unary counts, and builds
+the reference decimal digits and optional fraction suffix. It uses the
+existing printer snapshot guard and falls back on unsupported values or
+changed snapshot dependencies. An initial refactor exposed the AOT
+emitter's unsupported `caddr` expression and disabled emission. Using
+`car` and `cddr` restored the generated entries.
+
+**Predicate dispatch.** The next trial took 4.5 µs for the original
+loaded `pcase` fence. The public planner binds the subject once and
+lowers the canonical predicates into ordered branches. It checks the live
+transformer, predicates, and library dependencies before planning. A
+noncanonical or effectful predicate leaves the form to the evaluator.
+The single-sample rerank put loaded decimal input and the fresh decimal
+command ahead of all other remaining work.
+
+**Decimal input.** The combined smoke run took 97.3 µs for loaded
+`1.5` and 14.48 ms for fresh CLI `1.5`. The ordinary Bel word reader
+asks the existing guarded library dispatcher for the canonical
+`parseword` specialization. The Bel code recognizes bounded base-ten
+decimals and reduces them using the existing unary arithmetic. It
+declines fractions, complex numbers, and nondecimal or oversized words.
+The first emitter trial rejected a quoted list in a compiled let and a
+generic equality expression. Using supported list construction and the
+existing identity-by-element comparison restored all generated entries.
+These are smoke measurements. The paired suite below is the acceptance
+check.
+
+### Paired confirmation
+
+Build the baseline at `80a4051` and the combined candidate with
+`direnv exec . ./coworkers/rbel-bootstrap/build.sh /path/to/rbel`.
+On the same arm64 Darwin host, run both benchmark documents five times
+per binary with `direnv exec . /path/to/rbel --benchmark DOCUMENT`.
+Alternate baseline-first and candidate-first pairs, one process at a
+time. Each build checked all 27 regular and 20 slow fixtures on every
+pass. Warm calls reuse the loaded evaluator. Fresh CLI measurements
+include process launch and stdout collection. The fixtures check warm
+expectations before timing and cold stdout after timing.
+
+| Numeric I/O fixture | Target (ms) | Baseline median (ms) | Combined median (ms) | Combined range (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| `bel-pcase-number` | 0.1 | 484.374 | 0.003750 | 0.003681–0.004333 |
+| `bel-format-integer` | 1 | 692.723 | 0.042125 | 0.038541–0.043333 |
+| `bel-format-fraction` | 1 | 3153.108 | 0.038541 | 0.037625–0.042250 |
+| `bel-read-decimal` | 1 | 1085.828 | 0.093042 | 0.091166–0.107791 |
+| `cold-print-integer` | 20 | 707.951 | 13.066 | 12.476–13.146 |
+| `cold-add-and-print` | 20 | 712.421 | 13.645 | 13.292–14.568 |
+| `cold-read-and-print-decimal` | 20 | 4276.468 | 12.824 | 12.576–13.944 |
+
+All seven gates passed in every candidate sample. No benchmark median
+increased by 10%. The largest increase was piped `read` at 6.1% (14.532
+to 15.423 ms, with overlapping ranges). Piped `rdc` and `peek` both
+stayed below 15 ms median. The 256-example checked submission measured
+0.938 ms and the bracket reader measured 0.353 ms. The reader-only paste
+measured 0.669 ms. [All samples and ranges](results/numeric-io-paired.tsv)
+
+Native focused checks cover predicate order, short-circuiting, live
+predicate and numeric parser overrides, exact numeric output, and
+replacement of the private printer binding. Baseline and candidate also
+matched `id` checks on shared unary tails for `1.5`, `-.5`, `2.`, and
+`-0.0`. The complex case still uses the reference printer. Production
+Rust changes are limited to declarations in the existing guarded
+library registry.
+
+All 119 native tests passed. Wasmtime passed the four loaded numeric
+fixtures, the bracket reader, and the checked REPL submission. The
+loaded decimal reader took 0.167 ms in the Wasm sample. The native and
+Wasm stream integration checks passed, including buffered UTF-8 lines,
+EOF, and mixing safeguards. The native check also exercised `rdc`,
+`peek`, and `read` with the producer pipe left open.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

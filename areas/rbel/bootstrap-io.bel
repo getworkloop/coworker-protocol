@@ -22,7 +22,11 @@
 (def rbel/word-expression (cs)
   (if (and (or (mem (car cs) "0123456789+-." id))
            (or (mem \. cs id) (mem \/ cs id) (mem \i cs id)))
-      (bel (list 'parseword (list 'quote cs) (list 'quote '(t t t t t t t t t t))))
+      (let base '(t t t t t t t t t t)
+        (let parser (cdr (rbel/fast-library 'find-binding 'parseword globe))
+          (let result (rbel/fast-library parser (list cs base) nil globe)
+            (if result (car result)
+                (bel (list 'parseword (list 'quote cs) (list 'quote base)))))))
       (rbel/bootstrap-word-expression cs)))
 
 (set bootstrap-primitives (cons (cons 'bel bel) bootstrap-primitives))

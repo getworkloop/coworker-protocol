@@ -10,7 +10,7 @@ const FUNCTIONS: &[&str] = &[
 ];
 const DEPENDENCIES: &[&str] = &[
     "id", "type", "car", "cdr", "join", "=", "list", "let", "fn", "and", "or",
-    "apply", "case", "t", "o", "forms", "locfns", "virfns", "nof", "do", "sort", "len", "of", "catch",
+    "apply", "case", "pcase", "symbol", "stream", "t", "o", "forms", "locfns", "virfns", "nof", "do", "sort", "len", "of", "catch",
 ];
 
 // Arithmetic is written in Bel down to list operations on unary integers.
@@ -25,6 +25,7 @@ const NUMERIC: &[&str] = &[
     "number", "real", "int", "whole", "pint",
 ];
 const SPECIALIZED: &[(&str, &str)] = &[
+    ("parseword", "rbel/decimal-reader-word"),
     ("parsenum", "rbel/binary-number-word"),
     ("rand", "rbel/sample-whole"),
     ("tokens", "rbel/tokens-default"),
