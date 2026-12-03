@@ -69,3 +69,96 @@
                   (id operator '<=) (no (rbel/unary-less (car y) (car x)))
                   (no (rbel/unary-less (car x) (car y))))
               (err 'unsupported-compiled-real-order)))))))
+
+; A bounded unary count lets the formatter decline malformed, cyclic, or
+; unusually large objects without changing the ordinary printer's behavior.
+(def rbel/printable-count (count fuel)
+  (if (no count) t
+      (and fuel (pair count) (id (car count) t))
+      (rbel/printable-count (cdr count) (cdr fuel))))
+
+(def rbel/decimal-digit (count digits)
+  (if count (rbel/decimal-digit (cdr count) (cdr digits)) (car digits)))
+
+(def rbel/decimal-count-text (count radix tail)
+  (let parts (rbel/unary-divmod count radix nil)
+    (let digit (rbel/decimal-digit (cadr parts) "0123456789")
+      (let text (join digit tail)
+        (if (car parts) (rbel/decimal-count-text (car parts) radix text) text)))))
+
+(def rbel/zero-imaginary (part)
+  (and (pair part) (id (car part) '+) (no (cadr part))
+       (id (car (car (cddr part))) t) (no (cdr (car (cddr part))))
+       (no (cdr (cddr part)))))
+
+(def rbel/decimal-ratio-text (real fuel)
+  (let sign (car real)
+    (let numerator (cadr real)
+      (let denominator (car (cddr real))
+        (if (and (in sign '+ '-) denominator (no (cdr (cddr real)))
+                 (rbel/printable-count numerator fuel)
+                 (rbel/printable-count denominator fuel))
+            (let radix (list t t t t t t t t t t)
+              (let suffix (if (cdr denominator)
+                               (join \/ (rbel/decimal-count-text denominator radix nil)))
+                (let text (rbel/decimal-count-text numerator radix suffix)
+                  (if (id sign '-) (join \- text) text)))))))))
+
+(def rbel/real-number-text (value fuel)
+  (if (and (pair value) (id (car value) 'lit) (id (cadr value) 'num))
+      (let fields (cddr value)
+        (if (and (no (cddr fields)) (rbel/zero-imaginary (cadr fields)))
+            (rbel/decimal-ratio-text (car fields) fuel)))))
+
+(def rbel/number-ratio-shape (part)
+  (and (pair part) (in (car part) '+ '-)
+       (pair (cdr part)) (pair (cddr part)) (no (cdr (cddr part)))
+       (proper (cadr part)) (proper (car (cddr part)))))
+
+(def rbel/number-shape (value)
+  (and (pair value) (id (car value) 'lit)
+       (pair (cdr value)) (id (cadr value) 'num)
+       (pair (cddr value)) (pair (cdr (cddr value)))
+       (no (cddr (cddr value)))
+       (rbel/number-ratio-shape (car (cddr value)))
+       (rbel/number-ratio-shape (cadr (cddr value)))))
+
+(def rbel/decimal-digit-value (digit choices value)
+  (if choices
+      (if (id digit (car choices)) (list value)
+          (rbel/decimal-digit-value digit (cdr choices) (join t value)))))
+
+; Accumulate the digits and the power of ten for an exact signed ratio.
+; Limit both unary counts and the number of characters before falling back.
+(def rbel/decimal-reader-ratio (text radix numerator denominator seen-digit fuel budget)
+  (if (no text)
+      (if (and denominator seen-digit) (list numerator denominator))
+      (and fuel (pair text))
+      (let c (car text)
+        (if (id c \.)
+            (if (no denominator)
+                (rbel/decimal-reader-ratio (cdr text) radix numerator i1 seen-digit (cdr fuel) budget))
+            (let digit (rbel/decimal-digit-value c "0123456789" nil)
+              (if digit
+                  (let remaining (rbel/unary-cut budget (car digit))
+                    (if remaining
+                        (let shifted (rbel/unary-product numerator radix (car digit) (car remaining))
+                          (let scale (if denominator (rbel/unary-product denominator radix nil budget)
+                                         (list nil))
+                            (if (and shifted scale)
+                                (rbel/decimal-reader-ratio (cdr text) radix (car shifted)
+                                  (car scale) t (cdr fuel) budget))))))))))))
+
+(def rbel/decimal-reader-word (text base)
+  (let radix (list t t t t t t t t t t)
+    (if (and (pair text) (rbel/equal-to-text base radix))
+        (let sign (car text)
+          (let digits (if (in sign \+ \-) (cdr text) text)
+            (let budget (rbel/repl-host 'reader-budget)
+              (let ratio (rbel/decimal-reader-ratio digits radix nil nil nil budget budget)
+                (if ratio
+                    (let value (rbel/normalized-real (car ratio) (cadr ratio))
+                      (if (and (id sign \-) (car ratio))
+                          (let real (car (cddr value))
+                            (list (list 'lit 'num (join '- (cdr real)) (cadr (cddr value)))))
+                          (list value)))))))))))

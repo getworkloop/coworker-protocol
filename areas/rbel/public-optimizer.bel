@@ -24,7 +24,7 @@
       (or (no fuel) (no arguments) (atom parameters) (atom arguments)) nil
       (let name (car parameters)
         (if (or (no (id (type name) 'symbol)) (literal name)
-                (in name 'rbel-compiled-self 'rbel-compiled-target 'rbel-compiled-assigned 'rbel-compiled-discard 'rbel-compiled-pattern 'quote 'rbel-branch 'rbel-closure)
+                (in name 'rbel-compiled-self 'rbel-compiled-target 'rbel-compiled-assigned 'rbel-compiled-discard 'rbel-compiled-pattern 'rbel-compiled-subject 'quote 'rbel-branch 'rbel-closure)
                 (public-plan-member name seen))
             nil
             (public-plan-parameters (cdr parameters) (cdr arguments)
@@ -549,6 +549,44 @@
                                   (public-plan-new-list (car prepared)))
                             (cdr prepared))))))))))
 
+; A predicate case can be flattened only while its predicates and
+; transformer are the original, effect-free bindings.
+(def public-plan-pcase-test (name subject parameters environment)
+  (if (and (in name 'symbol 'char 'stream 'number)
+           (no (public-plan-member name parameters))
+           (no (public-plan-form-entry name environment))
+           (public-plan-current-library-binding name environment))
+      (if (id name 'number)
+          (list rbel/number-shape subject)
+          (list (list 'lit 'prim 'id)
+                (list (list 'lit 'prim 'type) subject) (list 'quote name)))))
+
+(def public-plan-pcase-branches (clauses subject parameters owners environment fuel tail)
+  (if (no fuel) nil
+      (no clauses) (public-plan-quote nil (cdr fuel))
+      (atom clauses) nil
+      (no (cdr clauses)) (public-plan-form (car clauses) parameters owners environment (cdr fuel) tail)
+      (pair (cdr clauses))
+      (let condition (public-plan-pcase-test (car clauses) subject parameters environment)
+        (if condition
+            (let branch (public-plan-form (cadr clauses) parameters owners environment (cdr fuel) tail)
+              (if branch
+                  (let rest (public-plan-pcase-branches (cddr clauses) subject parameters owners
+                                                         environment (cdr branch) tail)
+                    (if rest
+                        (join (list 'rbel-branch condition (car branch) (car rest)) (cdr rest))))))))))
+
+(def public-plan-pcase (operands parameters owners environment fuel tail)
+  (if (and (pair operands) (pair (cdr operands)) (pair (cddr operands)))
+      (let subject (public-plan-form (car operands) parameters owners environment fuel nil)
+        (if subject
+            (let name 'rbel-compiled-subject
+              (let branches (public-plan-pcase-branches (cdr operands) name parameters owners
+                                                          environment (cdr subject) tail)
+                (if branches
+                    (join (list (list 'rbel-closure (list name) (car branches)) (car subject))
+                          (cdr branches)))))))))
+
 (def public-plan-application (form parameters owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
@@ -559,6 +597,11 @@
                 nil)
             (and handler (id operator 'if))
             (public-plan-if operands parameters owners environment fuel tail)
+            (and (id operator 'pcase) (car (cddr (cddr environment))) (no handler)
+                 (no (public-plan-form-entry operator environment))
+                 (no (public-plan-member operator parameters))
+                 (public-plan-current-library-binding operator environment))
+            (public-plan-pcase operands parameters owners environment fuel tail)
             (and (id operator '=) (car (cddr (cddr environment))) (no handler)
                  (no (public-plan-public-form '= environment))
                  (no (public-plan-member operator parameters)))
