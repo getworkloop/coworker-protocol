@@ -1,0 +1,832 @@
+//! Pure public closures lowered at the library call boundary. All public
+//! dependencies are checked before entry; unsupported syntax stays in Bel.
+use super::*;
+use std::collections::{HashMap, HashSet, VecDeque};
+type Key = (Vec<PatternToken>, usize, Vec<Rc<str>>, Vec<PatternToken>);
+
+#[derive(Default)]
+pub(super) struct Regions {
+    templates: HashMap<Key, Template>,
+    order: VecDeque<Key>,
+    host_references: HashMap<usize, u8>,
+}
+#[derive(Clone, Hash, PartialEq, Eq)]
+enum PatternToken {
+    Nil,
+    Name(Rc<str>),
+    Character(char),
+    Identity(usize),
+    Quoted,
+    Literal,
+    Open,
+    Close,
+}
+pub(super) fn bounded_list(mut value: Value, budget: usize) -> Option<Vec<Value>> {
+    let mut values = Vec::new();
+    let mut seen = HashSet::new();
+    while let Value::Pair(pair) = value {
+        if values.len() == budget || !seen.insert(Rc::as_ptr(&pair)) {
+            return None;
+        }
+        let fields = pair.borrow();
+        values.push(fields.0.clone());
+        value = fields.1.clone();
+    }
+    matches!(value, Value::Nil).then_some(values)
+}
+fn pattern_key(value: &Value, out: &mut Vec<PatternToken>, fuel: &mut usize) -> Option<()> {
+    *fuel = fuel.checked_sub(1)?;
+    match value {
+        Value::Nil => out.push(PatternToken::Nil),
+        Value::Symbol(name) => out.push(PatternToken::Name(name.clone())),
+        Value::Character(c) => out.push(PatternToken::Character(*c)),
+        Value::Pair(pair) => {
+            let fields = pair.borrow();
+            if identical(&fields.0, &symbol("quote")) {
+                let parts = bounded_list(fields.1.clone(), 2)?;
+                if parts.len() != 1 {
+                    return None;
+                }
+                out.push(PatternToken::Quoted);
+                if matches!(&parts[0], Value::Pair(_)) {
+                    out.push(PatternToken::Identity(address(&parts[0])));
+                } else {
+                    pattern_key(&parts[0], out, fuel)?;
+                }
+                return Some(());
+            }
+            if identical(&fields.0, &symbol("lit"))
+                || bounded_list(value.clone(), 256).is_some_and(|parts| {
+                    !parts.is_empty() && parts.iter().all(|v| matches!(v, Value::Character(_)))
+                })
+            {
+                out.push(PatternToken::Literal);
+                out.push(PatternToken::Identity(Rc::as_ptr(pair) as usize));
+                return Some(());
+            }
+            out.push(PatternToken::Open);
+            pattern_key(&fields.0, out, fuel)?;
+            pattern_key(&fields.1, out, fuel)?;
+            out.push(PatternToken::Close);
+        }
+        _ => return None,
+    }
+    Some(())
+}
+struct Template {
+    _syntax: Value,
+    dependencies: Vec<(Rc<str>, Value)>,
+    syntax_revision: (u64, u64),
+    referenced: u8,
+    target: Option<Value>,
+}
+
+fn address(value: &Value) -> usize {
+    if let Value::Pair(pair) = value {
+        Rc::as_ptr(pair) as usize
+    } else {
+        0
+    }
+}
+fn quote(value: Value) -> Value {
+    list([symbol("quote"), value])
+}
+fn branch(test: Value, yes: Value, no: Value) -> Value {
+    list([symbol("rbel-branch"), test, yes, no])
+}
+
+struct Admission;
+impl Admission {
+    fn names(
+        pattern: &Value,
+        names: &mut Vec<Rc<str>>,
+        fuel: &mut usize,
+        marker: &Value,
+    ) -> Option<()> {
+        *fuel = fuel.checked_sub(1)?;
+        match pattern {
+            Value::Nil => Some(()),
+            Value::Symbol(name)
+                if !matches!(name.as_ref(), "t" | "o" | "nil")
+                    && !name.starts_with("rbel-region-")
+                    && !name.starts_with("rbel-compiled-")
+                    && !names.contains(name) =>
+            {
+                names.push(name.clone());
+                Some(())
+            }
+            Value::Pair(pair) => {
+                let (head, tail) = pair.borrow().clone();
+                if identical(&head, marker)
+                    || identical(&head, &symbol("t"))
+                    || identical(&head, &symbol("lit"))
+                {
+                    return None;
+                }
+                if identical(&head, &symbol("o")) {
+                    let fields = bounded_list(tail, 3)?;
+                    if !(1..=2).contains(&fields.len()) {
+                        return None;
+                    }
+                    return Self::names(&fields[0], names, fuel, marker);
+                }
+                Self::names(&head, names, fuel, marker)?;
+                Self::names(&tail, names, fuel, marker)
+            }
+            _ => None,
+        }
+    }
+}
+
+// Guards retain values only for names in code, and follow closed loaded
+// functions. Quoted payloads are shared values, not executable syntax.
+fn dynamic_flag(name: &str) -> u8 {
+    match name {
+        "err" => 1,
+        "lock" => 2,
+        "ins" => 4,
+        "outs" => 8,
+        _ => 0,
+    }
+}
+
+fn canonical_references(e: &mut Evaluator, target: &Value) -> u8 {
+    let Value::Closure(closure) = target else {
+        return 0;
+    };
+    let key = Rc::as_ptr(closure) as usize;
+    if let Some(flags) = e.library.regions.host_references.get(&key) {
+        return *flags;
+    }
+    let flags = host_references(e, target);
+    e.library.regions.host_references.insert(key, flags);
+    flags
+}
+
+// Canonical targets use the existing library contract, including public-shaped
+// results and pure decline. Read host callees transitively as well, so an
+// allowed dynamic name is never hidden by a public/native call boundary.
+fn host_references(e: &Evaluator, target: &Value) -> u8 {
+    let mut names = 0u8;
+    let mut pending = vec![target.clone()];
+    let mut pairs = HashSet::new();
+    let mut closures = HashSet::new();
+    let mut budget = 16384usize;
+    while let Some(value) = pending.pop() {
+        if budget == 0 {
+            return 15;
+        }
+        budget -= 1;
+        match value {
+            Value::Closure(closure) if closures.insert(Rc::as_ptr(&closure)) => {
+                pending.extend([closure.parameters.clone(), closure.body.clone()]);
+                for (name, _) in closure.lexical.local_pair.iter().flatten() {
+                    names |= dynamic_flag(name);
+                }
+                for name in closure.lexical.other_locals.keys() {
+                    names |= dynamic_flag(name);
+                }
+                pending.extend(
+                    closure
+                        .lexical
+                        .local_pair
+                        .iter()
+                        .flatten()
+                        .filter(|(_, v)| matches!(v, Value::Closure(_)))
+                        .map(|(_, v)| v.clone()),
+                );
+                pending.extend(
+                    closure
+                        .lexical
+                        .other_locals
+                        .values()
+                        .filter(|v| matches!(v, Value::Closure(_)))
+                        .cloned(),
+                );
+            }
+            Value::Symbol(name) => {
+                names |= dynamic_flag(&name);
+                if let Some(Value::Closure(c)) = e.globals.get(&name) {
+                    pending.push(Value::Closure(c.clone()));
+                }
+            }
+            Value::Pair(pair) if pairs.insert(Rc::as_ptr(&pair)) => {
+                let pair = pair.borrow();
+                if !identical(&pair.0, &symbol("quote")) && !identical(&pair.0, &symbol("lit")) {
+                    pending.extend([pair.0.clone(), pair.1.clone()]);
+                }
+            }
+            _ => {}
+        }
+    }
+    names
+}
+
+fn dependencies(
+    e: &mut Evaluator,
+    params: &Value,
+    body: &Value,
+    captures: &[Rc<str>],
+    bindings: &HashMap<Rc<str>, Value>,
+) -> Option<(Vec<(Rc<str>, Value)>, u8)> {
+    let mut referenced = captures
+        .iter()
+        .fold(0, |flags, name| flags | dynamic_flag(name));
+    let mut pending = vec![params.clone(), body.clone()];
+    let mut seen = HashSet::new();
+    let mut functions = HashSet::new();
+    let mut dependencies = HashMap::new();
+    let mut budget = 2048usize;
+    while let Some(value) = pending.pop() {
+        budget = budget.checked_sub(1)?;
+        match value {
+            Value::Symbol(name) => {
+                referenced |= dynamic_flag(&name);
+                let Some(value) = bindings.get(&name) else {
+                    continue;
+                };
+                dependencies.insert(name.clone(), value.clone());
+                if let Some((_, target)) = e
+                    .library
+                    .targets
+                    .get(&(address(value) as *const super::super::super::Pair))
+                    .cloned()
+                {
+                    referenced |= canonical_references(e, &target);
+                    continue;
+                }
+                if let Some(fields) = bounded_list(value.clone(), 6) {
+                    if let [tag, kind, Value::Nil, parameters, body] = fields.as_slice() {
+                        if identical(tag, &symbol("lit"))
+                            && identical(kind, &symbol("clo"))
+                            && functions.insert(address(value))
+                        {
+                            let mut spine = value.clone();
+                            while let Value::Pair(pair) = spine {
+                                pair.public_syntax.set(true);
+                                spine = pair.borrow().1.clone();
+                            }
+                            pending.extend([parameters.clone(), body.clone()]);
+                        }
+                    }
+                }
+            }
+            Value::Pair(pair) if seen.insert(Rc::as_ptr(&pair)) => {
+                pair.public_syntax.set(true);
+                let pair = pair.borrow();
+                if identical(&pair.0, &symbol("quote")) || identical(&pair.0, &symbol("lit")) {
+                    let mut spine = pair.1.clone();
+                    let mut cells = HashSet::new();
+                    while let Value::Pair(cell) = spine {
+                        if !cells.insert(Rc::as_ptr(&cell)) {
+                            break;
+                        }
+                        cell.public_syntax.set(true);
+                        spine = cell.borrow().1.clone();
+                    }
+                    continue;
+                }
+                pending.extend([pair.0.clone(), pair.1.clone()]);
+            }
+            _ => {}
+        }
+    }
+    Some((dependencies.into_iter().collect(), referenced))
+}
+impl Evaluator {
+    pub(in super::super) fn public_region_bridges(&mut self) -> Option<Value> {
+        let mut rows = Vec::new();
+        for name in FUNCTIONS.iter().chain(NUMERIC) {
+            let Some(public) = self.library.all.expected.get(*name).cloned() else {
+                continue;
+            };
+            let Some((resolved, target)) = self
+                .library
+                .targets
+                .get(&(address(&public) as *const super::super::super::Pair))
+                .cloned()
+            else {
+                continue;
+            };
+            let target = if matches!(
+                resolved.as_ref(),
+                "drop"
+                    | "nth"
+                    | "<"
+                    | ">"
+                    | "<="
+                    | ">="
+                    | "number"
+                    | "real"
+                    | "int"
+                    | "whole"
+                    | "pint"
+            ) {
+                let args = symbol("rbel-region-args");
+                let result = symbol("rbel-region-result");
+                let choose = branch(
+                    result.clone(),
+                    list([symbol("car"), result.clone()]),
+                    list([
+                        quote(Value::Primitive(Primitive::Error)),
+                        quote(symbol("rbel-region-declined")),
+                    ]),
+                );
+                let body = list([
+                    list([symbol("rbel-closure"), list([result]), choose]),
+                    list([symbol("apply"), quote(target), args.clone()]),
+                ]);
+                self.runtime_form(list([symbol("rbel-closure"), args, body]))
+                    .ok()?
+            } else {
+                target
+            };
+            let callback = match resolved.as_ref() {
+                "find" | "some" | "all" | "map" | "keep" | "reduce" => symbol("first"),
+                "mem" | "get" | "begins" | "caris" => symbol("third"),
+                _ => Value::Nil,
+            };
+            let predicate = if self.library.predicate(&public).is_some() {
+                symbol("t")
+            } else {
+                Value::Nil
+            };
+            rows.push(list([public, target, callback, predicate]));
+        }
+        for (name, primitive) in [
+            ("id", Primitive::Id),
+            ("car", Primitive::Car),
+            ("cdr", Primitive::Cdr),
+            ("join", Primitive::Join),
+            ("type", Primitive::Type),
+        ] {
+            let Some(public) = self.library.all.expected.get(name).cloned() else {
+                continue;
+            };
+            if !base::aot::same_syntax(
+                &public,
+                &list([symbol("lit"), symbol("prim"), symbol(name)]),
+            ) || !matches!(self.globals.get(name),Some(Value::Primitive(p)) if *p==primitive)
+            {
+                continue;
+            }
+            rows.push(list([
+                public,
+                Value::Primitive(primitive),
+                Value::Nil,
+                symbol("t"),
+            ]));
+        }
+        if let (Some(public), Some(target), Some(primitives)) = (
+            self.library.all.expected.get("="),
+            self.globals.get("="),
+            self.globals.get("bootstrap-primitives"),
+        ) {
+            if base::aot::same_syntax(public, &list([symbol("lit"), symbol("prim"), symbol("=")]))
+                && symbol_bindings(primitives.clone())
+                    .is_some_and(|p| p.get("=").is_some_and(|v| identical(v, target)))
+            {
+                rows.push(list([
+                    public.clone(),
+                    target.clone(),
+                    Value::Nil,
+                    Value::Nil,
+                ]));
+            }
+        }
+        Some(list(rows))
+    }
+    pub(super) fn pure_public_closure(&mut self, source: &Value, globe: &Value) -> Option<Value> {
+        self.pure_public_closure_with_shadows(source, globe, &[])
+    }
+    pub(super) fn pure_public_closure_with_shadows(
+        &mut self,
+        source: &Value,
+        globe: &Value,
+        shadows: &[Rc<str>],
+    ) -> Option<Value> {
+        let parts = bounded_list(source.clone(), 6)?;
+        let [tag, kind, lexical, params, body] = parts.as_slice() else {
+            return None;
+        };
+        if !identical(tag, &symbol("lit")) || !identical(kind, &symbol("clo")) {
+            return None;
+        }
+        // Passing Vec operands would copy an apply-supplied rest spine.
+        // Keep rest-parameter calls in the public evaluator until that boundary
+        // can pass the original argument list without copying it.
+        bounded_list(params.clone(), 128)?;
+        // Generated uninterned variables belong to macro execution, which
+        // stays in the reference evaluator. Reject before allocating a cache entry.
+        Admission::names(
+            params,
+            &mut Vec::new(),
+            &mut 128,
+            self.globals.get("vmark")?,
+        )?;
+        let captures = symbol_bindings(lexical.clone())?;
+        let mut names: Vec<_> = captures.keys().cloned().collect();
+        names.sort();
+        if names
+            .iter()
+            .any(|name| name.starts_with("rbel-region-") || name.starts_with("rbel-compiled-"))
+        {
+            return None;
+        }
+        let mut pattern = Vec::new();
+        pattern_key(params, &mut pattern, &mut 256)?;
+        let mut atomic_body = Vec::new();
+        if !matches!(body, Value::Pair(_)) {
+            pattern_key(body, &mut atomic_body, &mut 8)?;
+        }
+        let key = (pattern, address(body), names.clone(), atomic_body);
+        let cached = self
+            .library
+            .regions
+            .templates
+            .get(&key)
+            .map(|entry| (entry.syntax_revision, entry.dependencies.clone()));
+        let reusable = cached.is_some_and(|(revision, dependencies)| {
+            revision == (self.syntax_revision, self.public_syntax_revision)
+                && dependencies.iter().all(|(name, expected)| {
+                    self.public_cell(&Value::Symbol(name.clone()), globe).is_some_and(|cell|
+                    matches!(cell, Value::Pair(cell) if identical(&cell.borrow().1, expected)))
+                })
+        });
+
+        if !reusable {
+            let bindings = symbol_bindings(globe.clone())?;
+            let (dependencies, referenced) = dependencies(self, params, body, &names, &bindings)?;
+            let captures = list(names.iter().map(|name| Value::Symbol(name.clone())));
+            let target =
+                base::aot::make_region(self, params.clone(), body.clone(), captures, globe.clone());
+            let syntax_revision = (self.syntax_revision, self.public_syntax_revision);
+            // Retain syntax only, never this invocation's captured environment.
+            // A bounded FIFO also limits retention of replaced global constants.
+            let regions = &mut self.library.regions;
+            if !regions.templates.contains_key(&key) {
+                if regions.order.len() == 256 {
+                    if let Some(oldest) = regions.order.pop_front() {
+                        regions.templates.remove(&oldest);
+                    }
+                }
+                regions.order.push_back(key.clone());
+            }
+            regions.templates.insert(
+                key.clone(),
+                Template {
+                    _syntax: list([params.clone(), body.clone()]),
+                    dependencies,
+                    referenced,
+                    syntax_revision,
+                    target,
+                },
+            );
+        }
+        let entry = self.library.regions.templates.get(&key)?;
+        if shadows
+            .iter()
+            .any(|name| entry.referenced & dynamic_flag(name) != 0)
+        {
+            return None;
+        }
+        let target = entry.target.clone()?;
+        self.call(
+            target,
+            names.iter().map(|name| captures[name].clone()).collect(),
+            &Scope::default(),
+            0,
+        )
+        .ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn public(params: Value, body: Value, lexical: Value) -> Value {
+        list([symbol("lit"), symbol("clo"), lexical, params, body])
+    }
+    fn evaluator() -> Evaluator {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        e.protect_bundled_compiler();
+        e
+    }
+    #[test]
+    fn optional_literal_defaults_keep_identity_between_templates() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let first = list([symbol("value")]);
+        let second = list([symbol("value")]);
+        for expected in [first, second] {
+            let params = list([list([symbol("o"), symbol("x"), quote(expected.clone())])]);
+            let source = public(params, symbol("x"), Value::Nil);
+            let target = e
+                .pure_public_closure(&source, &globe)
+                .expect("optional template");
+            let actual = e.call(target, vec![], &Scope::default(), 0).unwrap();
+            assert!(identical(&expected, &actual));
+        }
+        assert_eq!(e.library.regions.templates.len(), 2);
+    }
+    #[test]
+    fn templates_release_runtime_captures_and_bound_retention() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let weak = {
+            let captured = list([symbol("large-runtime-value")]);
+            let Value::Pair(pair) = &captured else {
+                unreachable!()
+            };
+            let weak = Rc::downgrade(pair);
+            let lexical = list([Value::pair(symbol("captured"), captured)]);
+            let body = list([symbol("id"), symbol("captured"), symbol("captured")]);
+            let source = public(Value::Nil, body, lexical);
+            let target = e
+                .pure_public_closure(&source, &globe)
+                .expect("capture template");
+            assert!(identical(
+                &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+                &symbol("t")
+            ));
+            weak
+        };
+        assert!(
+            weak.upgrade().is_none(),
+            "the cache must not retain a captured adventure"
+        );
+        for _ in 0..300 {
+            let source = public(Value::Nil, quote(list([symbol("constant")])), Value::Nil);
+            assert!(e.pure_public_closure(&source, &globe).is_some());
+        }
+        assert_eq!(e.library.regions.templates.len(), 256);
+        assert_eq!(e.library.regions.order.len(), 256);
+    }
+    #[test]
+    fn quote_operand_replacement_invalidates_warm_template() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let first = list([symbol("first")]);
+        let second = list([symbol("second")]);
+        let body = quote(first.clone());
+        let source = public(Value::Nil, body.clone(), Value::Nil);
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        assert!(identical(
+            &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+            &first
+        ));
+        let Value::Pair(form) = body else {
+            unreachable!()
+        };
+        let operand = form.borrow().1.clone();
+        e.runtime_call("xar", vec![operand, second.clone()])
+            .unwrap();
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        assert!(identical(
+            &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+            &second
+        ));
+    }
+    #[test]
+    fn caller_capture_name_cannot_hide_closed_callee_global_dependency() {
+        let mut e = evaluator();
+        for text in [
+            "(set region-shared 'first)",
+            "(def region-helper () region-shared)",
+        ] {
+            e.evaluate_bel(crate::Reader::new(text).read_one().unwrap())
+                .unwrap();
+        }
+        let globe = e.globals["globe"].clone();
+        let source = public(
+            Value::Nil,
+            list([symbol("region-helper")]),
+            list([Value::pair(symbol("region-shared"), symbol("captured"))]),
+        );
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        assert!(identical(
+            &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+            &symbol("first")
+        ));
+        e.evaluate_bel(
+            crate::Reader::new("(set region-shared 'second)")
+                .read_one()
+                .unwrap(),
+        )
+        .unwrap();
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        assert!(identical(
+            &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+            &symbol("second")
+        ));
+    }
+
+    #[test]
+    fn real_optional_field_is_admitted_not_just_interpreted() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let source = e.evaluate_bel(symbol("std/field")).unwrap();
+        let target = e
+            .pure_public_closure(&source, &globe)
+            .expect("real std/field admission");
+        let record = crate::Reader::new("((status ready) (owner gm))")
+            .read_one()
+            .unwrap();
+        assert!(identical(
+            &e.call(target, vec![record, symbol("owner")], &Scope::default(), 0)
+                .unwrap(),
+            &symbol("gm")
+        ));
+    }
+    #[test]
+    fn cyclic_global_data_is_opaque_to_speculative_guard() {
+        let mut e = evaluator();
+        e.evaluate_bel(
+            crate::Reader::new("(set region-cycle (list 'head))")
+                .read_one()
+                .unwrap(),
+        )
+        .unwrap();
+        let data = e.evaluate_bel(symbol("region-cycle")).unwrap();
+        e.runtime_call("xdr", vec![data.clone(), data]).unwrap();
+        let globe = e.globals["globe"].clone();
+        let source = public(
+            Value::Nil,
+            list([symbol("car"), symbol("region-cycle")]),
+            Value::Nil,
+        );
+        let target = e
+            .pure_public_closure(&source, &globe)
+            .expect("finite car of cyclic data");
+        assert!(identical(
+            &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+            &symbol("head")
+        ));
+    }
+    #[test]
+    fn cyclic_quoted_default_keeps_identity_without_traversal() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let data = list([symbol("head")]);
+        e.runtime_call("xdr", vec![data.clone(), data.clone()])
+            .unwrap();
+        let params = list([list([symbol("o"), symbol("x"), quote(data.clone())])]);
+        let source = public(params, symbol("x"), Value::Nil);
+        let target = e
+            .pure_public_closure(&source, &globe)
+            .expect("opaque cyclic literal");
+        assert!(identical(
+            &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+            &data
+        ));
+    }
+
+    #[test]
+    fn general_regions_preserve_dynamic_bindings_and_optional_scope() {
+        let mut e = evaluator();
+        let run = |e: &mut Evaluator, text: &str| {
+            e.evaluate_bel(crate::Reader::new(text).read_one().unwrap())
+                .unwrap()
+        };
+        for text in [
+            "(def region-read-err () err)",
+            "(def region-child () err)",
+            "(def region-parent () (region-child))",
+            "(def region-default ((o x err)) x)",
+            "(def region-default-self ((o get get)) get)",
+            "(def region-earlier (get (o x get)) x)",
+            "(def region-later ((o x get) (o get 'later)) x)",
+            "(def region-read-lock () lock)",
+            "(def region-local-err (err) err)",
+        ] {
+            run(&mut e, text);
+        }
+        run(&mut e, "(region-read-err)");
+        run(&mut e, "(region-parent)");
+        run(&mut e, "(region-default)");
+        for text in [
+            "(dyn err 'changed (region-read-err))",
+            "(dyn err 'changed (region-parent))",
+            "(dyn err 'changed (region-default))",
+            "(dyn lock 'changed (region-read-lock))",
+            "(dyn err 'changed (region-local-err 'argument))",
+            "(let err 'captured (let callback (fn () err) (dyn err 'changed (callback))))",
+        ] {
+            assert!(
+                identical(&run(&mut e, text), &symbol("changed")),
+                "{}",
+                text
+            );
+        }
+        assert!(identical(
+            &run(&mut e, "(id (region-default-self) get)"),
+            &symbol("t")
+        ));
+        assert!(identical(
+            &run(&mut e, "(region-earlier 'earlier)"),
+            &symbol("earlier")
+        ));
+        assert!(identical(
+            &run(&mut e, "(id (region-later) get)"),
+            &symbol("t")
+        ));
+    }
+    #[test]
+    fn implicit_macro_constructor_shadow_is_not_bypassed() {
+        let mut e = evaluator();
+        for text in [
+            "(def region-replacement (unused) 'override)",
+            "(mac region-constructor (params body) 'region-replacement)",
+            "(def region-implicit-fn (fn) (let x 'value x))",
+        ] {
+            e.evaluate_bel(crate::Reader::new(text).read_one().unwrap())
+                .unwrap();
+        }
+        let actual = e
+            .evaluate_bel(
+                crate::Reader::new("(region-implicit-fn region-constructor)")
+                    .read_one()
+                    .unwrap(),
+            )
+            .unwrap();
+        assert!(identical(&actual, &symbol("override")));
+    }
+    #[test]
+    fn speculative_cyclic_argument_list_declines_in_bounded_time() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let arguments = list([symbol("head")]);
+        e.runtime_call("xdr", vec![arguments.clone(), arguments.clone()])
+            .unwrap();
+        let source = public(
+            symbol("args"),
+            list([symbol("car"), symbol("args")]),
+            Value::Nil,
+        );
+        assert!(matches!(
+            e.fast_library(&[source, arguments, Value::Nil, globe])
+                .unwrap(),
+            Value::Nil
+        ));
+    }
+    #[test]
+    fn shared_user_syntax_write_keeps_bootstrap_enabled_and_declines_raw_data_path() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let body = quote(symbol("before"));
+        let source = public(Value::Nil, body.clone(), Value::Nil);
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        assert!(identical(
+            &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+            &symbol("before")
+        ));
+        let Value::Pair(body) = body else {
+            unreachable!()
+        };
+        let data_alias = body.borrow().1.clone();
+        assert!(matches!(
+            e.runtime_call(
+                "rbel/fast-library",
+                vec![symbol("data-cell"), data_alias.clone()]
+            )
+            .unwrap(),
+            Value::Nil
+        ));
+        let native = e.compiler_dependencies();
+        let public = e.public_syntax_revision;
+        e.runtime_call("xar", vec![data_alias, symbol("after")])
+            .unwrap();
+        assert_eq!(e.compiler_dependencies(), native);
+        assert!(e.public_syntax_revision > public);
+        assert_eq!(
+            e.bundled_compiler.as_ref().unwrap().dependencies,
+            Some(native)
+        );
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        assert!(identical(
+            &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+            &symbol("after")
+        ));
+    }
+    #[test]
+    fn literal_parameters_and_apply_rest_identity_stay_public() {
+        let mut e = evaluator();
+        for text in [
+            "((fn (lit x) x) 'a 'b)",
+            "((fn (x lit y) y) 'a 'b 'c)",
+            "((fn ((lit x)) t) '(a b))",
+            "((fn ((o (lit x))) x) '(a b))",
+        ] {
+            let error = e
+                .evaluate_bel(crate::Reader::new(text).read_one().unwrap())
+                .err()
+                .expect("literal parameter must signal");
+            assert!(error.ends_with("literal-parm"), "{}: {}", text, error);
+        }
+        let text="(let args (list 'head 'middle 'last) (let tail (apply (fn (head . rest) rest) args) (let changed (xdr tail nil) (list (id tail (cdr args)) args))))";
+        let result = e
+            .evaluate_bel(crate::Reader::new(text).read_one().unwrap())
+            .unwrap();
+        crate::assert_value(&result, "(t (head middle))");
+    }
+}

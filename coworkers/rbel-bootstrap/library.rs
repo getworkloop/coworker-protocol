@@ -2,6 +2,8 @@
 //! environments still implement the same closed group of definitions.
 use super::*;
 use std::collections::{HashMap, HashSet};
+#[path = "closure_regions.rs"]
+mod closure_regions;
 
 const FUNCTIONS: &[&str] = &[
     "no", "atom", "pair", "char", "proper", "string", "mem", "in", "find",
@@ -70,6 +72,7 @@ impl Evaluator {
 
 #[derive(Default)]
 pub(super) struct Library {
+    regions: closure_regions::Regions,
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
     all: LibraryGuard,
     characters: LibraryGuard,
@@ -265,6 +268,56 @@ fn ordinary_stack(mut stack: Value, marker: &Value) -> bool {
     matches!(stack, Value::Nil)
 }
 
+// General regions accept the four standard dynamic slots only when their
+// source and canonical callees cannot read those names. The private source
+// marker is unobservable to admitted code. Other bindings stay in Bel.
+fn region_stack(mut stack: Value, marker: &Value, source_mark: &Value) -> Option<Vec<Rc<str>>> {
+    let mut seen = HashSet::new();
+    let mut names = Vec::new();
+    let mut budget = 512usize;
+    while let Value::Pair(link) = stack {
+        if budget == 0 || !seen.insert(Rc::as_ptr(&link)) {
+            return None;
+        }
+        budget -= 1;
+        let (frame, tail) = link.borrow().clone();
+        let Value::Pair(frame) = frame else {
+            return None;
+        };
+        if let Value::Pair(expr) = &frame.borrow().0 {
+            let expr = expr.borrow();
+            if identical(&expr.0, marker) {
+                let Value::Pair(kind) = &expr.1 else {
+                    return None;
+                };
+                let kind = kind.borrow();
+                if identical(&kind.0, &symbol("bind")) {
+                    let Value::Pair(rest) = &kind.1 else {
+                        return None;
+                    };
+                    let Value::Pair(cell) = rest.borrow().0.clone() else {
+                        return None;
+                    };
+                    let key = cell.borrow().0.clone();
+                    if !identical(&key, source_mark) {
+                        let Value::Symbol(name) = key else {
+                            return None;
+                        };
+                        if !matches!(name.as_ref(), "err" | "lock" | "ins" | "outs") {
+                            return None;
+                        }
+                        if !names.contains(&name) {
+                            names.push(name);
+                        }
+                    }
+                }
+            }
+        }
+        stack = tail;
+    }
+    matches!(stack, Value::Nil).then_some(names)
+}
+
 impl Evaluator {
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
         if let [Value::Symbol(op), stack, globe] = arguments {
@@ -278,9 +331,39 @@ impl Evaluator {
             }
         }
         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
-        let Some((name, target)) = self.library.targets.get(&Rc::as_ptr(pair)).cloned() else {
-            return Ok(Value::Nil);
-        };
+        let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
+        if target.is_none() {
+            if self
+                .bundled_compiler
+                .as_ref()
+                .and_then(|state| state.dependencies)
+                != Some(self.compiler_dependencies())
+                || !identical(globe, &self.globals["globe"])
+                || !self.library.all.matches(self.expansion_revision, globe)
+            {
+                return Ok(Value::Nil);
+            }
+            let Some(shadows) = region_stack(
+                stack.clone(),
+                &self.globals["smark"],
+                &self.globals["rbel/source-mark"],
+            ) else {
+                return Ok(Value::Nil);
+            };
+            let Some(region_args) = closure_regions::bounded_list(args.clone(), 128) else {
+                return Ok(Value::Nil);
+            };
+            let Some(target) =
+                self.pure_public_closure_with_shadows(&Value::Pair(pair.clone()), globe, &shadows)
+            else {
+                return Ok(Value::Nil);
+            };
+            return Ok(match self.call(target, region_args, &Scope::default(), 0) {
+                Ok(value) => list([value]),
+                Err(_) => Value::Nil,
+            });
+        }
+        let (name, target) = target.unwrap();
         if self.bundled_compiler.as_ref().and_then(|state| state.dependencies) != Some(self.compiler_dependencies())
             || !ordinary_stack(stack.clone(), &self.globals["smark"]) {
             return Ok(Value::Nil);
@@ -316,7 +399,19 @@ impl Evaluator {
             _ => None,
         };
         if let Some(index) = predicate {
-            let Some(host) = args.get(index).and_then(|arg| self.library.predicate(arg)) else {
+            let Some(host) = args
+                .get(index)
+                .and_then(|arg| self.library.predicate(arg))
+                .or_else(|| {
+                    let shadows = region_stack(
+                        stack.clone(),
+                        &self.globals["smark"],
+                        &self.globals["rbel/source-mark"],
+                    )?;
+                    args.get(index)
+                        .and_then(|arg| self.pure_public_closure_with_shadows(arg, globe, &shadows))
+                })
+            else {
                 return Ok(Value::Nil);
             };
             args[index] = host;

@@ -68,8 +68,9 @@ tail_regions = {
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
 }
-region_globals = {"rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
+region_globals = {"err", "rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
 optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
+region_helpers = frozenset("""public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
@@ -91,7 +92,7 @@ public-plan-exit-value public-plan-continuation-exit
 public-plan-immediate-catch public-plan-ccc-body public-plan-immediate-ccc
 public-plan-real-value public-plan-real-operand public-plan-real-arithmetic
 """.split())
-fallback = frozenset("""host-pattern-bind coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+fallback = frozenset("""sym nom host-pattern-bind coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-render rbel/evaluate-form repl-fold rbel/repl-finish-example rbel/repl-saved-result""".split())
 named_chars = {r"\lf": r"\n", r"\tab": r"\t", r"\cr": r"\r", r"\bel": r"\x07", r"\sp": " "}
 
@@ -364,7 +365,7 @@ class Lower:
             values = ", ".join(map(sub, args))
             arguments = self.slot()
             return f"{{ let {arguments} = [{values}]; host(evaluator, &{arguments})? }}"
-        if (op in compiled or op in optimizer_helpers or op in public_helpers or op == "rbel/repl-word-span-symbol") and op not in fallback and op not in slots and op not in tail_regions:
+        if (op in compiled or op in optimizer_helpers or op in public_helpers or op in region_helpers or op == "rbel/repl-word-span-symbol") and op not in fallback and op not in slots and op not in tail_regions:
             vals = ", ".join(map(sub, args))
             values = self.slot()
             return f"{{ let {values} = [{vals}]; {call_name(op)}(evaluator, &{values})? }}"
@@ -947,6 +948,8 @@ def render():
             json.dumps(name), "(0, 0)", json.dumps(expected_params), json.dumps(expected_body),
             "None", str(bootstrap).lower(), "&[]",
         ]) + "),")
+    for name in sorted(region_helpers):
+        out.extend(lower_optimizer_helper(name, "public-regions.bel"))
     for name in sorted(public_helpers):
         out.extend(lower_optimizer_helper(name, "public-optimizer.bel"))
     for (function, predicate), specialized in static_predicates.items():
@@ -1014,6 +1017,7 @@ def render():
     names = ", ".join(json.dumps(name) for name in sorted(dependencies))
     public = [
         "const PUBLIC_PLAN: Option<PublicLowerer> = Some(public_plan_root);",
+        "const PUBLIC_REGION: Option<PublicLowerer> = Some(public_region_function);",
         f"const PUBLIC_LIBRARY: &[&str] = &[{names}];",
     ]
     return "\n".join(storage + [f"const LITERALS: usize = {literal_count};"] + public +
@@ -1026,5 +1030,6 @@ if __name__ == "__main__":
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
         text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\n"
                 "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
+                "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_LIBRARY: &[&str] = &[];\n")
     output.write_text(text, encoding="utf-8")
