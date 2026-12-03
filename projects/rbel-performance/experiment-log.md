@@ -2198,6 +2198,37 @@ read took 18 and 19 ms. The next experiment should cover whole call
 sequences: improving template construction alone cannot account for
 the remaining move latency.
 
+A second trace on ac08b00 recorded the reason each closure probe
+returned. Bell reached an instantiated target 259 times (141 calls to
+std/field, 54 to cwr/demo-state, eight to cwr/demo-find, one to
+cwr/action-permitted, and 55 anonymous calls). Of the remaining probes,
+530 found an unsupported body, 309 encountered a dynamic binding,
+89 had unsupported parameter patterns, 28 had a rest parameter and
+24 ended during dependency discovery. The dynamic check precedes the
+test for an available target, so 309 is an upper bound on additional
+runnable calls. Eighteen dynamic vetoes were for cwr/demo-find. Exit
+reached a target 275 times and recorded 309 dynamic vetoes. Removing
+the profiler lines reproduced the exact reference bytes on both moves.
+[Breakdown by public function and decision](results/dungeon-moves/region-decisions.tsv)
+
+The first staged if/let prototype completed both moves with reference
+bytes in one screen (1,061 and 1,145 ms), but exposed inner lexical
+bindings outside their scope. A nested let that wrote its inner value
+to a cell returned (inner inner inner) where main returned
+(outer inner inner). Looking up a private initializer binding through
+scope also exposed it to the caller. The generated continuation captured
+a reused environment variable. Distinct environment slots fixed both
+checks and all 15 independent results for lexical and dynamic scope,
+repeated continuations and operator rebinding. Before the fix, 366 of
+403 bell segments and 434 of 481 exit segments returned a tail action.
+This trial does not meet the retention gate. The follow-up stages
+ordinary calls and their arguments.
+
+The interpreter-only smoke from the previous milestone also completed.
+Building without startup images and evaluating (+ 1 1) printed 2 and
+exited successfully. A stack sample during the long run showed it was
+formatting the result through the interpreter.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
