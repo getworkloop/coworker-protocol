@@ -88,6 +88,7 @@ struct LibraryGuard {
 impl Library {
     pub(super) fn prepare(globals: &GlobalBindings) -> Self {
         let mut library = Self::default();
+        library.regions.host_if = closure_regions::trusted_host_if(globals);
         let Some(reference) = globals.get("rbel/printer-globe") else { return library };
         let Some(bindings) = symbol_bindings(reference.clone()) else { return library };
         let roots = FUNCTIONS.iter().chain(DEPENDENCIES).chain(NUMERIC).chain(SUPPORT)
