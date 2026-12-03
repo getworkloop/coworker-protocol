@@ -2256,6 +2256,37 @@ This last probe exercises error delivery separately from successful moves.
 [Workload](results/dungeon-moves/graph-dynamic-cost.rbel.md) ·
 [Five samples per case](results/dungeon-moves/graph-dynamic-five.tsv)
 
+## Dungeon Crawler captured comparison functions on aeb80d0
+
+The runtime tree matches ac08b00. A scratch trace identified closures by
+the source location of their body when their public descriptor had no
+name. On each move, 193 rejected calls originated in the predicate in
+PG's `rem`, and 91 in the comparison function in `put`. Another 45 bell
+and 85 exit calls came from `compose`. Both transcripts matched the
+reference bytes after removing trace lines.
+
+All 112 viable plans rejected for a dynamic error binding per move were
+the 18 calls to `cwr/demo-find` and 94 calls to its predicate. Every
+dependency-value invalidation (31 bell, 33 exit) first observed a change
+to `cwr/demo-sessions`. Admission counts do not measure elapsed time.
+[Source-site counts](results/dungeon-moves/region-source-sites.tsv)
+
+Five runs on the merged runtime with ten calls per sample kept eight
+rows with the same predicate and compared the output to seven expected
+rows. Calling equality directly took 0.224 ms (0.216–0.234). Supplying
+the same equality function as a lexical argument took 18.138 ms
+(17.889–18.648). PG's `put` on these rows took 22.104 ms (21.857–22.263).
+The indirect predicate offers a small reproducible workload for a general
+VM change. A viable specialization must preserve operator selection order,
+live captures, and fallback for effectful or rebound callbacks.
+[Fixture](results/dungeon-moves/indirect-callbacks.rbel.md) ·
+[Five samples](results/dungeon-moves/indirect-callbacks.tsv)
+
+The full native suite on the frozen staged evaluator from the previous
+trial passed 151 cases and failed the active PG document examples at
+`(cut "foobar" 2 -1)`. The corrected experimental evaluator returns
+`"ooba"` and passes the focused resumed-error and literal-parameter checks.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
