@@ -519,6 +519,28 @@ mod tests {
 
     #[cfg(rbel_startup_images)]
     #[test]
+    fn fresh_printer_text_observes_sharing_dynamic_output_and_rebinding() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        let shared = eval::list([eval::symbol("a")]);
+        let tree = eval::list([shared.clone(), shared.clone()]);
+        assert_eq!(evaluator.format_value(tree).unwrap(), "(#1=(a) #1)");
+        if let Value::Pair(pair) = &shared { pair.borrow_mut().1 = shared.clone(); }
+        assert_eq!(evaluator.format_value(shared.clone()).unwrap(), "#1=(a . #1)");
+        if let Value::Pair(pair) = shared { pair.borrow_mut().1 = Value::Nil; }
+        assert_eq!(evaluator.format_value(Value::pair(Value::Character('a'), eval::symbol("tail"))).unwrap(), "(\\a . tail)");
+        for (source, expected) in [
+            ("(record (pr 'before) (prs '(a b)) (pr 'after))", r#""beforeafter""#),
+            ("(let n nil (list (prs (do (set n (cons 'once n)) '(a b))) n))", r#"("(a b)" (once))"#),
+            ("(do (set prsymbol (fn (x s) (prc \\X s))) (prs '(old)))", r#""(X)""#),
+        ] {
+            let form = document_repl::read_one(&mut evaluator, source).unwrap();
+            let value = evaluator.evaluate_bel(form).unwrap();
+            assert_value(&value, expected);
+        }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
     fn real_number_spelling_matches_the_reference_and_observes_printer_mutation() {
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         for (source, expected) in [
@@ -539,6 +561,8 @@ mod tests {
         evaluator.runtime_form(mutation).unwrap();
         let one = Reader::new("(lit num (+ (t) (t)) (+ nil (t)))").read_one().unwrap();
         assert_eq!(evaluator.format_value(one).unwrap(), "X");
+        assert_eq!(evaluator.format_value(eval::text_value("line\nbreak")).unwrap(), "X");
+        assert_eq!(evaluator.format_value(eval::list([eval::symbol("a")])).unwrap(), "X");
     }
 
     #[cfg(rbel_startup_images)]
