@@ -196,7 +196,8 @@
 (def applym (mac args a s r m)
   (if (and (id mac rbel/source-fn)
            (rbel/fast-library 'matches-syntax mac rbel/source-fn-shape))
-      (if (rbel/expansion-helpers-match rbel/fn-dependencies s (cadr m))
+      (if (or (rbel/fast-library 'canonical-expansion s (cadr m))
+              (rbel/expansion-helpers-match rbel/fn-dependencies s (cadr m)))
           (rbel/source-fn-handler args a s r m)
           (applyf (caddr mac) args a
                   (cons (fu (stack results machine)
@@ -348,3 +349,66 @@
                 (rbel/try-stream name
                   (if (and (no (id name 'bitc)) (id s (cdr (get 'rbel/stdin global id)))) nil s)
                   global))))))
+
+; The public macro bodies stay live unless their complete dependency group
+; is intact and no dynamic helper binding can affect expansion. Keep the
+; operands themselves shared, and allocate fresh generated syntax each time.
+(set rbel/canonical-let (cdr (get 'let globe id))
+     rbel/reference-canonical-applym applym
+     rbel/canonical-with (cdr (get 'with globe id))
+     rbel/canonical-or (cdr (get 'or globe id))
+     rbel/canonical-and (cdr (get 'and globe id))
+     rbel/canonical-do (cdr (get 'do globe id))
+     rbel/canonical-vmark (cdr (get 'vmark globe id)))
+
+; Traverse the reversed operands with a tail call, so long blocks and
+; conjunctions do not retain one expansion frame per operand.
+(def rbel/expand-sequence-tail (xs tail conjunction)
+  (if xs
+      (rbel/expand-sequence-tail (cdr xs)
+        (if conjunction (list 'if (car xs) tail)
+            (list (list 'fn (list rbel/canonical-vmark) tail) (car xs)))
+        conjunction)
+      tail))
+
+(def rbel/expansion-reverse (xs tail)
+  (if xs (rbel/expansion-reverse (cdr xs) (join (car xs) tail)) tail))
+
+; Backquote splicing copies its list spine while sharing each operand.
+; A lexical macro used as fn/let can observe or mutate those spine cells.
+(def rbel/copy-expansion-spine (xs)
+  (rbel/expansion-reverse (rbel/expansion-reverse xs nil) nil))
+
+(def rbel/expand-sequence (xs conjunction)
+  (let backwards (rbel/expansion-reverse xs nil)
+    (rbel/expand-sequence-tail (cdr backwards) (car backwards) conjunction)))
+
+(def rbel/expand-bindings (pairs names values body)
+  (if (no pairs) (join (join 'fn (join (rbel/expansion-reverse names nil) body)) (rbel/expansion-reverse values nil))
+      (rbel/expand-bindings (cddr pairs) (join (car pairs) names)
+        (join (cadr pairs) values) body)))
+
+(def rbel/expand-canonical-macro (mac args)
+  (if (id mac rbel/canonical-let)
+        (if (and (pair args) (pair (cdr args)))
+            (list (list (join 'fn (join (list (car args)) (rbel/copy-expansion-spine (cddr args)))) (cadr args))))
+      (id mac rbel/canonical-with)
+        (if (and args (proper (car args)))
+            (list (rbel/expand-bindings (car args) nil nil (rbel/copy-expansion-spine (cdr args)))))
+      (id mac rbel/canonical-or)
+        (list (if args
+          (let v (list rbel/canonical-vmark)
+            (list 'let v (car args) (list 'if v v (join 'or (rbel/copy-expansion-spine (cdr args))))))))
+      (id mac rbel/canonical-and)
+        (list (if args (rbel/expand-sequence args t) t))
+      (id mac rbel/canonical-do)
+        (list (rbel/expand-sequence args nil))))
+
+(def applym (mac args a s r m)
+  (let fast (and (no (car m))
+                 (or (id mac rbel/canonical-let) (id mac rbel/canonical-with) (id mac rbel/canonical-and) (id mac rbel/canonical-or) (id mac rbel/canonical-do))
+                 (rbel/fast-library 'canonical-expansion s (cadr m))
+                 (proper args)
+                 (rbel/expand-canonical-macro mac args))
+    (if fast (mev (join (list (car fast) a) s) r m)
+        (rbel/reference-canonical-applym mac args a s r m))))
