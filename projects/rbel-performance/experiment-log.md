@@ -2082,6 +2082,30 @@ reader, 220 to 258 µs. Five alternating samples of 150 calls with a
 fresh queue per call gave 221 versus 216 µs, so the slowdown did not
 repeat. These results apply to the candidate before the binding fixes.
 
+## Dec 3 — Per-operation timing after PR 50
+
+One provider-free PTY run on the code merged at 71276d3 emitted timing
+markers before the move's existing send, invocation, await and read
+operations. The driver timestamped each marker as it arrived. The
+exit submission also evaluates its existing checked examples after the
+move returns. These diagnostic intervals include marker overhead.
+
+| Interval | Examine bell, ms | Leave crypt, ms |
+| --- | ---: | ---: |
+| Submission through start of send | 18 | 6 |
+| Send message | 121 | 124 |
+| Synchronous request invocation | 1,297 | 1,301 |
+| Await completed outcome | 31 | 35 |
+| Read outcome | 45 | 49 |
+| Read reply and finish submission | 47 | 228 |
+
+The request accounted for 83% of the bell submission and 75% of the
+exit submission. Sending and reading also independently exceed the
+20 ms end-to-end target. A change confined to the request handler
+would therefore leave both moves above target. This supports testing
+general evaluator changes across all phases.
+[Raw marker arrival times](results/dungeon-moves/merged-move-markers.tsv)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
