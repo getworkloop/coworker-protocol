@@ -4,11 +4,21 @@
 
 Make RBel fast enough to use interactively and to run small protocol rules repeatedly. A loaded evaluator should finish a small, in-memory Bel operation within 1 ms on the reference machine.
 
-## Current State
+## Active Targets
 
-The existing benchmark runner takes five optimized samples per workload. The November 30, 2026 run provides the starting measurements below. Another RBel benchmark process overlapped the run, so repeat the baseline with the machine idle before attributing a change to an optimization.
+Follow the current workload assignments and timing boundaries in the [benchmark tier documentation](../../areas/rbel/benchmark.rbel.md):
 
-| Workload | Observed median | First checkpoint | Project target |
+- **1 ms target (+1 ms buffer):** Warm evaluator, reader, printer, and prepared graph lookup workloads.
+- **20 ms target (+5 ms buffer):** Fresh native CLI invocations and two complete Dungeon moves.
+- **Over 20 ms:** Real REPL startup and adventure load workflows, tracked separately without a numeric target in that tier.
+
+Use five-sample medians on the same machine. Buffers are reporting allowances; each workload retains its assigned tier across runs. These active tiers supersede the November checkpoints and targets below.
+
+## Historical Starting State (November 30, 2026)
+
+The benchmark runner took five optimized samples per workload. The November 30, 2026 run provides the historical starting measurements and original checkpoints below. Another RBel benchmark process overlapped the run, so repeat the baseline with the machine idle before attributing a change to an optimization.
+
+| Workload | Observed median | Historical first checkpoint | Historical project target |
 | --- | ---: | ---: | ---: |
 | Cold CLI evaluation of a trivial form | 15.70 s | ≤250 ms | ≤100 ms |
 | Warm list traversal, 8 / 16 / 32 elements | 0.965 / 1.940 / 4.012 s | ≤10 ms each | ≤1 ms each |
@@ -17,7 +27,7 @@ The existing benchmark runner takes five optimized samples per workload. The Nov
 | Warm REPL submission, 256 checked examples | 9.65 s | ≤250 ms | ≤100 ms |
 | Reader-only paste, 2,000 examples | 0.762 ms | ≤1 ms | ≤1 ms |
 
-Bootstrap closure calls took 308 ns. The optimized correctness suite took 71.35 s, with a 52.57–84.14 s range. Track both as regression checks. Targets are medians for these specific inputs, with the executable built before timing. Cold CLI timing includes process launch and runtime initialization. Warm timing starts with a loaded evaluator and prepared input. The full REPL submission includes scanning, validation, evaluation, and transcript assembly.
+Bootstrap closure calls took 308 ns. The optimized correctness suite took 71.35 s, with a 52.57–84.14 s range. Track both as regression checks. The historical targets were medians for these specific inputs, with the executable built before timing. Cold CLI timing includes process launch and runtime initialization. Warm timing starts with a loaded evaluator and prepared input. The full REPL submission includes scanning, validation, evaluation, and transcript assembly.
 
 ## End State
 
@@ -46,7 +56,7 @@ Land startup and evaluator changes independently so their effects can be measure
 
 Keep changes small and reusable across ordinary Bel programs. Consider VM and plain `.bel` changes first when a `.rbel.md` implementation file looks like a candidate. Treat shortcuts that bypass the evaluator for particular Bel functions or document operations as a host boundary decision to raise for review.
 
-Use the intermediate checkpoints to decide which work to continue. When a change falls within baseline variation, repeat the comparison under the same conditions before claiming a speedup. Keep the full warm workload as the acceptance measure when a narrow benchmark isolates an improvement.
+Use the active tier targets to decide which work to continue; retain the original intermediate checkpoints above as historical context. When a change falls within baseline variation, repeat the comparison under the same conditions before claiming a speedup. Keep the full warm workload as the acceptance measure when a narrow benchmark isolates an improvement.
 
 ## Escalation Conditions
 
@@ -54,9 +64,9 @@ Raise decisions that would change observable Bel behavior, move language policy 
 
 ## Verification Steps
 
-- Run the existing five-sample benchmark and correctness suite on the same machine and optimized toolchain before and after each milestone. Report medians and ranges against the table, with compilation excluded.
+- Run the existing five-sample benchmark and correctness suite on the same machine and optimized toolchain before and after each milestone. Report medians and ranges against the active tier targets and buffers in the benchmark documentation, with compilation excluded. Run all three tiers with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh all`; the no-argument run also builds and times the optimized correctness suite.
 - Exercise the affected CLI and REPL paths. For evaluator changes, use the language examples to check results and errors, including the semantics the change touches. Check matching native and Wasm results when the change affects shared execution.
-- Keep the reader-only benchmark under 1 ms and compare the bootstrap closure and full-suite timings with the baseline for regressions.
+- Check the reader-only benchmark against its active 1 ms target (+1 ms buffer) and compare the bootstrap closure and full-suite timings with the baseline for regressions.
 
 ## Activation / Revalidation
 
