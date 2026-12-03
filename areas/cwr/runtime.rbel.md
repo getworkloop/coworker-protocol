@@ -11,19 +11,20 @@ Its fixture grants are operation allowlists, not the full policy model described
 by CWP. The earlier conversation operations below retain their demo contracts;
 the configured action path separates admission, executor receipt, and result submission.
 
-`cwr/demo-instance` loads the fixture's resources at checkpoint zero. Each
-commit creates a new checkpoint and adds all of its records at once. The
+`cwr/create-graph` validates a pack, setup, and installed adapters before
+initializing resources at checkpoint zero. Each commit creates a new checkpoint
+and adds all of its records at once. The
 runtime keeps earlier versions in memory so callers can read a resource as it
 existed at a particular checkpoint. Starting a new graph gives the
 walkthrough a fresh adventure.
 
-```rbel code=demo-instance
+```rbel code=graph-storage
 (load "rbel.rbel.md")
 
-(def cwr/demo-instance (fixture)
+(def cwr/initialize-graph (configuration)
   (let records (map (fn ((ref data readers)) (list ref 0 readers data))
-                    (std/field fixture 'resources))
-    (list fixture (list (list 0 records nil)))))
+                    (std/field configuration 'resources))
+    (list configuration (list (list 0 records nil)))))
 
 (def cwr/demo-state (instance)
   (car (cadr instance)))
@@ -45,13 +46,15 @@ walkthrough a fresh adventure.
 ```
 
 `cwr/open-session` checks the participant's integration against the graph's
-bindings. Later calls use the session to identify the participant for grant
+bindings. Loading the runtime again preserves existing session handles, so
+separate adventure documents can share one REPL. Later calls use the session to identify the participant for grant
 checks and authorship. Reading a resource requires a grant for the operation
 and access to that resource. A read reports both the requested checkpoint and
 the version of the resource found there.
 
 ```rbel code=demo-sessions
-(set cwr/demo-sessions nil)
+(if (no (get 'cwr/demo-sessions globe id))
+    (set cwr/demo-sessions nil))
 
 (def cwr/open-session (runtime instance participant integration)
   (let fixture (car instance)
@@ -538,9 +541,6 @@ request neither calls a handler nor waits for a result. Request IDs recover the
 same invocation; changed inputs under an existing ID are conflicts.
 
 ```rbel code=action-admission
-(def cwr/create-graph (configuration)
-  (cwr/demo-instance configuration))
-
 (def cwr/action-permitted (graph actor capability grants)
   (some (fn ((ref grantee operations))
           (and (id actor grantee) (mem ref grants) (mem capability operations)))
@@ -790,4 +790,198 @@ by the response's audience so the player can follow the reply's evidence.
                         (list outcome (+ latest 1) readers result))
                       requests)
                     outcome))))))))))
+```
+
+## Assemble a graph from a pack
+
+`cwr/create-graph` accepts reusable pack declarations, one graph's setup, and
+installed adapters. Setup supplies identity, owner, parameter values, initial
+grants, and optional resource-ref bindings. Pack resource templates refer to
+parameters with `(cwr/parameter name)` and other resources with
+`(cwr/resource slot)`. Expansion constructs fresh data for each graph.
+
+An integration declaration is `(ref coworker adapter mode)`. An installed
+adapter is `(name mode handler)`, where mode is `session`, `response`, or
+`action`. Session integrations have no software handler. Readiness checks local
+registration and callable shape, never execute a handler or contact a provider.
+This first assembler supports a single pack, fixture grant allowlists, and
+native symbolic refs; nested imports and full CWP schema resolution remain later work.
+
+```rbel code=assembly-values
+(def cwr/assembly-record-p (record)
+  (and (proper record)
+       (all (fn (entry) (and (proper entry) (= 2 (len entry)))) record)
+       (no (dups (map car record)))))
+
+(def cwr/assembly-function-p (value)
+  (and (pair value) (id 'lit (car value)) (mem (cadr value) '(clo prim))))
+
+(def cwr/copy-data (value)
+  (if (atom value) value
+      (cons (cwr/copy-data (car value)) (cwr/copy-data (cdr value)))))
+
+(def cwr/assembly-value-p (schema value)
+  (if (id schema 'text) (and value (string value))
+      (id schema 'integer) (int value)
+      (and (cwr/assembly-record-p schema) (cwr/assembly-record-p value)
+           (= (len schema) (len value))
+           (all (fn ((field type))
+                  (and (get field value)
+                       (cwr/assembly-value-p type (std/field value field)))) schema))))
+
+(def cwr/expand-template (value parameters refs)
+  (if (atom value) value
+      (id (car value) 'cwr/parameter)
+        (if (and (proper value) (= 2 (len value)) (get (cadr value) parameters))
+            (cwr/copy-data (std/field parameters (cadr value)))
+            (err 'unknown-assembly-parameter))
+      (id (car value) 'cwr/resource)
+        (if (and (proper value) (= 2 (len value)) (std/field refs (cadr value)))
+            (std/field refs (cadr value))
+            (err 'unknown-assembly-resource))
+      (cons (cwr/expand-template (car value) parameters refs)
+            (cwr/expand-template (cdr value) parameters refs))))
+```
+
+Validation checks coworkers, integration ownership and modes, default routes,
+action contracts, resource slots, parameter shapes, and grants. Required grants
+describe the pack's local operating needs; the host must supply them explicitly
+in setup. Loading pack declarations alone grants no authority and creates no graph.
+
+```rbel code=validate-assembly
+(def cwr/assembly-valid (pack setup adapters)
+  (with (actors (std/field pack 'coworkers)
+         integrations (std/field pack 'integrations)
+         defaults (std/field pack 'bindings)
+         actions (std/field pack 'actions)
+         resources (std/field pack 'resources)
+         parameters (std/field setup 'parameters)
+         grants (std/field setup 'grants))
+    (and (cwr/assembly-record-p pack) (cwr/assembly-record-p setup)
+         (std/field pack 'ref) (std/field setup 'ref) (std/field setup 'runtime_ref)
+         (symbol (std/field pack 'ref)) (symbol (std/field setup 'ref))
+         (symbol (std/field setup 'runtime_ref))
+         (proper (std/field pack 'capabilities))
+         (all symbol (std/field pack 'capabilities))
+         (proper actors) actors (no (dups actors))
+         (all (fn (actor) (and actor (symbol actor))) actors)
+         (mem (std/field setup 'owner_ref) actors)
+         (proper adapters) (no (dups (map car adapters)))
+         (all (fn (entry)
+                (and (proper entry) (= 3 (len entry)) (car entry) (symbol (car entry))
+                     (mem (cadr entry) '(session response action))
+                     (if (id 'session (cadr entry)) (no (caddr entry))
+                         (cwr/assembly-function-p (caddr entry))))) adapters)
+         (proper integrations) (no (dups (map car integrations)))
+         (all (fn (entry)
+                (and (proper entry) (= 4 (len entry)) (car entry) (symbol (car entry))
+                     (mem (cadr entry) actors)
+                     (let adapter (get (caddr entry) adapters)
+                       (and adapter (id (cadr adapter) (cadr (cddr entry))))))) integrations)
+         (cwr/assembly-record-p defaults) (= (len actors) (len defaults))
+         (all (fn ((actor integration))
+                (and (mem actor actors)
+                     (id actor (cadr (get integration integrations))))) defaults)
+         (cwr/assembly-record-p actions)
+         (all (fn ((key contract))
+                (and (proper key) (= 2 (len key))
+                     (or (mem (car key) actors)
+                         (get (car key) resources))
+                     (symbol (cadr key))
+                     (cwr/assembly-record-p contract)
+                     (mem (std/field contract 'capability) (std/field pack 'capabilities))
+                     (cwr/assembly-function-p (std/field contract 'input_valid))
+                     (cwr/assembly-function-p (std/field contract 'output_valid)))) actions)
+         (cwr/assembly-record-p (std/field pack 'parameters))
+         (cwr/assembly-value-p (std/field pack 'parameters) parameters)
+         (cwr/assembly-record-p resources)
+         (all (fn ((slot template))
+                (and slot (symbol slot) (no (mem slot actors))
+                     (cwr/assembly-record-p template)
+                     (get 'data template)
+                     (proper (std/field template 'readers))
+                     (all (fn (actor) (mem actor actors)) (std/field template 'readers)))) resources)
+         (cwr/assembly-record-p (std/field setup 'resource_refs))
+         (all (fn ((slot ref)) (and (get slot resources) ref (no (mem ref actors))))
+              (std/field setup 'resource_refs))
+         (proper grants) (no (dups (map car grants)))
+         (all (fn (grant)
+                (and (proper grant) (= 3 (len grant)) (car grant)
+                     (mem (cadr grant) actors) (proper (caddr grant))
+                     (all (fn (operation) (mem operation (std/field pack 'capabilities)))
+                          (caddr grant)))) grants)
+         (all (fn ((ref actor operations))
+                (let grant (get ref grants)
+                  (and (id actor (cadr grant))
+                       (all (fn (operation) (mem operation (caddr grant))) operations))))
+              (std/field pack 'required_grants))
+         (proper (std/field pack 'action_bindings))
+         (no (dups (std/field pack 'action_bindings)))
+         (all (fn ((actor integration action))
+                (let route (get integration integrations)
+                  (and (id actor (cadr route)) (id 'action (cadr (cddr route)))
+                       (std/field actions (list actor action)))))
+              (std/field pack 'action_bindings))
+         (cwr/assembly-record-p (std/field setup 'execution_grants))
+         (all (fn ((key refs))
+                (let route (get (cadr key) integrations)
+                  (and (id (car key) (cadr route)) (proper refs) refs
+                       (all (fn (ref) (id (car key) (cadr (get ref grants)))) refs)
+                       (all (fn (operation)
+                              (some (fn (ref) (mem operation (caddr (get ref grants)))) refs))
+                            '(execute--invocation complete--invocation)))))
+              (std/field setup 'execution_grants))
+         (all (fn ((actor integration action))
+                (std/field (std/field setup 'execution_grants) (list actor integration)))
+              (std/field pack 'action_bindings)))))
+```
+
+After validation, the assembler resolves every resource template and builds the
+runtime's configuration. It returns checkpoint zero only after expansion and
+reference checks succeed. All intermediate values are local; failed assembly
+does not register sessions or publish a partially usable graph.
+
+```rbel code=create-pack-graph
+(def cwr/graph-resource-ref (graph slot)
+  (or (std/field (std/field (car graph) 'resource_refs) slot)
+      (err 'unknown-graph-resource)))
+
+(def cwr/create-graph (pack setup adapters)
+  (if (no (safe (cwr/assembly-valid pack setup adapters))) (err 'invalid-graph-configuration))
+  (with (integrations (std/field pack 'integrations)
+         refs (map (fn ((slot template))
+                     (list slot (or (std/field (std/field setup 'resource_refs) slot)
+                                    (list (std/field setup 'ref) 'resource slot))))
+                   (std/field pack 'resources)))
+    (if (dups (map cadr refs)) (err 'duplicate-resource-ref))
+    (let resources
+         (map (fn ((slot template))
+                (list (std/field refs slot)
+                      (cwr/expand-template (std/field template 'data) (std/field setup 'parameters) refs)
+                      (cwr/copy-data (std/field template 'readers))))
+              (std/field pack 'resources))
+      (let configuration
+           (list (list 'ref (std/field setup 'ref))
+                 (list 'runtime_ref (std/field setup 'runtime_ref))
+                 (list 'owner_ref (std/field setup 'owner_ref))
+                 (list 'pack_ref (std/field pack 'ref))
+                 (list 'resource_refs refs)
+                 (list 'bindings (cwr/copy-data (std/field pack 'bindings)))
+                 (list 'grants (cwr/copy-data (std/field setup 'grants)))
+                 (list 'resources resources)
+                 (list 'actions
+                   (map (fn ((key contract))
+                          (list (list (or (std/field refs (car key)) (car key)) (cadr key)) contract))
+                        (std/field pack 'actions)))
+                 (list 'execution_grants (cwr/copy-data (std/field setup 'execution_grants)))
+                 (list 'software_responses
+                   (map (fn ((ref actor adapter mode))
+                          (list (list actor ref) (caddr (get adapter adapters))))
+                        (keep (fn (route) (id 'response (cadr (cddr route)))) integrations)))
+                 (list 'action_handlers
+                   (map (fn ((actor integration action))
+                          (list (list actor integration action)
+                                (caddr (get (caddr (get integration integrations)) adapters))))
+                        (std/field pack 'action_bindings))))
+        (cwr/initialize-graph configuration)))))
 ```

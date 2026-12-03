@@ -25,16 +25,21 @@ caller a completion capability alone must not let it impersonate Roller.
 (load "../../cwr/runtime.rbel.md")
 (load "coworker-roller-software.rbel.md")
 
+(set person-example/pack
+  (list '(ref person-pack) '(coworkers (you roller))
+        '(integrations ((repl you rbel-session session) (person-repl roller rbel-session session)))
+        '(bindings ((you repl) (roller person-repl)))
+        '(parameters nil) '(resources nil)
+        '(capabilities (read-resource roll--die complete--invocation execute--invocation))
+        (list 'actions (list (list '(roller roll--die) text-adventuring/roll-contract)))))
+(set person-example/setup
+  '((ref person-lifecycle) (runtime_ref local-runtime) (owner_ref you) (parameters nil)
+    (grants ((you-read you (read-resource)) (you-roll you (roll--die))
+             (you-complete you (complete--invocation))
+             (roller-work roller (execute--invocation complete--invocation))))))
+(set person-example/adapters '((rbel-session session nil)))
 (set person-example/graph
-  (cwr/create-graph
-    (list '(ref person-lifecycle) '(runtime_ref local-runtime)
-          '(bindings ((you repl) (roller person-repl)))
-          '(resources nil)
-          '(grants ((you-read you (read-resource))
-                    (you-roll you (roll--die))
-                    (you-complete you (complete--invocation))
-                    (roller-work roller (execute--invocation complete--invocation))))
-          (list 'actions (list (list '(roller roll--die) text-adventuring/roll-contract))))))
+  (cwr/create-graph person-example/pack person-example/setup person-example/adapters))
 (set person-example/caller
   (cwr/open-session 'local-runtime person-example/graph 'you 'repl))
 (set person-example/executor

@@ -34,14 +34,14 @@ rbel/unary-cut rbel/unary-product rbel/unary-divmod rbel/unary-gcd rbel/canonica
 rbel/compiled-real-add rbel/compiled-real-divide rbel/compiled-real-operation rbel/compiled-real-order
 """.split())
 fence_helpers = frozenset("""
-rbel/fence-prefix rbel/fence-word-is rbel/fence-language-p rbel/fence-directives
+rbel/fence-descriptor rbel/fence-append-binding rbel/fence-prefix rbel/fence-word-is rbel/fence-language-p rbel/fence-directives
 rbel/fence-opening rbel/fence-line rbel/fence-only-ticks
 """.split())
 compiled = bootstrap_compiled | fence_helpers | frozenset("""
 rbel/repl-line rbel/repl-split-lines rbel/repl-plain-run rbel/repl-text-word rbel/repl-words
 repl-fold rbel/repl-run-example rbel/repl-run-section rbel/repl-finish-example rbel/repl-example-result rbel/repl-render-loaded
 rbel/repl-validate rbel/repl-validate-sections rbel/constant-result
-rbel/repl-lines rbel/repl-section rbel/repl-fence-kind rbel/repl-scan
+rbel/repl-lines rbel/repl-section rbel/repl-fence-kind rbel/repl-fence-binding rbel/repl-buffered-p rbel/repl-block-buffer rbel/repl-buffer-block rbel/repl-scan
 rbel/repl-flatten rbel/repl-prepend-text
 rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
 rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed-text
@@ -356,6 +356,7 @@ class Lower:
         if op == "rbel/repl-host":
             if args[0] not in {
                 "'symbol", "'located", "'reader-budget", "'loaded-output",
+                "'binding-name", "'bind-block",
                 "'profile-check-start", "'profile-check-end",
             }:
                 raise ValueError(f"unsupported host operation {args[0]}")

@@ -6,7 +6,7 @@ Show complete adventure turns through the same @gm action contract, then leave r
 
 ## Current State
 
-The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) loads the demo runtime and a graph fixture. It runs the person-backed opening and the software-backed berry turn, then reads @gm’s reply and Roller’s outcome at the recorded checkpoint. The walkthrough also shows a prepared watchtower reply. The [live REPL demo](./play-pocket-monsters.rbel.md) starts its own watchtower conversation and lets readers continue it with Codex-backed @gm. The Dungeon Crawler walkthrough remains planned.
+The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) loads the shared runtime and an assembled graph. It runs the person-backed opening and the software-backed berry turn, then reads @gm’s reply and Roller’s outcome at the recorded checkpoint. The walkthrough also shows a prepared watchtower reply. The [live REPL demo](./play-pocket-monsters.rbel.md) starts its own watchtower conversation and lets readers continue it with Codex-backed @gm. The [Dungeon Crawler walkthrough](./invocation-dungeon-crawler.rbel.md) runs a person-backed crypt opening and a software door check, then allows person-backed continuation in the same conversation.
 
 ## End State
 

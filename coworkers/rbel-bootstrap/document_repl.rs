@@ -196,6 +196,23 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
             Ok(value.clone())
         }
         ("symbol", [word]) => bel_text(word.clone()).map(|word| read_symbol(&word)),
+        ("binding-name", [name]) => {
+            let result = bel_text(name.clone()).and_then(|name|
+                super::document::binding_symbol(evaluator, &name));
+            Ok(match result {
+                Ok(value) => list([symbol("ok"), value]),
+                Err(error) => list([symbol("error"), diagnostic(&error)]),
+            })
+        }
+        ("bind-block", [name, value]) => {
+            let result = bel_text(name.clone()).and_then(|name|
+                super::document::bind_value(evaluator, &name, value.clone(),
+                    SourceSite { file: None, line: None }));
+            Ok(match result {
+                Ok(()) => list([symbol("ok"), Value::Nil]),
+                Err(error) => list([symbol("error"), diagnostic(&error)]),
+            })
+        }
         ("evaluate", [Value::Symbol(kind), form]) => {
             let kind = match kind.as_ref() {
                 "code" => "code",

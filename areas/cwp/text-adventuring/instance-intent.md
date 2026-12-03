@@ -6,7 +6,7 @@ Assemble a particular playable adventure from the reusable pack and runtime. Giv
 
 ## Current State
 
-The [Pocket Monsters fixture](./instance-pocket-monster-fixture.rbel.md) supplies @you as graph owner, the starting scenario and game state, and the integration bindings and grants for the runnable turns. The saved-graph file is a placeholder for later persistence work.
+The [Pocket Monsters setup](./instance-pocket-monster.rbel.md) supplies @you as owner, the scenario, initial game state, and initial grants. The executable [pack](./pack.rbel.md) supplies reusable declarations; [local bindings](./runtime-bindings.rbel.md) supply installed implementations. `cwr/create-graph` validates and expands these inputs before returning a ready graph. The old fixture filename is a compatibility loader, and the saved-graph file remains a persistence placeholder. [Dungeon Crawler](./instance-dungeon-crawler.rbel.md) now supplies its own crypt scenario, state, and game-master adapter bindings using the same pack and runtime.
 
 ## End State
 

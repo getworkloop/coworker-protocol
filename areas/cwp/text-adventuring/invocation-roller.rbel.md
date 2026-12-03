@@ -31,19 +31,25 @@ also checks that it receives a running invocation under Roller's session.
       (set roller-example/executions (+ 1 roller-example/executions))
       (text-adventuring/roll-action session invocation input))))
 
+(set roller-example/pack
+  (list '(ref roller-pack) '(coworkers (you roller))
+        '(integrations ((repl you rbel-session session) (roller-software roller roller-software action)))
+        '(bindings ((you repl) (roller roller-software)))
+        '(parameters nil) '(resources nil)
+        '(capabilities (read-resource roll--die execute--invocation complete--invocation))
+        '(action_bindings ((roller roller-software roll--die)))
+        (list 'actions (list (list '(roller roll--die) text-adventuring/roll-contract)))))
+(set roller-example/setup
+  '((ref roller-lifecycle) (runtime_ref local-runtime) (owner_ref you)
+    (parameters nil)
+    (grants ((you-read you (read-resource)) (you-roll you (roll--die))
+             (roller-read roller (read-resource))
+             (roller-execute roller (execute--invocation complete--invocation))))
+    (execution_grants (((roller roller-software) (roller-execute))))))
+(set roller-example/adapters
+  (list '(rbel-session session nil) (list 'roller-software 'action roller-example/execute)))
 (set roller-example/graph
-  (cwr/create-graph
-    (list '(ref roller-lifecycle) '(runtime_ref local-runtime)
-          '(bindings ((you repl) (roller roller-software)))
-          '(grants ((you-read you (read-resource))
-                    (you-roll you (roll--die))
-                    (roller-read roller (read-resource))
-                    (roller-execute roller (execute--invocation complete--invocation))))
-          '(resources nil)
-          (list 'actions
-            (list (list '(roller roll--die) text-adventuring/roll-contract)))
-          (list 'action_handlers
-            (list (list '(roller roller-software roll--die) roller-example/execute))))))
+  (cwr/create-graph roller-example/pack roller-example/setup roller-example/adapters))
 (set roller-example/session
   (cwr/open-session 'local-runtime roller-example/graph 'you 'repl))
 

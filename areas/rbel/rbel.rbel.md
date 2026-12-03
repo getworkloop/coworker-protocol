@@ -106,7 +106,7 @@ Directives are a series of key/value properties on the same line as that describ
 
 ### Directives
 `id=$SLUG` - Identify a block by a specific slug.
-`bind=$VARNAME` - Bind the last evaluatable expression to a variable named `$VARNAME` in the scope of the page.
+`bind=$VARNAME` - Bind the block value to `$VARNAME` in the shared loading environment.
 `type=prose` - Blocks which are plain text used to describe strategy. Normally, prose is is inferred as each heading, with a slugified version of the heading or an explicit id defined in {#$SLUG} available for references.
 `type=string` - A block that can be used in code as well as explaining an idea. Almost always used with bind.
 `type=code` - A block of bel code which should be evaluated.
@@ -134,6 +134,11 @@ Commonly, coworkers need a way to describe information as prose that can be used
 This is a string block. We anticipate editors will display it as a "fancy" kind of code block that renders more like markdown than monospaced code. It creates a bit of "semi-tactical" prose, where the prose directly influences execution.
 ```
 
+A string block preserves its body literally, including indentation and the
+newline before its closing fence. It does not parse Bel forms or expand
+`{{...}}`. An empty body binds `nil`, Bel's empty string. `type=string` and
+`string` select the same block kind.
+
 LLM prompts would be the most obvious example. We expect most string blocks will also use the `bind=var-name` directive to bind the string to a specific variable name in the document.
 
 The draft syntax for interpolation in string blocks is `{{expression}}`. The expression is evaluated in the document's scope and its string value is inserted into the surrounding text.
@@ -158,7 +163,21 @@ In the above case, we'd evaluate the block, and because we used bind, future blo
 (+ sample-number sample-number)
 ```
 
-When you run an RBel document, evaluate its code blocks in document order. Within a code block, evaluate the Bel expressions in order. The if you're binding a block, you'll bind the return the value of its last expression.
+When you run an RBel document, evaluate its code blocks in document order.
+Within a code block, evaluate the Bel expressions in order. `bind=name`
+assigns the last expression's result to that name after successful execution;
+an empty code block binds `nil`. An error leaves the binding unchanged, while
+any earlier expressions retain their effects.
+
+`bind=` takes one symbol and is separate from the block's ID or diagnostic
+label. It is supported on string and ordinary code blocks. Blocks marked
+`pending` neither execute nor bind a value. Bindings use the same shared
+global assignment and ownership rules as `set`, described below.
+
+In the REPL, a string block or a code block with `bind=` waits for its closing
+fence. This lets several submissions supply one block. Saving an open block
+preserves the submitted text; loading that completed file uses the same
+binding rules. Ordinary code blocks still execute on each submission.
 
 ### Shared global assignments
 

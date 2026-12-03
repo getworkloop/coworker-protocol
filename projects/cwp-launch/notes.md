@@ -6,7 +6,7 @@ The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.
 
 The runnable [Pocket Monsters walkthrough](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) opens with a person as @gm, then requires @gm’s software integration for the berry turn. @gm’s reply links to the player’s offer and Roller’s stored result of 8. Both turns run with an in-memory graph.
 
-The [live Pocket Monsters demo](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) opens a fresh watchtower conversation in the RBel REPL. Each player move uses the same Codex thread. Continuing directly from the prepared transcript into live play remains part of the walkthrough plan. Reusable pack assembly and saved adventures remain planned. RBel’s standard library supplies `std/field`, which the walkthrough uses to read protocol records. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
+The [live Pocket Monsters demo](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) opens a fresh watchtower conversation in the RBel REPL. Each player move uses the same Codex thread. Continuing directly from the prepared transcript into live play remains part of the walkthrough plan. Single-pack assembly is implemented; nested pack imports and saved adventures remain planned. RBel’s standard library supplies `std/field`, which the walkthrough uses to read protocol records. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
 
 The [Roller lifecycle](../../areas/cwp/text-adventuring/invocation-roller.rbel.md)
 traces one software action through the shared [in-memory runtime](../../areas/cwr/runtime.rbel.md).
@@ -17,10 +17,10 @@ and separate graph state. Requests now return pending work independently of exec
 
 ## Walkthrough structure
 
-- The [pack draft](../../areas/cwp/text-adventuring/pack.rbel.md) introduces the reusable actions, coworkers, roles, adapters, and integrations.
+- The [executable pack](../../areas/cwp/text-adventuring/pack.rbel.md) introduces the reusable actions, coworkers, roles, adapters, and integrations.
 - The [demo runtime](../../areas/cwp/text-adventuring/runtime-demo.rbel.md) checks grants and records requests, replies, and outcomes. The [runtime design notes](../../areas/cwp/text-adventuring/runtime-scratchpad.rbel.md) describe the broader design.
-- The [Pocket Monsters fixture](../../areas/cwp/text-adventuring/instance-pocket-monster-fixture.rbel.md) supplies the scenario, starting state, bindings, and grants for the demo.
-- The [scratchpad](../../areas/cwp/text-adventuring/scratchpad.rbel.md) collects authority and session decisions, open questions, and later-turn sketches. The Dungeon Crawler graph and invocation are placeholders.
+- The [Pocket Monsters setup](../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md) supplies the scenario, starting state, owner, and initial grants. [Local bindings](../../areas/cwp/text-adventuring/runtime-bindings.rbel.md) supply installed adapters. [Assembly checks](tests/pack-assembly.rbel.md) verify isolation and all-or-nothing validation without provider calls.
+- The [scratchpad](../../areas/cwp/text-adventuring/scratchpad.rbel.md) collects authority and session decisions, open questions, and later-turn sketches. The [Dungeon Crawler setup](../../areas/cwp/text-adventuring/instance-dungeon-crawler.rbel.md) and [walkthrough](../../areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md) now reuse the pack with separate crypt narration and a software door check. [Two-adventure checks](tests/dungeon-crawler.rbel.md) verify that loading and playing it preserves existing Pocket Monsters sessions and state.
 
 ## First milestone: order of work
 

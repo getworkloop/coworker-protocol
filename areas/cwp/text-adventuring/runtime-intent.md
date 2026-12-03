@@ -19,6 +19,14 @@ Software uses those same operations through an explicit local runner. Blocking
 waits, background workers, persistence, and native adapter integration remain
 unimplemented.
 
+Graph creation now accepts a pack, setup, and installed adapters. It checks
+parameter shapes, references, ownership, grants, contracts, and execution bindings
+before constructing fresh graph resources at checkpoint zero. The [assembly
+checks](../../../projects/cwp-launch/tests/pack-assembly.rbel.md) cover separate
+adventures and rejection without adapter calls or session registration. This is
+single-pack assembly with native refs; imports and full schema/policy resolution
+remain separate work.
+
 ## End State
 
 The RBel REPL uses ordinary RBel function calls to create graphs, open participant-bound sessions, submit requests, and read outcomes. One runtime can host multiple isolated graphs.

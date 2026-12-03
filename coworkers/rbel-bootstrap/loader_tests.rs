@@ -389,3 +389,142 @@ fn stream_bit_errors_reach_the_public_handler() {
         assert_eq!(value(&mut evaluator, &form).err().unwrap(), primitive);
     }
 }
+
+#[test]
+fn block_bindings_preserve_literal_text_and_last_code_result() {
+    let files = Files::new();
+    let source = concat!(
+        "```rbel string id=opening bind=adventure/text\r\n",
+        "  A torch lights the crypt.\r\n\r\n",
+        "{{literal}} \\\" café\r\n",
+        "```\r\n",
+        "```rbel code\n(set calls nil)\n```\n",
+        "```rbel type=code id=assemble bind=adventure/result\n",
+        "'ignored\n(list adventure/text (set calls (join 'once calls)))\n```\n",
+        "```rbel code bind=adventure/empty\n```\n",
+        "```rbel type=string bind=adventure/pending pending\nignored\n```\n",
+    );
+    let mut evaluator = run(&files.write("bindings.rbel.md", source));
+    let text = value(&mut evaluator, "adventure/text").unwrap();
+    assert_eq!(super::document_repl::bel_text(text).unwrap(),
+        "  A torch lights the crypt.\r\n\r\n{{literal}} \\\" café\r\n");
+    crate::assert_value(&value(&mut evaluator, "(= adventure/result (list adventure/text calls))").unwrap(), "t");
+    crate::assert_value(&value(&mut evaluator, "calls").unwrap(), "(once)");
+    crate::assert_value(&value(&mut evaluator, "adventure/empty").unwrap(), "nil");
+    assert!(value(&mut evaluator, "adventure/pending").is_err());
+    assert!(value(&mut evaluator, "opening").is_err());
+}
+
+#[test]
+fn block_bindings_share_loads_and_keep_assignment_owners() {
+    let files = Files::new();
+    files.write("owner.rbel.md", "```rbel string bind=adventure/text\noriginal\n```\n");
+    files.write("writer.rbel.md", "```rbel code bind=adventure/text\n'changed\n```\n");
+    let path = files.document("main.rbel.md", concat!(
+        "(load \"owner.rbel.md\")\n(load \"owner.rbel.md\")\n",
+        "(load \"writer.rbel.md\")\n",
+    ));
+    let mut evaluator = run_with_recorded_warnings(&path);
+    crate::assert_value(&value(&mut evaluator, "adventure/text").unwrap(), "changed");
+    let events = assignment_events(&mut evaluator);
+    assert_eq!(events.len(), 1);
+    let event = super::eval::proper_list(events[0].clone()).unwrap();
+    crate::assert_value(&event[0], "adventure/text");
+    for (field, file) in [(1, "owner.rbel.md"), (2, "writer.rbel.md")] {
+        let location = super::eval::proper_list(event[field].clone()).unwrap();
+        let name = super::document_repl::bel_text(location[0].clone()).unwrap();
+        assert_eq!(Path::new(&name).file_name().unwrap(), file);
+        assert_eq!(super::document_repl::bel_text(location[1].clone()).unwrap(), "1");
+    }
+}
+
+#[test]
+fn invalid_block_bindings_and_failed_code_leave_the_target_unchanged() {
+    let files = Files::new();
+    let path = files.document("main.rbel.md", "(set target 'original)");
+    let mut evaluator = run(&path);
+    for target in ["", "(car)", "123", "nil"] {
+        let text = format!("```rbel code bind={target}\n(set target 'changed)\n```\n");
+        let child = files.write("invalid.rbel.md", &text);
+        assert!(evaluator.evaluate_source(super::source::Source::File(child)).is_err(), "{target}");
+        crate::assert_value(&value(&mut evaluator, "target").unwrap(), "original");
+    }
+    let child = files.write("failure.rbel.md",
+        "```rbel code bind=target\n(err 'failed)\n```\n");
+    assert!(evaluator.evaluate_source(super::source::Source::File(child)).is_err());
+    crate::assert_value(&value(&mut evaluator, "target").unwrap(), "original");
+}
+
+#[test]
+fn repl_bound_blocks_wait_for_closing_fences_and_save_reloadable_source() {
+    use super::eval::{proper_list, text_value};
+    let files = Files::new();
+    let mut evaluator = run(&files.document("main.rbel.md", "'ready"));
+    evaluator.load_repl().unwrap();
+    let mut fence = Value::Nil;
+    let mut transcript = Value::Nil;
+    let chunks = [
+        "```rbel string bind=adventure/text\n  First line.\n",
+        "Second line.\n", "```\n",
+        "```rbel code bind=adventure/result\n(set calls '(once))\n",
+        "(list adventure/text calls)\n", "```\n",
+    ];
+    for (i, source) in chunks.iter().enumerate() {
+        let result = proper_list(evaluator.runtime_call("rbel/repl-submit",
+            vec![fence, transcript, text_value(source)]).unwrap()).unwrap();
+        crate::assert_value(&result[0], "t");
+        fence = result[1].clone();
+        transcript = result[2].clone();
+        if i < 2 { assert!(value(&mut evaluator, "adventure/text").is_err()); }
+        if (3..5).contains(&i) { assert!(value(&mut evaluator, "calls").is_err()); }
+    }
+    assert_eq!(super::document_repl::bel_text(value(&mut evaluator, "adventure/text").unwrap()).unwrap(),
+        "  First line.\nSecond line.\n");
+    crate::assert_value(&value(&mut evaluator, "(= adventure/result (list adventure/text calls))").unwrap(), "t");
+    let saved = proper_list(transcript).unwrap().into_iter().rev()
+        .map(|piece| super::document_repl::bel_text(piece).unwrap()).collect::<String>();
+    assert_eq!(saved, chunks.concat());
+    let mut restored = run(&files.write("saved.rbel.md", &saved));
+    crate::assert_value(&value(&mut restored, "(= adventure/result (list adventure/text calls))").unwrap(), "t");
+}
+
+#[test]
+fn example_loading_uses_bound_values_and_skips_pending_bindings() {
+    let files = Files::new();
+    let source = concat!(
+        "```rbel type=string bind=story/text\nhello\n```\n",
+        "```rbel code bind=story/result\n(list story/text 'ready)\n```\n",
+        "```rbel code bind=story/result pending\n(err 'must-not-run)\n```\n",
+        "```rbel example\n(= story/result (list story/text 'ready)) => t\n```\n",
+    );
+    let path = files.write("examples.rbel.md", source);
+    let mut evaluator = Evaluator::for_document(&path).unwrap();
+    super::document::load_example_document(&mut evaluator, &path, source, |_, _| Ok(())).unwrap();
+}
+
+#[test]
+fn repl_rejects_invalid_binding_names_before_effects_and_does_not_bind_failed_code() {
+    use super::eval::{proper_list, text_value};
+    let files = Files::new();
+    let mut evaluator = run(&files.document("main.rbel.md", "(set target 'original)"));
+    evaluator.load_repl().unwrap();
+    for name in ["", "(car)", "123", "nil"] {
+        let source = format!("```rbel code bind={name}\n(set target 'changed)\n```\n");
+        let result = proper_list(evaluator.runtime_call("rbel/repl-submit",
+            vec![Value::Nil, Value::Nil, text_value(&source)]).unwrap()).unwrap();
+        crate::assert_value(&result[0], "nil");
+        crate::assert_value(&value(&mut evaluator, "target").unwrap(), "original");
+    }
+    let source = concat!(
+        "```rbel string bind=skipped pending\nignored\n```\n",
+        "```rbel type=string bind=empty\n```\n",
+        "```rbel code bind=target\n(set side-effect 'kept)\n(err 'failed)\n```\n",
+    );
+    let result = proper_list(evaluator.runtime_call("rbel/repl-submit",
+        vec![Value::Nil, Value::Nil, text_value(source)]).unwrap()).unwrap();
+    crate::assert_value(&result[0], "t");
+    crate::assert_value(&value(&mut evaluator, "target").unwrap(), "original");
+    crate::assert_value(&value(&mut evaluator, "side-effect").unwrap(), "kept");
+    crate::assert_value(&value(&mut evaluator, "empty").unwrap(), "nil");
+    assert!(value(&mut evaluator, "skipped").is_err());
+}
