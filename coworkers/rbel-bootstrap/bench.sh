@@ -11,4 +11,4 @@ runner=$(awk '
     printf '%s\n' 'Could not extract benchmark runner from areas/rbel/benchmark.rbel.md' >&2
     exit 1
 }
-exec sh -c "$runner"
+exec sh -c "$runner" bench.sh "$@"

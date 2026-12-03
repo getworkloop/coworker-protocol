@@ -75,10 +75,11 @@ finally:
     result=dict(head=subprocess.check_output(['git','rev-parse','HEAD'],text=True,cwd=root).strip(),dirty=bool(subprocess.check_output(['git','status','--porcelain'],cwd=root)),clock='time.perf_counter',provider_calls=0,completed=completed,shutdown=shutdown,phases=records)
     output_path.write_text(json.dumps(result,indent=2)+'\n')
     print('Saved',output_path,flush=True)
+    # Release the PTY before waiting for a child blocked on terminal I/O.
+    os.close(master)
     if p.poll() is None:
         p.terminate()
         try: p.wait(timeout=5)
         except subprocess.TimeoutExpired:
             p.kill()
-            p.wait()
-    os.close(master)
+            p.wait(timeout=5)
