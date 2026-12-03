@@ -2139,6 +2139,21 @@ The largest median increase was the 256-line checked submission,
 measured 0.912 to 0.911 ms.
 [Guardrail samples](results/dungeon-moves/guarded-regions-guardrails.tsv)
 
+An independent run of the unchanged checked-in reproducer used clean
+checkouts of 71276d3 and 9514fdb. After one uncounted startup on each,
+five alternating warm runs gave medians of 1,655 to 1,179 ms for bell
+and 1,840 to 1,298 ms for exit. Startup measured 880 to 899 ms and load
+6,979 to 5,895 ms. All ten runs completed with zero provider calls and
+identical submissions and rendered results for the load and both moves.
+The separate paired captures above also check raw terminal bytes.
+[Stock reproducer samples](results/dungeon-moves/guarded-regions-official.tsv)
+
+The integrated candidate matched main on 198 additional list, numeric
+and callback probes that completed within the two-second comparison
+window. A preliminary comparison of 247 probes found 49 that timed out
+on both binaries, generally with invalid argument types. Their final
+results were not established.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
