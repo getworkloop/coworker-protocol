@@ -1,0 +1,112 @@
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -3,6 +3,7 @@
+ #[cfg(not(target_os = "wasi"))]
+ mod codex_adapter;
+ mod benchmark;
++mod pred_public;
+ mod document;
+ mod document_repl;
+ mod eval;
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -150,9 +150,12 @@
+         return Err(format!("unknown timing mode {timing}"));
+     }
+     document::check_expectation(evaluator, example.form.clone(), expected.clone(), true)?;
++    evaluator.pred_start();
+     let start = Instant::now();
+     for _ in 0..calls {
+         black_box(evaluator.evaluate_bel(example.form.clone())?);
+     }
+-    Ok(start.elapsed().as_secs_f64() / f64::from(calls))
++    let elapsed = start.elapsed().as_secs_f64() / f64::from(calls);
++    crate::pred_public::finish();
++    Ok(elapsed)
+ }
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -1059,6 +1059,7 @@
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), mut arguments) => {
++                    crate::pred_public::step(Rc::as_ptr(&closure) as usize, &arguments);
+                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                     if let Some(plan) = closure.aot.get() {
+                         if plan.dependencies == self.compiler_dependencies()
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -2,7 +2,7 @@
+ #[path = "startup_image.rs"]
+ mod startup_image;
+ #[path = "base.rs"]
+-mod base;
++pub(super) mod base;
+ #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+ #[path = "library.rs"]
+ mod library;
+@@ -557,3 +557,5 @@
+     }
+     assert!(child.get("missing").is_none());
+ }
++
++impl Evaluator { pub(crate) fn pred_start(&self) {crate::pred_public::start(self.globals.get("mev").unwrap(), self.globals.get("globe").unwrap());} }
+--- a/coworkers/rbel-bootstrap/library.rs
++++ b/coworkers/rbel-bootstrap/library.rs
+@@ -332,6 +332,7 @@
+             }
+         }
+         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
++        crate::pred_public::enter(pair, args, stack);
+         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
+         if target.is_none() {
+             if self
+--- /dev/null
++++ b/coworkers/rbel-bootstrap/pred_public.rs
+@@ -0,0 +1,46 @@
++
++use crate::{Value, Pair};
++use std::{cell::RefCell,rc::Rc,time::Instant,collections::HashMap};
++#[derive(Default)]
++struct Profile { mev:usize,names:HashMap<usize,String>, pending:Vec<(usize,Instant,Value,String)>,stats:HashMap<String,(u64,u128)> }
++thread_local! {static P:RefCell<Profile>=RefCell::default();}
++fn addr(v:&Value)->usize {match v {Value::Nil=>1,Value::Pair(p)=>Rc::as_ptr(p) as usize,_=>0}}
++pub fn start(mev:&Value, globe:&Value) {
++ let Value::Closure(m)=mev else{panic!()};
++ let mut p=Profile{mev:Rc::as_ptr(m) as usize,..Profile::default()};
++ for entry in crate::eval::proper_list(globe.clone()).unwrap() {
++  let Value::Pair(e)=entry else{continue};let e=e.borrow();
++  if let Value::Symbol(n)=&e.0 {if matches!(n.as_ref(),"keep"|"no"|"cons") {p.names.insert(addr(&e.1),n.to_string());}}
++ }
++ P.with_borrow_mut(|v|*v=p);
++}
++pub fn enter(pair:&Rc<Pair>,args:&Value,stack:&Value) {P.with_borrow_mut(|p|{
++ if p.mev==0{return}
++ let mut name=p.names.get(&(Rc::as_ptr(pair) as usize)).cloned();
++ if name.as_deref()==Some("keep") {
++  let a=crate::eval::proper_list(args.clone()).unwrap();
++  name=Some(if matches!(a.get(1),Some(Value::Nil)){"keep-empty"}else{"keep-row"}.to_string());
++ }
++ if name.is_none() {
++  let Ok(parts)=crate::eval::proper_list(Value::Pair(pair.clone()))else{return};
++  if parts.len()!=5{return}
++  let pred=crate::Reader::new("(no (f _ x))").read_one().unwrap();
++  let cmp=crate::Reader::new("(f (car x) y)").read_one().unwrap();
++  if same(&parts[4],&pred){name=Some("rem-predicate".into())}
++  else if same(&parts[4],&cmp){name=Some("put-comparator".into())}
++ }
++ if let Some(name)=name {p.pending.push((addr(stack),Instant::now(),stack.clone(),name));}
++ });}
++pub fn step(call:usize,args:&[Value]){P.with_borrow_mut(|p|{
++ if p.mev!=call{return}let Some(s)=args.first()else{return};
++ while p.pending.last().is_some_and(|v|v.0==addr(s)) {
++  let (_,t,_,n)=p.pending.pop().unwrap();let ns=t.elapsed().as_nanos();
++  let e=p.stats.entry(n).or_default();e.0+=1;e.1+=ns;
++ }
++ });}
++pub fn finish(){P.with_borrow_mut(|p|{
++ let mut rows=p.stats.iter().collect::<Vec<_>>();rows.sort_by_key(|(k,_)|*k);
++ for (n,(count,ns)) in rows {eprintln!("SPAN {n} {count} {ns}");}
++ eprintln!("PENDING {}",p.pending.len());p.mev=0;
++ });}
++fn same(a:&Value,b:&Value)->bool {match (a,b){(Value::Nil,Value::Nil)=>true,(Value::Symbol(a),Value::Symbol(b))=>a==b,(Value::Pair(a),Value::Pair(b))=>{let a=a.borrow();let b=b.borrow();same(&a.0,&b.0)&&same(&a.1,&b.1)},_=>false}}

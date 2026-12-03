@@ -1,0 +1,5 @@
+keep-rem-predicate 0.003074281
+keep-trivial-predicate 0.000498658
+standalone-rem-predicate 0.001342990
+keep-empty 0.000730431
+keep-reject-row 0.002786044

@@ -1,0 +1,27 @@
+SPAN cons 20 74583
+SPAN keep-empty 20 6758081
+SPAN keep-row 20 53377123
+SPAN no 60 153496
+SPAN put-comparator 20 11060499
+SPAN rem-predicate 20 19623126
+PENDING 0
+keep-rem-predicate 0.003063490
+SPAN keep-row 20 130628
+PENDING 0
+keep-trivial-predicate 0.000517037
+SPAN no 20 50291
+SPAN put-comparator 20 11116708
+SPAN rem-predicate 20 19625999
+PENDING 0
+standalone-rem-predicate 0.001329354
+SPAN keep-empty 20 6938295
+SPAN no 20 53086
+PENDING 0
+keep-empty 0.000718948
+SPAN keep-empty 20 6817583
+SPAN keep-row 20 47456332
+SPAN no 60 165914
+SPAN put-comparator 20 11245333
+SPAN rem-predicate 20 19795582
+PENDING 0
+keep-reject-row 0.002763473
