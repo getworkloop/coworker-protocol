@@ -1661,6 +1661,75 @@ There were zero provider calls. On both builds the driver terminated
 the REPL after its post-measurement EOF timeout.
 [Warm REPL submissions, output and timings](results/dungeon-printers/warm-repl.json)
 
+## Warm Dungeon move latency
+
+The acceptance measure is the median of five provider-free runs of each
+complete move, from the PTY submission through the next REPL prompt.
+Each median must be below 20 ms, with the same submitted forms and visible
+results as the stock driver. Adventure setup and startup have separate clocks.
+
+On merged `d9107ec`, the stock CPU probe measured 6.124 and 6.566 s
+for the two moves. A separate timing-only run added stderr markers at
+the existing move boundaries. Examine took 6.169 s and exit took
+6.628 s. The synchronous `cwr/request-invocation` portion accounted
+for 5.539 and 5.597 s respectively. Sending the message took 266 and
+270 ms. Awaiting the already-completed outcome took 98 and 96 ms.
+Each of those smaller operations also exceeds the entire move budget.
+
+The first VM experiment binds plain positional closure arguments without
+constructing a continuation for each argument. The trial keeps the
+ordinary evaluator for optional or destructured arguments and for a
+nonempty process queue. Screen on the independent prepared graph read
+and rerun the real moves before considering retention.
+
+The positional trial produced identical load and move output. The
+graph read took 78.73 ms, and the moves took 5.958 and 6.374 s.
+Set it aside after screening. A separate scratch trial reused the
+existing library guard for canonical `fn` expansion dependencies
+and constructed the canonical `let` expansion from its operands in
+Bel. The graph read took 39.12 ms and the moves 3.860 and 4.133 s,
+again with identical output. These are single screening samples.
+
+A four-second macOS sample during the bell submission on stock main
+recorded 1,669 stacks. Of those, 99.5% were inside Bel evaluation.
+Allocator leaf frames accounted for 19.5%, list-to-argument conversion
+9.9%, and symbol lookup 7.5%. A separate trace that wrapped every CWR
+call distorted recursive graph setup enough to stop that trace.
+
+Extending the shared macro trial to `with`, `or`, `and`, and `do`
+reduced the prepared graph read to 29.52 ms and the moves to 2.596
+and 2.785 s. The load and both moves had exactly the stock output.
+This remains a scratch result pending semantic checks.
+
+On that build, timing only major CWR operations put the bell move's
+Roller handler at 614 ms and result submission at 911 ms exclusive of
+other traced calls. The handler and its output validator independently
+calculate `(mod 7 20)`. In separate expectation-checked probes with
+operands prepared before timing, the modulus took 561 ms and
+`(floor (/ 7 20))` with the ratio prepared took 251 ms. Direct
+division alone took 0.006 ms. Stock measurements were 1.082 s,
+762 ms, and 0.006 ms respectively. The existing division measurement
+could not predict the cost of these composed numeric operations.
+
+To split the prepared read, use the same fresh GM session, checkpoint,
+and inbox reference as the end-to-end graph fixture. On the macro
+prototype a checked read took 31.67 ms. Authorization took 17.00 ms
+including 4.77 ms for session binding. The record visibility check
+took 8.00 ms including 6.60 ms to find the record by reference and
+checkpoint. A single `get` on the prepared record list took 0.57 ms.
+These timings overlap. Each timed subcall included an identity check
+against the graph or the expected cell. The macro screening build
+passed all 126 existing native tests.
+
+With top-level evaluator timers on the macro prototype, setting the
+bell result took 2.830 s out of a 2.868 s submission. Setting the exit
+result took 2.872 s out of 3.079 s. The exit submission also evaluates
+four example forms; querying reply text took 74 ms and querying the
+conversation length took 111 ms. Time outside all recorded top-level
+evaluations was 32 ms for bell and 18 ms for exit. The timers write
+diagnostics during the run, so these last figures include tracing
+overhead. Final acceptance uses the ordinary uninstrumented PTY.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
