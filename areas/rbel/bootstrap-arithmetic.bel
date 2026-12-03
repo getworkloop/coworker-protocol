@@ -162,3 +162,45 @@
                           (let real (car (cddr value))
                             (list (list 'lit 'num (join '- (cdr real)) (cadr (cddr value)))))
                           (list value)))))))))))
+
+; Return the original real part only for finite bounded unary ratios.
+; Floor preserves its sign, including the source representation of zero.
+(def rbel/checked-real-part (value fuel)
+  (if (and (pair value) (id (car value) 'lit)
+           (pair (cdr value)) (id (cadr value) 'num)
+           (pair (cddr value)) (pair (cdr (cddr value)))
+           (no (cddr (cddr value))))
+      (let real (car (cddr value))
+        (if (and (pair real) (in (car real) '+ '-)
+                 (pair (cdr real)) (pair (cddr real)) (no (cdr (cddr real)))
+                 (rbel/printable-count (cadr real) fuel)
+                 (car (cddr real))
+                 (rbel/printable-count (car (cddr real)) fuel)
+                 (rbel/zero-imaginary (cadr (cddr value))))
+            real))))
+
+(def rbel/floor-real (value)
+  (let real (rbel/checked-real-part value (rbel/repl-host 'reader-budget))
+    (if real
+        (let parts (rbel/unary-divmod (cadr real) (car (cddr real)) nil)
+          (list (list 'lit 'num
+                  (list (car real)
+                    (rbel/unary-copy-onto (car parts)
+                      (if (and (id (car real) '-) (cadr parts)) i1)) i1)
+                  srzero))))))
+
+; For nonnegative real operands, modulo is the cross-product remainder
+; divided by the product of the denominators. All counts are ordinary Bel
+; unary lists and the existing normalizer preserves numeric cell sharing.
+(def rbel/mod-real (left right)
+  (let budget (rbel/repl-host 'reader-budget)
+    (let a (rbel/checked-real-part left budget)
+      (let b (rbel/checked-real-part right budget)
+        (if (and a b (id (car a) '+) (id (car b) '+) (cadr b))
+            (let n (rbel/unary-product (cadr a) (car (cddr b)) nil budget)
+              (let d (rbel/unary-product (car (cddr a)) (cadr b) nil budget)
+                (let scale (rbel/unary-product (car (cddr a)) (car (cddr b)) nil budget)
+                  (if (and n d scale)
+                      (list (rbel/normalized-real
+                              (cadr (rbel/unary-divmod (car n) (car d) nil))
+                              (car scale))))))))))))

@@ -31,7 +31,7 @@ rbel/reader-more rbel/reader-done rbel/reader-accept rbel/reader-open rbel/reade
 rbel/reader-step rbel/reader-iterate rbel/reader-form
 rbel/sort-length-count rbel/sort-key rbel/sort-insert-key rbel/sort-values rbel/sort-keyed rbel/sort-known-keys
 rbel/unary-cut rbel/unary-product rbel/unary-divmod rbel/unary-gcd rbel/canonical-count rbel/normalized-real
-rbel/compiled-real-add rbel/compiled-real-divide rbel/compiled-real-operation rbel/compiled-real-order
+rbel/checked-real-part rbel/floor-real rbel/mod-real rbel/compiled-real-add rbel/compiled-real-divide rbel/compiled-real-operation rbel/compiled-real-order
 """.split())
 fence_helpers = frozenset("""
 rbel/fence-descriptor rbel/fence-append-binding rbel/fence-prefix rbel/fence-word-is rbel/fence-language-p rbel/fence-directives
@@ -68,7 +68,7 @@ tail_regions = {
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
 }
-region_globals = {"rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
+region_globals = {"rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
 optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string

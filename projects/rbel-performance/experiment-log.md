@@ -1730,6 +1730,65 @@ evaluations was 32 ms for bell and 18 ms for exit. The timers write
 diagnostics during the run, so these last figures include tracing
 overhead. Final acceptance uses the ordinary uninstrumented PTY.
 
+The retained macro candidate at `a6f3a6f` copies each splice spine
+that PG's expansion would allocate. A locally rebound `fn` can expose
+and mutate that spine. All 131 native tests passed, including that
+case. One direct PTY screen on this version measured 9.496 s to load
+and 2.846 s and 3.071 s for the moves, with other builds active.
+
+A subsequent arithmetic trial routed ordinary real `floor` and
+nonnegative real `mod` through bounded Bel helpers. On the earlier
+macro build, the two prepared operations fell to about 0.18 ms and
+0.23 ms respectively. A direct PTY run on that combination took
+8.772 s to load and 1.571 s and 1.774 s for the moves. All three
+outputs matched the stock run. These are single screening runs.
+
+With the arithmetic prototype enabled, instrumentation around
+individual calls in the bell move counted 26 calls to `cwr/demo-find`
+(289 ms total), 25 to `cwr/demo-session-binding` (185 ms),
+10 to `cwr/demo-authorize` (128 ms outside traced children), and
+26 to `cwr/demo-read` (101 ms outside traced children). These costs
+motivate checking which predicates actually reach the VM when
+ordinary Bel closures capture a caller's lexical variables.
+
+Counters enabled only around the bell move's assignment recorded 4,583
+public function calls and 1,122 macro calls on the combined trial.
+The library guard admitted 1,350 calls. It declined 357 because of the
+callback, including 167 calls to `some`, 104 to `keep`, and 52 to
+`find`. Both calls to `mod` together used about 0.06 ms inside the
+guarded implementation. On the reviewed combination an independent
+one-second native sample collected 714 stacks during the bell move.
+The top leaves included VM dispatch (76), list decoding (63), symbol
+lookup (51), and argument evaluation (46). These observations support
+two separate trials: admitting captured predicates and compiling more
+of the evaluator's own Bel transitions.
+
+The final numeric implementation adds two entries to the existing Rust
+library registry. Validation, arithmetic and normalization run in plain
+Bel. Three focused native tests passed, including negative fractions,
+cell identity, cyclic numerator rejection, and live dependency changes.
+One test calls the helper directly to verify that a zero divisor
+declines. The reference evaluator can spend more than a minute in that
+case. A separate public call proves that rebinding division after a
+successful modulus reaches the replacement. All 26 existing public
+AOT tests passed in the focused run.
+
+The whole-closure screen on the arithmetic and macro combination took
+1.071 s and 1.172 s for the two moves, with exactly the stock load and
+move outputs. Prepared graph reads took 13.56 ms. The scratch compiler
+lowers captured predicates and destructuring. Review identified cache
+retention, quoted-default identity, and higher-order alias handling as
+conditions to verify before integrating it. A separate direct-`let`
+evaluator frame was rejected: only 6 bell and 8 exit admissions fell
+outside `std/field`, and total move time increased in the screen.
+
+Instrumentation on the numeric and macro combination recorded
+1,415,993 non-AOT bootstrap closure entries in the bell assignment.
+The leading closure, `host-expand-pattern-fn`, accounted for 286,867.
+These counters updated private Rust maps without changing Bel's mutation
+revision. The trace adds time, so use the uninstrumented PTY to judge
+whether reducing host expansion improves latency.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
