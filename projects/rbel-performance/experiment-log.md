@@ -1924,6 +1924,41 @@ prepared before timing. This roughly 400-fold gap is a diagnostic for
 the public interpreter and compiler work.
 [Effectful call benchmark](results/dungeon-moves/effectful-calls.rbel.md)
 
+### Automatic startup adoption and public call costs
+
+Main commit `6dc50db` removed redundant startup loads from CWP and CWR
+documents. All ten patches rebased without changes in the range diff.
+We ran the checked-in Dungeon reproducer under `direnv exec .` in two
+clean checkouts, excluded one cache-warming run per build, and alternated
+the order of the following five pairs. On main, the median adventure
+load, bell and exit took 17.236 s, 6.214 s and 6.660 s. On `321d293`,
+they took 6.228 s, 1.485 s and 1.661 s. Each run completed with zero
+provider calls and the same three submissions and rendered outputs as
+the reference. A second PTY capture compared the original terminal bytes
+through the next prompt. Both builds emitted identical bytes for bell
+(2,424) and exit (1,306).
+[Raw warm timings](results/dungeon-moves/automatic-startup-paired.tsv)
+
+A prototype compiled the loaded public field accessor, including its
+optional parameter. To separate body execution from call setup, we
+prepared the same callable, two arguments, expression and machine,
+entered the evaluator at six progressively earlier points, and checked
+that each returned `gm`. Five samples of 40 calls on the prototype gave
+cumulative medians of 8.59 µs through the compiled library call,
+20.68 µs through `applylit`, 31.78 µs through `applyf`, 118.11 µs
+through `evcall2`, 156.73 µs through `evcall`, and 158.97 µs through
+`ev`. This puts the largest observed increment around argument
+evaluation and application in `evcall2`. On the integrated evaluator,
+a single comparable sample through `applylit` took 1.160 ms.
+
+Review found three behavioral regressions in the prototype. A loaded
+function reading `err` inside `dyn` saw the global primitive. A function
+whose parameter shadowed `fn` ignored that binding when expanding
+`let`. An optional default using a global function with the same name
+as its parameter lost the identity of that public function. Each
+reproduced on the prototype and passed on the integrated evaluator.
+The prototype remains outside the branch while these cases are fixed.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
