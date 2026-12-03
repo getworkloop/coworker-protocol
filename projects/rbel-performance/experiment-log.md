@@ -1841,6 +1841,31 @@ entire test document in one environment was stopped after seven minutes.
 The repository harness installs a fresh evaluator for each private runtime
 mutation test.
 
+**Startup integration and REPL reload.** Upstream `426c09d` installs
+RBel and the standard library at startup. The six experimental commits
+rebased cleanly, yielding `1be4621`. Its production changes are identical
+to those previously measured. On that binary `std/field` returned the
+expected value without an explicit load. The modulus benchmark measured
+0.235 ms.
+
+On both startup baselines, submitting 32 identical checked examples to
+the real REPL three times took about 1 ms each before loading the
+adventure. The same paste took 10–11 ms after the load. Instrumentation
+on the pre-rebase candidate showed compiled REPL parsing, validation,
+and section execution before the first load, then zero entries to those
+compiled routines during either move. Reloading the trusted RBel setup
+reattached only the bootstrap compiler group. The REPL closures retained
+plans tied to the previous dependencies.
+
+The fix records whether the REPL group was active before a trusted
+reload and validates it again against the new environment. If a REPL
+closure has changed, its live definition runs. The independent bootstrap
+group can still attach after passing its own checks. In the real PTY on
+`1be4621` plus this change, all six 32-example submissions took about
+1 ms, including the three after loading the adventure. The new tests
+exercise the decoded REPL image, a changed finisher, and a non-REPL
+environment.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

@@ -118,6 +118,7 @@ pub(super) enum Primitive {
 }
 
 struct BundledCompiler {
+    repl: bool,
     expansion: u64,
     dependencies: Option<(u64, u64)>,
 }
@@ -271,6 +272,8 @@ impl Evaluator {
         // Loading the bundled RBel setup reinstalls its host closures. Verify
         // and attach the compiler to those fresh closures once setup finishes.
         let previous_syntax = self.syntax_revision;
+        let active_repl = self.bundled_compiler.as_ref().is_some_and(|compiler|
+            compiler.repl && compiler.dependencies == Some(self.compiler_dependencies()));
         let trusted_setup = source.matches_bundle("rbel.rbel.md", &contents)
             && self.has_bundled_compiler()
             && ["bel.rbel.md", "stdlib.rbel.md"].iter().all(|name|
@@ -291,7 +294,7 @@ impl Evaluator {
         });
         self.loaded_output.extend(output);
         if trusted_setup && result.is_ok() && self.syntax_revision == previous_syntax {
-            self.activate_bundled_compiler(false);
+            self.activate_bundled_compiler(active_repl);
         }
         result
     }
@@ -385,11 +388,15 @@ impl Evaluator {
 
     pub(super) fn activate_bundled_compiler(&mut self, _include_repl: bool) {
         self.bundled_compiler = Some(BundledCompiler {
+            repl: false,
             expansion: self.expansion_revision,
             dependencies: None,
         });
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-        if base::aot::attach(self, _include_repl) {
+        let full = base::aot::attach(self, _include_repl);
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        if full || (_include_repl && base::aot::attach(self, false)) {
+            self.bundled_compiler.as_mut().unwrap().repl = full && _include_repl;
             self.library = library::Library::prepare(&self.globals);
             let dependencies = self.compiler_dependencies();
             self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
