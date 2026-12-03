@@ -2019,6 +2019,31 @@ PTY run. All 49 existing benchmark cases passed on that build in five
 alternating pairs, with the largest median increase at 7.9%. A 150-call
 recheck of that case, character deduplication, differed by 0.4%.
 
+### Isolating mixed-plan admission
+
+Two fresh diagnostic builds used the same pure compiler, mixed dispatcher
+and startup sources. The control always declined mixed plans at the
+admission gate. Three alternating PTY pairs used the checked-in move
+submissions and compared raw output with `6dc50db` through each prompt.
+All twelve move comparisons matched. With mixed admission enabled,
+the median bell move fell from 1,036 to 915 ms (11.7%) and exit from
+1,141 to 993 ms (13.0%). Median adventure load fell from 5,695 to
+4,068 ms. Both builds still used the earlier pure compiler with known
+binding limitations. This isolates the contribution of admission within
+the prototype dispatcher. A corrected pure-only baseline is still needed
+before selecting a combined implementation.
+[All six PTY runs](results/dungeon-moves/mixed-admission-screen.tsv)
+
+A separate move-only counter on the enabled prototype recorded 1,499
+attempts and 491 admissions for each assignment. There were 706
+handoffs of primitives to public function application, 284 closure
+handoffs, 125 operator exits, 40 expression exits and 549 successful
+pure evaluations. A one-second native sample of the bell move found
+operand-list decoding on 102 of 790 sampled stacks, symbol lookup
+on 67 and pure-plan construction on 42. These inclusive counts can
+overlap. The next experiments target primitive dispatch and transitions
+between pure work and expressions that need a public continuation.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
