@@ -500,6 +500,23 @@ This case independently targets 1 ms.
 => t
 ```
 
+Prepare `rem`'s `[no (f _ x)]` predicate once with lexical `f` bound to
+`bench-put-comparator` and `x` bound to `'d`, along with a singleton row,
+before starting the clock. The row is accepted because its key is `'a`.
+Each call includes `keep`, one predicate call, construction of the result,
+and the dynamic lock and error handler scopes. This case independently
+targets 1 ms.
+
+```rbel code
+(set bench-rem-predicate (let f bench-put-comparator (let x 'd [no (f _ x)])))
+(set bench-keep-row '((a . z)))
+```
+
+```rbel id=bel-keep-rem-predicate-dynamic example calls=20
+(dyn lock t (dyn err (fn (message) 'caught) (keep bench-rem-predicate bench-keep-row)))
+=> ((a . z))
+```
+
 ## Two writes through loaded functions
 
 Time both writes and the intervening read as one operation. Each call writes the owner before reading it, then replaces it with the status.
