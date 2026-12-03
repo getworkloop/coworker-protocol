@@ -1990,6 +1990,35 @@ continuation resumed twice but skipped the final write in a 66-form
 `a` in both cases. The reference returned `ret` and `last` and wrote
 `complete` both times. These inputs remain part of prototype review.
 
+### Editing live user syntax without disabling the bootstrap compiler
+
+A constructed public closure changed its own pending branch from
+`old-branch` to `new-branch` while evaluating the condition. The
+integrated CLI returned the new branch in 0.05 s including startup. The
+pure and mixed prototypes exceeded a 3 s diagnostic timeout. Their code
+protection marked user expression pairs with the same bit used to
+protect bundled compiler dependencies. Editing a marked user pair
+therefore invalidated the startup compiler as well.
+
+The mixed prototype now records user-plan writes with a separate revision.
+The test returned the new branch in 0.46 s including startup. A direct
+guard check compiled a public closure, edited its branch, and confirmed
+the canonical startup compiler guard still passed. If the first argument
+of an application edited the next argument's source, the first call
+returned the previously scheduled value and the second call returned
+the new one, matching the reference. The revised executor also passed
+both long-spine checks and the multishot continuation trace.
+
+A real PTY screening run on the mixed build measured 4.098 s for load,
+0.924 s for bell and 0.987 s for exit. The complete move outputs matched
+the raw terminal bytes from `6dc50db`. This build includes an earlier
+version of the pure compiler. Its timings cannot establish a separate
+benefit from mixed execution or a safe combined result. The pure build
+with the stricter dynamic guard measured 1.599 s and 1.745 s in one
+PTY run. All 49 existing benchmark cases passed on that build in five
+alternating pairs, with the largest median increase at 7.9%. A 150-call
+recheck of that case, character deduplication, differed by 0.4%.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
