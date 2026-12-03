@@ -14,3 +14,11 @@
       (let body (if (cddr operands) (cons 'do (cdr operands)) (cadr operands))
         (mev s (cons (list 'lit 'clo env (car operands) body) r) m))
       (sigerr 'underargs s r m)))
+
+; Pure-region calls select their actual public callable before operands.
+; Only bridge rows with ordinary value arguments can run speculatively.
+(def rbel/region-dispatch (function bridges arguments)
+  (let row (get function bridges id)
+    (if (and row (no (car (cddr row))))
+        (apply (cadr row) arguments)
+        (err 'rbel-region-declined))))

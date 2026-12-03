@@ -229,11 +229,18 @@
     (let operands (cdr form)
       (if (or
             (no (id (type operator) 'symbol))
-            (public-plan-member operator locals)
             (and
               (in operator 'let 'or)
               (public-region-shadowed (list 'fn 'list 'scope 'let) locals)))
             nil
+          (public-plan-member operator locals)
+            (if (no (public-plan-form-entry operator environment))
+                (let arguments (public-plan-arguments operands locals owners environment fuel)
+                  (if arguments
+                      (join (list 'rbel-region-dispatch operator
+                                  'rbel-region-bridges
+                                  (public-plan-new-list (car arguments)))
+                            (cdr arguments)))))
           (id operator 'quote)
             (if (and (pair operands) (no (cdr operands))) (public-plan-quote (car operands) fuel))
           (id operator 'if)
@@ -295,3 +302,22 @@
   (if (no pattern) t
       (and fuel (pair pattern))
       (public-region-proper-parameters (cdr pattern) (cdr fuel))))
+
+; Collect dispatcher operand names in the generated form, with opaque
+; literals and one shared work budget. An incomplete walk declines admission.
+(def public-region-callees (form names fuel)
+  (if (no fuel) nil
+      (atom form) (join names (cdr fuel))
+      (in (car form) 'quote 'lit) (join names (cdr fuel))
+      (let names (if (and (id (car form) 'rbel-region-dispatch)
+                         (id (type (cadr form)) 'symbol)
+                         (no (public-plan-member (cadr form) names)))
+                    (cons (cadr form) names) names)
+        (let head (public-region-callees (car form) names (cdr fuel))
+          (if head (public-region-callees (cdr form) (car head) (cdr head)))))))
+
+(def public-region-root (pattern body captures owners environment fuel)
+  (let prepared (public-region-function pattern body captures owners environment fuel)
+    (if prepared
+        (let callees (public-region-callees (car prepared) nil fuel)
+          (if callees (cons (car prepared) (car callees)))))))

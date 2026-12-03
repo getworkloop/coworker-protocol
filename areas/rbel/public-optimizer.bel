@@ -24,7 +24,7 @@
       (or (no fuel) (no arguments) (atom parameters) (atom arguments)) nil
       (let name (car parameters)
         (if (or (no (id (type name) 'symbol)) (literal name) (id name 'lit)
-                (in name 'rbel-compiled-self 'rbel-compiled-target 'rbel-compiled-assigned 'rbel-compiled-discard 'rbel-compiled-pattern 'rbel-compiled-subject 'quote 'rbel-branch 'rbel-closure)
+                (in name 'rbel-region-bridges 'rbel-region-dispatch 'rbel-compiled-self 'rbel-compiled-target 'rbel-compiled-assigned 'rbel-compiled-discard 'rbel-compiled-pattern 'rbel-compiled-subject 'quote 'rbel-branch 'rbel-closure)
                 (public-plan-member name seen))
             nil
             (public-plan-parameters (cdr parameters) (cdr arguments)

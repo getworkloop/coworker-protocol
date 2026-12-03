@@ -85,15 +85,52 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
     }
 }
 
-pub(in super::super) fn make_region(evaluator: &mut Evaluator, parameters: Value, body: Value, captures: Value, globe: Value) -> Option<Value> {
+pub(in super::super) fn make_region(
+    evaluator: &mut Evaluator,
+    parameters: Value,
+    body: Value,
+    captures: Value,
+    globe: Value,
+) -> Option<(Value, Value, Value)> {
     let bridges = evaluator.public_region_bridges()?;
-    let environment = list([globe, evaluator.globals.get("forms")?.clone(), Value::Nil,
-        PUBLIC_LOOKUP_FUEL.with(Clone::clone), super::symbol("t"), bridges]);
+    let environment = list([
+        globe,
+        evaluator.globals.get("forms")?.clone(),
+        Value::Nil,
+        PUBLIC_LOOKUP_FUEL.with(Clone::clone),
+        super::symbol("t"),
+        bridges.clone(),
+    ]);
     let fuel = list(std::iter::repeat_n(Value::Nil, 512));
-    let prepared = PUBLIC_REGION?(evaluator, &[parameters, body, captures.clone(), Value::Nil, environment, fuel]).ok()?;
+    let prepared = PUBLIC_REGION?(
+        evaluator,
+        &[parameters, body, captures.clone(), Value::Nil, environment, fuel],
+    ).ok()?;
     let Value::Pair(prepared) = prepared else { return None };
-    let body = prepared.borrow().0.clone();
-    evaluator.runtime_form(list([super::symbol("rbel-closure"), captures, body])).ok()
+    let (body, callees) = prepared.borrow().clone();
+    let dispatched = !matches!(callees, Value::Nil);
+    let parameters = if dispatched {
+        super::entry(super::symbol("rbel-region-bridges"), captures)
+    } else {
+        captures
+    };
+    let factory = list([super::symbol("rbel-closure"), parameters, body]);
+    let factory = if dispatched {
+        let dispatcher = evaluator.globals.get("rbel/region-dispatch")?.clone();
+        list([
+            list([
+                super::symbol("rbel-closure"),
+                list([super::symbol("rbel-region-dispatch")]),
+                factory,
+            ]),
+            list([super::symbol("quote"), dispatcher]),
+        ])
+    } else {
+        factory
+    };
+    evaluator.runtime_form(factory).ok().map(|factory| {
+        (factory, callees, if dispatched { bridges } else { Value::Nil })
+    })
 }
 
 pub(in super::super) fn same_syntax(expected: &Value, actual: &Value) -> bool {

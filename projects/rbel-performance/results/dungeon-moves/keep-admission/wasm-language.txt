@@ -1,0 +1,19 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+[0mdirenv: nix-direnv: Using cached dev shell
+
+running 1 test
+test tests::bel_language_examples ... warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 163 filtered out; finished in 0.97s
+
+
+running 1 test
+test tests::bel_reports_call_and_syntax_errors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 163 filtered out; finished in 0.03s
+

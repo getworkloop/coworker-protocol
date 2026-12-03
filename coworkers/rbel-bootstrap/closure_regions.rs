@@ -113,6 +113,26 @@ struct Template {
     syntax_revision: (u64, u64),
     referenced: u8,
     target: Option<Value>,
+    dispatched: bool,
+    bridges: Value,
+    callees: Vec<Rc<str>>,
+}
+
+// Preparation is per activation. It never enters the reusable template cache.
+// Existing walkers/lowering also have their own per-proof bounds.
+struct Preparation {
+    remaining: usize,
+    active: HashSet<usize>,
+    proved: HashMap<usize, Value>,
+}
+impl Preparation {
+    fn new() -> Self {
+        Self {
+            remaining: 32,
+            active: HashSet::new(),
+            proved: HashMap::new(),
+        }
+    }
 }
 
 fn address(value: &Value) -> usize {
@@ -497,6 +517,42 @@ impl Evaluator {
         globe: &Value,
         shadows: &[Rc<str>],
     ) -> Option<Value> {
+        self.prepare_public_region(source, globe, shadows, &mut Preparation::new())
+    }
+
+    fn prepare_public_region(
+        &mut self,
+        source: &Value,
+        globe: &Value,
+        shadows: &[Rc<str>],
+        preparation: &mut Preparation,
+    ) -> Option<Value> {
+        let key = address(source);
+        if let Some(target) = preparation.proved.get(&key) {
+            return Some(target.clone());
+        }
+        if preparation.remaining == 0
+            || preparation.active.len() == 16
+            || !preparation.active.insert(key)
+        {
+            return None;
+        }
+        preparation.remaining -= 1;
+        let result = self.prepare_public_region_body(source, globe, shadows, preparation);
+        preparation.active.remove(&key);
+        if let Some(target) = &result {
+            preparation.proved.insert(key, target.clone());
+        }
+        result
+    }
+
+    fn prepare_public_region_body(
+        &mut self,
+        source: &Value,
+        globe: &Value,
+        shadows: &[Rc<str>],
+        preparation: &mut Preparation,
+    ) -> Option<Value> {
         let parts = bounded_list(source.clone(), 6)?;
         let [tag, kind, lexical, params, body] = parts.as_slice() else {
             return None;
@@ -516,6 +572,8 @@ impl Evaluator {
             &mut 128,
             self.globals.get("vmark")?,
         )?;
+        // Environments are mutable public data; bound speculative discovery.
+        bounded_list(lexical.clone(),256)?;
         let captures = symbol_bindings(lexical.clone())?;
         let mut names: Vec<_> = captures.keys().cloned().collect();
         names.sort();
@@ -550,8 +608,20 @@ impl Evaluator {
             let bindings = symbol_bindings(globe.clone())?;
             let (dependencies, referenced) = dependencies(self, params, body, &names, &bindings)?;
             let captures = list(names.iter().map(|name| Value::Symbol(name.clone())));
-            let target =
+            let compiled =
                 base::aot::make_region(self, params.clone(), body.clone(), captures, globe.clone());
+            let (target, callees, bridges) = match compiled {
+                Some((target, callees, bridges)) => (Some(target), callees, bridges),
+                None => (None, Value::Nil, Value::Nil),
+            };
+            let callees: Vec<Rc<str>> = bounded_list(callees, 128)?
+                .into_iter()
+                .map(|callee| match callee {
+                    Value::Symbol(name) => Some(name),
+                    _ => None,
+                })
+                .collect::<Option<_>>()?;
+            let dispatched = !callees.is_empty();
             let syntax_revision = (self.syntax_revision, self.public_syntax_revision);
             // Retain syntax only, never this invocation's captured environment.
             // A bounded FIFO also limits retention of replaced global constants.
@@ -572,6 +642,9 @@ impl Evaluator {
                     referenced,
                     syntax_revision,
                     target,
+                    dispatched,
+                    bridges,
+                    callees,
                 },
             );
         }
@@ -583,13 +656,50 @@ impl Evaluator {
             return None;
         }
         let target = entry.target.clone()?;
-        self.call(
-            target,
-            names.iter().map(|name| captures[name].clone()).collect(),
-            &Scope::default(),
-            0,
-        )
-        .ok()
+        let dispatched = entry.dispatched;
+        let callees = entry.callees.clone();
+        let cached_bridges = entry.bridges.clone();
+        let mut bridges = Value::Nil;
+        if dispatched {
+            // Recheck canonical dispatch targets under this activation's shadows.
+            for row in bounded_list(cached_bridges, 256)? {
+                let fields = bounded_list(row.clone(), 4)?;
+                // Library reattachment replaces the region cache and bridge registry.
+                // Inspect the original target, before any numeric decline wrapper.
+                let public = fields.first()?;
+                let target = self.library.targets
+                    .get(&(address(public) as *const super::super::super::Pair))
+                    .map(|(_, target)| target.clone())
+                    .unwrap_or(fields.get(1)?.clone());
+                let flags = canonical_references(self, &target);
+                if !shadows.iter().any(|name| flags & dynamic_flag(name) != 0) {
+                    bridges = super::entry(row, bridges);
+                }
+            }
+            let mut seen = HashSet::new();
+            for name in callees {
+                let Some(public) = captures.get(&name) else { continue };
+                let Some(parts) = bounded_list(public.clone(), 5) else { continue };
+                if !matches!(parts.as_slice(), [tag, kind, _, _, _]
+                    if identical(tag, &symbol("lit")) && identical(kind, &symbol("clo")))
+                    || !seen.insert(address(public))
+                {
+                    continue;
+                }
+                // Raw captures remain data; only the dispatcher sees proved targets.
+                if let Some(target) = self.prepare_public_region(public, globe, shadows, preparation) {
+                    bridges = super::entry(
+                        list([public.clone(), target, Value::Nil, Value::Nil]),
+                        bridges,
+                    );
+                }
+            }
+        }
+        let mut arguments: Vec<_> = names.iter().map(|name| captures[name].clone()).collect();
+        if dispatched {
+            arguments.insert(0, bridges);
+        }
+        self.call(target, arguments, &Scope::default(), 0).ok()
     }
 }
 
@@ -975,6 +1085,142 @@ mod tests {
         crate::assert_value(&result, "(t (head middle))");
     }
     #[test]
+    fn lexical_dispatch_uses_live_callable_values_and_preserves_data_identity() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let params = list([symbol("f"), symbol("x"), symbol("y")]);
+        let source = public(params, crate::Reader::new("(f x y)").read_one().unwrap(), Value::Nil);
+        let target = e.pure_public_closure(&source, &globe).expect("lexical dispatcher");
+        let id = value_for(&symbol("id"), globe.clone()).unwrap();
+        let join = value_for(&symbol("join"), globe.clone()).unwrap();
+        let row = list([symbol("head")]);
+        crate::assert_value(&e.call(target.clone(), vec![id, row.clone(), row.clone()], &Scope::default(), 0).unwrap(), "t");
+        let result = e.call(target, vec![join, row.clone(), Value::Nil], &Scope::default(), 0).unwrap();
+        let Value::Pair(pair) = result else {
+            panic!("join pair")
+        };
+        assert!(identical(&pair.borrow().0, &row));
+        assert!(e.pure_public_closure_with_shadows(&source, &globe, &[Rc::from("err")]).is_some());
+        assert!(e.pure_public_closure_with_shadows(&source, &globe, &[Rc::from("lock")]).is_some());
+    }
+    #[test]
+    fn lexical_dispatch_refuses_callback_bridges_before_running_user_code() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        e.evaluate_bel(crate::Reader::new("(set region-dispatch-events (join nil nil))").read_one().unwrap()).unwrap();
+        let callback = e.evaluate_bel(crate::Reader::new("(fn (x) (xdr region-dispatch-events (join x (cdr region-dispatch-events))))").read_one().unwrap()).unwrap();
+        let params = list([symbol("f"), symbol("callback"), symbol("items")]);
+        let source = public(params, crate::Reader::new("(f callback items)").read_one().unwrap(), Value::Nil);
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        let map = value_for(&symbol("map"), globe.clone()).unwrap();
+        let items = list([symbol("a"), symbol("b")]);
+        assert!(e.call(target, vec![map.clone(), callback.clone(), items.clone()], &Scope::default(), 0).is_err());
+        crate::assert_value(&e.evaluate_bel(symbol("region-dispatch-events")).unwrap(), "(nil)");
+        e.evaluate_bel(list([quote(source), quote(map), quote(callback), quote(items)])).unwrap();
+        crate::assert_value(&e.evaluate_bel(symbol("region-dispatch-events")).unwrap(), "(nil b a)");
+    }
+    #[test]
+    fn captured_dispatch_rechecks_nested_live_cells_and_keeps_raw_values() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let source = e.evaluate_bel(crate::Reader::new("(let f id (let first (fn (x y) (f x y)) (fn (x y) (first x y))))").read_one().unwrap()).unwrap();
+        let fields = bounded_list(source.clone(), 5).unwrap();
+        let cell = bounded_list(fields[2].clone(), 256).unwrap().into_iter().find(|cell|             matches!(cell, Value::Pair(pair) if identical(&pair.borrow().0, &symbol("f")))).unwrap();
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        crate::assert_value(&e.call(target, vec![symbol("a"), symbol("b")], &Scope::default(), 0).unwrap(), "nil");
+        let join = value_for(&symbol("join"), globe.clone()).unwrap();
+        e.runtime_call("xdr", vec![cell, join]).unwrap();
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        crate::assert_value(&e.call(target, vec![symbol("a"), symbol("b")], &Scope::default(), 0).unwrap(), "(a . b)");
+        let outer = public(list([symbol("x"), symbol("y")]), crate::Reader::new("(join f (f x y))").read_one().unwrap(), list([super::entry(symbol("f"), source.clone())]));
+        let target = e.pure_public_closure(&outer, &globe).unwrap();
+        let result = e.call(target, vec![symbol("a"), symbol("b")], &Scope::default(), 0).unwrap();
+        let Value::Pair(result) = result else {
+            panic!("raw data result")
+        };
+        assert!(identical(&result.borrow().0, &source));
+        crate::assert_value(&result.borrow().1, "(a . b)");
+    }
+    #[test]
+    fn captured_dispatch_cycles_and_deep_proof_chains_decline_boundedly() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let params = list([symbol("x"), symbol("y")]);
+        let body = crate::Reader::new("(f x y)").read_one().unwrap();
+        let cell = super::entry(symbol("f"), Value::Nil);
+        let source = public(params.clone(), body.clone(), list([cell.clone()]));
+        e.runtime_call("xdr", vec![cell, source.clone()]).unwrap();
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        assert!(e.call(target, vec![symbol("a"), symbol("b")], &Scope::default(), 0).is_err());
+        let mut source = value_for(&symbol("id"), globe.clone()).unwrap();
+        for _ in 0..40 {
+            source = public(params.clone(), body.clone(), list([super::entry(symbol("f"), source)]));
+        }
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        assert!(e.call(target, vec![symbol("a"), symbol("b")], &Scope::default(), 0).is_err());
+        assert_eq!(e.library.regions.templates.len(), 1, "one reusable body, no capture-instance cache");
+    }
+    #[test]
+    fn captured_dispatch_does_not_run_effectful_closures_during_proof() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        e.evaluate_bel(crate::Reader::new("(set region-dispatch-effects (join nil nil))").read_one().unwrap()).unwrap();
+        let effect = e.evaluate_bel(crate::Reader::new("(fn (x) (xdr region-dispatch-effects (join x (cdr region-dispatch-effects))))").read_one().unwrap()).unwrap();
+        let source = public(list([symbol("x")]), crate::Reader::new("(f x)").read_one().unwrap(), list([super::entry(symbol("f"), effect)]));
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        assert!(e.call(target, vec![symbol("once")], &Scope::default(), 0).is_err());
+        crate::assert_value(&e.evaluate_bel(symbol("region-dispatch-effects")).unwrap(), "(nil)");
+        e.evaluate_bel(list([quote(source), quote(symbol("once"))])).unwrap();
+        crate::assert_value(&e.evaluate_bel(symbol("region-dispatch-effects")).unwrap(), "(nil once)");
+    }
+    #[test]
+    fn captured_dispatch_templates_release_derived_runtime_environments() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let weak = {
+            let payload = list([symbol("payload")]);
+            let Value::Pair(pair) = &payload else {
+                unreachable!()
+            };
+            let weak = Rc::downgrade(pair);
+            let leaf = public(list([symbol("x")]), symbol("x"), list([super::entry(symbol("unused"), payload)]));
+            let source = public(list([symbol("x")]), crate::Reader::new("(f x)").read_one().unwrap(), list([super::entry(symbol("f"), leaf)]));
+            let target = e.pure_public_closure(&source, &globe).unwrap();
+            crate::assert_value(&e.call(target, vec![symbol("value")], &Scope::default(), 0).unwrap(), "value");
+            weak
+        };
+        assert!(weak.upgrade().is_none(), "template retained an activation's derived row");
+    }
+    #[test]
+    fn lexical_dispatch_cache_obeys_private_helper_rebinding_body_edits_and_restore() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let source = public(list([symbol("f"), symbol("x"), symbol("y")]), crate::Reader::new("(f x y)").read_one().unwrap(), Value::Nil);
+        let id = value_for(&symbol("id"), globe.clone()).unwrap();
+        let arguments = list([id, symbol("a"), symbol("a")]);
+        let call = [source, arguments, Value::Nil, globe];
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(t)");
+        let original = e.globals["rbel/region-dispatch"].clone();
+        e.runtime_form(crate::Reader::new("(rbel-bind 'rbel/region-dispatch (rbel-closure (function bridges arguments) 'wrong))").read_one().unwrap()).unwrap();
+        crate::assert_value(&e.fast_library(&call).unwrap(), "nil");
+        e.globals.insert(Rc::from("rbel/region-dispatch"), original.clone());
+        e.activate_bundled_compiler(false);
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(t)");
+        let Value::Closure(closure) = original else {
+            panic!("private dispatcher closure")
+        };
+        let Value::Pair(body) = &closure.body else {
+            panic!("dispatcher body")
+        };
+        assert!(body.compiled_syntax.get());
+        let head = body.borrow().0.clone();
+        e.runtime_call("xar", vec![closure.body.clone(), symbol("quote")]).unwrap();
+        crate::assert_value(&e.fast_library(&call).unwrap(), "nil");
+        e.runtime_call("xar", vec![closure.body.clone(), head]).unwrap();
+        e.activate_bundled_compiler(false);
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(t)");
+    }
+    #[test]
     fn trusted_if_reattachment_requires_descriptor_and_live_registry_identity() {
         let mut e = evaluator();
         let original = e.globals["if"].clone();
@@ -1072,4 +1318,24 @@ mod tests {
         assert_ne!(e.compiler_dependencies(), before);
         assert!(!e.has_bundled_compiler());
     }
+    #[test]
+    fn selected_captured_dynamic_reads_decline_and_pure_calls_survive_shadows() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let source = e.evaluate_bel(crate::Reader::new("(let f = (let g (fn (x y) (f (car x) y)) (let x 'd (fn (_) (no (g _ x))))))").read_one().unwrap()).unwrap();
+        let shadows = vec![Rc::from("err"), Rc::from("lock")];
+        let target = e.pure_public_closure_with_shadows(&source, &globe, &shadows).unwrap();
+        crate::assert_value(&e.call(target, vec![list([symbol("a")])], &Scope::default(), 0).unwrap(), "t");
+        let source = e.evaluate_bel(crate::Reader::new("(let f (fn (x) lock) (fn (x) (f x)))").read_one().unwrap()).unwrap();
+        let target = e.pure_public_closure_with_shadows(&source, &globe, &shadows).unwrap();
+        assert!(e.call(target, vec![symbol("a")], &Scope::default(), 0).is_err());
+    }
+    #[test]
+    fn captured_callback_error_replays_public_handler_once() {
+        let mut e = evaluator();
+        let text = "(do (set region-error-events (join nil nil)) (let f (fn (x) (err 'failure)) (dyn lock t (dyn err (fn (message) (do (xdr region-error-events (join message (cdr region-error-events))) nil)) (keep (fn (x) (f x)) '(a))))))";
+        e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
+        crate::assert_value(&e.evaluate_bel(symbol("region-error-events")).unwrap(), "(nil failure)");
+    }
+
 }

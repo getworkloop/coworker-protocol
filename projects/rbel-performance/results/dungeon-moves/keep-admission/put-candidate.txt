@@ -1,0 +1,8 @@
+put-plain 0.001986783
+put-dyn 0.002187179
+rem-captured 0.001278117
+rem-direct 0.001175263
+cmp-hit 0.000377699
+cmp-miss 0.000375142
+direct-hit 0.000344355
+bindings-only 0.000197810
