@@ -2296,6 +2296,33 @@ trial passed 151 cases and failed the active PG document examples at
 `(cut "foobar" 2 -1)`. The corrected experimental evaluator returns
 `"ooba"` and passes the focused resumed-error and literal-parameter checks.
 
+## Time inside public calls on merged main
+
+A diagnostic build started a timer when the VM received a selected
+public callable and stopped it on the next visit to that call's saved
+continuation stack in `mev`. Probes only observed runtime events.
+Stripping the timing lines left both terminal transcripts byte-identical
+to the controls.
+
+In a trace limited to selected functions, all 11 `put` returns were
+observed on each move. Together they took 254.8 ms on bell and 252.8 ms
+on exit. Their 11 nested `rem` calls took 242.8 and 240.8 ms. The 26
+and 28 graph lookups took 145.0 and 163.0 ms. The 141 and 149
+`std/field` calls together took less than 3 ms per move.
+
+A broader trace assigned overlapping intervals to the most recently
+entered observed call with a matching return. About 250 ms on each
+move fell inside `keep`, and 80 and 84 ms inside `some`. Inclusive
+times include nested and recursive calls. The final column excludes
+the time assigned to deeper observed calls, and still includes work in
+unobserved callees. The table also records entries and matched returns
+because nonlocal control paths need not revisit the original stack.
+[Public call times in milliseconds](results/dungeon-moves/public-call-times.tsv)
+
+The corrected staged evaluator independently passed all 158 native tests
+in 832.91 seconds, including the PG reference document and new regression
+cases. The earlier performance result remains below the retention cutoff.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
