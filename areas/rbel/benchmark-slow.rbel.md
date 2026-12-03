@@ -1,6 +1,12 @@
-# RBel benchmarks under 20 ms
+# RBel benchmarks with a 20 ms target
 
-Run this tier with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 20ms`. The executable examples below use an already-built native binary.
+Run this tier with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 20ms`. The executable examples below use an already-built native binary. The runner labels each five-sample median.
+
+| Median | Report label |
+| --- | --- |
+| At or below 20 ms | meets target |
+| Above 20 ms through 25 ms | uses buffer |
+| Above 25 ms | exceeds buffer |
 
 ## Cold startup
 
