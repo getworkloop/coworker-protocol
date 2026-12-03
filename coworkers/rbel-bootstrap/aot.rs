@@ -1429,4 +1429,36 @@ mod tests {
         crate::assert_value(&actual, "nil");
     }
 
+    #[test]
+    fn compiled_word_special_preserves_punctuation_and_long_word_scanning() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        for (text, expected) in [
+            ("", "nil"), ("dungeon-crawler/conversation-ref", "nil"),
+            ("name_with-dash/slash", "nil"), ("~prefix", "nil"),
+            ("a|b", "t"), ("a:b", "t"), ("a!b", "t"), ("a.b", "t"),
+            ("|first", "t"), ("last.", "t"), ("cwp://example", "t"),
+        ] {
+            let value = evaluator.runtime_call("rbel/word-special", vec![text_value(text)]).unwrap();
+            crate::assert_value(&value, expected);
+        }
+        let long = text_value(&"a".repeat(4096));
+        crate::assert_value(&evaluator.runtime_call("rbel/word-special", vec![long]).unwrap(), "nil");
+    }
+
+    #[test]
+    fn compiled_word_special_observes_rebound_helper_and_mutated_source() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.runtime_call("rbel/word-special", vec![text_value("ordinary")]).unwrap();
+        let update = Reader::new("(rbel-bind 'rbel/word-special (rbel-closure (cs) 'changed))").read_one().unwrap();
+        evaluator.runtime_form(update).unwrap();
+        crate::assert_value(&evaluator.runtime_call("rbel/word-special", vec![text_value("ordinary")]).unwrap(), "changed");
+
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.runtime_call("rbel/word-special", vec![text_value("ordinary")]).unwrap();
+        let Value::Closure(closure) = evaluator.globals["rbel/word-special"].clone() else { unreachable!() };
+        evaluator.runtime_call("xar", vec![closure.body.clone(), symbol("quote")]).unwrap();
+        evaluator.runtime_call("xdr", vec![closure.body.clone(), list([symbol("changed")])]).unwrap();
+        crate::assert_value(&evaluator.runtime_call("rbel/word-special", vec![text_value("ordinary")]).unwrap(), "changed");
+    }
+
 }
