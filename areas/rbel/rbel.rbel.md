@@ -2,6 +2,8 @@
 
 ### By Randall Bennett 29 Nov 2026
 
+RBel is a programming language built for people, ai, and software to work together.
+
 If Coworker Protocol (CWP) is the operating system for AI, software and people to work together, RBel is the programming language we use to work with it. Here, we're going to define the lowest level definition of RBel.
 
 Paul Graham's Bel language is the sole source of inspiration for the tactical syntax and norms we follow in RBel (or Readable Bel, pronounced "Rebel"). If something isn't defined in RBel, default to Bel. If something isn't defined in Bel, use your best judgment.

@@ -2,6 +2,8 @@
 
 Coworker Protocol (CWP) describes how people, AI, and software work together. Pocket Monsters shows how a person, software, and AI can take turns as the same game master.
 
+[RBel](areas/rbel/rbel.rbel.md) is a programming language built for people, ai, and software to work together. An RBel document can explain a rule, define it in executable code, and put a runnable example beside it.
+
 ## Trace one action
 
 The [Roller lifecycle](areas/cwp/text-adventuring/invocation-roller.rbel.md)
