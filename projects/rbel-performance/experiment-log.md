@@ -2044,6 +2044,29 @@ on 67 and pure-plan construction on 42. These inclusive counts can
 overlap. The next experiments target primitive dispatch and transitions
 between pure work and expressions that need a public continuation.
 
+## Dec 3 — Pure evaluator regions with dynamic binding guards
+
+The candidate admitted a pure expression only when the live bindings it
+depends on still matched. Five alternating pairs used the real PTY,
+the stock submissions and the same loaded adventure. Each of the 20
+move outputs matched the raw output from main byte for byte. The
+driver recorded zero provider calls in all ten runs. The control used
+the warm-move branch with REPL reattachment at b26ba41.
+
+Median bell time fell from 1,609 to 1,220 ms (24.2%) and exit from
+1,805 to 1,313 ms (27.3%). Load fell from 6,875 to 5,817 ms.
+These measurements precede caching the dynamic dependency flags.
+[Five paired samples](results/dungeon-moves/pure-relevant-pairs.tsv)
+
+An instrumented mixed-evaluator prototype separately counted 33,905
+distinct anonymous-function body pairs and 37,734 distinct body pairs
+passed to host-expand-pattern-fn during the bell move. The most
+frequent body head in both groups was if. The profiler retained weak
+references to distinguish fresh allocations. Counts span VM and native
+dispatch and measure body identities, so they cannot be read as counts
+of distinct functions. This motivates measuring compiled execution of
+entire pure segments, including the cost of constructing fresh bodies.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
