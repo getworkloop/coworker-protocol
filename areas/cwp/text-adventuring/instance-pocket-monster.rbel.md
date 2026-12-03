@@ -7,7 +7,6 @@ supply adapter implementations. Loading this document explicitly assembles
 one in-memory graph and runs no game turns or provider requests.
 
 ```rbel code=pocket-monster-graph-refs
-(load "rbel.rbel.md")
 (load "runtime-demo.rbel.md")
 (load "pack.rbel.md")
 (load "runtime-bindings.rbel.md")

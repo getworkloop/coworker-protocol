@@ -5,8 +5,6 @@ The adapter retains its Codex thread for the REPL session. Defining the hook
 does not start Codex or send a message.
 
 ```rbel code=codex-live-hook
-(load "rbel.rbel.md")
-
 (def pocket-monster/codex-live-text (text)
   (rbel/codex-turn
     (append

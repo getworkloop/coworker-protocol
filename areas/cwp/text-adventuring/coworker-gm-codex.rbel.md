@@ -6,8 +6,6 @@ reads the player’s message and obtains a Codex reply. Both submit the text
 through the same CWR reply action.
 
 ```rbel code=gm-codex-respond
-(load "rbel.rbel.md")
-
 (set text-adventuring/gm-codex-prepared-text
   "Your companion stops at the foot of the ruined watchtower. Fresh tracks lead around the fallen doorway, and a faint light flickers in an upstairs window. What do you do?")
 

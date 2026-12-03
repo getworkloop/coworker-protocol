@@ -5,8 +5,6 @@ action below computes 8 and runs through the shared runtime. The small fixture
 function remains available for callers that need only the prepared value.
 
 ```rbel code=roller-fixture-roll
-(load "rbel.rbel.md")
-
 (def text-adventuring/roller-fixture-roll (sides seed)
   (if (= (list sides seed) '(20 7))
       8
