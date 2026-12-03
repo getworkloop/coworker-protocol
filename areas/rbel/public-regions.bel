@@ -268,6 +268,11 @@
                               environment
                               (cdr value))
                             (if function (join (list (car function) (car value)) (cdr function)))))))
+          (and (id operator 'list) (car (cddr (cddr environment)))
+               (no (public-plan-form-entry 'list environment))
+               (public-plan-current-library-binding 'list environment))
+            (let prepared (public-plan-arguments operands locals owners environment fuel)
+              (if prepared (join (public-plan-new-list (car prepared)) (cdr prepared))))
           (let entry (public-plan-cell operator (car environment) (cadr (cddr environment)))
             (if entry (public-region-operator (cdr entry) operands locals owners environment fuel)))))))
 

@@ -9,7 +9,41 @@ pub(super) struct Regions {
     templates: HashMap<Key, Template>,
     order: VecDeque<Key>,
     host_references: HashMap<usize, u8>,
+    pub(super) host_if: Option<Value>,
 }
+// Library reattachment may follow a live host binding change. Trust only
+// the bundled descriptor whose registry entry is the verified transformer.
+pub(super) fn trusted_host_if(globals: &GlobalBindings) -> Option<Value> {
+    let callable = globals.get("if")?;
+    let fields = bounded_list(callable.clone(), 3)?;
+    let [literal, tag, transformer] = fields.as_slice() else {
+        return None;
+    };
+    if !identical(literal, &symbol("lit")) || !identical(tag, &symbol("static-mac")) {
+        return None;
+    }
+    let descriptor = bounded_list(transformer.clone(), 3)?;
+    let [literal, tag, name] = descriptor.as_slice() else {
+        return None;
+    };
+    if !identical(literal, &symbol("lit"))
+        || !identical(tag, &symbol("prim"))
+        || !identical(name, &symbol("bootstrap-expand-if"))
+    {
+        return None;
+    }
+    let expected = globals.get("bootstrap-expand-if")?;
+    let registry = bounded_list(globals.get("bootstrap-primitives")?.clone(), 1024)?;
+    let registered = registry.into_iter().find_map(|entry| {
+        let Value::Pair(cell) = entry else {
+            return None;
+        };
+        let fields = cell.borrow();
+        identical(&fields.0, name).then(|| fields.1.clone())
+    })?;
+    identical(&registered, expected).then(|| callable.clone())
+}
+
 #[derive(Clone, Hash, PartialEq, Eq)]
 enum PatternToken {
     Nil,
@@ -168,18 +202,21 @@ fn canonical_references(e: &mut Evaluator, target: &Value) -> u8 {
 // allowed dynamic name is never hidden by a public/native call boundary.
 fn host_references(e: &Evaluator, target: &Value) -> u8 {
     let mut names = 0u8;
-    let mut pending = vec![target.clone()];
+    let mut pending = vec![(target.clone(), true)];
     let mut pairs = HashSet::new();
     let mut closures = HashSet::new();
     let mut budget = 16384usize;
-    while let Some(value) = pending.pop() {
+    while let Some((value, expression)) = pending.pop() {
         if budget == 0 {
             return 15;
         }
         budget -= 1;
         match value {
             Value::Closure(closure) if closures.insert(Rc::as_ptr(&closure)) => {
-                pending.extend([closure.parameters.clone(), closure.body.clone()]);
+                pending.extend([
+                    (closure.parameters.clone(), false),
+                    (closure.body.clone(), true),
+                ]);
                 for (name, _) in closure.lexical.local_pair.iter().flatten() {
                     names |= dynamic_flag(name);
                 }
@@ -193,7 +230,7 @@ fn host_references(e: &Evaluator, target: &Value) -> u8 {
                         .iter()
                         .flatten()
                         .filter(|(_, v)| matches!(v, Value::Closure(_)))
-                        .map(|(_, v)| v.clone()),
+                        .map(|(_, v)| (v.clone(), true)),
                 );
                 pending.extend(
                     closure
@@ -201,19 +238,74 @@ fn host_references(e: &Evaluator, target: &Value) -> u8 {
                         .other_locals
                         .values()
                         .filter(|v| matches!(v, Value::Closure(_)))
-                        .cloned(),
+                        .cloned()
+                        .map(|v| (v, true)),
                 );
             }
             Value::Symbol(name) => {
                 names |= dynamic_flag(&name);
                 if let Some(Value::Closure(c)) = e.globals.get(&name) {
-                    pending.push(Value::Closure(c.clone()));
+                    pending.push((Value::Closure(c.clone()), true));
                 }
             }
-            Value::Pair(pair) if pairs.insert(Rc::as_ptr(&pair)) => {
-                let pair = pair.borrow();
-                if !identical(&pair.0, &symbol("quote")) && !identical(&pair.0, &symbol("lit")) {
-                    pending.extend([pair.0.clone(), pair.1.clone()]);
+            Value::Pair(pair) if pairs.insert((Rc::as_ptr(&pair), expression)) => {
+                let fields = pair.borrow();
+                if !expression {
+                    pending.extend([(fields.0.clone(), false), (fields.1.clone(), false)]);
+                    continue;
+                }
+                if identical(&fields.0, &symbol("quote")) || identical(&fields.0, &symbol("lit")) {
+                    continue;
+                }
+                // Only the proved private Error callee is not a public read.
+                // Every operand remains scanned: it can read dynamic values
+                // or invoke another helper before Error is reached. Any error
+                // causes the outer pure region to replay the original call.
+                // Parameters, lexical captures and binding names remain reads,
+                // so a shadowed err callee still forces deoptimization.
+                let private_error = identical(&fields.0, &symbol("err"))
+                    && matches!(
+                        e.globals.get("err"),
+                        Some(Value::Primitive(Primitive::Error))
+                    );
+                let Some(arguments) = bounded_list(fields.1.clone(), 128) else {
+                    return 15;
+                };
+                if matches!(&fields.0,Value::Symbol(n) if matches!(n.as_ref(),"fn"|"rbel-closure"))
+                    && arguments.len() >= 2
+                {
+                    pending.push((arguments[0].clone(), false));
+                    pending.extend(arguments[1..].iter().cloned().map(|v| (v, true)));
+                } else {
+                    if !private_error {
+                        pending.push((fields.0.clone(), true));
+                    }
+                    // A macro receives syntax, not evaluated arguments. Unknown
+                    // operand positions stay structural and conservative;
+                    // in particular a binding list headed by err is not an
+                    // executable private Error application.
+                    let expression_arguments = match &fields.0 {
+                        Value::Symbol(name) => e.globals.get(name).is_none_or(|value| {
+                            if e.library
+                                .regions
+                                .host_if
+                                .as_ref()
+                                .is_some_and(|expected| identical(value, expected))
+                            {
+                                return true;
+                            }
+                            !matches!(bounded_list(value.clone(), 4).as_deref(),
+                                Some([Value::Symbol(lit), Value::Symbol(tag), _])
+                                    if lit.as_ref() == "lit"
+                                        && matches!(tag.as_ref(), "mac" | "static-mac"))
+                        }),
+                        _ => true,
+                    };
+                    pending.extend(
+                        arguments
+                            .into_iter()
+                            .map(|value| (value, expression_arguments)),
+                    );
                 }
             }
             _ => {}
@@ -512,6 +604,59 @@ mod tests {
         e.protect_bundled_compiler();
         e
     }
+    #[test]
+    fn region_list_constructor_admits_composite_and_keeps_shared_values() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let source = public(
+            list([symbol("x")]),
+            crate::Reader::new("(list x (list x))").read_one().unwrap(),
+            Value::Nil,
+        );
+        let target = e
+            .pure_public_closure(&source, &globe)
+            .expect("composite list builder admission");
+        let shared = list([symbol("shared")]);
+        let first = e
+            .call(target.clone(), vec![shared.clone()], &Scope::default(), 0)
+            .unwrap();
+        let second = e
+            .call(target, vec![shared.clone()], &Scope::default(), 0)
+            .unwrap();
+        let parts = bounded_list(first.clone(), 3).unwrap();
+        assert!(!identical(&first, &second));
+        assert!(identical(&parts[0], &shared));
+        assert!(identical(
+            &bounded_list(parts[1].clone(), 2).unwrap()[0],
+            &shared
+        ));
+        let public_list = e.evaluate_bel(symbol("list")).unwrap();
+        let fields = bounded_list(public_list, 4).unwrap();
+        assert!(identical(&fields[2], &symbol("list")));
+        let value = e.evaluate_bel(symbol("list")).unwrap();
+        let Value::Pair(first) = value else {
+            unreachable!()
+        };
+        let Value::Pair(second) = first.borrow().1.clone() else {
+            unreachable!()
+        };
+        let tail = second.borrow().1.clone();
+        e.runtime_call("xar", vec![tail.clone(), symbol("type")])
+            .unwrap();
+        let args = list([shared.clone()]);
+        assert!(matches!(
+            e.fast_library(&[source.clone(), args.clone(), Value::Nil, globe.clone()])
+                .unwrap(),
+            Value::Nil
+        ));
+        e.runtime_call("xar", vec![tail, symbol("list")]).unwrap();
+        e.activate_bundled_compiler(false);
+        assert!(!matches!(
+            e.fast_library(&[source, args, Value::Nil, globe]).unwrap(),
+            Value::Nil
+        ));
+    }
+
     #[test]
     fn optional_literal_defaults_keep_identity_between_templates() {
         let mut e = evaluator();
@@ -828,5 +973,103 @@ mod tests {
             .evaluate_bel(crate::Reader::new(text).read_one().unwrap())
             .unwrap();
         crate::assert_value(&result, "(t (head middle))");
+    }
+    #[test]
+    fn trusted_if_reattachment_requires_descriptor_and_live_registry_identity() {
+        let mut e = evaluator();
+        let original = e.globals["if"].clone();
+        assert!(trusted_host_if(&e.globals).is_some());
+        let replacement = e.globals["with"].clone();
+        e.globals.insert("if".into(), replacement);
+        assert!(Library::prepare(&e.globals).regions.host_if.is_none());
+
+        e.globals.insert("if".into(), original);
+        let registry = e.globals["bootstrap-primitives"].clone();
+        let replacement = Value::pair(
+            symbol("bootstrap-expand-if"),
+            Value::Primitive(Primitive::Id),
+        );
+        e.globals.insert(
+            "bootstrap-primitives".into(),
+            Value::pair(replacement, registry),
+        );
+        assert!(Library::prepare(&e.globals).regions.host_if.is_none());
+
+        let cyclic = Value::pair(Value::Nil, Value::Nil);
+        if let Value::Pair(pair) = &cyclic {
+            pair.borrow_mut().1 = cyclic.clone();
+        }
+        e.globals.insert("bootstrap-primitives".into(), cyclic);
+        assert!(trusted_host_if(&e.globals).is_none());
+    }
+
+    #[test]
+    fn private_error_calls_are_declines_but_values_and_shadows_remain_reads() {
+        let mut e = evaluator();
+        e.runtime_form(
+            crate::Reader::new("(rbel-bind 'region-lock-reader (rbel-closure nil lock))")
+                .read_one()
+                .unwrap(),
+        )
+        .unwrap();
+        e.runtime_form(
+            crate::Reader::new("(rbel-bind 'region-if-alias if)")
+                .read_one()
+                .unwrap(),
+        )
+        .unwrap();
+        for (text, expected) in [
+            (
+                "(rbel-closure nil (region-if-alias t 'ok (err 'private-failure)))",
+                0,
+            ),
+            ("(rbel-closure nil (err 'private-failure))", 0),
+            ("(rbel-closure nil err)", 1),
+            ("(rbel-closure nil (err outs))", 8),
+            ("(rbel-closure nil (err (region-lock-reader)))", 2),
+            ("(rbel-closure nil (err err))", 1),
+            ("(rbel-closure nil (fn (err) t t))", 1),
+            ("(rbel-closure nil (let (err x) '(a b) t))", 1),
+            ("(rbel-closure nil (with (err t) (err 'argument)))", 1),
+            ("(rbel-closure nil (id err err))", 1),
+            ("(rbel-closure (err) (err 'argument))", 1),
+            (
+                "(rbel-closure nil ((rbel-closure (err) (err 'local)) t))",
+                1,
+            ),
+            (
+                "((rbel-closure (err) (rbel-closure nil (err 'capture))) t)",
+                1,
+            ),
+        ] {
+            let target = e
+                .runtime_form(crate::Reader::new(text).read_one().unwrap())
+                .unwrap();
+            assert_eq!(host_references(&e, &target), expected, "{}", text);
+        }
+        let aliased = e
+            .runtime_form(
+                crate::Reader::new("(rbel-closure nil (region-if-alias t 'ok (err 'failure)))")
+                    .read_one()
+                    .unwrap(),
+            )
+            .unwrap();
+        let unknown_macro = e.globals["with"].clone();
+        e.globals.insert("region-if-alias".into(), unknown_macro);
+        assert_eq!(host_references(&e, &aliased), 1);
+
+        // A cached proof cannot survive a mutation of the trusted macro.
+        // The ordinary compiler dependency guard runs before region admission.
+        let before = e.compiler_dependencies();
+        let canonical = e.library.regions.host_if.clone().unwrap();
+        e.call(
+            Value::Primitive(Primitive::Xdr),
+            vec![canonical, Value::Nil],
+            &Scope::default(),
+            0,
+        )
+        .unwrap();
+        assert_ne!(e.compiler_dependencies(), before);
+        assert!(!e.has_bundled_compiler());
     }
 }
