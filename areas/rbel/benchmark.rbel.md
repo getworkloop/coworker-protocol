@@ -485,6 +485,21 @@ case must meet the 1 ms target independently.
 => ((d . v) (a . z) (b . z) (c . z) (e . z) (f . z) (g . z) (h . z))
 ```
 
+Prepare the exact PG `put` comparator once, capturing `=` as `f` before
+starting the clock. Time one matching comparison under the same dynamic
+lock and error handler; each call includes `car`, the captured equality
+call, and the dynamic bindings, but excludes comparator construction.
+This case independently targets 1 ms.
+
+```rbel code
+(set bench-put-comparator (let f = (fn (x y) (f (car x) y))))
+```
+
+```rbel id=bel-put-comparator-dynamic example calls=10
+(dyn lock t (dyn err (fn (message) 'caught) (bench-put-comparator '(d . z) 'd)))
+=> t
+```
+
 ## Two writes through loaded functions
 
 Time both writes and the intervening read as one operation. Each call writes the owner before reading it, then replaces it with the status.

@@ -2425,6 +2425,16 @@ Checked REPL submission measured 0.924 and 0.925 ms in 150-call batches.
 [Full benchmark medians and ranges](results/dungeon-moves/guard-list-final-guardrails.tsv) ·
 [Longer batches](results/dungeon-moves/guard-list-final-repeats.tsv)
 
+## Eight-row put and its captured comparator on main
+
+On main `90aa446`, five serial samples on arm64 macOS measured eight-row `put` at 20.127 ms and the same update under the Dungeon benchmark’s dynamic lock and error handler at 20.749 ms. Calling `rem` on those rows with the prepared comparator took 19.557 ms under the same bindings. Replacing its captured equality call with a direct equality call brought the filter to 15.050 ms. These are separately timed workloads with overlapping work.
+
+One prepared comparator call under those bindings took 0.895 ms for a matching row and 0.898 ms for a miss. A direct-equality comparator took 0.349 ms for a hit. Entering the bindings and returning a constant took 0.200 ms. The component benchmark includes entering the bindings once per comparison. The real update enters them around the traversal. [Profile fixtures](results/dungeon-moves/put-components.rbel.md) · [Five samples per case](results/dungeon-moves/put-components.tsv)
+
+A separate three-second macOS stack sample during a 400-call batch of dynamic `put` collected 2,384 main-thread samples. Frequent top frames included VM stepping (307), list decoding (192), tiny allocation (160), freeing (159), symbol lookup (158), and argument evaluation (101). The next question is where the traversal pays this repeated evaluator cost when `rem` invokes its predicate. The isolated comparator already meets its nominal 1 ms target on this machine.
+
+To reproduce, build a native binary from the named revision with `direnv exec . ./coworkers/rbel-bootstrap/build.sh /tmp/rbel-put`. Run it five times with `--benchmark projects/rbel-performance/results/dungeon-moves/put-components.rbel.md` using the fixture from this entry. The separate stack sample used the same dynamic update and expected value with `calls=400`. This pass measured warm in-memory operations.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
