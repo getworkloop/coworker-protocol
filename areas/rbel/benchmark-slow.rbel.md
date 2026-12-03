@@ -195,3 +195,32 @@ after timing.
 1.5
 => "3/2"
 ```
+
+## Dungeon Crawler printing
+
+Format the prepared door narration through the same printer used by the
+REPL. The expected text includes the surrounding quotes, the line break,
+and the newline before the closing quote.
+
+```rbel id=dungeon-format-multiline-narration example timing=format
+"The stone door scrapes open. Your torch reveals a narrow stairway descending
+into the crypt. A bronze bell hangs beside the first step. What do you do?
+"
+=> "\"The stone door scrapes open. Your torch reveals a narrow stairway descending
+into the crypt. A bronze bell hangs beside the first step. What do you do?
+\""
+```
+
+Serialize the prepared door turn's Roller request ID using public `prs`.
+The argument includes the parent response at checkpoint 6, Roller, the
+number of sides, and the seed. Prepare that list in a code block so the
+ordinary Bel reader constructs the numeric literals before timing.
+
+```rbel code
+(set bench-dungeon-roller-input '((dungeon-crawler response 6) roller 20 7))
+```
+
+```rbel id=dungeon-prs-roller-request-id example
+(prs bench-dungeon-roller-input)
+=> "((dungeon-crawler response 6) roller 20 7)"
+```

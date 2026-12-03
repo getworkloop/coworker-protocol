@@ -1504,6 +1504,41 @@ Wasm stream integration checks passed, including buffered UTF-8 lines,
 EOF, and mixing safeguards. The native check also exercised `rdc`,
 `peek`, and `read` with the producer pipe left open.
 
+## Dungeon Crawler printer benchmarks
+
+The local Dungeon Crawler REPL profile at `b580632` found two long
+printing paths. The exact multiline door narration took 26.812 s in
+an isolated REPL and 27.626 s through CLI formatting. The same narration
+on one line took 4 ms in the REPL. During the prepared turn, the Roller
+request spent 28.135 s in `(prs (list parent target sides seed))` to
+make its request ID. The dice handler took 1.114 s. [Dungeon reproducer](../cwp-launch/repro-dungeon-repl.py)
+
+The slow benchmark document now has one fixture for each printer path.
+The first checks the exact narration spelling, including the quotes and
+both newline characters. The second checks the Roller request ID using
+the prepared door response at checkpoint 6, twenty sides, and seed 7.
+The evaluator is already loaded, and the runner checks each expected
+result before timing.
+
+The first Roller fixture failed its expectation with escaped symbols
+`¦6¦`, `¦20¦`, and `¦7¦`. Moving input construction into an ordinary
+code block made the document reader prepare Bel numbers before the
+timed call.
+
+Use the optimized native binary from `b580632` on arm64 macOS with
+Rust 1.100.0. Run five samples serially under `direnv exec .`. The first
+sample comes from the full slow suite. For the other four, extract the
+`Dungeon Crawler printing` section with its setup and pass it to
+`--benchmark`. The regular suite also ran once with the same binary.
+
+| Fixture | Median (s) | Range (s) | Samples (s) |
+| --- | ---: | ---: | --- |
+| `dungeon-format-multiline-narration` | 26.736 | 26.565–26.783 | 26.736155, 26.564870, 26.740899, 26.782993, 26.697096 |
+| `dungeon-prs-roller-request-id` | 26.458 | 26.365–26.550 | 26.457923, 26.429254, 26.550457, 26.365041, 26.544794 |
+
+All 27 regular and 22 slow fixtures passed. Both new fixtures passed
+their exact-output checks in all five samples.
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
