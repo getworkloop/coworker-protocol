@@ -2443,6 +2443,12 @@ The normal five-sample 1 ms suite passed all 49 expected results. The new single
 
 Five separate controls measured the singleton workflow around 3.03 ms, an always-true predicate workflow around 0.50 ms, and the standalone prepared `rem` predicate around 1.31 ms. These distinct call contexts require further attribution before subtracting durations as component costs. [Control fixture](results/dungeon-moves/keep-predicate/keep-controls.rbel.md) · [Control samples](results/dungeon-moves/keep-predicate/keep-controls.txt)
 
+## Keep singleton overhead after predicate attribution
+
+On main `8304ade`, five serial uninstrumented samples measured accepted singleton keep at 3.041 ms, rejected singleton at 2.745 ms and empty keep at 0.701 ms. Nested continuation probes in a disposable build measured about 1.011 ms for the actual predicate, 0.349 ms for the recursive empty keep, and 0.003675 ms for cons. Subtracting those nested spans within each sample leaves about 1.38 ms in keep’s surrounding evaluator work. Around 0.39 ms lies outside keep’s public invocation. The comparator interval is nested within the predicate.
+
+The always-true control spent only 0.00645 ms inside keep’s diagnostic span, consistent with a compiled-region coverage difference. The next experiment should trace admission and fallback for keep with the real captured predicate and its recursive empty call. Guard decisions require direct confirmation before changing dispatch. [Measurements, controls and reproducible instrumentation](results/dungeon-moves/keep-overhead/RESULTS.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
