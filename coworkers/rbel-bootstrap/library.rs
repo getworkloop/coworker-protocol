@@ -10,7 +10,7 @@ const FUNCTIONS: &[&str] = &[
 ];
 const DEPENDENCIES: &[&str] = &[
     "id", "type", "car", "cdr", "join", "=", "list", "let", "fn", "and", "or",
-    "apply", "case", "pcase", "symbol", "stream", "t", "o", "forms", "locfns", "virfns", "nof", "do", "sort", "len", "of", "catch",
+    "with", "apply", "case", "pcase", "symbol", "stream", "t", "o", "forms", "locfns", "virfns", "nof", "do", "sort", "len", "of", "catch",
 ];
 
 // Arithmetic is written in Bel down to list operations on unary integers.
@@ -265,6 +265,16 @@ fn ordinary_stack(mut stack: Value, marker: &Value) -> bool {
 
 impl Evaluator {
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
+        if let [Value::Symbol(op), stack, globe] = arguments {
+            if op.as_ref() == "canonical-expansion" {
+                // The dependency closure includes the public transformers and
+                // their helpers; marked syntax writes invalidate this shortcut.
+                // Dynamic bindings use the ordinary expansion path.
+                return Ok(if self.stable_printer_spelling() && identical(globe, &self.globals["globe"])
+                    && self.library.matches(self.expansion_revision, globe)
+                    && ordinary_stack(stack.clone(), &self.globals["smark"]) {symbol("t")} else {Value::Nil});
+            }
+        }
         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
         let Some((name, target)) = self.library.targets.get(&Rc::as_ptr(pair)).cloned() else {
             return Ok(Value::Nil);
@@ -321,4 +331,180 @@ impl Evaluator {
             Err(_) => Value::Nil,
         })
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn evaluate(evaluator: &mut Evaluator, source: &str) -> Value {
+        evaluator.evaluate_bel(crate::Reader::new(source).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn canonical_macros_preserve_shadowing_effect_order_and_edge_cases() {
+        for reference in [false, true] {
+            let mut evaluator = Evaluator::for_stdin_document().unwrap();
+            if reference {
+                evaluator.runtime_form(crate::Reader::new(
+                    "(set rbel/canonical-let nil rbel/canonical-with nil rbel/canonical-and nil rbel/canonical-or nil rbel/canonical-do nil)",
+                ).read_one().unwrap()).unwrap();
+            }
+            for (source, expected) in [
+                ("(let x 'outer (with (x 'inner y x) (list x y)))", "(inner outer)"),
+                ("(let (x . y) '(a b c) (list x y))", "(a (b c))"),
+                ("(with (x) x)", "nil"),
+                ("(with nil 'first 'last)", "last"),
+                ("(and)", "t"), ("(or)", "nil"), ("(do)", "nil"),
+                ("(and 'first nil (err 'eager))", "nil"),
+                ("(or nil 'first (err 'eager))", "first"),
+                ("(let or (list 'lit 'mac (fn args ''lexical)) (or nil 'ignored))", "lexical"),
+                ("(dyn macro-value 'dynamic (let macro-value 'lexical (and t (or nil macro-value))))", "dynamic"),
+                ("(let seen nil (list (do (set seen (cons 'first seen)) (set seen (cons 'second seen)) 'last) seen))", "(last (second first))"),
+                ("(let seen nil (list (dyn uvar (fn () (let recorded (set seen (cons 'expanded seen)) (list vmark))) (or nil 'last)) seen))", "(last (expanded expanded))"),
+            ] {
+                let actual = evaluate(&mut evaluator, source);
+                crate::assert_value(&actual, expected);
+            }
+        }
+    }
+
+    #[test]
+    fn canonical_macro_guard_declines_rebound_helpers_and_mutated_transformers() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for name in ["with", "hug", "uvar", "vmark", "reduce", "rev", "list", "fn", "forms"] {
+            let mut evaluator = Evaluator::for_stdin_document().unwrap();
+            let globe = evaluator.globals["globe"].clone();
+            let guard = vec![symbol("canonical-expansion"), Value::Nil, globe.clone()];
+            crate::assert_value(&evaluator.fast_library(&guard).unwrap(), "t");
+            // Replace the public dictionary value after the lookup, so the
+            // assignment itself does not depend on the changed helper.
+            evaluate(&mut evaluator, &format!("(xdr (get '{name} globe id) nil)"));
+            crate::assert_value(&evaluator.fast_library(&guard).unwrap(), "nil");
+        }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let globe = evaluator.globals["globe"].clone();
+        evaluate(&mut evaluator, "(xdr or nil)");
+        crate::assert_value(&evaluator.fast_library(&[symbol("canonical-expansion"), Value::Nil, globe]).unwrap(), "nil");
+    }
+
+    #[test]
+    fn canonical_macros_keep_payload_identity_and_observe_replacements() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let payload = list([symbol("shared")]);
+        let quoted = list([symbol("quote"), payload.clone()]);
+        for form in [
+            list([symbol("or"), Value::Nil, quoted.clone()]),
+            list([symbol("and"), symbol("t"), quoted.clone()]),
+            list([symbol("do"), Value::Nil, quoted.clone()]),
+            list([symbol("let"), symbol("x"), quoted.clone(), symbol("x")]),
+            list([symbol("with"), list([symbol("x"), quoted]), symbol("x")]),
+        ] {
+            assert!(identical(&evaluator.evaluate_bel(form).unwrap(), &payload));
+        }
+        for name in ["let", "with", "and", "or", "do"] {
+            let mut evaluator = Evaluator::for_stdin_document().unwrap();
+            let source = format!("(mac {name} args ''replacement)");
+            evaluate(&mut evaluator, &source);
+            // and also has an installed named form; an alias exercises
+            // ordinary macro dispatch for every replacement uniformly.
+            evaluate(&mut evaluator, &format!("(set replacement-alias {name})"));
+            crate::assert_value(&evaluate(&mut evaluator, "(replacement-alias ignored)"), "replacement");
+        }
+    }
+
+    #[test]
+    fn canonical_macro_sequence_builder_handles_long_inputs_with_tail_calls() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let count = 6000;
+        let operands = list(std::iter::repeat_n(symbol("operand"), count));
+        for conjunction in [false, true] {
+            let mut expansion = evaluator.runtime_call("rbel/expand-sequence", vec![
+                operands.clone(), if conjunction { symbol("t") } else { Value::Nil },
+            ]).unwrap();
+            for _ in 1..count {
+                let fields = proper_list(expansion).unwrap();
+                expansion = if conjunction {
+                    crate::assert_value(&fields[0], "if");
+                    crate::assert_value(&fields[1], "operand");
+                    fields[2].clone()
+                } else {
+                    crate::assert_value(&fields[1], "operand");
+                    let function = proper_list(fields[0].clone()).unwrap();
+                    crate::assert_value(&function[0], "fn");
+                    function[2].clone()
+                };
+            }
+            crate::assert_value(&expansion, "operand");
+        }
+    }
+
+
+    #[test]
+    fn canonical_macro_splices_copy_spines_and_share_original_operands() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let field = |value: Value, index: usize| proper_list(value).unwrap()[index].clone();
+        for (name, source, body_index) in [
+            ("let", "(x 'value 'first 'last)", 2),
+            ("with", "((x 'value) 'first 'last)", 1),
+            ("or", "(nil 'first 'last)", 1),
+        ] {
+            let arguments = crate::Reader::new(source).read_one().unwrap();
+            let mac = evaluator.globals.get(format!("rbel/canonical-{name}").as_str()).unwrap().clone();
+            let quote = |value| list([symbol("quote"), value]);
+            let reference = evaluator.evaluate_bel(list([
+                symbol("apply"), list([symbol("caddr"), quote(mac.clone())]), quote(arguments.clone()),
+            ])).unwrap();
+            let first = field(evaluator.runtime_call("rbel/expand-canonical-macro",
+                vec![mac.clone(), arguments.clone()]).unwrap(), 0);
+            let second = field(evaluator.runtime_call("rbel/expand-canonical-macro",
+                vec![mac, arguments.clone()]).unwrap(), 0);
+            let spliced = |expansion: Value| {
+                let node = if name == "or" {
+                    field(field(expansion, 3), 3)
+                } else { field(expansion, 0) };
+                let skip = if name == "or" { 1 } else { 2 };
+                let mut tail = node;
+                for _ in 0..skip { let Value::Pair(pair) = tail else { panic!("expected spine") }; tail = pair.borrow().1.clone(); }
+                tail
+            };
+            let mut original = arguments.clone();
+            for _ in 0..body_index { let Value::Pair(pair) = original else { panic!("expected operands") }; original = pair.borrow().1.clone(); }
+            let expected = spliced(reference);
+            let actual = spliced(first);
+            let repeated = spliced(second);
+            assert!(!identical(&expected, &original), "reference {name} shares its splice spine");
+            assert!(!identical(&actual, &original), "fast {name} shares its splice spine");
+            assert!(!identical(&actual, &repeated), "fast {name} reuses generated syntax");
+            let original_items = proper_list(original).unwrap();
+            for expansion in [expected, actual, repeated] {
+                for (item, original) in proper_list(expansion).unwrap().iter().zip(&original_items) {
+                    assert!(identical(item, original), "{name} copied an operand");
+                }
+            }
+        }
+        // A lexical fn macro can return its body operand spine unchanged.
+        // Mutating that result must not mutate the invocation's body cells.
+        let observer = evaluate(&mut evaluator,
+            "(list 'lit 'mac (fn args (list 'quote (list 'lit 'clo nil 'unused (list 'quote (cdr args))))))");
+        for source in ["(let x 'value 'first 'last)", "(with (x 'value) 'first 'last)"] {
+            let invocation = crate::Reader::new(source).read_one().unwrap();
+            let mut original = invocation.clone();
+            let skip = if source.starts_with("(let") { 3 } else { 2 };
+            for _ in 0..skip { let Value::Pair(pair) = original else { panic!("expected invocation") }; original = pair.borrow().1.clone(); }
+            let quote = |value| list([symbol("quote"), value]);
+            let result = evaluator.evaluate_bel(list([
+                symbol("let"), symbol("fn"), quote(observer.clone()), invocation,
+            ])).unwrap();
+            assert!(!identical(&result, &original));
+            let original_items = proper_list(original.clone()).unwrap();
+            let result_items = proper_list(result.clone()).unwrap();
+            assert!(result_items.iter().zip(original_items).all(|(a, b)| identical(a, &b)));
+            let Value::Pair(result) = result else { panic!("expected captured body") };
+            result.borrow_mut().0 = symbol("changed-generated-cell");
+            crate::assert_value(&proper_list(original).unwrap()[0], "(quote first)");
+        }
+
+    }
+
 }
