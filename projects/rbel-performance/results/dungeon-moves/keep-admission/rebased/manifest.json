@@ -1,0 +1,7 @@
+{
+  "baseline_revision": "43830599785b90756edaf8900f01392f2e32b2b4",
+  "candidate_revision": "33c0538",
+  "note": "JSON head identifies the driver checkout. Baseline and candidate binaries were built separately at these revisions. One priming pair excluded. All measured pairs ran serially after builds/tests, using the stock driver with only binary-path/root substitutions.",
+  "baseline_binary_sha256": "b10dc04528ee9c33d7e4eaef9e6c2bddcd15e16fa29a957cd1cbdcd9eacc0ede",
+  "candidate_binary_sha256": "2034521d451519e0a4e20a0f4d1ba1d656168f024db1cbc9a0e44b2ddfba229e"
+}

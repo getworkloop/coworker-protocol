@@ -2466,6 +2466,14 @@ No protected PG reference source changed. The new capability is generic dispatch
 The singleton now meets its 1 ms target. Plain put uses the buffer, dynamic put still exceeds the 2 ms ceiling, and both real moves remain well above the 20 ms goal. Rerank remaining move costs after merging this milestone. The existing benchmarks capture these remaining misses.
  Add newly isolated repeatable costs to their expected target tier. Retain performance changes only after the protocol’s correctness and confirmation checks. The collective 12-hour ceiling includes earlier work and verification. The saved goal engine still reports paused after the user’s resume request. Available goal tools cannot set active status. Current-turn work continues under the explicit request, and the user has been notified that unattended continuation needs the Resume control. Finish each trial as soon as its evidence supports a decision.
 
+## Captured-call milestone integrated with REPL output changes
+
+Main advanced to `4383059` during confirmation. The candidate rebased cleanly, then passed all 171 native tests, all 24 Wasm region tests, Wasm Bel language and call/syntax-error tests, and the new multiline stream-output reload test.
+
+Fresh five-sample document comparisons showed singleton keep at 3.058 → 0.450 ms, plain put at 20.476 → 1.971 ms and dynamic put at 20.737 → 2.191 ms. No case regressed more than 10% relative to this main. The new main has a separate checked-submission regression: 27.379 ms on main and 27.416 ms on candidate, compared with approximately 1 ms before the REPL-output changes. The existing checked-submission benchmark remains assigned to the 1 ms tier and captures this miss. Profile its output/framing path in the next reranking.
+
+Five fresh alternating real PTY pairs, following an excluded priming pair, matched every submission and rendered output exactly with zero provider calls. Bell improved 927 → 705 ms (23.9%) and exit 1,027 → 800 ms (22.1%). Startup through the direct native driver stayed around 17–18 ms; this clock excludes the repository launcher. The goal’s end-to-end move clock still spans PTY submission through the next prompt. [Integrated verification and raw samples](results/dungeon-moves/keep-admission/rebased/)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

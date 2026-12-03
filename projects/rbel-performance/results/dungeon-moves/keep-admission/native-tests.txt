@@ -209,4 +209,3 @@ test tests::real_number_spelling_matches_the_reference_and_observes_printer_muta
 test tests::stdin_document_matches_file_with_relative_loads ... ok
 
 test result: ok. 164 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 732.28s
-
