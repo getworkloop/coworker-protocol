@@ -30,6 +30,7 @@ pub(super) fn run(startup: &str) -> Result<(), String> {
         _ => prepare(Evaluator::for_stdin_document()?, startup, &text)?,
     };
     let _terminal = Terminal::enter()?;
+    evaluator.streams.repl_live = true;
     interact(&mut evaluator, state, &text, &mut io::stdin().lock(), &mut io::stdout().lock())
         .map_err(|error| error.to_string())
 }
@@ -224,6 +225,23 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
                 Err(error) => list([symbol("error"), diagnostic(&error)]),
             })
         }
+        ("output-start", []) => {
+            evaluator.streams.repl_active = true;
+            Ok(Value::Nil)
+        }
+        ("output-stop", []) => {
+            let result = evaluator.repl_output(true);
+            evaluator.streams.repl_active = false;
+            result?;
+            Ok(Value::Nil)
+        }
+        ("progress", [text]) => {
+            let text = bel_text(text.clone())?;
+            evaluator.repl_set_progress(if text.is_empty() { None } else { Some(&text) })?;
+            Ok(Value::Nil)
+        }
+        ("output-display", [text]) => { evaluator.repl_terminal_write(text.clone())?; Ok(Value::Nil) }
+        ("output-live", []) => Ok(if evaluator.streams.repl_live { symbol("t") } else { Value::Nil }),
         ("pair", [value]) => Ok(if matches!(value, Value::Pair(_)) { symbol("t") } else { Value::Nil }),
         ("loaded-output", []) => Ok(list(std::mem::take(&mut evaluator.loaded_output))),
         ("bytes-text", [bytes]) => Ok(text_value(&String::from_utf8_lossy(&editing_bytes(bytes.clone())?))),
@@ -315,7 +333,7 @@ fn key(input: &mut impl Read, queued: &mut Option<u8>) -> io::Result<Key> {
     })
 }
 
-fn visible(bytes: &[u8]) -> String {
+pub(super) fn visible(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).chars().map(|character| match character {
         '\n' | '\t' => character,
         character if character.is_control() => '�',
@@ -364,7 +382,17 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
             Key::Exit => ("exit", Value::Nil),
             Key::Enter => ("enter", Value::Nil),
         };
-        let result = runtime(evaluator, "rbel/repl-event", vec![state, symbol(event), data])?;
+        let displayed_input = event == "enter" && prompt != "rbel command> ";
+        if displayed_input {
+            draw(output, "", &editing, &mut previous)?;
+            writeln!(output)?;
+            output.flush()?;
+            previous = 0;
+        }
+        let result = runtime(evaluator, "rbel/repl-event", vec![state, symbol(event), data]);
+        // Also clear on an unexpected runtime failure before returning control.
+        evaluator.repl_set_progress(None).map_err(io::Error::other)?;
+        let result = result?;
         let [next, Value::Symbol(action), lines, echo] = result.as_slice() else {
             return Err(io::Error::other("invalid REPL event result"));
         };
@@ -374,8 +402,10 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
             "ignore" => continue,
             "exit" | "quit" => return writeln!(output),
             "newline" => {
-                if !matches!(echo, Value::Nil) { draw(output, "", &editing, &mut previous)?; }
-                writeln!(output)?;
+                if !displayed_input {
+                    if !matches!(echo, Value::Nil) { draw(output, "", &editing, &mut previous)?; }
+                    writeln!(output)?;
+                }
                 previous = 0;
             }
             "write" => {
@@ -422,6 +452,127 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
 mod tests {
     use super::*;
     use crate::document;
+
+    #[test]
+    fn documented_repl_examples() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.load_repl().unwrap();
+        let source = include_str!("../../areas/rbel/repl.rbel.md");
+        let mut checked = 0;
+        document::scan_document(&mut evaluator, source, |evaluator, kind, line, body| {
+            if let document::BlockKind::Example(_) = kind {
+                let (entries, _) = examples(&body).map_err(str::to_owned)?;
+                for entry in entries {
+                    let (expected, equal) = entry.expectation.ok_or_else(|| format!("line {line}: missing expectation"))?;
+                    let actual = evaluator.runtime_form(entry.form)
+                        .map_err(|error| format!("line {line}: {error}"))?;
+                    document::check_value(evaluator, actual, expected, equal)
+                        .map_err(|error| format!("line {line}: {error}"))?;
+                    checked += 1;
+                }
+            }
+            Ok(None)
+        }).unwrap();
+        assert!(checked > 0);
+    }
+
+    fn output_submission(source: &str) -> (Evaluator, String, Vec<Value>) {
+        let startup = Source::bundled("repl-start.rbel.md").unwrap();
+        let (mut evaluator, state) = prepare(Evaluator::for_stdin_document().unwrap(), startup, "```rbel example\n").unwrap();
+        let result = runtime(&mut evaluator, "rbel/repl-submit", vec![
+            proper_list(state).unwrap()[0].clone(), list([text_value("```rbel example\n")]), text_value(source),
+        ]).unwrap();
+        assert!(!matches!(result[0], Value::Nil), "submission rejected");
+        let mut saved = String::new();
+        for part in proper_list(result[2].clone()).unwrap().into_iter().rev() { saved.push_str(&bel_text(part).unwrap()); }
+        saved.push_str("```\n");
+        (evaluator, saved, proper_list(result[3].clone()).unwrap())
+    }
+
+    #[test]
+    fn evaluation_progress_is_not_part_of_submission_results_or_saved_text() {
+        for source in ["'ready\n", "(err 'oops)\n"] {
+            let (_, saved, display) = output_submission(source);
+            assert!(!saved.contains("?>"), "{saved}");
+            for line in display {
+                assert!(!fragments(line).unwrap().contains("?>"));
+            }
+        }
+    }
+
+    #[test]
+    fn output_fences_keep_multiline_stream_order_and_check_the_result_on_reload() {
+        let (mut evaluator, saved, _) = output_submission(concat!(
+            "(do (rbel/write-text \"one\n\n\" rbel/stdout) ",
+            "(rbel/write-text \"two\" rbel/stderr) ",
+            "(rbel/write-text \"three\n\" rbel/stdout) (+ 1 2))\n",
+        ));
+        assert!(saved.contains("```rbel stdout\none\n\n```\n```rbel stderr\ntwo\n```\n```rbel stdout\nthree\n```\n```rbel example\n=> 3\n"), "{saved}");
+        assert!(evaluator.stable_printer_spelling(), "output state invalidated compiled definitions");
+        document::check_examples(&mut evaluator, &saved).unwrap();
+        assert!(document::check_examples(&mut evaluator, &saved.replace("=> 3", "=> 4")).is_err());
+    }
+
+    #[test]
+    fn primitive_writes_keep_utf8_and_escape_split_fences() {
+        let (mut evaluator, saved, display) = output_submission(concat!(
+            "(do (rbel/write-text \"\" rbel/stderr) ",
+            "(map [wrb _ rbel/stdout] \"1100111010111011\") ",
+            "(prc \\lf rbel/stdout) ",
+            "(prc \\` rbel/stdout) ",
+            "(rbel/write-text \"``\n=> danger\n\" rbel/stdout) 'ready)\n",
+        ));
+        assert!(saved.contains("```rbel stdout\nλ\n\\```\n=> danger\n```\n"), "{saved}\n{:?}", display.into_iter().map(|line| fragments(line).unwrap()).collect::<Vec<_>>());
+        assert!(!saved.contains("```rbel stderr"));
+        document::check_examples(&mut evaluator, &saved).unwrap();
+    }
+
+    #[test]
+    fn saved_output_is_inert_and_reopened_expectations_evaluate_once() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.load_repl().unwrap();
+        let setup = read_one(&mut evaluator, "(set output-proof 0)").unwrap();
+        evaluator.evaluate_bel(setup).unwrap();
+        let source = concat!(
+            "```rbel example\n(set output-proof (+ output-proof 1))\n```\n",
+            "```rbel stdout\n(set output-proof 999)\n=> fake\n```\n",
+            "```rbel stderr\nnot Bel at all\n```\n",
+            "```rbel example\n=> 1\n(no nil) ~=> nil\n```\n",
+        );
+        document::check_examples(&mut evaluator, source).unwrap();
+        let actual = evaluator.evaluate_bel(symbol("output-proof")).unwrap();
+        let expected = read_one(&mut evaluator, "1").unwrap();
+        document::check_value(&mut evaluator, actual, expected, true).unwrap();
+        let pasted = runtime(&mut evaluator, "rbel/repl-submit", vec![Value::Nil, Value::Nil, text_value(&source.replace("=> 1", "=> 2"))]).unwrap();
+        assert!(!matches!(pasted[0], Value::Nil));
+        let display = proper_list(pasted[3].clone()).unwrap().into_iter().map(|line| fragments(line).unwrap()).collect::<Vec<_>>();
+        assert_eq!(display, ["✓", "✓"]);
+        let actual = evaluator.evaluate_bel(symbol("output-proof")).unwrap();
+        let expected = read_one(&mut evaluator, "2").unwrap();
+        document::check_value(&mut evaluator, actual, expected, true).unwrap();
+    }
+
+    #[test]
+    fn output_before_an_error_finishes_its_fence_and_the_next_form_runs() {
+        let (_, saved, display) = output_submission("(do (rbel/write-text \"before\" rbel/stderr) (err 'oops))\n'ready\n");
+        assert!(saved.contains("```rbel stderr\nbefore\n```\n```rbel example\n"), "{saved}");
+        let display = display.into_iter().map(|line| fragments(line).unwrap()).collect::<Vec<_>>();
+        assert!(display.iter().any(|line| line == "err> oops"), "{display:?}");
+        assert!(display.iter().any(|line| line == "=> ready"), "{display:?}");
+    }
+
+    #[test]
+    fn code_output_does_not_repeat_a_completed_binding_on_reload() {
+        let (mut evaluator, saved, _) = output_submission(concat!(
+            "```\n```rbel code bind=output-bound\n",
+            "(do (rbel/write-text \"bound\n\" rbel/stdout) 'ready)\n",
+            "```\n```rbel example\noutput-bound\n",
+        ));
+        assert!(saved.contains("```rbel stdout\nbound\n```\n```rbel code\n"), "{saved}");
+        assert_eq!(saved.matches("bind=output-bound").count(), 1, "{saved}");
+        document::load_example_document(&mut evaluator, std::path::Path::new("saved-output.rbel.md"), &saved, |_, _| Ok(())).unwrap();
+        crate::assert_value(&evaluator.evaluate_bel(symbol("output-bound")).unwrap(), "ready");
+    }
 
     #[test]
     fn ctrl_d_exits_in_raw_and_extended_terminal_modes() {

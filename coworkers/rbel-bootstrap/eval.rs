@@ -125,7 +125,7 @@ struct BundledCompiler {
 
 pub(super) struct Evaluator {
     globals: GlobalBindings,
-    streams: super::streams::Streams,
+    pub(super) streams: super::streams::Streams,
     #[cfg(not(target_os = "wasi"))]
     codex: Option<super::codex_adapter::CodexAdapter>,
     document: Document,
@@ -216,6 +216,47 @@ pub(super) fn structurally_equal(left: &Value, right: &Value) -> bool {
 }
 
 impl Evaluator {
+    pub(super) fn repl_output(&mut self, finish: bool) -> Result<()> {
+        let chunks = self.streams.repl_chunks(finish);
+        for (stream, text) in chunks {
+            let rendered = self.runtime_call("rbel/repl-output-write", vec![
+                symbol(if stream == super::streams::STDERR { "stderr" } else { "stdout" }),
+                text_value(&super::document_repl::visible(text.as_bytes())),
+            ])?;
+            self.repl_terminal_write(rendered)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn repl_set_progress(&mut self, text: Option<&str>) -> Result<()> {
+        if text.is_none() && !self.streams.repl_progress { return Ok(()) }
+        if self.streams.repl_live {
+            use std::io::Write;
+            let mut out = std::io::stdout().lock();
+            if self.streams.repl_progress {
+                out.write_all(b"\r\x1b[2K").map_err(|error| error.to_string())?;
+            }
+            if let Some(text) = text {
+                out.write_all(text.as_bytes()).map_err(|error| error.to_string())?;
+            }
+            out.flush().map_err(|error| error.to_string())?;
+            self.streams.repl_progress = text.is_some();
+        }
+        Ok(())
+    }
+
+    pub(super) fn repl_terminal_write(&mut self, text: Value) -> Result<()> {
+        if self.streams.repl_live {
+            use std::io::Write;
+            let text = super::document_repl::bel_text(text)?;
+            if text.is_empty() { return Ok(()) }
+            self.repl_set_progress(None)?;
+            let mut out = std::io::stdout().lock();
+            out.write_all(text.as_bytes()).and_then(|_| out.flush()).map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    }
+
     #[cfg(any(test, not(rbel_startup_images)))]
     pub(super) fn bundled_document(name: &'static str) -> Result<Self> {
         let mut evaluator = Self::for_stdin_document()?;

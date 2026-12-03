@@ -127,7 +127,14 @@ pub(in super::super) fn protect_dependencies(evaluator: &Evaluator) -> bool {
     // and compiled syntax; live evaluation still receives the current globe.
     let globe = evaluator.globals.get("globe").cloned().unwrap_or(Value::Nil);
     let printer = evaluator.globals.get("rbel/printer-globe");
-    let mut pending: Vec<_> = evaluator.globals.values().cloned().collect();
+    // The output session cells are mutable data, not compiled syntax. None of
+    // the generated routines reads their contents; framing runs in Bel.
+    let session_cells = ["rbel/repl-output-fence", "rbel/repl-output-stream",
+        "rbel/repl-output-leading", "rbel/repl-output-newline", "rbel/repl-output-fragments",
+        "rbel/repl-code-streams", "rbel/repl-last-streams"];
+    let mut pending: Vec<_> = evaluator.globals.iter()
+        .filter(|(name, _)| !session_cells.contains(&name.as_ref()))
+        .map(|(_, value)| value.clone()).collect();
     super::super::library::Library::protect_snapshot(&evaluator.globals, &mut pending);
     let mut pairs = HashSet::new();
     let mut closures = HashSet::new();

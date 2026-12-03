@@ -31,6 +31,16 @@ Bel provides `print`, `prc`, `pr`, and `prn`. The CLI and REPL use Bel to print 
 
 `rbel/warn` uses the Bel printer and writes to `rbel/stderr`, keeping diagnostics separate from program output.
 
+## REPL output blocks
+
+The [REPL](repl.rbel.md#frame-program-output) records program output in inert `rbel stdout` and `rbel stderr` blocks between input and results. Bel owns fence transitions, line tracking, escaping, and transcript fragments. The host delivers decoded stream writes before terminal I/O and displays submitted input before evaluation. Ordinary CLI output and file streams keep their existing behavior.
+
+The shared scanner recognizes output blocks explicitly. Document checking and pasted-session parsing preserve an example's expectation across intervening output blocks without evaluating captured text. The REPL tests cover output ordering, multiline and partial writes, UTF-8, escaped fences, error recovery, and save/readback.
+
+## Remaining terminal work
+
+Key decoding, redraw sequence construction, and file-save orchestration still run in Rust. They can move into `repl.rbel.md` as working definitions with executable examples when that helps the REPL. Rust retains byte I/O, flushing, terminal settings, input timeouts, terminal-size queries when needed, and reliable restoration of terminal settings.
+
 ## Cross-file global assignments
 
 The [global assignment warnings intent](../../projects/rbel-global-assignment-warnings/INTENT.md) covers source ownership, `rbel/warn`, and `unsafeset`.

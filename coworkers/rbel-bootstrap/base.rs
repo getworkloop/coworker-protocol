@@ -381,10 +381,15 @@ impl Primitive {
                     Err(message) => entry(Value::Nil, symbol(&message)),
                 })
             }
-            Self::Wrb => evaluator.streams.write_bit(first, second),
+            Self::Wrb => {
+                let value = evaluator.streams.write_bit(first, second)?;
+                evaluator.repl_output(false)?;
+                Ok(value)
+            },
             Self::WriteText => {
                 let text = super::super::document_repl::bel_text(first.clone())?;
                 evaluator.streams.write_text(&text, second)?;
+                evaluator.repl_output(false)?;
                 Ok(Value::Nil)
             }
             Self::ReadLine => evaluator.streams.read_line(first),

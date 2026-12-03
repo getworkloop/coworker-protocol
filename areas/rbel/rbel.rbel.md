@@ -247,6 +247,19 @@ err> "Error: Cannot divide by zero."
 
 We expect the example blocks serve as readable versions of software tests.
 
+### Recorded output
+
+The REPL records program output in `rbel stdout` and `rbel stderr` fences.
+Loading or checking a document ignores their bodies. They record a previous
+run; they do not supply executable forms or output expectations.
+
+An example can resume after output blocks with its `=>` or `~=>` expectation
+in the reopened example fence. Only fence boundaries and whitespace may
+separate those blocks. Prose or another active block ends that association.
+The expression runs once when checked, and its return value is compared with
+the expectation. See the [REPL](repl.rbel.md#frame-program-output) for output
+framing and transcript behavior.
+
 ### Pending directive
 
 Any block with a `pending` directive will never evaluate. It's similar to commenting out a block of code.
