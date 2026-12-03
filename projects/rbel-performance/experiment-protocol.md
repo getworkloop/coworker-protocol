@@ -31,6 +31,14 @@ Follow the [RBel performance policy](../../areas/rbel/INTENT.md#constraints). St
 4. Keep a candidate for confirmation if the local checks pass and the primary median improves by **at least 10%**, or it crosses a project checkpoint. Treat overlapping ranges as inconclusive when ordinary run-to-run variation could explain the result. Spend at most one extra paired run on an inconclusive result within the experiment budget. A profile improvement alone can guide the next experiment.
 5. Record the outcome before switching candidates. Keep promising changes as separate local commits or saved patches in the worktree. Drop losing changes from the candidate stack and keep their measurements in the log.
 
+## Profile a slow workflow and benchmark its components
+
+Start with the real workload and keep its end-to-end benchmark. Measure time spent waiting for I/O separately from computation. For repeated calls, record the call count, time per call and total contribution to the workflow. Use time excluding measured callees when adding up nested costs. Record any time the profile has yet to explain.
+
+Give each distinct, repeatable bottleneck a representative case in the [benchmark suite](../../areas/rbel/benchmark.rbel.md). Reuse an existing case when it exercises the same input size, bindings and execution path. A small, warm, in-memory operation normally belongs in the 1 ms tier, even when it currently takes 10 ms or its caller has a 20 ms budget. Assign compound workloads their own target based on the work their timed interval includes. The buffers are reporting tolerances.
+
+Work first on the components that account for the most total time. For example, if ten distinct small operations each take 10 ms, track all ten against the 1 ms target. When several share a VM cost, try one general change and measure each affected case. Optimize the caller itself when the profile attributes substantial time to its own work, such as redundant calls. After each confirmed change, rerun the original workload and rank the remaining costs again.
+
 ## Capture newly discovered slow cases
 
 When profiling reveals a repeatable slow case that the existing suite misses, add a representative benchmark through the normal public entry point. Give it a stable ID, a fixed input and an expected result. Run the same new case on the baseline and candidate, preserve the existing comparison workloads, and record the reproducer and both timings in the experiment log.
