@@ -8,7 +8,7 @@ The [Coworker Protocol intent](areas/cwp/INTENT.md) governs how coworkers cooper
 
 ## Current State
 
-The workspace contains the RBel evaluator, Coworker Runtime (CWR), and adapters for agent execution. The Motherboard workflow through RBel CWR needs end-to-end verification.
+The workspace contains the RBel evaluator, Coworker Runtime (CWR), and adapters for agent execution. The Motherboard workflow through RBel CWR needs durable storage and end-to-end verification.
 
 A saved Motherboard exchange supplies a ParentSquare question, Gmail search and read results, and an answer for the first acceptance case.
 
@@ -16,8 +16,11 @@ A saved Motherboard exchange supplies a ParentSquare question, Gmail search and 
 
 Motherboard works with one real AI coworker running through RBel CWR. A person asks “What is the latest email from ParentSquare?” The coworker searches and reads saved Gmail results, then answers in the same Motherboard conversation with a link to the question.
 
+Motherboard’s conversation, coworker identities, requests, invocations, tool results, and replies survive a runtime restart. The reopened conversation retains its authorship and reply links and can continue with the same coworker.
+
 ## Constraints
 
+- Store the Motherboard workflow’s records durably. Reopening stored state must preserve identities and must not rerun completed work.
 - Work only on changes needed for the Motherboard acceptance case.
 - Use saved Gmail results for this milestone.
 - Treat people, AI, and deterministic software as peers in the protocol. Each coworker’s authority comes from the applicable grants and their scope.
@@ -41,6 +44,8 @@ Escalate when authority is unclear, when an action would exceed its granted scop
 - Verify that the coworker requests search and read operations and receives the saved Gmail results through the runtime’s tool path.
 - Verify that its answer reflects the returned email and appears in the same Motherboard conversation with the correct coworker author and source-message link.
 - Inspect the request, tool calls, results, and reply without rerunning completed work.
+- Stop and restart the runtime after completing the exchange. Reopen the same conversation and verify that its records, identities, and reply links are intact, with no repeated tool calls or replies.
+- Send a follow-up after reopening and verify that the coworker can use the stored conversation context.
 
 ## Activation / Revalidation
 
