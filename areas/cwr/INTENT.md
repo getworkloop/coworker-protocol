@@ -8,7 +8,7 @@ Make Coworker Protocol usable for real work. Coworker Runtime (CWR) gives people
 
 The [in-memory runtime](runtime.rbel.md) supplies participant-bound sessions, versioned resource reads, conversations, and action execution. It separates admitting work, receiving it as the selected executor, and submitting a result. Pack assembly combines included in-memory pack values before creating a graph.
 
-State lasts for the runtime’s lifetime. Grants are fixture operation allowlists. The complete [Motherboard workflow](../../projects/motherboard/INTENT.md) needs verification through RBel CWR.
+The current runtime keeps state only for its lifetime. Durable storage and reopening the Motherboard conversation remain to be implemented and verified. Grants are fixture operation allowlists. The complete [Motherboard workflow](../../projects/motherboard/INTENT.md) needs verification through RBel CWR.
 
 ## End State
 
@@ -16,8 +16,11 @@ One real AI coworker runs through RBel CWR and answers the ParentSquare question
 
 Each completed result can be followed back to its request, executor, and applicable authority. Coworkers can inspect recorded work without repeating its effects.
 
+Motherboard’s conversation, coworker identities, requests, invocations, tool results, and replies survive a runtime restart. The reopened conversation retains its authorship and reply links and can continue with the same coworker.
+
 ## Constraints
 
+- Store the Motherboard workflow’s records durably. Reopening stored state must preserve identities and must not rerun completed work.
 - Apply the [workspace intent](../../INTENT.md) and [Coworker Protocol intent](../cwp/INTENT.md).
 - Write shared runtime behavior in RBel, with explanations and executable examples together. Adapters connect that behavior to people, agents, and host services.
 - Derive authorship and execution identity from participant-bound sessions. Changing an integration must preserve the coworker's identity and action contract.
@@ -27,7 +30,7 @@ Each completed result can be followed back to its request, executor, and applica
 
 ## Judgement Guidance
 
-Choose the smallest runtime and adapter changes that complete the Motherboard workflow. Keep shared conversation and execution behavior in RBel and host I/O in adapters. Use repeatable checks for routing and records, and a real AI coworker for acceptance.
+Choose the smallest runtime and adapter changes that complete the Motherboard workflow. Keep shared conversation and execution behavior in RBel and host I/O in adapters. Use repeatable checks for routing and records, and a real AI coworker for acceptance. Choose the simplest storage implementation that preserves the workflow across restarts.
 
 ## Escalation Conditions
 
@@ -39,10 +42,12 @@ Raise proposed changes to coworker identity, authority boundaries, action contra
 - Verify the author, conversation membership, and source-message link of the answer.
 - Attempt execution and completion with an unauthorized session or incorrect integration. Verify rejection before effects occur.
 - Follow the answer through its invocation and tool records. Repeat reads of completed work and verify that execution does not repeat.
+- Stop and restart the runtime after completing the exchange. Reopen the same conversation and verify that its records, identities, and reply links are intact, with no repeated tool calls or replies.
+- Send a follow-up after reopening and verify that the coworker can use the stored conversation context.
 
 ## Activation / Revalidation
 
-This intent is active. Use this intent when changing CWR's graph operations, pack assembly, sessions, execution, or adapter boundaries. Revisit it when a real workflow exposes missing behavior, a protocol change affects runtime guarantees, or persistence and scheduling become active work.
+This intent is active. Use this intent when changing CWR's graph operations, pack assembly, sessions, execution, storage, or adapter boundaries. Revisit it when a real workflow exposes missing behavior or a protocol change affects runtime guarantees.
 
 ## Appendix
 
