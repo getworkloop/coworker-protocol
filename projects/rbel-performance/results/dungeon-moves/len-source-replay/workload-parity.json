@@ -1,0 +1,26 @@
+[
+  {
+    "path": "areas/rbel/benchmark.rbel.md",
+    "sha256": "971281b9c51f50788db5e9a038d0a9166879fcdc0e6b160946dc596e1afbc825",
+    "same_as_baseline": true,
+    "benchmark_cases": 52
+  },
+  {
+    "path": "areas/rbel/benchmark-graph.rbel.md",
+    "sha256": "8a7eb0947aa43556b359ecfc07d0e134fb8aca180d1c41e3f25494eea454888e",
+    "same_as_baseline": true,
+    "benchmark_cases": 3
+  },
+  {
+    "path": "areas/rbel/benchmark-slow.rbel.md",
+    "sha256": "2836a8875a1d349092936bb1c40b4945d589e01d3cf1443c6d035c68eb974aea",
+    "same_as_baseline": true,
+    "benchmark_cases": 7
+  },
+  {
+    "path": "projects/cwp-launch/results/dungeon-dogfood-2026-12-03.rbel.md",
+    "sha256": "18d3d91be95b95224051c66e63ce491f8c4d20fc5c4da4939836f4bc33336a27",
+    "same_as_baseline": true,
+    "benchmark_cases": 0
+  }
+]

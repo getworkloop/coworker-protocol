@@ -1,0 +1,6 @@
+startup 0.024 seconds
+load_prepared_adventure still running 20.0 seconds
+load_prepared_adventure 25.982 seconds
+examine_bell 0.251 seconds
+leave_crypt 0.329 seconds
+Saved /tmp/rbel-len-source-replay/real-confirmation/baseline-1.json

@@ -1,0 +1,16 @@
+{
+  "protocol": "one extra paired diagnostic; full original document except target calls3 to10000",
+  "samples": [
+    {
+      "label": "baseline",
+      "seconds_per_call": 4.888e-06,
+      "all_52_expectations_pass": true
+    },
+    {
+      "label": "candidate",
+      "seconds_per_call": 4.54e-06,
+      "all_52_expectations_pass": true
+    }
+  ],
+  "change_percent": -7.1194762684124395
+}

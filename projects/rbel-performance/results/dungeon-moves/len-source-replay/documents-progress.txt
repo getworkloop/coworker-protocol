@@ -1,0 +1,74 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+sample 1 passed
+sample 2 passed
+sample 3 passed
+sample 4 passed
+sample 5 passed
+case	baseline_ms	candidate_ms	change_percent
+bel-add-fractions	0.062500	0.064709	3.53
+bel-add-integers	0.004417	0.004458	0.93
+bel-append-eight	0.001375	0.001375	0.00
+bel-catch-throw	0.000167	0.000166	-0.60
+bel-compare-integers	0.001500	0.001500	0.00
+bel-compare-ratios	0.002084	0.002125	1.97
+bel-continuation-dynamic-abort	0.000250	0.000208	-16.80
+bel-dedup-characters	0.150000	0.154125	2.75
+bel-find-closure-predicate	0.006583	0.006750	2.54
+bel-format-fraction	0.030792	0.031875	3.52
+bel-format-integer	0.031333	0.034291	9.44
+bel-keep-rem-predicate-dynamic	0.453102	0.462735	2.13
+bel-list-allocation	0.001583	0.001675	5.81
+bel-list-traversal-16	0.008375	0.008458	0.99
+bel-list-traversal-32	0.015930	0.016056	0.79
+bel-list-traversal-8	0.004611	0.005903	28.02
+bel-map-two-lists	0.028375	0.028083	-1.03
+bel-nof-rand-ten	0.100541	0.097625	-2.90
+bel-pcase-number	0.003750	0.003722	-0.75
+bel-put-comparator-dynamic	0.376921	0.380150	0.86
+bel-put-eight	1.976683	2.004062	1.39
+bel-put-eight-dynamic	2.218338	2.181112	-1.68
+bel-read-bracket-shorthand	0.217042	0.224791	3.57
+bel-read-decimal	0.053500	0.055667	4.05
+bel-reader-checked-example	0.081883	0.081967	0.10
+bel-set-generalized-place	0.273125	0.274584	0.53
+bel-sort-by-length	0.002041	0.002125	4.12
+bel-sort-integers	0.002542	0.002792	9.83
+bel-stdin-peek	13.938625	14.036583	0.70
+bel-stdin-rdc	14.096291	13.834166	-1.86
+bel-stdin-read	14.900542	14.937541	0.25
+bel-string-concatenation-25	0.048959	0.049875	1.87
+bel-string-concatenation-5	0.012958	0.013125	1.29
+bel-tokenize-words	0.148125	0.158959	7.31
+bel-two-parameter-call	0.000804	0.000804	0.00
+bootstrap-closure-calls	0.000222	0.000223	0.45
+bootstrap-nested-arguments	0.104110	0.103645	-0.45
+cold-add-and-print	13.290375	13.117208	-1.30
+cold-print-integer	12.685083	12.924625	1.89
+cold-read-and-print-decimal	12.477500	12.492333	0.12
+cold-startup	12.995916	13.014417	0.14
+dungeon-find-record	1.096383	1.097550	0.11
+dungeon-find-record-dynamic-err	1.276658	1.286513	0.77
+dungeon-format-multiline-narration	0.076292	0.076709	0.55
+dungeon-prs-roller-request-id	0.458625	0.473625	3.27
+dungeon-session-binding-dynamic	0.563408	0.567612	0.75
+launch-apply-or	0.000117	0.000121	3.42
+launch-cons-list	0.001858	0.001871	0.70
+launch-destructure	0.003129	0.003158	0.93
+len-eight-symbols-dynamic	56.921721	8.121975	-85.73
+loaded-sequential-writes	4.230167	4.241879	0.28
+loaded-two-writes-dynamic	3.303399	3.339553	1.09
+loaded-two-writes-withs-dynamic	20.132212	20.308808	0.88
+loaded-writer-dynamic	0.988847	0.984157	-0.47
+public-get-first-id	0.000916	0.000833	-9.06
+public-get-last-default	0.000916	0.000875	-4.48
+public-get-last-id	0.001042	0.001042	0.00
+pure-loaded-withs-dynamic	18.150273	18.209460	0.33
+repl-checked-single	0.571250	0.572041	0.14
+repl-checked-submission	27.520750	27.364042	-0.57
+repl-example-paste	0.657712	0.651696	-0.91
+runtime-append-eight	0.000883	0.000906	2.60
+

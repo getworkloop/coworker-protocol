@@ -1,0 +1,38 @@
+[
+  {
+    "pair": 0,
+    "excluded_prime": true,
+    "exact_phase_submission_output_parity": true,
+    "provider_calls": 0
+  },
+  {
+    "pair": 1,
+    "excluded_prime": false,
+    "exact_phase_submission_output_parity": true,
+    "provider_calls": 0
+  },
+  {
+    "pair": 2,
+    "excluded_prime": false,
+    "exact_phase_submission_output_parity": true,
+    "provider_calls": 0
+  },
+  {
+    "pair": 3,
+    "excluded_prime": false,
+    "exact_phase_submission_output_parity": true,
+    "provider_calls": 0
+  },
+  {
+    "pair": 4,
+    "excluded_prime": false,
+    "exact_phase_submission_output_parity": true,
+    "provider_calls": 0
+  },
+  {
+    "pair": 5,
+    "excluded_prime": false,
+    "exact_phase_submission_output_parity": true,
+    "provider_calls": 0
+  }
+]
