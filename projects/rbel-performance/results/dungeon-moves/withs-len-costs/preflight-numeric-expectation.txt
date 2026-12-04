@@ -1,0 +1,2 @@
+rbel: /tmp/withs-len-costs/components.rbel.md:28 [len-eight-symbols]: Expected ¦8¦
+Actual   8

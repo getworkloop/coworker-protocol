@@ -1,0 +1,11 @@
+case	median_ms	min_ms	max_ms	samples
+checked-ready-batch	27.129046	26.672667	27.613950	5
+checked-ready-submit	0.570200	0.557688	0.610958	5
+quote-evaluate-check	0.000428	0.000420	0.000600	5
+quote-constant-result	0.000426	0.000417	0.000431	5
+silent-output-lifecycle	0.023083	0.022469	0.023318	5
+finish-checked-ready	0.036708	0.036569	0.037742	5
+run-checked-ready	0.103085	0.100886	0.105598	5
+rejoin-empty	0.001218	0.001189	0.001255	5
+rejoin-checked-ready	0.011924	0.011448	0.012346	5
+rejoin-output-interruption	0.082879	0.079340	0.086305	5

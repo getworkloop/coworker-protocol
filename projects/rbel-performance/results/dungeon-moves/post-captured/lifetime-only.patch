@@ -98,6 +98,7 @@ diff --git a/coworkers/rbel-bootstrap/closure_regions.rs b/coworkers/rbel-bootst
  
      fn prepare_public_region(
 diff --git a/coworkers/rbel-bootstrap/public_lifetime.rs b/coworkers/rbel-bootstrap/public_lifetime.rs
+new file mode 100644
 --- /dev/null
 +++ b/coworkers/rbel-bootstrap/public_lifetime.rs
 @@ -0,0 +1,79 @@

@@ -1,0 +1,242 @@
+[
+  {
+    "sample": 1,
+    "name": "raw-xar",
+    "calls": 200,
+    "ns": 25167,
+    "mutations": 200,
+    "ms": 0.000125835
+  },
+  {
+    "sample": 1,
+    "name": "rbel/primitive-result",
+    "calls": 200,
+    "ns": 59167,
+    "mutations": 200,
+    "ms": 0.000295835
+  },
+  {
+    "sample": 1,
+    "name": "applyprim",
+    "calls": 200,
+    "ns": 2720916,
+    "mutations": 200,
+    "ms": 0.01360458
+  },
+  {
+    "sample": 1,
+    "name": "rbel/builtin-applylit",
+    "calls": 200,
+    "ns": 16047375,
+    "mutations": 200,
+    "ms": 0.080236875
+  },
+  {
+    "sample": 1,
+    "name": "applylit",
+    "calls": 200,
+    "ns": 19699417,
+    "mutations": 200,
+    "ms": 0.09849708500000001
+  },
+  {
+    "sample": 1,
+    "name": "evcall",
+    "calls": 200,
+    "ns": 61569292,
+    "mutations": 200,
+    "ms": 0.30784646000000004
+  },
+  {
+    "sample": 2,
+    "name": "raw-xar",
+    "calls": 200,
+    "ns": 17500,
+    "mutations": 200,
+    "ms": 8.75e-05
+  },
+  {
+    "sample": 2,
+    "name": "rbel/primitive-result",
+    "calls": 200,
+    "ns": 37208,
+    "mutations": 200,
+    "ms": 0.00018604
+  },
+  {
+    "sample": 2,
+    "name": "applyprim",
+    "calls": 200,
+    "ns": 1827459,
+    "mutations": 200,
+    "ms": 0.009137295
+  },
+  {
+    "sample": 2,
+    "name": "rbel/builtin-applylit",
+    "calls": 200,
+    "ns": 10993292,
+    "mutations": 200,
+    "ms": 0.05496646
+  },
+  {
+    "sample": 2,
+    "name": "applylit",
+    "calls": 200,
+    "ns": 15686875,
+    "mutations": 200,
+    "ms": 0.078434375
+  },
+  {
+    "sample": 2,
+    "name": "evcall",
+    "calls": 200,
+    "ns": 58266542,
+    "mutations": 200,
+    "ms": 0.29133271
+  },
+  {
+    "sample": 3,
+    "name": "raw-xar",
+    "calls": 200,
+    "ns": 16917,
+    "mutations": 200,
+    "ms": 8.458499999999999e-05
+  },
+  {
+    "sample": 3,
+    "name": "rbel/primitive-result",
+    "calls": 200,
+    "ns": 37417,
+    "mutations": 200,
+    "ms": 0.000187085
+  },
+  {
+    "sample": 3,
+    "name": "applyprim",
+    "calls": 200,
+    "ns": 1791667,
+    "mutations": 200,
+    "ms": 0.008958335
+  },
+  {
+    "sample": 3,
+    "name": "rbel/builtin-applylit",
+    "calls": 200,
+    "ns": 11350583,
+    "mutations": 200,
+    "ms": 0.056752915
+  },
+  {
+    "sample": 3,
+    "name": "applylit",
+    "calls": 200,
+    "ns": 15540250,
+    "mutations": 200,
+    "ms": 0.07770125
+  },
+  {
+    "sample": 3,
+    "name": "evcall",
+    "calls": 200,
+    "ns": 58755792,
+    "mutations": 200,
+    "ms": 0.29377896000000003
+  },
+  {
+    "sample": 4,
+    "name": "raw-xar",
+    "calls": 200,
+    "ns": 16375,
+    "mutations": 200,
+    "ms": 8.1875e-05
+  },
+  {
+    "sample": 4,
+    "name": "rbel/primitive-result",
+    "calls": 200,
+    "ns": 38042,
+    "mutations": 200,
+    "ms": 0.00019021
+  },
+  {
+    "sample": 4,
+    "name": "applyprim",
+    "calls": 200,
+    "ns": 1747125,
+    "mutations": 200,
+    "ms": 0.008735625
+  },
+  {
+    "sample": 4,
+    "name": "rbel/builtin-applylit",
+    "calls": 200,
+    "ns": 11195458,
+    "mutations": 200,
+    "ms": 0.05597729
+  },
+  {
+    "sample": 4,
+    "name": "applylit",
+    "calls": 200,
+    "ns": 15977792,
+    "mutations": 200,
+    "ms": 0.07988896000000001
+  },
+  {
+    "sample": 4,
+    "name": "evcall",
+    "calls": 200,
+    "ns": 58777459,
+    "mutations": 200,
+    "ms": 0.293887295
+  },
+  {
+    "sample": 5,
+    "name": "raw-xar",
+    "calls": 200,
+    "ns": 16792,
+    "mutations": 200,
+    "ms": 8.395999999999999e-05
+  },
+  {
+    "sample": 5,
+    "name": "rbel/primitive-result",
+    "calls": 200,
+    "ns": 37667,
+    "mutations": 200,
+    "ms": 0.000188335
+  },
+  {
+    "sample": 5,
+    "name": "applyprim",
+    "calls": 200,
+    "ns": 1780417,
+    "mutations": 200,
+    "ms": 0.008902084999999999
+  },
+  {
+    "sample": 5,
+    "name": "rbel/builtin-applylit",
+    "calls": 200,
+    "ns": 11285792,
+    "mutations": 200,
+    "ms": 0.05642896
+  },
+  {
+    "sample": 5,
+    "name": "applylit",
+    "calls": 200,
+    "ns": 15662125,
+    "mutations": 200,
+    "ms": 0.078310625
+  },
+  {
+    "sample": 5,
+    "name": "evcall",
+    "calls": 200,
+    "ns": 58130583,
+    "mutations": 200,
+    "ms": 0.29065291499999996
+  }
+]

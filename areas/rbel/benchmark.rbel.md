@@ -517,6 +517,41 @@ targets 1 ms.
 => ((a . z))
 ```
 
+## Length under dynamic bindings
+
+Prepare an eight-item spine before timing and call the public `len` under the
+same lock and error bindings as the conversation-length check. `len` traverses
+the spine without inspecting its elements. The symbols are prepared inputs;
+this case does not claim to reproduce the graph's exact values. It independently
+targets 1 ms. The expectation uses the public numeric representation because
+the benchmark reader does not parse numeric shorthand.
+
+```rbel code
+(set bench/refs '(message-a message-b message-c message-d message-e message-f message-g message-h))
+```
+
+```rbel id=len-eight-symbols-dynamic example calls=10
+(dyn lock t (dyn err (fn (message) 'caught) (len bench/refs)))
+=> (lit num (+ (t t t t t t t t) (t)) (+ nil (t)))
+```
+
+## Three sequential bindings through a loaded function
+
+Each later binding reads the preceding binding. Time the ordinary loaded
+function and dynamic wrapper, checking all three values. This case independently
+targets 1 ms.
+
+```rbel code
+(def bench/pure-withs (value)
+  (withs (first value observed first second observed)
+    (list first observed second)))
+```
+
+```rbel id=pure-loaded-withs-dynamic example calls=100
+(dyn lock t (dyn err (fn (message) 'caught) (bench/pure-withs 'gm)))
+=> (gm gm gm)
+```
+
 ## Two writes through loaded functions
 
 Time both writes and the intervening read as one operation. Each call writes the owner before reading it, then replaces it with the status.
@@ -565,6 +600,23 @@ Prepare the destination and writer before timing. The single-call case isolates 
     (let observed (car bench/destination)
       (let second (bench/store-value bench/destination 'ready)
         (list observed (car bench/destination)))))))
+=> (gm ready)
+```
+
+The following loaded function uses three sequential `withs` bindings for the
+same two writes and intervening read. Each call replaces the destination before
+reading it and checks both observed values. It independently targets 1 ms.
+
+```rbel code
+(def bench/writes-withs (destination)
+  (withs (first (bench/store-value destination 'gm)
+          observed (car destination)
+          second (bench/store-value destination 'ready))
+    (list observed (car destination))))
+```
+
+```rbel id=loaded-two-writes-withs-dynamic example calls=100
+(dyn lock t (dyn err (fn (message) 'caught) (bench/writes-withs bench/destination)))
 => (gm ready)
 ```
 
