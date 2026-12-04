@@ -18,7 +18,7 @@ The baseline field/read sequence had one 9.027429 ms sample, retained in its ran
 
 ## Real workflow screen
 
-One serial baseline/probe workflow pair used the unchanged stock submissions, zero provider calls, and normal completion. Submitted source and output are byte-identical in every phase; real-baseline.json and real-candidate.json retain complete transcripts.
+One serial baseline/probe workflow pair used the unchanged stock submissions, zero provider calls, and normal completion. Submitted source and rendered output strings match exactly in every phase after ANSI and carriage-return normalization; real-baseline.json and real-candidate.json retain complete transcripts.
 
 |Phase|Baseline|Probe|Change|
 |---|---:|---:|---:|

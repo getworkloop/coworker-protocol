@@ -1,0 +1,6 @@
+startup 0.155 seconds
+load_prepared_adventure still running 20.0 seconds
+load_prepared_adventure 28.056 seconds
+examine_bell 0.271 seconds
+leave_crypt 0.35 seconds
+Saved /tmp/rbel-9cc-lifetime-profile/profile-v2.json

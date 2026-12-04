@@ -1,0 +1,8 @@
+len-eight-symbols 0.060941658
+len-eight-symbols-dynamic 0.061294362
+pure-loaded-withs 0.017835625
+pure-loaded-let 0.000001852
+pure-loaded-withs-dynamic 0.019102233
+pure-loaded-let-dynamic 0.000350955
+loaded-two-writes-withs-dynamic 0.020536558
+loaded-two-writes-let-dynamic 0.003623223

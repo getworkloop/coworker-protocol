@@ -2,7 +2,7 @@
 
 RBel compiles selected bundled Bel routines at build time. The compiler
 uses audited assumptions about quotation, equality, and bootstrap
-macros. Its `REFERENCE_SOURCES` table pins the SHA-256 hashes of three
+macros. Its `REFERENCE_SOURCES` table pins the SHA-256 hashes of audited
 complete files. Other dependencies have individual form checks. A hash
 mismatch produces an empty table of compiled routines, and the build
 continues with the interpreter. The runtime separately checks live
@@ -34,3 +34,32 @@ rm -f "$generated"
 The generator can exit successfully with an empty table. The search
 checks for compiled output directly. The benchmark then checks that the
 launcher actually uses it.
+
+
+## Private control-macro cache checks
+
+The separate `NORMAL_MACRO_SOURCES` table covers the private bootstrap and
+setup pipeline used to certify `and`, `or`, `case` and `fu` expansion caching.
+This certificate relies on the audited transformer behavior and the operators
+that consume its generated syntax. Pure allocation alone is insufficient:
+sharing freshly allocated quoted data can change observable identity.
+
+If ordinary compiler checks pass but this additional table does not, native
+plans remain available and the private normal-macro cache stays disabled.
+Changes to a file pinned by both tables can disable both features. Review the
+behavioral assumptions before updating either receipt. In particular, pattern
+`fu` parameters retain ordinary expansion; only flat symbol/rest parameters
+qualify for this cache.
+
+At runtime, a certificate starts at known fresh bundled construction or an
+embedded image entry point. Each cache hit checks mutation/global epochs and
+canonical consumers in the current lexical scope. Arbitrary image decoding and
+compiler reattachment do not issue certificates. Normal-macro cache entries are
+omitted from startup images, and evaluating cached syntax still creates fresh
+closures and future frames. A valid certificate can survive the audited REPL
+load only while its protected syntax and certified identities stay unchanged.
+
+After changing this table, verify the generated `NORMAL_MACRO_SOURCES_AUDITED`
+flag as well as native output. Check the focused macro-cache tests and existing
+loaded-writer/sequence benchmarks. A mismatch outside `REFERENCE_SOURCES`
+should leave native plans attached while issuing no normal-macro certificate.

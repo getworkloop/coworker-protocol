@@ -1,0 +1,9 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+[0mdirenv: nix-direnv: Using cached dev shell
+startup 0.137 seconds
+load_prepared_adventure still running 20.0 seconds
+load_prepared_adventure 26.724 seconds
+examine_bell 0.258 seconds
+leave_crypt 0.369 seconds
+Saved /tmp/rbel-main-9cc3884/real-baseline.json

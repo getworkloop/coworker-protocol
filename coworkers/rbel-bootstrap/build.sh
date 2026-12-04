@@ -15,6 +15,7 @@ if ! command -v python3 >/dev/null 2>&1 || ! python3 -I "$bootstrap/compile_bel.
     cat > "$work/compiled.rs" <<'RUST'
 const LITERALS: usize = 0;
 const NATIVE: &[Entry] = &[];
+const NORMAL_MACRO_SOURCES_AUDITED: bool = false;
 const PUBLIC_PLAN: Option<PublicLowerer> = None;
 const PUBLIC_REGION: Option<PublicLowerer> = None;
 const PUBLIC_LIBRARY: &[&str] = &[];

@@ -3,6 +3,8 @@
 mod startup_image;
 #[path = "base.rs"]
 mod base;
+#[path = "macro_cache.rs"]
+mod macro_cache;
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
 #[path = "library.rs"]
 mod library;
@@ -118,6 +120,7 @@ pub(super) enum Primitive {
 }
 
 struct BundledCompiler {
+    attached: bool,
     repl: bool,
     expansion: u64,
     dependencies: Option<(u64, u64)>,
@@ -125,6 +128,7 @@ struct BundledCompiler {
 
 pub(super) struct Evaluator {
     globals: GlobalBindings,
+    normal_macros: Option<macro_cache::Certificate>,
     pub(super) streams: super::streams::Streams,
     #[cfg(not(target_os = "wasi"))]
     codex: Option<super::codex_adapter::CodexAdapter>,
@@ -274,11 +278,16 @@ impl Evaluator {
 
     fn for_execution(document: Document) -> Result<Self> {
         #[cfg(rbel_startup_images)]
-        return Self::restore_library(document, include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")));
+        {
+            let mut evaluator = Self::restore_library(document, include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")))?;
+            evaluator.certify_bundled_normal_macros();
+            return Ok(evaluator);
+        }
         #[cfg(not(rbel_startup_images))]
         {
             let mut evaluator = Self::bootstrap(document)?;
             evaluator.evaluate_source(Source::Bundled("rbel.rbel.md"))?;
+            evaluator.certify_bundled_normal_macros();
             Ok(evaluator)
         }
     }
@@ -400,10 +409,12 @@ impl Evaluator {
 
     pub(super) fn load_repl(&mut self) -> Result<()> {
         let trusted = self.has_bundled_compiler();
+        let normal_epoch = self.normal_macro_epoch();
         self.evaluate_source(Source::Bundled("repl.rbel.md"))?;
         if trusted {
             self.activate_bundled_compiler(true);
         }
+        self.refresh_normal_macros_after_repl(normal_epoch);
         Ok(())
     }
 
@@ -430,6 +441,7 @@ impl Evaluator {
 
     pub(super) fn activate_bundled_compiler(&mut self, _include_repl: bool) {
         self.bundled_compiler = Some(BundledCompiler {
+            attached: false,
             repl: false,
             expansion: self.expansion_revision,
             dependencies: None,
@@ -438,6 +450,7 @@ impl Evaluator {
         let full = base::aot::attach(self, _include_repl);
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if full || (_include_repl && base::aot::attach(self, false)) {
+            self.bundled_compiler.as_mut().unwrap().attached = true;
             self.bundled_compiler.as_mut().unwrap().repl = full && _include_repl;
             self.library = library::Library::prepare(&self.globals);
             let dependencies = self.compiler_dependencies();
