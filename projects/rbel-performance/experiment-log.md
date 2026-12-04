@@ -2918,3 +2918,9 @@ At the end of each pass, summarize which changes held up under confirmation, whi
 The prepared two-operand median improved from 1.324 to 0.250 µs in the three-pair screen. The live observer matched all 9,001 bell and 9,669 exit admissions to the compiled transformer. On merged `1619841`, five exact provider-free REPL pairs measured bell at 191 → 175 ms and exit at 209 → 186 ms. The median within-pair savings were 10 and 19 ms. Exit included one 266 ms candidate sample. A separate comparison with the same compiler-walk change on both sides measured 186 → 168 ms and 205 → 182 ms, with median paired savings of 8 and 23 ms.
 
 The standalone and combined workload sweeps passed all 750 and 870 expectations, respectively, and neither had a new target miss. The longer private and public append rechecks cleared the initial flags. All 223 optimized native tests and both focused standalone Wasm tests passed. [Reproduction, build identities, and raw results](results/dungeon-moves/ordinary-macro-and/)
+
+## December 4. Reuse symbol observations within a dependency walk
+
+**Retained for stage performance.** Record the first bound or unbound observation of each symbol in the bounded dependency walk. Keep the node budget, live identities and canonical private error guard. On the named cold request decline the dependency-walk median improved from 193.375 to 165.625 µs. With the isolated timer the stage improved from 193.958 to 161.917 µs (16.5%). Each observed sample kept the same named budget decline and warm reuse route.
+
+The isolated full cold call measured 1.484 → 1.507 ms. Exact provider-free bell and exit medians were 179 → 180 and 195 → 196 ms, with overlapping ranges. The native, focused Wasm and document checks passed. [Fixtures, reproduction and validation](results/dungeon-moves/dependency-symbol-reuse/)

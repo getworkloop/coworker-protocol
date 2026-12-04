@@ -1,0 +1,76 @@
+RBEL_REGION_BUDGET_DECLINE names=["cwp/define-pack"] globe_ns=39125 walk_ns=311625
+RBEL_REGION_BUDGET_DECLINE names=["cwp/compose-pack"] globe_ns=46000 walk_ns=224333
+RBEL_REGION_BUDGET_DECLINE names=["cwp/compose-pack-tree"] globe_ns=39916 walk_ns=207208
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE source=Some("proposals.rbel.md") line=Some(490)
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE names=["cwp/define-pack"] globe_ns=42875 walk_ns=266500
+RBEL_REGION_BUDGET_DECLINE names=["cwp/compose-pack"] globe_ns=39250 walk_ns=222167
+RBEL_REGION_BUDGET_DECLINE names=["cwp/compose-pack-tree"] globe_ns=50791 walk_ns=230334
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE source=Some("proposals.rbel.md") line=Some(490)
+RBEL_REGION_BUDGET_DECLINE source=Some("proposals.rbel.md") line=Some(490)
+RBEL_REGION_BUDGET_DECLINE names=["cwp/compose-pack-tree"] globe_ns=71791 walk_ns=237542
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE source=Some("proposals.rbel.md") line=Some(490)
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE source=Some("proposals.rbel.md") line=Some(490)
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE names=["cwp/define-pack"] globe_ns=40625 walk_ns=226959
+RBEL_REGION_BUDGET_DECLINE names=["cwp/compose-pack"] globe_ns=37417 walk_ns=200334
+RBEL_REGION_BUDGET_DECLINE names=["cwp/compose-pack-tree"] globe_ns=73459 walk_ns=275208
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE source=Some("proposals.rbel.md") line=Some(490)
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE names=["cwr/create-graph"] globe_ns=68542 walk_ns=258708
+RBEL_REGION_BUDGET_DECLINE names=["cwp/compose-pack"] globe_ns=89833 walk_ns=245292
+RBEL_REGION_BUDGET_DECLINE names=["cwp/compose-pack-tree"] globe_ns=64208 walk_ns=218708
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE source=Some("proposals.rbel.md") line=Some(490)
+RBEL_REGION_BUDGET_DECLINE source=Some("proposals.rbel.md") line=Some(490)
+RBEL_REGION_BUDGET_DECLINE names=["cwp/compose-pack-tree"] globe_ns=59625 walk_ns=202667
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE source=Some("proposals.rbel.md") line=Some(490)
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE source=Some("proposals.rbel.md") line=Some(490)
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE anonymous
+RBEL_REGION_BUDGET_DECLINE names=["cwr/assemble-graph"] globe_ns=280792 walk_ns=277625
+RBEL_REGION_BUDGET_DECLINE names=["cwr/assembly-valid"] globe_ns=80000 walk_ns=180333
+RBEL_REGION_BUDGET_DECLINE names=["cwr/assembly-valid-expanded"] globe_ns=134667 walk_ns=186959
+RBEL_REGION_BUDGET_DECLINE names=["cwr/demo-request-message-invocation"] globe_ns=53958 walk_ns=158375
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control
+RBEL_REGION_WARM_REUSE bench-warm-request-control

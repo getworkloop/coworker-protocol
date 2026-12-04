@@ -1,0 +1,19 @@
+diff --git a/coworkers/rbel-bootstrap/benchmark.rs b/coworkers/rbel-bootstrap/benchmark.rs
+index 782f748..bd08ca2 100644
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -148,0 +149,4 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
++    if timing == "eval-once" {
++        if calls != 1 { return Err("eval-once requires one call per document sample".into()); }
++        return measure_cold_evaluation(evaluator, example.form.clone(), expected.clone());
++    }
+@@ -158,0 +163,9 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
++
++#[inline(never)]
++fn measure_cold_evaluation(evaluator: &mut Evaluator, form: super::Value, expected: super::Value) -> Result<f64, String> {
++    let start = Instant::now();
++    let actual = evaluator.evaluate_bel(form)?;
++    let elapsed = start.elapsed().as_secs_f64();
++    document::check_value(evaluator, actual, expected, true)?;
++    Ok(elapsed)
++}

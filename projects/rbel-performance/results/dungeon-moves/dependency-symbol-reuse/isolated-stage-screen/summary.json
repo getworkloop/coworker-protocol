@@ -1,0 +1,48 @@
+{
+  "globe_ns": {
+    "baseline": {
+      "samples": [
+        63625,
+        65292,
+        52792
+      ],
+      "median": 63625,
+      "min": 52792,
+      "max": 65292
+    },
+    "candidate": {
+      "samples": [
+        53958,
+        53333,
+        71833
+      ],
+      "median": 53958,
+      "min": 53333,
+      "max": 71833
+    },
+    "improved_percent": 15.193713163064833
+  },
+  "walk_ns": {
+    "baseline": {
+      "samples": [
+        193958,
+        214916,
+        193542
+      ],
+      "median": 193958,
+      "min": 193542,
+      "max": 214916
+    },
+    "candidate": {
+      "samples": [
+        158375,
+        175167,
+        161917
+      ],
+      "median": 161917,
+      "min": 158375,
+      "max": 175167
+    },
+    "improved_percent": 16.519555780117344
+  }
+}

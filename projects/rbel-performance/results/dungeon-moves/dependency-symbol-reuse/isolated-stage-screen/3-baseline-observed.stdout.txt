@@ -1,0 +1,8 @@
+dungeon-find-record 0.000456321
+dungeon-find-record-dynamic-err 0.000614654
+dungeon-session-binding-dynamic 0.000488950
+dungeon-find-record-lock-err 0.000651308
+dungeon-demo-read-lock-err 0.000649510
+dungeon-request-dependency-budget-decline 0.001578125
+dungeon-request-dependency-warm-reuse 0.000354554
+dungeon-destructure-record-lock-err 0.000412960
