@@ -1,0 +1,7 @@
+isa-positive 0.000003661
+isa-second-mismatch 0.000002787
+isa-first-mismatch 0.000001432
+isa-short 0.000002549
+isa-atom 0.000001277
+control-begins-positive 0.000003258
+control-begins-atom 0.000001008

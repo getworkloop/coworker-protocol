@@ -1,0 +1,13 @@
+{
+  "reference_runtime": "e7ebbe518036832a882f4b9695ebca7f7abc16d7",
+  "measured_candidate_patch_sha256": "93fc5f8466de49c446aa1b7fa99a7d53b3bbd5cf33bfe5349e67a7ce04025331",
+  "exact_replay_parity": true,
+  "provider_free_fixture": true,
+  "successful_lowerings": {
+    "startup": 0,
+    "load_prepared_adventure": 142340,
+    "examine_bell": 1492,
+    "leave_crypt": 1602
+  },
+  "timing_scope": "Count-only build. Admission counts are independent of the uninstrumented timed pairs."
+}

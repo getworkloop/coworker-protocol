@@ -148,6 +148,8 @@ pub(super) struct Evaluator {
     image_let: Option<base::ImageLetMacros>,
     #[cfg(rbel_startup_images)]
     short_circuit: Option<base::aot::ShortCircuitMacros>,
+    #[cfg(rbel_startup_images)]
+    fixed_quasiquote: Option<base::aot::FixedQuasiquote>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     compiled_literals: Vec<Value>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -448,6 +450,7 @@ impl Evaluator {
             {
                 self.image_let = base::ImageLetMacros::certify(self);
                 self.short_circuit = base::aot::ShortCircuitMacros::certify(self);
+                self.fixed_quasiquote = base::aot::FixedQuasiquote::certify(self);
             }
         }
     }

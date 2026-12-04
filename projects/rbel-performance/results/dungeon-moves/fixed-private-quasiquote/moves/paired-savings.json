@@ -1,0 +1,153 @@
+{
+  "candidate_patch_sha256": "93fc5f8466de49c446aa1b7fa99a7d53b3bbd5cf33bfe5349e67a7ce04025331",
+  "baseline_revision": "e7ebbe518036832a882f4b9695ebca7f7abc16d7",
+  "fixture_reference": "projects/rbel-performance/results/dungeon-moves/merged-main-4a4f8b3/warm-runs/run-0.json",
+  "phase_measurements": {
+    "startup": {
+      "candidate": {
+        "samples_ms": [
+          18,
+          19,
+          19,
+          20,
+          20
+        ],
+        "median_ms": 19,
+        "min_ms": 18,
+        "max_ms": 20
+      },
+      "baseline": {
+        "samples_ms": [
+          19,
+          20,
+          19,
+          20,
+          18
+        ],
+        "median_ms": 19,
+        "min_ms": 18,
+        "max_ms": 20
+      },
+      "paired_savings_ms": [
+        1,
+        1,
+        0,
+        0,
+        -2
+      ],
+      "median_paired_saving_ms": 0
+    },
+    "load_prepared_adventure": {
+      "candidate": {
+        "samples_ms": [
+          10556,
+          10551,
+          10534,
+          10517,
+          10488
+        ],
+        "median_ms": 10534,
+        "min_ms": 10488,
+        "max_ms": 10556
+      },
+      "baseline": {
+        "samples_ms": [
+          11731,
+          11736,
+          11707,
+          11700,
+          11715
+        ],
+        "median_ms": 11715,
+        "min_ms": 11700,
+        "max_ms": 11736
+      },
+      "paired_savings_ms": [
+        1175,
+        1185,
+        1173,
+        1183,
+        1227
+      ],
+      "median_paired_saving_ms": 1183
+    },
+    "examine_bell": {
+      "candidate": {
+        "samples_ms": [
+          126,
+          125,
+          126,
+          127,
+          127
+        ],
+        "median_ms": 126,
+        "min_ms": 125,
+        "max_ms": 127
+      },
+      "baseline": {
+        "samples_ms": [
+          137,
+          139,
+          139,
+          136,
+          137
+        ],
+        "median_ms": 137,
+        "min_ms": 136,
+        "max_ms": 139
+      },
+      "paired_savings_ms": [
+        11,
+        14,
+        13,
+        9,
+        10
+      ],
+      "median_paired_saving_ms": 11
+    },
+    "leave_crypt": {
+      "candidate": {
+        "samples_ms": [
+          138,
+          138,
+          136,
+          132,
+          133
+        ],
+        "median_ms": 136,
+        "min_ms": 132,
+        "max_ms": 138
+      },
+      "baseline": {
+        "samples_ms": [
+          150,
+          150,
+          147,
+          149,
+          158
+        ],
+        "median_ms": 150,
+        "min_ms": 147,
+        "max_ms": 158
+      },
+      "paired_savings_ms": [
+        12,
+        12,
+        11,
+        17,
+        25
+      ],
+      "median_paired_saving_ms": 12
+    }
+  },
+  "excluded_prime": "baseline then candidate",
+  "warm_pair_order": [
+    "candidate then baseline",
+    "baseline then candidate",
+    "candidate then baseline",
+    "baseline then candidate",
+    "candidate then baseline"
+  ],
+  "exact_transcripts_matched": 12,
+  "provider_free_fixture": true
+}

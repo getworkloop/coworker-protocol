@@ -1,0 +1,40 @@
+{
+  "bel-reader-checked-example": {
+    "base": [
+      62358,
+      62263,
+      68292,
+      62008,
+      60687
+    ],
+    "variant": [
+      71233,
+      69200,
+      68571,
+      61683,
+      61896
+    ],
+    "base_median_ns": 62263,
+    "variant_median_ns": 68571,
+    "percent_change": 10.131217577052176
+  },
+  "bel-reader-checked-example-long": {
+    "base": [
+      64950,
+      63048,
+      63137,
+      61974,
+      63618
+    ],
+    "variant": [
+      62981,
+      63504,
+      61129,
+      60865,
+      62572
+    ],
+    "base_median_ns": 63137,
+    "variant_median_ns": 62572,
+    "percent_change": -0.8948793892646134
+  }
+}

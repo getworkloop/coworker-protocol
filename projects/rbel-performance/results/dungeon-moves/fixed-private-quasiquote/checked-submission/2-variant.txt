@@ -1,0 +1,3 @@
+repl-example-paste 0.000688154
+repl-checked-submission 0.023852750
+repl-checked-single 0.000511458

@@ -1,0 +1,184 @@
+{
+  "isa-positive": {
+    "base": {
+      "samples_ns": [
+        11444,
+        11407,
+        11314,
+        11450,
+        11387
+      ],
+      "median_ns": 11407,
+      "min_ns": 11314,
+      "max_ns": 11450
+    },
+    "variant": {
+      "samples_ns": [
+        3748,
+        3679,
+        3672,
+        3662,
+        3661
+      ],
+      "median_ns": 3672,
+      "min_ns": 3661,
+      "max_ns": 3748
+    }
+  },
+  "isa-second-mismatch": {
+    "base": {
+      "samples_ns": [
+        10546,
+        10379,
+        10430,
+        10275,
+        10366
+      ],
+      "median_ns": 10379,
+      "min_ns": 10275,
+      "max_ns": 10546
+    },
+    "variant": {
+      "samples_ns": [
+        2687,
+        2710,
+        2667,
+        2656,
+        2787
+      ],
+      "median_ns": 2687,
+      "min_ns": 2656,
+      "max_ns": 2787
+    }
+  },
+  "isa-first-mismatch": {
+    "base": {
+      "samples_ns": [
+        9344,
+        9335,
+        9262,
+        9310,
+        9133
+      ],
+      "median_ns": 9310,
+      "min_ns": 9133,
+      "max_ns": 9344
+    },
+    "variant": {
+      "samples_ns": [
+        1436,
+        1435,
+        1392,
+        1428,
+        1432
+      ],
+      "median_ns": 1432,
+      "min_ns": 1392,
+      "max_ns": 1436
+    }
+  },
+  "isa-short": {
+    "base": {
+      "samples_ns": [
+        10379,
+        10191,
+        10187,
+        10115,
+        10119
+      ],
+      "median_ns": 10187,
+      "min_ns": 10115,
+      "max_ns": 10379
+    },
+    "variant": {
+      "samples_ns": [
+        2544,
+        2553,
+        2532,
+        2498,
+        2549
+      ],
+      "median_ns": 2544,
+      "min_ns": 2498,
+      "max_ns": 2553
+    }
+  },
+  "isa-atom": {
+    "base": {
+      "samples_ns": [
+        8949,
+        9080,
+        9073,
+        8975,
+        8813
+      ],
+      "median_ns": 8975,
+      "min_ns": 8813,
+      "max_ns": 9080
+    },
+    "variant": {
+      "samples_ns": [
+        1342,
+        1312,
+        1263,
+        1233,
+        1277
+      ],
+      "median_ns": 1277,
+      "min_ns": 1233,
+      "max_ns": 1342
+    }
+  },
+  "control-begins-positive": {
+    "base": {
+      "samples_ns": [
+        3225,
+        3338,
+        3271,
+        3363,
+        3351
+      ],
+      "median_ns": 3338,
+      "min_ns": 3225,
+      "max_ns": 3363
+    },
+    "variant": {
+      "samples_ns": [
+        3343,
+        3312,
+        3408,
+        3350,
+        3258
+      ],
+      "median_ns": 3343,
+      "min_ns": 3258,
+      "max_ns": 3408
+    }
+  },
+  "control-begins-atom": {
+    "base": {
+      "samples_ns": [
+        1014,
+        963,
+        1018,
+        1008,
+        1009
+      ],
+      "median_ns": 1009,
+      "min_ns": 963,
+      "max_ns": 1018
+    },
+    "variant": {
+      "samples_ns": [
+        1020,
+        1028,
+        985,
+        977,
+        1008
+      ],
+      "median_ns": 1008,
+      "min_ns": 977,
+      "max_ns": 1028
+    }
+  }
+}
