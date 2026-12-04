@@ -31,6 +31,7 @@ enum Value {
 
 struct HostExpansion {
     revision: u64,
+    normal_epoch: Option<(u64, u64)>,
     callable: Value,
     form: Value,
     immediate_call: Option<Box<ImmediateCall>>,
@@ -325,8 +326,12 @@ fn cli_evaluator() -> Result<eval::Evaluator, String> {
     #[cfg(not(rbel_startup_images))]
     return eval::Evaluator::bundled_document("scratch.rbel.md");
     #[cfg(rbel_startup_images)]
-    eval::Evaluator::restore_library(source::Document::stdin()?,
-        include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))
+    {
+        let mut evaluator = eval::Evaluator::restore_library(source::Document::stdin()?,
+            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))?;
+        evaluator.certify_bundled_normal_macros();
+        Ok(evaluator)
+    }
 }
 
 #[cfg(rbel_startup_builder)]

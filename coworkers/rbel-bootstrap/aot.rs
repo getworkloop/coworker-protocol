@@ -52,6 +52,10 @@ type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<N
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
 
+pub(in super::super) fn normal_macro_sources_audited() -> bool {
+    NORMAL_MACRO_SOURCES_AUDITED && !NATIVE.is_empty()
+}
+
 thread_local! {
     static PUBLIC_LOOKUP_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512));
 }

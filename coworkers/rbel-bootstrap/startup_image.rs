@@ -111,7 +111,9 @@ impl Encoder {
                     }
                 }
                 let expansion = pair.host_expansion.borrow();
-                let expansion = expansion.as_ref().filter(|cache| cache.revision == self.expansion_revision);
+                let expansion = expansion.as_ref().filter(|cache|
+                    cache.revision == self.expansion_revision && cache.normal_epoch.is_none()
+                    && super::macro_cache::static_macro_tag(&cache.callable));
                 bytes.push(u8::from(expansion.is_some()));
                 if let Some(cache) = expansion {
                     bytes.push(u8::from(pair.stable_expansion_shape.get()));
@@ -375,6 +377,10 @@ impl Evaluator {
         for (index, node) in nodes.iter().enumerate() {
             match node {
                 Node::Pair(pair, _, _, Some(cache)) => {
+                    let callable = decoder.value(cache.callable)?;
+                    // Images never confer normal-macro trust, including older
+                    // images containing a normal expansion without an epoch.
+                    if !super::macro_cache::static_macro_tag(&callable) { continue; }
                     let form = decoder.value(cache.form)?;
                     let immediate_call = if cache.immediate {
                         Some(ImmediateCall::from_form(&form).ok_or("bad startup immediate call")?)
@@ -384,7 +390,8 @@ impl Evaluator {
                     pair.stable_expansion_shape.set(cache.stable_shape);
                     pair.host_expansion.replace(Some(HostExpansion {
                         revision: 0,
-                        callable: decoder.value(cache.callable)?,
+                        normal_epoch: None,
+                        callable,
                         form,
                         immediate_call,
                     }));
@@ -402,7 +409,7 @@ impl Evaluator {
         let evaluator = Self {
             #[cfg(not(target_os = "wasi"))]
             codex: None,
-            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
+            streams: Default::default(), normal_macros: None, globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
             expansion_revision: 0, bundled_compiler: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),

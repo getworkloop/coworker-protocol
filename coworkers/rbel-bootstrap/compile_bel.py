@@ -727,6 +727,41 @@ REFERENCE_SOURCES = {
     'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
 }
 
+# Audited complete private bootstrap/setup pipeline for the narrow normal
+# macro certificate. A mismatch disables only that certificate, not NATIVE.
+NORMAL_MACRO_SOURCES = {
+    'areas/rbel/base.bel': '46e502413784f525056710991672da2b056e11fca3fcdf5d129caf522d7ccaa6',
+    'areas/rbel/bel.rbel.md': 'e0e2cd50f5a2ede8fea7017776fea6e6eac0f580ae151774cf5e58a41db8647d',
+    'areas/rbel/bootstrap-arithmetic.bel': 'e68f1e401e64b5e7bf1265a83cd1952a68249a355f2601107fafc65ec2ac1019',
+    'areas/rbel/bootstrap-assignment.bel': 'c6ea0a3bea50f1a4aee59ebf76888f8f4867e2364458603df9d2531c16ca09c9',
+    'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
+    'areas/rbel/bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
+    'areas/rbel/bootstrap-dispatch.bel': 'eb44adfeaec5e85e71ec4d1726aa75318d1174d310c32131731c3f6e43823fda',
+    'areas/rbel/bootstrap-fences.bel': '2290d8c316a3840c3986724d97524f07938eca20fed5f60bc6e0d91d52081bcc',
+    'areas/rbel/bootstrap-io.bel': '8f8873f40f727d8d6d4509e830e82b28d7f33912b7de36b4e861c164140b8f57',
+    'areas/rbel/bootstrap-library.bel': '75d6eeeb51bf20fdec398d631a8bbe676c262a29a734f26ef761855c03cd6737',
+    'areas/rbel/bootstrap-numeric.bel': 'f80bde04faf1d838357360d070045f852e7a478ea6a9a6537d5c5252ab4ceefe',
+    'areas/rbel/bootstrap-optimizer.bel': '88b598408f293ccd3b7611474f6a8b61c630fb87eeaa73bbfb742f084185467c',
+    'areas/rbel/bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
+    'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
+    'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
+    'areas/rbel/bootstrap-words.bel': '7372855cfe23d940416cae9b0c50a10db291557dba13fa48ce8b38b9762c1312',
+    'areas/rbel/cli.rbel.md': 'e055a2cbf2447dc1eb531bd6dceda9f7dd8d54d238173a9a829c80cdccd19c45',
+    'areas/rbel/rbel.rbel.md': 'ad6ec0323bafce785817912b7021355faaf2a0820d07f5ea404f697ef4a49616',
+    'areas/rbel/repl-reader.rbel.md': '27d39f8973c28d2e55e4290299ecddb9c574faf95ec5ce6862a565530141db92',
+    'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
+    'areas/rbel/repl.rbel.md': '48135428433d8f083effa3ff646c932f4d6357f1ada6fe5e970189ef2142aad5',
+    'areas/rbel/scratch.rbel.md': '32756bf65e4c8b64c5323d21701a202e78e9a02156c2a34c7f0f92950c9cb052',
+    'areas/rbel/stdlib.rbel.md': 'c1ed5d3a68760fc328e5adda18ca17cc763adcae3a61b6b6602b2a3cdbdc0e11',
+}
+
+def normal_macro_sources_audited():
+    try:
+        return all(hashlib.sha256((root / name).read_bytes()).hexdigest() == expected
+                   for name, expected in NORMAL_MACRO_SOURCES.items())
+    except OSError:
+        return False
+
 REFERENCE_FORMS = {
     ('def', 'rbel/evaluate-form'): '7333e478c85dd81c93f2dbdf15fbfb6475a3abe1dfd385b9f5a98cd775dc92d6',
     ('def', 'rbel/example-result'): 'de19b564faa9872a80d2bf197a1324f399a2d1ed2b1cdc75af11b4c9858fccf3',
@@ -1023,6 +1058,7 @@ def render():
     assert dependencies <= bootstrap_compiled | guarded_helpers
     names = ", ".join(json.dumps(name) for name in sorted(dependencies))
     public = [
+        f"const NORMAL_MACRO_SOURCES_AUDITED: bool = {str(normal_macro_sources_audited()).lower()};",
         "const PUBLIC_PLAN: Option<PublicLowerer> = Some(public_plan_root);",
         "const PUBLIC_REGION: Option<PublicLowerer> = Some(public_region_root);",
         f"const PUBLIC_LIBRARY: &[&str] = &[{names}];",
@@ -1036,6 +1072,7 @@ if __name__ == "__main__":
         text = render()
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
         text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\n"
+                "const NORMAL_MACRO_SOURCES_AUDITED: bool = false;\n"
                 "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_LIBRARY: &[&str] = &[];\n")

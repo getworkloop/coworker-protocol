@@ -25,6 +25,7 @@ pub(super) fn run(startup: &str) -> Result<(), String> {
                 include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
             )?;
             evaluator.activate_bundled_compiler(true);
+            evaluator.certify_bundled_normal_macros();
             (evaluator, state)
         }
         _ => prepare(Evaluator::for_stdin_document()?, startup, &text)?,

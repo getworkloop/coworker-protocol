@@ -119,7 +119,7 @@ enum Continuation {
     TemplateRight { call: Rc<TemplateCall>, revision: u64, left: Value },
     HostFunction { arguments: Value },
     HostArguments { callable: Value },
-    Expansion { syntax: Rc<Pair>, callable: Value, starting_revision: u64 },
+    Expansion { syntax: Rc<Pair>, callable: Value, starting_revision: u64, normal_epoch: Option<(u64, u64)> },
     Macro,
     Source { body: Value },
     RestoreSource(Option<Rc<Source>>),
@@ -547,7 +547,7 @@ impl Evaluator {
         let mut evaluator = Self {
             #[cfg(not(target_os = "wasi"))]
             codex: None,
-            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None,
+            streams: Default::default(), normal_macros: None, globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -685,7 +685,7 @@ impl Evaluator {
         let cache = pair.host_expansion.borrow();
         let Some(cached) = cache.as_ref() else { return Ok(None); };
         let Some(call) = cached.immediate_call.as_ref() else { return Ok(None); };
-        if cached.revision != self.expansion_revision { return Ok(None); }
+        if !self.expansion_cache_valid(cached, scope) { return Ok(None); }
         if !matches!(previous_operator, Some((name, _)) if name == operator) {
             let Ok(value) = self.lookup_symbol(scope, operator) else { return Ok(None); };
             *previous_operator = Some((operator.clone(), value));
@@ -794,7 +794,7 @@ impl Evaluator {
                 let cache = pair.host_expansion.borrow();
                 match (&parts.0, cache.as_ref()) {
                     (Value::Symbol(name), Some(cached))
-                        if cached.revision == self.expansion_revision &&
+                        if self.expansion_cache_valid(cached, &machine.scope) &&
                             self.lookup_symbol(&machine.scope, name).is_ok_and(|current| identical(&cached.callable, &current)) =>
                     {
                         if machine.depth + 1 >= 2048 {
@@ -877,16 +877,19 @@ impl Evaluator {
             Value::Pair(_) => {
                 let fields = proper_list(callable.clone())?;
                 if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
+                    let normal_epoch = if tag.as_ref() == "mac" && self.normal_macro_operands_safe(&callable, &operands) {
+                        self.normal_macro_allowed(&callable, &machine.scope)
+                    } else { None };
                     match tag.as_ref() {
-                        "static-mac" => {
+                        tag if tag == "static-mac" || normal_epoch.is_some() => {
                             if let Some(cached) = &*syntax.host_expansion.borrow() {
-                                if cached.revision == self.expansion_revision && identical(&cached.callable, &callable) {
+                                if self.expansion_cache_valid(cached, &machine.scope) && identical(&cached.callable, &callable) {
                                     return Ok(Step::Eval(cached.form.clone()));
                                 }
                             }
                             return Ok(machine.await_step(
                                 Step::Call(transformer.clone(), operands),
-                                Continuation::Expansion { syntax, callable, starting_revision: self.expansion_revision },
+                                Continuation::Expansion { syntax, callable, starting_revision: self.expansion_revision, normal_epoch },
                             ));
                         }
                         "mac" => return Ok(Step::Call(callable, operands)),
@@ -947,11 +950,18 @@ impl Evaluator {
                 Step::Eval(arguments), Continuation::HostArguments { callable: value },
             ),
             Continuation::HostArguments { callable } => Step::Call(callable, proper_list(value)?),
-            Continuation::Expansion { syntax, callable, starting_revision } => {
+            Continuation::Expansion { syntax, callable, starting_revision, normal_epoch } => {
+                if normal_epoch.is_some() && (starting_revision != self.expansion_revision
+                    || self.normal_macro_epoch() != normal_epoch)
+                {
+                    syntax.stable_expansion_shape.set(false);
+                    syntax.host_expansion.replace(None);
+                    return Ok(Step::Eval(value));
+                }
                 syntax.stable_expansion_shape.set(starting_revision == self.expansion_revision);
                 let immediate_call = syntax.stable_expansion_shape.get().then(|| ImmediateCall::from_form(&value)).flatten();
                 syntax.host_expansion.replace(Some(HostExpansion {
-                    revision: self.expansion_revision, callable, form: value.clone(), immediate_call,
+                    revision: self.expansion_revision, normal_epoch, callable, form: value.clone(), immediate_call,
                 }));
                 Step::Eval(value)
             }
