@@ -2940,3 +2940,11 @@ All 750 wider workload expectations passed. No new target miss or median regress
 On #82, scope reuse removed 40,944 and 44,712 generic-call scope allocations. The excluded prime and five pairs matched exact provider-free REPL source and output. Bell measured 149 → 150 ms, with paired savings `0, −2, −3, −1, +2 ms`. Exit measured 164 → 164 ms, with paired savings `+1, +8, −1, −2, +5 ms`. This composition did not demonstrate an incremental move speedup.
 
 All 227 native tests, eight focused Wasm checks, and 830 composed workload expectations passed. The first parallel test builds shared an intermediate basename. The successful native and Wasm test builds used distinct output names. [Prepared measurements, exact pairs, allocation counts, and validation](results/dungeon-moves/private-scope-reuse/)
+
+## December 4. Evaluate a certified private conjunction directly
+
+The private `and` macro generates a fresh `if` that the VM immediately expands again. A pointer-tagged replay on `6294e3a` identified 6,779 such stages on bell and 7,257 on exit. On `286f256`, the trial resolves both live macros and uses the existing VM branch to evaluate the first operand. It keeps a fresh suffix with the original operand values for the truthy case. Mutating a later expression or rebinding `and` during the predicate takes effect when the suffix runs. Direct calls to the transformer keep returning fresh Bel syntax.
+
+Review found that an alternate startup image could give the conjunction descriptor an unrelated native transformer with the same arity. The corrected candidate checks actual source and captures at certification. All five uninstrumented move pairs on this version improved. Bell measured **149 → 144 ms** and exit **161 → 157 ms**, with median paired savings of **6 ms on each**. The excluded prime and ten measured runs matched the frozen input and output with zero providers. [Timings, behavior and reproduction](results/dungeon-moves/direct-and/)
+
+The corrected prepared primary measured 1,134 → 469 ns. A separate replay counted 6,779 and 7,257 admitted stages on the two moves. All 234 native tests, seven focused WASI tests in each AOT mode and 830 workload expectations passed. No measured workload acquired a new target miss or a median regression above 10%. The matched launcher medians were 0.900 and 0.904 s, within the one-second target.

@@ -146,6 +146,8 @@ pub(super) struct Evaluator {
     trusted_bundled_dependencies: Option<(u64, u64)>,
     #[cfg(rbel_startup_images)]
     image_let: Option<base::ImageLetMacros>,
+    #[cfg(rbel_startup_images)]
+    short_circuit: Option<base::aot::ShortCircuitMacros>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     compiled_literals: Vec<Value>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -443,7 +445,10 @@ impl Evaluator {
         {
             self.trusted_bundled_dependencies = Some(self.compiler_dependencies());
             #[cfg(rbel_startup_images)]
-            { self.image_let = base::ImageLetMacros::certify(self); }
+            {
+                self.image_let = base::ImageLetMacros::certify(self);
+                self.short_circuit = base::aot::ShortCircuitMacros::certify(self);
+            }
         }
     }
 

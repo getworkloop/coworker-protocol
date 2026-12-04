@@ -1,0 +1,395 @@
+{
+  "revision": "286f256fecc4dbccfb1ac5219d2fed352a010b63",
+  "fixture_sha256": "e2b729a484fdfe84283e4b707aa87c3523e17b138712855555c439b332b8d74b",
+  "binaries": {
+    "baseline": "b60d4055111edc03a7118f4d451bb689cc8b8db478e04b16ec9d3fc83dd5c769",
+    "candidate": "082c7c2cb7f28fa5a07ea35322dbc9234002194bc1229bcfd62fb75451fa4c5e"
+  },
+  "images": {
+    "compiled.rs": "30fe4d608b2e55916e06629830a54ff586f1f50114a5a6ae26ddc429e97ada87",
+    "eval.rbs": "64d90240ce60e70271a33bee79a4244183914d685ad55252ce4afb3cf42adb82",
+    "library.rbs": "6d8a96a5b572d392b825168510988bbe1a5b2b1bd99bb9a0e3a7b1908634ae92",
+    "repl.rbs": "b3e8a56b89038ef04e11b6c0c539633f122fad63a8472f2336ad0949f5b1ab12",
+    "router.rbs": "7119c14304718fafae1f0027c8a4255d2a903b4df2d4bdb9b26705028e77972a"
+  },
+  "cases": {
+    "named-two-true": {
+      "baseline_median_ns": 1134,
+      "candidate_median_ns": 469,
+      "baseline_range": [
+        1118,
+        1141
+      ],
+      "candidate_range": [
+        466,
+        479
+      ],
+      "paired_saved_ns": [
+        665,
+        665,
+        662,
+        649,
+        674
+      ],
+      "median_paired_saved_ns": 665,
+      "median_paired_percent_saved": 58.64
+    },
+    "named-two-false": {
+      "baseline_median_ns": 928,
+      "candidate_median_ns": 276,
+      "baseline_range": [
+        916,
+        939
+      ],
+      "candidate_range": [
+        268,
+        294
+      ],
+      "paired_saved_ns": [
+        634,
+        671,
+        640,
+        653,
+        646
+      ],
+      "median_paired_saved_ns": 646,
+      "median_paired_percent_saved": 69.87
+    },
+    "named-three-true": {
+      "baseline_median_ns": 1975,
+      "candidate_median_ns": 631,
+      "baseline_range": [
+        1948,
+        1996
+      ],
+      "candidate_range": [
+        617,
+        638
+      ],
+      "paired_saved_ns": [
+        1317,
+        1367,
+        1348,
+        1337,
+        1332
+      ],
+      "median_paired_saved_ns": 1337,
+      "median_paired_percent_saved": 68.08
+    },
+    "named-three-mid": {
+      "baseline_median_ns": 1745,
+      "candidate_median_ns": 421,
+      "baseline_range": [
+        1734,
+        1850
+      ],
+      "candidate_range": [
+        413,
+        425
+      ],
+      "paired_saved_ns": [
+        1320,
+        1425,
+        1309,
+        1328,
+        1362
+      ],
+      "median_paired_saved_ns": 1328,
+      "median_paired_percent_saved": 76.1
+    },
+    "named-five-true": {
+      "baseline_median_ns": 3689,
+      "candidate_median_ns": 1080,
+      "baseline_range": [
+        3656,
+        3748
+      ],
+      "candidate_range": [
+        1071,
+        1100
+      ],
+      "paired_saved_ns": [
+        2597,
+        2654,
+        2618,
+        2601,
+        2576
+      ],
+      "median_paired_saved_ns": 2601,
+      "median_paired_percent_saved": 70.71
+    },
+    "one": {
+      "baseline_median_ns": 336,
+      "candidate_median_ns": 329,
+      "baseline_range": [
+        331,
+        353
+      ],
+      "candidate_range": [
+        326,
+        330
+      ],
+      "paired_saved_ns": [
+        5,
+        24,
+        7,
+        12,
+        6
+      ],
+      "median_paired_saved_ns": 7,
+      "median_paired_percent_saved": 2.08
+    },
+    "transformer-two": {
+      "baseline_median_ns": 239,
+      "candidate_median_ns": 238,
+      "baseline_range": [
+        237,
+        253
+      ],
+      "candidate_range": [
+        234,
+        239
+      ],
+      "paired_saved_ns": [
+        -1,
+        3,
+        1,
+        9,
+        14
+      ],
+      "median_paired_saved_ns": 3,
+      "median_paired_percent_saved": 1.27
+    },
+    "shadowed-if": {
+      "baseline_median_ns": 978,
+      "candidate_median_ns": 987,
+      "baseline_range": [
+        961,
+        988
+      ],
+      "candidate_range": [
+        961,
+        995
+      ],
+      "paired_saved_ns": [
+        -12,
+        17,
+        1,
+        -15,
+        -18
+      ],
+      "median_paired_saved_ns": -12,
+      "median_paired_percent_saved": -1.25
+    },
+    "named-3-false": {
+      "baseline_median_ns": 940,
+      "candidate_median_ns": 282,
+      "baseline_range": [
+        921,
+        947
+      ],
+      "candidate_range": [
+        282,
+        292
+      ],
+      "paired_saved_ns": [
+        639,
+        645,
+        648,
+        665,
+        663
+      ],
+      "median_paired_saved_ns": 648,
+      "median_paired_percent_saved": 69.38
+    },
+    "named-4-false": {
+      "baseline_median_ns": 971,
+      "candidate_median_ns": 310,
+      "baseline_range": [
+        938,
+        993
+      ],
+      "candidate_range": [
+        309,
+        327
+      ],
+      "paired_saved_ns": [
+        631,
+        671,
+        611,
+        683,
+        661
+      ],
+      "median_paired_saved_ns": 661,
+      "median_paired_percent_saved": 68.07
+    },
+    "named-5-false": {
+      "baseline_median_ns": 1020,
+      "candidate_median_ns": 373,
+      "baseline_range": [
+        1004,
+        1029
+      ],
+      "candidate_range": [
+        369,
+        385
+      ],
+      "paired_saved_ns": [
+        647,
+        659,
+        644,
+        632,
+        642
+      ],
+      "median_paired_saved_ns": 644,
+      "median_paired_percent_saved": 63.25
+    },
+    "named-6-false": {
+      "baseline_median_ns": 1048,
+      "candidate_median_ns": 405,
+      "baseline_range": [
+        1039,
+        1070
+      ],
+      "candidate_range": [
+        403,
+        416
+      ],
+      "paired_saved_ns": [
+        667,
+        656,
+        623,
+        643,
+        643
+      ],
+      "median_paired_saved_ns": 643,
+      "median_paired_percent_saved": 61.41
+    },
+    "named-7-false": {
+      "baseline_median_ns": 1081,
+      "candidate_median_ns": 432,
+      "baseline_range": [
+        1064,
+        1130
+      ],
+      "candidate_range": [
+        430,
+        458
+      ],
+      "paired_saved_ns": [
+        651,
+        687,
+        606,
+        666,
+        632
+      ],
+      "median_paired_saved_ns": 651,
+      "median_paired_percent_saved": 60.22
+    },
+    "named-8-false": {
+      "baseline_median_ns": 1103,
+      "candidate_median_ns": 460,
+      "baseline_range": [
+        1096,
+        1123
+      ],
+      "candidate_range": [
+        456,
+        484
+      ],
+      "paired_saved_ns": [
+        655,
+        625,
+        619,
+        666,
+        640
+      ],
+      "median_paired_saved_ns": 640,
+      "median_paired_percent_saved": 58.18
+    },
+    "named-9-false": {
+      "baseline_median_ns": 1197,
+      "candidate_median_ns": 525,
+      "baseline_range": [
+        1189,
+        1206
+      ],
+      "candidate_range": [
+        509,
+        528
+      ],
+      "paired_saved_ns": [
+        684,
+        672,
+        664,
+        697,
+        662
+      ],
+      "median_paired_saved_ns": 672,
+      "median_paired_percent_saved": 56.14
+    },
+    "named-10-false": {
+      "baseline_median_ns": 1222,
+      "candidate_median_ns": 545,
+      "baseline_range": [
+        1215,
+        1232
+      ],
+      "candidate_range": [
+        537,
+        551
+      ],
+      "paired_saved_ns": [
+        674,
+        681,
+        685,
+        675,
+        671
+      ],
+      "median_paired_saved_ns": 675,
+      "median_paired_percent_saved": 55.28
+    },
+    "named-11-false": {
+      "baseline_median_ns": 1244,
+      "candidate_median_ns": 569,
+      "baseline_range": [
+        1241,
+        1256
+      ],
+      "candidate_range": [
+        566,
+        584
+      ],
+      "paired_saved_ns": [
+        674,
+        673,
+        687,
+        680,
+        660
+      ],
+      "median_paired_saved_ns": 674,
+      "median_paired_percent_saved": 54.31
+    },
+    "named-12-false": {
+      "baseline_median_ns": 1276,
+      "candidate_median_ns": 608,
+      "baseline_range": [
+        1274,
+        1323
+      ],
+      "candidate_range": [
+        600,
+        616
+      ],
+      "paired_saved_ns": [
+        667,
+        676,
+        707,
+        675,
+        666
+      ],
+      "median_paired_saved_ns": 675,
+      "median_paired_percent_saved": 52.9
+    }
+  }
+}

@@ -1,0 +1,353 @@
+{
+  "base_revision": "286f256fecc4dbccfb1ac5219d2fed352a010b63",
+  "phases": {
+    "startup": {
+      "baseline_ms": {
+        "samples": [
+          19,
+          19,
+          19,
+          20,
+          19
+        ],
+        "median": 19,
+        "min": 19,
+        "max": 20
+      },
+      "candidate_ms": {
+        "samples": [
+          20,
+          19,
+          20,
+          20,
+          19
+        ],
+        "median": 20,
+        "min": 19,
+        "max": 20
+      },
+      "paired_saving_ms": {
+        "samples": [
+          -1,
+          0,
+          -1,
+          0,
+          0
+        ],
+        "median": 0,
+        "min": -1,
+        "max": 0
+      },
+      "paired_saving_percent": {
+        "samples": [
+          -5.2631578947368425,
+          0.0,
+          -5.2631578947368425,
+          0.0,
+          0.0
+        ],
+        "median": 0.0,
+        "min": -5.2631578947368425,
+        "max": 0.0
+      },
+      "faster_pairs": 0
+    },
+    "load_prepared_adventure": {
+      "baseline_ms": {
+        "samples": [
+          13139,
+          13201,
+          13173,
+          13180,
+          13172
+        ],
+        "median": 13173,
+        "min": 13139,
+        "max": 13201
+      },
+      "candidate_ms": {
+        "samples": [
+          12764,
+          13062,
+          12768,
+          12901,
+          12790
+        ],
+        "median": 12790,
+        "min": 12764,
+        "max": 13062
+      },
+      "paired_saving_ms": {
+        "samples": [
+          375,
+          139,
+          405,
+          279,
+          382
+        ],
+        "median": 375,
+        "min": 139,
+        "max": 405
+      },
+      "paired_saving_percent": {
+        "samples": [
+          2.8540984854250704,
+          1.0529505340504508,
+          3.0744705078569803,
+          2.1168437025796663,
+          2.900091102338293
+        ],
+        "median": 2.8540984854250704,
+        "min": 1.0529505340504508,
+        "max": 3.0744705078569803
+      },
+      "faster_pairs": 5
+    },
+    "examine_bell": {
+      "baseline_ms": {
+        "samples": [
+          160,
+          148,
+          155,
+          149,
+          148
+        ],
+        "median": 149,
+        "min": 148,
+        "max": 160
+      },
+      "candidate_ms": {
+        "samples": [
+          148,
+          144,
+          143,
+          143,
+          145
+        ],
+        "median": 144,
+        "min": 143,
+        "max": 148
+      },
+      "paired_saving_ms": {
+        "samples": [
+          12,
+          4,
+          12,
+          6,
+          3
+        ],
+        "median": 6,
+        "min": 3,
+        "max": 12
+      },
+      "paired_saving_percent": {
+        "samples": [
+          7.5,
+          2.7027027027027026,
+          7.741935483870968,
+          4.026845637583893,
+          2.027027027027027
+        ],
+        "median": 4.026845637583893,
+        "min": 2.027027027027027,
+        "max": 7.741935483870968
+      },
+      "faster_pairs": 5
+    },
+    "leave_crypt": {
+      "baseline_ms": {
+        "samples": [
+          161,
+          161,
+          164,
+          174,
+          161
+        ],
+        "median": 161,
+        "min": 161,
+        "max": 174
+      },
+      "candidate_ms": {
+        "samples": [
+          158,
+          155,
+          155,
+          158,
+          157
+        ],
+        "median": 157,
+        "min": 155,
+        "max": 158
+      },
+      "paired_saving_ms": {
+        "samples": [
+          3,
+          6,
+          9,
+          16,
+          4
+        ],
+        "median": 6,
+        "min": 3,
+        "max": 16
+      },
+      "paired_saving_percent": {
+        "samples": [
+          1.8633540372670807,
+          3.7267080745341614,
+          5.487804878048781,
+          9.195402298850574,
+          2.484472049689441
+        ],
+        "median": 3.7267080745341614,
+        "min": 1.8633540372670807,
+        "max": 9.195402298850574
+      },
+      "faster_pairs": 5
+    }
+  },
+  "pairs": [
+    {
+      "pair": 0,
+      "excluded_prime": true,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_ms": {
+        "startup": 18,
+        "load_prepared_adventure": 13149,
+        "examine_bell": 148,
+        "leave_crypt": 164
+      },
+      "candidate_ms": {
+        "startup": 143,
+        "load_prepared_adventure": 13040,
+        "examine_bell": 145,
+        "leave_crypt": 156
+      }
+    },
+    {
+      "pair": 1,
+      "excluded_prime": false,
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_ms": {
+        "startup": 20,
+        "load_prepared_adventure": 12764,
+        "examine_bell": 148,
+        "leave_crypt": 158
+      },
+      "baseline_ms": {
+        "startup": 19,
+        "load_prepared_adventure": 13139,
+        "examine_bell": 160,
+        "leave_crypt": 161
+      }
+    },
+    {
+      "pair": 2,
+      "excluded_prime": false,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_ms": {
+        "startup": 19,
+        "load_prepared_adventure": 13201,
+        "examine_bell": 148,
+        "leave_crypt": 161
+      },
+      "candidate_ms": {
+        "startup": 19,
+        "load_prepared_adventure": 13062,
+        "examine_bell": 144,
+        "leave_crypt": 155
+      }
+    },
+    {
+      "pair": 3,
+      "excluded_prime": false,
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_ms": {
+        "startup": 20,
+        "load_prepared_adventure": 12768,
+        "examine_bell": 143,
+        "leave_crypt": 155
+      },
+      "baseline_ms": {
+        "startup": 19,
+        "load_prepared_adventure": 13173,
+        "examine_bell": 155,
+        "leave_crypt": 164
+      }
+    },
+    {
+      "pair": 4,
+      "excluded_prime": false,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_ms": {
+        "startup": 20,
+        "load_prepared_adventure": 13180,
+        "examine_bell": 149,
+        "leave_crypt": 174
+      },
+      "candidate_ms": {
+        "startup": 20,
+        "load_prepared_adventure": 12901,
+        "examine_bell": 143,
+        "leave_crypt": 158
+      }
+    },
+    {
+      "pair": 5,
+      "excluded_prime": false,
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_ms": {
+        "startup": 19,
+        "load_prepared_adventure": 12790,
+        "examine_bell": 145,
+        "leave_crypt": 157
+      },
+      "baseline_ms": {
+        "startup": 19,
+        "load_prepared_adventure": 13172,
+        "examine_bell": 148,
+        "leave_crypt": 161
+      }
+    }
+  ],
+  "reference_transcript_sha256": "f72be5354bb46e10c444211a75a9fc8b825323f3df18e7ff6eeafb0d35f57878",
+  "all_reference_submissions_and_rendered_outputs_match": true,
+  "runs_with_completed_protocol": 12,
+  "driver_reported_provider_calls": 0,
+  "shutdown_after_measured_phases": {
+    "PTY EOF pending at one second; terminated after measurements": 12
+  },
+  "sha256": {
+    "baseline-cli": "b60d4055111edc03a7118f4d451bb689cc8b8db478e04b16ec9d3fc83dd5c769",
+    "revised/candidate-cli": "082c7c2cb7f28fa5a07ea35322dbc9234002194bc1229bcfd62fb75451fa4c5e",
+    "images/compiled.rs": "30fe4d608b2e55916e06629830a54ff586f1f50114a5a6ae26ddc429e97ada87",
+    "images/eval.rbs": "64d90240ce60e70271a33bee79a4244183914d685ad55252ce4afb3cf42adb82",
+    "images/library.rbs": "6d8a96a5b572d392b825168510988bbe1a5b2b1bd99bb9a0e3a7b1908634ae92",
+    "images/repl.rbs": "b3e8a56b89038ef04e11b6c0c539633f122fad63a8472f2336ad0949f5b1ab12",
+    "images/router.rbs": "7119c14304718fafae1f0027c8a4255d2a903b4df2d4bdb9b26705028e77972a",
+    "revised/moves/paired-replay-short-shutdown.py": "edb4a08ff207ea47924167d07cb82ec54f0abe8c8302ff8d176b75ffac0dd3d8",
+    "revised/moves/replay-prebuilt-short-shutdown.py": "e718d29199f306b8daac008efecdaff6ba66a26cf7bfa55070acb1b721a356d1",
+    "baseline/projects/rbel-performance/results/dungeon-moves/merged-main-4a4f8b3/warm-runs/run-0.json": "1c4ec2d1886878bb83c9a699b76ee58b2be4752e57962554b04cafc9ca1b62e0",
+    "baseline/areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md": "e07c4dc356b8bd4816dad30bfa7b76eeb03e500c71a1a8b9dadefd7e41ec110b",
+    "baseline/projects/cwp-launch/results/dungeon-dogfood-2026-12-03.rbel.md": "18d3d91be95b95224051c66e63ce491f8c4d20fc5c4da4939836f4bc33336a27",
+    "revised/from-286f256.patch": "bab2554903c5dc55617e173cffe5bc69c1a7cfa6e123c4a0dcc31872ed499567"
+  }
+}
