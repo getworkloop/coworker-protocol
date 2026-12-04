@@ -91,13 +91,13 @@ def main():
             data = data[5+size:]
         assert replies == ['thread-1-turn-1', 'thread-2-turn-1',
                            'thread-1-turn-2', 'thread-2-turn-2'], replies
-        # Exercise the RBel primitive's keyed request form across the same native boundary.
+        # Allow a cold CLI build before exercising the primitive's keyed native boundary.
         env['RBEL_CODEX_ADAPTER'] = str(adapter)
         result = subprocess.run([str(ROOT / 'coworkers/bin/rbel'), '--eval',
             '(rbel/codex-turn (quote ("monster" "first")))',
             '(rbel/codex-turn (quote ("dungeon" "first")))',
             '(rbel/codex-turn (quote ("monster" "second")))'],
-            capture_output=True, text=True, env=env, check=True, timeout=30)
+            capture_output=True, text=True, env=env, check=True, timeout=120)
         assert result.stdout.splitlines() == ['"thread-1-turn-1"', '"thread-2-turn-1"',
                                                '"thread-1-turn-2"'], (result.stdout, result.stderr)
     print('Codex thread continuity, private notes continuity/isolation, and progress framing passed (fake local server).')
