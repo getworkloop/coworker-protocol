@@ -30,7 +30,7 @@ Keep the meaning of the protocol clear when an implementation would be easier wi
 
 ## Judgement Guidance
 
-Use concrete work to judge a proposed rule. Ask whether a coworker can understand the request, determine its authority, act, and show what happened. Let the Text Adventuring example reveal missing behavior, and use the later document-edit example to check the boundaries of a grant.
+Use concrete work to judge a proposed rule. Ask whether a coworker can understand the request, determine its authority, act, and show what happened. Use the [Motherboard milestone](../../projects/motherboard/INTENT.md) to reveal the missing behavior needed now. Defer broader protocol completion and expansion of Text Adventuring and document-edit examples until that milestone passes.
 
 Choose the smallest set of shared rules that supports those interactions. Add a rule when it resolves a demonstrated ambiguity or enables work the existing rules cannot express.
 
@@ -39,6 +39,8 @@ Choose the smallest set of shared rules that supports those interactions. Add a 
 Raise proposed changes to coworker identity, the meaning of authority, or guarantees that other coworkers or hosts depend on with Randall. Identify the affected behavior and the decision needed. Seek authority from whoever can grant it when a requested action exceeds the current grant.
 
 ## Verification Steps
+
+- First verify the Motherboard acceptance case: one real AI coworker executes through RBel CWR, requests saved Gmail search and read results, and replies in the same Motherboard conversation. The remaining examples support later protocol verification.
 
 - Run the same @gm response action with a person, software, and AI, preserving the @gm’s identity and required inputs and results.
 - Follow a completed response to its source message, invocation, result, and applicable authority. Inspect the records again without repeating the action.
