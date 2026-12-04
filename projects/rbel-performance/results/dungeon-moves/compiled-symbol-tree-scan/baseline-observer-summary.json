@@ -1,0 +1,42 @@
+{
+  "parent": "3234b19bb0a7ddf651c0def386fa06aa36d054b0",
+  "transcript_parity": true,
+  "provider_free_fixture": true,
+  "data": "Separate shape/count replay. Root intervals are diagnostic, and exclude snapshot construction.",
+  "phase_counts": {
+    "startup": {
+      "roots": 0,
+      "generic_calls": 0,
+      "roots_211": 0,
+      "distinct_211": 0,
+      "root_sum_ns": 0
+    },
+    "load_prepared_adventure": {
+      "roots": 1395,
+      "generic_calls": 262859,
+      "roots_211": 1222,
+      "distinct_211": 1,
+      "root_sum_ns": 179262804
+    },
+    "examine_bell": {
+      "roots": 63,
+      "generic_calls": 12565,
+      "roots_211": 59,
+      "distinct_211": 1,
+      "root_sum_ns": 8788709
+    },
+    "leave_crypt": {
+      "roots": 57,
+      "generic_calls": 11481,
+      "roots_211": 54,
+      "distinct_211": 1,
+      "root_sum_ns": 7965835
+    }
+  },
+  "primary": {
+    "nodes": 211,
+    "fingerprint_sha256": "c42c0aa76aaad1ee758a99a01c27ff3a7071365c56a6a88b48d885d0b2035ca7",
+    "bell_roots": 59,
+    "exit_roots": 54
+  }
+}

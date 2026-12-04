@@ -56,6 +56,7 @@ ordinary_macro_sources = {
     "and": ("bootstrap-control.bel", "bootstrap-expand-and", "canonical_private_if_and_quote"),
     "or": ("bootstrap-control.bel", "bootstrap-expand-or", "canonical_private_if_and_quote"),
 }
+symbol_tree_scans = frozenset({"host-pattern-contains"})
 # Pass these fixed parser results directly into their destructuring callers.
 reader_results = {"rbel/read-ordinary-atom": 3, "rbel/repl-read-example": 3}
 destructured_results = {**reader_results, "rbel/reader-form": 3}
@@ -183,7 +184,7 @@ def read_defs():
     sources.append((root / "areas/rbel/bootstrap-patterns.bel").read_text())
     core = (root / "areas/rbel/bootstrap-core.bel").read_text()
     fences = (root / "areas/rbel/bootstrap-fences.bel").read_text()
-    for name in sorted(compiled | {"rbel/evaluate-form"}):
+    for name in sorted(compiled | symbol_tree_scans | {"rbel/evaluate-form"}):
         if name in fence_helpers:
             marker = f"(set {name}\n"
             op, actual, function = parse(iter(tokens(fences[fences.index(marker):])))
@@ -209,6 +210,8 @@ def read_defs():
             continue
         matches = [s[match.start():] for s in sources if (match := re.search(r"(?m)^\(def " + re.escape(name) + r"(?=\s)", s))]
         if not matches:
+            if name in symbol_tree_scans:
+                continue
             params, body = read_active_reference(name)
             yield name, params, body
             continue
@@ -1038,9 +1041,53 @@ def lower_repl_split_lines(params, body):
     ]
 
 
+def lower_symbol_tree_scan(name, params, body):
+    if not isinstance(params, list) or len(params) != 2 or not all(isinstance(item, str) for item in params):
+        return []
+    needle, tree = params
+    operations = {"if", "id", "type", "car", "cdr", "t", "nil", name}
+    if needle == tree or needle in operations or tree in operations:
+        return []
+    # A match must precede the type test, and each left branch precedes its right.
+    expected = [
+        "if", ["id", needle, tree], "t", ["id", ["type", tree], "'pair"],
+        ["if", [name, needle, ["car", tree]], "t", [name, needle, ["cdr", tree]]],
+    ]
+    if body != expected:
+        return []
+    return [
+        f"fn try_{call_name(name)}(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {{",
+        "    if !evaluator.trusted_bundled_dependencies_current() { return Ok(None); }",
+        "    let [needle @ Value::Symbol(_), tree] = args else { return Ok(None); };",
+        "    let mut pending = Vec::new();",
+        "    let mut current = tree.clone();",
+        "    for _ in 0..256 {",
+        '        if identical(needle, &current) { return Ok(Some(Step::Done(evaluator.globals["t"].clone()))); }',
+        "        match current {",
+        "            Value::Pair(pair) => {",
+        "                // Leave room for the authored evaluator frames near the AOT depth ceiling.",
+        "                if pending.len() == 16 { return Ok(None); }",
+        "                let (left, right) = pair.borrow().clone();",
+        "                pending.push(right);",
+        "                current = left;",
+        "            }",
+        "            // These report pair type in Bel but cannot supply a car or cdr.",
+        "            Value::Closure(_) | Value::Primitive(_) => return Ok(None),",
+        "            _ => {",
+        "                let Some(next) = pending.pop() else { return Ok(Some(Step::Done(Value::Nil))); };",
+        "                current = next;",
+        "            }",
+        "        }",
+        "    }",
+        "    Ok(None)",
+        "}", "",
+    ]
+
+
 def render():
     verify_reference()
     out, table = lower_optimizer_helper("bootstrap-reduce-join"), []
+    optional_table = []
     out += [
         "thread_local! { static REDUCE_JOIN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 4)); }",
         "fn try_reduce_join(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
@@ -1104,6 +1151,15 @@ def render():
         "rbel/repl-split-lines": (lower_repl_split_lines, 2, 2),
     }
     for name, params, body in read_defs():
+        if name in symbol_tree_scans:
+            lowered = lower_symbol_tree_scan(name, params, body)
+            if not lowered:
+                continue
+            out.extend(lowered)
+            metadata = [json.dumps(name), "(2, 2)", json.dumps(syntax(params)), json.dumps(syntax(body)),
+                        f"Some(try_{call_name(name)})", "true", "&[]", "Some(canonical_private_if_and_quote)"]
+            optional_table.append("    (" + ", ".join(metadata) + "),")
+            continue
         if name in specializations:
             lower_plan, minimum, maximum = specializations[name]
             out.extend(lower_plan(params, body))
@@ -1180,6 +1236,7 @@ def render():
     ]
     return "\n".join(storage + [f"const LITERALS: usize = {literal_count};"] + public +
                      out + planner_tests + ["const NATIVE: &[Entry] = &[", *table, "];",
+                                             "const OPTIONAL_NATIVE: &[Entry] = &[", *optional_table, "];",
                                              "const MACRO_NATIVE: &[Entry] = &[", *macro_table, "];", ""])
 
 if __name__ == "__main__":
@@ -1187,7 +1244,7 @@ if __name__ == "__main__":
     try:
         text = render()
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
-        text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\nconst MACRO_NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
+        text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\nconst OPTIONAL_NATIVE: &[Entry] = &[];\nconst MACRO_NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
                 "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_LIBRARY: &[&str] = &[];\n")

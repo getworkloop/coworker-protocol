@@ -1,0 +1,1662 @@
+{
+  "bootstrap-closure-calls": {
+    "tier": "0-nano",
+    "baseline": [
+      2.13e-07,
+      2.19e-07,
+      2.15e-07,
+      2.19e-07,
+      2.15e-07
+    ],
+    "main90-symbol-tree": [
+      2.16e-07,
+      2.25e-07,
+      2.15e-07,
+      2.14e-07,
+      2.11e-07
+    ],
+    "regression_percent": 0.0,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-captured-fixed-one": {
+    "tier": "0-nano",
+    "baseline": [
+      9.9e-08,
+      1.02e-07,
+      1.08e-07,
+      1.03e-07,
+      9.8e-08
+    ],
+    "main90-symbol-tree": [
+      1.03e-07,
+      1.06e-07,
+      1.01e-07,
+      1e-07,
+      1.02e-07
+    ],
+    "regression_percent": 0.0,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-uncaptured-fixed-one": {
+    "tier": "0-nano",
+    "baseline": [
+      9.7e-08,
+      9.9e-08,
+      9.9e-08,
+      1.01e-07,
+      1.02e-07
+    ],
+    "main90-symbol-tree": [
+      1.03e-07,
+      1.12e-07,
+      1.02e-07,
+      1.03e-07,
+      1.01e-07
+    ],
+    "regression_percent": 4.040404040404036,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-captured-fixed-two": {
+    "tier": "0-nano",
+    "baseline": [
+      1.57e-07,
+      1.61e-07,
+      1.56e-07,
+      1.61e-07,
+      1.61e-07
+    ],
+    "main90-symbol-tree": [
+      1.64e-07,
+      1.61e-07,
+      1.54e-07,
+      1.6e-07,
+      1.6e-07
+    ],
+    "regression_percent": -0.6211180124223576,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-uncaptured-fixed-two": {
+    "tier": "0-nano",
+    "baseline": [
+      1.15e-07,
+      1.15e-07,
+      1.1e-07,
+      1.17e-07,
+      1.14e-07
+    ],
+    "main90-symbol-tree": [
+      1.12e-07,
+      1.15e-07,
+      1.12e-07,
+      1.11e-07,
+      1.15e-07
+    ],
+    "regression_percent": -2.6086956521739135,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-captured-rest-two": {
+    "tier": "0-nano",
+    "baseline": [
+      1.79e-07,
+      1.81e-07,
+      1.78e-07,
+      1.83e-07,
+      1.87e-07
+    ],
+    "main90-symbol-tree": [
+      1.81e-07,
+      1.79e-07,
+      1.76e-07,
+      1.76e-07,
+      1.75e-07
+    ],
+    "regression_percent": -2.762430939226522,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-uncaptured-rest-two": {
+    "tier": "0-nano",
+    "baseline": [
+      1.4e-07,
+      1.35e-07,
+      1.33e-07,
+      1.39e-07,
+      1.41e-07
+    ],
+    "main90-symbol-tree": [
+      1.36e-07,
+      1.37e-07,
+      1.36e-07,
+      1.34e-07,
+      1.32e-07
+    ],
+    "regression_percent": -2.158273381294955,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-captured-rest-three": {
+    "tier": "0-nano",
+    "baseline": [
+      2.1e-07,
+      2.14e-07,
+      2.21e-07,
+      2.14e-07,
+      2.15e-07
+    ],
+    "main90-symbol-tree": [
+      2.38e-07,
+      2.1e-07,
+      2.08e-07,
+      2.07e-07,
+      2.05e-07
+    ],
+    "regression_percent": -2.8037383177570097,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-uncaptured-rest-three": {
+    "tier": "0-nano",
+    "baseline": [
+      1.64e-07,
+      1.63e-07,
+      1.66e-07,
+      1.66e-07,
+      1.71e-07
+    ],
+    "main90-symbol-tree": [
+      1.89e-07,
+      1.69e-07,
+      1.65e-07,
+      1.68e-07,
+      1.6e-07
+    ],
+    "regression_percent": 1.2048192771084285,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-two-parameter-call": {
+    "tier": "0-nano",
+    "baseline": [
+      7.83e-07,
+      7.71e-07,
+      7.87e-07,
+      8.38e-07,
+      8.12e-07
+    ],
+    "main90-symbol-tree": [
+      7.92e-07,
+      7.75e-07,
+      7.75e-07,
+      7.79e-07,
+      7.67e-07
+    ],
+    "regression_percent": -1.5247776365946701,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-list-allocation": {
+    "tier": "0-nano",
+    "baseline": [
+      1.55e-06,
+      1.567e-06,
+      1.55e-06,
+      1.525e-06,
+      1.608e-06
+    ],
+    "main90-symbol-tree": [
+      1.55e-06,
+      1.575e-06,
+      1.533e-06,
+      1.525e-06,
+      1.525e-06
+    ],
+    "regression_percent": -1.0967741935483875,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bootstrap-some-no-one": {
+    "tier": "0-nano",
+    "baseline": [
+      9.1e-07,
+      8.72e-07,
+      8.6e-07,
+      8.93e-07,
+      8.8e-07
+    ],
+    "main90-symbol-tree": [
+      8.63e-07,
+      8.71e-07,
+      8.73e-07,
+      8.59e-07,
+      8.65e-07
+    ],
+    "regression_percent": -1.7045454545454621,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bootstrap-reduce-join-two": {
+    "tier": "0-nano",
+    "baseline": [
+      4.34e-07,
+      4.35e-07,
+      4.17e-07,
+      4.25e-07,
+      4.17e-07
+    ],
+    "main90-symbol-tree": [
+      4.12e-07,
+      4.13e-07,
+      4.1e-07,
+      4.13e-07,
+      4.36e-07
+    ],
+    "regression_percent": -2.823529411764706,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "runtime-append-eight": {
+    "tier": "0-nano",
+    "baseline": [
+      8.73e-07,
+      8.85e-07,
+      9.06e-07,
+      8.9e-07,
+      9.16e-07
+    ],
+    "main90-symbol-tree": [
+      8.94e-07,
+      1.029e-06,
+      8.71e-07,
+      8.92e-07,
+      1.007e-06
+    ],
+    "regression_percent": 0.449438202247201,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "public-get-first-id": {
+    "tier": "0-nano",
+    "baseline": [
+      7.92e-07,
+      7.09e-07,
+      7.09e-07,
+      6.67e-07,
+      7.5e-07
+    ],
+    "main90-symbol-tree": [
+      6.67e-07,
+      7.91e-07,
+      6.67e-07,
+      7.08e-07,
+      6.67e-07
+    ],
+    "regression_percent": -5.923836389280674,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "launch-apply-or": {
+    "tier": "0-nano",
+    "baseline": [
+      1.17e-07,
+      1.79e-07,
+      1.21e-07,
+      1.17e-07,
+      1.21e-07
+    ],
+    "main90-symbol-tree": [
+      1.17e-07,
+      1.17e-07,
+      1.21e-07,
+      1.38e-07,
+      1.21e-07
+    ],
+    "regression_percent": 0.0,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-continuation-dynamic-abort": {
+    "tier": "0-nano",
+    "baseline": [
+      1.25e-07,
+      2.09e-07,
+      1.66e-07,
+      1.66e-07,
+      1.25e-07
+    ],
+    "main90-symbol-tree": [
+      1.25e-07,
+      1.25e-07,
+      1.25e-07,
+      1.67e-07,
+      1.67e-07
+    ],
+    "regression_percent": -24.6987951807229,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-catch-throw": {
+    "tier": "0-nano",
+    "baseline": [
+      1.67e-07,
+      1.67e-07,
+      1.25e-07,
+      1.67e-07,
+      1.25e-07
+    ],
+    "main90-symbol-tree": [
+      1.25e-07,
+      1.25e-07,
+      1.25e-07,
+      1.25e-07,
+      1.25e-07
+    ],
+    "regression_percent": -25.149700598802397,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bootstrap-nested-arguments": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000108207,
+      0.000111657,
+      0.00010531,
+      0.000110147,
+      0.000108301
+    ],
+    "main90-symbol-tree": [
+      0.000108148,
+      0.000111534,
+      0.000107567,
+      0.000108133,
+      0.000107839
+    ],
+    "regression_percent": -0.15512322139223317,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "private-and-transformer-two": {
+    "tier": "0-micro",
+    "baseline": [
+      2.41e-07,
+      2.49e-07,
+      2.53e-07,
+      2.42e-07,
+      2.79e-07
+    ],
+    "main90-symbol-tree": [
+      2.5e-07,
+      2.45e-07,
+      2.65e-07,
+      2.56e-07,
+      2.44e-07
+    ],
+    "regression_percent": 0.40160642570279886,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-list-traversal-8": {
+    "tier": "0-micro",
+    "baseline": [
+      4.819e-06,
+      4.944e-06,
+      6.472e-06,
+      4.681e-06,
+      4.528e-06
+    ],
+    "main90-symbol-tree": [
+      4.625e-06,
+      4.597e-06,
+      5.653e-06,
+      4.597e-06,
+      4.639e-06
+    ],
+    "regression_percent": -4.025731479560078,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-list-traversal-16": {
+    "tier": "0-micro",
+    "baseline": [
+      8.597e-06,
+      8.18e-06,
+      9.695e-06,
+      8.208e-06,
+      8.042e-06
+    ],
+    "main90-symbol-tree": [
+      8.236e-06,
+      8.278e-06,
+      1.1014e-05,
+      8.542e-06,
+      8.333e-06
+    ],
+    "regression_percent": 1.522904483430795,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-list-traversal-32": {
+    "tier": "0-micro",
+    "baseline": [
+      1.6347e-05,
+      1.5667e-05,
+      1.5597e-05,
+      1.5403e-05,
+      1.5722e-05
+    ],
+    "main90-symbol-tree": [
+      1.5875e-05,
+      1.5667e-05,
+      1.6028e-05,
+      1.6028e-05,
+      1.5667e-05
+    ],
+    "regression_percent": 1.3276313269930342,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bootstrap-map-car-two": {
+    "tier": "0-micro",
+    "baseline": [
+      4.87e-06,
+      4.845e-06,
+      4.763e-06,
+      4.959e-06,
+      4.847e-06
+    ],
+    "main90-symbol-tree": [
+      4.902e-06,
+      5.033e-06,
+      4.852e-06,
+      4.705e-06,
+      4.853e-06
+    ],
+    "regression_percent": 0.12378791004744384,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-append-eight": {
+    "tier": "0-micro",
+    "baseline": [
+      1.292e-06,
+      1.708e-06,
+      1.375e-06,
+      1.458e-06,
+      1.334e-06
+    ],
+    "main90-symbol-tree": [
+      1.375e-06,
+      1.292e-06,
+      1.375e-06,
+      1.542e-06,
+      1.291e-06
+    ],
+    "regression_percent": 0.0,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "append-prefix-512": {
+    "tier": "0-micro",
+    "baseline": [
+      3.6153e-05,
+      3.9611e-05,
+      3.6736e-05,
+      3.9805e-05,
+      4.8542e-05
+    ],
+    "main90-symbol-tree": [
+      3.8167e-05,
+      3.6903e-05,
+      3.7125e-05,
+      4.0681e-05,
+      3.5361e-05
+    ],
+    "regression_percent": -6.276034434879191,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-string-concatenation-5": {
+    "tier": "0-micro",
+    "baseline": [
+      1.2792e-05,
+      1.3125e-05,
+      1.2625e-05,
+      1.2792e-05,
+      1.6375e-05
+    ],
+    "main90-symbol-tree": [
+      1.3458e-05,
+      1.2916e-05,
+      1.5625e-05,
+      1.25e-05,
+      1.2875e-05
+    ],
+    "regression_percent": 0.9693558474046212,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-string-concatenation-25": {
+    "tier": "0-micro",
+    "baseline": [
+      5.1666e-05,
+      5.1375e-05,
+      4.8958e-05,
+      4.8792e-05,
+      4.9417e-05
+    ],
+    "main90-symbol-tree": [
+      5.1292e-05,
+      4.925e-05,
+      4.9333e-05,
+      4.9333e-05,
+      4.9083e-05
+    ],
+    "regression_percent": -0.1699819900034426,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "launch-cons-list": {
+    "tier": "0-micro",
+    "baseline": [
+      9.58e-07,
+      9.75e-07,
+      9.67e-07,
+      9.83e-07,
+      9.63e-07
+    ],
+    "main90-symbol-tree": [
+      1.025e-06,
+      9.71e-07,
+      9.79e-07,
+      9.54e-07,
+      9.67e-07
+    ],
+    "regression_percent": 0.4136504653567827,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "launch-destructure": {
+    "tier": "0-micro",
+    "baseline": [
+      3.071e-06,
+      3.058e-06,
+      4.175e-06,
+      3.1e-06,
+      3.008e-06
+    ],
+    "main90-symbol-tree": [
+      3.167e-06,
+      3.033e-06,
+      3.062e-06,
+      3.038e-06,
+      3.042e-06
+    ],
+    "regression_percent": -0.9443178117876934,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-reader-checked-example": {
+    "tier": "0-micro",
+    "baseline": [
+      6.065e-05,
+      6.1604e-05,
+      6.3929e-05,
+      6.1604e-05,
+      6.4829e-05
+    ],
+    "main90-symbol-tree": [
+      6.4275e-05,
+      6.0654e-05,
+      6.1733e-05,
+      5.9325e-05,
+      6.5608e-05
+    ],
+    "regression_percent": 0.20940198688396575,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "public-get-last-id": {
+    "tier": "0-micro",
+    "baseline": [
+      9.59e-07,
+      9.58e-07,
+      9.17e-07,
+      1e-06,
+      1e-06
+    ],
+    "main90-symbol-tree": [
+      1.125e-06,
+      9.58e-07,
+      9.17e-07,
+      9.58e-07,
+      1e-06
+    ],
+    "regression_percent": -0.1042752867570464,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "public-get-last-default": {
+    "tier": "0-micro",
+    "baseline": [
+      7.5e-07,
+      7.92e-07,
+      7.92e-07,
+      8.33e-07,
+      7.92e-07
+    ],
+    "main90-symbol-tree": [
+      8.33e-07,
+      7.5e-07,
+      7.92e-07,
+      7.92e-07,
+      9.16e-07
+    ],
+    "regression_percent": 0.0,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-map-two-lists": {
+    "tier": "0-micro",
+    "baseline": [
+      1.3542e-05,
+      1.2875e-05,
+      1.3125e-05,
+      1.2958e-05,
+      1.2834e-05
+    ],
+    "main90-symbol-tree": [
+      1.8584e-05,
+      1.275e-05,
+      1.2833e-05,
+      1.3e-05,
+      1.2958e-05
+    ],
+    "regression_percent": 0.0,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-find-closure-predicate": {
+    "tier": "0-micro",
+    "baseline": [
+      3.167e-06,
+      2.959e-06,
+      2.875e-06,
+      3.083e-06,
+      2.875e-06
+    ],
+    "main90-symbol-tree": [
+      3.375e-06,
+      2.958e-06,
+      3.042e-06,
+      2.917e-06,
+      3.042e-06
+    ],
+    "regression_percent": 2.8050016897600503,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-set-generalized-place": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000278625,
+      0.000272625,
+      0.000271541,
+      0.000286375,
+      0.000273167
+    ],
+    "main90-symbol-tree": [
+      0.000360792,
+      0.000306917,
+      0.000277208,
+      0.0002805,
+      0.000280042
+    ],
+    "regression_percent": 2.6844384570610624,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-compare-integers": {
+    "tier": "0-micro",
+    "baseline": [
+      1.625e-06,
+      1.458e-06,
+      1.459e-06,
+      1.541e-06,
+      1.5e-06
+    ],
+    "main90-symbol-tree": [
+      1.583e-06,
+      1.584e-06,
+      1.667e-06,
+      1.417e-06,
+      1.583e-06
+    ],
+    "regression_percent": 5.533333333333325,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-compare-ratios": {
+    "tier": "0-micro",
+    "baseline": [
+      2.167e-06,
+      2.125e-06,
+      2.292e-06,
+      2.166e-06,
+      2.042e-06
+    ],
+    "main90-symbol-tree": [
+      2.125e-06,
+      2e-06,
+      2e-06,
+      2.041e-06,
+      2.083e-06
+    ],
+    "regression_percent": -5.771006463527242,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-record-version-lte-checkpoint": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000261106,
+      0.000266273,
+      0.000265637,
+      0.000276723,
+      0.000283819
+    ],
+    "main90-symbol-tree": [
+      0.000273652,
+      0.000296135,
+      0.000272879,
+      0.000278135,
+      0.000280521
+    ],
+    "regression_percent": 4.454826437528408,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-checkpoint-range": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000330923,
+      0.000351621,
+      0.000319856,
+      0.000308727,
+      0.000325946
+    ],
+    "main90-symbol-tree": [
+      0.000309777,
+      0.000316867,
+      0.000311533,
+      0.000351127,
+      0.000322377
+    ],
+    "regression_percent": -2.7854307155173106,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-add-integers": {
+    "tier": "0-micro",
+    "baseline": [
+      5.125e-06,
+      4.333e-06,
+      4.375e-06,
+      4.334e-06,
+      4.167e-06
+    ],
+    "main90-symbol-tree": [
+      4.625e-06,
+      4.375e-06,
+      4.25e-06,
+      4.25e-06,
+      4.292e-06
+    ],
+    "regression_percent": -0.9690816797415923,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-add-fractions": {
+    "tier": "0-micro",
+    "baseline": [
+      6.0541e-05,
+      6.4125e-05,
+      6.225e-05,
+      6.0375e-05,
+      7.2291e-05
+    ],
+    "main90-symbol-tree": [
+      6.7959e-05,
+      6.1625e-05,
+      6.375e-05,
+      6.4333e-05,
+      6.1334e-05
+    ],
+    "regression_percent": 2.4096385542168828,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-sort-integers": {
+    "tier": "0-micro",
+    "baseline": [
+      2.25e-06,
+      2.208e-06,
+      2.208e-06,
+      3.708e-06,
+      2.084e-06
+    ],
+    "main90-symbol-tree": [
+      2.25e-06,
+      2.209e-06,
+      2.125e-06,
+      2.125e-06,
+      2.167e-06
+    ],
+    "regression_percent": -1.8568840579710006,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-sort-by-length": {
+    "tier": "0-micro",
+    "baseline": [
+      2.75e-06,
+      2.084e-06,
+      6.208e-06,
+      2.083e-06,
+      1.959e-06
+    ],
+    "main90-symbol-tree": [
+      1.958e-06,
+      1.959e-06,
+      2.25e-06,
+      1.917e-06,
+      1.917e-06
+    ],
+    "regression_percent": -6.04606525911707,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-dedup-characters": {
+    "tier": "0-micro",
+    "baseline": [
+      8.3708e-05,
+      7.2125e-05,
+      7.0209e-05,
+      6.6583e-05,
+      8.75e-05
+    ],
+    "main90-symbol-tree": [
+      6.975e-05,
+      6.6458e-05,
+      6.6792e-05,
+      6.7709e-05,
+      7.3125e-05
+    ],
+    "regression_percent": -6.12270363951474,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-tokenize-words": {
+    "tier": "0-micro",
+    "baseline": [
+      7.3125e-05,
+      6.7334e-05,
+      7.7333e-05,
+      6.5792e-05,
+      7.6583e-05
+    ],
+    "main90-symbol-tree": [
+      7.875e-05,
+      6.6542e-05,
+      6.7083e-05,
+      6.6708e-05,
+      6.7417e-05
+    ],
+    "regression_percent": -8.262564102564111,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-read-bracket-shorthand": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000147667,
+      0.000120833,
+      0.000118583,
+      0.00014775,
+      0.000123166
+    ],
+    "main90-symbol-tree": [
+      0.000139291,
+      0.000154209,
+      0.000119792,
+      0.000119084,
+      0.0001215
+    ],
+    "regression_percent": -1.3526460224412533,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-nof-rand-ten": {
+    "tier": "0-micro",
+    "baseline": [
+      0.00010325,
+      0.000103833,
+      0.000103792,
+      0.000122125,
+      9.9208e-05
+    ],
+    "main90-symbol-tree": [
+      0.000117625,
+      0.000112083,
+      0.000112458,
+      0.000102917,
+      0.0001025
+    ],
+    "regression_percent": 7.988091567750892,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-pcase-number": {
+    "tier": "0-micro",
+    "baseline": [
+      3.917e-06,
+      3.486e-06,
+      3.458e-06,
+      4.986e-06,
+      3.417e-06
+    ],
+    "main90-symbol-tree": [
+      3.833e-06,
+      3.389e-06,
+      3.417e-06,
+      4.236e-06,
+      3.403e-06
+    ],
+    "regression_percent": -1.9793459552495725,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-format-integer": {
+    "tier": "0-micro",
+    "baseline": [
+      1.8041e-05,
+      1.7292e-05,
+      1.6792e-05,
+      1.8417e-05,
+      1.7625e-05
+    ],
+    "main90-symbol-tree": [
+      1.6458e-05,
+      1.6292e-05,
+      1.7125e-05,
+      1.625e-05,
+      1.6583e-05
+    ],
+    "regression_percent": -6.6212765957446855,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-format-fraction": {
+    "tier": "0-micro",
+    "baseline": [
+      1.775e-05,
+      1.7e-05,
+      1.6417e-05,
+      1.7625e-05,
+      1.9958e-05
+    ],
+    "main90-symbol-tree": [
+      2.4083e-05,
+      1.5916e-05,
+      1.5791e-05,
+      1.5958e-05,
+      1.5917e-05
+    ],
+    "regression_percent": -9.690780141843979,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-read-decimal": {
+    "tier": "0-micro",
+    "baseline": [
+      3.8916e-05,
+      3.5458e-05,
+      3.875e-05,
+      3.5334e-05,
+      3.475e-05
+    ],
+    "main90-symbol-tree": [
+      3.5875e-05,
+      3.4459e-05,
+      3.4791e-05,
+      3.9041e-05,
+      3.725e-05
+    ],
+    "regression_percent": 1.1760392577133498,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-format-multiline-narration": {
+    "tier": "0-micro",
+    "baseline": [
+      5.3583e-05,
+      5.4667e-05,
+      4.925e-05,
+      4.9917e-05,
+      5.0667e-05
+    ],
+    "main90-symbol-tree": [
+      6.575e-05,
+      4.95e-05,
+      4.7708e-05,
+      4.7666e-05,
+      4.7167e-05
+    ],
+    "regression_percent": -5.840093157281866,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-prs-roller-request-id": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000214041,
+      0.000212375,
+      0.000249292,
+      0.0002615,
+      0.000282291
+    ],
+    "main90-symbol-tree": [
+      0.000238375,
+      0.000302,
+      0.000210916,
+      0.000224917,
+      0.000231959
+    ],
+    "regression_percent": -6.952890586139955,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-put-eight": {
+    "tier": "0-micro",
+    "baseline": [
+      0.001021363,
+      0.001051854,
+      0.001061967,
+      0.001002046,
+      0.001071479
+    ],
+    "main90-symbol-tree": [
+      0.001069425,
+      0.001080371,
+      0.000970237,
+      0.001009638,
+      0.00099415
+    ],
+    "regression_percent": -4.0134847611931015,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-put-eight-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.001132321,
+      0.001202275,
+      0.001140979,
+      0.001101858,
+      0.001159525
+    ],
+    "main90-symbol-tree": [
+      0.001108837,
+      0.001164629,
+      0.001118554,
+      0.001200987,
+      0.001109329
+    ],
+    "regression_percent": -1.9654174178490733,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-put-comparator-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000222017,
+      0.000199121,
+      0.000214021,
+      0.000212942,
+      0.000224029
+    ],
+    "main90-symbol-tree": [
+      0.000207483,
+      0.000214087,
+      0.000194854,
+      0.000200683,
+      0.000205571
+    ],
+    "regression_percent": -3.948210689605233,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-keep-rem-predicate-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.0002557,
+      0.000258737,
+      0.000259527,
+      0.000263181,
+      0.000270877
+    ],
+    "main90-symbol-tree": [
+      0.0002501,
+      0.000277104,
+      0.000267498,
+      0.000282179,
+      0.000269898
+    ],
+    "regression_percent": 3.996116011050878,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "len-eight-symbols-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.006266675,
+      0.00649325,
+      0.006266908,
+      0.006305138,
+      0.006358325
+    ],
+    "main90-symbol-tree": [
+      0.006380604,
+      0.006515058,
+      0.006359554,
+      0.006271971,
+      0.006690804
+    ],
+    "regression_percent": 1.1968968799731223,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "increment-seven-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000943208,
+      0.000946085,
+      0.000964837,
+      0.000959182,
+      0.000966321
+    ],
+    "main90-symbol-tree": [
+      0.000986459,
+      0.000933043,
+      0.000961775,
+      0.000937597,
+      0.000958816
+    ],
+    "regression_percent": -0.038157513381195274,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "increment-thirty-one-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.001061863,
+      0.000965457,
+      0.000975741,
+      0.000972849,
+      0.000978796
+    ],
+    "main90-symbol-tree": [
+      0.000959987,
+      0.00094846,
+      0.000940755,
+      0.000939862,
+      0.000978663
+    ],
+    "regression_percent": -2.7959263780039976,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "pure-loaded-withs-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.001746709,
+      0.001778319,
+      0.001842153,
+      0.001762585,
+      0.001818698
+    ],
+    "main90-symbol-tree": [
+      0.001801674,
+      0.001787557,
+      0.001752719,
+      0.001768113,
+      0.00180382
+    ],
+    "regression_percent": 0.5194793510050758,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "loaded-sequential-writes": {
+    "tier": "0-micro",
+    "baseline": [
+      0.002245525,
+      0.002256488,
+      0.002265404,
+      0.002188958,
+      0.002282467
+    ],
+    "main90-symbol-tree": [
+      0.002267125,
+      0.002209704,
+      0.002194404,
+      0.0022698,
+      0.002280825
+    ],
+    "regression_percent": 0.4713962582561916,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "loaded-writer-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000605114,
+      0.000623793,
+      0.000609067,
+      0.00060951,
+      0.000622063
+    ],
+    "main90-symbol-tree": [
+      0.000604823,
+      0.000617007,
+      0.000596198,
+      0.000608257,
+      0.000617419
+    ],
+    "regression_percent": -0.20557497005791478,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "loaded-two-writes-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.001783262,
+      0.001846322,
+      0.001827357,
+      0.001800685,
+      0.001775406
+    ],
+    "main90-symbol-tree": [
+      0.001814362,
+      0.001828814,
+      0.001812696,
+      0.001815584,
+      0.001833293
+    ],
+    "regression_percent": 0.8274073477593291,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "loaded-two-writes-withs-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.002858058,
+      0.003018807,
+      0.003063636,
+      0.002987243,
+      0.002899784
+    ],
+    "main90-symbol-tree": [
+      0.002964495,
+      0.00298696,
+      0.002930673,
+      0.002920331,
+      0.002950629
+    ],
+    "regression_percent": -1.2256786608923318,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-find-record": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000295644,
+      0.000284613,
+      0.000290756,
+      0.000335102,
+      0.000289785
+    ],
+    "main90-symbol-tree": [
+      0.000284396,
+      0.000277413,
+      0.000340058,
+      0.000299933,
+      0.000280956
+    ],
+    "regression_percent": -2.1874011198393015,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-find-record-dynamic-err": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000368467,
+      0.000371252,
+      0.0003852,
+      0.000390292,
+      0.000375444
+    ],
+    "main90-symbol-tree": [
+      0.000397712,
+      0.000395575,
+      0.000436567,
+      0.00040801,
+      0.000393715
+    ],
+    "regression_percent": 5.931110898030061,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "dungeon-session-binding-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000290925,
+      0.000298827,
+      0.00029261,
+      0.000301131,
+      0.00030685
+    ],
+    "main90-symbol-tree": [
+      0.000293067,
+      0.000291106,
+      0.000285806,
+      0.000287817,
+      0.000299
+    ],
+    "regression_percent": -2.583769204255297,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-find-record-lock-err": {
+    "tier": "0-micro",
+    "baseline": [
+      0.00040066,
+      0.00039361,
+      0.000425075,
+      0.000386271,
+      0.000389952
+    ],
+    "main90-symbol-tree": [
+      0.000400454,
+      0.000396079,
+      0.000433823,
+      0.000405696,
+      0.000413094
+    ],
+    "regression_percent": 3.070552069307173,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-demo-read-lock-err": {
+    "tier": "0-micro",
+    "baseline": [
+      0.0004259,
+      0.000427654,
+      0.000453631,
+      0.000501325,
+      0.000443319
+    ],
+    "main90-symbol-tree": [
+      0.0004152,
+      0.000439352,
+      0.000472742,
+      0.00042826,
+      0.000420773
+    ],
+    "regression_percent": -3.396876741127719,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "repl-example-paste": {
+    "tier": "1ms",
+    "baseline": [
+      0.000682258,
+      0.000682925,
+      0.000679862,
+      0.000707779,
+      0.000686267
+    ],
+    "main90-symbol-tree": [
+      0.000709179,
+      0.000727458,
+      0.000707821,
+      0.0006957,
+      0.000675871
+    ],
+    "regression_percent": 3.6454954790057394,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "repl-checked-submission": {
+    "tier": "1ms",
+    "baseline": [
+      0.023252791,
+      0.023754292,
+      0.02308625,
+      0.023894208,
+      0.02456075
+    ],
+    "main90-symbol-tree": [
+      0.022927416,
+      0.023844125,
+      0.023116459,
+      0.023185042,
+      0.023241041
+    ],
+    "regression_percent": -2.39640903631226,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "repl-checked-single": {
+    "tier": "1ms",
+    "baseline": [
+      0.000531833,
+      0.0005065,
+      0.000506625,
+      0.000519958,
+      0.000671541
+    ],
+    "main90-symbol-tree": [
+      0.000547375,
+      0.000524875,
+      0.00051325,
+      0.000542084,
+      0.000500208
+    ],
+    "regression_percent": 0.9456533027667424,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-read-resource-lock-err": {
+    "tier": "1ms",
+    "baseline": [
+      0.003033165,
+      0.002989481,
+      0.003360506,
+      0.003136283,
+      0.003094135
+    ],
+    "main90-symbol-tree": [
+      0.003116271,
+      0.003168871,
+      0.003129185,
+      0.003125883,
+      0.003017777
+    ],
+    "regression_percent": 1.026070291050644,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "authorize-gm-read-resource-lock-err": {
+    "tier": "1ms",
+    "baseline": [
+      0.001347592,
+      0.001415504,
+      0.001441427,
+      0.001378775,
+      0.001386869
+    ],
+    "main90-symbol-tree": [
+      0.001375848,
+      0.001433671,
+      0.001463731,
+      0.001399054,
+      0.001358425
+    ],
+    "regression_percent": 0.8785977622976691,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "cold-startup": {
+    "tier": "20ms",
+    "baseline": [
+      0.014392041,
+      0.013279375,
+      0.01367525,
+      0.01376625,
+      0.014363666
+    ],
+    "main90-symbol-tree": [
+      0.014449583,
+      0.012781375,
+      0.014262333,
+      0.014067417,
+      0.013365542
+    ],
+    "regression_percent": 2.187719967311357,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-stdin-rdc": {
+    "tier": "20ms",
+    "baseline": [
+      0.015070792,
+      0.014657875,
+      0.015007917,
+      0.014673,
+      0.015736167
+    ],
+    "main90-symbol-tree": [
+      0.014812583,
+      0.013588583,
+      0.015245083,
+      0.014786584,
+      0.013931333
+    ],
+    "regression_percent": -1.4747749471162495,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-stdin-peek": {
+    "tier": "20ms",
+    "baseline": [
+      0.014660708,
+      0.013882791,
+      0.014877625,
+      0.014892084,
+      0.015466208
+    ],
+    "main90-symbol-tree": [
+      0.01452125,
+      0.014677291,
+      0.01508375,
+      0.014595,
+      0.013987292
+    ],
+    "regression_percent": -1.8996647650414624,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-stdin-read": {
+    "tier": "20ms",
+    "baseline": [
+      0.015669625,
+      0.015399291,
+      0.015369625,
+      0.015917916,
+      0.015852416
+    ],
+    "main90-symbol-tree": [
+      0.014924583,
+      0.014241291,
+      0.016231958,
+      0.015195916,
+      0.014314166
+    ],
+    "regression_percent": -4.754689407053453,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "cold-print-integer": {
+    "tier": "20ms",
+    "baseline": [
+      0.014154375,
+      0.013124833,
+      0.013358375,
+      0.013046666,
+      0.013563791
+    ],
+    "main90-symbol-tree": [
+      0.013066,
+      0.013052875,
+      0.013641792,
+      0.013053417,
+      0.012826833
+    ],
+    "regression_percent": -2.2828974332581695,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "cold-add-and-print": {
+    "tier": "20ms",
+    "baseline": [
+      0.013842625,
+      0.013502666,
+      0.013644541,
+      0.014359417,
+      0.014089291
+    ],
+    "main90-symbol-tree": [
+      0.013554041,
+      0.013005708,
+      0.014433875,
+      0.013455041,
+      0.013167084
+    ],
+    "regression_percent": -2.7999313713981384,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "cold-read-and-print-decimal": {
+    "tier": "20ms",
+    "baseline": [
+      0.013941833,
+      0.013898292,
+      0.013751834,
+      0.013939084,
+      0.013670875
+    ],
+    "main90-symbol-tree": [
+      0.01402475,
+      0.012673875,
+      0.013833208,
+      0.013156125,
+      0.013157209
+    ],
+    "regression_percent": -5.332187581035138,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  }
+}

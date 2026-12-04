@@ -1,0 +1,36 @@
+{
+  "baseline_revision": "3234b19bb0a7ddf651c0def386fa06aa36d054b0",
+  "transcript_parity": true,
+  "provider_free_fixture": true,
+  "data": "Separate count-only candidate run. Avoided generic recursive calls compare two diagnostic executables with exact reference parity.",
+  "phases": {
+    "startup": {
+      "attempts": 0,
+      "compiled": 0,
+      "declined": 0,
+      "baseline_generic_calls": 0,
+      "recursive_generic_calls_avoided": 0
+    },
+    "load_prepared_adventure": {
+      "attempts": 1395,
+      "compiled": 1395,
+      "declined": 0,
+      "baseline_generic_calls": 262859,
+      "recursive_generic_calls_avoided": 261464
+    },
+    "examine_bell": {
+      "attempts": 63,
+      "compiled": 63,
+      "declined": 0,
+      "baseline_generic_calls": 12565,
+      "recursive_generic_calls_avoided": 12502
+    },
+    "leave_crypt": {
+      "attempts": 57,
+      "compiled": 57,
+      "declined": 0,
+      "baseline_generic_calls": 11481,
+      "recursive_generic_calls_avoided": 11424
+    }
+  }
+}

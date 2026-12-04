@@ -365,11 +365,12 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
         return false;
     }
     // Attach the complete dependency group or leave all of it in the VM.
-    let mut plan = Vec::with_capacity(NATIVE.len() + MACRO_NATIVE.len());
+    let mut plan = Vec::with_capacity(NATIVE.len() + OPTIONAL_NATIVE.len() + MACRO_NATIVE.len());
     let mut literals = vec![Value::Nil; LITERALS];
-    let entries = NATIVE.iter().map(|entry| (entry, false))
-        .chain(MACRO_NATIVE.iter().map(|entry| (entry, true)));
-    for (&(name, arity, params, body, code, bootstrap, refs, condition), ordinary_macro) in entries {
+    let entries = NATIVE.iter().map(|entry| (entry, false, false))
+        .chain(OPTIONAL_NATIVE.iter().map(|entry| (entry, false, true)))
+        .chain(MACRO_NATIVE.iter().map(|entry| (entry, true, true)));
+    for (&(name, arity, params, body, code, bootstrap, refs, condition), ordinary_macro, optional) in entries {
         if !bootstrap && !include_repl {
             continue;
         }
@@ -379,7 +380,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
             _ => None,
         });
         let Some(closure) = closure else {
-            if ordinary_macro { continue; }
+            if optional { continue; }
             return false;
         };
         let Ok(expected_params) = Reader::new(params).read_one() else { return false };
@@ -389,7 +390,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
             || !same_syntax(&expected_params, &closure.parameters)
             || !same_syntax(&expected_body, &closure.body)
         {
-            if ordinary_macro { continue; }
+            if optional { continue; }
             return false;
         }
         for &(index, path) in refs {
@@ -397,7 +398,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
             literals[index] = literal;
         }
         if let Some(code) = code {
-            plan.push((closure, arity, code, condition, name, ordinary_macro));
+            plan.push((closure, arity, code, condition, name, ordinary_macro, optional));
         }
     }
     for (name, expected) in [
@@ -423,10 +424,10 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
     protect_dependencies(evaluator);
     let dependencies = evaluator.compiler_dependencies();
     evaluator.compiled_literals = literals;
-    for (closure, arity, code, condition, name, ordinary_macro) in plan {
+    for (closure, arity, code, condition, name, ordinary_macro, optional) in plan {
         // Optional plans are certified once under the same dependency epoch.
         // A refused optional proof leaves the rest of the native group intact.
-        let source_protected = (!ordinary_macro && name != "bootstrap-expand-if")
+        let source_protected = (!optional && name != "bootstrap-expand-if")
             || protected_closure_source(&closure);
         let descriptor_protected = !ordinary_macro || protected_syntax(&evaluator.globals[name]);
         let admitted = source_protected && descriptor_protected && condition.is_none_or(|check| check(evaluator));
@@ -453,6 +454,76 @@ mod tests {
 
     fn eval_example(evaluator: &mut Evaluator, form: Value, expectation: Value) -> Value {
         evaluator.runtime_call("rbel/evaluate-form", vec![symbol("example"), form, expectation]).unwrap()
+    }
+
+    #[test]
+    fn compiled_symbol_tree_scan_preserves_order_and_falls_back_for_opaque_cells() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(scan) = evaluator.globals["host-pattern-contains"].clone() else { unreachable!() };
+        let native = !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none();
+        assert_eq!(scan.aot.get().is_some(), native);
+        let needle = symbol("needle");
+        let opaque = Value::Primitive(Primitive::Id);
+        for (tree, expected) in [
+            (Value::pair(needle.clone(), opaque.clone()), "t"),
+            (Reader::new("((other) . (value . needle))").read_one().unwrap(), "t"),
+            (Reader::new("((other) . (value . absent))").read_one().unwrap(), "nil"),
+        ] {
+            let args = [needle.clone(), tree];
+            if let Some(plan) = scan.aot.get() {
+                assert!(matches!((plan.code)(&mut evaluator, &args).unwrap(),
+                                 Some(Step::Done(_))));
+            }
+            crate::assert_value(&evaluator.runtime_call("host-pattern-contains", args.to_vec()).unwrap(), expected);
+        }
+        let args = [needle.clone(), Value::pair(opaque, needle)];
+        if let Some(plan) = scan.aot.get() {
+            assert!((plan.code)(&mut evaluator, &args).unwrap().is_none());
+        }
+        assert!(evaluator.runtime_call("host-pattern-contains", args.to_vec()).is_err());
+    }
+
+    #[test]
+    fn compiled_symbol_tree_scan_declines_cycles_and_exhausted_bounds() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(scan) = evaluator.globals["host-pattern-contains"].clone() else { unreachable!() };
+        let needle = symbol("needle");
+        let width = list(std::iter::repeat_n(symbol("other"), 140));
+        let depth = (0..18).fold(Value::Nil, |left, _| Value::pair(left, Value::Nil));
+        let cycle = Value::pair(symbol("other"), Value::Nil);
+        let Value::Pair(cell) = &cycle else { unreachable!() };
+        cell.borrow_mut().1 = cycle.clone();
+        if let Some(plan) = scan.aot.get() {
+            for tree in [&width, &depth, &cycle] {
+                assert!((plan.code)(&mut evaluator, &[needle.clone(), tree.clone()]).unwrap().is_none());
+            }
+        }
+        for tree in [width, depth] {
+            let value = evaluator.runtime_call("host-pattern-contains", vec![needle.clone(), tree]).unwrap();
+            assert!(matches!(value, Value::Nil));
+        }
+    }
+
+    #[test]
+    fn compiled_symbol_tree_scan_observes_live_and_restored_rebinding() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let original = evaluator.globals["host-pattern-contains"].clone();
+        let changed = Reader::new("(rbel-closure (name tree) t)").read_one().unwrap();
+        let changed = evaluator.runtime_form(changed).unwrap();
+        evaluator.globals.insert("host-pattern-contains".into(), changed);
+        let arguments = vec![symbol("needle"), list([symbol("other")])];
+        let result = evaluator.call(original, arguments.clone(), &crate::eval::Scope::default(), 0).unwrap();
+        crate::assert_value(&result, "t");
+
+        let image = evaluator.encode_startup(&Value::Nil).unwrap();
+        let mut restored = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &image).unwrap();
+        restored.seal_trusted_bundled_dependencies();
+        let Value::Closure(registered) = &restored.globals["host-pattern-contains"] else { unreachable!() };
+        assert!(registered.aot.get().is_none());
+        if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert!(restored.trusted_bundled_dependencies_current());
+        }
+        crate::assert_value(&restored.runtime_call("host-pattern-contains", arguments).unwrap(), "t");
     }
 
     #[test]

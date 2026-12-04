@@ -1,0 +1,151 @@
+{
+  "baseline_revision": "3234b19bb0a7ddf651c0def386fa06aa36d054b0",
+  "exact_transcripts_matched": 12,
+  "provider_free_fixture": true,
+  "excluded_prime": "baseline then candidate",
+  "warm_pair_order": [
+    "candidate then baseline",
+    "baseline then candidate",
+    "candidate then baseline",
+    "baseline then candidate",
+    "candidate then baseline"
+  ],
+  "phase_measurements": {
+    "startup": {
+      "candidate": {
+        "samples_ms": [
+          20,
+          19,
+          19,
+          20,
+          18
+        ],
+        "median_ms": 19,
+        "min_ms": 18,
+        "max_ms": 20
+      },
+      "baseline": {
+        "samples_ms": [
+          18,
+          18,
+          19,
+          19,
+          19
+        ],
+        "median_ms": 19,
+        "min_ms": 18,
+        "max_ms": 19
+      },
+      "paired_savings_ms": [
+        -2,
+        -1,
+        0,
+        -1,
+        1
+      ],
+      "median_paired_saving_ms": -1
+    },
+    "load_prepared_adventure": {
+      "candidate": {
+        "samples_ms": [
+          10291,
+          10229,
+          10160,
+          10284,
+          10231
+        ],
+        "median_ms": 10231,
+        "min_ms": 10160,
+        "max_ms": 10291
+      },
+      "baseline": {
+        "samples_ms": [
+          10430,
+          10612,
+          10428,
+          10340,
+          10446
+        ],
+        "median_ms": 10430,
+        "min_ms": 10340,
+        "max_ms": 10612
+      },
+      "paired_savings_ms": [
+        139,
+        383,
+        268,
+        56,
+        215
+      ],
+      "median_paired_saving_ms": 215
+    },
+    "examine_bell": {
+      "candidate": {
+        "samples_ms": [
+          112,
+          113,
+          110,
+          119,
+          113
+        ],
+        "median_ms": 113,
+        "min_ms": 110,
+        "max_ms": 119
+      },
+      "baseline": {
+        "samples_ms": [
+          124,
+          120,
+          126,
+          121,
+          124
+        ],
+        "median_ms": 124,
+        "min_ms": 120,
+        "max_ms": 126
+      },
+      "paired_savings_ms": [
+        12,
+        7,
+        16,
+        2,
+        11
+      ],
+      "median_paired_saving_ms": 11
+    },
+    "leave_crypt": {
+      "candidate": {
+        "samples_ms": [
+          124,
+          126,
+          124,
+          131,
+          126
+        ],
+        "median_ms": 126,
+        "min_ms": 124,
+        "max_ms": 131
+      },
+      "baseline": {
+        "samples_ms": [
+          135,
+          132,
+          139,
+          132,
+          136
+        ],
+        "median_ms": 135,
+        "min_ms": 132,
+        "max_ms": 139
+      },
+      "paired_savings_ms": [
+        11,
+        6,
+        15,
+        1,
+        10
+      ],
+      "median_paired_saving_ms": 10
+    }
+  }
+}

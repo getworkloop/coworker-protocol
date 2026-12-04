@@ -1,0 +1,39 @@
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -5,0 +6,20 @@
++
++std::thread_local! {
++    static TREE_PLAN_COUNTS: std::cell::Cell<[usize; 2]> = const { std::cell::Cell::new([0; 2]) };
++}
++
++#[allow(dead_code)]
++fn count_tree_plan(event: usize) {
++    TREE_PLAN_COUNTS.with(|counts| {
++        let mut totals = counts.get();
++        totals[event] += 1;
++        counts.set(totals);
++    });
++}
++
++fn write_tree_plan_counts() -> std::io::Result<()> {
++    use std::io::Write;
++    let Some(path) = std::env::var_os("RBEL_TREE_PLAN_COUNTS") else { return Ok(()) };
++    let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
++    writeln!(file, "{:?}", TREE_PLAN_COUNTS.with(|counts| counts.replace([0; 2])))
++}
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -370,0 +371 @@
++    crate::write_tree_plan_counts()?;
+@@ -447,0 +449 @@
++        if event == "enter" { crate::write_tree_plan_counts()?; }
+--- a/coworkers/rbel-bootstrap/compile_bel.py
++++ b/coworkers/rbel-bootstrap/compile_bel.py
+@@ -1059,0 +1060 @@
++        "    crate::count_tree_plan(0);",
+@@ -1065 +1066 @@
+-        '        if identical(needle, &current) { return Ok(Some(Step::Done(evaluator.globals["t"].clone()))); }',
++        '        if identical(needle, &current) { crate::count_tree_plan(1); return Ok(Some(Step::Done(evaluator.globals["t"].clone()))); }',
+@@ -1077 +1078 @@
+-        "                let Some(next) = pending.pop() else { return Ok(Some(Step::Done(Value::Nil))); };",
++        "                let Some(next) = pending.pop() else { crate::count_tree_plan(1); return Ok(Some(Step::Done(Value::Nil))); };",

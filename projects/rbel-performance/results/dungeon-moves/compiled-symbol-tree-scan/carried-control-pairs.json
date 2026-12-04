@@ -1,0 +1,158 @@
+{
+  "vm-captured-rest-three": {
+    "variant": {
+      "samples_ns": [
+        212,
+        212,
+        216,
+        214,
+        215
+      ],
+      "median_ns": 214,
+      "min_ns": 212,
+      "max_ns": 216
+    },
+    "base": {
+      "samples_ns": [
+        206,
+        213,
+        216,
+        210,
+        211
+      ],
+      "median_ns": 211,
+      "min_ns": 206,
+      "max_ns": 216
+    }
+  },
+  "vm-captured-rest-three-long": {
+    "variant": {
+      "samples_ns": [
+        212,
+        212,
+        217,
+        211,
+        212
+      ],
+      "median_ns": 212,
+      "min_ns": 211,
+      "max_ns": 217
+    },
+    "base": {
+      "samples_ns": [
+        218,
+        211,
+        214,
+        212,
+        212
+      ],
+      "median_ns": 212,
+      "min_ns": 211,
+      "max_ns": 218
+    }
+  },
+  "vm-uncaptured-rest-three": {
+    "variant": {
+      "samples_ns": [
+        169,
+        171,
+        169,
+        166,
+        167
+      ],
+      "median_ns": 169,
+      "min_ns": 166,
+      "max_ns": 171
+    },
+    "base": {
+      "samples_ns": [
+        169,
+        166,
+        171,
+        168,
+        170
+      ],
+      "median_ns": 169,
+      "min_ns": 166,
+      "max_ns": 171
+    }
+  },
+  "vm-uncaptured-rest-three-long": {
+    "variant": {
+      "samples_ns": [
+        165,
+        172,
+        171,
+        165,
+        167
+      ],
+      "median_ns": 167,
+      "min_ns": 165,
+      "max_ns": 172
+    },
+    "base": {
+      "samples_ns": [
+        172,
+        164,
+        168,
+        169,
+        168
+      ],
+      "median_ns": 168,
+      "min_ns": 164,
+      "max_ns": 172
+    }
+  },
+  "bel-map-two-lists": {
+    "variant": {
+      "samples_ns": [
+        13375,
+        15417,
+        14459,
+        18166,
+        16417
+      ],
+      "median_ns": 15417,
+      "min_ns": 13375,
+      "max_ns": 18166
+    },
+    "base": {
+      "samples_ns": [
+        13500,
+        13250,
+        14292,
+        13167,
+        13125
+      ],
+      "median_ns": 13250,
+      "min_ns": 13125,
+      "max_ns": 14292
+    }
+  },
+  "bel-map-two-lists-long": {
+    "variant": {
+      "samples_ns": [
+        11929,
+        12492,
+        12304,
+        12333,
+        12161
+      ],
+      "median_ns": 12304,
+      "min_ns": 11929,
+      "max_ns": 12492
+    },
+    "base": {
+      "samples_ns": [
+        12237,
+        12190,
+        12149,
+        12318,
+        12310
+      ],
+      "median_ns": 12237,
+      "min_ns": 12149,
+      "max_ns": 12318
+    }
+  }
+}
