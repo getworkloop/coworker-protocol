@@ -6,8 +6,12 @@ that the current runtime enforces them. The [core](cwp.rbel.md) describes the
 current executable declarations and demonstrated behavior. Moving these
 passages does not change runtime behavior or existing grants.
 
-To bring a proposal into the core, identify a concrete workflow, the failure
-without the proposal, its cost, and an executable check of its boundaries.
+Before adding a required concept or guarantee to the core, identify a concrete
+workflow, the failure without the proposal, and an executable check of its
+boundaries. State the setup, implementation, and ongoing coordination cost
+that the capability justifies. Recheck its assumptions and use existing
+concepts when they can express the behavior. Account for coworkers and hosts
+that already depend on an existing guarantee.
 The [Motherboard acceptance case](../../projects/motherboard/INTENT.md) supplies
 the immediate implementation target.
 

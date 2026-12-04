@@ -4,31 +4,6 @@ CWP lets people, AI, and deterministic software receive work through shared
 action contracts, act under granted authority, and inspect linked results.
 Coworker identity stays the same when its execution integration changes.
 
-## Scope and changes
-
-The core defines the terms and executable declarations used by the current
-[Roller lifecycle](text-adventuring/invocation-roller.rbel.md),
-[person-backed lifecycle](text-adventuring/invocation-person.rbel.md), and
-[pack inclusion checks](../../projects/cwp-launch/tests/pack-inclusion.rbel.md).
-The [in-memory runtime](../cwr/runtime.rbel.md) documents its enforcement and
-limits. It uses operation allowlists and loses its state when stopped.
-Durable recovery remains work required by the
-[Motherboard acceptance case](../../projects/motherboard/INTENT.md).
-
-Before adding a required concept or guarantee, show the concrete workflow
-that needs it, the failure without it, and an executable example that checks
-its behavior. State the setup, implementation, and ongoing coordination cost
-that the capability justifies. Recheck whether its assumptions still apply.
-Use the existing concepts when they can express the needed behavior.
-
-Keep open designs in [proposals](proposals.rbel.md). They become core rules when
-their behavior and boundaries are precise and verified. Changes must account
-for coworkers and hosts that already depend on an existing guarantee.
-
-The RBel definitions below implement declaration validation and pack assembly.
-They describe this executable representation; they do not require other hosts
-to use RBel function values or these internal dispatch tables.
-
 ## The CWP Resource
 
 A resource is an individually addressable value. Coworkers, messages,
@@ -41,9 +16,6 @@ A reference identifies a resource within a host's resolution context. The
 RBel declarations below use symbols for declared identities; the in-memory
 runtime also generates structured references for recorded work. Callers use
 those references to read existing records without executing the work again.
-
-URL syntax, named resolvers, and cross-host resolution remain in the
-[reference proposal](proposals.rbel.md#the-cwp-reference-ref).
 
 ## The CWP Definition
 
@@ -204,9 +176,6 @@ against supplied grants. Executor receipt and completion require their own
 grants and must match the selected coworker and integration. Resource reads
 also check the resource's readers.
 
-The broader [policy and grant design](proposals.rbel.md#cwp-policy) remains separate
-from this implemented enforcement.
-
 ## CWP Outcome
 
 An outcome records an invocation's result: invocation reference, status code,
@@ -219,9 +188,6 @@ rejection and leaves the invocation running. A corrected submission uses a
 new submission ID. A final result closes the invocation to new submissions;
 repeating an identical recorded submission recovers its receipt.
 See the [result submission implementation](../cwr/runtime.rbel.md#submit-a-result).
-
-The current implementation commits records in memory. It does not establish
-crash recovery or prevent repeated external effects across a restart.
 
 ## CWP Adapter
 
@@ -543,9 +509,7 @@ supplied grants.
 
 A runtime operates CWP graphs: it accepts requests, creates invocations, checks
 authority, selects execution integrations, and records outcomes. A host
-supplies the environment in which the runtime runs. The current implementation
-checks fixture allowlists and commits graph records in memory; broader policy
-evaluation and general change proposals remain in [proposals](proposals.rbel.md).
+supplies the environment in which the runtime runs.
 
 Checkpoints identify graph state. The number of graphs a runtime supports and its process arrangement are implementation choices.
 
