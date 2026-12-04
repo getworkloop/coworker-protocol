@@ -1,0 +1,244 @@
+--- original/prepare.py
++++ corrected/prepare.py
+@@ -2,19 +2,25 @@
+ 
+ folder = Path(__file__).resolve().parent
+ 
++def number_form(value):
++    unary = '(' + ' '.join(['t'] * value) + ')' if value else 'nil'
++    return f'(lit num (+ {unary} (t)) (+ nil (t)))'
++
+ def fence(name, expression, expected, calls=100):
++    if isinstance(expected, int):
++        expected = number_form(expected)
+     return f'```rbel id={name} example timing=closure calls={calls}\n{expression}\n=> {expected}\n```\n\n'
+ 
+ private = '# Prepared private arithmetic and composition probes\n\n'
+ for number in (0, 7, 31):
+-    private += fence(f'private-inc-{number}', f'(inc {number})', number + 1)
++    private += fence(f'private-inc-{number}', f'(inc {number_form(number)})', number + 1)
+ private += fence('private-compose-construction',
+                  '((fn () (no (no (compose inc len cdr)))))', 't')
+ for number in (0, 7, 31):
+     private += fence(f'private-precomposed-scalar-{number}',
+-                     f'((compose inc idfn idfn) {number})', number + 1)
++                     f'((compose inc idfn idfn) {number_form(number)})', number + 1)
+     private += fence(f'private-construct-and-invoke-scalar-{number}',
+-                     f'((fn (n) ((compose inc idfn idfn) n)) {number})', number + 1)
++                     f'((fn (n) ((compose inc idfn idfn) n)) {number_form(number)})', number + 1)
+ for length in (1, 8, 32):
+     items = "'(" + ' '.join(['item'] * length) + ')'
+     private += fence(f'private-precomposed-len-{length}',
+@@ -28,8 +34,8 @@
+     for kind in ('inc', 'identity-control'):
+         callable_expression = "(cdr (get 'inc globe id))" if kind == 'inc' else "(list 'lit 'clo nil '(value) 'value)"
+         expression = f'''((let callable {callable_expression}
+-   (let arguments (list {number})
+-     (let handler (list 'lit 'clo nil '(message) ''unexpected-handler)
++   (let arguments (list {number_form(number)})
++     (let handler (list 'lit 'clo nil '(message) ''caught)
+        (let stack
+             (list (list (list smark 'bind (cons 'err handler)) nil)
+                   (list (list smark 'bind (cons 'lock t)) nil))
+--- original/private-inc-compose.rbel.md
++++ corrected/private-inc-compose.rbel.md
+@@ -1,18 +1,18 @@
+ # Prepared private arithmetic and composition probes
+ 
+ ```rbel id=private-inc-0 example timing=closure calls=100
+-(inc 0)
+-=> 1
++(inc (lit num (+ nil (t)) (+ nil (t))))
++=> (lit num (+ (t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-inc-7 example timing=closure calls=100
+-(inc 7)
+-=> 8
++(inc (lit num (+ (t t t t t t t) (t)) (+ nil (t))))
++=> (lit num (+ (t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-inc-31 example timing=closure calls=100
+-(inc 31)
+-=> 32
++(inc (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t))))
++=> (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-compose-construction example timing=closure calls=100
+@@ -21,62 +21,62 @@
+ ```
+ 
+ ```rbel id=private-precomposed-scalar-0 example timing=closure calls=100
+-((compose inc idfn idfn) 0)
+-=> 1
++((compose inc idfn idfn) (lit num (+ nil (t)) (+ nil (t))))
++=> (lit num (+ (t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-construct-and-invoke-scalar-0 example timing=closure calls=100
+-((fn (n) ((compose inc idfn idfn) n)) 0)
+-=> 1
++((fn (n) ((compose inc idfn idfn) n)) (lit num (+ nil (t)) (+ nil (t))))
++=> (lit num (+ (t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-precomposed-scalar-7 example timing=closure calls=100
+-((compose inc idfn idfn) 7)
+-=> 8
++((compose inc idfn idfn) (lit num (+ (t t t t t t t) (t)) (+ nil (t))))
++=> (lit num (+ (t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-construct-and-invoke-scalar-7 example timing=closure calls=100
+-((fn (n) ((compose inc idfn idfn) n)) 7)
+-=> 8
++((fn (n) ((compose inc idfn idfn) n)) (lit num (+ (t t t t t t t) (t)) (+ nil (t))))
++=> (lit num (+ (t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-precomposed-scalar-31 example timing=closure calls=100
+-((compose inc idfn idfn) 31)
+-=> 32
++((compose inc idfn idfn) (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t))))
++=> (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-construct-and-invoke-scalar-31 example timing=closure calls=100
+-((fn (n) ((compose inc idfn idfn) n)) 31)
+-=> 32
++((fn (n) ((compose inc idfn idfn) n)) (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t))))
++=> (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-precomposed-len-1 example timing=closure calls=100
+ ((compose inc len cdr) '(item))
+-=> 1
++=> (lit num (+ (t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-direct-len-step-1 example timing=closure calls=100
+ ((fn (xs) (inc (len (cdr xs)))) '(item))
+-=> 1
++=> (lit num (+ (t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-precomposed-len-8 example timing=closure calls=100
+ ((compose inc len cdr) '(item item item item item item item item))
+-=> 8
++=> (lit num (+ (t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-direct-len-step-8 example timing=closure calls=100
+ ((fn (xs) (inc (len (cdr xs)))) '(item item item item item item item item))
+-=> 8
++=> (lit num (+ (t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-precomposed-len-32 example timing=closure calls=100
+ ((compose inc len cdr) '(item item item item item item item item item item item item item item item item item item item item item item item item item item item item item item item item))
+-=> 32
++=> (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=private-direct-len-step-32 example timing=closure calls=100
+ ((fn (xs) (inc (len (cdr xs)))) '(item item item item item item item item item item item item item item item item item item item item item item item item item item item item item item item item))
+-=> 32
++=> (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+--- original/public-inc-locked.rbel.md
++++ corrected/public-inc-locked.rbel.md
+@@ -2,73 +2,73 @@
+ 
+ ```rbel id=public-inc-locked-0 example timing=closure calls=100
+ ((let callable (cdr (get 'inc globe id))
+-   (let arguments (list 0)
+-     (let handler (list 'lit 'clo nil '(message) ''unexpected-handler)
++   (let arguments (list (lit num (+ nil (t)) (+ nil (t))))
++     (let handler (list 'lit 'clo nil '(message) ''caught)
+        (let stack
+             (list (list (list smark 'bind (cons 'err handler)) nil)
+                   (list (list smark 'bind (cons 'lock t)) nil))
+          (let machine (list nil globe)
+            (fn () (applyf callable arguments nil stack nil machine))))))))
+-=> 1
++=> (lit num (+ (t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=public-identity-control-locked-0 example timing=closure calls=100
+ ((let callable (list 'lit 'clo nil '(value) 'value)
+-   (let arguments (list 0)
+-     (let handler (list 'lit 'clo nil '(message) ''unexpected-handler)
++   (let arguments (list (lit num (+ nil (t)) (+ nil (t))))
++     (let handler (list 'lit 'clo nil '(message) ''caught)
+        (let stack
+             (list (list (list smark 'bind (cons 'err handler)) nil)
+                   (list (list smark 'bind (cons 'lock t)) nil))
+          (let machine (list nil globe)
+            (fn () (applyf callable arguments nil stack nil machine))))))))
+-=> 0
++=> (lit num (+ nil (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=public-inc-locked-7 example timing=closure calls=100
+ ((let callable (cdr (get 'inc globe id))
+-   (let arguments (list 7)
+-     (let handler (list 'lit 'clo nil '(message) ''unexpected-handler)
++   (let arguments (list (lit num (+ (t t t t t t t) (t)) (+ nil (t))))
++     (let handler (list 'lit 'clo nil '(message) ''caught)
+        (let stack
+             (list (list (list smark 'bind (cons 'err handler)) nil)
+                   (list (list smark 'bind (cons 'lock t)) nil))
+          (let machine (list nil globe)
+            (fn () (applyf callable arguments nil stack nil machine))))))))
+-=> 8
++=> (lit num (+ (t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=public-identity-control-locked-7 example timing=closure calls=100
+ ((let callable (list 'lit 'clo nil '(value) 'value)
+-   (let arguments (list 7)
+-     (let handler (list 'lit 'clo nil '(message) ''unexpected-handler)
++   (let arguments (list (lit num (+ (t t t t t t t) (t)) (+ nil (t))))
++     (let handler (list 'lit 'clo nil '(message) ''caught)
+        (let stack
+             (list (list (list smark 'bind (cons 'err handler)) nil)
+                   (list (list smark 'bind (cons 'lock t)) nil))
+          (let machine (list nil globe)
+            (fn () (applyf callable arguments nil stack nil machine))))))))
+-=> 7
++=> (lit num (+ (t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=public-inc-locked-31 example timing=closure calls=100
+ ((let callable (cdr (get 'inc globe id))
+-   (let arguments (list 31)
+-     (let handler (list 'lit 'clo nil '(message) ''unexpected-handler)
++   (let arguments (list (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t))))
++     (let handler (list 'lit 'clo nil '(message) ''caught)
+        (let stack
+             (list (list (list smark 'bind (cons 'err handler)) nil)
+                   (list (list smark 'bind (cons 'lock t)) nil))
+          (let machine (list nil globe)
+            (fn () (applyf callable arguments nil stack nil machine))))))))
+-=> 32
++=> (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 
+ ```rbel id=public-identity-control-locked-31 example timing=closure calls=100
+ ((let callable (list 'lit 'clo nil '(value) 'value)
+-   (let arguments (list 31)
+-     (let handler (list 'lit 'clo nil '(message) ''unexpected-handler)
++   (let arguments (list (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t))))
++     (let handler (list 'lit 'clo nil '(message) ''caught)
+        (let stack
+             (list (list (list smark 'bind (cons 'err handler)) nil)
+                   (list (list smark 'bind (cons 'lock t)) nil))
+          (let machine (list nil globe)
+            (fn () (applyf callable arguments nil stack nil machine))))))))
+-=> 31
++=> (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t)))
+ ```
+ 

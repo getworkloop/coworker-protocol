@@ -1,0 +1,866 @@
+[
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-plus-no-operands",
+    "seconds": 5.943e-06
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-plus-two-0",
+    "seconds": 0.000984853
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-plus-one-0",
+    "seconds": 0.00044339
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-cadd-0-one",
+    "seconds": 0.000371716
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-cadd-0-zero",
+    "seconds": 0.000374847
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-sradd-0-one",
+    "seconds": 0.000182964
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-sradd-0-zero",
+    "seconds": 0.000183986
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-radd-0-one",
+    "seconds": 0.000173492
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-radd-0-zero",
+    "seconds": 0.000175732
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-0",
+    "seconds": 4.0552e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-0",
+    "seconds": 1.5601e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-imul-0-right-unit",
+    "seconds": 5.4702e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-imul-0-left-unit",
+    "seconds": 5.4195e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-iadd-0-one",
+    "seconds": 1.46e-06
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-iadd-0-zero",
+    "seconds": 1.376e-06
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-unit-quotient-1",
+    "seconds": 2.72e-07
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-plus-two-7",
+    "seconds": 0.000969167
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-plus-one-7",
+    "seconds": 0.000475673
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-cadd-7-one",
+    "seconds": 0.00037892
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-cadd-7-zero",
+    "seconds": 0.000377852
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-sradd-7-one",
+    "seconds": 0.00018694
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-sradd-7-zero",
+    "seconds": 0.000187758
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-radd-7-one",
+    "seconds": 0.000175431
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-radd-7-zero",
+    "seconds": 0.000176693
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-7",
+    "seconds": 6.3995e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-7",
+    "seconds": 3.9759e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-imul-7-right-unit",
+    "seconds": 5.6548e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-imul-7-left-unit",
+    "seconds": 7.0766e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-iadd-7-one",
+    "seconds": 1.945e-06
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-iadd-7-zero",
+    "seconds": 1.942e-06
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-unit-quotient-8",
+    "seconds": 3.377e-06
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-plus-two-31",
+    "seconds": 0.001065732
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-plus-one-31",
+    "seconds": 0.00056803
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-cadd-31-one",
+    "seconds": 0.000458815
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-cadd-31-zero",
+    "seconds": 0.000458187
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-sradd-31-one",
+    "seconds": 0.000283872
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-sradd-31-zero",
+    "seconds": 0.000276609
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-radd-31-one",
+    "seconds": 0.000259883
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-radd-31-zero",
+    "seconds": 0.000259151
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-31",
+    "seconds": 7.5522e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-31",
+    "seconds": 4.9585e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-imul-31-right-unit",
+    "seconds": 5.519e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-imul-31-left-unit",
+    "seconds": 0.00029898
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-iadd-31-one",
+    "seconds": 8.3385e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-iadd-31-zero",
+    "seconds": 8.2131e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-unit-quotient-32",
+    "seconds": 1.2661e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-one",
+    "seconds": 8.5389e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-one",
+    "seconds": 5.8022e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-plus-no-operands",
+    "seconds": 5.934e-06
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-plus-two-0",
+    "seconds": 0.000960362
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-plus-one-0",
+    "seconds": 0.000440882
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-cadd-0-one",
+    "seconds": 0.000368035
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-cadd-0-zero",
+    "seconds": 0.000368932
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-sradd-0-one",
+    "seconds": 0.000180418
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-sradd-0-zero",
+    "seconds": 0.00018323
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-radd-0-one",
+    "seconds": 0.000171964
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-radd-0-zero",
+    "seconds": 0.000170689
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-0",
+    "seconds": 3.9067e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-0",
+    "seconds": 1.4633e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-imul-0-right-unit",
+    "seconds": 5.52e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-imul-0-left-unit",
+    "seconds": 5.223e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-iadd-0-one",
+    "seconds": 1.326e-06
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-iadd-0-zero",
+    "seconds": 1.329e-06
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-unit-quotient-1",
+    "seconds": 2.13e-07
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-plus-two-7",
+    "seconds": 0.000944962
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-plus-one-7",
+    "seconds": 0.000470939
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-cadd-7-one",
+    "seconds": 0.000371163
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-cadd-7-zero",
+    "seconds": 0.000373099
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-sradd-7-one",
+    "seconds": 0.000183469
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-sradd-7-zero",
+    "seconds": 0.000182672
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-radd-7-one",
+    "seconds": 0.000179191
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-radd-7-zero",
+    "seconds": 0.000173294
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-7",
+    "seconds": 6.3497e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-7",
+    "seconds": 3.9082e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-imul-7-right-unit",
+    "seconds": 5.4606e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-imul-7-left-unit",
+    "seconds": 7.1849e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-iadd-7-one",
+    "seconds": 1.882e-06
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-iadd-7-zero",
+    "seconds": 1.922e-06
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-unit-quotient-8",
+    "seconds": 2.808e-06
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-plus-two-31",
+    "seconds": 0.001052547
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-plus-one-31",
+    "seconds": 0.000563839
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-cadd-31-one",
+    "seconds": 0.00045184
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-cadd-31-zero",
+    "seconds": 0.000454225
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-sradd-31-one",
+    "seconds": 0.000266765
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-sradd-31-zero",
+    "seconds": 0.000264033
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-radd-31-one",
+    "seconds": 0.000256
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-radd-31-zero",
+    "seconds": 0.000255887
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-31",
+    "seconds": 7.3896e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-31",
+    "seconds": 5.0447e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-imul-31-right-unit",
+    "seconds": 5.5845e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-imul-31-left-unit",
+    "seconds": 0.000296335
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-iadd-31-one",
+    "seconds": 8.195e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-iadd-31-zero",
+    "seconds": 8.1415e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-unit-quotient-32",
+    "seconds": 1.1387e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-one",
+    "seconds": 8.4524e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-one",
+    "seconds": 5.675e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-plus-no-operands",
+    "seconds": 5.846e-06
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-plus-two-0",
+    "seconds": 0.000969593
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-plus-one-0",
+    "seconds": 0.000448643
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-cadd-0-one",
+    "seconds": 0.000370352
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-cadd-0-zero",
+    "seconds": 0.00036959
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-sradd-0-one",
+    "seconds": 0.000182659
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-sradd-0-zero",
+    "seconds": 0.000181929
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-radd-0-one",
+    "seconds": 0.000171311
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-radd-0-zero",
+    "seconds": 0.000173317
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-0",
+    "seconds": 3.9325e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-0",
+    "seconds": 1.4414e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-imul-0-right-unit",
+    "seconds": 5.4675e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-imul-0-left-unit",
+    "seconds": 5.2787e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-iadd-0-one",
+    "seconds": 1.376e-06
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-iadd-0-zero",
+    "seconds": 1.359e-06
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-unit-quotient-1",
+    "seconds": 2.13e-07
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-plus-two-7",
+    "seconds": 0.000948329
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-plus-one-7",
+    "seconds": 0.000464166
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-cadd-7-one",
+    "seconds": 0.000370991
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-cadd-7-zero",
+    "seconds": 0.000366907
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-sradd-7-one",
+    "seconds": 0.000179216
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-sradd-7-zero",
+    "seconds": 0.000182862
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-radd-7-one",
+    "seconds": 0.00017197
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-radd-7-zero",
+    "seconds": 0.000171788
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-7",
+    "seconds": 6.377e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-7",
+    "seconds": 3.7541e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-imul-7-right-unit",
+    "seconds": 5.5486e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-imul-7-left-unit",
+    "seconds": 7.0313e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-iadd-7-one",
+    "seconds": 1.958e-06
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-iadd-7-zero",
+    "seconds": 1.978e-06
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-unit-quotient-8",
+    "seconds": 2.816e-06
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-plus-two-31",
+    "seconds": 0.00104035
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-plus-one-31",
+    "seconds": 0.000561368
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-cadd-31-one",
+    "seconds": 0.000453097
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-cadd-31-zero",
+    "seconds": 0.000450097
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-sradd-31-one",
+    "seconds": 0.000259968
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-sradd-31-zero",
+    "seconds": 0.000259599
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-radd-31-one",
+    "seconds": 0.000253241
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-radd-31-zero",
+    "seconds": 0.000251799
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-31",
+    "seconds": 7.4281e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-31",
+    "seconds": 4.848e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-imul-31-right-unit",
+    "seconds": 5.6309e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-imul-31-left-unit",
+    "seconds": 0.000293042
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-iadd-31-one",
+    "seconds": 8.3881e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-iadd-31-zero",
+    "seconds": 8.1664e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-unit-quotient-32",
+    "seconds": 1.1355e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-buildnum-one",
+    "seconds": 8.3057e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "arithmetic",
+    "case": "private-simplify-unit-one",
+    "seconds": 5.8616e-05
+  }
+]

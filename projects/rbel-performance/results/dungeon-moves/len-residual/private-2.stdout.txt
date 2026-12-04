@@ -1,0 +1,16 @@
+private-inc-0 0.000974001
+private-inc-7 0.000947581
+private-inc-31 0.001038742
+private-compose-construction 0.000006360
+private-precomposed-scalar-0 0.000969953
+private-construct-and-invoke-scalar-0 0.000974835
+private-precomposed-scalar-7 0.000965907
+private-construct-and-invoke-scalar-7 0.000967663
+private-precomposed-scalar-31 0.001043726
+private-construct-and-invoke-scalar-31 0.001048818
+private-precomposed-len-1 0.000974358
+private-direct-len-step-1 0.000969150
+private-precomposed-len-8 0.007597549
+private-direct-len-step-8 0.007637425
+private-precomposed-len-32 0.031511291
+private-direct-len-step-32 0.031666035

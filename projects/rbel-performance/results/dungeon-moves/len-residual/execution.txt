@@ -1,0 +1,35 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+PASS 1 private 16 expectations
+PASS 1 public 6 expectations
+PASS 2 private 16 expectations
+PASS 2 public 6 expectations
+PASS 3 private 16 expectations
+PASS 3 public 6 expectations
+case	median_ms	min_ms	max_ms	samples
+private-compose-construction	0.006366	0.006360	0.006402	3
+private-construct-and-invoke-scalar-0	0.974835	0.967103	0.979052	3
+private-construct-and-invoke-scalar-31	1.048909	1.048818	1.059321	3
+private-construct-and-invoke-scalar-7	0.967663	0.945515	0.974368	3
+private-direct-len-step-1	0.966358	0.962476	0.969150	3
+private-direct-len-step-32	31.430241	31.422417	31.666035	3
+private-direct-len-step-8	7.637425	7.607393	7.700055	3
+private-inc-0	0.966667	0.965924	0.974001	3
+private-inc-31	1.038742	1.027028	1.047008	3
+private-inc-7	0.947581	0.937266	0.984890	3
+private-precomposed-len-1	0.974358	0.958104	0.988973	3
+private-precomposed-len-32	31.511291	31.377099	31.595247	3
+private-precomposed-len-8	7.692007	7.597549	7.738067	3
+private-precomposed-scalar-0	0.969953	0.969844	0.976969	3
+private-precomposed-scalar-31	1.043726	1.027884	1.066404	3
+private-precomposed-scalar-7	0.951378	0.938684	0.965907	3
+public-identity-control-locked-0	0.028929	0.027835	0.029270	3
+public-identity-control-locked-31	0.028211	0.027875	0.028383	3
+public-identity-control-locked-7	0.027993	0.027770	0.028835	3
+public-inc-locked-0	0.995987	0.987361	0.997527	3
+public-inc-locked-31	1.058488	1.049615	1.062346	3
+public-inc-locked-7	0.975436	0.969285	0.975852	3
+
