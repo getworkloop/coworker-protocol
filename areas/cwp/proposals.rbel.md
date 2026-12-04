@@ -1,0 +1,146 @@
+# CWP proposals and background
+
+These designs are retained for development and discussion. Their original
+wording below includes proposed requirements; inclusion here does not claim
+that the current runtime enforces them. The [core](cwp.rbel.md) describes the
+current executable declarations and demonstrated behavior. Moving these
+passages does not change runtime behavior or existing grants.
+
+To bring a proposal into the core, identify a concrete workflow, the failure
+without the proposal, its cost, and an executable check of its boundaries.
+The [Motherboard acceptance case](../../projects/motherboard/INTENT.md) supplies
+the immediate implementation target.
+
+## The CWP Reference (Ref)
+
+CWP refs are how you refer to each resource in CWP. CWP form a graph, and a ref is the most basic unit for creating the graph. Refs look a lot like URLs, and mostly are the same thing but use reverse DNS generally.
+
+```text
+"./filename.rbel.md" ; relative local filepath.
+"cwp://<root>[@checkpoint]/[<path>][#fragment]" ; url form
+"~@[/<path>][#<fragment>]" ; relative to the current graph root
+"~<name>/[<path>][#fragment]" ; a bound resource
+```
+
+The original draft proposed this absolute URL for the core document:
+
+```text
+cwp://org.coworkerprotocol/cwp.rbel.md
+```
+
+An optimized verison of this document designed for computers first would be:
+
+```text
+cwp://org.coworkerprotocol/cwp.rbel
+```
+
+For now, it's safe to just think of it like an HTTP url or uri (where it might not resolve to an actual file yet).
+
+For local paths, we only allow relative to the current path, never aboslute paths referencing the filesystem. Hosts are expected to resolve the absolute path which should remain opaque to CWP participants.
+
+### Bindings
+
+A binding connects a short name to a resolver in the current resolution context. `~@` selects the current graph. A named reference such as `~runtime/invocations/edit` asks the resolver bound to `runtime` to resolve the path that follows it.
+
+## Resource versioning and storage ideas
+
+The current runtime demonstrates in-memory checkpoints. The original draft
+also described these broader resource and storage ideas:
+
+Resources can optionally have checkpoints that are meant to describe the resource at a given instant. These identifiers are opaque, and will only be significant to host apps. For now, it's safe to largely ignore them as the first host apps barely support them... but they are a part of the syntax from the outset.
+
+A CWP Node is meant to be an instance of a CWP Definition. Sometimes we store them as files, sometimes we store them as data in a database (CWPDB probably) but it's an individually addressable unit.
+
+## Independent work and grant lifetimes
+
+The classification and expiry behavior below need executable enforcement
+and boundary checks.
+
+A coworker is a participant that can also dispatch new independent work. @you, @gm, and the dice-rolling coworker in Text Adventuring are coworkers, and therefore participants. Conversations and host software can serve as non-coworker participants, performing operations within already-admitted work.
+
+Coworker identity is independent of how work is carried out. An execution integration connects the coworker to the implementation that performs its actions. Calling a non-coworker participant can remain part of existing work; dispatching work to a coworker crosses an independent-work boundary.
+
+A grant’s stop TTL prevents new independent coworker admissions under that grant. Already-admitted work can continue invoking non-coworker participants within the grant’s scope until kill TTL. At kill TTL, no further actions may use that grant. These boundaries depend on the participant’s role in execution, not whether its implementation is a person, AI, or deterministic software.
+
+## CWP Role
+
+A role brings together multiple action definitions together into a set, which can be used by multiple coworkers.
+
+## CWP Intent
+
+An intent defines a specific type of message designed for strategic precision. It has purpose, end state, current state, constraints, judgement guidance, escalation criteria, verification conditions, activation + revalidation criteria, and an appendix.
+
+## CWP Decision
+
+A decision is a message that makes an intent binding for some portion of the graph.
+
+## CWP Policy
+
+A policy defines the rules that determine whether a participant may exercise a capability. The runtime evaluates those rules against the facts of an invocation and any applicable policy grants.
+
+Resource definitions normally declare policy constraints, with explicit override points. Changing a resource’s policies requires authority under the policies in effect before the change; a proposed change cannot authorize itself.
+
+Access control follows established IAM precedence: applicable explicit denials block grants, and no sufficient grant means implicit denial. Permission boundaries limit what grants can authorize without granting access themselves. A layered or z-index representation must preserve these rules. Exact policy schemas and attachment rules remain open.
+
+These are proposed protocol requirements. Enforcement claims belong to the particular host, adapter, or runtime and must be distinguished from verified behavior.
+
+## CWP Policy Grant
+
+Similarly to how an invocation is a single instance of an action, a policy grant is a concrete instance of a policy. It explains who granted the authority, who received the authority, and in which scope can the recipient exercise the capability. The scope can also limit the grant to particular resources, requests, budgets, or other conditions.
+
+## Redirects and general proposal commits
+
+The current action path demonstrates output validation and correction. The
+broader redirect, arbitrary change-proposal, and expiry rules need their own
+implementation and checks.
+
+An invocation can have multiple ordered outcomes. Non-final outcomes leave it pending; a final outcome completes it. A redirect completes the original invocation. Following it is explicit and creates new linked work with fresh authority checks, including when the target is the same coworker through another integration.
+
+A rejected proposal from the authorized executor produces a non-final outcome. None of the proposed changes are applied, and the invocation remains pending by default so the executor can revise the proposal or explicitly report failure. Storing the rejection outcome follows ordinary commit and checkpoint rules. Runtime-enforced expiry remains a separate boundary.
+
+## CWP Secret
+
+A secret is a value that can be referred to by ref, and to be read has disclosure requirements that must be fulfilled.
+
+## CWP Secret Disclosure
+
+A secret disclosure is a record of when a secret was disclosed and to whom. and for what purpose.
+
+## Original introduction
+
+By Randall Bennett, 24 Nov 2026, 06:15 EST. Preserved from the protocol draft.
+This background explains the motivation; it defines no additional core rules.
+
+Every organism in the known universe has one goal: Acquire and use energy to survive. In the physical world, all energy dissipates. The amount of energy a physical system produces is almost always less than the amount of energy put into the system. There is one exception that we're aware of, and that's nuclear fusion. Miraculously, once a reaction of hydrogen turns into helium, the amount of usable energy can exceed the amount it takes to put into the system.
+
+Cooperation is like nuclear fusion for productivity. By pooling resources, defining rules and successfully adapting to external circumstances, cooperative participants cultivate more resources than the participants themselves contribute. For our purposes, an organization is the rules and norms required for a cooperative system to continue operating successfully. Work is actual activity required to operate the organization. Productivity is the net surplus resources created by the organization. Coworkers are the participants in the organization who actually perform the work.
+
+You can trace organizational dynamics all the way back to all forms of life. I'm not a biologist, but I think an organism is how we'd define all things that are "alive." Single celled organisms have  organells that cooperate to keep the cell going. Eventually, cells cooperate to form bacteria, plants, animals, people, tribes, communities, cities, countries and eventually civilizations.
+
+Ultimately, organisms are all seeking energy, and they spend their entire existence trying to find, consume, and cultivate it. People invented agriculture as an organizational way to predictably cultivate energy, and farming livestock as a way of storing protein. For the majority of human existence, people either worked to create food, capture food, or create ways to create and capture food.
+
+Farming is turning energy into resources, violence is taking energy that already exists and obtaining it without regard for others and innovation is creating systems for reliably doing both.
+
+One particularly useful innovation is people's application of nitrogen. Farmers discovered that soil could be improved by using manure, and that meant a lot more vegitables could be grow more reliably. in the 1800s, people started mining nitrates and using them as fertilizer. In 1909 Fritz Haber demonstrated how to turn nitrogen from the air into ammonia. In 1913 the first large scale nitrogen production plant started operating. Throughout the 20th century, ammonium nitrate helped farmers massively increase crop yields, right as the industrial revolution kicked into high gear. For the first time in human history, the vast majority of people were no longer farmers!
+
+In 1995, a farmer and army veteran named Terry Nichols bought 4,000 pounds ammonium nitrate fertilizer at the Mid-Kansas Cooperative Association in McPherson, Kansas. He provided that fertilizer to Timothy McVeigh, who created an ammonium nitrate bomb to destroy the Oklahoma City Federal Building, killing 168 people, including 19 children at a daycare.
+
+Fritz Haber's same ammonia synthesis powered many of the artillery shells and bombs at the front lines of World War I. He separately helped develop and deploy chlorine gas as a chemical weapon.
+
+Most innovations have duality like this. That doesn't make the innovation something we should feel ashamed of, or that we should stop from happening. We need organization to help us create rules, norms, trust, and verification so we get more crops and fewer bombs.
+
+The Coworker Protocol is my attempt at creating a system where AI, software and people are all equal participants. When we say coworker, we mean interchangably, a determinstic software program, an artificially intelligent computer program, or a naturally intelligent person. Each coworker has the same abilities, the same responsibilities, and can delegate and receieve authority to perform actions.
+
+We're largely following Paul Graham's format for his introduction of the Bel language. Our implementation of Bel, we call RBel (pronounced "rebel") is what you're reading right now. It's a programming language designed for people, ai, and software to be able to have a single artifact as the source of truth.
+
+In organizational design, there are two pillars: Strategy and tactics. Strategy is the "why", and tactics are the "how." Strategic ambiguity is something to be avoided as much as is reasonable. Every coworker in an organization should ideally be rowing in the same direction at the same cadence. Tactical ambiguity on the other hand, is a feature not a bug.
+
+I live in the suburbs of New York City, and everyone has generally well-kept homes. We do not have a "homeowner's association." Homeowners' associations (HOAs) often strike fear into the hearts of homeowners. HOAs make homeowners endure parliamentary procedure just to change the color of paint on their home. Bureaucratic processes are the extreme example of tactical clarity: they don't allow for any movement or variation, and squash individual judgement to make the system run as clearly as possible. They lack the flexibility and adaptability required to make the best choice when new situations are encountered.
+
+While picking the paint color of your home probably shouldn't endure due-process like levels of scrutinity, deciding who can be legally detained and who has the right to freedom of speech probably are good things to have be tactically unambiguous. Laws help people design the underpinnings of human organizations.
+
+Code is the same thing... it is a tactically unambiguous set of rules to follow in a specific order to complete a computation. Unlike laws, there is a completely binary representation as to whether a line of code was followed: True or false.
+
+Figuring out when tactical ambiguity is a feature and not a bug is simple: Is the change I'm planning to make reversable? If you can easily undo it or change it when unexpected effects happen, tactical ambiguity is a good thing. When the changes are irreversable or cascade uncontrollably, tactical ambiguity is a bad thing.
+
+Tactical ambiguity lets the coworker executing the tactics make the best judgement with the amount of available data. Like quantum physics, the act of doing work invariably changes the nature of the work. Tactical ambiguity allows the coworker to rapidly adapt to data as its created or consumed. Prescriptive authority, or checking for permission constantly, leads to subpar results, draconian processes, and decision fatigue.
