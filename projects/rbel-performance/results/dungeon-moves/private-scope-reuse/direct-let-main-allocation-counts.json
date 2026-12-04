@@ -1,0 +1,134 @@
+{
+  "replay": {
+    "baseline": {
+      "examine_bell": {
+        "steps": 1456369,
+        "generic": 143227,
+        "allocations": 127984,
+        "reused": 0
+      },
+      "leave_crypt": {
+        "steps": 1612397,
+        "generic": 161230,
+        "allocations": 143488,
+        "reused": 0
+      }
+    },
+    "candidate": {
+      "examine_bell": {
+        "steps": 1456369,
+        "generic": 143227,
+        "allocations": 87040,
+        "reused": 40944
+      },
+      "leave_crypt": {
+        "steps": 1612397,
+        "generic": 161230,
+        "allocations": 98776,
+        "reused": 44712
+      }
+    }
+  },
+  "prepared": {
+    "baseline": {
+      "vm-captured-fixed-one": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 1,
+        "reused": 0
+      },
+      "vm-uncaptured-fixed-one": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 1,
+        "reused": 0
+      },
+      "vm-captured-fixed-two": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 1,
+        "reused": 0
+      },
+      "vm-uncaptured-fixed-two": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 1,
+        "reused": 0
+      },
+      "vm-captured-rest-two": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 1,
+        "reused": 0
+      },
+      "vm-uncaptured-rest-two": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 1,
+        "reused": 0
+      },
+      "vm-captured-rest-three": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 1,
+        "reused": 0
+      },
+      "vm-uncaptured-rest-three": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 1,
+        "reused": 0
+      }
+    },
+    "candidate": {
+      "vm-captured-fixed-one": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 0,
+        "reused": 1
+      },
+      "vm-uncaptured-fixed-one": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 0,
+        "reused": 1
+      },
+      "vm-captured-fixed-two": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 0,
+        "reused": 1
+      },
+      "vm-uncaptured-fixed-two": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 0,
+        "reused": 1
+      },
+      "vm-captured-rest-two": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 0,
+        "reused": 1
+      },
+      "vm-uncaptured-rest-two": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 0,
+        "reused": 1
+      },
+      "vm-captured-rest-three": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 0,
+        "reused": 1
+      },
+      "vm-uncaptured-rest-three": {
+        "steps": 3,
+        "generic": 1,
+        "allocations": 0,
+        "reused": 1
+      }
+    }
+  }
+}

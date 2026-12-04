@@ -1,0 +1,54 @@
+{
+  "public-get-first-id": {
+    "private-logical-native": {
+      "samples_ns": [
+        958,
+        916,
+        959,
+        1166,
+        833
+      ],
+      "median_ns": 958,
+      "min_ns": 833,
+      "max_ns": 1166
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        1042,
+        875,
+        1000,
+        875,
+        1000
+      ],
+      "median_ns": 1000,
+      "min_ns": 875,
+      "max_ns": 1042
+    }
+  },
+  "public-get-first-id-long": {
+    "private-logical-native": {
+      "samples_ns": [
+        480,
+        472,
+        484,
+        491,
+        472
+      ],
+      "median_ns": 480,
+      "min_ns": 472,
+      "max_ns": 491
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        487,
+        479,
+        495,
+        489,
+        478
+      ],
+      "median_ns": 487,
+      "min_ns": 478,
+      "max_ns": 495
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "base_revision": "3fe8e0a8e9175383c41fa448a08621b5a5f3b996",
+  "fixture_source_revision": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+  "fixture_tree_parity_at_base": [
+    "areas/cwp",
+    "projects/cwp-launch"
+  ],
+  "build_command": "direnv exec . ./coworkers/rbel-bootstrap/build.sh OUTPUT",
+  "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+  "platform": "arm64 Darwin",
+  "baseline": {
+    "name": "combined-main",
+    "sha256": "73cac44883e476e748ce31d04908527ad9bfa5632d97f67b0532105c50ee5773"
+  },
+  "candidate": {
+    "name": "combined-main-scope",
+    "sha256": "1a57e830e0f9e42b2f25d2c800f6598b3fc72184ccea4304c015156be77d2eca",
+    "source_patch": "scope-reuse.patch",
+    "source_patch_sha256": "4c5127d9b4bacc8a24a4e56d801df76a78bdf212007a2054dc7502191a8bf0db"
+  }
+}

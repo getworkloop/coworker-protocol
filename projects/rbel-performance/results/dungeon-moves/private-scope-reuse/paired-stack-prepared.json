@@ -1,0 +1,398 @@
+{
+  "bootstrap-closure-calls": {
+    "private-logical-native": {
+      "samples_ns": [
+        236,
+        233,
+        230
+      ],
+      "median_ns": 233,
+      "min_ns": 230,
+      "max_ns": 236
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        218,
+        214,
+        214
+      ],
+      "median_ns": 214,
+      "min_ns": 214,
+      "max_ns": 218
+    }
+  },
+  "vm-captured-fixed-one": {
+    "private-logical-native": {
+      "samples_ns": [
+        120,
+        123,
+        120
+      ],
+      "median_ns": 120,
+      "min_ns": 120,
+      "max_ns": 123
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        103,
+        103,
+        104
+      ],
+      "median_ns": 103,
+      "min_ns": 103,
+      "max_ns": 104
+    }
+  },
+  "vm-uncaptured-fixed-one": {
+    "private-logical-native": {
+      "samples_ns": [
+        119,
+        124,
+        120
+      ],
+      "median_ns": 120,
+      "min_ns": 119,
+      "max_ns": 124
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        102,
+        101,
+        99
+      ],
+      "median_ns": 101,
+      "min_ns": 99,
+      "max_ns": 102
+    }
+  },
+  "vm-captured-fixed-two": {
+    "private-logical-native": {
+      "samples_ns": [
+        165,
+        171,
+        171
+      ],
+      "median_ns": 171,
+      "min_ns": 165,
+      "max_ns": 171
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        175,
+        170,
+        164
+      ],
+      "median_ns": 170,
+      "min_ns": 164,
+      "max_ns": 175
+    }
+  },
+  "vm-uncaptured-fixed-two": {
+    "private-logical-native": {
+      "samples_ns": [
+        133,
+        133,
+        138
+      ],
+      "median_ns": 133,
+      "min_ns": 133,
+      "max_ns": 138
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        126,
+        130,
+        122
+      ],
+      "median_ns": 126,
+      "min_ns": 122,
+      "max_ns": 130
+    }
+  },
+  "vm-captured-rest-two": {
+    "private-logical-native": {
+      "samples_ns": [
+        206,
+        197,
+        197
+      ],
+      "median_ns": 197,
+      "min_ns": 197,
+      "max_ns": 206
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        180,
+        189,
+        182
+      ],
+      "median_ns": 182,
+      "min_ns": 180,
+      "max_ns": 189
+    }
+  },
+  "vm-uncaptured-rest-two": {
+    "private-logical-native": {
+      "samples_ns": [
+        166,
+        152,
+        161
+      ],
+      "median_ns": 161,
+      "min_ns": 152,
+      "max_ns": 166
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        135,
+        143,
+        135
+      ],
+      "median_ns": 135,
+      "min_ns": 135,
+      "max_ns": 143
+    }
+  },
+  "vm-captured-rest-three": {
+    "private-logical-native": {
+      "samples_ns": [
+        225,
+        222,
+        227
+      ],
+      "median_ns": 225,
+      "min_ns": 222,
+      "max_ns": 227
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        222,
+        219,
+        219
+      ],
+      "median_ns": 219,
+      "min_ns": 219,
+      "max_ns": 222
+    }
+  },
+  "vm-uncaptured-rest-three": {
+    "private-logical-native": {
+      "samples_ns": [
+        214,
+        194,
+        191
+      ],
+      "median_ns": 194,
+      "min_ns": 191,
+      "max_ns": 214
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        175,
+        177,
+        178
+      ],
+      "median_ns": 177,
+      "min_ns": 175,
+      "max_ns": 178
+    }
+  },
+  "bel-two-parameter-call": {
+    "private-logical-native": {
+      "samples_ns": [
+        900,
+        1125,
+        842
+      ],
+      "median_ns": 900,
+      "min_ns": 842,
+      "max_ns": 1125
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        817,
+        842,
+        850
+      ],
+      "median_ns": 842,
+      "min_ns": 817,
+      "max_ns": 850
+    }
+  },
+  "bel-list-allocation": {
+    "private-logical-native": {
+      "samples_ns": [
+        1775,
+        1783,
+        1692
+      ],
+      "median_ns": 1775,
+      "min_ns": 1692,
+      "max_ns": 1783
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        1575,
+        1575,
+        1683
+      ],
+      "median_ns": 1575,
+      "min_ns": 1575,
+      "max_ns": 1683
+    }
+  },
+  "bootstrap-some-no-one": {
+    "private-logical-native": {
+      "samples_ns": [
+        909,
+        999,
+        918
+      ],
+      "median_ns": 918,
+      "min_ns": 909,
+      "max_ns": 999
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        930,
+        894,
+        956
+      ],
+      "median_ns": 930,
+      "min_ns": 894,
+      "max_ns": 956
+    }
+  },
+  "bootstrap-reduce-join-two": {
+    "private-logical-native": {
+      "samples_ns": [
+        510,
+        487,
+        507
+      ],
+      "median_ns": 507,
+      "min_ns": 487,
+      "max_ns": 510
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        504,
+        503,
+        469
+      ],
+      "median_ns": 503,
+      "min_ns": 469,
+      "max_ns": 504
+    }
+  },
+  "runtime-append-eight": {
+    "private-logical-native": {
+      "samples_ns": [
+        1123,
+        948,
+        955
+      ],
+      "median_ns": 955,
+      "min_ns": 948,
+      "max_ns": 1123
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        1019,
+        1073,
+        971
+      ],
+      "median_ns": 1019,
+      "min_ns": 971,
+      "max_ns": 1073
+    }
+  },
+  "public-get-first-id": {
+    "private-logical-native": {
+      "samples_ns": [
+        875,
+        1042,
+        708
+      ],
+      "median_ns": 875,
+      "min_ns": 708,
+      "max_ns": 1042
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        792,
+        916,
+        1083
+      ],
+      "median_ns": 916,
+      "min_ns": 792,
+      "max_ns": 1083
+    }
+  },
+  "launch-apply-or": {
+    "private-logical-native": {
+      "samples_ns": [
+        138,
+        129,
+        121
+      ],
+      "median_ns": 129,
+      "min_ns": 121,
+      "max_ns": 138
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        117,
+        133,
+        117
+      ],
+      "median_ns": 117,
+      "min_ns": 117,
+      "max_ns": 133
+    }
+  },
+  "bel-continuation-dynamic-abort": {
+    "private-logical-native": {
+      "samples_ns": [
+        167,
+        458,
+        167
+      ],
+      "median_ns": 167,
+      "min_ns": 167,
+      "max_ns": 458
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        125,
+        208,
+        166
+      ],
+      "median_ns": 166,
+      "min_ns": 125,
+      "max_ns": 208
+    }
+  },
+  "bel-catch-throw": {
+    "private-logical-native": {
+      "samples_ns": [
+        125,
+        250,
+        167
+      ],
+      "median_ns": 167,
+      "min_ns": 125,
+      "max_ns": 250
+    },
+    "scope-reuse": {
+      "samples_ns": [
+        167,
+        167,
+        167
+      ],
+      "median_ns": 167,
+      "min_ns": 167,
+      "max_ns": 167
+    }
+  }
+}

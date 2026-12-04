@@ -1,0 +1,398 @@
+{
+  "bootstrap-closure-calls": {
+    "direct-let-main": {
+      "samples_ns": [
+        295,
+        232,
+        231
+      ],
+      "median_ns": 232,
+      "min_ns": 231,
+      "max_ns": 295
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        253,
+        214,
+        215
+      ],
+      "median_ns": 215,
+      "min_ns": 214,
+      "max_ns": 253
+    }
+  },
+  "vm-captured-fixed-one": {
+    "direct-let-main": {
+      "samples_ns": [
+        133,
+        121,
+        117
+      ],
+      "median_ns": 121,
+      "min_ns": 117,
+      "max_ns": 133
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        111,
+        106,
+        103
+      ],
+      "median_ns": 106,
+      "min_ns": 103,
+      "max_ns": 111
+    }
+  },
+  "vm-uncaptured-fixed-one": {
+    "direct-let-main": {
+      "samples_ns": [
+        123,
+        120,
+        117
+      ],
+      "median_ns": 120,
+      "min_ns": 117,
+      "max_ns": 123
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        105,
+        105,
+        101
+      ],
+      "median_ns": 105,
+      "min_ns": 101,
+      "max_ns": 105
+    }
+  },
+  "vm-captured-fixed-two": {
+    "direct-let-main": {
+      "samples_ns": [
+        171,
+        165,
+        165
+      ],
+      "median_ns": 165,
+      "min_ns": 165,
+      "max_ns": 171
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        164,
+        163,
+        162
+      ],
+      "median_ns": 163,
+      "min_ns": 162,
+      "max_ns": 164
+    }
+  },
+  "vm-uncaptured-fixed-two": {
+    "direct-let-main": {
+      "samples_ns": [
+        132,
+        133,
+        129
+      ],
+      "median_ns": 132,
+      "min_ns": 129,
+      "max_ns": 133
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        121,
+        120,
+        121
+      ],
+      "median_ns": 121,
+      "min_ns": 120,
+      "max_ns": 121
+    }
+  },
+  "vm-captured-rest-two": {
+    "direct-let-main": {
+      "samples_ns": [
+        188,
+        188,
+        187
+      ],
+      "median_ns": 188,
+      "min_ns": 187,
+      "max_ns": 188
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        176,
+        175,
+        177
+      ],
+      "median_ns": 176,
+      "min_ns": 175,
+      "max_ns": 177
+    }
+  },
+  "vm-uncaptured-rest-two": {
+    "direct-let-main": {
+      "samples_ns": [
+        152,
+        156,
+        152
+      ],
+      "median_ns": 152,
+      "min_ns": 152,
+      "max_ns": 156
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        135,
+        135,
+        135
+      ],
+      "median_ns": 135,
+      "min_ns": 135,
+      "max_ns": 135
+    }
+  },
+  "vm-captured-rest-three": {
+    "direct-let-main": {
+      "samples_ns": [
+        217,
+        223,
+        221
+      ],
+      "median_ns": 221,
+      "min_ns": 217,
+      "max_ns": 223
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        211,
+        218,
+        214
+      ],
+      "median_ns": 214,
+      "min_ns": 211,
+      "max_ns": 218
+    }
+  },
+  "vm-uncaptured-rest-three": {
+    "direct-let-main": {
+      "samples_ns": [
+        182,
+        182,
+        184
+      ],
+      "median_ns": 182,
+      "min_ns": 182,
+      "max_ns": 184
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        171,
+        176,
+        172
+      ],
+      "median_ns": 172,
+      "min_ns": 171,
+      "max_ns": 176
+    }
+  },
+  "bel-two-parameter-call": {
+    "direct-let-main": {
+      "samples_ns": [
+        771,
+        783,
+        808
+      ],
+      "median_ns": 783,
+      "min_ns": 771,
+      "max_ns": 808
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        808,
+        933,
+        792
+      ],
+      "median_ns": 808,
+      "min_ns": 792,
+      "max_ns": 933
+    }
+  },
+  "bel-list-allocation": {
+    "direct-let-main": {
+      "samples_ns": [
+        1550,
+        1542,
+        1525
+      ],
+      "median_ns": 1542,
+      "min_ns": 1525,
+      "max_ns": 1550
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        1650,
+        2208,
+        1592
+      ],
+      "median_ns": 1650,
+      "min_ns": 1592,
+      "max_ns": 2208
+    }
+  },
+  "bootstrap-some-no-one": {
+    "direct-let-main": {
+      "samples_ns": [
+        991,
+        915,
+        921
+      ],
+      "median_ns": 921,
+      "min_ns": 915,
+      "max_ns": 991
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        922,
+        1018,
+        919
+      ],
+      "median_ns": 922,
+      "min_ns": 919,
+      "max_ns": 1018
+    }
+  },
+  "bootstrap-reduce-join-two": {
+    "direct-let-main": {
+      "samples_ns": [
+        472,
+        470,
+        507
+      ],
+      "median_ns": 472,
+      "min_ns": 470,
+      "max_ns": 507
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        477,
+        467,
+        499
+      ],
+      "median_ns": 477,
+      "min_ns": 467,
+      "max_ns": 499
+    }
+  },
+  "runtime-append-eight": {
+    "direct-let-main": {
+      "samples_ns": [
+        998,
+        897,
+        897
+      ],
+      "median_ns": 897,
+      "min_ns": 897,
+      "max_ns": 998
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        986,
+        883,
+        978
+      ],
+      "median_ns": 978,
+      "min_ns": 883,
+      "max_ns": 986
+    }
+  },
+  "public-get-first-id": {
+    "direct-let-main": {
+      "samples_ns": [
+        750,
+        708,
+        708
+      ],
+      "median_ns": 708,
+      "min_ns": 708,
+      "max_ns": 750
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        791,
+        709,
+        708
+      ],
+      "median_ns": 709,
+      "min_ns": 708,
+      "max_ns": 791
+    }
+  },
+  "launch-apply-or": {
+    "direct-let-main": {
+      "samples_ns": [
+        133,
+        121,
+        125
+      ],
+      "median_ns": 125,
+      "min_ns": 121,
+      "max_ns": 133
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        117,
+        117,
+        146
+      ],
+      "median_ns": 117,
+      "min_ns": 117,
+      "max_ns": 146
+    }
+  },
+  "bel-continuation-dynamic-abort": {
+    "direct-let-main": {
+      "samples_ns": [
+        167,
+        167,
+        166
+      ],
+      "median_ns": 167,
+      "min_ns": 166,
+      "max_ns": 167
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        166,
+        167,
+        167
+      ],
+      "median_ns": 167,
+      "min_ns": 166,
+      "max_ns": 167
+    }
+  },
+  "bel-catch-throw": {
+    "direct-let-main": {
+      "samples_ns": [
+        125,
+        166,
+        167
+      ],
+      "median_ns": 166,
+      "min_ns": 125,
+      "max_ns": 167
+    },
+    "direct-let-main-scope": {
+      "samples_ns": [
+        166,
+        167,
+        166
+      ],
+      "median_ns": 166,
+      "min_ns": 166,
+      "max_ns": 167
+    }
+  }
+}

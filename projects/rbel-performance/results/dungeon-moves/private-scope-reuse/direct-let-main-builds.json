@@ -1,0 +1,21 @@
+{
+  "base_revision": "6294e3aef7dfa27fbd35e39439342c1901add569",
+  "build_command": "direnv exec . ./coworkers/rbel-bootstrap/build.sh OUTPUT",
+  "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+  "platform": "arm64 Darwin",
+  "fixture_reference_revision": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+  "fixture_directories_equal_at_base": [
+    "areas/cwp",
+    "projects/cwp-launch"
+  ],
+  "baseline": {
+    "name": "direct-let-main",
+    "sha256": "82e2fa229ab9c771208bbf9bd66f9e94171316038c817c620e06d6f0d4a6ee70"
+  },
+  "candidate": {
+    "name": "direct-let-main-scope",
+    "sha256": "9c5fe66a0eb291448a92c7eea161b476712af6df53b1e9c2c8c44af7bc64f8a3",
+    "source_patch": "scope-reuse.patch",
+    "source_patch_sha256": "4c5127d9b4bacc8a24a4e56d801df76a78bdf212007a2054dc7502191a8bf0db"
+  }
+}
