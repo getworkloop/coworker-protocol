@@ -18,11 +18,9 @@ Randall opens TeamWorkspace’s `MAIN.rbel.md` in `cwr`, exchanges two messages 
 
 Write CWR’s conversation behavior in RBel. The terminal adapter supplies input and displays replies. The coworker adapter runs the agent. CWR owns attribution and reply links. Workloop integration, file actions, and subpack delegation are deferred.
 
-## Tradeoffs
+## Judgement Guidance
 
 Prioritize a usable two-turn conversation over more commands or general adapter infrastructure.
-
-## Judgement Guidance
 
 Open the real TeamWorkspace pack. Use a deterministic adapter for repeatable checks and a real agent for the terminal acceptance run.
 
@@ -36,7 +34,7 @@ Follow the [end-to-end verification intent](verify-end-to-end/INTENT.md).
 
 ## Activation / Revalidation
 
-Use this intent when standalone pack chat resumes after the Motherboard milestone; it is not the current first milestone. Revisit it when the conversation or adapter contract changes.
+This intent is inactive. Its subproject intents are inactive. Revalidate with Randall before resuming this project. Existing implementation may be reused for the Motherboard milestone under the active workspace intent.
 
 ## Appendix
 

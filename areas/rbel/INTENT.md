@@ -6,11 +6,9 @@ Give people, AI, and software a shared source for understanding why a program ex
 
 ## Current State
 
-The language draft describes prose, string, code, and example blocks and the directives that control them. The CLI and interactive REPL run documents and expressions; a test harness checks executable examples. Some language examples and proposed features remain marked as pending, including string interpolation.
+The CLI and interactive REPL run RBel documents and expressions, and a test harness checks executable examples. The workspace contains the Bel source, RBel reader and execution rules, and host code.
 
-The workspace includes Paul Graham’s Bel guide and source, the RBel reader and execution rules, and host code that runs them. The draft and implementation still need to be checked against one another as features become executable.
-
-The [implementation plan](implementation-plan.md) records language work. Its priorities are subordinate to the [Motherboard milestone](../../projects/motherboard/INTENT.md): only RBel changes needed for one real AI coworker to complete that case take priority. Unrelated language improvements are deferred.
+The [Motherboard milestone](../../projects/motherboard/INTENT.md) needs the evaluator and host operations to run one AI coworker through CWR. This workflow needs end-to-end verification.
 
 ## End State
 
@@ -28,19 +26,11 @@ Coworkers can change how the implementation executes a program without changing 
 - Follow the [RBel style guide](./style-guide.rbel.md): introduce ideas before their code, define dependencies before use, and place runnable examples beside the rules they illustrate.
 - Make host operations and the resources they can affect clear before asking someone to run a document. Use disposable resources in examples that exercise file effects.
 
-## Tradeoffs
-
-Prioritize the RBel execution and host operations needed for the Motherboard acceptance case. Use existing language behavior where it suffices.
-
-Prefer a small language whose meaning readers can follow over additional syntax or implementation machinery. Optimize execution where it helps real programs while preserving the behavior established by the language and its examples.
-
-Specify the results programs can depend on. Leave storage, evaluation techniques, and other implementation choices open when they preserve those results.
-
 ## Judgement Guidance
 
-Use a concrete program to judge a proposed feature. Ask whether it helps a reader express an idea, understand its execution, or verify its result. Start with the ordinary case and vary one condition at a time to expose meaningful boundaries.
+Prioritize execution and host operations needed for the Motherboard acceptance case. Use existing language behavior where it suffices. Keep language behavior in shared definitions where practical and host I/O in adapters.
 
-Keep language behavior in the shared definitions where practical. When a host must supply an operation, explain what it does and keep its meaning consistent with the document that uses it.
+Use the concrete workflow to judge a language change: it should help express the work, understand its execution, or verify the result. Preserve the behavior established by Bel and the RBel examples.
 
 ## Escalation Conditions
 
@@ -57,7 +47,7 @@ Raise proposed changes to Bel compatibility, the separation of prose and executi
 
 ## Activation / Revalidation
 
-Use this intent when changing RBel’s language rules, document reader, CLI, REPL, or execution implementation. Revisit it when a real program cannot express its purpose clearly, an implementation changes observable language behavior, or examples no longer support the explanations beside them.
+This intent is active. Use this intent when changing RBel’s language rules, document reader, CLI, REPL, or execution implementation. Revisit it when a real program cannot express its purpose clearly, an implementation changes observable language behavior, or examples no longer support the explanations beside them.
 
 ## Appendix
 

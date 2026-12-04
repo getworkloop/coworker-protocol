@@ -2,40 +2,34 @@
 
 ## Purpose
 
-Make Motherboard work with one real AI coworker running through RBel Coworker Runtime (CWR). This is the highest priority in this workspace.
+Make coworkerprotocol.org a place where people can understand, run, and build on Coworker Protocol (CWP). Bring the protocol, the RBel language, and working examples together so readers can follow an idea into executable behavior and verify its result.
 
-Coworker Protocol (CWP), RBel, and their executable examples support people, AI, and software working together. The [Coworker Protocol intent](areas/cwp/INTENT.md) governs their cooperation.
+The [Coworker Protocol intent](areas/cwp/INTENT.md) governs how coworkers cooperate. This intent guides the work that makes the protocol accessible and usable through this project.
 
 ## Current State
 
-The workspace contains the RBel evaluator, CWR runtime and adapter work, and runnable Text Adventuring examples. These provide implementation material; the Motherboard acceptance case has not yet been verified through RBel CWR.
+The workspace contains the RBel evaluator, Coworker Runtime (CWR), and adapters for agent execution. The Motherboard workflow through RBel CWR needs end-to-end verification.
 
-The saved Motherboard conversation at `tmp/testdata/dayna-motherboard-conversation.json` (local customer data, not committed) contains the ParentSquare request, Gmail search and read results, and reply at positions 19–25. These historical records supply test data; inspecting them does not execute the new path.
+A saved Motherboard exchange supplies a ParentSquare question, Gmail search and read results, and an answer for the first acceptance case.
 
 ## End State
 
-One real AI coworker runs through RBel CWR and answers “What is the latest email from ParentSquare?” in Motherboard. It requests Gmail search and read operations against saved results, then returns an answer in the same conversation linked to the incoming message.
-
-This is the first acceptance milestone. Live Gmail comes later. The broader goal remains a protocol and language that people can understand, run, and build on.
+Motherboard works with one real AI coworker running through RBel CWR. A person asks “What is the latest email from ParentSquare?” The coworker searches and reads saved Gmail results, then answers in the same Motherboard conversation with a link to the question.
 
 ## Constraints
 
+- Work only on changes needed for the Motherboard acceptance case.
+- Use saved Gmail results for this milestone.
 - Treat people, AI, and deterministic software as peers in the protocol. Each coworker’s authority comes from the applicable grants and their scope.
 - Make strategic intent explicit. Leave implementation choices open wherever coworkers can exercise judgment within the agreed boundaries.
 - Keep RBel grounded in Bel. Follow the [RBel style guide](areas/rbel/style-guide.rbel.md): introduce each idea before its code, define dependencies before executable uses, and place runnable examples beside the rules they illustrate.
 - Randall edits the walkthrough prose; the assistant handles code blocks and structure. Flag disagreements between prose and code for Randall to resolve.
 
-## Tradeoffs
-
-Only undertake work needed to make the Motherboard acceptance case pass. Defer Text Adventuring expansion, standalone TeamWorkspace terminal chat, broader protocol completeness, and unrelated RBel improvements.
-
-Prefer the smallest complete path that preserves coworker identity, applicable authority, and inspectable results.
-
 ## Judgement Guidance
 
-Use the [Motherboard project intent](projects/motherboard/INTENT.md) to judge implementation choices. Reuse existing runtime and adapters where they serve the case. Use saved Gmail results for repeatability and a real AI coworker for acceptance.
+Choose the smallest complete path that lets the coworker receive the question, use tools, and answer in Motherboard. Reuse runtime and adapter behavior where it serves that path.
 
-Choose tactics within existing authority. Raise changes that would affect guarantees other coworkers rely on.
+Use the [Motherboard project intent](projects/motherboard/INTENT.md) for the acceptance outcome. Keep implementation choices open within the constraints.
 
 ## Escalation Conditions
 
@@ -46,19 +40,17 @@ Escalate when authority is unclear, when an action would exceed its granted scop
 - Submit the ParentSquare question through Motherboard and run a real AI coworker through RBel CWR.
 - Verify that the coworker requests search and read operations and receives the saved Gmail results through the runtime’s tool path.
 - Verify that its answer reflects the returned email and appears in the same Motherboard conversation with the correct coworker author and source-message link.
-- Inspect the request, tool calls, results, and reply without rerunning completed work. A stored historical reply or a scripted answer does not establish the real AI acceptance case.
+- Inspect the request, tool calls, results, and reply without rerunning completed work.
 
 ## Activation / Revalidation
 
-Use this intent to guide all work in this workspace. The Motherboard milestone takes precedence over earlier project priorities. Revisit priorities after this case passes or when evidence changes what is needed to make Motherboard work.
+This intent is active for work in this workspace. Making Motherboard work with one coworker through RBel CWR is the highest priority. Revalidate after the acceptance case passes or when evidence changes the required outcome.
 
 ## Appendix
 
 - [Motherboard milestone intent](projects/motherboard/INTENT.md)
 - [Coworker Runtime intent](areas/cwr/INTENT.md)
-
 - [Coworker Protocol intent](areas/cwp/INTENT.md)
-- [Text Adventuring intent](areas/cwp/text-adventuring/INTENT.md)
 - [Coworker Protocol draft](areas/cwp/cwp.rbel.md)
 - [RBel intent](areas/rbel/INTENT.md)
 - [RBel language draft](areas/rbel/rbel.rbel.md)
