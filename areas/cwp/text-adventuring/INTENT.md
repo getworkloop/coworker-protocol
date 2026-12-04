@@ -31,11 +31,9 @@ Readers can inspect who sent each message, which request started the work, and w
 - Keep the first runtime in memory: stopping it loses the adventure’s state. Saving and reopening Pocket Monsters remains later work.
 - Follow the [RBel style guide](../../rbel/style-guide.rbel.md). Randall edits walkthrough prose; the assistant handles code blocks and structure. Resolve disagreements between prose and executable behavior with Randall.
 
-## Tradeoffs
+## Judgement Guidance
 
 Prefer a short adventure in which readers can follow a complete turn over more game features. Add an interface or infrastructure only when it helps readers play the adventure or understand how coworkers cooperate.
-
-## Judgement Guidance
 
 Choose designs that let readers follow a player’s request through the @gm’s action to its result. Use the same names in prose, code, and recorded results so readers can recognize each coworker and action. Introduce a concept when the adventure first needs it, with a runnable example that shows what it does.
 
@@ -53,7 +51,7 @@ Ask Randall before changing what the adventure teaches, the @gm’s shared actio
 
 ## Activation / Revalidation
 
-Use this intent for Text Adventuring work when it supports the Motherboard milestone or when adventure development resumes afterward. Revisit it when a reader cannot follow a complete turn, a turn reveals a missing CWP behavior, or the adventure needs capabilities beyond this milestone.
+This intent is inactive. Its subproject intents are inactive. Revalidate with Randall before resuming this project. Existing implementation may be reused for the Motherboard milestone under the active workspace intent.
 
 ## Appendix
 

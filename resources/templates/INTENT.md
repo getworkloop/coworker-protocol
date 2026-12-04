@@ -16,10 +16,6 @@
 
 <!-- Record boundaries that apply to the work. Include applicable authority limits where relevant. -->
 
-## Tradeoffs
-
-<!-- Explain how to choose when important objectives compete. -->
-
 ## Judgement Guidance
 
 <!-- Explain where coworkers can exercise discretion and what should guide their choices. -->
@@ -34,7 +30,7 @@
 
 ## Activation / Revalidation
 
-<!-- Say when this intent applies and what changes should trigger a review. -->
+<!-- State whether this intent is active or inactive, when it applies, and what should trigger review. -->
 
 ## Appendix
 

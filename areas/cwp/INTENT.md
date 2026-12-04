@@ -6,7 +6,7 @@ Let people, AI, and deterministic software work together as coworkers. Give each
 
 ## Current State
 
-The CWP draft explains the cooperation model and introduces resources and references. Many core definitions remain incomplete. The [Pocket Monsters walkthrough](text-adventuring/invocation-pocket-monster.rbel.md) runs a person-backed opening and a software-backed turn. Readers can inspect the selected integration, reply, and Roller’s outcome. The [live watchtower demo](text-adventuring/play-pocket-monsters.rbel.md) lets readers take successive turns with Codex-backed @gm in the RBel REPL.
+The CWP draft defines the cooperation model and introduces resources and references. Core definitions remain incomplete. The [Motherboard workflow](../../projects/motherboard/INTENT.md) needs a request, AI execution, Gmail tool calls and results, and a reply that readers can trace back to the request.
 
 ## End State
 
@@ -22,17 +22,11 @@ People, AI, and software can perform the same action through a shared contract t
 - Keep requests, actions, results, and their relationships identifiable so coworkers can verify completed work without repeating it.
 - Explain protocol rules alongside executable RBel definitions and examples. Use consistent names so readers can follow the same participant, request, grant, and result through each example.
 
-## Tradeoffs
-
-Prefer clear purpose and observable outcomes over prescribing every step. Specify behavior more precisely when an action is hard to reverse or its effects can spread beyond its scope.
-
-Keep the meaning of the protocol clear when an implementation would be easier with a different rule. Give hosts freedom to choose storage, interfaces, and execution mechanisms where those choices preserve the behavior coworkers depend on.
-
 ## Judgement Guidance
 
-Use concrete work to judge a proposed rule. Ask whether a coworker can understand the request, determine its authority, act, and show what happened. Use the [Motherboard milestone](../../projects/motherboard/INTENT.md) to reveal the missing behavior needed now. Defer broader protocol completion and expansion of Text Adventuring and document-edit examples until that milestone passes.
+Use the Motherboard workflow to judge a proposed rule. Ask whether the coworker can understand the request, determine its authority, call the tools, and return an inspectable answer. Define the rules needed for those interactions.
 
-Choose the smallest set of shared rules that supports those interactions. Add a rule when it resolves a demonstrated ambiguity or enables work the existing rules cannot express.
+Preserve the meanings of identity, authority, and results while allowing hosts to choose how they execute and store work.
 
 ## Escalation Conditions
 
@@ -40,22 +34,18 @@ Raise proposed changes to coworker identity, the meaning of authority, or guaran
 
 ## Verification Steps
 
-- First verify the Motherboard acceptance case: one real AI coworker executes through RBel CWR, requests saved Gmail search and read results, and replies in the same Motherboard conversation. The remaining examples support later protocol verification.
-
-- Run the same @gm response action with a person, software, and AI, preserving the @gm’s identity and required inputs and results.
-- Follow a completed response to its source message, invocation, result, and applicable authority. Inspect the records again without repeating the action.
-- In the document-edit example, perform an edit within a grant and reject an edit outside its scope before dispatching it to the editor.
-- Check that each executable example produces the result described beside its protocol rule. Resolve differences between the rule and observed behavior before relying on the rule.
+- Complete the [Motherboard acceptance case](../../projects/motherboard/INTENT.md) through RBel CWR with a real AI coworker and saved Gmail results.
+- Follow the answer to its question, invocation, selected executor, tool calls, results, and applicable authority.
+- Inspect completed records again and verify that the actions do not repeat.
+- Verify that requests outside the applicable authority are rejected before dispatch.
 
 ## Activation / Revalidation
 
-Use this intent when defining CWP resources, actions, authority, and the behavior hosts must preserve. Revisit it when an example exposes an ambiguity or when coworkers cannot cooperate through the existing rules.
+This intent is active. Use this intent when defining CWP resources, actions, authority, and the behavior hosts must preserve. Revisit it when an example exposes an ambiguity or when coworkers cannot cooperate through the existing rules.
 
 ## Appendix
 
 - [Parent coworkerprotocol.org intent](../../INTENT.md)
 - [Coworker Protocol draft](./cwp.rbel.md)
-- [Text Adventuring intent](./text-adventuring/INTENT.md)
-- [Document-edit walkthrough intent](../../projects/cwp-launch/document-edit-walkthrough/INTENT.md)
 - [Writing style](../../memos/policies/writing-style.md)
 - [RBel style guide](../rbel/style-guide.rbel.md)
