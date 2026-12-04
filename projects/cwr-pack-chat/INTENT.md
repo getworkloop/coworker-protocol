@@ -6,6 +6,8 @@ Make a CWP pack usable end to end in standalone CWR. Start with Randall chatting
 
 ## Current State
 
+This project and its load-pack, conversation-turn, connect-adapters, and verify-end-to-end subprojects are deferred behind the [Motherboard milestone](../motherboard/INTENT.md). Reuse their work only where it enables that milestone.
+
 `rbel MAIN.rbel.md` returns the TeamWorkspace pack table. The conversation runtime and adapter contracts still need to be defined.
 
 ## End State
@@ -34,7 +36,7 @@ Follow the [end-to-end verification intent](verify-end-to-end/INTENT.md).
 
 ## Activation / Revalidation
 
-Use this intent for the first standalone CWR pack milestone. Revisit it when the conversation or adapter contract changes.
+Use this intent when standalone pack chat resumes after the Motherboard milestone; it is not the current first milestone. Revisit it when the conversation or adapter contract changes.
 
 ## Appendix
 

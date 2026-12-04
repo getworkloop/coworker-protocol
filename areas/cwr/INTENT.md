@@ -8,13 +8,13 @@ Make Coworker Protocol usable for real work. Coworker Runtime (CWR) gives people
 
 The [in-memory runtime](runtime.rbel.md) supplies participant-bound sessions, versioned resource reads, conversations, and action execution. It separates admitting work, receiving it as the selected executor, and submitting a result. The Text Adventuring examples use it for person-backed and software-backed actions, and the live watchtower demo connects an AI game master.
 
-State lasts for the runtime's lifetime. Grants are fixture operation allowlists; full policy enforcement, persistence, and background scheduling remain deferred. Pack assembly combines included in-memory pack values before creating a graph. The [standalone pack chat project](../../projects/cwr-pack-chat/INTENT.md) targets a two-turn terminal conversation with the Chief of Staff from the TeamWorkspace pack.
+State lasts for the runtime's lifetime. Grants are fixture operation allowlists; full policy enforcement, persistence, and background scheduling remain deferred. Pack assembly combines included in-memory pack values before creating a graph. The [Motherboard milestone](../../projects/motherboard/INTENT.md) now takes priority: one real AI coworker must use saved Gmail search and read results and return its answer in Motherboard. This path remains to be verified. Standalone TeamWorkspace terminal chat is deferred.
 
 ## End State
 
-A person can open a CWP pack, connect its coworkers through available adapters, and carry out work through the pack's declared actions. People, AI, and software can perform those actions through the same contracts while preserving coworker identity.
+One real AI coworker runs through RBel CWR and answers “What is the latest email from ParentSquare?” in Motherboard. It requests Gmail search and read operations against saved results, then returns an answer in the same conversation linked to the incoming message.
 
-Each completed result can be followed back to its request, executor, and applicable authority. Coworkers can inspect recorded work without repeating its effects. CWR preserves the protocol's meanings as execution methods, interfaces, and storage evolve.
+Each completed result can be followed back to its request, executor, and applicable authority. Coworkers can inspect recorded work without repeating its effects. Broader pack workflows follow after the Motherboard milestone.
 
 ## Constraints
 
@@ -33,7 +33,7 @@ Preserve identity, authority, and the meaning of recorded results when choosing 
 
 ## Judgement Guidance
 
-Use the standalone pack chat and Text Adventuring workflows to decide what CWR needs next. Follow a request through execution and inspection; address gaps that prevent a coworker from completing or understanding the work.
+Use the Motherboard acceptance case to decide what CWR needs next. Standalone pack chat and Text Adventuring expansion are deferred unless needed for this case. Follow a request through execution and inspection; address gaps that prevent a coworker from completing or understanding the work.
 
 Use deterministic adapters for repeatable checks and real people or agents to establish that a workflow is usable. Keep interfaces focused on the work the coworker needs to do.
 
@@ -43,7 +43,7 @@ Raise proposed changes to coworker identity, authority boundaries, action contra
 
 ## Verification Steps
 
-- Open the actual TeamWorkspace pack and complete two terminal exchanges with the Chief of Staff. Verify that the second response uses the first exchange and that both replies retain the correct author and source-message link.
+- Complete the [Motherboard acceptance case](../../projects/motherboard/INTENT.md) with a real AI coworker, saved Gmail tool results, and a reply visible in the original Motherboard conversation.
 - Run a declared action through person and software integrations, and exercise the AI-backed game master. Check that each uses the intended coworker identity and contract.
 - Attempt execution and completion with an unauthorized session or incorrect integration. Verify rejection before the requested effects occur.
 - Follow a completed result to its source request, invocation, selected integration, and authority records. Repeat reads and completed-request recovery and verify that execution does not repeat.
@@ -54,6 +54,8 @@ Raise proposed changes to coworker identity, authority boundaries, action contra
 Use this intent when changing CWR's graph operations, pack assembly, sessions, execution, or adapter boundaries. Revisit it when a real workflow exposes missing behavior, a protocol change affects runtime guarantees, or persistence and scheduling become active work.
 
 ## Appendix
+
+- [Motherboard milestone intent](../../projects/motherboard/INTENT.md)
 
 - [Parent workspace intent](../../INTENT.md)
 - [Coworker Protocol intent](../cwp/INTENT.md)

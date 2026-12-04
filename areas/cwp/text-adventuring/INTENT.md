@@ -6,6 +6,8 @@ Show how a person, software, and AI can each run the same adventure through Cowo
 
 ## Current State
 
+Further Text Adventuring work, including its runtime, graph, pack, and invocation subprojects, is deferred behind the [Motherboard milestone](../../../projects/motherboard/INTENT.md). Existing examples remain available for reuse and focused checks needed by that milestone.
+
 The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) runs the person-backed opening and the software-backed berry turn in RBel. The [demo runtime](./runtime-demo.rbel.md) keeps the adventure in memory. Readers can follow @gm’s berry reply to the player’s message and Roller’s stored outcome. The [live watchtower demo](./play-pocket-monsters.rbel.md) starts a fresh conversation and keeps one Codex thread open across moves in the RBel REPL.
 
 [Dungeon Crawler](./invocation-dungeon-crawler.rbel.md) also assembles the same
@@ -51,7 +53,7 @@ Ask Randall before changing what the adventure teaches, the @gm’s shared actio
 
 ## Activation / Revalidation
 
-Use this intent while building the first playable Text Adventuring example. Revisit it when a reader cannot follow a complete turn, a turn reveals a missing CWP behavior, or the adventure needs capabilities beyond this milestone.
+Use this intent for Text Adventuring work when it supports the Motherboard milestone or when adventure development resumes afterward. Revisit it when a reader cannot follow a complete turn, a turn reveals a missing CWP behavior, or the adventure needs capabilities beyond this milestone.
 
 ## Appendix
 

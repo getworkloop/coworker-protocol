@@ -2,32 +2,21 @@
 
 ## Purpose
 
-Make coworkerprotocol.org a place where people can understand, run, and build on Coworker Protocol (CWP). Bring the protocol, the RBel language, and working examples together so readers can follow an idea into executable behavior and verify its result.
+Make Motherboard work with one real AI coworker running through RBel Coworker Runtime (CWR). This is the highest priority in this workspace.
 
-The [Coworker Protocol intent](areas/cwp/INTENT.md) governs how coworkers cooperate. This intent guides the work that makes the protocol accessible and usable through this project.
-
-## First Priority
-
-Make [Text Adventuring](areas/cwp/text-adventuring/pack.rbel.md), the Dungeons & Dragons–style example, the first CWP milestone and introduction for new readers. Introduce a game master backed by a person first, then software, then AI, preserving the @gm's coworker identity and action contract.
-
-Define the reusable game machinery in the [pack](areas/cwp/text-adventuring/pack.rbel.md), create an adventure in the [graph assembly walkthrough](areas/cwp/text-adventuring/instance.rbel.md), and run the turns in the [invocation example](areas/cwp/text-adventuring/invocation-example.rbel.md). The software-backed @gm asks Roller for a repeatable dice roll and uses the outcome in its reply. Readers can inspect completed messages, invocations, and outcomes without replaying the work.
-
-The first adventure is **Pocket Monsters**, a Pokémon-like setting for creature collecting and exploration. Its starting prompt establishes the adventure, and the runtime holds its graph and game state in memory. Stopping the runtime loses that state. Saving and reopening adventures is a later milestone. Future adventures can supply other starting prompts while reusing the Text Adventuring coworkers and action contracts.
+Coworker Protocol (CWP), RBel, and their executable examples support people, AI, and software working together. The [Coworker Protocol intent](areas/cwp/INTENT.md) governs their cooperation.
 
 ## Current State
 
-- The CWP draft explains the cooperation model, introduces resource addressing, and outlines the core protocol definitions. Several of those definitions are still stubs.
-- The RBel draft describes the literate language conventions and includes an executable document scanner with verification examples. The workspace also contains the Bel guide and source it builds on.
-- The [Roller lifecycle](areas/cwp/text-adventuring/invocation-roller.rbel.md) runs one software action through the [shared in-memory runtime](areas/cwr/runtime.rbel.md), recording admission, required integration selection, a result, and a denied attempt. The adventure uses the same dispatcher for dice work; full policy evaluation remains unimplemented. The [person-backed lifecycle](areas/cwp/text-adventuring/invocation-person.rbel.md) demonstrates pending admission, executor-bound receipt, and result submission. Software execution uses the same completion boundary through an explicit local runner; no background scheduler or persistence is implemented.
-- The [Pocket Monsters walkthrough](areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) runs the person-backed opening and the software-backed berry turn against an [in-memory demo runtime](areas/cwp/text-adventuring/runtime-demo.rbel.md). The software invocation requires a specific integration and @gm’s reply links to Roller’s stored outcome. The [live REPL demo](areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) starts a fresh watchtower conversation and keeps one Codex thread across moves. Pack assembly combines included pack values and validates the declarations, scenario setup, and installed adapters before creating a graph. Text Adventuring includes the reusable Roller pack.
-- [Dungeon Crawler](areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md) is a second runnable adventure using the same pack and runtime, with a separate crypt setup, person-backed opening, and software door check. Its continuation helper keeps narration in the same conversation; no live AI is used.
-- The [Pocket Monsters saved-graph file](areas/cwp/text-adventuring/instances/pocket-monsters.rbel.md) is a title-only placeholder for the later persistence milestone. Saved-state format and persistent create/open operations remain deferred.
+The workspace contains the RBel evaluator, CWR runtime and adapter work, and runnable Text Adventuring examples. These provide implementation material; the Motherboard acceptance case has not yet been verified through RBel CWR.
+
+The saved Motherboard conversation at `tmp/testdata/dayna-motherboard-conversation.json` (local customer data, not committed) contains the ParentSquare request, Gmail search and read results, and reply at positions 19–25. These historical records supply test data; inspecting them does not execute the new path.
 
 ## End State
 
-A new reader can learn what Coworker Protocol enables, play through a working example, and follow its results back to the rules that produced them. Someone building a host or integration can find the protocol definitions and runnable examples needed to understand the behavior they must support.
+One real AI coworker runs through RBel CWR and answers “What is the latest email from ParentSquare?” in Motherboard. It requests Gmail search and read operations against saved results, then returns an answer in the same conversation linked to the incoming message.
 
-RBel keeps explanations, executable definitions, and checks together so people, AI, and software can work from the same source.
+This is the first acceptance milestone. Live Gmail comes later. The broader goal remains a protocol and language that people can understand, run, and build on.
 
 ## Constraints
 
@@ -38,12 +27,15 @@ RBel keeps explanations, executable definitions, and checks together so people, 
 
 ## Tradeoffs
 
-- Prefer clear purpose and observable outcomes when choosing how much detail to specify. Add procedural precision where an action is hard to reverse or its effects can spread beyond its scope.
-- When implementation convenience and protocol clarity pull in different directions, keep the meaning of the protocol clear and leave room for different implementations to satisfy it.
+Only undertake work needed to make the Motherboard acceptance case pass. Defer Text Adventuring expansion, standalone TeamWorkspace terminal chat, broader protocol completeness, and unrelated RBel improvements.
+
+Prefer the smallest complete path that preserves coworker identity, applicable authority, and inspectable results.
 
 ## Judgement Guidance
 
-Give coworkers latitude to run reversible experiments within their authority. Require stronger evidence and explicit authorization for changes that are hard to reverse, widen authority, or affect other coworkers’ ability to rely on the protocol.
+Use the [Motherboard project intent](projects/motherboard/INTENT.md) to judge implementation choices. Reuse existing runtime and adapters where they serve the case. Use saved Gmail results for repeatability and a real AI coworker for acceptance.
+
+Choose tactics within existing authority. Raise changes that would affect guarantees other coworkers rely on.
 
 ## Escalation Conditions
 
@@ -51,18 +43,19 @@ Escalate when authority is unclear, when an action would exceed its granted scop
 
 ## Verification Steps
 
-- Create the runtime and assemble Pocket Monsters with its starting prompt and game state in memory. Verify that stopping the runtime discards that state.
-- Run the person-backed @gm turn first, then the software-backed turn using Roller, then the AI-backed turn through the same @gm action contract. Verify message authorship, addressing, and conversation membership.
-- Verify that the software-backed @gm uses Roller’s repeatable result in its reply. Define the seed and expected result alongside the executable example.
-- Inspect the completed turn without replaying it. Follow the reply to the player’s message and roll outcome, then follow the outcome to its invocation and the invocation back to the player’s message.
-- In the later persistence milestone, save the graph records as RBel and reopen the graph with the same identity and recorded state. Reopening and inspection must not resend messages or rerun completed actions.
-- In the later document-edit walkthrough, trace the granted edit and verify that the runtime denies an edit outside the grant’s scope. [Launch notes](projects/cwp-launch/notes.md)
+- Submit the ParentSquare question through Motherboard and run a real AI coworker through RBel CWR.
+- Verify that the coworker requests search and read operations and receives the saved Gmail results through the runtime’s tool path.
+- Verify that its answer reflects the returned email and appears in the same Motherboard conversation with the correct coworker author and source-message link.
+- Inspect the request, tool calls, results, and reply without rerunning completed work. A stored historical reply or a scripted answer does not establish the real AI acceptance case.
 
 ## Activation / Revalidation
 
-Use this intent to guide work in this workspace. Revisit it when the cooperation model, authority model, or role of RBel changes, or when a walkthrough reveals a gap between intended and observed behavior.
+Use this intent to guide all work in this workspace. The Motherboard milestone takes precedence over earlier project priorities. Revisit priorities after this case passes or when evidence changes what is needed to make Motherboard work.
 
 ## Appendix
+
+- [Motherboard milestone intent](projects/motherboard/INTENT.md)
+- [Coworker Runtime intent](areas/cwr/INTENT.md)
 
 - [Coworker Protocol intent](areas/cwp/INTENT.md)
 - [Text Adventuring intent](areas/cwp/text-adventuring/INTENT.md)

@@ -10,7 +10,7 @@ The language draft describes prose, string, code, and example blocks and the dir
 
 The workspace includes Paul Graham’s Bel guide and source, the RBel reader and execution rules, and host code that runs them. The draft and implementation still need to be checked against one another as features become executable.
 
-The [implementation plan](implementation-plan.md) records the next work: Bel printing, cross-file assignment warnings, explicit intentional overrides, and library naming. These features remain planned.
+The [implementation plan](implementation-plan.md) records language work. Its priorities are subordinate to the [Motherboard milestone](../../projects/motherboard/INTENT.md): only RBel changes needed for one real AI coworker to complete that case take priority. Unrelated language improvements are deferred.
 
 ## End State
 
@@ -29,6 +29,8 @@ Coworkers can change how the implementation executes a program without changing 
 - Make host operations and the resources they can affect clear before asking someone to run a document. Use disposable resources in examples that exercise file effects.
 
 ## Tradeoffs
+
+Prioritize the RBel execution and host operations needed for the Motherboard acceptance case. Use existing language behavior where it suffices.
 
 Prefer a small language whose meaning readers can follow over additional syntax or implementation machinery. Optimize execution where it helps real programs while preserving the behavior established by the language and its examples.
 
