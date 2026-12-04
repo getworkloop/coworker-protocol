@@ -1,0 +1,72 @@
+{
+  "dungeon-find-record": {
+    "median_ms": 0.458833,
+    "min_ms": 0.455965,
+    "max_ms": 0.47762899999999997,
+    "samples_ms": [
+      0.47762899999999997,
+      0.458833,
+      0.455965
+    ]
+  },
+  "dungeon-find-record-dynamic-err": {
+    "median_ms": 0.604865,
+    "min_ms": 0.592765,
+    "max_ms": 0.666744,
+    "samples_ms": [
+      0.666744,
+      0.604865,
+      0.592765
+    ]
+  },
+  "dungeon-session-binding-dynamic": {
+    "median_ms": 0.471538,
+    "min_ms": 0.46592900000000004,
+    "max_ms": 0.475115,
+    "samples_ms": [
+      0.475115,
+      0.46592900000000004,
+      0.471538
+    ]
+  },
+  "dungeon-find-record-lock-err": {
+    "median_ms": 0.6208710000000001,
+    "min_ms": 0.6179,
+    "max_ms": 0.63644,
+    "samples_ms": [
+      0.63644,
+      0.6179,
+      0.6208710000000001
+    ]
+  },
+  "dungeon-demo-read-lock-err": {
+    "median_ms": 0.6420039999999999,
+    "min_ms": 0.641277,
+    "max_ms": 0.6438769999999999,
+    "samples_ms": [
+      0.6420039999999999,
+      0.6438769999999999,
+      0.641277
+    ]
+  },
+  "dungeon-read-resource-lock-err": {
+    "median_ms": 5.0557,
+    "min_ms": 4.980104,
+    "max_ms": 5.098908,
+    "samples_ms": [
+      5.098908,
+      5.0557,
+      4.980104
+    ]
+  },
+  "authorize-gm-read-resource-lock-err": {
+    "median_ms": 2.2641039999999997,
+    "min_ms": 2.261033,
+    "max_ms": 2.304775,
+    "samples_ms": [
+      2.261033,
+      2.304775,
+      2.2641039999999997
+    ]
+  }
+}

@@ -2,9 +2,11 @@
 
 Use this protocol for an unattended pass on RBel startup, warm evaluation, or checked REPL submissions. The [project intent](INTENT.md) sets the performance budgets. This protocol bounds the search and defines the evidence needed to keep a change.
 
-## Threshold-driven Dungeon goal
+## Dungeon performance acceptance
 
-The current Dungeon goal has no elapsed time limit. Finish when both provider-free moves are below 20 ms end to end in the median of five warm real PTY runs with exact output parity. Use the existing component tiers, correctness checks, and experiment retention criteria. End individual trials when the evidence supports a decision and rerank bottlenecks after each verified milestone.
+The Dungeon performance objective is a median below 20 ms for each provider-free move. Measure from real PTY submission through the next prompt. Prime once, then record five warm samples with the original submitted source and rendered output identical to the clean reference. Use `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 20ms` for the repository suite. A prebuilt native binary is suitable for move-only comparisons when both revisions use the same launcher and input. Record the executable, commit, and timing boundaries. The 5 ms reporting buffer does not satisfy the Dungeon objective.
+
+An unattended pass uses the time limit set for that pass, if any. End individual trials when the evidence supports a decision. After verified milestones merge, measure the actual combined runtime on a clean `main` and use that profile to rerank the bottlenecks. Independently measured gains can overlap. [Latest merged measurements and profiles](experiment-log.md#merged-dungeon-milestone-and-remaining-vm-costs)
 
 ## Historical time budgets for the 12 hour goal
 
@@ -37,15 +39,17 @@ Follow the [RBel performance policy](../../areas/rbel/INTENT.md#constraints). St
 
 ## Profile a slow workflow and benchmark its components
 
-Start with the real workload and keep its end-to-end benchmark. Measure time spent waiting for I/O separately from computation. For repeated calls, record the call count, time per call and total contribution to the workflow. Use time excluding measured callees when adding up nested costs. Record any time the profile has yet to explain.
+Start with the real workload and keep its end-to-end benchmark. Measure I/O waits separately from evaluator work. For repeated calls, record the count, occurrence shapes, time per call and total contribution. Count dispatch transitions when the proposed change would remove interpreter work. Use non-overlapping intervals when adding nested costs within a profile. Keep the application spans, VM sampling estimates and compiler-stage timings as separate views because they can cover the same work. Record unexplained time, including work attributed only to an outer wrapper.
 
-Give each distinct, repeatable bottleneck a representative case in the [benchmark suite](../../areas/rbel/benchmark.rbel.md). Reuse an existing case when it exercises the same input size, bindings and execution path. A small, warm, in-memory operation normally belongs in the 1 ms tier, even when it currently takes 10 ms or its caller has a 20 ms budget. Assign compound workloads their own target based on the work their timed interval includes. The buffers are reporting tolerances.
+Use an uninstrumented baseline for end-to-end performance claims. Verify that a profile replay uses the original input and produces the original output. If the observer emits diagnostics, remove only its known records before comparing output. Report the observed timing interval and the observer's overhead separately. For sampled VM projections, retain event counts, sample rate and timer resolution. Keep the raw trace so attribution can be checked later.
+
+Give each distinct, repeatable bottleneck a representative case in the [benchmark suite](../../areas/rbel/benchmark.rbel.md). Reuse an existing case when it exercises the same input size, bindings and execution path. Assign a bucket by the expected work inside the timer. Use `0-nano` for tiny fixed work, such as binding a prepared call or taking an immediate exit. Use `0-micro` for short traversals, arithmetic, formatting, and prepared graph lookups. Both currently require a median below 1 ms. The `1ms` bucket covers larger warm operations such as checked submissions and authorized resource reads. Keep the intended bucket when an operation misses its target. The buffers are reporting tolerances.
 
 Work first on the components that account for the most total time. For example, if ten distinct small operations each take 10 ms, track all ten against the 1 ms target. When several share a VM cost, try one general change and measure each affected case. Optimize the caller itself when the profile attributes substantial time to its own work, such as redundant calls. After each confirmed change, rerun the original workload and rank the remaining costs again.
 
 ## Capture newly discovered slow cases
 
-When profiling reveals a repeatable slow case that the existing suite misses, add a representative benchmark through the normal public entry point. Give it a stable ID, a fixed input and an expected result. Run the same new case on the baseline and candidate, preserve the existing comparison workloads, and record the reproducer and both timings in the experiment log.
+When profiling reveals a repeatable slow case that the existing suite misses, add a representative benchmark through its normal entry point. Use the public entry point for public behavior and the prepared bootstrap closure entry point for private VM call setup. Give the case a stable ID, fixed input and expected result. Prepare arguments, captures and input data outside the timed interval when measuring call overhead. Keep dynamic `lock` and `err` in the timed call when they are part of the observed path. For a compiler-admission case, verify the expected route and use a fresh template for each cold sample with a matching warm-reuse control. Run the same inputs on the baseline and candidate and record the reproducer and timings.
 
 Add a focused regression test when the discovery exposes an untested behavior, crash, or wrong result. Assert the observable behavior at the input size that triggered the issue. Keep elapsed-time comparisons in the benchmark suite so correctness tests remain reliable across machines.
 

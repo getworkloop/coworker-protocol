@@ -1,0 +1,38 @@
+{
+  "public-results/profile-v2.json": {
+    "head": "4a4f8b3",
+    "wall_ms": {
+      "startup": 165,
+      "load_prepared_adventure": 16026,
+      "examine_bell": 184,
+      "leave_crypt": 198
+    },
+    "parity": true,
+    "provider_calls": 0,
+    "sha256": "a0b3f0b65d05518023ae5ca6f968d3f69db3f121395e65afb0af83c72eccc4dd"
+  },
+  "vm-results/diagnostic.json": {
+    "head": "4a4f8b3ef2a671d60230793367d40a87612cca7c",
+    "wall_ms": {
+      "startup": 139,
+      "load_prepared_adventure": 15977,
+      "examine_bell": 423,
+      "leave_crypt": 497
+    },
+    "parity": true,
+    "provider_calls": 0,
+    "sha256": "6ee32e0675fcebe003503c3071542577011e2e8efddda77c52f8e5a0dca2dca3"
+  },
+  "cold-results/diagnostic.json": {
+    "head": "c7d732015ff91ed2e7b5d2fea94892159de5baf6",
+    "wall_ms": {
+      "startup": 136,
+      "load_prepared_adventure": 15347,
+      "examine_bell": 183,
+      "leave_crypt": 199
+    },
+    "parity": true,
+    "provider_calls": 0,
+    "sha256": "210513f3f1ecce3b30cc7af03f29826f1963c37f6698ffb33076eaf01bf860ba"
+  }
+}

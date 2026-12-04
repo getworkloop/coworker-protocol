@@ -21,6 +21,8 @@ For a single document sample, use `./coworkers/bin/rbel --benchmark areas/rbel/b
 
 ## Sampling
 
+Choose a warm benchmark bucket by the expected work inside its timer. Keep larger guardrails such as authorized reads and complete Dungeon moves alongside isolated VM cases. For examples of workload selection, exact PTY comparison and profiling, see the [performance experiment protocol](../../projects/rbel-performance/experiment-protocol.md).
+
 When comparing revisions, use the same machine, optimized build profile, inputs, and iteration counts. Take five samples and report the median and range for each ID. Build before timing. Check the expected result outside the timed region for the batched workloads. Keep the full test-suite timing as an end-to-end check alongside these examples. The suite runs the language correctness cases in [tests.rbel.md](tests.rbel.md) as well as the Rust tests.
 
 ## Benchmark runner
