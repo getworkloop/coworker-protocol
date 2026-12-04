@@ -54,7 +54,12 @@ if [[ -z "$build_dir" ]]; then
   binary=
 fi
 trap 'unlink "$build_dir/rbel" 2>/dev/null; rmdir "$build_dir"' EXIT
-"$bootstrap/build.sh" "$build_dir/rbel" || exit 1
+print -u2 "rbel: Building interpreter and startup images..."
+if ! "$bootstrap/build.sh" "$build_dir/rbel"; then
+  print -u2 "rbel: Build failed."
+  exit 1
+fi
+print -u2 "rbel: Build complete."
 
 if [[ -n "$binary" && $(build_key) == "$fingerprint" ]] &&
     mv -f "$build_dir/rbel" "$binary"; then

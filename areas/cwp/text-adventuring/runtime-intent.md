@@ -24,7 +24,7 @@ parameter shapes, references, ownership, grants, contracts, and execution bindin
 before constructing fresh graph resources at checkpoint zero. The [assembly
 checks](../../../projects/cwp-launch/tests/pack-assembly.rbel.md) cover separate
 adventures and rejection without adapter calls or session registration. This is
-single-pack assembly with native refs; imports and full schema/policy resolution
+in-memory pack inclusion with native refs; durable pack resolution and full schema/policy resolution
 remain separate work.
 
 ## End State

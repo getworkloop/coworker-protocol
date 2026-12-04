@@ -7,7 +7,7 @@ These checks use disposable in-memory state and no provider.
 (load "../../../areas/cwp/text-adventuring/invocation-roller.rbel.md")
 
 (def roller-check/status (request grants)
-  (let invocation (cwr/request-invocation roller-example/session 'roller 'roll--die request grants)
+  (let invocation (cwr/request-invocation roller-example/session 'roller/coworker 'roll--die request grants)
     (if (id 'pending (std/field (roller-example/read invocation) 'state))
         (cwr/run-invocation roller-example/executor-session invocation '(roller-execute)))
     (std/field (roller-example/read (cwr/await-outcome roller-example/session invocation)) 'status_code)))
@@ -22,7 +22,7 @@ These checks use disposable in-memory state and no provider.
 (if (no (= 1 roller-example/executions)) (err 'rejected-request-dispatched))
 
 (set roller-check/checkpoint (car (cwr/demo-state roller-example/graph)))
-(if (safe (list (cwr/request-invocation roller-example/session 'roller 'roll--die
+(if (safe (list (cwr/request-invocation roller-example/session 'roller/coworker 'roll--die
   '((request_id "roll-1") (input ((sides 6) (seed 7)))) '(you-roll))))
     (err 'changed-request-id-accepted))
 (if (no (= roller-check/checkpoint (car (cwr/demo-state roller-example/graph))))
@@ -36,7 +36,7 @@ outcomes. They must never be recorded as successful dice actions.
 (set roller-check/fixture
   (xar roller-example/graph
   (put 'action_handlers
-    (list (list (list '(roller roller-software roll--die)
+    (list (list (list '(roller/coworker roller/coworker/integration/software roll--die)
       (fn (session invocation input) '((value 0))))))
     (car roller-example/graph))))
 (if (no (= 500 (roller-check/status
@@ -45,7 +45,7 @@ outcomes. They must never be recorded as successful dice actions.
 (set roller-check/fixture
   (xar roller-example/graph
   (put 'action_handlers
-    (list (list (list '(roller roller-software roll--die)
+    (list (list (list '(roller/coworker roller/coworker/integration/software roll--die)
       (fn (session invocation input) (err 'executor-crashed)))))
     (car roller-example/graph))))
 (if (no (= 500 (roller-check/status
@@ -54,6 +54,8 @@ outcomes. They must never be recorded as successful dice actions.
 
 (set roller-check/other (cwr/create-graph roller-example/pack roller-example/setup roller-example/adapters))
 (if (no (= 0 (car (cwr/demo-state roller-check/other)))) (err 'graph-state-shared))
-(if (cadr (cwr/demo-state roller-check/other)) (err 'graph-records-shared))
+(if (some (fn ((ref version readers data)) (std/field data 'state))
+          (cadr (cwr/demo-state roller-check/other)))
+    (err 'graph-records-shared))
 'roller-failure-checks-passed
 ```

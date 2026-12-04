@@ -1,8 +1,8 @@
 # Play Dungeon Crawler
 
 Enter a chapel crypt, inspect a person-backed opening, and ask the software
-@gm to resolve a door check through Roller. Both replies use the same @gm
-identity and response contract. The [setup](./instance-dungeon-crawler.rbel.md)
+@gm to resolve a door check through Roller. The opening comes from @gm and the door reply from @gm.
+Both use the same response contract. The [setup](./instance-dungeon-crawler.rbel.md)
 uses the same pack and runtime as Pocket Monsters.
 
 From the repository root:
@@ -91,9 +91,9 @@ that response invocation with the opening scene.
       '(gm-respond-grant gm-acknowledge-grant))
     'invocation_ref))
 (set dungeon-crawler/opening-reply-action
-  (dungeon-crawler/submit-reply dungeon-crawler/gm dungeon-crawler/opening-response
+  (text-adventuring/submit-reply dungeon-crawler/gm dungeon-crawler/opening-response
     dungeon-crawler/conversation-ref
-    (append (std/field dungeon-crawler/initial-state 'scene) "What do you do?") nil))
+    (append (std/field dungeon-crawler/initial-state 'scene) "What do you do?") nil '(gm-fulfill-grant)))
 ```
 
 ## Software resolves a door check
@@ -147,7 +147,7 @@ find which @gm response requested it.
 ```
 
 The response succeeded, and Roller performed the child invocation. The
-conversation contains the player's two messages and @gm's two replies.
+conversation contains the player's two messages and the two game-master replies.
 
 ```rbel example=dungeon-recorded-turn
 (std/field dungeon-crawler/door-outcome 'status_code)
@@ -158,7 +158,7 @@ conversation contains the player's two messages and @gm's two replies.
 => t
 
 (std/field dungeon-crawler/roll-invocation 'executor_ref)
-=> roller
+=> roller/coworker
 
 (len (std/field
   (dungeon-crawler/read dungeon-crawler/you dungeon-crawler/conversation-ref '(you-read-grant))
@@ -201,8 +201,8 @@ initial scene.
                (list (list 'request_id (append "dungeon-person-" (prs number)))
                      (list 'source_message_ref (std/field post 'message_ref)))
                '(gm-respond-grant)) 'invocation_ref)
-        (dungeon-crawler/submit-reply dungeon-crawler/gm response
-          dungeon-crawler/conversation-ref narration nil)
+        (text-adventuring/submit-reply dungeon-crawler/gm response
+          dungeon-crawler/conversation-ref narration nil '(gm-fulfill-grant))
         (dungeon-crawler/read dungeon-crawler/you
           (cwr/await-outcome dungeon-crawler/you response) '(you-read-grant))))))
 ```

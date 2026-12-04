@@ -26,24 +26,32 @@ caller a completion capability alone must not let it impersonate Roller.
 (load "coworker-roller-software.rbel.md")
 
 (set person-example/pack
-  (list '(ref person-pack) '(coworkers (you roller))
-        '(integrations ((repl you rbel-session session) (person-repl roller rbel-session session)))
-        '(bindings ((you repl) (roller person-repl)))
-        '(parameters nil) '(resources nil)
-        '(capabilities (read-resource roll--die complete--invocation execute--invocation))
-        (list 'actions (list (list '(roller roll--die) text-adventuring/roll-contract)))))
+  (cwp/define-pack
+    (list '(ref person-pack)
+          (list 'coworkers
+            (list
+              (cwp/define-coworker
+                '((ref you) (integrations ((repl rbel-session session)))
+                  (default_integration repl)))
+              (cwp/define-coworker
+                (list '(ref roller/coworker)
+                      (list 'actions (list (list 'roll--die text-adventuring/roll-contract)))
+                      '(integrations ((roller/coworker/integration/person rbel-session session)))
+                      '(default_integration roller/coworker/integration/person)))))
+          '(parameters nil) '(resources nil)
+          '(capabilities (read-resource roll--die complete--invocation execute--invocation)))))
 (set person-example/setup
   '((ref person-lifecycle) (runtime_ref local-runtime) (owner_ref you) (parameters nil)
     (grants ((you-read you (read-resource)) (you-roll you (roll--die))
              (you-complete you (complete--invocation))
-             (roller-work roller (execute--invocation complete--invocation))))))
+             (roller-work roller/coworker (execute--invocation complete--invocation))))))
 (set person-example/adapters '((rbel-session session nil)))
 (set person-example/graph
   (cwr/create-graph person-example/pack person-example/setup person-example/adapters))
 (set person-example/caller
   (cwr/open-session 'local-runtime person-example/graph 'you 'repl))
 (set person-example/executor
-  (cwr/open-session 'local-runtime person-example/graph 'roller 'person-repl))
+  (cwr/open-session 'local-runtime person-example/graph 'roller/coworker 'roller/coworker/integration/person))
 (def person-example/read (ref)
   (std/field (cwr/read-resource person-example/caller ref 'latest '(you-read)) 'data))
 ```
@@ -57,10 +65,10 @@ outcome. Reading pending work does not start it.
 ```rbel code=request-person-roll
 (set person-example/request
   '((request_id "person-roll-1")
-    (required_execution_integration_ref person-repl)
+    (required_execution_integration_ref roller/coworker/integration/person)
     (input ((sides 20) (seed 7)))))
 (set person-example/invocation
-  (cwr/request-invocation person-example/caller 'roller 'roll--die
+  (cwr/request-invocation person-example/caller 'roller/coworker 'roll--die
     person-example/request '(you-roll)))
 (if (no (id 'pending (std/field (person-example/read person-example/invocation) 'state)))
     (err 'request-did-not-remain-pending))
@@ -70,7 +78,7 @@ outcome. Reading pending work does not start it.
 
 ```rbel example=pending-person-roll
 (std/field (person-example/read person-example/invocation) 'execution_integration_ref)
-=> person-repl
+=> roller/coworker/integration/person
 
 (std/field (person-example/read person-example/invocation) 'state)
 => pending

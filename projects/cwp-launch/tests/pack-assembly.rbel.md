@@ -6,6 +6,7 @@ them: graph readiness must not dispatch software or contact a provider.
 
 ```rbel code=assemble-two-adventures
 (load "../../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
+(set assembly-check/pack (cwp/compose-pack text-adventuring/pack))
 
 (set assembly-check/calls 0)
 (set assembly-check/adapters
@@ -17,15 +18,17 @@ them: graph readiness must not dispatch software or contact a provider.
                  (err 'adapter-called-during-assembly)))))
        text-adventuring/local-adapters))
 (set assembly-check/first
-  (cwr/create-graph text-adventuring/pack pocket-monster/setup assembly-check/adapters))
+  (cwr/create-graph assembly-check/pack pocket-monster/setup assembly-check/adapters))
 (set assembly-check/second-setup
   (put 'ref '(second-adventure)
     (put 'parameters
-      (list '((scenario "Explore an old forest.")
-              (game_state ((scene "You stand beside an old oak tree.")))))
+      (list (list (list 'scenario
+        (put 'text '("Explore an old forest.")
+          (put 'opening_scene '("You stand beside an old oak tree.")
+            text-adventuring/pocket-monsters/scenario)))))
       pocket-monster/setup)))
 (set assembly-check/second
-  (cwr/create-graph text-adventuring/pack assembly-check/second-setup assembly-check/adapters))
+  (cwr/create-graph assembly-check/pack assembly-check/second-setup assembly-check/adapters))
 
 (set assembly-check/you-first
   (cwr/open-session pocket-monster/runtime assembly-check/first 'you 'you-rbel-session))
@@ -67,7 +70,8 @@ the reusable setup data. Both use the same resource names within separate scopes
 (if (no (= '((scene "You stand beside an old oak tree."))
            (assembly-check/read assembly-check/gm-second pocket-monster/game-state-ref)))
     (err 'initial-state-shared))
-(if (get 'changed (std/field (std/field pocket-monster/setup 'parameters) 'game_state))
+(if (no (= (std/field text-adventuring/pocket-monsters/scenario 'opening_scene)
+           (std/field (std/field (std/field pocket-monster/setup 'parameters) 'scenario) 'opening_scene)))
     (err 'setup-mutated))
 (set assembly-check/first-inbox
   (assembly-check/read assembly-check/gm-first pocket-monster/@gm/inbox-ref))
@@ -89,40 +93,51 @@ adapter. Unknown explicit resource references are rejected during expansion.
     (if (no (id sessions cwr/demo-sessions)) (err 'failed-assembly-created-session))
     nil))
 
-(assembly-check/reject text-adventuring/pack pocket-monster/setup
+(assembly-check/reject assembly-check/pack pocket-monster/setup
   (rem 'gm-codex assembly-check/adapters (fn (entry name) (id (car entry) name))))
-(assembly-check/reject text-adventuring/pack
+(assembly-check/reject assembly-check/pack
   (put 'parameters '(((scenario "Missing state"))) pocket-monster/setup) assembly-check/adapters)
-(assembly-check/reject text-adventuring/pack
-  (put 'parameters (list '((scenario 12) (game_state ((scene "Here"))))) pocket-monster/setup)
+(assembly-check/reject assembly-check/pack
+  (put 'parameters '(((scenario 12))) pocket-monster/setup)
   assembly-check/adapters)
-(assembly-check/reject text-adventuring/pack
+(assembly-check/reject assembly-check/pack
   (put 'owner_ref '(unknown-coworker) pocket-monster/setup) assembly-check/adapters)
-(assembly-check/reject text-adventuring/pack
+(assembly-check/reject assembly-check/pack
   (put 'grants '(nil) pocket-monster/setup) assembly-check/adapters)
-(assembly-check/reject text-adventuring/pack
+(assembly-check/reject assembly-check/pack
   (put 'resource_refs '(((scenario duplicate) (game-state duplicate))) pocket-monster/setup)
   assembly-check/adapters)
 (assembly-check/reject
   (put 'bindings '(((you unknown-integration) (gm gm-person-integration)
-                    (roller roller-software-integration))) text-adventuring/pack)
+                    (roller/coworker roller/coworker/integration/software))) assembly-check/pack)
   pocket-monster/setup assembly-check/adapters)
 (set assembly-check/dangling-pack
   (put 'resources
     (list (put 'scenario
       (list '((data ((text (cwr/resource missing)))) (readers (gm))))
-      (std/field text-adventuring/pack 'resources)))
-    text-adventuring/pack))
+      (std/field assembly-check/pack 'resources)))
+    assembly-check/pack))
 (if (no (cwr/assembly-valid assembly-check/dangling-pack pocket-monster/setup assembly-check/adapters))
     (err 'dangling-ref-check-did-not-reach-expansion))
 (assembly-check/reject assembly-check/dangling-pack pocket-monster/setup assembly-check/adapters)
-(assembly-check/reject text-adventuring/pack pocket-monster/setup
-  (put 'roller-software (list 'action 12) assembly-check/adapters))
-(assembly-check/reject text-adventuring/pack pocket-monster/setup
-  (put 'roller-software (list 'response (fn args nil)) assembly-check/adapters))
+(assembly-check/reject assembly-check/pack pocket-monster/setup
+  (put 'cwr/adapters/software (list 'action 12) assembly-check/adapters))
+(assembly-check/reject assembly-check/pack pocket-monster/setup
+  (put 'cwr/adapters/software (list 'response (fn args nil)) assembly-check/adapters))
 (if (no (and (= 0 assembly-check/calls)
              (= 1 (car (cwr/demo-state assembly-check/first)))
              (= 0 (car (cwr/demo-state assembly-check/second)))))
     (err 'failed-assembly-changed-existing-graphs))
+(set assembly-check/configuration (car pocket-monster/graph))
+(if (safe (list (pocket-monster/add-coworkers pocket-monster/setup-owner)))
+    (err 'duplicate-custom-coworker-accepted))
+(if (no (id assembly-check/configuration (car pocket-monster/graph)))
+    (err 'failed-extension-changed-graph))
+(if (safe (list (cwr/extend-graph assembly-check/gm-second nil nil nil)))
+    (err 'non-owner-extension-accepted))
+(if (safe (list (cwr/extend-graph assembly-check/you-first nil nil nil)))
+    (err 'running-graph-extension-accepted))
+(if (no (= 0 (car (cwr/demo-state pocket-monster/graph))))
+    (err 'custom-setup-started-play))
 'pack-assembly-checks-passed
 ```

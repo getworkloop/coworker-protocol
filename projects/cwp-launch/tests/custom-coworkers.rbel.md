@@ -1,0 +1,19 @@
+# Custom coworker turn
+
+Pocket Monsters starts with the stock pack and adds @monsterGM before play.
+Its software reply and child roll must name that custom coworker, while the
+person and prepared AI turns retain the stock @gm identity.
+
+```rbel code=custom-coworker-authorship
+(load "../../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md")
+(if (no (= '(you gm roller/coworker) pocket-monster/stock-coworkers))
+    (err 'custom-coworker-in-stock-pack))
+(if (no (and (= 'monsterGM (std/field pocket-monster/@you/berry-reply 'author_ref))
+             (= pocket-monster/berry-message-ref
+                (std/field pocket-monster/@you/berry-reply 'reply_to_message_ref))
+             (= 'monsterGM (std/field pocket-monster/@you/berry-roll-invocation 'caller_ref))
+             (= 'roller/coworker (std/field pocket-monster/@you/berry-roll-invocation 'executor_ref))
+             (= 8 (std/field (std/field pocket-monster/@you/berry-roll-outcome 'result) 'value))))
+    (err 'custom-coworker-turn-invalid))
+'custom-coworker-checks-passed
+```

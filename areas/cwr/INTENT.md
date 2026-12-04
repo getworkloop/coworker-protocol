@@ -8,7 +8,7 @@ Make Coworker Protocol usable for real work. Coworker Runtime (CWR) gives people
 
 The [in-memory runtime](runtime.rbel.md) supplies participant-bound sessions, versioned resource reads, conversations, and action execution. It separates admitting work, receiving it as the selected executor, and submitting a result. The Text Adventuring examples use it for person-backed and software-backed actions, and the live watchtower demo connects an AI game master.
 
-State lasts for the runtime's lifetime. Grants are fixture operation allowlists; full policy enforcement, persistence, background scheduling, and nested pack assembly remain deferred. The [standalone pack chat project](../../projects/cwr-pack-chat/INTENT.md) targets a two-turn terminal conversation with the Chief of Staff from the TeamWorkspace pack.
+State lasts for the runtime's lifetime. Grants are fixture operation allowlists; full policy enforcement, persistence, and background scheduling remain deferred. Pack assembly combines included in-memory pack values before creating a graph. The [standalone pack chat project](../../projects/cwr-pack-chat/INTENT.md) targets a two-turn terminal conversation with the Chief of Staff from the TeamWorkspace pack.
 
 ## End State
 

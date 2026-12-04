@@ -6,19 +6,21 @@ shows a complete software action; the [person-backed lifecycle](../cwp/text-adve
 shows pending work completed through the REPL. [Pocket Monsters](../cwp/text-adventuring/invocation-pocket-monster.rbel.md)
 uses the same records and execution path. Stopping the runtime discards its state.
 
-This is a small executable implementation of the [action lifecycle](../cwp/cwp.rbel.md#action-lifecycle).
+This is a small executable implementation of the [action lifecycle](cwr.rbel.md#action-lifecycle).
 Its fixture grants are operation allowlists, not the full policy model described
 by CWP. The earlier conversation operations below retain their demo contracts;
 the configured action path separates admission, executor receipt, and result submission.
 
 `cwr/create-graph` validates a pack, setup, and installed adapters before
-initializing resources at checkpoint zero. Each commit creates a new checkpoint
-and adds all of its records at once. The
+initializing resources at checkpoint zero. Coworker declarations become resources readable by their graph owner and the
+coworker itself under the applicable read grants. Each commit creates a new
+checkpoint and adds all of its records at once. The
 runtime keeps earlier versions in memory so callers can read a resource as it
 existed at a particular checkpoint. Starting a new graph gives the
 walkthrough a fresh adventure.
 
 ```rbel code=graph-storage
+(load "../cwp/cwp.rbel.md")
 (def cwr/initialize-graph (configuration)
   (let records (map (fn ((ref data readers)) (list ref 0 readers data))
                     (std/field configuration 'resources))
@@ -720,7 +722,8 @@ rejected. Reads and rejected executor identities create no new records.
 handler, and submit the result through the same completion operation used by a
 person. Handler failures and invalid generated results end with retained failure
 outcomes. Running completed work again returns its outcome without calling the
-handler. No scheduler or background worker is implied by this local helper.
+handler. The shared [software adapter](adapters/software.rbel.md) executes
+pack-supplied handlers through this lifecycle.
 
 ```rbel code=run-software-invocation
 (def cwr/run-invocation (session invocation grants)
@@ -795,15 +798,20 @@ by the response's audience so the player can follow the reply's evidence.
 `cwr/create-graph` accepts reusable pack declarations, one graph's setup, and
 installed adapters. Setup supplies identity, owner, parameter values, initial
 grants, and optional resource-ref bindings. Pack resource templates refer to
-parameters with `(cwr/parameter name)` and other resources with
+parameters with `(cwr/parameter name field ...)`. Parameter markers may also
+select coworkers and integration owners before validation. Values are checked
+against the parameter schema before expansion. Resource templates refer to parameters and other resources with
 `(cwr/resource slot)`. Expansion constructs fresh data for each graph.
 
 An integration declaration is `(ref coworker adapter mode)`. An installed
 adapter is `(name mode handler)`, where mode is `session`, `response`, or
-`action`. Session integrations have no software handler. Readiness checks local
+`action`. An action binding can supply a fourth value, its software handler.
+The assembler binds that handler to the installed adapter, which receives
+`(handler session invocation input)`. Three-value bindings use the installed
+handler directly. Session integrations have no software handler. Readiness checks local
 registration and callable shape, never execute a handler or contact a provider.
-This first assembler supports a single pack, fixture grant allowlists, and
-native symbolic refs; nested imports and full CWP schema resolution remain later work.
+Pack inclusion combines in-memory declarations before parameter expansion and
+validation. Grants use fixture allowlists, and refs use native symbols.
 
 ```rbel code=assembly-values
 (def cwr/assembly-record-p (record)
@@ -821,17 +829,34 @@ native symbolic refs; nested imports and full CWP schema resolution remain later
 (def cwr/assembly-value-p (schema value)
   (if (id schema 'text) (and value (string value))
       (id schema 'integer) (int value)
+      (id schema 'record) (cwr/assembly-record-p value)
+      (id schema 'symbol) (and value (symbol value))
       (and (cwr/assembly-record-p schema) (cwr/assembly-record-p value)
            (= (len schema) (len value))
            (all (fn ((field type))
                   (and (get field value)
                        (cwr/assembly-value-p type (std/field value field)))) schema))))
 
+(def cwr/parameter-value (path parameters)
+  (if (no path) (cwr/copy-data parameters)
+      (if (get (car path) parameters)
+          (cwr/parameter-value (cdr path) (std/field parameters (car path)))
+          (err 'unknown-assembly-parameter))))
+
+(def cwr/expand-parameters (value parameters)
+  (if (atom value) value
+      (id (car value) 'cwr/parameter)
+        (if (and (proper value) (cdr value))
+            (cwr/parameter-value (cdr value) parameters)
+            (err 'unknown-assembly-parameter))
+      (cons (cwr/expand-parameters (car value) parameters)
+            (cwr/expand-parameters (cdr value) parameters))))
+
 (def cwr/expand-template (value parameters refs)
   (if (atom value) value
       (id (car value) 'cwr/parameter)
-        (if (and (proper value) (= 2 (len value)) (get (cadr value) parameters))
-            (cwr/copy-data (std/field parameters (cadr value)))
+        (if (and (proper value) (cdr value))
+            (cwr/parameter-value (cdr value) parameters)
             (err 'unknown-assembly-parameter))
       (id (car value) 'cwr/resource)
         (if (and (proper value) (= 2 (len value)) (std/field refs (cadr value)))
@@ -848,6 +873,11 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
 
 ```rbel code=validate-assembly
 (def cwr/assembly-valid (pack setup adapters)
+  (and (cwr/assembly-value-p (std/field pack 'parameters) (std/field setup 'parameters))
+       (cwr/assembly-valid-expanded
+         (cwr/expand-parameters pack (std/field setup 'parameters)) setup adapters)))
+
+(def cwr/assembly-valid-expanded (pack setup adapters)
   (with (actors (std/field pack 'coworkers)
          integrations (std/field pack 'integrations)
          defaults (std/field pack 'bindings)
@@ -915,10 +945,14 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
               (std/field pack 'required_grants))
          (proper (std/field pack 'action_bindings))
          (no (dups (std/field pack 'action_bindings)))
-         (all (fn ((actor integration action))
-                (let route (get integration integrations)
-                  (and (id actor (cadr route)) (id 'action (cadr (cddr route)))
-                       (std/field actions (list actor action)))))
+         (all (fn (entry)
+                (and (proper entry) (mem (len entry) '(3 4))
+                     (with (actor (car entry) integration (cadr entry) action (caddr entry))
+                       (let route (get integration integrations)
+                         (and (id actor (cadr route)) (id 'action (cadr (cddr route)))
+                              (std/field actions (list actor action))
+                              (if (= 4 (len entry))
+                                  (cwr/assembly-function-p (cadr (cddr entry))) t))))))
               (std/field pack 'action_bindings))
          (cwr/assembly-record-p (std/field setup 'execution_grants))
          (all (fn ((key refs))
@@ -929,8 +963,9 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
                               (some (fn (ref) (mem operation (caddr (get ref grants)))) refs))
                             '(execute--invocation complete--invocation)))))
               (std/field setup 'execution_grants))
-         (all (fn ((actor integration action))
-                (std/field (std/field setup 'execution_grants) (list actor integration)))
+         (all (fn (entry)
+                (std/field (std/field setup 'execution_grants)
+                           (list (car entry) (cadr entry))))
               (std/field pack 'action_bindings)))))
 ```
 
@@ -940,11 +975,19 @@ reference checks succeed. All intermediate values are local; failed assembly
 does not register sessions or publish a partially usable graph.
 
 ```rbel code=create-pack-graph
+(def cwr/create-graph (pack setup adapters)
+  (let pack (cwp/compose-pack pack)
+    (if (no (safe (cwr/assembly-value-p (std/field pack 'parameters)
+                                      (std/field setup 'parameters))))
+        (err 'invalid-graph-parameters))
+    (cwr/assemble-graph
+      (cwr/expand-parameters pack (std/field setup 'parameters)) setup adapters)))
+
 (def cwr/graph-resource-ref (graph slot)
   (or (std/field (std/field (car graph) 'resource_refs) slot)
       (err 'unknown-graph-resource)))
 
-(def cwr/create-graph (pack setup adapters)
+(def cwr/assemble-graph (pack setup adapters)
   (if (no (safe (cwr/assembly-valid pack setup adapters))) (err 'invalid-graph-configuration))
   (with (integrations (std/field pack 'integrations)
          refs (map (fn ((slot template))
@@ -958,11 +1001,17 @@ does not register sessions or publish a partially usable graph.
                       (cwr/expand-template (std/field template 'data) (std/field setup 'parameters) refs)
                       (cwr/copy-data (std/field template 'readers))))
               (std/field pack 'resources))
+      (set resources
+        (append resources
+          (map (fn ((ref coworker))
+                 (list ref (cwr/copy-data coworker) (dedup (list (std/field setup 'owner_ref) ref))))
+               (std/field pack 'coworker_resources))))
       (let configuration
            (list (list 'ref (std/field setup 'ref))
                  (list 'runtime_ref (std/field setup 'runtime_ref))
                  (list 'owner_ref (std/field setup 'owner_ref))
                  (list 'pack_ref (std/field pack 'ref))
+                 (list 'assembly_inputs (list pack setup adapters))
                  (list 'resource_refs refs)
                  (list 'bindings (cwr/copy-data (std/field pack 'bindings)))
                  (list 'grants (cwr/copy-data (std/field setup 'grants)))
@@ -977,9 +1026,60 @@ does not register sessions or publish a partially usable graph.
                           (list (list actor ref) (caddr (get adapter adapters))))
                         (keep (fn (route) (id 'response (cadr (cddr route)))) integrations)))
                  (list 'action_handlers
-                   (map (fn ((actor integration action))
-                          (list (list actor integration action)
-                                (caddr (get (caddr (get integration integrations)) adapters))))
+                   (map (fn (entry)
+                          (withs (actor (car entry) integration (cadr entry) action (caddr entry)
+                                  adapter (caddr (get (caddr (get integration integrations)) adapters)))
+                            (list (list actor integration action)
+                              (if (= 4 (len entry))
+                                  (let handler (cadr (cddr entry))
+                                    (fn (session invocation input)
+                                      (adapter handler session invocation input)))
+                                  adapter))))
                         (std/field pack 'action_bindings))))
         (cwr/initialize-graph configuration)))))
+```
+
+## Extend an instance before play
+
+An owner can add coworkers, integrations, actions, and grants after creating a
+graph. Resource templates can be replaced to include the new coworkers in the
+initial conversation and resource access. This setup operation requires the
+owner's session and checkpoint zero; it cannot reset a running adventure.
+Validation finishes before the existing graph changes, and existing session
+handles continue to refer to that graph. No adapter runs during extension.
+
+```rbel code=extend-pack-graph
+(def cwr/extend-graph (session additions setup-additions adapters)
+  (let (actor graph) (cwr/demo-session session)
+    (let additions (cwp/compile-coworkers additions)
+    (if (no (id actor (std/field (car graph) 'owner_ref)))
+        (err 'graph-owner-required))
+    (if (no (= 0 (car (cwr/demo-state graph)))) (err 'graph-already-started))
+    (if (no (and (cwr/assembly-record-p additions)
+                 (cwr/assembly-record-p setup-additions)
+                 (all (fn ((key value))
+                        (mem key '(coworkers coworker_resources integrations bindings actions action_bindings
+                                   capabilities required_grants resources))) additions)
+                 (all (fn ((key value))
+                        (mem key '(grants execution_grants))) setup-additions)))
+        (err 'invalid-graph-extension))
+    (withs ((pack setup installed) (std/field (car graph) 'assembly_inputs)
+            extended pack
+            extended-setup setup)
+      (map (fn ((key value))
+             (set extended
+               (put key
+                 (list (if (id key 'resources)
+                           (append value
+                             (keep (fn ((slot template)) (no (get slot value)))
+                                  (std/field extended key)))
+                           (append (std/field extended key) value))) extended))) additions)
+      (map (fn ((key value))
+             (set extended-setup
+               (put key (list (append (std/field extended-setup key) value)) extended-setup)))
+           setup-additions)
+      (let candidate (cwr/create-graph extended extended-setup (append installed adapters))
+        (xar graph (car candidate))
+        (xar (cdr graph) (cadr candidate))
+        graph)))))
 ```

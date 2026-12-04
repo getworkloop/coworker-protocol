@@ -4,13 +4,14 @@ Packs are how you create graphs of Coworker Protocol resources. Each pack can be
 
 ## Prelude
 
-This pack is a Dungeons and Dragons style adventure with you, a game master, and a software coworker dedicated to dice rolling. The goal is for this to be the simplest pack we can describe and use. You will play as the coworker named "@you" and your actions will drive the story forward. The coworker named @gm will use dice rolls to decide the outcome of your actions, and tell you the setting and implications of your actions. We'll start with a person backing the @gm, then introduce software, and finally AI. Each uses the same @gm identity and action contract; its integration selects how the work is carried out.
+This pack supplies you, a game master, and a software coworker dedicated to dice rolling for text adventures. The goal is for this to be the simplest pack we can describe and use. You will play as the coworker named "@you" and your actions will drive the story forward. The coworker named @gm will use dice rolls to decide the outcome of your actions, and tell you the setting and implications of your actions. We'll start with a person backing the @gm, then introduce software, and finally AI. People, software, and AI use @gm. An adventure can add its own coworkers
+after the stock pack is instantiated.
 
 The first thing we do is load the CWP definitions. This makes it so we can define the various resources used by the pack.
 
 ```rbel code=load-pack-definitions
 (load "../cwp.rbel.md")
-(load "coworker-roller-software.rbel.md")
+(load "../roller/pack.rbel.md")
 ```
 
 ## Actions
@@ -38,7 +39,7 @@ You get to play. Pick your character and scenario.
 ```rbel code=you-coworker
 (set text-adventuring/@you/coworker 'you)
 (set text-adventuring/@gm/coworker 'gm)
-(set text-adventuring/roller/coworker 'roller)
+(set text-adventuring/roller/coworker 'roller/coworker)
 ```
 
 
@@ -48,39 +49,52 @@ Our coworker @gm runs the game. A person will back the @gm first, followed by a 
 
 Our coworker Rolly is our dice roller who can roll various dice to fulfill needs. For this scenario, we're going to have a seed that we can rely on to produce deterministic dice rolls. They will be a software script
 
-## Adapters
+## Integrations
 
-The pack names the adapters it requires. The host supplies their implementations
-separately; loading this pack never starts an adapter or an adventure.
+Each coworker declares its actions, integrations, and default route. The host
+supplies the adapter implementations named by those integrations.
 
-```rbel code=adventure-integrations
-(set text-adventuring/integrations
-  '((you-rbel-session you rbel-session session)
-    (gm-person-integration gm rbel-session session)
-    (gm-software-integration gm gm-software response)
-    (gm-codex-integration gm gm-codex response)
-    (roller-software-integration roller roller-software action)))
+```rbel code=adventure-coworkers
+(set text-adventuring/you-definition
+  (cwp/define-coworker
+    '((ref you) (integrations ((you-rbel-session rbel-session session)))
+      (default_integration you-rbel-session))))
+(set text-adventuring/gm-definition
+  (cwp/define-coworker
+    (list '(ref gm)
+          (list 'actions
+            (list (list 'respond_to--message text-adventuring/respond-to-message-action)))
+          '(integrations ((gm-person-integration rbel-session session)
+                          (gm-software-integration gm-software response)
+                          (gm-codex-integration gm-codex response)))
+          '(default_integration gm-person-integration))))
 ```
 
 ## Resources and scenario parameters
 
-Every graph gets its own conversation collection and game-master inbox. The
-scenario and game state come from setup parameters. Resource markers are
-resolved by the runtime when the graph is assembled.
+Every graph gets its own conversation collection, game-master inbox, scenario,
+and opening state. The pack treats the scenario as a record of adventure data.
+Adventure setup may add coworkers and give them access before play begins.
 
 ```rbel code=adventure-resources
 (set text-adventuring/resources
   '((conversations
       ((data ((action create--conversation)
-              (participants (you gm))
-              (inboxes ((gm (cwr/resource gm-inbox))))))
+              (participants ((cwp/ref you) (cwp/ref gm)))
+              (inboxes (((cwp/ref gm) (cwr/resource gm-inbox))))))
        (readers (you))))
     (gm-inbox ((data ((items nil))) (readers (gm))))
-    (scenario ((data ((text (cwr/parameter scenario)))) (readers (gm))))
-    (game-state ((data (cwr/parameter game_state)) (readers (gm))))))
+    (scenario ((data (cwr/parameter scenario))
+               (readers (gm))))
+    (game-state ((data ((scene (cwr/parameter scenario opening_scene))))
+                 (readers (gm))))))
 ```
 
 ## Pack assembly
+
+Text Adventuring includes `roller/pack` under the name `roller` for the
+Roller coworker, dice action, and software integration. It adds the player, game master, and adventure
+resources. The adventure owner supplies grants for all three coworkers.
 
 The declarations below describe the reusable adventure. Initial grants are
 supplied explicitly by the graph owner in setup. Required grants describe what
@@ -90,7 +104,7 @@ entry points; their migration to the generic executor remains separate work.
 
 ```rbel code=text-adventuring-pack
 (set text-adventuring/required-grants
-  '((roller-execute-grant roller (execute--invocation complete--invocation))
+  '((roller-execute-grant roller/coworker (execute--invocation complete--invocation))
     (you-invocation-grant you (create--conversation send-message read-resource))
     (you-read-grant you (read-resource))
     (you-request-response-grant you (respond_to--message))
@@ -104,21 +118,16 @@ entry points; their migration to the generic executor remains separate work.
     (gm-roll-grant gm (roll--die))))
 
 (set text-adventuring/pack
-  (list '(ref text-adventuring)
-        '(coworkers (you gm roller))
-        (list 'integrations text-adventuring/integrations)
-        '(bindings ((you you-rbel-session) (gm gm-person-integration)
-                    (roller roller-software-integration)))
-        '(parameters ((scenario text) (game_state ((scene text)))))
-        (list 'resources text-adventuring/resources)
-        (list 'actions
-          (list (list '(roller roll--die) text-adventuring/roll-contract)
-                (list '(gm respond_to--message) text-adventuring/respond-to-message-action)))
-        '(action_bindings ((roller roller-software-integration roll--die)))
-        '(capabilities (create--conversation send-message read-resource respond_to--message
-                       publish-read-receipt add-reaction start-response acknowledge-inbox-item
-                       publish-progress reply_to--message roll--die execute--invocation complete--invocation))
-        (list 'required_grants text-adventuring/required-grants)))
+  (cwp/define-pack
+    (list '(ref text-adventuring)
+          (list 'includes (list (list 'roller roller/pack)))
+          (list 'coworkers (list text-adventuring/you-definition text-adventuring/gm-definition))
+          '(parameters ((scenario record)))
+          (list 'resources text-adventuring/resources)
+          '(capabilities (create--conversation send-message read-resource respond_to--message
+                         publish-read-receipt add-reaction start-response acknowledge-inbox-item
+                         publish-progress reply_to--message roll--die))
+          (list 'required_grants text-adventuring/required-grants))))
 ```
 
 

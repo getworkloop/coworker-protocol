@@ -1,4 +1,4 @@
-//! Native host for one RBel REPL's Codex conversation.
+//! Native host for an RBel REPL's independent Codex conversations.
 #[path = "../../rbel-bootstrap/adapter_frame.rs"]
 mod adapter_frame;
 
@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const SETUP: Duration = Duration::from_secs(30);
-const TURN: Duration = Duration::from_secs(120);
+const FIRST_RESPONSE: Duration = Duration::from_secs(8);
 
 struct Server {
     child: Child,
@@ -114,21 +114,39 @@ impl Server {
             .to_owned())
     }
 
-    fn turn(&mut self, thread: &str, prompt: &str) -> Result<String> {
+    fn turn(&mut self, thread: &str, prompt: &str, output: &mut impl Write) -> Result<String> {
         let id = self.request(
             "turn/start",
             json!({
                 "threadId": thread,
-                "input": [{"type": "text", "text": prompt, "text_elements": []}]
+                "input": [{"type": "text", "text": prompt, "text_elements": []}],
+                "outputSchema": {
+                    "type": "object", "additionalProperties": false,
+                    "properties": {"reply": {"type": "string"}, "notes": {"type": "string"}},
+                    "required": ["reply", "notes"]
+                }
             }),
         )?;
-        let deadline = Instant::now() + TURN;
+        let first_response = Instant::now() + FIRST_RESPONSE;
+        let mut announced = false;
         let mut turn = None;
         let mut finished = None;
         let mut replies = std::collections::HashMap::new();
         // A completion notification can arrive before the turn/start response.
         while turn.is_none() || finished.is_none() {
-            let message = self.next(deadline)?;
+            let message = if announced {
+                self.events.recv().map_err(|_| "Codex app-server closed stdout")??
+            } else {
+                match self.events.recv_timeout(first_response.saturating_duration_since(Instant::now())) {
+                    Ok(message) => message?,
+                    Err(mpsc::RecvTimeoutError::Timeout) => {
+                        progress(output, "I’m working through what happens next.")?;
+                        announced = true;
+                        continue;
+                    }
+                    Err(mpsc::RecvTimeoutError::Disconnected) => return Err("Codex app-server closed stdout".into()),
+                }
+            };
             if message["id"].as_u64() == Some(id) {
                 turn = Some(
                     rpc_result(&message)?["turn"]["id"]
@@ -144,6 +162,12 @@ impl Server {
             match message["method"].as_str() {
                 Some("item/completed") => {
                     let item = &params["item"];
+                    if item["type"] == "agentMessage" && item["phase"] == "commentary" {
+                        if let Some(text) = item["text"].as_str().filter(|text| !text.trim().is_empty()) {
+                            progress(output, text)?;
+                            announced = true;
+                        }
+                    }
                     if item["type"] == "agentMessage" && item["phase"] != "commentary" {
                         if let (Some(turn), Some(text)) =
                             (params["turnId"].as_str(), item["text"].as_str())
@@ -181,18 +205,59 @@ fn rpc_result(message: &Value) -> Result<&Value> {
         .ok_or_else(|| format!("Codex request failed: {}", message["error"]).into())
 }
 
+fn progress(output: &mut impl Write, text: &str) -> Result<()> {
+    output.write_all(&[2])?;
+    adapter_frame::write(output, text)?;
+    Ok(())
+}
+
+struct Adventure {
+    thread: String,
+    // Each running adventure owns an evolving private RBel Markdown file. Saved games
+    // across evaluator restarts remain a separate persistence milestone.
+    directory: tempfile::TempDir,
+}
+
 fn serve(input: &mut impl io::Read, output: &mut impl Write) -> Result<()> {
     let mut session = None;
-    while let Some(prompt) = adapter_frame::read(input)? {
+    let mut threads = std::collections::HashMap::new();
+    while let Some(key) = adapter_frame::read(input)? {
+        let prompt = adapter_frame::read(input)?.ok_or("missing Codex prompt frame")?;
         let reply = (|| -> Result<String> {
+            if !threads.contains_key(&key) {
+                progress(output, "I’m working through what happens next.")?;
+            }
             if session.is_none() {
                 let cwd = tempfile::tempdir()?;
-                let mut server = Server::start()?;
-                let thread = server.open_thread(cwd.path())?;
-                session = Some((server, thread, cwd));
+                let server = Server::start()?;
+                session = Some((server, cwd));
             }
-            let (server, thread, _) = session.as_mut().unwrap();
-            server.turn(thread, &prompt)
+            let (server, cwd) = session.as_mut().unwrap();
+            let thread = match threads.entry(key) {
+                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    entry.insert(Adventure {
+                        thread: server.open_thread(cwd.path())?,
+                        directory: tempfile::tempdir()?,
+                    })
+                }
+            };
+            let notes_path = thread.directory.path().join("gm-notes.rbel.md");
+            let notes = match std::fs::read_to_string(&notes_path) {
+                Ok(notes) => notes,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
+                Err(error) => return Err(error.into()),
+            };
+            let prompt = format!("{prompt}\nPrivate gm-notes.rbel.md (brief summary of earlier play):\n{notes}\nContinue this same adventure. Give brief player-facing commentary promptly when needed, without revealing private notes. Return JSON with reply (player-facing narration) and notes (the complete updated private gm-notes.rbel.md document as a string). Use Markdown prose and, when convenient, RBel data structures in fenced rbel code blocks (for example, a quoted association list assigned with set). Keep brief campaign notes for major changes that will matter in future scenes. Summarize the lasting consequence, without recording each action or roll. Update or replace outdated notes. When nothing significant changed, return the existing notes unchanged. Retain important secrets. Notes summarize earlier play. Later events in the supplied conversation, including replies from person or software GMs, advance that state and take precedence when they conflict. Use those events directly without requiring another notes entry. Do not undo a completed event merely because the previous notes predate it. Never include private notes in reply.");
+            let result = server.turn(&thread.thread, &prompt, output)?;
+            let result: Value = serde_json::from_str(&result)?;
+            let reply = result["reply"].as_str().filter(|text| !text.trim().is_empty())
+                .ok_or("Codex returned no player reply")?;
+            let notes = result["notes"].as_str().ok_or("Codex returned no GM notes")?;
+            let mut replacement = tempfile::NamedTempFile::new_in(thread.directory.path())?;
+            replacement.write_all(notes.as_bytes())?;
+            replacement.persist(&notes_path)?;
+            Ok(reply.to_owned())
         })();
         match reply {
             Ok(text) => {

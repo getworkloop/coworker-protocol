@@ -13,6 +13,11 @@ checkpoint zero. Dungeon narration and dice evidence belong to its own graph.
                 'latest '(gm-read-grant)) 'data))
 (load "../../../areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md")
 
+(if (no (= 'gm (std/field dungeon-crawler/last-reply 'author_ref)))
+    (err 'stock-gm-authorship-lost))
+(if (no (and (= 'gm (std/field dungeon-crawler/roll-invocation 'caller_ref))
+             (= 8 (std/field (std/field dungeon-crawler/roll-outcome 'result) 'value))))
+    (err 'stock-gm-dice-evidence-lost))
 (if (no (= 0 (car (cwr/demo-state pocket-monster/graph)))) (err 'dungeon-changed-pocket-checkpoint))
 (if (no (= dungeon-check/pocket-state
   (std/field (cwr/read-resource dungeon-check/pocket-session pocket-monster/game-state-ref
@@ -23,11 +28,15 @@ checkpoint zero. Dungeon narration and dice evidence belong to its own graph.
     (err 'dungeon-did-not-use-shared-pack))
 (if (no (= 'text-adventuring (std/field (car pocket-monster/graph) 'pack_ref)))
     (err 'pocket-did-not-use-shared-pack))
-(if (id (std/field (std/field (car pocket-monster/graph) 'software_responses)
-                   '(gm gm-software-integration))
-        (std/field (std/field (car dungeon-crawler/graph) 'software_responses)
-                   '(gm gm-software-integration)))
-    (err 'scenario-specific-handlers-shared))
+(if (no (= '(you gm roller/coworker) pocket-monster/stock-coworkers))
+    (err 'custom-coworker-in-stock-pack))
+(if (no (= '(you gm roller/coworker)
+           (map car (std/field (car dungeon-crawler/graph) 'bindings))))
+    (err 'dungeon-added-custom-coworker))
+(if (no (std/field (std/field (car pocket-monster/graph) 'bindings) 'monsterGM))
+    (err 'pocket-custom-coworker-missing))
+(if (std/field (std/field (car dungeon-crawler/graph) 'bindings) 'monsterGM)
+    (err 'custom-coworker-leaked-to-dungeon))
 ```
 
 Continue the dungeon as a person twice, inspect each result, and verify the

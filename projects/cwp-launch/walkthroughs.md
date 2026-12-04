@@ -59,7 +59,8 @@ To play the watchtower scene with a live Codex-backed @gm, follow the REPL setup
 ## Run Dungeon Crawler
 
 The [Dungeon Crawler walkthrough](../../areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md)
-uses the same pack and runtime with a chapel crypt scenario. It runs a
+uses only the stock coworkers from the same pack, with a chapel crypt scenario.
+Pocket Monsters adds its custom @monsterGM after pack instantiation. The dungeon runs a
 person-backed opening and a software-backed door check with Roller, then
 provides a REPL helper for continuing as a person. No provider is called.
 
@@ -68,9 +69,10 @@ nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/invocation-dungeo
 nix develop -c ./coworkers/bin/rbel projects/cwp-launch/tests/dungeon-crawler.rbel.md
 ```
 
-The software game master currently repeats its door check for other player
+An earlier software game master repeated its door check for other player
 moves. The [play transcript](../../projects/cwp-launch/results/dungeon-dogfood-2026-12-03.rbel.md)
-records that behavior. Local REPL submissions are also slow: the recorded warm
+records that earlier behavior. The current handler explains its scope for
+unsupported moves. Local REPL submissions were also slow: the recorded warm
 run took 95 seconds to load the adventure and about 80 seconds per move.
 
 To reproduce the timing through a real REPL on macOS or another Unix host,
