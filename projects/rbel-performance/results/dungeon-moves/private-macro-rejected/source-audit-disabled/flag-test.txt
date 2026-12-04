@@ -1,0 +1,6 @@
+
+running 1 test
+test eval::macro_cache::tests::source_audit_flag_controls_bundled_certificate ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 189 filtered out; finished in 0.01s
+

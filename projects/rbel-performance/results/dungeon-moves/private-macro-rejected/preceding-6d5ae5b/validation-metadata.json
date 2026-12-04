@@ -1,0 +1,9 @@
+{
+  "archive_commit": "6d5ae5b",
+  "published_runtime_commit": "09e1876",
+  "baseline_runtime_commit": "9cc3884",
+  "baseline_binary": "/tmp/rbel-main-9cc3884/rbel",
+  "candidate_binary": "/tmp/private-macro-confirm-6d5ae5b/rbel",
+  "tree_6d5ae5b": "64d97655945c0f04a033829e7488aa3efd845a51",
+  "tree_09e1876": "64d97655945c0f04a033829e7488aa3efd845a51"
+}

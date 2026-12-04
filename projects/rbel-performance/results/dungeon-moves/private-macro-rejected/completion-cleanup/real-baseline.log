@@ -1,0 +1,6 @@
+startup 0.016 seconds
+load_prepared_adventure still running 20.0 seconds
+load_prepared_adventure 27.031 seconds
+examine_bell 0.254 seconds
+leave_crypt 0.335 seconds
+Saved /tmp/private-macro-production/completion-cleanup/real-baseline.json

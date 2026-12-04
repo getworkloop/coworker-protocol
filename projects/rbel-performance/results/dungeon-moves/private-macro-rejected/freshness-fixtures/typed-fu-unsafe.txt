@@ -1,0 +1,1 @@
+rbel: /tmp/private-macro-production/typed-fu-counterexample.rbel.md:1: shared-generated-predicate-operand

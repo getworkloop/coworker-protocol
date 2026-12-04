@@ -1,0 +1,54 @@
+[
+  {
+    "binary": "clean-main",
+    "binary_path": "/tmp/rbel-main-9cc3884/rbel",
+    "binary_sha256": "c2e8520bf352145418ec21fa7ff39f6a0b24c16954bb9dcf131e21b301ba7292",
+    "fixture": "computed-operator-macro-capture.rbel.md",
+    "command": [
+      "/tmp/rbel-main-9cc3884/rbel",
+      "/tmp/computed-operator-revision-evidence/computed-operator-macro-capture.rbel.md"
+    ],
+    "exit_code": 1,
+    "stdout_file": "clean-main-computed-operator-macro-capture.rbel.stdout.txt",
+    "stderr_file": "clean-main-computed-operator-macro-capture.rbel.stderr.txt"
+  },
+  {
+    "binary": "clean-main",
+    "binary_path": "/tmp/rbel-main-9cc3884/rbel",
+    "binary_sha256": "c2e8520bf352145418ec21fa7ff39f6a0b24c16954bb9dcf131e21b301ba7292",
+    "fixture": "computed-operator-static-macro-capture.rbel.md",
+    "command": [
+      "/tmp/rbel-main-9cc3884/rbel",
+      "/tmp/computed-operator-revision-evidence/computed-operator-static-macro-capture.rbel.md"
+    ],
+    "exit_code": 1,
+    "stdout_file": "clean-main-computed-operator-static-macro-capture.rbel.stdout.txt",
+    "stderr_file": "clean-main-computed-operator-static-macro-capture.rbel.stderr.txt"
+  },
+  {
+    "binary": "old-candidate",
+    "binary_path": "/tmp/private-macro-confirm-6d5ae5b/rbel",
+    "binary_sha256": "f0fafab9c08e2aaf12b2539d610d58018f7b13fb3610a5045c78f3a6be9a775f",
+    "fixture": "computed-operator-macro-capture.rbel.md",
+    "command": [
+      "/tmp/private-macro-confirm-6d5ae5b/rbel",
+      "/tmp/computed-operator-revision-evidence/computed-operator-macro-capture.rbel.md"
+    ],
+    "exit_code": 1,
+    "stdout_file": "old-candidate-computed-operator-macro-capture.rbel.stdout.txt",
+    "stderr_file": "old-candidate-computed-operator-macro-capture.rbel.stderr.txt"
+  },
+  {
+    "binary": "old-candidate",
+    "binary_path": "/tmp/private-macro-confirm-6d5ae5b/rbel",
+    "binary_sha256": "f0fafab9c08e2aaf12b2539d610d58018f7b13fb3610a5045c78f3a6be9a775f",
+    "fixture": "computed-operator-static-macro-capture.rbel.md",
+    "command": [
+      "/tmp/private-macro-confirm-6d5ae5b/rbel",
+      "/tmp/computed-operator-revision-evidence/computed-operator-static-macro-capture.rbel.md"
+    ],
+    "exit_code": 1,
+    "stdout_file": "old-candidate-computed-operator-static-macro-capture.rbel.stdout.txt",
+    "stderr_file": "old-candidate-computed-operator-static-macro-capture.rbel.stderr.txt"
+  }
+]

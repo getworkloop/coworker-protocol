@@ -1,0 +1,19 @@
+
+running 14 tests
+test eval::macro_cache::tests::all_lexical_consumers_block_warm_and_alias_cache_paths ... ok
+test eval::macro_cache::tests::bundled_repl_load_refreshes_only_an_existing_valid_certificate ... ok
+test eval::macro_cache::tests::certified_normal_macros_keep_tags_and_create_fresh_values ... ok
+test eval::macro_cache::tests::custom_normal_macro_effects_and_quoted_data_are_not_cached ... ok
+test eval::macro_cache::tests::descriptor_and_helper_body_writes_permanently_invalidate_certificate ... ok
+test eval::macro_cache::tests::destructured_fu_error_literals_match_uncached_reference ... ok
+test eval::macro_cache::tests::generic_image_restore_grants_no_certificate_or_normal_expansions ... ok
+test eval::macro_cache::tests::helper_or_global_rebinding_never_recovers_trust_by_reattachment ... ok
+test eval::macro_cache::tests::lexical_car_macro_observes_fresh_case_syntax_after_warm_cache ... ok
+test eval::macro_cache::tests::lexical_id_macro_cannot_observe_a_warm_aliased_case_quote_node ... ok
+test eval::macro_cache::tests::only_exact_static_macro_records_need_no_normal_certificate ... ok
+test eval::macro_cache::tests::pattern_fu_preserves_generated_predicate_syntax_freshness ... ok
+test eval::macro_cache::tests::source_audit_flag_controls_bundled_certificate ... ok
+test eval::macro_cache::tests::warm_logical_aliases_honor_lexical_recursive_macro_consumers ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 177 filtered out; finished in 4.65s
+

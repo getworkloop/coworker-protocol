@@ -1,0 +1,1 @@
+rbel: /tmp/computed-operator-revision-evidence/computed-operator-static-macro-capture.rbel.md:1: (old new)
