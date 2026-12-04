@@ -144,6 +144,8 @@ pub(super) struct Evaluator {
     expansion_revision: u64,
     bundled_compiler: Option<BundledCompiler>,
     trusted_bundled_dependencies: Option<(u64, u64)>,
+    #[cfg(rbel_startup_images)]
+    image_let: Option<base::ImageLetMacros>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     compiled_literals: Vec<Value>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -440,6 +442,8 @@ impl Evaluator {
                 state.dependencies == Some(self.compiler_dependencies()))
         {
             self.trusted_bundled_dependencies = Some(self.compiler_dependencies());
+            #[cfg(rbel_startup_images)]
+            { self.image_let = base::ImageLetMacros::certify(self); }
         }
     }
 

@@ -58,6 +58,9 @@ type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<N
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
 
+#[cfg(all(test, rbel_startup_images))]
+pub(super) fn has_generated_native_entries() -> bool { !NATIVE.is_empty() }
+
 const PUBLIC_LOOKUP_LIMIT: usize = 512;
 
 thread_local! {
