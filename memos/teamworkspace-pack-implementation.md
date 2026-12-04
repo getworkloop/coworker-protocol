@@ -12,7 +12,7 @@ The sketch entry points used `load` to evaluate the CWP draft in their own envir
 - The `pack` function builds the pack table that describes a particular team. Action results follow their own contracts and can return other values, such as text from a file read.
 - The root declares coworkers uniformly and points to their definitions under `coworkers/`. Each coworker's adapter determines how they interact. The Chief of Staff's file-read dependency lives in its definition. The installation supplies the reader and grants access to specific files.
 - The root names Engineering, Design, and Project Management under `coworkers/packs/`. Each subpack defines its own team. Implement the Engineering mount first.
-- Have `cwr` resolve the Engineering binding relative to the declaring document, select the child entry point, and check read authority before supplying source to RBel. Before evaluating the child, set `~@` to Engineering's graph and bind `~parent` to TeamWorkspace's graph. Use the child's final value as its pack declaration. [CWP bindings](../areas/cwp/cwp.rbel.md#bindings) · [CWP Pack](../areas/cwp/cwp.rbel.md#cwp-pack)
+- Have `cwr` resolve the Engineering binding relative to the declaring document, select the child entry point, and check read authority before supplying source to RBel. Before evaluating the child, set `~@` to Engineering's graph and bind `~parent` to TeamWorkspace's graph. Use the child's final value as its pack declaration. [CWP bindings](../areas/cwp/proposals.rbel.md#bindings) · [CWP Pack](../areas/cwp/cwp.rbel.md#cwp-pack)
 
 ## Verification
 
