@@ -1,0 +1,210 @@
+diff --git a/areas/rbel/benchmark.rbel.md b/areas/rbel/benchmark.rbel.md
+index b95fb3c..d02b535 100644
+--- a/areas/rbel/benchmark.rbel.md
++++ b/areas/rbel/benchmark.rbel.md
+@@ -124,6 +124,84 @@ prepared. The evaluator uses this operation when constructing fresh lists.
+ => (a b c d e f g h . last)
+ ```
+ 
++## Appending a 512-cell prefix
++
++Prepare a 512-cell prefix and a one-cell tail. Time one private Bel
++append through the bootstrap evaluator. The expected list checks the
++full copy, and the focused runtime tests check final-tail identity.
++This case independently targets 1 ms.
++
++```rbel id=append-prefix-512 example timing=closure calls=3
++(append '(
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  ) '(tail))
++=> (
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  item item item item item item item item item item item item item item item item
++  tail)
++```
++
+ ## Bel string concatenation
+ 
+ Concatenate two character lists by reversing the prefix, then prepending
+diff --git a/coworkers/rbel-bootstrap/aot.rs b/coworkers/rbel-bootstrap/aot.rs
+index bbac467..f3792e2 100644
+--- a/coworkers/rbel-bootstrap/aot.rs
++++ b/coworkers/rbel-bootstrap/aot.rs
+@@ -491,7 +491,7 @@ mod tests {
+ 
+         let long = list(std::iter::repeat_n(symbol("item"), 13));
+         if let Some(plan) = plan {
+-            assert!((plan.code)(&mut evaluator, &[long.clone(), Value::Nil]).unwrap().is_none());
++            assert!((plan.code)(&mut evaluator, &[long.clone(), Value::Nil]).unwrap().is_some());
+         }
+         let actual = evaluator.runtime_call("append", vec![long, Value::Nil]).unwrap();
+         assert_eq!(proper_list(actual).unwrap().len(), 13);
+@@ -502,6 +502,82 @@ mod tests {
+         crate::assert_value(&actual, "replaced");
+     }
+ 
++    #[test]
++    fn compiled_append_scan_boundaries_count_prefix_cells_and_transitions() {
++        let mut evaluator = Evaluator::for_stdin_document().unwrap();
++        let Value::Closure(append) = &evaluator.globals["append"] else { unreachable!() };
++        let Some(plan) = append.aot.get() else { return };
++        assert_eq!(plan.arity, (0, 13));
++        let prefix = |length| list(std::iter::repeat_n(symbol("item"), length));
++        for length in [12, 13, 31, 511, 512] {
++            let result = (plan.code)(&mut evaluator, &[prefix(length), symbol("tail")]).unwrap();
++            let Some(Step::Done(mut result)) = result else { panic!("declined {length}") };
++            for _ in 0..length { result = cdr(&result).unwrap(); }
++            crate::assert_value(&result, "tail");
++        }
++        assert!((plan.code)(&mut evaluator, &[prefix(513), Value::Nil]).unwrap().is_none());
++        // Moving to another prefix spends one scan step, including an empty first prefix.
++        assert!((plan.code)(&mut evaluator, &[prefix(256), prefix(255), Value::Nil]).unwrap().is_some());
++        assert!((plan.code)(&mut evaluator, &[prefix(256), prefix(256), Value::Nil]).unwrap().is_none());
++        assert!((plan.code)(&mut evaluator, &[Value::Nil, prefix(511), Value::Nil]).unwrap().is_some());
++        assert!((plan.code)(&mut evaluator, &[Value::Nil, prefix(512), Value::Nil]).unwrap().is_none());
++        let mut arguments: Vec<_> = (0..12).map(|_| prefix(1)).collect();
++        arguments.push(symbol("tail"));
++        assert!((plan.code)(&mut evaluator, &arguments).unwrap().is_some());
++        // Normal dispatch still uses the original body above the plan's 13-argument ceiling.
++        arguments.insert(0, prefix(1));
++        let mut actual = evaluator.runtime_call("append", arguments).unwrap();
++        for _ in 0..13 { actual = cdr(&actual).unwrap(); }
++        crate::assert_value(&actual, "tail");
++    }
++
++    #[test]
++    fn compiled_append_large_prefixes_are_fresh_and_keep_opaque_tails() {
++        let mut evaluator = Evaluator::for_stdin_document().unwrap();
++        let Value::Closure(append) = &evaluator.globals["append"] else { unreachable!() };
++        let Some(plan) = append.aot.get() else { return };
++        let element = list([symbol("shared")]);
++        let prefix = list(std::iter::repeat_n(element.clone(), 512));
++        let tail = Value::pair(symbol("end"), symbol("dotted"));
++        let invoke = |evaluator: &mut Evaluator| {
++            let result = (plan.code)(evaluator, &[prefix.clone(), tail.clone()]).unwrap();
++            let Some(Step::Done(value)) = result else { panic!("512 must be admitted") };
++            value
++        };
++        let mut first = invoke(&mut evaluator);
++        let mut second = invoke(&mut evaluator);
++        let mut original = prefix.clone();
++        for _ in 0..512 {
++            assert!(!identical(&first, &original));
++            assert!(!identical(&second, &original));
++            assert!(!identical(&first, &second));
++            assert!(identical(&car(&first).unwrap(), &element));
++            assert!(identical(&car(&second).unwrap(), &element));
++            first = cdr(&first).unwrap();
++            second = cdr(&second).unwrap();
++            original = cdr(&original).unwrap();
++        }
++        assert!(matches!(original, Value::Nil));
++        assert!(identical(&first, &tail));
++        assert!(identical(&second, &tail));
++        // A cycle in the final tail is opaque; a cycle in a copied prefix declines.
++        let cycle = Value::pair(symbol("cycle"), Value::Nil);
++        let Value::Pair(cell) = &cycle else { unreachable!() };
++        cell.borrow_mut().1 = cycle.clone();
++        let result = (plan.code)(&mut evaluator, &[list([symbol("item")]), cycle.clone()]).unwrap();
++        let Some(Step::Done(value)) = result else { panic!("tail need not be proper") };
++        assert!(identical(&cdr(&value).unwrap(), &cycle));
++        assert!((plan.code)(&mut evaluator, &[cycle.clone(), tail.clone()]).unwrap().is_none());
++        assert!(identical(&cell.borrow().1, &cycle));
++        cell.borrow_mut().1 = Value::Nil;
++        let dotted = Value::pair(symbol("head"), symbol("invalid"));
++        assert!((plan.code)(&mut evaluator, &[dotted.clone(), tail.clone()]).unwrap().is_none());
++        assert_eq!(evaluator.runtime_call("append", vec![dotted, tail]).err().as_deref(), Some("expected a pair"));
++        // A legitimate over-budget call still completes through the unchanged fallback.
++        let long = list(std::iter::repeat_n(symbol("item"), 513));
++        assert_eq!(proper_list(evaluator.runtime_call("append", vec![long, Value::Nil]).unwrap()).unwrap().len(), 513);
++    }
++
+     #[test]
+     fn public_apply_or_preserves_values_and_observes_the_live_macro() {
+         let mut evaluator = Evaluator::for_stdin_document().unwrap();
+diff --git a/coworkers/rbel-bootstrap/compile_bel.py b/coworkers/rbel-bootstrap/compile_bel.py
+index fdef28f..1aff34b 100644
+--- a/coworkers/rbel-bootstrap/compile_bel.py
++++ b/coworkers/rbel-bootstrap/compile_bel.py
+@@ -817,7 +817,6 @@ def lower_binding(params, body):
+     name = "bootstrap-stack-binding"
+     out = lower_optimizer_helper(name)
+     return out + [
+-        "thread_local! { static BOOTSTRAP_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 12)); }",
+         "thread_local! { static BINDING_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512)); }",
+         "fn try_binding(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+         '    let Some(marker) = evaluator.globals.get("smark").cloned() else { return Ok(None); };',
+@@ -843,10 +842,11 @@ def lower_append(params, body):
+     out = lower_optimizer_helper("bootstrap-reverse-onto", "bootstrap-words.bel")
+     out.extend(lower_optimizer_helper("bootstrap-append-prefixes"))
+     return out + [
++        "thread_local! { static APPEND_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512)); }",
+         "fn try_append(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+         "    let Some((tail, prefixes)) = args.split_last() else { return Ok(Some(Step::Done(Value::Nil))); };",
+         "    let Some((front, pending)) = prefixes.split_first() else { return Ok(Some(Step::Done(tail.clone()))); };",
+-        "    let fuel = BOOTSTRAP_SCAN_FUEL.with(Clone::clone);",
++        "    let fuel = APPEND_SCAN_FUEL.with(Clone::clone);",
+         "    let input = [front.clone(), list(pending.iter().cloned()), tail.clone(), Value::Nil, fuel];",
+         "    match bootstrap_append_prefixes(evaluator, &input) {",
+         "        Ok(Value::Pair(result)) => Ok(Some(Step::Done(result.borrow().0.clone()))),",

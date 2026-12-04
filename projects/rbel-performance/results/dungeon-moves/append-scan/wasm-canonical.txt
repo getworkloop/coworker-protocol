@@ -1,0 +1,15 @@
+
+running 5 tests
+test eval::library::tests::canonical_macro_guard_declines_rebound_helpers_and_mutated_transformers ... ok
+test eval::library::tests::canonical_macro_sequence_builder_handles_long_inputs_with_tail_calls ... ok
+test eval::library::tests::canonical_macro_splices_copy_spines_and_share_original_operands ... ok
+test eval::library::tests::canonical_macros_keep_payload_identity_and_observe_replacements ... warning: let was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: with was first assigned in bel.rbel.md:2459 and overwritten from an unknown source
+warning: and was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: or was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: do was first assigned in bel.rbel.md:1819 and overwritten from an unknown source
+ok
+test eval::library::tests::canonical_macros_preserve_shadowing_effect_order_and_edge_cases ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 185 filtered out; finished in 24.80s
+

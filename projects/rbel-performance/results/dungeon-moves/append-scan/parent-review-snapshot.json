@@ -1,0 +1,37 @@
+{
+  "review_commit": "c6ddd90588888c4defa1e109a9b51d07c8d548c4",
+  "files": [
+    {
+      "path": "areas/rbel/benchmark.rbel.md",
+      "sha256": "0de312457934f632c7cfd979362979198efe545af5967efbd578bee3f678c019"
+    },
+    {
+      "path": "areas/rbel/benchmark-graph.rbel.md",
+      "sha256": "8a7eb0947aa43556b359ecfc07d0e134fb8aca180d1c41e3f25494eea454888e"
+    },
+    {
+      "path": "areas/rbel/benchmark-slow.rbel.md",
+      "sha256": "2836a8875a1d349092936bb1c40b4945d589e01d3cf1443c6d035c68eb974aea"
+    },
+    {
+      "path": "areas/rbel/bel.rbel.md",
+      "sha256": "e0e2cd50f5a2ede8fea7017776fea6e6eac0f580ae151774cf5e58a41db8647d"
+    },
+    {
+      "path": "areas/rbel/rbel.rbel.md",
+      "sha256": "ad6ec0323bafce785817912b7021355faaf2a0820d07f5ea404f697ef4a49616"
+    },
+    {
+      "path": "coworkers/rbel-bootstrap/aot.rs",
+      "sha256": "bd4d373401fcd19eb9026586612f748645ec6783cf03b8b672af28b485d11973"
+    },
+    {
+      "path": "coworkers/rbel-bootstrap/compile_bel.py",
+      "sha256": "4276609a6239a5ef1c88a8fc14e4ea6f5077ec5ed5f5c5c8c916acf03ed7257b"
+    },
+    {
+      "path": "projects/cwp-launch/results/dungeon-dogfood-2026-12-03.rbel.md",
+      "sha256": "18d3d91be95b95224051c66e63ce491f8c4d20fc5c4da4939836f4bc33336a27"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "base": "2eaf829",
+  "frozen_patch": "/tmp/rbel-append-scan/frozen-candidate.patch",
+  "files": {
+    "coworkers/rbel-bootstrap/compile_bel.py": "4276609a6239a5ef1c88a8fc14e4ea6f5077ec5ed5f5c5c8c916acf03ed7257b",
+    "coworkers/rbel-bootstrap/aot.rs": "bd4d373401fcd19eb9026586612f748645ec6783cf03b8b672af28b485d11973",
+    "areas/rbel/benchmark.rbel.md": "0de312457934f632c7cfd979362979198efe545af5967efbd578bee3f678c019"
+  },
+  "binaries": {
+    "rbel": "c4a4108309663ede5ec1e71766183ec72cdf591a7e06407fa4c907db52fdbfdf",
+    "tests": "3c114978f49660dac9a22de14abb6ec147312ca52b1d1e6a21ec7461a35eeecf"
+  },
+  "preserved_screen_flag": "single startup19 to22ms,+15.79%; parentauthorized full confirmation to assess repeatability",
+  "review_commit": "c6ddd90588888c4defa1e109a9b51d07c8d548c4",
+  "review_commit_runtime_workload_matches_snapshot": true
+}
