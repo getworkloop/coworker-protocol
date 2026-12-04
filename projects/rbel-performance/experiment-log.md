@@ -2659,6 +2659,24 @@ The one authorized longer-batch traversal diagnostic retained the complete 52-ca
 Retain the two metadata additions and eleven tests at frozen runtime a145b23. Full native/Wasm, repeated primary, all document expectations and real parity confirmation support retention; there is no repeatable regression above 10% under the prescribed protocol. No Rust length implementation or protected reference change was added. PR #66 packages the source, complete validation, raw results and fixture corrections. Merge this major milestone before further production work, then measure private inc/composition residuals without assuming a cause. [Full record](results/dungeon-moves/len-source-replay/README.md)
 
 
+## Merged len milestone and residual component survey
+
+PR #66 merged at 2b1c4f6 after the final head had no configured workflow/status checks, no pending reviews/comments, was ready and mergeable, and all local acceptance evidence was complete. Fetching main confirmed its entire tree exactly equals validated branch df67368, whose runtime remains frozen a145b23. Start codex/rbel-len-residual-survey from that main, reusing the exact validated executable without a rebuild.
+
+Before selecting another optimization, measure prepared private inc on 0/7/31, composition construction, preconstructed composition invocation, direct versus composed len steps, and matching public inc/identity controls under standard lock/err frames. Three samples per diagnostic, through direnv exec, with expected results checked outside timing. Prepared fixtures and their generator are in /tmp/len-residual-probes. No implementation change is authorized by a static hypothesis alone. Keep failures and distinguish pure composition construction from recursive arithmetic; preserve all original workloads.
+
+Static review narrows the hypotheses: private simplify already skips general factorization on normal positive unit-denominator counts and preserves an i1 tail through unit-quotient. Remaining inc still invokes the original +/foldr/c+/sr+/r+ pipeline, while each len step also constructs composition closures. Existing literal arithmetic lowering does not automatically support arbitrary parameter n. Generic numeric AOT reuse would need canonical required-pattern binding/attachment support rather than a function-specific Rust algorithm. These are source observations, not measured cost attribution. Add confirmed new component misses to their intended tier before choosing the next production trial.
+
+
+## Increment baseline and threshold-driven continuation
+
+The fresh Dungeon goal replaces the previous capped run and has no elapsed time limit. Both real moves still need to reach 20 ms, measured as five warm PTY medians with exact output parity and zero provider calls. The 1 ms and 20 ms tiers and their reporting buffers are unchanged.
+
+On merged 2b1c4f6, 22 prepared increment/composition cases and 48 private arithmetic cases passed three samples each. Private increment took about 0.95–1.04 ms while composition construction took 6.4 microseconds. Private two-argument addition took about 0.95–1.05 ms. Its two right-fold steps repeatedly call complex and rational addition and generic unary multiplication. Unit quotient is comparatively small. These timings are component probes, not additive self-time.
+
+Add two prepared public increment cases with Dungeon lock and err bindings to the 1 ms tier. Five full root runs through direnv passed all 54 expectations per run, preserving the original 52 cases. Increment seven measured 1.306057 ms (1.300420–1.328925); increment thirty-one measured 1.401746 ms (1.396945–1.420503). Both miss the target and remain inside its 1 ms buffer. [Profiles, fixtures and all samples](results/dungeon-moves/len-residual/README.md)
+
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

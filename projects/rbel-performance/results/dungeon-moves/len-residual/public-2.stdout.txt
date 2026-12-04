@@ -1,0 +1,6 @@
+public-inc-locked-0 0.000997527
+public-identity-control-locked-0 0.000028929
+public-inc-locked-7 0.000975436
+public-identity-control-locked-7 0.000028835
+public-inc-locked-31 0.001049615
+public-identity-control-locked-31 0.000028383

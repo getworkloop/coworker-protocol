@@ -1,0 +1,1352 @@
+[
+  {
+    "sample": 1,
+    "case": "bootstrap-closure-calls",
+    "seconds": 2.24e-07
+  },
+  {
+    "sample": 1,
+    "case": "bootstrap-nested-arguments",
+    "seconds": 0.000107235
+  },
+  {
+    "sample": 1,
+    "case": "bel-two-parameter-call",
+    "seconds": 8.21e-07
+  },
+  {
+    "sample": 1,
+    "case": "bel-list-traversal-8",
+    "seconds": 4.861e-06
+  },
+  {
+    "sample": 1,
+    "case": "bel-list-traversal-16",
+    "seconds": 8.917e-06
+  },
+  {
+    "sample": 1,
+    "case": "bel-list-traversal-32",
+    "seconds": 1.982e-05
+  },
+  {
+    "sample": 1,
+    "case": "bel-list-allocation",
+    "seconds": 1.6e-06
+  },
+  {
+    "sample": 1,
+    "case": "bel-append-eight",
+    "seconds": 1.334e-06
+  },
+  {
+    "sample": 1,
+    "case": "runtime-append-eight",
+    "seconds": 8.9e-07
+  },
+  {
+    "sample": 1,
+    "case": "bel-string-concatenation-5",
+    "seconds": 1.2959e-05
+  },
+  {
+    "sample": 1,
+    "case": "bel-string-concatenation-25",
+    "seconds": 4.8791e-05
+  },
+  {
+    "sample": 1,
+    "case": "launch-cons-list",
+    "seconds": 1.875e-06
+  },
+  {
+    "sample": 1,
+    "case": "launch-destructure",
+    "seconds": 3.104e-06
+  },
+  {
+    "sample": 1,
+    "case": "launch-apply-or",
+    "seconds": 1.17e-07
+  },
+  {
+    "sample": 1,
+    "case": "repl-example-paste",
+    "seconds": 0.000691371
+  },
+  {
+    "sample": 1,
+    "case": "bel-reader-checked-example",
+    "seconds": 8.5333e-05
+  },
+  {
+    "sample": 1,
+    "case": "repl-checked-submission",
+    "seconds": 0.026895125
+  },
+  {
+    "sample": 1,
+    "case": "repl-checked-single",
+    "seconds": 0.000563875
+  },
+  {
+    "sample": 1,
+    "case": "public-get-first-id",
+    "seconds": 8.33e-07
+  },
+  {
+    "sample": 1,
+    "case": "public-get-last-id",
+    "seconds": 9.58e-07
+  },
+  {
+    "sample": 1,
+    "case": "public-get-last-default",
+    "seconds": 7.92e-07
+  },
+  {
+    "sample": 1,
+    "case": "bel-map-two-lists",
+    "seconds": 2.7458e-05
+  },
+  {
+    "sample": 1,
+    "case": "bel-find-closure-predicate",
+    "seconds": 6.625e-06
+  },
+  {
+    "sample": 1,
+    "case": "bel-set-generalized-place",
+    "seconds": 0.000315208
+  },
+  {
+    "sample": 1,
+    "case": "bel-continuation-dynamic-abort",
+    "seconds": 2.08e-07
+  },
+  {
+    "sample": 1,
+    "case": "bel-catch-throw",
+    "seconds": 1.67e-07
+  },
+  {
+    "sample": 1,
+    "case": "bel-compare-integers",
+    "seconds": 1.5e-06
+  },
+  {
+    "sample": 1,
+    "case": "bel-compare-ratios",
+    "seconds": 2.084e-06
+  },
+  {
+    "sample": 1,
+    "case": "bel-add-integers",
+    "seconds": 4.209e-06
+  },
+  {
+    "sample": 1,
+    "case": "bel-add-fractions",
+    "seconds": 6.2417e-05
+  },
+  {
+    "sample": 1,
+    "case": "bel-sort-integers",
+    "seconds": 2.292e-06
+  },
+  {
+    "sample": 1,
+    "case": "bel-sort-by-length",
+    "seconds": 2.125e-06
+  },
+  {
+    "sample": 1,
+    "case": "bel-dedup-characters",
+    "seconds": 0.000151375
+  },
+  {
+    "sample": 1,
+    "case": "bel-tokenize-words",
+    "seconds": 0.000148792
+  },
+  {
+    "sample": 1,
+    "case": "bel-read-bracket-shorthand",
+    "seconds": 0.000233333
+  },
+  {
+    "sample": 1,
+    "case": "bel-nof-rand-ten",
+    "seconds": 9.5708e-05
+  },
+  {
+    "sample": 1,
+    "case": "bel-pcase-number",
+    "seconds": 3.708e-06
+  },
+  {
+    "sample": 1,
+    "case": "bel-format-integer",
+    "seconds": 3.1666e-05
+  },
+  {
+    "sample": 1,
+    "case": "bel-format-fraction",
+    "seconds": 3.1292e-05
+  },
+  {
+    "sample": 1,
+    "case": "bel-read-decimal",
+    "seconds": 5.6167e-05
+  },
+  {
+    "sample": 1,
+    "case": "dungeon-format-multiline-narration",
+    "seconds": 7.6584e-05
+  },
+  {
+    "sample": 1,
+    "case": "dungeon-prs-roller-request-id",
+    "seconds": 0.0004695
+  },
+  {
+    "sample": 1,
+    "case": "bel-put-eight",
+    "seconds": 0.001959404
+  },
+  {
+    "sample": 1,
+    "case": "bel-put-eight-dynamic",
+    "seconds": 0.002166908
+  },
+  {
+    "sample": 1,
+    "case": "bel-put-comparator-dynamic",
+    "seconds": 0.00038485
+  },
+  {
+    "sample": 1,
+    "case": "bel-keep-rem-predicate-dynamic",
+    "seconds": 0.000449004
+  },
+  {
+    "sample": 1,
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.008256275
+  },
+  {
+    "sample": 1,
+    "case": "increment-seven-dynamic",
+    "seconds": 0.00130042
+  },
+  {
+    "sample": 1,
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001397177
+  },
+  {
+    "sample": 1,
+    "case": "pure-loaded-withs-dynamic",
+    "seconds": 0.018346007
+  },
+  {
+    "sample": 1,
+    "case": "loaded-sequential-writes",
+    "seconds": 0.004348221
+  },
+  {
+    "sample": 1,
+    "case": "loaded-writer-dynamic",
+    "seconds": 0.001000613
+  },
+  {
+    "sample": 1,
+    "case": "loaded-two-writes-dynamic",
+    "seconds": 0.003385411
+  },
+  {
+    "sample": 1,
+    "case": "loaded-two-writes-withs-dynamic",
+    "seconds": 0.020529445
+  },
+  {
+    "sample": 2,
+    "case": "bootstrap-closure-calls",
+    "seconds": 2.23e-07
+  },
+  {
+    "sample": 2,
+    "case": "bootstrap-nested-arguments",
+    "seconds": 0.000105745
+  },
+  {
+    "sample": 2,
+    "case": "bel-two-parameter-call",
+    "seconds": 7.96e-07
+  },
+  {
+    "sample": 2,
+    "case": "bel-list-traversal-8",
+    "seconds": 4.653e-06
+  },
+  {
+    "sample": 2,
+    "case": "bel-list-traversal-16",
+    "seconds": 8.431e-06
+  },
+  {
+    "sample": 2,
+    "case": "bel-list-traversal-32",
+    "seconds": 1.6208e-05
+  },
+  {
+    "sample": 2,
+    "case": "bel-list-allocation",
+    "seconds": 1.617e-06
+  },
+  {
+    "sample": 2,
+    "case": "bel-append-eight",
+    "seconds": 1.375e-06
+  },
+  {
+    "sample": 2,
+    "case": "runtime-append-eight",
+    "seconds": 9.45e-07
+  },
+  {
+    "sample": 2,
+    "case": "bel-string-concatenation-5",
+    "seconds": 1.2917e-05
+  },
+  {
+    "sample": 2,
+    "case": "bel-string-concatenation-25",
+    "seconds": 4.9541e-05
+  },
+  {
+    "sample": 2,
+    "case": "launch-cons-list",
+    "seconds": 2.404e-06
+  },
+  {
+    "sample": 2,
+    "case": "launch-destructure",
+    "seconds": 3.125e-06
+  },
+  {
+    "sample": 2,
+    "case": "launch-apply-or",
+    "seconds": 1.21e-07
+  },
+  {
+    "sample": 2,
+    "case": "repl-example-paste",
+    "seconds": 0.000655446
+  },
+  {
+    "sample": 2,
+    "case": "bel-reader-checked-example",
+    "seconds": 8.1688e-05
+  },
+  {
+    "sample": 2,
+    "case": "repl-checked-submission",
+    "seconds": 0.027124334
+  },
+  {
+    "sample": 2,
+    "case": "repl-checked-single",
+    "seconds": 0.000708875
+  },
+  {
+    "sample": 2,
+    "case": "public-get-first-id",
+    "seconds": 1.125e-06
+  },
+  {
+    "sample": 2,
+    "case": "public-get-last-id",
+    "seconds": 1.209e-06
+  },
+  {
+    "sample": 2,
+    "case": "public-get-last-default",
+    "seconds": 1.083e-06
+  },
+  {
+    "sample": 2,
+    "case": "bel-map-two-lists",
+    "seconds": 2.9625e-05
+  },
+  {
+    "sample": 2,
+    "case": "bel-find-closure-predicate",
+    "seconds": 1.4667e-05
+  },
+  {
+    "sample": 2,
+    "case": "bel-set-generalized-place",
+    "seconds": 0.000287417
+  },
+  {
+    "sample": 2,
+    "case": "bel-continuation-dynamic-abort",
+    "seconds": 2.92e-07
+  },
+  {
+    "sample": 2,
+    "case": "bel-catch-throw",
+    "seconds": 2.5e-07
+  },
+  {
+    "sample": 2,
+    "case": "bel-compare-integers",
+    "seconds": 1.666e-06
+  },
+  {
+    "sample": 2,
+    "case": "bel-compare-ratios",
+    "seconds": 2.166e-06
+  },
+  {
+    "sample": 2,
+    "case": "bel-add-integers",
+    "seconds": 4.458e-06
+  },
+  {
+    "sample": 2,
+    "case": "bel-add-fractions",
+    "seconds": 6.9583e-05
+  },
+  {
+    "sample": 2,
+    "case": "bel-sort-integers",
+    "seconds": 2.375e-06
+  },
+  {
+    "sample": 2,
+    "case": "bel-sort-by-length",
+    "seconds": 2.584e-06
+  },
+  {
+    "sample": 2,
+    "case": "bel-dedup-characters",
+    "seconds": 0.000152084
+  },
+  {
+    "sample": 2,
+    "case": "bel-tokenize-words",
+    "seconds": 0.000148417
+  },
+  {
+    "sample": 2,
+    "case": "bel-read-bracket-shorthand",
+    "seconds": 0.000220416
+  },
+  {
+    "sample": 2,
+    "case": "bel-nof-rand-ten",
+    "seconds": 0.000103125
+  },
+  {
+    "sample": 2,
+    "case": "bel-pcase-number",
+    "seconds": 1.2778e-05
+  },
+  {
+    "sample": 2,
+    "case": "bel-format-integer",
+    "seconds": 3.7833e-05
+  },
+  {
+    "sample": 2,
+    "case": "bel-format-fraction",
+    "seconds": 3.675e-05
+  },
+  {
+    "sample": 2,
+    "case": "bel-read-decimal",
+    "seconds": 6.9417e-05
+  },
+  {
+    "sample": 2,
+    "case": "dungeon-format-multiline-narration",
+    "seconds": 9.025e-05
+  },
+  {
+    "sample": 2,
+    "case": "dungeon-prs-roller-request-id",
+    "seconds": 0.000580834
+  },
+  {
+    "sample": 2,
+    "case": "bel-put-eight",
+    "seconds": 0.002177129
+  },
+  {
+    "sample": 2,
+    "case": "bel-put-eight-dynamic",
+    "seconds": 0.002400254
+  },
+  {
+    "sample": 2,
+    "case": "bel-put-comparator-dynamic",
+    "seconds": 0.000401492
+  },
+  {
+    "sample": 2,
+    "case": "bel-keep-rem-predicate-dynamic",
+    "seconds": 0.000465988
+  },
+  {
+    "sample": 2,
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.008202904
+  },
+  {
+    "sample": 2,
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001306057
+  },
+  {
+    "sample": 2,
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.00141394
+  },
+  {
+    "sample": 2,
+    "case": "pure-loaded-withs-dynamic",
+    "seconds": 0.01817862
+  },
+  {
+    "sample": 2,
+    "case": "loaded-sequential-writes",
+    "seconds": 0.004259588
+  },
+  {
+    "sample": 2,
+    "case": "loaded-writer-dynamic",
+    "seconds": 0.001001529
+  },
+  {
+    "sample": 2,
+    "case": "loaded-two-writes-dynamic",
+    "seconds": 0.003309241
+  },
+  {
+    "sample": 2,
+    "case": "loaded-two-writes-withs-dynamic",
+    "seconds": 0.02026497
+  },
+  {
+    "sample": 3,
+    "case": "bootstrap-closure-calls",
+    "seconds": 2.35e-07
+  },
+  {
+    "sample": 3,
+    "case": "bootstrap-nested-arguments",
+    "seconds": 0.000104022
+  },
+  {
+    "sample": 3,
+    "case": "bel-two-parameter-call",
+    "seconds": 1.05e-06
+  },
+  {
+    "sample": 3,
+    "case": "bel-list-traversal-8",
+    "seconds": 4.611e-06
+  },
+  {
+    "sample": 3,
+    "case": "bel-list-traversal-16",
+    "seconds": 8.542e-06
+  },
+  {
+    "sample": 3,
+    "case": "bel-list-traversal-32",
+    "seconds": 1.6e-05
+  },
+  {
+    "sample": 3,
+    "case": "bel-list-allocation",
+    "seconds": 1.542e-06
+  },
+  {
+    "sample": 3,
+    "case": "bel-append-eight",
+    "seconds": 1.416e-06
+  },
+  {
+    "sample": 3,
+    "case": "runtime-append-eight",
+    "seconds": 9.02e-07
+  },
+  {
+    "sample": 3,
+    "case": "bel-string-concatenation-5",
+    "seconds": 1.3667e-05
+  },
+  {
+    "sample": 3,
+    "case": "bel-string-concatenation-25",
+    "seconds": 5.9084e-05
+  },
+  {
+    "sample": 3,
+    "case": "launch-cons-list",
+    "seconds": 1.883e-06
+  },
+  {
+    "sample": 3,
+    "case": "launch-destructure",
+    "seconds": 3.179e-06
+  },
+  {
+    "sample": 3,
+    "case": "launch-apply-or",
+    "seconds": 1.17e-07
+  },
+  {
+    "sample": 3,
+    "case": "repl-example-paste",
+    "seconds": 0.0006945
+  },
+  {
+    "sample": 3,
+    "case": "bel-reader-checked-example",
+    "seconds": 8.5367e-05
+  },
+  {
+    "sample": 3,
+    "case": "repl-checked-submission",
+    "seconds": 0.027200083
+  },
+  {
+    "sample": 3,
+    "case": "repl-checked-single",
+    "seconds": 0.000578458
+  },
+  {
+    "sample": 3,
+    "case": "public-get-first-id",
+    "seconds": 8.75e-07
+  },
+  {
+    "sample": 3,
+    "case": "public-get-last-id",
+    "seconds": 1.041e-06
+  },
+  {
+    "sample": 3,
+    "case": "public-get-last-default",
+    "seconds": 9.16e-07
+  },
+  {
+    "sample": 3,
+    "case": "bel-map-two-lists",
+    "seconds": 2.8625e-05
+  },
+  {
+    "sample": 3,
+    "case": "bel-find-closure-predicate",
+    "seconds": 1.5833e-05
+  },
+  {
+    "sample": 3,
+    "case": "bel-set-generalized-place",
+    "seconds": 0.000274584
+  },
+  {
+    "sample": 3,
+    "case": "bel-continuation-dynamic-abort",
+    "seconds": 2.08e-07
+  },
+  {
+    "sample": 3,
+    "case": "bel-catch-throw",
+    "seconds": 1.67e-07
+  },
+  {
+    "sample": 3,
+    "case": "bel-compare-integers",
+    "seconds": 1.583e-06
+  },
+  {
+    "sample": 3,
+    "case": "bel-compare-ratios",
+    "seconds": 2.083e-06
+  },
+  {
+    "sample": 3,
+    "case": "bel-add-integers",
+    "seconds": 4.5e-06
+  },
+  {
+    "sample": 3,
+    "case": "bel-add-fractions",
+    "seconds": 6.6e-05
+  },
+  {
+    "sample": 3,
+    "case": "bel-sort-integers",
+    "seconds": 6.875e-06
+  },
+  {
+    "sample": 3,
+    "case": "bel-sort-by-length",
+    "seconds": 2.333e-06
+  },
+  {
+    "sample": 3,
+    "case": "bel-dedup-characters",
+    "seconds": 0.000155042
+  },
+  {
+    "sample": 3,
+    "case": "bel-tokenize-words",
+    "seconds": 0.000148667
+  },
+  {
+    "sample": 3,
+    "case": "bel-read-bracket-shorthand",
+    "seconds": 0.000222541
+  },
+  {
+    "sample": 3,
+    "case": "bel-nof-rand-ten",
+    "seconds": 0.000102833
+  },
+  {
+    "sample": 3,
+    "case": "bel-pcase-number",
+    "seconds": 3.722e-06
+  },
+  {
+    "sample": 3,
+    "case": "bel-format-integer",
+    "seconds": 3.1375e-05
+  },
+  {
+    "sample": 3,
+    "case": "bel-format-fraction",
+    "seconds": 3.1666e-05
+  },
+  {
+    "sample": 3,
+    "case": "bel-read-decimal",
+    "seconds": 5.5584e-05
+  },
+  {
+    "sample": 3,
+    "case": "dungeon-format-multiline-narration",
+    "seconds": 7.6708e-05
+  },
+  {
+    "sample": 3,
+    "case": "dungeon-prs-roller-request-id",
+    "seconds": 0.000482875
+  },
+  {
+    "sample": 3,
+    "case": "bel-put-eight",
+    "seconds": 0.001957696
+  },
+  {
+    "sample": 3,
+    "case": "bel-put-eight-dynamic",
+    "seconds": 0.00218925
+  },
+  {
+    "sample": 3,
+    "case": "bel-put-comparator-dynamic",
+    "seconds": 0.000379175
+  },
+  {
+    "sample": 3,
+    "case": "bel-keep-rem-predicate-dynamic",
+    "seconds": 0.000454804
+  },
+  {
+    "sample": 3,
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.0080611
+  },
+  {
+    "sample": 3,
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001328925
+  },
+  {
+    "sample": 3,
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001420503
+  },
+  {
+    "sample": 3,
+    "case": "pure-loaded-withs-dynamic",
+    "seconds": 0.018378054
+  },
+  {
+    "sample": 3,
+    "case": "loaded-sequential-writes",
+    "seconds": 0.004338608
+  },
+  {
+    "sample": 3,
+    "case": "loaded-writer-dynamic",
+    "seconds": 0.00099168
+  },
+  {
+    "sample": 3,
+    "case": "loaded-two-writes-dynamic",
+    "seconds": 0.003349783
+  },
+  {
+    "sample": 3,
+    "case": "loaded-two-writes-withs-dynamic",
+    "seconds": 0.020619809
+  },
+  {
+    "sample": 4,
+    "case": "bootstrap-closure-calls",
+    "seconds": 2.22e-07
+  },
+  {
+    "sample": 4,
+    "case": "bootstrap-nested-arguments",
+    "seconds": 0.000103869
+  },
+  {
+    "sample": 4,
+    "case": "bel-two-parameter-call",
+    "seconds": 7.79e-07
+  },
+  {
+    "sample": 4,
+    "case": "bel-list-traversal-8",
+    "seconds": 4.722e-06
+  },
+  {
+    "sample": 4,
+    "case": "bel-list-traversal-16",
+    "seconds": 1.0347e-05
+  },
+  {
+    "sample": 4,
+    "case": "bel-list-traversal-32",
+    "seconds": 1.6083e-05
+  },
+  {
+    "sample": 4,
+    "case": "bel-list-allocation",
+    "seconds": 1.583e-06
+  },
+  {
+    "sample": 4,
+    "case": "bel-append-eight",
+    "seconds": 1.291e-06
+  },
+  {
+    "sample": 4,
+    "case": "runtime-append-eight",
+    "seconds": 8.89e-07
+  },
+  {
+    "sample": 4,
+    "case": "bel-string-concatenation-5",
+    "seconds": 1.2792e-05
+  },
+  {
+    "sample": 4,
+    "case": "bel-string-concatenation-25",
+    "seconds": 4.95e-05
+  },
+  {
+    "sample": 4,
+    "case": "launch-cons-list",
+    "seconds": 1.888e-06
+  },
+  {
+    "sample": 4,
+    "case": "launch-destructure",
+    "seconds": 3.225e-06
+  },
+  {
+    "sample": 4,
+    "case": "launch-apply-or",
+    "seconds": 1.21e-07
+  },
+  {
+    "sample": 4,
+    "case": "repl-example-paste",
+    "seconds": 0.000674896
+  },
+  {
+    "sample": 4,
+    "case": "bel-reader-checked-example",
+    "seconds": 8.5608e-05
+  },
+  {
+    "sample": 4,
+    "case": "repl-checked-submission",
+    "seconds": 0.027906291
+  },
+  {
+    "sample": 4,
+    "case": "repl-checked-single",
+    "seconds": 0.000575375
+  },
+  {
+    "sample": 4,
+    "case": "public-get-first-id",
+    "seconds": 7.92e-07
+  },
+  {
+    "sample": 4,
+    "case": "public-get-last-id",
+    "seconds": 1e-06
+  },
+  {
+    "sample": 4,
+    "case": "public-get-last-default",
+    "seconds": 9.17e-07
+  },
+  {
+    "sample": 4,
+    "case": "bel-map-two-lists",
+    "seconds": 2.775e-05
+  },
+  {
+    "sample": 4,
+    "case": "bel-find-closure-predicate",
+    "seconds": 6.5e-06
+  },
+  {
+    "sample": 4,
+    "case": "bel-set-generalized-place",
+    "seconds": 0.000270208
+  },
+  {
+    "sample": 4,
+    "case": "bel-continuation-dynamic-abort",
+    "seconds": 2.09e-07
+  },
+  {
+    "sample": 4,
+    "case": "bel-catch-throw",
+    "seconds": 1.66e-07
+  },
+  {
+    "sample": 4,
+    "case": "bel-compare-integers",
+    "seconds": 1.542e-06
+  },
+  {
+    "sample": 4,
+    "case": "bel-compare-ratios",
+    "seconds": 2.125e-06
+  },
+  {
+    "sample": 4,
+    "case": "bel-add-integers",
+    "seconds": 4.583e-06
+  },
+  {
+    "sample": 4,
+    "case": "bel-add-fractions",
+    "seconds": 6.5584e-05
+  },
+  {
+    "sample": 4,
+    "case": "bel-sort-integers",
+    "seconds": 2.334e-06
+  },
+  {
+    "sample": 4,
+    "case": "bel-sort-by-length",
+    "seconds": 2.167e-06
+  },
+  {
+    "sample": 4,
+    "case": "bel-dedup-characters",
+    "seconds": 0.000186208
+  },
+  {
+    "sample": 4,
+    "case": "bel-tokenize-words",
+    "seconds": 0.000148042
+  },
+  {
+    "sample": 4,
+    "case": "bel-read-bracket-shorthand",
+    "seconds": 0.000227125
+  },
+  {
+    "sample": 4,
+    "case": "bel-nof-rand-ten",
+    "seconds": 0.000108959
+  },
+  {
+    "sample": 4,
+    "case": "bel-pcase-number",
+    "seconds": 3.875e-06
+  },
+  {
+    "sample": 4,
+    "case": "bel-format-integer",
+    "seconds": 3.2458e-05
+  },
+  {
+    "sample": 4,
+    "case": "bel-format-fraction",
+    "seconds": 3.4833e-05
+  },
+  {
+    "sample": 4,
+    "case": "bel-read-decimal",
+    "seconds": 5.7625e-05
+  },
+  {
+    "sample": 4,
+    "case": "dungeon-format-multiline-narration",
+    "seconds": 7.8792e-05
+  },
+  {
+    "sample": 4,
+    "case": "dungeon-prs-roller-request-id",
+    "seconds": 0.000461916
+  },
+  {
+    "sample": 4,
+    "case": "bel-put-eight",
+    "seconds": 0.002089687
+  },
+  {
+    "sample": 4,
+    "case": "bel-put-eight-dynamic",
+    "seconds": 0.002225492
+  },
+  {
+    "sample": 4,
+    "case": "bel-put-comparator-dynamic",
+    "seconds": 0.000376308
+  },
+  {
+    "sample": 4,
+    "case": "bel-keep-rem-predicate-dynamic",
+    "seconds": 0.000461471
+  },
+  {
+    "sample": 4,
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.008142162
+  },
+  {
+    "sample": 4,
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001308294
+  },
+  {
+    "sample": 4,
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001396945
+  },
+  {
+    "sample": 4,
+    "case": "pure-loaded-withs-dynamic",
+    "seconds": 0.01813618
+  },
+  {
+    "sample": 4,
+    "case": "loaded-sequential-writes",
+    "seconds": 0.004244367
+  },
+  {
+    "sample": 4,
+    "case": "loaded-writer-dynamic",
+    "seconds": 0.000976068
+  },
+  {
+    "sample": 4,
+    "case": "loaded-two-writes-dynamic",
+    "seconds": 0.003283337
+  },
+  {
+    "sample": 4,
+    "case": "loaded-two-writes-withs-dynamic",
+    "seconds": 0.020343981
+  },
+  {
+    "sample": 5,
+    "case": "bootstrap-closure-calls",
+    "seconds": 2.24e-07
+  },
+  {
+    "sample": 5,
+    "case": "bootstrap-nested-arguments",
+    "seconds": 0.000109932
+  },
+  {
+    "sample": 5,
+    "case": "bel-two-parameter-call",
+    "seconds": 7.92e-07
+  },
+  {
+    "sample": 5,
+    "case": "bel-list-traversal-8",
+    "seconds": 4.722e-06
+  },
+  {
+    "sample": 5,
+    "case": "bel-list-traversal-16",
+    "seconds": 8.361e-06
+  },
+  {
+    "sample": 5,
+    "case": "bel-list-traversal-32",
+    "seconds": 1.6319e-05
+  },
+  {
+    "sample": 5,
+    "case": "bel-list-allocation",
+    "seconds": 1.625e-06
+  },
+  {
+    "sample": 5,
+    "case": "bel-append-eight",
+    "seconds": 1.375e-06
+  },
+  {
+    "sample": 5,
+    "case": "runtime-append-eight",
+    "seconds": 8.91e-07
+  },
+  {
+    "sample": 5,
+    "case": "bel-string-concatenation-5",
+    "seconds": 1.2834e-05
+  },
+  {
+    "sample": 5,
+    "case": "bel-string-concatenation-25",
+    "seconds": 4.8834e-05
+  },
+  {
+    "sample": 5,
+    "case": "launch-cons-list",
+    "seconds": 1.879e-06
+  },
+  {
+    "sample": 5,
+    "case": "launch-destructure",
+    "seconds": 3.167e-06
+  },
+  {
+    "sample": 5,
+    "case": "launch-apply-or",
+    "seconds": 1.21e-07
+  },
+  {
+    "sample": 5,
+    "case": "repl-example-paste",
+    "seconds": 0.000687229
+  },
+  {
+    "sample": 5,
+    "case": "bel-reader-checked-example",
+    "seconds": 8.2029e-05
+  },
+  {
+    "sample": 5,
+    "case": "repl-checked-submission",
+    "seconds": 0.026834958
+  },
+  {
+    "sample": 5,
+    "case": "repl-checked-single",
+    "seconds": 0.000587333
+  },
+  {
+    "sample": 5,
+    "case": "public-get-first-id",
+    "seconds": 8.75e-07
+  },
+  {
+    "sample": 5,
+    "case": "public-get-last-id",
+    "seconds": 1e-06
+  },
+  {
+    "sample": 5,
+    "case": "public-get-last-default",
+    "seconds": 7.91e-07
+  },
+  {
+    "sample": 5,
+    "case": "bel-map-two-lists",
+    "seconds": 3.3125e-05
+  },
+  {
+    "sample": 5,
+    "case": "bel-find-closure-predicate",
+    "seconds": 6.792e-06
+  },
+  {
+    "sample": 5,
+    "case": "bel-set-generalized-place",
+    "seconds": 0.000269375
+  },
+  {
+    "sample": 5,
+    "case": "bel-continuation-dynamic-abort",
+    "seconds": 2.08e-07
+  },
+  {
+    "sample": 5,
+    "case": "bel-catch-throw",
+    "seconds": 1.67e-07
+  },
+  {
+    "sample": 5,
+    "case": "bel-compare-integers",
+    "seconds": 1.459e-06
+  },
+  {
+    "sample": 5,
+    "case": "bel-compare-ratios",
+    "seconds": 2.084e-06
+  },
+  {
+    "sample": 5,
+    "case": "bel-add-integers",
+    "seconds": 4.25e-06
+  },
+  {
+    "sample": 5,
+    "case": "bel-add-fractions",
+    "seconds": 6.35e-05
+  },
+  {
+    "sample": 5,
+    "case": "bel-sort-integers",
+    "seconds": 2.417e-06
+  },
+  {
+    "sample": 5,
+    "case": "bel-sort-by-length",
+    "seconds": 2.042e-06
+  },
+  {
+    "sample": 5,
+    "case": "bel-dedup-characters",
+    "seconds": 0.000151958
+  },
+  {
+    "sample": 5,
+    "case": "bel-tokenize-words",
+    "seconds": 0.000147291
+  },
+  {
+    "sample": 5,
+    "case": "bel-read-bracket-shorthand",
+    "seconds": 0.000218458
+  },
+  {
+    "sample": 5,
+    "case": "bel-nof-rand-ten",
+    "seconds": 0.000105125
+  },
+  {
+    "sample": 5,
+    "case": "bel-pcase-number",
+    "seconds": 3.694e-06
+  },
+  {
+    "sample": 5,
+    "case": "bel-format-integer",
+    "seconds": 3.2167e-05
+  },
+  {
+    "sample": 5,
+    "case": "bel-format-fraction",
+    "seconds": 3.1125e-05
+  },
+  {
+    "sample": 5,
+    "case": "bel-read-decimal",
+    "seconds": 7.4166e-05
+  },
+  {
+    "sample": 5,
+    "case": "dungeon-format-multiline-narration",
+    "seconds": 7.5459e-05
+  },
+  {
+    "sample": 5,
+    "case": "dungeon-prs-roller-request-id",
+    "seconds": 0.000460333
+  },
+  {
+    "sample": 5,
+    "case": "bel-put-eight",
+    "seconds": 0.0019586
+  },
+  {
+    "sample": 5,
+    "case": "bel-put-eight-dynamic",
+    "seconds": 0.002203158
+  },
+  {
+    "sample": 5,
+    "case": "bel-put-comparator-dynamic",
+    "seconds": 0.000401533
+  },
+  {
+    "sample": 5,
+    "case": "bel-keep-rem-predicate-dynamic",
+    "seconds": 0.000460546
+  },
+  {
+    "sample": 5,
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.008081675
+  },
+  {
+    "sample": 5,
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001305314
+  },
+  {
+    "sample": 5,
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001401746
+  },
+  {
+    "sample": 5,
+    "case": "pure-loaded-withs-dynamic",
+    "seconds": 0.018411495
+  },
+  {
+    "sample": 5,
+    "case": "loaded-sequential-writes",
+    "seconds": 0.004270021
+  },
+  {
+    "sample": 5,
+    "case": "loaded-writer-dynamic",
+    "seconds": 0.000976451
+  },
+  {
+    "sample": 5,
+    "case": "loaded-two-writes-dynamic",
+    "seconds": 0.003419882
+  },
+  {
+    "sample": 5,
+    "case": "loaded-two-writes-withs-dynamic",
+    "seconds": 0.020055556
+  }
+]

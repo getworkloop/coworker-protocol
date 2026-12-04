@@ -2,7 +2,11 @@
 
 Use this protocol for an unattended pass on RBel startup, warm evaluation, or checked REPL submissions. The [project intent](INTENT.md) sets the performance budgets. This protocol bounds the search and defines the evidence needed to keep a change.
 
-## Time budgets for the 12 hour goal
+## Threshold-driven Dungeon goal
+
+The current Dungeon goal has no elapsed time limit. Finish when both provider-free moves are below 20 ms end to end in the median of five warm real PTY runs with exact output parity. Use the existing component tiers, correctness checks, and experiment retention criteria. End individual trials when the evidence supports a decision and rerank bottlenecks after each verified milestone.
+
+## Historical time budgets for the 12 hour goal
 
 All stage and trial budgets are ceilings. End a trial as soon as the evidence supports a decision. Move immediately to the next planned stage, including confirmation and debrief. Finish the goal as soon as the investigation, verification, and debrief are complete. Unused time is expected.
 

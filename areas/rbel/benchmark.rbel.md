@@ -535,6 +535,30 @@ the benchmark reader does not parse numeric shorthand.
 => (lit num (+ (t t t t t t t t) (t)) (+ nil (t)))
 ```
 
+## Increment under dynamic bindings
+
+Isolate the public arithmetic step used while computing length. The input seven becomes
+eight for the live conversation check; thirty-one becomes thirty-two
+for the longer-list control. Prepare both numeric inputs before timing. Each
+call includes the same dynamic lock and returning error handler as the length
+case and independently targets 1 ms. Canonical numeric forms avoid numeric
+shorthand in the benchmark reader.
+
+```rbel code
+(set bench/inc-seven (lit num (+ (t t t t t t t) (t)) (+ nil (t)))
+     bench/inc-thirty-one (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t))))
+```
+
+```rbel id=increment-seven-dynamic example calls=100
+(dyn lock t (dyn err (fn (message) 'caught) (inc bench/inc-seven)))
+=> (lit num (+ (t t t t t t t t) (t)) (+ nil (t)))
+```
+
+```rbel id=increment-thirty-one-dynamic example calls=100
+(dyn lock t (dyn err (fn (message) 'caught) (inc bench/inc-thirty-one)))
+=> (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t)))
+```
+
 ## Three sequential bindings through a loaded function
 
 Each later binding reads the preceding binding. Time the ordinary loaded

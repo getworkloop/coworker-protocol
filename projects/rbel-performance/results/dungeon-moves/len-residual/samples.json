@@ -1,0 +1,398 @@
+[
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-inc-0",
+    "seconds": 0.000965924
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-inc-7",
+    "seconds": 0.00098489
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-inc-31",
+    "seconds": 0.001047008
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-compose-construction",
+    "seconds": 6.366e-06
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-precomposed-scalar-0",
+    "seconds": 0.000976969
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-construct-and-invoke-scalar-0",
+    "seconds": 0.000979052
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-precomposed-scalar-7",
+    "seconds": 0.000951378
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-construct-and-invoke-scalar-7",
+    "seconds": 0.000974368
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-precomposed-scalar-31",
+    "seconds": 0.001066404
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-construct-and-invoke-scalar-31",
+    "seconds": 0.001059321
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-precomposed-len-1",
+    "seconds": 0.000988973
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-direct-len-step-1",
+    "seconds": 0.000962476
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-precomposed-len-8",
+    "seconds": 0.007692007
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-direct-len-step-8",
+    "seconds": 0.007700055
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-precomposed-len-32",
+    "seconds": 0.031595247
+  },
+  {
+    "sample": 1,
+    "fixture": "private",
+    "case": "private-direct-len-step-32",
+    "seconds": 0.031430241
+  },
+  {
+    "sample": 1,
+    "fixture": "public",
+    "case": "public-inc-locked-0",
+    "seconds": 0.000995987
+  },
+  {
+    "sample": 1,
+    "fixture": "public",
+    "case": "public-identity-control-locked-0",
+    "seconds": 2.927e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "public",
+    "case": "public-inc-locked-7",
+    "seconds": 0.000975852
+  },
+  {
+    "sample": 1,
+    "fixture": "public",
+    "case": "public-identity-control-locked-7",
+    "seconds": 2.7993e-05
+  },
+  {
+    "sample": 1,
+    "fixture": "public",
+    "case": "public-inc-locked-31",
+    "seconds": 0.001058488
+  },
+  {
+    "sample": 1,
+    "fixture": "public",
+    "case": "public-identity-control-locked-31",
+    "seconds": 2.7875e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-inc-0",
+    "seconds": 0.000974001
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-inc-7",
+    "seconds": 0.000947581
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-inc-31",
+    "seconds": 0.001038742
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-compose-construction",
+    "seconds": 6.36e-06
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-precomposed-scalar-0",
+    "seconds": 0.000969953
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-construct-and-invoke-scalar-0",
+    "seconds": 0.000974835
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-precomposed-scalar-7",
+    "seconds": 0.000965907
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-construct-and-invoke-scalar-7",
+    "seconds": 0.000967663
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-precomposed-scalar-31",
+    "seconds": 0.001043726
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-construct-and-invoke-scalar-31",
+    "seconds": 0.001048818
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-precomposed-len-1",
+    "seconds": 0.000974358
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-direct-len-step-1",
+    "seconds": 0.00096915
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-precomposed-len-8",
+    "seconds": 0.007597549
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-direct-len-step-8",
+    "seconds": 0.007637425
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-precomposed-len-32",
+    "seconds": 0.031511291
+  },
+  {
+    "sample": 2,
+    "fixture": "private",
+    "case": "private-direct-len-step-32",
+    "seconds": 0.031666035
+  },
+  {
+    "sample": 2,
+    "fixture": "public",
+    "case": "public-inc-locked-0",
+    "seconds": 0.000997527
+  },
+  {
+    "sample": 2,
+    "fixture": "public",
+    "case": "public-identity-control-locked-0",
+    "seconds": 2.8929e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "public",
+    "case": "public-inc-locked-7",
+    "seconds": 0.000975436
+  },
+  {
+    "sample": 2,
+    "fixture": "public",
+    "case": "public-identity-control-locked-7",
+    "seconds": 2.8835e-05
+  },
+  {
+    "sample": 2,
+    "fixture": "public",
+    "case": "public-inc-locked-31",
+    "seconds": 0.001049615
+  },
+  {
+    "sample": 2,
+    "fixture": "public",
+    "case": "public-identity-control-locked-31",
+    "seconds": 2.8383e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-inc-0",
+    "seconds": 0.000966667
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-inc-7",
+    "seconds": 0.000937266
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-inc-31",
+    "seconds": 0.001027028
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-compose-construction",
+    "seconds": 6.402e-06
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-precomposed-scalar-0",
+    "seconds": 0.000969844
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-construct-and-invoke-scalar-0",
+    "seconds": 0.000967103
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-precomposed-scalar-7",
+    "seconds": 0.000938684
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-construct-and-invoke-scalar-7",
+    "seconds": 0.000945515
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-precomposed-scalar-31",
+    "seconds": 0.001027884
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-construct-and-invoke-scalar-31",
+    "seconds": 0.001048909
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-precomposed-len-1",
+    "seconds": 0.000958104
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-direct-len-step-1",
+    "seconds": 0.000966358
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-precomposed-len-8",
+    "seconds": 0.007738067
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-direct-len-step-8",
+    "seconds": 0.007607393
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-precomposed-len-32",
+    "seconds": 0.031377099
+  },
+  {
+    "sample": 3,
+    "fixture": "private",
+    "case": "private-direct-len-step-32",
+    "seconds": 0.031422417
+  },
+  {
+    "sample": 3,
+    "fixture": "public",
+    "case": "public-inc-locked-0",
+    "seconds": 0.000987361
+  },
+  {
+    "sample": 3,
+    "fixture": "public",
+    "case": "public-identity-control-locked-0",
+    "seconds": 2.7835e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "public",
+    "case": "public-inc-locked-7",
+    "seconds": 0.000969285
+  },
+  {
+    "sample": 3,
+    "fixture": "public",
+    "case": "public-identity-control-locked-7",
+    "seconds": 2.777e-05
+  },
+  {
+    "sample": 3,
+    "fixture": "public",
+    "case": "public-inc-locked-31",
+    "seconds": 0.001062346
+  },
+  {
+    "sample": 3,
+    "fixture": "public",
+    "case": "public-identity-control-locked-31",
+    "seconds": 2.8211e-05
+  }
+]
