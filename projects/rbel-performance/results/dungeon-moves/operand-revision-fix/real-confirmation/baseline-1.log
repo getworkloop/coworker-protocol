@@ -1,0 +1,6 @@
+startup 0.018 seconds
+load_prepared_adventure still running 20.0 seconds
+load_prepared_adventure 26.563 seconds
+examine_bell 0.252 seconds
+leave_crypt 0.328 seconds
+Saved /tmp/rbel-core-fix-18d5eb1/real-confirmation/baseline-1.json

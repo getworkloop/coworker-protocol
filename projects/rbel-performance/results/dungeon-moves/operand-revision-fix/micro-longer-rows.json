@@ -1,0 +1,26 @@
+[
+  {
+    "version": "baseline",
+    "id": "bel-continuation-dynamic-abort",
+    "calls": 100000,
+    "per_call_seconds": 9.2e-08
+  },
+  {
+    "version": "baseline",
+    "id": "bel-sort-integers",
+    "calls": 10000,
+    "per_call_seconds": 1.846e-06
+  },
+  {
+    "version": "candidate",
+    "id": "bel-continuation-dynamic-abort",
+    "calls": 100000,
+    "per_call_seconds": 8.9e-08
+  },
+  {
+    "version": "candidate",
+    "id": "bel-sort-integers",
+    "calls": 10000,
+    "per_call_seconds": 1.835e-06
+  }
+]

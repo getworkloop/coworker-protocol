@@ -1,0 +1,114 @@
+[
+  {
+    "phase": "examine_bell",
+    "baseline": {
+      "median_ms": 256.0,
+      "min_ms": 252.0,
+      "max_ms": 256.0,
+      "samples_ms": [
+        252.0,
+        252.0,
+        256.0,
+        256.0,
+        256.0
+      ]
+    },
+    "candidate": {
+      "median_ms": 254.0,
+      "min_ms": 252.0,
+      "max_ms": 256.0,
+      "samples_ms": [
+        254.0,
+        254.0,
+        252.0,
+        256.0,
+        253.0
+      ]
+    },
+    "change_percent": -0.78125
+  },
+  {
+    "phase": "leave_crypt",
+    "baseline": {
+      "median_ms": 333.0,
+      "min_ms": 328.0,
+      "max_ms": 343.0,
+      "samples_ms": [
+        328.0,
+        343.0,
+        332.0,
+        335.0,
+        333.0
+      ]
+    },
+    "candidate": {
+      "median_ms": 333.0,
+      "min_ms": 330.0,
+      "max_ms": 333.0,
+      "samples_ms": [
+        333.0,
+        332.0,
+        333.0,
+        333.0,
+        330.0
+      ]
+    },
+    "change_percent": 0.0
+  },
+  {
+    "phase": "load_prepared_adventure",
+    "baseline": {
+      "median_ms": 26414.0,
+      "min_ms": 26282.0,
+      "max_ms": 27290.0,
+      "samples_ms": [
+        26563.0,
+        26378.0,
+        27290.0,
+        26282.0,
+        26414.0
+      ]
+    },
+    "candidate": {
+      "median_ms": 26403.0,
+      "min_ms": 26392.0,
+      "max_ms": 26623.0,
+      "samples_ms": [
+        26600.0,
+        26392.0,
+        26400.0,
+        26623.0,
+        26403.0
+      ]
+    },
+    "change_percent": -0.04164458241840974
+  },
+  {
+    "phase": "startup",
+    "baseline": {
+      "median_ms": 19.0,
+      "min_ms": 18.0,
+      "max_ms": 20.0,
+      "samples_ms": [
+        18.0,
+        19.0,
+        20.0,
+        19.0,
+        19.0
+      ]
+    },
+    "candidate": {
+      "median_ms": 20.0,
+      "min_ms": 19.0,
+      "max_ms": 22.0,
+      "samples_ms": [
+        20.0,
+        22.0,
+        19.0,
+        19.0,
+        21.0
+      ]
+    },
+    "change_percent": 5.263157894736836
+  }
+]
