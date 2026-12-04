@@ -39,6 +39,7 @@ To continue the scene with a live AI game master, follow the
 
 - [Why Coworker Protocol](memos/why-coworker-protocol.md): Randall Bennett’s essay on cooperation, authority, and room for judgment.
 - [Read the Coworker Protocol draft](areas/cwp/cwp.rbel.md) to see how requests, grants, and outcomes fit together.
+- [Explore proposed extensions](areas/cwp/proposals.rbel.md) and the criteria for adding them to the core.
 - [Open the Pocket Monsters walkthrough](areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) to follow the messages and roll in the source.
 - [Known adventure REPL failures](projects/cwp-launch/regressions/adventure-repl-2026-12-03/README.md), with captured inputs, transcripts, and an opt-in rerun.
 - [Run more walkthroughs and checks](projects/cwp-launch/walkthroughs.md), including the dice-roll lifecycle, pack assembly, and Dungeon Crawler.
