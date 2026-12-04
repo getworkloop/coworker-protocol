@@ -239,6 +239,7 @@ impl<'a> Input<'a> {
                     None
                 };
                 return Ok(Node::Pair(Rc::new(Pair {
+                    restored: true,
                     parts: RefCell::new((Value::Nil, Value::Nil)),
                     compiled_syntax: Cell::new(compiled),
                     public_syntax: Cell::new(false),
@@ -402,6 +403,8 @@ impl Evaluator {
         let evaluator = Self {
             #[cfg(not(target_os = "wasi"))]
             codex: None,
+            #[cfg(rbel_startup_images)]
+            image_let: None,
             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
             expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]

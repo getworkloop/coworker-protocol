@@ -106,6 +106,46 @@ enum Step {
     Template(Rc<TemplateCall>, u64),
 }
 
+enum Argument {
+    Ready(Value),
+    Evaluate(Value),
+}
+
+#[cfg(rbel_startup_images)]
+pub(super) struct ImageLetMacros {
+    binding: Value,
+    function: Value,
+}
+
+#[cfg(rbel_startup_images)]
+impl ImageLetMacros {
+    pub(super) fn certify(evaluator: &mut Evaluator) -> Option<Self> {
+        // These exact two native expanders run before the source initializer.
+        // Attaching a native plan already validates its source and empty capture.
+        // The host pattern-fn generator separately audits the one-symbol expansion.
+        if !evaluator.library.canonical_host_if(&evaluator.globals) { return None; }
+        let read = |text| crate::Reader::new(text).read_one().ok();
+        let macro_target = |e: &mut Evaluator, name, descriptor, target| {
+            let binding = e.globals.get(name)?.clone();
+            if !matches_syntax(&binding, &read(descriptor)?, &mut 16) { return None; }
+            let registered = e.resolve_primitive(&symbol(target))?;
+            let Value::Closure(closure) = &registered else { return None };
+            if !identical(&registered, e.globals.get(target)?)
+                || closure.aot.get()?.dependencies != e.compiler_dependencies() { return None; }
+            Some((binding, closure.clone()))
+        };
+        let (binding, expander) = macro_target(evaluator, "let",
+            "(lit mac (lit prim bootstrap-expand-let))", "bootstrap-expand-let")?;
+        if !matches_syntax(&expander.body,
+            &read("(join (join 'fn (join (join pattern nil) (join body nil))) (join value nil))")?,
+            &mut 64) || !matches_syntax(&expander.parameters, &read("(pattern value body)")?, &mut 8)
+        { return None; }
+        let (function, _) = macro_target(evaluator, "fn",
+            "(lit static-mac (lit prim host-expand-pattern-fn))", "host-expand-pattern-fn")?;
+        Some(Self { binding, function })
+    }
+}
+
 enum Continuation {
     Fold(Box<Fold>),
     Operator { syntax: Rc<Pair>, operands: Vec<Value>, operand_revision: u64 },
@@ -115,6 +155,8 @@ enum Continuation {
         index: usize,
     },
     Branch { yes: Value, no: Value },
+    #[cfg(rbel_startup_images)]
+    LetBody { name: Rc<str>, body: Value },
     TemplateLeft { call: Rc<TemplateCall>, revision: u64 },
     TemplateRight { call: Rc<TemplateCall>, revision: u64, left: Value },
     HostFunction { arguments: Value },
@@ -547,6 +589,8 @@ impl Evaluator {
         let mut evaluator = Self {
             #[cfg(not(target_os = "wasi"))]
             codex: None,
+            #[cfg(rbel_startup_images)]
+            image_let: None,
             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
@@ -606,6 +650,27 @@ impl Evaluator {
             .ok_or_else(|| format!("unbound symbol: {name}"))
     }
 
+    fn prepare_argument(&mut self, machine: &Machine, form: Value) -> Result<Argument> {
+        if machine.depth + 1 >= 2048 {
+            return Err("bootstrap evaluation depth exceeded".into());
+        }
+        Ok(match form {
+            Value::Symbol(name) => Argument::Ready(self.lookup_symbol(&machine.scope, &name)?),
+            Value::Pair(ref pair) if !matches!(&pair.borrow().0,
+                Value::Symbol(tag) if tag.as_ref() == "lit") =>
+            {
+                let immediate = if machine.depth < 2048 - 10 {
+                    self.try_native_expression(&form, &machine.scope, 8)?
+                } else { None };
+                match immediate {
+                    Some(value) => Argument::Ready(value),
+                    None => Argument::Evaluate(form),
+                }
+            }
+            value => Argument::Ready(value),
+        })
+    }
+
     fn next_argument(
         &mut self,
         machine: &mut Machine,
@@ -614,29 +679,12 @@ impl Evaluator {
         mut index: usize,
     ) -> Result<Step> {
         while index < operands.len() {
-            if machine.depth + 1 >= 2048 {
-                return Err("bootstrap evaluation depth exceeded".into());
-            }
             let form = std::mem::replace(&mut operands[index], Value::Nil);
-            operands[index] = match form {
-                Value::Symbol(name) => self.lookup_symbol(&machine.scope, &name)?,
-                Value::Pair(ref pair) if !matches!(&pair.borrow().0,
-                    Value::Symbol(tag) if tag.as_ref() == "lit") =>
-                {
-                    let immediate = if machine.depth < 2048 - 10 {
-                        self.try_native_expression(&form, &machine.scope, 8)?
-                    } else {
-                        None
-                    };
-                    match immediate {
-                        Some(value) => value,
-                        None => return Ok(machine.await_step(
-                            Step::Eval(form),
-                            Continuation::Arguments { callable, operands, index },
-                        )),
-                    }
-                }
-                value => value,
+            operands[index] = match self.prepare_argument(machine, form)? {
+                Argument::Ready(value) => value,
+                Argument::Evaluate(form) => return Ok(machine.await_step(
+                    Step::Eval(form), Continuation::Arguments { callable, operands, index },
+                )),
             };
             index += 1;
         }
@@ -859,6 +907,22 @@ impl Evaluator {
                 return Err("bootstrap evaluation depth exceeded".into());
             }
             let callable = self.lookup_symbol(&machine.scope, name)?;
+            #[cfg(rbel_startup_images)]
+            if name.as_ref() == "let" && pair.restored {
+                if let [Value::Symbol(binding), initializer, body @ Value::Pair(body_pair)] = operands.as_slice() {
+                    if self.image_let_eligible(&callable, body_pair, machine) {
+                        #[cfg(test)]
+                        IMAGE_LET_HITS.with(|n| n.set(n.get() + 1));
+                        let (binding, initializer, body) = (binding.clone(), initializer.clone(), body.clone());
+                        machine.recycle_operands(operands);
+                        return Ok(match self.prepare_argument(machine, initializer)? {
+                            Argument::Ready(value) => Self::enter_let_body(machine, binding, value, body),
+                            Argument::Evaluate(form) => machine.await_step(Step::Eval(form),
+                                Continuation::LetBody { name: binding, body }),
+                        });
+                    }
+                }
+            }
             return self.apply_operator(machine, callable, pair, operands, self.expansion_revision);
         }
         Ok(machine.await_step(
@@ -866,6 +930,29 @@ impl Evaluator {
                 syntax: pair, operands, operand_revision: self.expansion_revision,
             },
         ))
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn image_let_eligible(&self, callable: &Value, body: &Rc<Pair>, machine: &Machine) -> bool {
+        let Some(macros) = &self.image_let else { return false };
+        // The original let and fn expanders enter the AOT tier at d+1 and d+2.
+        if machine.depth + 2 >= 1900 || !self.trusted_bundled_dependencies_current()
+            || !body.restored || !identical(callable, &macros.binding)
+        { return false; }
+        let function = machine.scope.get("fn").or_else(|| self.globals.get("fn"));
+        if !function.is_some_and(|value| identical(value, &macros.function)) { return false; }
+        // Program::compile returns None for these body roots. Other roots may
+        // mark mutable syntax before the initializer runs and get a saved plan.
+        matches!(&body.borrow().0, Value::Symbol(name)
+            if !matches!(name.as_ref(), "rbel-host-call" | "rbel-branch"))
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn enter_let_body(machine: &mut Machine, name: Rc<str>, value: Value, body: Value) -> Step {
+        let mut scope = (*machine.scope).clone();
+        scope.insert(name, value);
+        machine.scope = Rc::new(scope);
+        Step::Eval(body)
     }
 
     fn apply_operator(
@@ -935,6 +1022,8 @@ impl Evaluator {
                 operands[index] = value;
                 self.next_argument(machine, callable, operands, index + 1)?
             }
+            #[cfg(rbel_startup_images)]
+            Continuation::LetBody { name, body } => Self::enter_let_body(machine, name, value, body),
             Continuation::Branch { yes, no } => {
                 Step::Eval(if matches!(value, Value::Nil) { no } else { yes })
             }
@@ -1134,6 +1223,9 @@ impl Evaluator {
     }
 
 }
+
+#[cfg(all(test, rbel_startup_images))]
+thread_local! { static IMAGE_LET_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
 #[cfg(test)]
 mod tests {
@@ -1496,5 +1588,168 @@ fn computed_macro_operator_mutation_does_not_cache_captured_operands() {
             assert!(pair.host_expansion.borrow().is_some());
         }
         crate::assert_value(&evaluator.runtime_form(syntax).unwrap(), "new");
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod image_let_tests {
+    use super::*;
+
+    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+
+    fn aot_enabled() -> bool {
+        aot::has_generated_native_entries() && std::env::var_os("RBEL_AOT_DISABLE").is_none()
+    }
+
+    fn executor(enabled: bool) -> Evaluator {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        assert_eq!(e.image_let.is_some(), aot_enabled());
+        if !enabled { e.image_let = None; }
+        e
+    }
+
+    // Keep authentic macro certification separate from test syntax. Only the
+    // syntax travels out of this generic decode, whose evaluator stays unsealed.
+    fn restore_forms(e: &Evaluator, forms: &[&str]) -> Vec<Value> {
+        let bytes = e.encode_startup(&list(forms.iter().map(|text| read(text)))).unwrap();
+        let (decoded, state) = Evaluator::decode_startup(Document::stdin().unwrap(), &bytes).unwrap();
+        assert!(decoded.image_let.is_none());
+        proper_list(state).unwrap()
+    }
+
+    fn hits() -> usize { IMAGE_LET_HITS.with(|n| n.replace(0)) }
+
+    #[test]
+    fn image_let_real_get_and_delayed_initializer_lookup() {
+        for enabled in [false, true] {
+            let mut e = executor(enabled);
+            let Value::Closure(get) = e.globals["get"].clone() else { panic!() };
+            let mut scope = Scope::default();
+            scope.insert(Rc::from("k"), symbol("k"));
+            scope.insert(Rc::from("kvs"), read("((k . result))"));
+            scope.insert(Rc::from("options"), list([Value::Primitive(Primitive::Id)]));
+            scope.insert(Rc::from("="), Value::Nil);
+            hits();
+            crate::assert_value(&e.eval(get.body.clone(), &scope, 0).unwrap(), "(k . result)");
+            assert_eq!(hits() > 0, enabled && aot_enabled());
+            scope.insert(Rc::from("options"), Value::Nil);
+            assert_eq!(e.eval(get.body.clone(), &scope, 0).err().unwrap(), "expected a callable value");
+            assert_eq!(hits() > 0, enabled && aot_enabled());
+
+            // Caller bindings in an initializer must be resolved normally.
+            let form = restore_forms(&e, &["(let f (if options (car options) =) (quote ok))"]).pop().unwrap();
+            scope.insert(Rc::from("if"), Value::Nil);
+            assert_eq!(e.eval(form, &scope, 0).err().unwrap(), "expected a callable value");
+            assert_eq!(hits() > 0, enabled && aot_enabled());
+        }
+    }
+
+    #[test]
+    fn image_let_capture_identity_mutation_and_effect_order() {
+        for enabled in [false, true] {
+            let mut e = executor(enabled);
+            let forms = restore_forms(&e, &[
+                "(let held (rbel-bind 'side (xar effect 'once)) (rbel-closure nil (join held outer)))",
+                "(let x (xar victim 'cdr) (car data))",
+                "(let x (xar victim '(quote replaced)) (quote captured))",
+                "(let x (rbel-bind 'fn nil) (quote kept))",
+            ]);
+            let mut scope = Scope::default();
+            scope.insert(Rc::from("outer"), symbol("tail"));
+            let effect = read("(before)");
+            scope.insert(Rc::from("effect"), effect.clone());
+            hits();
+            let result = e.eval(forms[0].clone(), &scope, 0).unwrap();
+            let captured = e.call(result, vec![], &Scope::default(), 0).unwrap();
+            crate::assert_value(&captured, "(once . tail)");
+            crate::assert_value(&e.globals["side"], "once");
+            crate::assert_value(&effect, "(once)");
+            assert_eq!(hits() > 0, enabled && aot_enabled());
+
+            // A fresh evaluator has the trusted seal again after the first rebind.
+            let mut e = executor(enabled);
+            scope.insert(Rc::from("data"), read("(head . tail)"));
+            let old_body = proper_list(forms[1].clone()).unwrap()[3].clone();
+            scope.insert(Rc::from("victim"), old_body);
+            hits();
+            crate::assert_value(&e.eval(forms[1].clone(), &scope, 0).unwrap(), "tail");
+            assert_eq!(hits() > 0, enabled && aot_enabled());
+
+            let Value::Pair(last) = pair_field(&pair_field(&pair_field(&forms[2], false).unwrap(), false).unwrap(), false).unwrap() else { panic!() };
+            scope.insert(Rc::from("victim"), Value::Pair(last));
+            crate::assert_value(&e.eval(forms[2].clone(), &scope, 0).unwrap(), "captured");
+            assert_eq!(hits() > 0, enabled && aot_enabled());
+
+            crate::assert_value(&e.eval(forms[3].clone(), &scope, 0).unwrap(), "kept");
+            crate::assert_value(&e.globals["fn"], "nil");
+            assert_eq!(hits() > 0, enabled && aot_enabled());
+        }
+    }
+
+    #[test]
+    fn image_let_missing_rebound_shadowed_and_uncompiled_forms() {
+        let clean = executor(true);
+        let form = restore_forms(&clean, &["(let x (xar effect 'ran) (quote ordinary))"]).pop().unwrap();
+        for (name, remove, lexical, expected) in [
+            ("let", true, false, "unbound symbol: let"), ("fn", true, false, "unbound symbol: fn"),
+            ("let", false, false, "expected a callable value"), ("fn", false, false, "expected a callable value"),
+            ("let", false, true, "expected a callable value"), ("fn", false, true, "expected a callable value"),
+        ] {
+            let mut e = executor(true);
+            let mut scope = Scope::default();
+            if lexical { scope.insert(Rc::from(name), Value::Nil); }
+            else if remove {
+                e.globals.values.remove(name);
+                e.globals.revision += 1;
+            } else { e.globals.insert(Rc::from(name), Value::Nil); }
+            let effect = read("(untouched)");
+            scope.insert(Rc::from("effect"), effect.clone());
+            hits();
+            assert_eq!(e.eval(form.clone(), &scope, 0).err().unwrap(), expected);
+            crate::assert_value(&effect, "(untouched)");
+            assert_eq!(hits(), 0);
+        }
+        let mut e = executor(true);
+        let mut scope = Scope::default();
+        let custom = e.runtime_form(read("(rbel-closure args (quote (quote alternate)))")).unwrap();
+        scope.insert(Rc::from("let"), list([symbol("lit"), symbol("mac"), custom]));
+        hits();
+        crate::assert_value(&e.eval(form, &scope, 0).unwrap(), "alternate");
+        assert_eq!(hits(), 0);
+
+        let forms = restore_forms(&e, &["(let x t (rbel-branch x 'yes 'no))",
+            "(let x t ((lit prim join) x nil))"]);
+        hits();
+        crate::assert_value(&e.runtime_form(forms[0].clone()).unwrap(), "yes");
+        crate::assert_value(&e.runtime_form(forms[1].clone()).unwrap(), "(t)");
+        crate::assert_value(&e.runtime_form(read("(let x t (quote fresh))")).unwrap(), "fresh");
+        assert_eq!(hits(), 0);
+    }
+
+    #[test]
+    fn image_let_preserves_depth_and_error_before_effects() {
+        let mut reference = executor(false);
+        let mut candidate = executor(true);
+        let form = restore_forms(&candidate, &["(let x (xar effect 'ran) (car data))"]).pop().unwrap();
+        for depth in [0, 1897, 1898, 1900, 2044, 2046, 2047, 2048] {
+            let run = |e: &mut Evaluator| {
+                let mut scope = Scope::default();
+                let effect = read("(before)");
+                scope.insert(Rc::from("effect"), effect.clone());
+                scope.insert(Rc::from("data"), read("(result)"));
+                let result = e.eval(form.clone(), &scope, depth);
+                (result, effect)
+            };
+            let (old, old_effect) = run(&mut reference);
+            hits();
+            let (new, new_effect) = run(&mut candidate);
+            match (old, new) {
+                (Ok(a), Ok(b)) => assert!(identical(&a, &b), "depth {depth}"),
+                (Err(a), Err(b)) => assert_eq!(a, b, "depth {depth}"),
+                _ => panic!("result kind differs at depth {depth}"),
+            }
+            assert!(crate::eval::structurally_equal(&old_effect, &new_effect));
+            assert_eq!(hits() > 0, aot_enabled() && depth < 1898);
+        }
     }
 }

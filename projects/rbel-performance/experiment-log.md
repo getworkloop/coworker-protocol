@@ -2924,3 +2924,9 @@ The standalone and combined workload sweeps passed all 750 and 870 expectations,
 **Retained for stage performance.** Record the first bound or unbound observation of each symbol in the bounded dependency walk. Keep the node budget, live identities and canonical private error guard. On the named cold request decline the dependency-walk median improved from 193.375 to 165.625 µs. With the isolated timer the stage improved from 193.958 to 161.917 µs (16.5%). Each observed sample kept the same named budget decline and warm reuse route.
 
 The isolated full cold call measured 1.484 → 1.507 ms. Exact provider-free bell and exit medians were 179 → 180 and 195 → 196 ms, with overlapping ranges. The native, focused Wasm and document checks passed. [Fixtures, reproduction and validation](results/dungeon-moves/dependency-symbol-reuse/)
+
+## December 4. Enter restored private let bodies directly
+
+A certified single-symbol private `let` evaluates its initializer in the caller and enters the original body with a fresh lexical binding. Four focused cases cover capture, mutation, shadowing, depth and fallback. The prepared binding-marker comparison improved by 41.3% across three alternating pairs on the PR #80 runtime.
+
+Against merged main `3fe8e0a`, five warm Dungeon pairs improved every bell and exit move. Bell changed from 182 to 150 ms and exit from 194 to 164 ms, with median paired savings of 29 and 26 ms. The full candidate native suite passed all 227 tests, and the focused Wasm tests passed with AOT enabled and disabled. [Reproduction and full-move evidence](results/dungeon-moves/direct-image-let/)

@@ -1,0 +1,77 @@
+{
+  "base_revision": "cbabbcb34b3016e5f5bbc55f952a0601757e4d0c",
+  "patch_sha256": "826d339e0b25cde1ef9fa8fb4c133a0b50188d49563fe13a2e71417c9dd87a6f",
+  "fixture_sha256": "201675ed99ad45234ce0efe4d0109e8c38e63fa1dccf4bc41b1975958b97a641",
+  "binaries": {
+    "baseline": "112b1189be190bcf125dbf461329a0ed9c74e00afbfba62cc9288f81625c5321",
+    "candidate": "11c80eef7c53193e173d5292dd8aaed706a79622a3caabcdd060784b0597ffe2"
+  },
+  "build_images": {
+    "compiled.rs": "30fe4d608b2e55916e06629830a54ff586f1f50114a5a6ae26ddc429e97ada87",
+    "eval.rbs": "64d90240ce60e70271a33bee79a4244183914d685ad55252ce4afb3cf42adb82",
+    "library.rbs": "6d8a96a5b572d392b825168510988bbe1a5b2b1bd99bb9a0e3a7b1908634ae92",
+    "repl.rbs": "b3e8a56b89038ef04e11b6c0c539633f122fad63a8472f2336ad0949f5b1ab12",
+    "router.rbs": "7119c14304718fafae1f0027c8a4255d2a903b4df2d4bdb9b26705028e77972a"
+  },
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "samples": [
+    {
+      "pair": 0,
+      "included": false,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "ns_per_call": {
+        "baseline": 6773,
+        "candidate": 4194
+      },
+      "fraction_saved": 0.3807766130222944
+    },
+    {
+      "pair": 1,
+      "included": true,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "ns_per_call": {
+        "baseline": 5793,
+        "candidate": 3421
+      },
+      "fraction_saved": 0.4094596927326083
+    },
+    {
+      "pair": 2,
+      "included": true,
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "ns_per_call": {
+        "candidate": 3390,
+        "baseline": 5773
+      },
+      "fraction_saved": 0.41278364801662915
+    },
+    {
+      "pair": 3,
+      "included": true,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "ns_per_call": {
+        "baseline": 5883,
+        "candidate": 3387
+      },
+      "fraction_saved": 0.42427332993370726
+    }
+  ],
+  "median_ns": {
+    "baseline": 5793,
+    "candidate": 3390
+  },
+  "median_paired_fraction_saved": 0.41278364801662915,
+  "met_component_gate": true
+}

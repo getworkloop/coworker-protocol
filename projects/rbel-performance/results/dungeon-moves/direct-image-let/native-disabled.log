@@ -1,0 +1,8 @@
+
+running 4 tests
+test eval::base::image_let_tests::image_let_capture_identity_mutation_and_effect_order ... ok
+test eval::base::image_let_tests::image_let_missing_rebound_shadowed_and_uncompiled_forms ... ok
+test eval::base::image_let_tests::image_let_preserves_depth_and_error_before_effects ... ok
+test eval::base::image_let_tests::image_let_real_get_and_delayed_initializer_lookup ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 223 filtered out; finished in 0.11s
