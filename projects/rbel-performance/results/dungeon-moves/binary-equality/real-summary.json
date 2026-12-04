@@ -1,0 +1,30 @@
+[
+  {
+    "phase": "startup",
+    "baseline_seconds": 0.018,
+    "candidate_seconds": 0.022,
+    "change_percent": 22.222222222222232,
+    "exact_source_and_output_parity": true
+  },
+  {
+    "phase": "load_prepared_adventure",
+    "baseline_seconds": 18.771,
+    "candidate_seconds": 17.845,
+    "change_percent": -4.9331415481327685,
+    "exact_source_and_output_parity": true
+  },
+  {
+    "phase": "examine_bell",
+    "baseline_seconds": 0.252,
+    "candidate_seconds": 0.214,
+    "change_percent": -15.07936507936508,
+    "exact_source_and_output_parity": true
+  },
+  {
+    "phase": "leave_crypt",
+    "baseline_seconds": 0.277,
+    "candidate_seconds": 0.231,
+    "change_percent": -16.60649819494585,
+    "exact_source_and_output_parity": true
+  }
+]

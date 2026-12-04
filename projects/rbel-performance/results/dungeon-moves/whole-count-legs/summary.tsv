@@ -1,0 +1,17 @@
+case	median_ms	min_ms	max_ms	samples
+all-identity-inline-callback-18	0.011470	0.011434	0.011546	3
+all-identity-inline-callback-5	0.003581	0.003567	0.003601	3
+all-identity-prepared-callback-18	0.011471	0.011401	0.011830	3
+all-identity-prepared-callback-5	0.003570	0.003472	0.003596	3
+equal-input-to-prepared-reconstruction-18	0.565710	0.564897	0.569403	3
+equal-input-to-prepared-reconstruction-5	0.321903	0.321144	0.328303	3
+extract-unary-18	0.000616	0.000612	0.000620	3
+extract-unary-5	0.000614	0.000612	0.000624	3
+finite-spine-same-unary-18	0.000618	0.000618	0.000620	3
+finite-spine-same-unary-5	0.000327	0.000323	0.000327	3
+proper-unary-18	0.001358	0.001348	0.001378	3
+proper-unary-5	0.000508	0.000500	0.000508	3
+reconstruct-litnum-from-unary-18	0.003133	0.003130	0.003147	3
+reconstruct-litnum-from-unary-5	0.003148	0.003147	0.003201	3
+whole-count-original-18	0.593957	0.592623	0.606658	3
+whole-count-original-5	0.341534	0.339976	0.343797	3

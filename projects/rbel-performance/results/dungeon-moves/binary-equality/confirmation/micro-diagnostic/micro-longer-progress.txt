@@ -1,0 +1,9 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+baseline 54 checks passed
+candidate 54 checks passed
+bel-continuation-dynamic-abort baseline_us 0.08900000000000001 candidate_us 0.08900000000000001 change_percent 0.0
+bel-catch-throw baseline_us 0.094 candidate_us 0.08900000000000001 change_percent -5.319148936170204

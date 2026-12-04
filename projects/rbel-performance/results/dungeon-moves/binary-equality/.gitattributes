@@ -1,0 +1,6 @@
+# Preserve raw captures and patch context.
+*.txt -whitespace
+*.log -whitespace
+*.patch -whitespace
+*.diff -whitespace
+*.rbel.md -whitespace

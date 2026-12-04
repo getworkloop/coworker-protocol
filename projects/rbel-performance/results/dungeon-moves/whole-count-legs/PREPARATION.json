@@ -1,0 +1,18 @@
+{
+  "status": "prepared_only_not_executed",
+  "source_revision": "2eaf829",
+  "cases": 16,
+  "calls_per_case": 100,
+  "intended_samples": 3,
+  "fixture_sha256": "0c8eee95407c0a30395853a526ed245dcf1711f133d0de91a90e04ecf3b75247",
+  "original_definition_sha256": "0c2d8ef551491398479b2bc1c06d698f03c037d3949d3cdce5099f6dea9fb3fc",
+  "files": [
+    "README.md",
+    "prepare.py",
+    "run.py",
+    "legs.rbel.md",
+    "original-definition.bel"
+  ],
+  "no_tracked_edits": true,
+  "no_runs_or_builds": true
+}

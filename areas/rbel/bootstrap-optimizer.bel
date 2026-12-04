@@ -35,3 +35,22 @@
         (list (and (pair e) (pair (car e))
                    (no (car (car e))) (no (cdr (car e)))
                    (pair (cdr e)) (id (cadr e) 'loc) (cddr e))))))
+
+; Compare binary trees in car-first order. Each agenda entry pairs the cdr
+; subtrees still to compare. Pair identity is deliberately not a success case:
+; identical cycles exhaust the caller's finite fuel and decline.
+; Return (t)/(nil) for a result, or bare nil when the optional plan must replay.
+(def bootstrap-binary-equal (left right pending fuel)
+  (if (no fuel) nil
+      (pair left)
+        (if (pair right)
+            (bootstrap-binary-equal (car left) (car right)
+              (join (join (cdr left) (cdr right)) pending) (cdr fuel))
+            (list nil))
+      (pair right) (list nil)
+      (id left right)
+        (if pending
+            (bootstrap-binary-equal (car (car pending)) (cdr (car pending))
+              (cdr pending) (cdr fuel))
+            (list t))
+      (list nil)))

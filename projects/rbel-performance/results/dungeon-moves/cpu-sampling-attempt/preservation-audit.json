@@ -1,0 +1,9 @@
+{
+  "source_revision": "2eaf829",
+  "collect_source_byte_identical": true,
+  "submit_source_byte_identical": true,
+  "all_original_submit_call_asts_identical": true,
+  "original_submit_count": 3,
+  "only_two_sampling_sites": true,
+  "prepared_only_no_runs": true
+}

@@ -1,0 +1,16 @@
+{
+  "base": "2eaf829",
+  "files": {
+    "areas/rbel/bootstrap-optimizer.bel": "636934183ef0e161be1a880d8631ea98814f4206d3fc0607461ffaf4e6f6c2e9",
+    "coworkers/rbel-bootstrap/eval.rs": "03a69436a6cf3333adbbc25d86376a767d6a5d8821625d83a8d292b3aaf8c5ce",
+    "coworkers/rbel-bootstrap/base.rs": "2278d23b0ac9b04114785c8361a169703d1c9d59dd77a42a7ce4b5013694cc71",
+    "coworkers/rbel-bootstrap/startup_image.rs": "e899a803b7b7773152bb7c75447327c8dde2fa78835ab8867dc77fc03457ac3a",
+    "coworkers/rbel-bootstrap/bootstrap.rs": "c9ae498376a91114d2ece6c19ee85fb0bfab8bef03a24fe520eaf0ed7c1a16de",
+    "coworkers/rbel-bootstrap/document_repl.rs": "49c8501f851d5005315cfdbb7927f18d168cee1d9ab144d73bb227b3974d995b",
+    "coworkers/rbel-bootstrap/compile_bel.py": "914e0664b007a2919e7aba00119cd1a5c1be7cab52520f1c9af30338e904bbbb",
+    "coworkers/rbel-bootstrap/aot.rs": "eeb48457f2bf0785b5c1583e04f05404b00271999a1fea63dce0dec97dfd23cf"
+  },
+  "protected_sources_unchanged": true,
+  "built": false,
+  "timed": false
+}

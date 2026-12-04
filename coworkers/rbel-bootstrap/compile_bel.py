@@ -831,6 +831,29 @@ def lower_binding(params, body):
     ]
 
 
+def lower_binary_equal(params, body):
+    assert params == "args"
+    assert body == [
+        "if", ["no", ["cdr", "args"]], "t",
+        ["some", "atom", "args"],
+        ["all", "[id", "_", ["car", "args"], "]", ["cdr", "args"]],
+        ["and", ["apply", "=", ["map", "car", "args"]],
+         ["apply", "=", ["map", "cdr", "args"]]],
+    ]
+    return lower_optimizer_helper("bootstrap-binary-equal") + [
+        "thread_local! { static BINARY_EQUAL_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512)); }",
+        "fn try_binary_equal(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    if !evaluator.trusted_bundled_dependencies_current() { return Ok(None); }",
+        "    let [left, right] = args else { return Ok(None); };",
+        "    let input = [left.clone(), right.clone(), Value::Nil, BINARY_EQUAL_FUEL.with(Clone::clone)];",
+        "    match bootstrap_binary_equal(evaluator, &input) {",
+        "        Ok(Value::Pair(answer)) => Ok(Some(Step::Done(answer.borrow().0.clone()))),",
+        "        _ => Ok(None),",
+        "    }",
+        "}", "",
+    ]
+
+
 def lower_append(params, body):
     assert params == "args"
     assert body == [
@@ -966,9 +989,13 @@ def render():
         out.extend(Lower(specialized, remaining).render(specialized_body))
     for name in sorted(guarded_helpers):
         params, body = read_active_reference(name)
+        if name == "=":
+            out.extend(lower_binary_equal(params, body))
+        arity = "(2, 2)" if name == "=" else "(0, 0)"
+        code = "Some(try_binary_equal)" if name == "=" else "None"
         table.append("    (" + ", ".join([
-            json.dumps(name), "(0, 0)", json.dumps(syntax(params)),
-            json.dumps(syntax(body)), "None", "true", "&[]",
+            json.dumps(name), arity, json.dumps(syntax(params)),
+            json.dumps(syntax(body)), code, "true", "&[]",
         ]) + "),")
     specializations = {
         "get": (lower_lookup, 2, 3),

@@ -1,0 +1,2 @@
+captured-nonzero-version-lte-checkpoint-lock-err 0.000476090
+captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err 0.000550425

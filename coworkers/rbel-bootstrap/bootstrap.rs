@@ -325,8 +325,12 @@ fn cli_evaluator() -> Result<eval::Evaluator, String> {
     #[cfg(not(rbel_startup_images))]
     return eval::Evaluator::bundled_document("scratch.rbel.md");
     #[cfg(rbel_startup_images)]
-    eval::Evaluator::restore_library(source::Document::stdin()?,
-        include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))
+    {
+        let mut evaluator = eval::Evaluator::restore_library(source::Document::stdin()?,
+            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))?;
+        evaluator.seal_trusted_bundled_dependencies();
+        Ok(evaluator)
+    }
 }
 
 #[cfg(rbel_startup_builder)]

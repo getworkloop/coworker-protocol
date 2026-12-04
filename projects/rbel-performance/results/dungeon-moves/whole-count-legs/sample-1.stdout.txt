@@ -1,0 +1,16 @@
+whole-count-original-5 0.000339976
+extract-unary-5 0.000000614
+finite-spine-same-unary-5 0.000000327
+proper-unary-5 0.000000500
+all-identity-inline-callback-5 0.000003581
+all-identity-prepared-callback-5 0.000003472
+reconstruct-litnum-from-unary-5 0.000003148
+equal-input-to-prepared-reconstruction-5 0.000328303
+whole-count-original-18 0.000606658
+extract-unary-18 0.000000612
+finite-spine-same-unary-18 0.000000618
+proper-unary-18 0.000001348
+all-identity-inline-callback-18 0.000011470
+all-identity-prepared-callback-18 0.000011401
+reconstruct-litnum-from-unary-18 0.000003133
+equal-input-to-prepared-reconstruction-18 0.000565710
