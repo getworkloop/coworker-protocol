@@ -1,0 +1,188 @@
+--- a/coworkers/rbel-bootstrap/aot.rs
++++ b/coworkers/rbel-bootstrap/aot.rs
+@@ -59,0 +60,9 @@
++
++pub(super) fn current_compiled_append(evaluator: &Evaluator) -> bool {
++    let Some(Value::Closure(append)) = evaluator.globals.get("append") else { return false };
++    let Some(plan) = append.aot.get() else { return false };
++    NATIVE.iter().any(|(name, _, _, _, code, _, _, _)| *name == "append"
++        && code.is_some_and(|expected| std::ptr::fn_addr_eq(expected, plan.code)))
++        && plan.dependencies == evaluator.compiler_dependencies()
++        && (plan.arity.0..=plan.arity.1).contains(&2)
++}
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -176,0 +177 @@
++    list_span: Option<crate::private_list_profile::Span>,
+@@ -1138,0 +1140 @@
++            list_span: None,
+@@ -1150,0 +1153 @@
++            crate::private_list_profile::step();
+@@ -1152,0 +1156,3 @@
++                    if machine.list_span.as_ref().is_some_and(|span| span.depth == machine.depth) {
++                        crate::private_list_profile::returned(machine.list_span.take().unwrap());
++                    }
+@@ -1203,0 +1210,17 @@
++                    let mut new_list_span = false;
++                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
++                    if crate::private_list_profile::active()
++                        && matches!(self.globals.get("list"), Some(Value::Closure(list)) if Rc::ptr_eq(list, &closure))
++                    {
++                        let shape = match (&closure.parameters, proper_list(closure.body.clone()).ok().as_deref()) {
++                            (Value::Symbol(rest), Some([Value::Symbol(op), Value::Symbol(source), Value::Nil])) =>
++                                rest == source && op.as_ref() == "append" && closure.lexical.get("append").is_none(),
++                            _ => false,
++                        };
++                        let append = aot::current_compiled_append(self);
++                        let eligible = shape && append && machine.depth < 1900 && self.trusted_bundled_dependencies_current();
++                        if let Some(span) = crate::private_list_profile::enter(arguments.len(), machine.depth, eligible) {
++                            machine.list_span = Some(span);
++                            new_list_span = true;
++                        }
++                    }
+@@ -1209,0 +1233,4 @@
++                                if new_list_span {
++                                    let span = machine.list_span.as_ref().unwrap();
++                                    crate::private_list_profile::compiled(span);
++                                }
+@@ -1222,0 +1250,3 @@
++                    if new_list_span {
++                        crate::private_list_profile::bound(machine.list_span.as_ref().unwrap());
++                    }
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -138,0 +139 @@
++        let profile = directive("id=").filter(|id| id.starts_with("private-list-") || id.starts_with("private-bound-rest-"));
+@@ -142,0 +144 @@
++        if profile.is_some() { super::private_list_profile::begin(); }
+@@ -147 +149,7 @@
+-        return Ok(start.elapsed().as_secs_f64() / f64::from(calls));
++        let elapsed = start.elapsed().as_secs_f64() / f64::from(calls);
++        if let Some(id) = profile {
++            for row in super::private_list_profile::finish() {
++                eprintln!("RBEL_PRIVATE_LIST_PROFILE {id} {row}");
++            }
++        }
++        return Ok(elapsed);
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -5,0 +6 @@
++mod private_list_profile;
+@@ -87,0 +89 @@
++        private_list_profile::pair();
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -385,0 +386 @@
++        if event == "enter" { super::private_list_profile::submit(); }
+@@ -447,0 +449,5 @@
++        if event == "enter" {
++            for row in super::private_list_profile::finish() {
++                writeln!(output, "RBEL_PRIVATE_LIST_PROFILE {row}")?;
++            }
++        }
+--- /dev/null
++++ b/coworkers/rbel-bootstrap/private_list_profile.rs
+@@ -0,0 +1,103 @@
++use std::cell::{Cell, RefCell};
++
++#[derive(Default)]
++struct Counts {
++    seen: u64,
++    eligible: u64,
++    completed: u64,
++    binding: u64,
++    compiled: u64,
++    total: u64,
++}
++
++#[derive(Default)]
++struct Profile {
++    pairs: u64,
++    steps: u64,
++    other: u64,
++    nested: u64,
++    open: bool,
++    counts: [Counts; 13],
++}
++
++thread_local! {
++    static SUBMIT: Cell<u64> = const { Cell::new(0) };
++    static ACTIVE: Cell<bool> = const { Cell::new(false) };
++    static PROFILE: RefCell<Profile> = RefCell::default();
++}
++
++pub fn active() -> bool { ACTIVE.get() }
++
++pub fn begin() {
++    PROFILE.replace(Profile::default());
++    ACTIVE.set(true);
++}
++
++pub fn submit() {
++    let n = SUBMIT.get() + 1;
++    SUBMIT.set(n);
++    if (2..=3).contains(&n) { begin(); }
++}
++
++pub fn step() {
++    if ACTIVE.get() { PROFILE.with_borrow_mut(|profile| profile.steps += 1); }
++}
++
++pub fn pair() {
++    if ACTIVE.get() { PROFILE.with_borrow_mut(|profile| profile.pairs += 1); }
++}
++
++pub struct Span {
++    pub depth: usize,
++    class: usize,
++    start: u64,
++}
++
++pub fn enter(arity: usize, depth: usize, eligible: bool) -> Option<Span> {
++    PROFILE.with_borrow_mut(|profile| {
++        if arity >= profile.counts.len() {
++            profile.other += 1;
++            return None;
++        }
++        let class = arity;
++        profile.counts[class].seen += 1;
++        if !eligible { return None; }
++        profile.counts[class].eligible += 1;
++        if profile.open {
++            profile.nested += 1;
++            return None;
++        }
++        profile.open = true;
++        Some(Span { depth, class, start: profile.pairs })
++    })
++}
++
++pub fn bound(span: &Span) {
++    PROFILE.with_borrow_mut(|profile| {
++        profile.counts[span.class].binding += profile.pairs - span.start;
++    });
++}
++
++pub fn compiled(span: &Span) {
++    bound(span);
++    PROFILE.with_borrow_mut(|profile| profile.counts[span.class].compiled += 1);
++}
++
++pub fn returned(span: Span) {
++    PROFILE.with_borrow_mut(|profile| {
++        profile.counts[span.class].completed += 1;
++        profile.counts[span.class].total += profile.pairs - span.start;
++        profile.open = false;
++    });
++}
++
++pub fn finish() -> Vec<String> {
++    if !ACTIVE.replace(false) { return Vec::new(); }
++    let profile = PROFILE.take();
++    let mut rows = vec![format!("COUNTS\t{}\t{}\t{}\t{}\t{}", profile.other, profile.nested, profile.pairs, profile.open, profile.steps)];
++    for (i, row) in profile.counts.into_iter().enumerate() {
++        rows.push(format!("ARITY\t{}\t{}\t{}\t{}\t{}\t{}\t{}", i, row.seen, row.eligible,
++            row.completed, row.binding, row.total, row.compiled));
++    }
++    rows
++}

@@ -1,0 +1,106 @@
+{
+  "private-list-two": {
+    "clean": {
+      "samples_ns": [
+        493,
+        496,
+        503,
+        469,
+        469
+      ],
+      "median_ns": 493,
+      "min_ns": 469,
+      "max_ns": 503
+    },
+    "candidate": {
+      "samples_ns": [
+        141,
+        134,
+        133,
+        140,
+        133
+      ],
+      "median_ns": 134,
+      "min_ns": 133,
+      "max_ns": 141
+    }
+  },
+  "private-list-three": {
+    "clean": {
+      "samples_ns": [
+        611,
+        605,
+        655,
+        585,
+        587
+      ],
+      "median_ns": 605,
+      "min_ns": 585,
+      "max_ns": 655
+    },
+    "candidate": {
+      "samples_ns": [
+        170,
+        170,
+        169,
+        171,
+        166
+      ],
+      "median_ns": 170,
+      "min_ns": 166,
+      "max_ns": 171
+    }
+  },
+  "private-bound-rest-two": {
+    "clean": {
+      "samples_ns": [
+        166,
+        161,
+        474,
+        159,
+        156
+      ],
+      "median_ns": 161,
+      "min_ns": 156,
+      "max_ns": 474
+    },
+    "candidate": {
+      "samples_ns": [
+        163,
+        166,
+        159,
+        168,
+        160
+      ],
+      "median_ns": 163,
+      "min_ns": 159,
+      "max_ns": 168
+    }
+  },
+  "private-bound-rest-three": {
+    "clean": {
+      "samples_ns": [
+        201,
+        200,
+        349,
+        198,
+        192
+      ],
+      "median_ns": 200,
+      "min_ns": 192,
+      "max_ns": 349
+    },
+    "candidate": {
+      "samples_ns": [
+        201,
+        212,
+        196,
+        199,
+        193
+      ],
+      "median_ns": 199,
+      "min_ns": 193,
+      "max_ns": 212
+    }
+  }
+}

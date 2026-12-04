@@ -1,0 +1,464 @@
+{
+  "exact_replay_parity": true,
+  "provider_calls": 0,
+  "moves": {
+    "examine_bell": {
+      "baseline": {
+        "vm_steps": 1402153,
+        "all_vm_pairs": 599250,
+        "overflow_arity": 0,
+        "private_list_arities": {
+          "0": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "1": {
+            "seen": 2643,
+            "eligible": 2643,
+            "completed": 2643,
+            "fresh_spine_pairs": 2643,
+            "total_pairs": 10572,
+            "native_entries": 0
+          },
+          "2": {
+            "seen": 9630,
+            "eligible": 9630,
+            "completed": 9630,
+            "fresh_spine_pairs": 19260,
+            "total_pairs": 67410,
+            "native_entries": 0
+          },
+          "3": {
+            "seen": 5800,
+            "eligible": 5800,
+            "completed": 5800,
+            "fresh_spine_pairs": 17400,
+            "total_pairs": 58000,
+            "native_entries": 0
+          },
+          "4": {
+            "seen": 633,
+            "eligible": 633,
+            "completed": 633,
+            "fresh_spine_pairs": 2532,
+            "total_pairs": 8229,
+            "native_entries": 0
+          },
+          "5": {
+            "seen": 114,
+            "eligible": 114,
+            "completed": 114,
+            "fresh_spine_pairs": 570,
+            "total_pairs": 1824,
+            "native_entries": 0
+          },
+          "6": {
+            "seen": 2,
+            "eligible": 2,
+            "completed": 2,
+            "fresh_spine_pairs": 12,
+            "total_pairs": 38,
+            "native_entries": 0
+          },
+          "7": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "8": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "9": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "10": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "11": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "12": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          }
+        }
+      },
+      "candidate": {
+        "vm_steps": 1364509,
+        "all_vm_pairs": 495594,
+        "overflow_arity": 0,
+        "private_list_arities": {
+          "0": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "1": {
+            "seen": 2643,
+            "eligible": 2643,
+            "completed": 2643,
+            "fresh_spine_pairs": 2643,
+            "total_pairs": 2643,
+            "native_entries": 2643
+          },
+          "2": {
+            "seen": 9630,
+            "eligible": 9630,
+            "completed": 9630,
+            "fresh_spine_pairs": 19260,
+            "total_pairs": 19260,
+            "native_entries": 9630
+          },
+          "3": {
+            "seen": 5800,
+            "eligible": 5800,
+            "completed": 5800,
+            "fresh_spine_pairs": 17400,
+            "total_pairs": 17400,
+            "native_entries": 5800
+          },
+          "4": {
+            "seen": 633,
+            "eligible": 633,
+            "completed": 633,
+            "fresh_spine_pairs": 2532,
+            "total_pairs": 2532,
+            "native_entries": 633
+          },
+          "5": {
+            "seen": 114,
+            "eligible": 114,
+            "completed": 114,
+            "fresh_spine_pairs": 570,
+            "total_pairs": 570,
+            "native_entries": 114
+          },
+          "6": {
+            "seen": 2,
+            "eligible": 2,
+            "completed": 2,
+            "fresh_spine_pairs": 12,
+            "total_pairs": 12,
+            "native_entries": 2
+          },
+          "7": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "8": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "9": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "10": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "11": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "12": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          }
+        }
+      },
+      "reduction": {
+        "vm_steps": 37644,
+        "all_vm_pairs": 103656,
+        "private_list_pairs": 103656
+      }
+    },
+    "leave_crypt": {
+      "baseline": {
+        "vm_steps": 1554357,
+        "all_vm_pairs": 651075,
+        "overflow_arity": 0,
+        "private_list_arities": {
+          "0": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "1": {
+            "seen": 2808,
+            "eligible": 2808,
+            "completed": 2808,
+            "fresh_spine_pairs": 2808,
+            "total_pairs": 11232,
+            "native_entries": 0
+          },
+          "2": {
+            "seen": 10108,
+            "eligible": 10108,
+            "completed": 10108,
+            "fresh_spine_pairs": 20216,
+            "total_pairs": 70756,
+            "native_entries": 0
+          },
+          "3": {
+            "seen": 6198,
+            "eligible": 6198,
+            "completed": 6198,
+            "fresh_spine_pairs": 18594,
+            "total_pairs": 61980,
+            "native_entries": 0
+          },
+          "4": {
+            "seen": 606,
+            "eligible": 606,
+            "completed": 606,
+            "fresh_spine_pairs": 2424,
+            "total_pairs": 7878,
+            "native_entries": 0
+          },
+          "5": {
+            "seen": 125,
+            "eligible": 125,
+            "completed": 125,
+            "fresh_spine_pairs": 625,
+            "total_pairs": 2000,
+            "native_entries": 0
+          },
+          "6": {
+            "seen": 2,
+            "eligible": 2,
+            "completed": 2,
+            "fresh_spine_pairs": 12,
+            "total_pairs": 38,
+            "native_entries": 0
+          },
+          "7": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "8": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "9": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "10": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "11": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "12": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          }
+        }
+      },
+      "candidate": {
+        "vm_steps": 1514663,
+        "all_vm_pairs": 541870,
+        "overflow_arity": 0,
+        "private_list_arities": {
+          "0": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "1": {
+            "seen": 2808,
+            "eligible": 2808,
+            "completed": 2808,
+            "fresh_spine_pairs": 2808,
+            "total_pairs": 2808,
+            "native_entries": 2808
+          },
+          "2": {
+            "seen": 10108,
+            "eligible": 10108,
+            "completed": 10108,
+            "fresh_spine_pairs": 20216,
+            "total_pairs": 20216,
+            "native_entries": 10108
+          },
+          "3": {
+            "seen": 6198,
+            "eligible": 6198,
+            "completed": 6198,
+            "fresh_spine_pairs": 18594,
+            "total_pairs": 18594,
+            "native_entries": 6198
+          },
+          "4": {
+            "seen": 606,
+            "eligible": 606,
+            "completed": 606,
+            "fresh_spine_pairs": 2424,
+            "total_pairs": 2424,
+            "native_entries": 606
+          },
+          "5": {
+            "seen": 125,
+            "eligible": 125,
+            "completed": 125,
+            "fresh_spine_pairs": 625,
+            "total_pairs": 625,
+            "native_entries": 125
+          },
+          "6": {
+            "seen": 2,
+            "eligible": 2,
+            "completed": 2,
+            "fresh_spine_pairs": 12,
+            "total_pairs": 12,
+            "native_entries": 2
+          },
+          "7": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "8": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "9": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "10": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "11": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          },
+          "12": {
+            "seen": 0,
+            "eligible": 0,
+            "completed": 0,
+            "fresh_spine_pairs": 0,
+            "total_pairs": 0,
+            "native_entries": 0
+          }
+        }
+      },
+      "reduction": {
+        "vm_steps": 39694,
+        "all_vm_pairs": 109205,
+        "private_list_pairs": 109205
+      }
+    }
+  }
+}

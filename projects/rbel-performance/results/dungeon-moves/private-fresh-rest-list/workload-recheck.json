@@ -1,0 +1,17 @@
+{
+  "bel-append-eight": {
+    "baseline": 1173,
+    "candidate": 1107,
+    "relative_percent": -5.626598465473142
+  },
+  "launch-destructure": {
+    "baseline": 3208,
+    "candidate": 3310,
+    "relative_percent": 3.179551122194524
+  },
+  "bel-pcase-number": {
+    "baseline": 3715,
+    "candidate": 3740,
+    "relative_percent": 0.6729475100942128
+  }
+}

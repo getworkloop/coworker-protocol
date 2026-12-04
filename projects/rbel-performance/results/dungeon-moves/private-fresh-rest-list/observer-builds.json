@@ -1,0 +1,14 @@
+{
+  "runtime_reference": "bdd13943a89b8cedc8827e31aa8de9b819b07de2",
+  "builds": {
+    "baseline": {
+      "diagnostic_patch_sha256": "41d731c46ebe3f6d349044ffadb2fa9c1b2a6837eefc484b9b99a3051a364a38",
+      "observer_executable_sha256": "b74962fc06871dc57fcd812d16025adc0a807a7529e26ec73bb322f99388d057"
+    },
+    "candidate": {
+      "diagnostic_patch_sha256": "41d731c46ebe3f6d349044ffadb2fa9c1b2a6837eefc484b9b99a3051a364a38",
+      "observer_executable_sha256": "d13935ea13f4501a44434b85e4a5161eb9aca1f86a49f68444ab233a72798b28"
+    }
+  },
+  "reproduction_patch_sha256": "15d020f8bf31727d8f313952b811747a6aa81300f04f88a186bcdf3817b76381"
+}

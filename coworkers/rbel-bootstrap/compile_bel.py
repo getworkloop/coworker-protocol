@@ -889,6 +889,23 @@ def lower_binary_equal(params, body):
     ]
 
 
+def lower_fresh_rest(params, body):
+    assert isinstance(params, str) and params not in ("nil", "append")
+    assert body == ["append", params, "nil"]
+    return [
+        "fn try_fresh_rest(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    if !evaluator.trusted_bundled_dependencies_current() { return Ok(None); }",
+        '    let Some(Value::Closure(append)) = evaluator.globals.get("append") else { return Ok(None); };',
+        "    let Some(plan) = append.aot.get() else { return Ok(None); };",
+        "    if plan.dependencies != evaluator.compiler_dependencies()",
+        "        || !(plan.arity.0..=plan.arity.1).contains(&2)",
+        "        || !std::ptr::fn_addr_eq(plan.code, try_append as Native)",
+        "    { return Ok(None); }",
+        "    Ok(Some(Step::Done(list(args.iter().cloned()))))",
+        "}", "",
+    ]
+
+
 def lower_append(params, body):
     assert params == "args"
     assert body == [
@@ -1061,9 +1078,16 @@ def render():
         params, body = read_active_reference(name)
         if name == "=":
             out.extend(lower_binary_equal(params, body))
-        arity = "(2, 2)" if name in ("=", "reduce") else "(0, 0)"
-        code = {"=": "Some(try_binary_equal)", "reduce": "Some(try_reduce_join)"}.get(name, "None")
-        condition = "Some(canonical_private_if)" if name == "reduce" else "None"
+        if name == "list":
+            out.extend(lower_fresh_rest(params, body))
+        arity = {"list": "(0, 12)", "=": "(2, 2)", "reduce": "(2, 2)"}.get(name, "(0, 0)")
+        code = {
+            "list": "Some(try_fresh_rest)", "=": "Some(try_binary_equal)", "reduce": "Some(try_reduce_join)",
+        }.get(name, "None")
+        condition = {
+            "list": 'Some(|e| protected_body(e, "list") && protected_body(e, "append"))',
+            "reduce": "Some(canonical_private_if)",
+        }.get(name, "None")
         table.append("    (" + ", ".join([
             json.dumps(name), arity, json.dumps(syntax(params)),
             json.dumps(syntax(body)), code, "true", "&[]", condition,
@@ -1083,10 +1107,11 @@ def render():
         if name in specializations:
             lower_plan, minimum, maximum = specializations[name]
             out.extend(lower_plan(params, body))
+            condition = 'Some(|e| protected_body(e, "append"))' if name == "append" else "None"
             table.append("    (" + ", ".join([
                 json.dumps(name), f"({minimum}, {maximum})", json.dumps(syntax(params)),
                 json.dumps(syntax(body)), f"Some(try_{call_name(name)})",
-                str(name in bootstrap_compiled).lower(), "&[]", "None",
+                str(name in bootstrap_compiled).lower(), "&[]", condition,
             ]) + "),")
             continue
         lower = Lower(name, params)

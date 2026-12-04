@@ -1,0 +1,8 @@
+main84-rest-native-full.log
+test result: ok. 238 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 166.00s
+
+main84-rest-wasm-focused.log
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 234 filtered out; finished in 0.05s
+
+main84-rest-wasm-focused-disabled.log
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 234 filtered out; finished in 0.03s

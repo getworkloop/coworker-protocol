@@ -1,0 +1,106 @@
+{
+  "private-list-two": {
+    "main84-baseline": {
+      "samples_ns": [
+        480,
+        472,
+        480,
+        468,
+        485
+      ],
+      "median_ns": 480,
+      "min_ns": 468,
+      "max_ns": 485
+    },
+    "main84-rest-candidate": {
+      "samples_ns": [
+        166,
+        134,
+        130,
+        131,
+        129
+      ],
+      "median_ns": 131,
+      "min_ns": 129,
+      "max_ns": 166
+    }
+  },
+  "private-list-three": {
+    "main84-baseline": {
+      "samples_ns": [
+        579,
+        581,
+        584,
+        585,
+        579
+      ],
+      "median_ns": 581,
+      "min_ns": 579,
+      "max_ns": 585
+    },
+    "main84-rest-candidate": {
+      "samples_ns": [
+        188,
+        163,
+        167,
+        162,
+        165
+      ],
+      "median_ns": 165,
+      "min_ns": 162,
+      "max_ns": 188
+    }
+  },
+  "private-bound-rest-two": {
+    "main84-baseline": {
+      "samples_ns": [
+        159,
+        158,
+        159,
+        153,
+        152
+      ],
+      "median_ns": 158,
+      "min_ns": 152,
+      "max_ns": 159
+    },
+    "main84-rest-candidate": {
+      "samples_ns": [
+        166,
+        166,
+        160,
+        151,
+        156
+      ],
+      "median_ns": 160,
+      "min_ns": 151,
+      "max_ns": 166
+    }
+  },
+  "private-bound-rest-three": {
+    "main84-baseline": {
+      "samples_ns": [
+        196,
+        195,
+        196,
+        196,
+        197
+      ],
+      "median_ns": 196,
+      "min_ns": 195,
+      "max_ns": 197
+    },
+    "main84-rest-candidate": {
+      "samples_ns": [
+        201,
+        201,
+        199,
+        192,
+        200
+      ],
+      "median_ns": 200,
+      "min_ns": 192,
+      "max_ns": 201
+    }
+  }
+}
