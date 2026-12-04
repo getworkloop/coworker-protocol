@@ -8,9 +8,12 @@ Make RBel fast enough to use interactively and to run small protocol rules repea
 
 Follow the current workload assignments and timing boundaries in the [benchmark tier documentation](../../areas/rbel/benchmark.rbel.md):
 
-- **1 ms target (+1 ms buffer):** Warm evaluator, reader, printer, and prepared graph lookup workloads.
+- **1 ms target (+1 ms buffer):** REPL submissions and large pastes, plus graph authorization and authorized resource reads.
 - **20 ms target (+5 ms buffer):** Fresh native CLI invocations and two complete Dungeon moves.
-- **Over 20 ms:** Real REPL startup and adventure load workflows, tracked separately without a numeric target in that tier.
+- **1 s target** for real REPL startup and **1 minute target** for adventure load.
+- The nanosecond and microsecond buckets share a strict target below 1 ms and report in their respective units. They cover small evaluator, reader, printer, and prepared graph lookup workloads.
+- The 10 ms, 100 ms, and 10 s buckets are available for new workloads.
+- The `long` bucket tracks workloads expected to take more than one minute without a latency cap.
 
 Use five-sample medians on the same machine. Buffers are reporting allowances; each workload retains its assigned tier across runs. These active tiers supersede the November checkpoints and targets below.
 
