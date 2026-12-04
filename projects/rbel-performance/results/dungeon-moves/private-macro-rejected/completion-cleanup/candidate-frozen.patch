@@ -1,0 +1,755 @@
+diff --git a/coworkers/rbel-bootstrap/aot.rs b/coworkers/rbel-bootstrap/aot.rs
+--- a/coworkers/rbel-bootstrap/aot.rs
++++ b/coworkers/rbel-bootstrap/aot.rs
+@@ -51,6 +51,10 @@
+ type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, &'static [(usize, &'static str)]);
+ 
+ include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
++
++pub(in super::super) fn normal_macro_sources_audited() -> bool {
++    NORMAL_MACRO_SOURCES_AUDITED && !NATIVE.is_empty()
++}
+ 
+ thread_local! {
+     static PUBLIC_LOOKUP_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512));
+diff --git a/coworkers/rbel-bootstrap/base.rs b/coworkers/rbel-bootstrap/base.rs
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -119,7 +119,7 @@
+     TemplateRight { call: Rc<TemplateCall>, revision: u64, left: Value },
+     HostFunction { arguments: Value },
+     HostArguments { callable: Value },
+-    Expansion { syntax: Rc<Pair>, callable: Value, starting_revision: u64 },
++    Expansion { syntax: Rc<Pair>, callable: Value, starting_revision: u64, normal_epoch: Option<(u64, u64)> },
+     Macro,
+     Source { body: Value },
+     RestoreSource(Option<Rc<Source>>),
+@@ -547,7 +547,7 @@
+         let mut evaluator = Self {
+             #[cfg(not(target_os = "wasi"))]
+             codex: None,
+-            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None,
++            streams: Default::default(), normal_macros: None, globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None,
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+             compiled_literals: Vec::new(),
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+@@ -685,7 +685,7 @@
+         let cache = pair.host_expansion.borrow();
+         let Some(cached) = cache.as_ref() else { return Ok(None); };
+         let Some(call) = cached.immediate_call.as_ref() else { return Ok(None); };
+-        if cached.revision != self.expansion_revision { return Ok(None); }
++        if !self.expansion_cache_valid(cached, scope) { return Ok(None); }
+         if !matches!(previous_operator, Some((name, _)) if name == operator) {
+             let Ok(value) = self.lookup_symbol(scope, operator) else { return Ok(None); };
+             *previous_operator = Some((operator.clone(), value));
+@@ -794,7 +794,7 @@
+                 let cache = pair.host_expansion.borrow();
+                 match (&parts.0, cache.as_ref()) {
+                     (Value::Symbol(name), Some(cached))
+-                        if cached.revision == self.expansion_revision &&
++                        if self.expansion_cache_valid(cached, &machine.scope) &&
+                             self.lookup_symbol(&machine.scope, name).is_ok_and(|current| identical(&cached.callable, &current)) =>
+                     {
+                         if machine.depth + 1 >= 2048 {
+@@ -877,16 +877,19 @@
+             Value::Pair(_) => {
+                 let fields = proper_list(callable.clone())?;
+                 if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
++                    let normal_epoch = if tag.as_ref() == "mac" && self.normal_macro_operands_safe(&callable, &operands) {
++                        self.normal_macro_allowed(&callable, &machine.scope)
++                    } else { None };
+                     match tag.as_ref() {
+-                        "static-mac" => {
++                        tag if tag == "static-mac" || normal_epoch.is_some() => {
+                             if let Some(cached) = &*syntax.host_expansion.borrow() {
+-                                if cached.revision == self.expansion_revision && identical(&cached.callable, &callable) {
++                                if self.expansion_cache_valid(cached, &machine.scope) && identical(&cached.callable, &callable) {
+                                     return Ok(Step::Eval(cached.form.clone()));
+                                 }
+                             }
+                             return Ok(machine.await_step(
+                                 Step::Call(transformer.clone(), operands),
+-                                Continuation::Expansion { syntax, callable, starting_revision: self.expansion_revision },
++                                Continuation::Expansion { syntax, callable, starting_revision: self.expansion_revision, normal_epoch },
+                             ));
+                         }
+                         "mac" => return Ok(Step::Call(callable, operands)),
+@@ -947,11 +950,18 @@
+                 Step::Eval(arguments), Continuation::HostArguments { callable: value },
+             ),
+             Continuation::HostArguments { callable } => Step::Call(callable, proper_list(value)?),
+-            Continuation::Expansion { syntax, callable, starting_revision } => {
++            Continuation::Expansion { syntax, callable, starting_revision, normal_epoch } => {
++                if normal_epoch.is_some() && (starting_revision != self.expansion_revision
++                    || self.normal_macro_epoch() != normal_epoch)
++                {
++                    syntax.stable_expansion_shape.set(false);
++                    syntax.host_expansion.replace(None);
++                    return Ok(Step::Eval(value));
++                }
+                 syntax.stable_expansion_shape.set(starting_revision == self.expansion_revision);
+                 let immediate_call = syntax.stable_expansion_shape.get().then(|| ImmediateCall::from_form(&value)).flatten();
+                 syntax.host_expansion.replace(Some(HostExpansion {
+-                    revision: self.expansion_revision, callable, form: value.clone(), immediate_call,
++                    revision: self.expansion_revision, normal_epoch, callable, form: value.clone(), immediate_call,
+                 }));
+                 Step::Eval(value)
+             }
+diff --git a/coworkers/rbel-bootstrap/bootstrap.rs b/coworkers/rbel-bootstrap/bootstrap.rs
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -31,6 +31,7 @@
+ 
+ struct HostExpansion {
+     revision: u64,
++    normal_epoch: Option<(u64, u64)>,
+     callable: Value,
+     form: Value,
+     immediate_call: Option<Box<ImmediateCall>>,
+@@ -325,8 +326,12 @@
+     #[cfg(not(rbel_startup_images))]
+     return eval::Evaluator::bundled_document("scratch.rbel.md");
+     #[cfg(rbel_startup_images)]
+-    eval::Evaluator::restore_library(source::Document::stdin()?,
+-        include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))
++    {
++        let mut evaluator = eval::Evaluator::restore_library(source::Document::stdin()?,
++            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))?;
++        evaluator.certify_bundled_normal_macros();
++        Ok(evaluator)
++    }
+ }
+ 
+ #[cfg(rbel_startup_builder)]
+diff --git a/coworkers/rbel-bootstrap/build.sh b/coworkers/rbel-bootstrap/build.sh
+--- a/coworkers/rbel-bootstrap/build.sh
++++ b/coworkers/rbel-bootstrap/build.sh
+@@ -15,6 +15,7 @@
+     cat > "$work/compiled.rs" <<'RUST'
+ const LITERALS: usize = 0;
+ const NATIVE: &[Entry] = &[];
++const NORMAL_MACRO_SOURCES_AUDITED: bool = false;
+ const PUBLIC_PLAN: Option<PublicLowerer> = None;
+ const PUBLIC_REGION: Option<PublicLowerer> = None;
+ const PUBLIC_LIBRARY: &[&str] = &[];
+diff --git a/coworkers/rbel-bootstrap/compile_bel.py b/coworkers/rbel-bootstrap/compile_bel.py
+--- a/coworkers/rbel-bootstrap/compile_bel.py
++++ b/coworkers/rbel-bootstrap/compile_bel.py
+@@ -727,6 +727,41 @@
+     'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
+ }
+ 
++# Audited complete private bootstrap/setup pipeline for the narrow normal
++# macro certificate. A mismatch disables only that certificate, not NATIVE.
++NORMAL_MACRO_SOURCES = {
++    'areas/rbel/base.bel': '46e502413784f525056710991672da2b056e11fca3fcdf5d129caf522d7ccaa6',
++    'areas/rbel/bel.rbel.md': 'e0e2cd50f5a2ede8fea7017776fea6e6eac0f580ae151774cf5e58a41db8647d',
++    'areas/rbel/bootstrap-arithmetic.bel': 'e68f1e401e64b5e7bf1265a83cd1952a68249a355f2601107fafc65ec2ac1019',
++    'areas/rbel/bootstrap-assignment.bel': 'c6ea0a3bea50f1a4aee59ebf76888f8f4867e2364458603df9d2531c16ca09c9',
++    'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
++    'areas/rbel/bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
++    'areas/rbel/bootstrap-dispatch.bel': 'eb44adfeaec5e85e71ec4d1726aa75318d1174d310c32131731c3f6e43823fda',
++    'areas/rbel/bootstrap-fences.bel': '2290d8c316a3840c3986724d97524f07938eca20fed5f60bc6e0d91d52081bcc',
++    'areas/rbel/bootstrap-io.bel': '8f8873f40f727d8d6d4509e830e82b28d7f33912b7de36b4e861c164140b8f57',
++    'areas/rbel/bootstrap-library.bel': '75d6eeeb51bf20fdec398d631a8bbe676c262a29a734f26ef761855c03cd6737',
++    'areas/rbel/bootstrap-numeric.bel': 'f80bde04faf1d838357360d070045f852e7a478ea6a9a6537d5c5252ab4ceefe',
++    'areas/rbel/bootstrap-optimizer.bel': '88b598408f293ccd3b7611474f6a8b61c630fb87eeaa73bbfb742f084185467c',
++    'areas/rbel/bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
++    'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
++    'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
++    'areas/rbel/bootstrap-words.bel': '7372855cfe23d940416cae9b0c50a10db291557dba13fa48ce8b38b9762c1312',
++    'areas/rbel/cli.rbel.md': 'e055a2cbf2447dc1eb531bd6dceda9f7dd8d54d238173a9a829c80cdccd19c45',
++    'areas/rbel/rbel.rbel.md': 'ad6ec0323bafce785817912b7021355faaf2a0820d07f5ea404f697ef4a49616',
++    'areas/rbel/repl-reader.rbel.md': '27d39f8973c28d2e55e4290299ecddb9c574faf95ec5ce6862a565530141db92',
++    'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
++    'areas/rbel/repl.rbel.md': '48135428433d8f083effa3ff646c932f4d6357f1ada6fe5e970189ef2142aad5',
++    'areas/rbel/scratch.rbel.md': '32756bf65e4c8b64c5323d21701a202e78e9a02156c2a34c7f0f92950c9cb052',
++    'areas/rbel/stdlib.rbel.md': 'c1ed5d3a68760fc328e5adda18ca17cc763adcae3a61b6b6602b2a3cdbdc0e11',
++}
++
++def normal_macro_sources_audited():
++    try:
++        return all(hashlib.sha256((root / name).read_bytes()).hexdigest() == expected
++                   for name, expected in NORMAL_MACRO_SOURCES.items())
++    except OSError:
++        return False
++
+ REFERENCE_FORMS = {
+     ('def', 'rbel/evaluate-form'): '7333e478c85dd81c93f2dbdf15fbfb6475a3abe1dfd385b9f5a98cd775dc92d6',
+     ('def', 'rbel/example-result'): 'de19b564faa9872a80d2bf197a1324f399a2d1ed2b1cdc75af11b4c9858fccf3',
+@@ -1023,6 +1058,7 @@
+     assert dependencies <= bootstrap_compiled | guarded_helpers
+     names = ", ".join(json.dumps(name) for name in sorted(dependencies))
+     public = [
++        f"const NORMAL_MACRO_SOURCES_AUDITED: bool = {str(normal_macro_sources_audited()).lower()};",
+         "const PUBLIC_PLAN: Option<PublicLowerer> = Some(public_plan_root);",
+         "const PUBLIC_REGION: Option<PublicLowerer> = Some(public_region_root);",
+         f"const PUBLIC_LIBRARY: &[&str] = &[{names}];",
+@@ -1036,6 +1072,7 @@
+         text = render()
+     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
+         text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\n"
++                "const NORMAL_MACRO_SOURCES_AUDITED: bool = false;\n"
+                 "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
+                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
+                 "const PUBLIC_LIBRARY: &[&str] = &[];\n")
+diff --git a/coworkers/rbel-bootstrap/document_repl.rs b/coworkers/rbel-bootstrap/document_repl.rs
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -25,6 +25,7 @@
+                 include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
+             )?;
+             evaluator.activate_bundled_compiler(true);
++            evaluator.certify_bundled_normal_macros();
+             (evaluator, state)
+         }
+         _ => prepare(Evaluator::for_stdin_document()?, startup, &text)?,
+diff --git a/coworkers/rbel-bootstrap/eval.rs b/coworkers/rbel-bootstrap/eval.rs
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -3,6 +3,8 @@
+ mod startup_image;
+ #[path = "base.rs"]
+ mod base;
++#[path = "macro_cache.rs"]
++mod macro_cache;
+ #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+ #[path = "library.rs"]
+ mod library;
+@@ -118,6 +120,7 @@
+ }
+ 
+ struct BundledCompiler {
++    attached: bool,
+     repl: bool,
+     expansion: u64,
+     dependencies: Option<(u64, u64)>,
+@@ -125,6 +128,7 @@
+ 
+ pub(super) struct Evaluator {
+     globals: GlobalBindings,
++    normal_macros: Option<macro_cache::Certificate>,
+     pub(super) streams: super::streams::Streams,
+     #[cfg(not(target_os = "wasi"))]
+     codex: Option<super::codex_adapter::CodexAdapter>,
+@@ -274,11 +278,16 @@
+ 
+     fn for_execution(document: Document) -> Result<Self> {
+         #[cfg(rbel_startup_images)]
+-        return Self::restore_library(document, include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")));
++        {
++            let mut evaluator = Self::restore_library(document, include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")))?;
++            evaluator.certify_bundled_normal_macros();
++            return Ok(evaluator);
++        }
+         #[cfg(not(rbel_startup_images))]
+         {
+             let mut evaluator = Self::bootstrap(document)?;
+             evaluator.evaluate_source(Source::Bundled("rbel.rbel.md"))?;
++            evaluator.certify_bundled_normal_macros();
+             Ok(evaluator)
+         }
+     }
+@@ -400,10 +409,12 @@
+ 
+     pub(super) fn load_repl(&mut self) -> Result<()> {
+         let trusted = self.has_bundled_compiler();
++        let normal_epoch = self.normal_macro_epoch();
+         self.evaluate_source(Source::Bundled("repl.rbel.md"))?;
+         if trusted {
+             self.activate_bundled_compiler(true);
+         }
++        self.refresh_normal_macros_after_repl(normal_epoch);
+         Ok(())
+     }
+ 
+@@ -430,6 +441,7 @@
+ 
+     pub(super) fn activate_bundled_compiler(&mut self, _include_repl: bool) {
+         self.bundled_compiler = Some(BundledCompiler {
++            attached: false,
+             repl: false,
+             expansion: self.expansion_revision,
+             dependencies: None,
+@@ -438,6 +450,7 @@
+         let full = base::aot::attach(self, _include_repl);
+         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+         if full || (_include_repl && base::aot::attach(self, false)) {
++            self.bundled_compiler.as_mut().unwrap().attached = true;
+             self.bundled_compiler.as_mut().unwrap().repl = full && _include_repl;
+             self.library = library::Library::prepare(&self.globals);
+             let dependencies = self.compiler_dependencies();
+diff --git a/coworkers/rbel-bootstrap/startup_image.rs b/coworkers/rbel-bootstrap/startup_image.rs
+--- a/coworkers/rbel-bootstrap/startup_image.rs
++++ b/coworkers/rbel-bootstrap/startup_image.rs
+@@ -111,7 +111,9 @@
+                     }
+                 }
+                 let expansion = pair.host_expansion.borrow();
+-                let expansion = expansion.as_ref().filter(|cache| cache.revision == self.expansion_revision);
++                let expansion = expansion.as_ref().filter(|cache|
++                    cache.revision == self.expansion_revision && cache.normal_epoch.is_none()
++                    && super::macro_cache::static_macro_tag(&cache.callable));
+                 bytes.push(u8::from(expansion.is_some()));
+                 if let Some(cache) = expansion {
+                     bytes.push(u8::from(pair.stable_expansion_shape.get()));
+@@ -375,6 +377,10 @@
+         for (index, node) in nodes.iter().enumerate() {
+             match node {
+                 Node::Pair(pair, _, _, Some(cache)) => {
++                    let callable = decoder.value(cache.callable)?;
++                    // Images never confer normal-macro trust, including older
++                    // images containing a normal expansion without an epoch.
++                    if !super::macro_cache::static_macro_tag(&callable) { continue; }
+                     let form = decoder.value(cache.form)?;
+                     let immediate_call = if cache.immediate {
+                         Some(ImmediateCall::from_form(&form).ok_or("bad startup immediate call")?)
+@@ -384,7 +390,8 @@
+                     pair.stable_expansion_shape.set(cache.stable_shape);
+                     pair.host_expansion.replace(Some(HostExpansion {
+                         revision: 0,
+-                        callable: decoder.value(cache.callable)?,
++                        normal_epoch: None,
++                        callable,
+                         form,
+                         immediate_call,
+                     }));
+@@ -402,7 +409,7 @@
+         let evaluator = Self {
+             #[cfg(not(target_os = "wasi"))]
+             codex: None,
+-            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
++            streams: Default::default(), normal_macros: None, globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
+             expansion_revision: 0, bundled_compiler: None,
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+             compiled_literals: Vec::new(),
+diff --git a/coworkers/rbel-bootstrap/macro_cache.rs b/coworkers/rbel-bootstrap/macro_cache.rs
+--- /dev/null
++++ b/coworkers/rbel-bootstrap/macro_cache.rs
+@@ -0,0 +1,119 @@
++//! Narrow trust for four audited private syntax constructors. This is not
++//! a general purity assertion for macros or for decoded evaluator images.
++use super::*;
++use crate::HostExpansion;
++
++const MACROS: &[&str] = &["and", "or", "case", "fu"];
++const CONSUMERS: &[&str] = &["fn", "if", "quote", "let", "future-frame", "id", "car", "cdr", "and", "or"];
++const HELPERS: &[&str] = &["no", "join", "list", "cons", "append", "reduce",
++    "bootstrap-or-form", "bootstrap-thunk-form", "bootstrap-case-value", "bootstrap-case-tail",
++    "bootstrap-case-arm", "bootstrap-case-function", "bootstrap-case-thunks", "bootstrap-case-select",
++    "bootstrap-template", "bootstrap-parameter-list-p", "bootstrap-expand-fn", "host-expand-pattern-fn", "host-pattern-bind",
++    "host-pattern-list", "host-pattern-let", "host-fresh-name", "host-pattern-contains"];
++
++pub(super) struct Certificate {
++    epoch: (u64, u64),
++    macros: Vec<(Rc<str>, Value)>,
++    consumers: Vec<(Rc<str>, Value)>,
++    helpers: Vec<(Rc<str>, Value)>,
++}
++
++fn macro_tag(value: &Value, expected: &str) -> bool {
++    let Value::Pair(root) = value else { return false };
++    let root = root.borrow();
++    if !matches!(&root.0, Value::Symbol(lit) if lit.as_ref() == "lit") { return false; }
++    let Value::Pair(fields) = &root.1 else { return false };
++    let fields = fields.borrow();
++    if !matches!(&fields.0, Value::Symbol(tag) if tag.as_ref() == expected) { return false; }
++    let Value::Pair(last) = &fields.1 else { return false };
++    let exact = matches!(last.borrow().1, Value::Nil);
++    exact
++}
++
++pub(super) fn normal_macro_tag(value: &Value) -> bool { macro_tag(value, "mac") }
++pub(super) fn static_macro_tag(value: &Value) -> bool { macro_tag(value, "static-mac") }
++
++impl Evaluator {
++    fn normal_macro_attachment_valid(&self) -> bool {
++        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
++        return base::aot::normal_macro_sources_audited()
++            && self.bundled_compiler.as_ref().is_some_and(|compiler|
++                compiler.attached && compiler.dependencies == Some(self.compiler_dependencies()));
++        #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
++        false
++    }
++
++    // Call only after constructing a fresh evaluator from audited bundled
++    // sources or a particular embedded image, before evaluating user content.
++    // Generic decode/restore and ordinary compiler reattachment never call it.
++    pub(in super::super) fn certify_bundled_normal_macros(&mut self) {
++        if self.normal_macros.is_some() || !self.normal_macro_attachment_valid() { return; }
++        let capture = |names: &[&str]| names.iter().map(|name|
++            self.globals.get(*name).cloned().map(|value| (Rc::from(*name), value)))
++            .collect::<Option<Vec<_>>>();
++        let (Some(macros), Some(consumers), Some(helpers)) =
++            (capture(MACROS), capture(CONSUMERS), capture(HELPERS)) else { return };
++        if !macros.iter().all(|(_, value)| normal_macro_tag(value)) { return; }
++        // Successful attachment already protects the complete private graph;
++        // an unchanged dependency epoch makes a second walk unnecessary.
++        self.normal_macros = Some(Certificate { epoch: self.compiler_dependencies(), macros, consumers, helpers });
++    }
++
++    pub(super) fn normal_macro_epoch(&self) -> Option<(u64, u64)> {
++        let certificate = self.normal_macros.as_ref()?;
++        (certificate.epoch == self.compiler_dependencies() && self.normal_macro_attachment_valid())
++            .then_some(certificate.epoch)
++    }
++
++    pub(super) fn normal_macro_allowed(&self, callable: &Value, scope: &Scope) -> Option<(u64, u64)> {
++        let epoch = self.normal_macro_epoch()?;
++        let certificate = self.normal_macros.as_ref()?;
++        if !certificate.macros.iter().any(|(_, expected)| identical(callable, expected)) { return None; }
++        certificate.consumers.iter().all(|(name, expected)|
++            scope.get(name).cloned().or_else(|| self.globals.lookup(name))
++                .is_some_and(|actual| identical(&actual, expected)))
++            .then_some(epoch)
++    }
++
++    pub(super) fn normal_macro_operands_safe(&self, callable: &Value, operands: &[Value]) -> bool {
++        let fu = self.normal_macros.as_ref().is_some_and(|certificate|
++            certificate.macros.iter().any(|(name, value)| name.as_ref() == "fu" && identical(value, callable)));
++        if !fu { return true; }
++        // Pattern fn expansion allocates guards containing caller-visible
++        // syntax. Only the direct rbel-closure constructor is reusable here.
++        let Some(mut parameters) = operands.first().cloned() else { return false };
++        for _ in 0..128 {
++            match parameters {
++                Value::Nil | Value::Symbol(_) => return true,
++                Value::Pair(pair) => {
++                    let (head, tail) = pair.borrow().clone();
++                    if !matches!(head, Value::Symbol(_)) { return false; }
++                    parameters = tail;
++                }
++                _ => return false,
++            }
++        }
++        false
++    }
++
++    pub(super) fn expansion_cache_valid(&self, cache: &HostExpansion, scope: &Scope) -> bool {
++        cache.revision == self.expansion_revision && match cache.normal_epoch {
++            Some(epoch) => self.normal_macro_allowed(&cache.callable, scope) == Some(epoch),
++            None => static_macro_tag(&cache.callable),
++        }
++    }
++
++    pub(super) fn refresh_normal_macros_after_repl(&mut self, prior: Option<(u64, u64)>) {
++        let Some(prior) = prior else { return };
++        let Some(certificate) = self.normal_macros.as_ref() else { return };
++        if certificate.epoch != prior || self.syntax_revision != prior.0 || !self.normal_macro_attachment_valid() { return; }
++        if !certificate.macros.iter().chain(&certificate.consumers).chain(&certificate.helpers)
++            .all(|(name, expected)| self.globals.get(name).is_some_and(|actual| identical(actual, expected))) { return; }
++        let epoch = self.compiler_dependencies();
++        self.normal_macros.as_mut().unwrap().epoch = epoch;
++    }
++}
++
++#[cfg(all(test, rbel_startup_images))]
++#[path = "macro_cache_tests.rs"]
++mod tests;
+diff --git a/coworkers/rbel-bootstrap/macro_cache_tests.rs b/coworkers/rbel-bootstrap/macro_cache_tests.rs
+--- /dev/null
++++ b/coworkers/rbel-bootstrap/macro_cache_tests.rs
+@@ -0,0 +1,303 @@
++use super::*;
++
++fn form(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
++fn quote(value: Value) -> Value { list([symbol("quote"), value]) }
++macro_rules! fresh {
++    () => {{
++        if !base::aot::normal_macro_sources_audited() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
++            eprintln!("normal-macro feature case requires audited, enabled native plans");
++            return;
++        }
++        certified_evaluator()
++    }};
++}
++fn certified_evaluator() -> Evaluator {
++    let e = Evaluator::for_stdin_document().unwrap();
++    assert!(e.normal_macro_epoch().is_some(), "known bundled evaluator must be certified");
++    e
++}
++fn warm(e: &mut Evaluator) -> Value {
++    let syntax = form("(or nil (fn () 'fresh))");
++    e.runtime_form(syntax.clone()).unwrap();
++    let Value::Pair(pair) = &syntax else { unreachable!() };
++    assert!(pair.host_expansion.borrow().as_ref().unwrap().normal_epoch.is_some());
++    syntax
++}
++
++#[test]
++fn certified_normal_macros_keep_tags_and_create_fresh_values() {
++    let mut e = fresh!();
++    for name in MACROS {
++        assert!(normal_macro_tag(&e.globals[*name]));
++    }
++    for text in ["(and t (fn () 'value))", "(or nil (fn () 'value))", "(case 'a a (fn () 'value) nil)"] {
++        let syntax = form(text);
++        let first = e.runtime_form(syntax.clone()).unwrap();
++        let second = e.runtime_form(syntax.clone()).unwrap();
++        assert!(matches!(first, Value::Closure(_)) && matches!(second, Value::Closure(_)));
++        assert!(!identical(&first, &second));
++        let Value::Pair(pair) = syntax else { unreachable!() };
++        assert!(pair.host_expansion.borrow().as_ref().unwrap().normal_epoch.is_some());
++    }
++    let syntax = form("(fu (s r m) (mev s r m))");
++    let first = e.runtime_form(syntax.clone()).unwrap();
++    let second = e.runtime_form(syntax).unwrap();
++    assert!(!identical(&first, &second));
++    let future = |value| {
++        let frame = proper_list(value).unwrap();
++        proper_list(frame[0].clone()).unwrap()[2].clone()
++    };
++    assert!(!identical(&future(first), &future(second)));
++}
++
++#[test]
++fn helper_or_global_rebinding_never_recovers_trust_by_reattachment() {
++    for name in ["bootstrap-or-form", "future-frame", "join", "unrelated-private-binding"] {
++        let mut e = fresh!();
++        let syntax = warm(&mut e);
++        let original = e.globals.get(name).cloned();
++        e.globals.insert(Rc::from(name), Value::Primitive(Primitive::Id));
++        e.activate_bundled_compiler(false);
++        assert!(e.normal_macro_epoch().is_none(), "{name}");
++        if let Some(original) = original { e.globals.insert(Rc::from(name), original); }
++        e.activate_bundled_compiler(false);
++        e.certify_bundled_normal_macros();
++        assert!(e.normal_macro_epoch().is_none(), "reattachment recertified {name}");
++        let Value::Pair(pair) = syntax else { unreachable!() };
++        assert!(!e.expansion_cache_valid(pair.host_expansion.borrow().as_ref().unwrap(), &Scope::default()));
++    }
++}
++
++#[test]
++fn descriptor_and_helper_body_writes_permanently_invalidate_certificate() {
++    for name in ["or", "fu", "bootstrap-case-select"] {
++        let mut e = fresh!();
++        warm(&mut e);
++        let target = e.globals[name].clone();
++        let pair = match &target {
++            Value::Closure(closure) => closure.body.clone(),
++            Value::Pair(_) => target.clone(),
++            _ => panic!("mutable audited syntax"),
++        };
++        let Value::Pair(cell) = &pair else { unreachable!() };
++        assert!(cell.compiled_syntax.get());
++        let original = cell.borrow().0.clone();
++        e.runtime_call("xar", vec![pair.clone(), symbol("changed")]).unwrap();
++        assert!(e.normal_macro_epoch().is_none());
++        e.runtime_call("xar", vec![pair, original]).unwrap();
++        e.activate_bundled_compiler(false);
++        assert!(e.normal_macro_epoch().is_none());
++    }
++}
++
++#[test]
++fn all_lexical_consumers_block_warm_and_alias_cache_paths() {
++    let mut e = fresh!();
++    let syntax = warm(&mut e);
++    let Value::Pair(pair) = &syntax else { unreachable!() };
++    for name in CONSUMERS {
++        let mut scope = Scope::default();
++        scope.insert(Rc::from(*name), symbol("shadow"));
++        assert!(e.normal_macro_allowed(&e.globals["or"], &scope).is_none(), "{name}");
++        assert!(!e.expansion_cache_valid(pair.host_expansion.borrow().as_ref().unwrap(), &scope), "{name}");
++    }
++    let mut scope = Scope::default();
++    scope.insert(Rc::from("alias"), e.globals["and"].clone());
++    let alias = form("(alias t t t)");
++    e.eval(alias.clone(), &scope, 0).unwrap();
++    scope.insert(Rc::from("and"), symbol("shadow"));
++    let Value::Pair(pair) = alias else { unreachable!() };
++    assert!(!e.expansion_cache_valid(pair.host_expansion.borrow().as_ref().unwrap(), &scope));
++}
++
++#[test]
++fn lexical_car_macro_observes_fresh_case_syntax_after_warm_cache() {
++    let mut e = fresh!();
++    let syntax = form("(case 'b a 'first b 'second)");
++    crate::assert_value(&e.runtime_form(syntax.clone()).unwrap(), "second");
++    let transformer = e.runtime_form(form("(rbel-closure (operand) (list 'fn nil (list 'quote operand)))")).unwrap();
++    let replacement = list([symbol("lit"), symbol("mac"), transformer]);
++    let mut scope = Scope::default();
++    scope.insert(Rc::from("car"), replacement);
++    assert!(e.normal_macro_epoch().is_some());
++    let first = e.eval(syntax.clone(), &scope, 0).unwrap();
++    let second = e.eval(syntax, &scope, 0).unwrap();
++    assert!(matches!(first, Value::Pair(_)) && matches!(second, Value::Pair(_)));
++    assert!(!identical(&first, &second), "cached case exposed generated AST identity");
++}
++
++#[test]
++fn custom_normal_macro_effects_and_quoted_data_are_not_cached() {
++    let mut e = fresh!();
++    e.runtime_form(form("(set macro-events (join nil nil))")).unwrap();
++    e.runtime_form(form("(mac replacement args (let changed (xdr macro-events (join 'called (cdr macro-events))) (list 'quote (list 'fresh))))")).unwrap();
++    e.globals.insert(Rc::from("or"), e.globals["replacement"].clone());
++    let syntax = form("(or)");
++    let first = e.runtime_form(syntax.clone()).unwrap();
++    let second = e.runtime_form(syntax.clone()).unwrap();
++    assert!(!identical(&first, &second));
++    crate::assert_value(&e.runtime_form(symbol("macro-events")).unwrap(), "(nil called called)");
++    let Value::Pair(pair) = syntax else { unreachable!() };
++    assert!(pair.host_expansion.borrow().is_none());
++}
++
++#[cfg(rbel_startup_images)]
++#[test]
++fn generic_image_restore_grants_no_certificate_or_normal_expansions() {
++    let mut e = fresh!();
++    let syntax = warm(&mut e);
++    let bytes = e.encode_startup(&syntax).unwrap();
++    let (mut restored, syntax) = Evaluator::decode_startup(Document::stdin().unwrap(), &bytes).unwrap();
++    assert!(restored.normal_macros.is_none());
++    let Value::Pair(pair) = &syntax else { unreachable!() };
++    assert!(pair.host_expansion.borrow().is_none());
++    restored.activate_bundled_compiler(false);
++    assert!(restored.normal_macro_epoch().is_none());
++    restored.runtime_form(syntax).unwrap();
++    let generic = Evaluator::restore_library(Document::stdin().unwrap(), &bytes).unwrap();
++    assert!(generic.normal_macros.is_none());
++}
++
++#[test]
++fn bundled_repl_load_refreshes_only_an_existing_valid_certificate() {
++    let mut e = fresh!();
++    e.load_repl().unwrap();
++    assert!(e.normal_macro_epoch().is_some());
++    let mut untrusted = fresh!();
++    untrusted.globals.insert(Rc::from("unrelated-private-binding"), symbol("changed"));
++    untrusted.load_repl().unwrap();
++    assert!(untrusted.normal_macro_epoch().is_none());
++}
++
++
++#[test]
++fn only_exact_static_macro_records_need_no_normal_certificate() {
++    let e = fresh!();
++    for callable in [Value::Nil, Value::Primitive(Primitive::Id), list([symbol("junk"), symbol("static-mac"), Value::Nil]), list([symbol("lit"), symbol("mac"), Value::Nil]), list([symbol("lit"), symbol("static-mac"), Value::Nil, Value::Nil])] {
++        let cached = HostExpansion { revision: e.expansion_revision, normal_epoch: None, callable, form: symbol("ready"), immediate_call: None };
++        assert!(!e.expansion_cache_valid(&cached, &Scope::default()));
++    }
++    let cyclic = Value::pair(symbol("lit"), Value::Nil);
++    let Value::Pair(pair) = &cyclic else { unreachable!() };
++    pair.borrow_mut().1 = cyclic.clone();
++    assert!(!static_macro_tag(&cyclic));
++}
++
++#[test]
++fn pattern_fu_preserves_generated_predicate_syntax_freshness() {
++    for enabled in [false, true] {
++        let mut e = fresh!();
++        if !enabled { e.normal_macros = None; }
++        let events = list([Value::Nil]);
++        let mut factory = proper_list(form("((rbel-closure (events) (rbel-closure (operand) (let recorded (xdr events (join operand (cdr events))) ''t))) 'placeholder)")).unwrap();
++        factory[1] = quote(events.clone());
++        let transformer = e.runtime_form(list(factory)).unwrap();
++        let mut scope = Scope::default();
++        scope.insert(Rc::from("predicate"), list([symbol("lit"), symbol("mac"), transformer]));
++        let syntax = form("(fu ((t x predicate)) 'ready)");
++        let future = |value| {
++            let frame = proper_list(value).unwrap();
++            proper_list(frame[0].clone()).unwrap()[2].clone()
++        };
++        let first = future(e.eval(syntax.clone(), &scope, 0).unwrap());
++        let second = future(e.eval(syntax.clone(), &scope, 0).unwrap());
++        assert_eq!(e.normal_macro_epoch().is_some(), enabled);
++        // Construct both futures before the predicate's observation writes;
++        // those writes cannot unshare an already captured generated body.
++        crate::assert_value(&e.call(first, vec![symbol("atom")], &Scope::default(), 0).unwrap(), "ready");
++        crate::assert_value(&e.call(second, vec![symbol("atom")], &Scope::default(), 0).unwrap(), "ready");
++        let recorded = proper_list(events).unwrap();
++        assert_eq!(recorded.len(), 3);
++        assert!(!identical(&recorded[1], &recorded[2]), "pattern FU shared generated predicate syntax");
++        let Value::Pair(pair) = syntax else { unreachable!() };
++        assert!(pair.host_expansion.borrow().is_none());
++    }
++}
++
++#[test]
++fn destructured_fu_error_literals_match_uncached_reference() {
++    for enabled in [false, true] {
++        let mut e = fresh!();
++        if !enabled { e.normal_macros = None; }
++        let transformer = e.runtime_form(form("(rbel-closure (message) (list 'quote message))")).unwrap();
++        let mut scope = Scope::default();
++        scope.insert(Rc::from("err"), list([symbol("lit"), symbol("mac"), transformer]));
++        let syntax = form("(fu ((x)) 'ready)");
++        let future = |value| {
++            let frame = proper_list(value).unwrap();
++            proper_list(frame[0].clone()).unwrap()[2].clone()
++        };
++        let first = future(e.eval(syntax.clone(), &scope, 0).unwrap());
++        let second = future(e.eval(syntax.clone(), &scope, 0).unwrap());
++        let first = e.call(first, vec![symbol("atom")], &Scope::default(), 0).unwrap();
++        let second = e.call(second, vec![symbol("atom")], &Scope::default(), 0).unwrap();
++        crate::assert_value(&first, "(quote underargs)");
++        assert!(identical(&first, &second), "the reference helper's literal is shared");
++        let Value::Pair(pair) = syntax else { unreachable!() };
++        assert!(pair.host_expansion.borrow().is_none());
++        for text in ["(fu ((t x pair)) 'ready)", "(fu ((o x)) 'ready)"] {
++            let syntax = form(text);
++            e.runtime_form(syntax.clone()).unwrap();
++            let Value::Pair(pair) = syntax else { unreachable!() };
++            assert!(pair.host_expansion.borrow().is_none());
++        }
++    }
++}
++
++#[test]
++fn lexical_id_macro_cannot_observe_a_warm_aliased_case_quote_node() {
++    fn id_quote(value: &Value, fuel: &mut usize) -> Option<Value> {
++        *fuel = fuel.checked_sub(1)?;
++        let Value::Pair(pair) = value else { return None };
++        let (head, tail) = pair.borrow().clone();
++        if identical(&head, &symbol("id")) {
++            let arguments = proper_list(tail.clone()).ok()?;
++            if arguments.len() == 2 { return Some(arguments[1].clone()); }
++        }
++        if identical(&head, &symbol("quote")) || identical(&head, &symbol("lit")) { return None; }
++        id_quote(&head, fuel).or_else(|| id_quote(&tail, fuel))
++    }
++    let mut e = fresh!();
++    let mut scope = Scope::default();
++    scope.insert(Rc::from("alias"), e.globals["case"].clone());
++    let syntax = form("(alias 'b a 'first b 'second 'default)");
++    crate::assert_value(&e.eval(syntax.clone(), &scope, 0).unwrap(), "second");
++    let Value::Pair(pair) = &syntax else { unreachable!() };
++    let saved = id_quote(&pair.host_expansion.borrow().as_ref().unwrap().form, &mut 2048).unwrap();
++    let mut factory = proper_list(form("((rbel-closure (saved) (rbel-closure (left right) (list 'quote (id right saved)))) 'placeholder)")).unwrap();
++    factory[1] = quote(saved);
++    let transformer = e.runtime_form(list(factory)).unwrap();
++    scope.insert(Rc::from("id"), list([symbol("lit"), symbol("mac"), transformer]));
++    assert!(e.normal_macro_epoch().is_some());
++    crate::assert_value(&e.eval(syntax, &scope, 0).unwrap(), "default");
++}
++
++#[test]
++fn source_audit_flag_controls_bundled_certificate() {
++    let e = Evaluator::for_stdin_document().unwrap();
++    let attached = e.bundled_compiler.as_ref().is_some_and(|compiler|
++        compiler.attached && compiler.dependencies == Some(e.compiler_dependencies()));
++    if std::env::var_os("RBEL_TEST_EXPECT_MACRO_AUDIT_DISABLED").is_some() {
++        assert!(!base::aot::normal_macro_sources_audited());
++        assert!(attached, "an audit-only mismatch must retain unrelated native plans");
++        assert!(e.normal_macros.is_none());
++    }
++    assert_eq!(e.normal_macro_epoch().is_some(), base::aot::normal_macro_sources_audited() && attached);
++}
++
++
++#[test]
++fn warm_logical_aliases_honor_lexical_recursive_macro_consumers() {
++    let mut e = fresh!();
++    for (name, text) in [("and", "(alias t t t)"), ("or", "(alias nil nil t)")] {
++        let mut scope = Scope::default();
++        scope.insert(Rc::from("alias"), e.globals[name].clone());
++        let syntax = form(text);
++        crate::assert_value(&e.eval(syntax.clone(), &scope, 0).unwrap(), "t");
++        let transformer = e.runtime_form(form("(rbel-closure args ''shadow)")).unwrap();
++        scope.insert(Rc::from(name), list([symbol("lit"), symbol("mac"), transformer]));
++        let Value::Pair(pair) = &syntax else { unreachable!() };
++        assert!(!e.expansion_cache_valid(pair.host_expansion.borrow().as_ref().unwrap(), &scope));
++        crate::assert_value(&e.eval(syntax, &scope, 0).unwrap(), "shadow");
++    }
++}

@@ -2588,6 +2588,28 @@ The completion-only cleanup passed all 14 focused tests again. Five alternating 
 A new uninstrumented real screen matched every submission and rendered output: bell 254 → 222 ms, exit 335 → 279 ms, load 27.031 → 21.386 s. These are one-pair screen timings, not confirmation medians. Main was fetched again and remains `9cc3884`. Freeze production code before the audit-disabled build, full native/Wasm checks and independent five-sample document/real-workflow confirmation. Retain only after those results support it.
 
 
+## Computed macro operators and captured operands
+
+The preceding frozen cache variant passed all 190 native tests in 671.95 seconds. A subsequent concrete review counterexample nevertheless found a correctness failure, so that result does not establish acceptance of the revised source.
+
+The VM captures an operand vector before evaluating a computed operator. If that operator rewrites the call's original operand spine and returns a canonical macro, the first invocation correctly uses the old captured vector. The cache incorrectly stamped that expansion with the later revision, allowing the next invocation to reuse the old operands. Clean main returned `(old new)` for normal and, while the candidate returned `(old old)`. A static quote variant reproduced the underlying bug on clean main as well. These are tiny behavior probes, not performance measurements.
+
+Fix the shared operator path by carrying the operand-capture revision across computed-operator evaluation. A changed revision invokes the transformer once through the ordinary macro continuation and skips cache lookup/storage for that activation. Preserve the separate pre-transformer revision and existing static-transformer source-mutation behavior. This changes no operator/initializer evaluation order and replays no effects.
+
+A feature-independent regression covers normal and and an explicit static transformer with `old/new/new`, checks the first activation leaves no cache, and checks a later quiet static activation can cache. It passes alongside three existing static tests, all 14 certificate tests and the existing image/source-mutation test with its original assertions unchanged. Keep this correctness fix independently identifiable if the performance cache later fails retention. Refreeze the source and restart acceptance checks after review.
+
+The benchmark/profile PR #64 merged at `d1b9221` after explicit user approval. Automatic approval review had initially rejected that protected-main merge for missing explicit approval and review/CI confirmation; the user then approved #64 directly. Draft #65 now targets main. The pre-fix validation tree is preserved at 6d5ae5b and on archive branch codex/rbel-call-entry-survey; the rebased pre-fix PR head 09e1876 has the identical tree. The next fix changes that frozen runtime, so new validation must name the revised commit.
+
+
+## Private macro cache rejected; retain the generic correctness fix
+
+Final frozen `5797190` failed the original primary gate with five alternating samples: field/read 4.237425 → 3.839567 ms (9.389%), literal two writes 3.364770 → 3.028517 ms (9.9933%). The latter is strictly below 10%; do not round it into retention. Writer improved 3.68% and secondary withs improved 12.43%, but those do not replace the predefined primaries. All expectations and focused checks passed. Stop longer performance-cache validation, remove the cache from the production candidate and preserve the complete record. [All rejected variants, patches and raw results](results/dungeon-moves/private-macro-rejected/README.md)
+
+Keep the operand-capture fix independently because its static variant corrects a preexisting wrong result. Prepare it against merged main `d1b9221`, with only the shared revision propagation/bypass and the feature-independent normal/static regression. The original normal AND and static QUOTE fixtures both return `(old new)` with the fixed build. Neither protected reference source changes. The cache implementation, additional source receipts and memo additions are removed from the live candidate and retained in the archive branch `codex/rbel-rejected-macro-cache` at 5797190.
+
+The next production PR scope is this generic correctness fix and its evidence. Validate it against the original cases, core language/native/Wasm checks and benchmark guardrails. Existing len and withs misses remain unchanged on main and become the next optimization priorities after this milestone. Their independent source-replay/canonical-expansion trial preparation remains unbuilt and unmeasured.
+
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

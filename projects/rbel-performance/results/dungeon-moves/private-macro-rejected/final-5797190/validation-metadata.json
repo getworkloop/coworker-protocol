@@ -1,0 +1,7 @@
+{
+  "archive_commit": "5797190",
+  "baseline_runtime_commit": "9cc3884",
+  "baseline_binary": "/tmp/rbel-main-9cc3884/rbel",
+  "candidate_binary": "/tmp/private-macro-confirm-5797190/rbel",
+  "tree": "89ce11d7bf75a337a329f7227644a2181d100083"
+}

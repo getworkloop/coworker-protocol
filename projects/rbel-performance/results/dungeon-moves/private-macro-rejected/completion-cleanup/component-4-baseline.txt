@@ -1,0 +1,4 @@
+loaded-sequential-writes 0.004242000
+loaded-writer-dynamic 0.000970807
+loaded-two-writes-dynamic 0.003589312
+loaded-two-writes-withs-dynamic 0.020627981
