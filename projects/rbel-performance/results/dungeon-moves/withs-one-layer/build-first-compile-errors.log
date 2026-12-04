@@ -1,0 +1,68 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+error[E0425]: cannot find function `pair_field` in this scope
+   --> /tmp/rbel-withs-one-layer-2eaf829/coworkers/rbel-bootstrap/library.rs:917:28
+    |
+917 |             let original = pair_field(&args, false).unwrap();
+    |                            ^^^^^^^^^^ not found in this scope
+    |
+note: function `crate::eval::base::pair_field` exists but is inaccessible
+   --> /tmp/rbel-withs-one-layer-2eaf829/coworkers/rbel-bootstrap/base.rs:455:1
+    |
+455 | fn pair_field(value: &Value, head: bool) -> Result<Value> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not accessible
+
+error[E0425]: cannot find function `pair_field` in this scope
+   --> /tmp/rbel-withs-one-layer-2eaf829/coworkers/rbel-bootstrap/library.rs:924:43
+    |
+924 |                 for _ in 0..skip { tail = pair_field(&tail, false).unwrap(); }
+    |                                           ^^^^^^^^^^ not found in this scope
+    |
+note: function `crate::eval::base::pair_field` exists but is inaccessible
+   --> /tmp/rbel-withs-one-layer-2eaf829/coworkers/rbel-bootstrap/base.rs:455:1
+    |
+455 | fn pair_field(value: &Value, head: bool) -> Result<Value> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not accessible
+
+error[E0425]: cannot find function `pair_field` in this scope
+   --> /tmp/rbel-withs-one-layer-2eaf829/coworkers/rbel-bootstrap/library.rs:937:33
+    |
+937 |                 let remaining = pair_field(&pair_field(&field(args.clone(), 0), false).unwrap(), false).unwrap();
+    |                                 ^^^^^^^^^^ not found in this scope
+    |
+note: function `crate::eval::base::pair_field` exists but is inaccessible
+   --> /tmp/rbel-withs-one-layer-2eaf829/coworkers/rbel-bootstrap/base.rs:455:1
+    |
+455 | fn pair_field(value: &Value, head: bool) -> Result<Value> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not accessible
+
+error[E0425]: cannot find function `pair_field` in this scope
+   --> /tmp/rbel-withs-one-layer-2eaf829/coworkers/rbel-bootstrap/library.rs:937:45
+    |
+937 |                 let remaining = pair_field(&pair_field(&field(args.clone(), 0), false).unwrap(), false).unwrap();
+    |                                             ^^^^^^^^^^ not found in this scope
+    |
+note: function `crate::eval::base::pair_field` exists but is inaccessible
+   --> /tmp/rbel-withs-one-layer-2eaf829/coworkers/rbel-bootstrap/base.rs:455:1
+    |
+455 | fn pair_field(value: &Value, head: bool) -> Result<Value> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not accessible
+
+error[E0624]: method `call` is private
+   --> /tmp/rbel-withs-one-layer-2eaf829/coworkers/rbel-bootstrap/library.rs:940:28
+    |
+940 |             Primitive::Xar.call(&mut e, &[first_body, symbol("changed")]).unwrap();
+    |                            ^^^^ private method
+    |
+   ::: /tmp/rbel-withs-one-layer-2eaf829/coworkers/rbel-bootstrap/base.rs:257:5
+    |
+257 |     fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+    |     ------------------------------------------------------------------------- private method defined here
+
+error: aborting due to 5 previous errors
+
+Some errors have detailed explanations: E0425, E0624.
+For more information about an error, try `rustc --explain E0425`.

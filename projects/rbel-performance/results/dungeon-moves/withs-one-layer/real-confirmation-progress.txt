@@ -1,0 +1,14 @@
+pair 0 passed
+pair 1 passed
+pair 2 passed
+pair 3 passed
+pair 4 passed
+pair 5 passed
+candidate startup 22.0 20.0 23.0
+candidate load_prepared_adventure 19187.0 18803.0 21616.0
+candidate examine_bell 241.0 237.0 294.0
+candidate leave_crypt 271.0 265.0 319.0
+baseline startup 22.0 22.0 24.0
+baseline load_prepared_adventure 19223.0 19172.0 19814.0
+baseline examine_bell 254.0 253.0 268.0
+baseline leave_crypt 280.0 279.0 299.0

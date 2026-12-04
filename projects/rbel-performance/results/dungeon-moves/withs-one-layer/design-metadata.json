@@ -1,0 +1,9 @@
+{
+  "base_commit": "2eaf829",
+  "origin_main": "2eaf829f5fdbd2675e62767e5400e5f902635aa9",
+  "built": false,
+  "executed": false,
+  "primary": "loaded-two-writes-withs-dynamic",
+  "secondary": "pure-loaded-withs-dynamic",
+  "notes": "Only scratch source edits. CPU reserved for predicate_timer. No figures selected."
+}

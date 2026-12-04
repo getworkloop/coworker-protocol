@@ -1,0 +1,32 @@
+PASS baseline
+PASS candidate
+[
+  {
+    "phase": "startup",
+    "baseline_seconds": 0.018,
+    "candidate_seconds": 0.022,
+    "change_percent": 22.222222222222232,
+    "exact_source_and_output_parity": true
+  },
+  {
+    "phase": "load_prepared_adventure",
+    "baseline_seconds": 19.481,
+    "candidate_seconds": 19.266,
+    "change_percent": -1.1036394435604113,
+    "exact_source_and_output_parity": true
+  },
+  {
+    "phase": "examine_bell",
+    "baseline_seconds": 0.254,
+    "candidate_seconds": 0.246,
+    "change_percent": -3.149606299212604,
+    "exact_source_and_output_parity": true
+  },
+  {
+    "phase": "leave_crypt",
+    "baseline_seconds": 0.281,
+    "candidate_seconds": 0.272,
+    "change_percent": -3.2028469750889688,
+    "exact_source_and_output_parity": true
+  }
+]

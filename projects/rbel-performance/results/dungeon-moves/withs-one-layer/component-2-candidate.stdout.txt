@@ -1,0 +1,4 @@
+pure-loaded-withs-dynamic 0.003355959
+loaded-writer-dynamic 0.001050951
+loaded-two-writes-dynamic 0.003355907
+loaded-two-writes-withs-dynamic 0.005242549

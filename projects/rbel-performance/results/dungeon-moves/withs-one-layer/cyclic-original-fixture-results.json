@@ -1,0 +1,14 @@
+[
+  {
+    "version": "baseline",
+    "timeout_seconds": 8,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "version": "candidate",
+    "timeout_seconds": 8,
+    "stdout": "",
+    "stderr": ""
+  }
+]

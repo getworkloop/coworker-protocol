@@ -2754,6 +2754,20 @@ On both moves, region dispatch built 12 canonical bridge lists and examined 924 
 Three serial samples on merged `2eaf829` passed all 39 expectations. The direct host transformer on one symbol took 0.793 µs (0.792–0.825), versus 0.316 µs (0.314–0.320) for its compiled simple helper with the same prepared operands. Empty, two-symbol, dotted, and rest controls showed the same direction. The wrapped destructuring case measured 40.593 µs. All cases meet 1 ms per operation. The original move counts justify screening a guarded simple-arm optimization on the whole workflow alongside the prepared fixture.
 
 The Python emitter can lower the unchanged host transformer body. The complex arm can invoke live rebound helpers with effects before constructing its result. Prepare an optional simple-arm plan and require an unchanged canonical classifier and expansion dependency proof before it runs. Keep the exact live transformer on decline and verify the behavior of identity, type checks, and errors before testing any speedup. [Cases, raw samples, and generator preflight](results/dungeon-moves/host-fn-expansion/README.md)
+## One-layer canonical withs screen
+
+Test the existing canonical macro expansion gate on merged 2eaf829 independently of the pending append milestone. The plain bootstrap expander emits one let and a recursive withs or an empty-binding do. It leaves the remaining binding object intact and copies only the generated body spine. Tested semantics include live helper changes, effect/error ordering, cyclic first-initializer escape, aliasing, and actual admission under ordinary lock and err.
+
+The predefined effectful three-binding case passed the five-pair screen at 20.091275 → 5.227864 ms (-73.98%); the pure control was 18.282465 → 3.345958 ms (-81.70%). Writer and nested-let controls moved less than 3%. Five new focused tests and five existing canonical macro tests pass. Preserve the initial test-only compile fixes and the invalid cyclic public apply fixture, which timed out on both binaries because it supplied quoted arguments. The corrected test constructs raw cyclic forms and checks the real nonlocal escape.
+
+One independent real pair preserved exact phase submissions/output and zero providers. Bell 254 → 246 ms, exit 281 → 272 ms, load 19.481 → 19.266 s, startup 18 → 22 ms. Full paired confirmation must assess whether the startup flag or move changes repeat. This clears the local 10% gate, neither component is below 1 ms, and neither move reaches 20 ms. [Screen record](results/dungeon-moves/withs-one-layer/README.md)
+
+
+### One-layer withs confirmation
+
+The frozen candidate passed all 193 native tests, all nine selected Wasm groups and 640 document expectations. The effectful and pure cases repeated at 20.391933 → 5.308239 ms and 18.360673 → 3.315620 ms. No document median regressed over 10%. This supports keeping the change; neither component reaches 1 ms.
+
+An excluded prime and five alternating warm Dungeon pairs all preserved exact submissions and rendered outputs, completed, and used zero providers. Medians: startup 22 → 22 ms, load 19223 → 19187 ms, bell 254 → 241 ms, exit 280 → 271 ms. The initial startup flag did not repeat. The move ranges overlap, so record the lower medians without treating them as a clean causal speedup. Both moves still miss 20 ms. [Raw confirmation evidence](results/dungeon-moves/withs-one-layer/README.md)
 
 
 ## Trial entry template
