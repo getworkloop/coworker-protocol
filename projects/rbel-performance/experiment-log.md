@@ -2938,6 +2938,16 @@ The excluded prime and five warm alternating pairs matched the archived provider
 
 **Retained for review.** All 252 native tests and 24 focused WASI tests in each AOT mode passed. The wider five pairs passed 830 expectations and introduced no target misses. The checked-reader, first association-list hit, catch/throw and bracket shorthand flags cleared in matched repeats. The initial 10,000-call apply-or check showed +11.8%, and the final matched repeat showed +1.1% at 10,000 calls and −1.0% over 100,000. Both Dungeon moves remain above 20 ms. [Paired samples, guardrails, and observer](results/dungeon-moves/fixed-private-quasiquote/README.md)
 
+## Trial N. Compile a bounded private symbol membership scan
+
+Start from merged #90 at `3234b19`. Clocked #89 root scans attributed 8.50 and 7.87 ms to disjoint pattern scans. The #90 observer matched the original phases and identified one repeated 211-value miss in 59 bell and 54 exit roots. Compile the authored car-before-cdr identity loop with a protected optional plan, retaining the reference for unsupported shapes, bounds and live rebinding. Build the observed tree before timing.
+
+Five prepared pairs took the observed miss from 137.753 to 1.371 µs. A separate candidate replay admitted all 1,395 load, 63 bell and 57 exit roots and preserved exact source and rendered output. It avoided 261,464, 12,502 and 11,424 recursive generic calls compared with the baseline observation.
+
+**Retained for review.** All 12 real replay transcripts matched. Across the five warm pairs, bell went 124 → 113 ms and exit 135 → 126 ms. Median paired savings were 11 and 10 ms. Adventure load went 10.430 → 10.231 s. The true cached launcher stayed within its 1 s target at 0.920 → 0.933 s.
+
+All 255 native tests and 27 focused WASI tests in each AOT mode passed. The wider sweep passed 830 expectations with zero new misses. The three small costs carried over from #90 were retested. A one-shot map flag cleared in the full-document repeat and the long map and rest batches stayed within 1%. The final emitter rejects duplicate and shadowing parameter names and leaves the timed generated Rust byte-identical. [Trial N evidence](results/dungeon-moves/compiled-symbol-tree-scan/README.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

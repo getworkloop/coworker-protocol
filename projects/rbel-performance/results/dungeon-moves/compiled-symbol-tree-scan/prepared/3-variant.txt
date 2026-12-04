@@ -1,0 +1,11 @@
+pattern-name-missing 0.000000333
+pattern-name-first 0.000000107
+pattern-name-last 0.000000319
+pattern-name-atom-miss 0.000000068
+pattern-name-atom-match 0.000000079
+pattern-live-size-miss 0.000001159
+pattern-live-size-late-match 0.000001229
+pattern-observed-211-miss 0.000001371
+vm-captured-rest-three 0.000000213
+vm-uncaptured-rest-three 0.000000170
+bel-map-two-lists 0.000013584

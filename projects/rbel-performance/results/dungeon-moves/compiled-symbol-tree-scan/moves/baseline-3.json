@@ -1,0 +1,34 @@
+{
+  "head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+  "dirty": true,
+  "clock": "time.perf_counter",
+  "provider_calls": 0,
+  "completed": true,
+  "shutdown": "normal exit",
+  "phases": [
+    {
+      "phase": "startup",
+      "elapsed_seconds": 0.019,
+      "submission": null,
+      "output": "```rbel example\nrbel example> "
+    },
+    {
+      "phase": "load_prepared_adventure",
+      "elapsed_seconds": 10.428,
+      "submission": "```\n```rbel code\n(load \"areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md\")\n```\n```rbel example\n(std/field dungeon-crawler/last-reply 'text)\n",
+      "output": "rbel example> ```\n```rbel code\n(load \"areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md\")\n```\n```rbel example\n(std/field dungeon-crawler/last-reply 'text)\n```\n```rbel code\n(load \"areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md\")\n```\n```rbel example\n(std/field dungeon-crawler/last-reply 'text)\n\n?> ?> nil\n=> \"The stone door scrapes open. Your torch reveals a narrow stairway descending\ninto the crypt. A bronze bell hangs beside the first step. What do you do?\n\"\nrbel example> "
+    },
+    {
+      "phase": "examine_bell",
+      "elapsed_seconds": 0.126,
+      "submission": "```\n```rbel code\n(def dungeon-play/move (send-id text)\n  (let post (cwr/send-message dungeon-crawler/you dungeon-crawler/conversation-ref\n              (list (list 'send_id send-id) (list 'text text)) '(you-invocation-grant))\n    (let response (cwr/request-invocation dungeon-crawler/you 'gm 'respond_to--message\n                   (list (list 'request_id (append send-id \"-response\"))\n                         (list 'source_message_ref (std/field post 'message_ref))\n                         '(required_execution_integration_ref gm-software-integration))\n                   '(you-request-response-grant))\n      (let outcome (dungeon-crawler/read dungeon-crawler/you\n                      (cwr/await-outcome dungeon-crawler/you response) '(you-read-grant))\n        (dungeon-crawler/read dungeon-crawler/you\n          (std/field (std/field outcome 'result) 'reply_message_ref) '(you-read-grant))))))\n(set dungeon-play/bell\n  (dungeon-play/move \"dogfood-bell\" \"I examine the bronze bell without touching it. Are there any markings?\"))\n```\n```rbel example\n(std/field dungeon-play/bell 'text)\n",
+      "output": "rbel example> ```\n```rbel code\n(def dungeon-play/move (send-id text)\n  (let post (cwr/send-message dungeon-crawler/you dungeon-crawler/conversation-ref\n              (list (list 'send_id send-id) (list 'text text)) '(you-invocation-grant))\n    (let response (cwr/request-invocation dungeon-crawler/you 'gm 'respond_to--message\n                   (list (list 'request_id (append send-id \"-response\"))\n                         (list 'source_message_ref (std/field post 'message_ref))\n                         '(required_execution_integration_ref gm-software-integration))\n                   '(you-request-response-grant))\n      (let outcome (dungeon-crawler/read dungeon-crawler/you\n                      (cwr/await-outcome dungeon-crawler/you response) '(you-read-grant))\n        (dungeon-crawler/read dungeon-crawler/you\n          (std/field (std/field outcome 'result) 'reply_message_ref) '(you-read-grant))))))\n(set dungeon-play/bell\n  (dungeon-play/move \"dogfood-bell\" \"I examine the bronze bell without touching it. Are there any markings?\"))\n```\n```rbel example\n(std/field dungeon-play/bell 'text)\n```\n```rbel code\n(def dungeon-play/move (send-id text)\n  (let post (cwr/send-message dungeon-crawler/you dungeon-crawler/conversation-ref\n              (list (list 'send_id send-id) (list 'text text)) '(you-invocation-grant))\n    (let response (cwr/request-invocation dungeon-crawler/you 'gm 'respond_to--message\n                   (list (list 'request_id (append send-id \"-response\"))\n                         (list 'source_message_ref (std/field post 'message_ref))\n                         '(required_execution_integration_ref gm-software-integration))\n                   '(you-request-response-grant))\n      (let outcome (dungeon-crawler/read dungeon-crawler/you\n                      (cwr/await-outcome dungeon-crawler/you response) '(you-read-grant))\n        (dungeon-crawler/read dungeon-crawler/you\n          (std/field (std/field outcome 'result) 'reply_message_ref) '(you-read-grant))))))\n(set dungeon-play/bell\n  (dungeon-play/move \"dogfood-bell\" \"I examine the bronze bell without touching it. Are there any markings?\"))\n```\n```rbel example\n(std/field dungeon-play/bell 'text)\n\n?> ?> ?> => \"My software rule handles this move: I push the stone door open. Ask @gm to continue other actions.\"\nrbel example> "
+    },
+    {
+      "phase": "leave_crypt",
+      "elapsed_seconds": 0.139,
+      "submission": "```\n```rbel code\n(set dungeon-play/exit\n  (dungeon-play/move \"dogfood-exit\" \"I turn around and climb back out of the crypt into daylight.\"))\n```\n```rbel example\n(std/field dungeon-play/exit 'text)\n(std/field (dungeon-crawler/read dungeon-crawler/you\n  (std/field dungeon-play/exit 'reply_to_message_ref) '(you-read-grant)) 'text)\n(std/field dungeon-play/exit 'author_ref)\n(len (std/field (dungeon-crawler/read dungeon-crawler/you dungeon-crawler/conversation-ref '(you-read-grant)) 'message_refs))\n",
+      "output": "rbel example> ```\n```rbel code\n(set dungeon-play/exit\n  (dungeon-play/move \"dogfood-exit\" \"I turn around and climb back out of the crypt into daylight.\"))\n```\n```rbel example\n(std/field dungeon-play/exit 'text)\n(std/field (dungeon-crawler/read dungeon-crawler/you\n  (std/field dungeon-play/exit 'reply_to_message_ref) '(you-read-grant)) 'text)\n(std/field dungeon-play/exit 'author_ref)\n(len (std/field (dungeon-crawler/read dungeon-crawler/you dungeon-crawler/conversation-ref '(you-read-grant)) 'message_refs))\n```\n```rbel code\n(set dungeon-play/exit\n  (dungeon-play/move \"dogfood-exit\" \"I turn around and climb back out of the crypt into daylight.\"))\n```\n```rbel example\n(std/field dungeon-play/exit 'text)\n(std/field (dungeon-crawler/read dungeon-crawler/you\n  (std/field dungeon-play/exit 'reply_to_message_ref) '(you-read-grant)) 'text)\n(std/field dungeon-play/exit 'author_ref)\n(len (std/field (dungeon-crawler/read dungeon-crawler/you dungeon-crawler/conversation-ref '(you-read-grant)) 'message_refs))\n\n?> ?> ?> ?> ?> => \"My software rule handles this move: I push the stone door open. Ask @gm to continue other actions.\"\n=> \"I turn around and climb back out of the crypt into daylight.\"\n=> gm\n=> 8\nrbel example> "
+    }
+  ]
+}

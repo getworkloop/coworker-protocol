@@ -15,6 +15,7 @@ if ! command -v python3 >/dev/null 2>&1 || ! python3 -I "$bootstrap/compile_bel.
     cat > "$work/compiled.rs" <<'RUST'
 const LITERALS: usize = 0;
 const NATIVE: &[Entry] = &[];
+const OPTIONAL_NATIVE: &[Entry] = &[];
 const MACRO_NATIVE: &[Entry] = &[];
 #[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];
 const PUBLIC_PLAN: Option<PublicLowerer> = None;

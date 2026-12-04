@@ -1,0 +1,118 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -17,0 +18,34 @@
++#[derive(Default)]
++struct PatternCensus {
++    target: Option<std::rc::Weak<Closure>>,
++    totals: [usize; 14],
++    roots: Vec<(u128, usize)>,
++    shapes: Vec<String>,
++}
++
++std::thread_local! {
++    static PATTERN_CENSUS: std::cell::RefCell<PatternCensus> = Default::default();
++}
++
++fn snapshot_pattern_tree(tree: &Value, fuel: &mut usize, output: &mut String) -> Option<()> {
++    use std::fmt::Write;
++    *fuel = fuel.checked_sub(1)?;
++    match tree {
++        Value::Pair(pair) => {
++            output.push('P');
++            let (left, right) = &*pair.borrow();
++            snapshot_pattern_tree(left, fuel, output)?;
++            snapshot_pattern_tree(right, fuel, output)?;
++        }
++        Value::Nil => output.push('N'),
++        Value::Symbol(name) => {
++            output.push('S');
++            for byte in name.as_bytes() { write!(output, "{byte:02x}").ok()?; }
++            output.push(';');
++        }
++        Value::Character(character) => write!(output, "C{:x};", u32::from(*character)).ok()?,
++        _ => return None,
++    }
++    Some(())
++}
++
+@@ -175,0 +210 @@
++    pattern_owner: bool,
+@@ -181,0 +217,2 @@
++    pattern_owner: bool,
++    pattern_clock: Option<(usize, std::time::Instant, usize)>,
+@@ -205,0 +243 @@
++            pattern_owner: self.pattern_owner,
+@@ -1181,0 +1220,2 @@
++            pattern_owner: false,
++            pattern_clock: None,
+@@ -1195,0 +1236,6 @@
++                    if machine.pattern_clock.is_some_and(|(depth, _, _)| depth == machine.frames.len()) {
++                        let (_, started, first_call) = machine.pattern_clock.take().unwrap();
++                        let elapsed = started.elapsed().as_nanos();
++                        PATTERN_CENSUS.with_borrow_mut(|profile|
++                            profile.roots.push((elapsed, profile.totals[0] - first_call + 1)));
++                    }
+@@ -1196,0 +1243 @@
++                    machine.pattern_owner = frame.pattern_owner;
+@@ -1257,0 +1305,5 @@
++                    }
++                    let scan = self.count_private_pattern_scan(&closure, &arguments, &machine);
++                    if scan && !machine.pattern_owner && machine.pattern_clock.is_none() {
++                        let first = PATTERN_CENSUS.with_borrow(|profile| profile.totals[0]);
++                        machine.pattern_clock = Some((machine.frames.len(), std::time::Instant::now(), first));
+@@ -1258,0 +1311 @@
++                    machine.pattern_owner = scan;
+@@ -1303,0 +1357,45 @@
++    pub(crate) fn begin_pattern_census(&self) {
++        let Some(Value::Closure(closure)) = self.globals.get("host-pattern-contains") else { return };
++        PATTERN_CENSUS.with_borrow_mut(|profile| profile.target = Some(Rc::downgrade(closure)));
++    }
++
++    pub(crate) fn write_pattern_census() -> std::io::Result<()> {
++        use std::io::Write;
++        let Some(path) = std::env::var_os("RBEL_PATTERN_COUNTS") else { return Ok(()) };
++        let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
++        let (counts, roots, shapes) = PATTERN_CENSUS.with_borrow_mut(|profile|
++            (std::mem::take(&mut profile.totals), std::mem::take(&mut profile.roots),
++                std::mem::take(&mut profile.shapes)));
++        let measurements: Vec<_> = roots.into_iter().map(|(ns, calls)| [ns, calls as u128]).collect();
++        writeln!(file, "[{counts:?}, {measurements:?}, {shapes:?}]")
++    }
++
++    fn count_private_pattern_scan(&self, closure: &Rc<Closure>, arguments: &[Value], machine: &Machine) -> bool {
++        PATTERN_CENSUS.with_borrow_mut(|profile| {
++            if profile.target.as_ref().is_none_or(|target| target.as_ptr() != Rc::as_ptr(closure)) {
++                return false;
++            }
++            let [name, tree] = arguments else { return false };
++            let totals = &mut profile.totals;
++            totals[0] += 1;
++            totals[1] += usize::from(machine.pattern_owner);
++            totals[2] += usize::from(identical(name, tree));
++            totals[3] += usize::from(matches!(tree, Value::Pair(_)));
++            totals[4] += usize::from(matches!(tree, Value::Closure(_) | Value::Primitive(_)));
++            totals[5] += usize::from(self.trusted_bundled_dependencies_current());
++            totals[6] = totals[6].max(machine.depth);
++            if !machine.pattern_owner {
++                totals[7] += 1;
++                totals[8] += usize::from(matches!(tree, Value::Pair(_)));
++                totals[9] += usize::from(matches!(name, Value::Symbol(name) if name.as_ref() == "rbel/arguments"));
++                totals[10] += usize::from(matches!(name, Value::Symbol(name) if name.as_ref() == "rbel/argument"));
++                totals[11] += usize::from(identical(name, tree));
++                totals[12] = totals[12].max(machine.depth);
++                totals[13] += usize::from(self.trusted_bundled_dependencies_current());
++                let mut shape = String::new();
++                if snapshot_pattern_tree(tree, &mut 256, &mut shape).is_none() { shape.clear(); }
++                profile.shapes.push(shape);
++            }
++            true
++        })
++    }
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -370,0 +371 @@
++    Evaluator::write_pattern_census()?;
+@@ -386,0 +388 @@
++        if event == "enter" { evaluator.begin_pattern_census(); }
+@@ -447,0 +450 @@
++        if event == "enter" { Evaluator::write_pattern_census()?; }
