@@ -406,7 +406,7 @@ These are reference notes, not adoption of the older documents’ complete contr
 
 ## Terminology decision — December 2, 2026
 
-Randall agreed to use **CWP graph** instead of **CWP graph instance**. A graph contains the actual resources, relationships, and state; a runtime is the software operating on it; a pack supplies reusable definitions and resources. This supersedes the earlier deferral of the runtime/graph distinction. The [core definitions](../cwp.rbel.md#cwp-graph) now state that distinction. Checkpoints identify graph state, and acting sessions remain separate from the graph.
+Randall agreed to use **CWP graph** instead of **CWP graph instance**. A graph contains the actual resources, relationships, and state; a runtime is the software operating on it; a pack supplies reusable definitions and resources. This supersedes the earlier deferral of the runtime/graph distinction. The [graph definition](../proposals.rbel.md#cwp-graph) states that distinction. Checkpoints identify graph state, and acting sessions remain separate from the graph.
 
 ## Follow up later
 

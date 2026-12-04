@@ -7,10 +7,10 @@ Packs are how you create graphs of Coworker Protocol resources. Each pack can be
 This pack supplies you, a game master, and a software coworker dedicated to dice rolling for text adventures. The goal is for this to be the simplest pack we can describe and use. You will play as the coworker named "@you" and your actions will drive the story forward. The coworker named @gm will use dice rolls to decide the outcome of your actions, and tell you the setting and implications of your actions. We'll start with a person backing the @gm, then introduce software, and finally AI. People, software, and AI use @gm. An adventure can add its own coworkers
 after the stock pack is instantiated.
 
-The first thing we do is load the CWP definitions. This makes it so we can define the various resources used by the pack.
+Load the supporting pack definitions, which also load the core coworker declaration.
 
 ```rbel code=load-pack-definitions
-(load "../cwp.rbel.md")
+(load "../proposals.rbel.md")
 (load "../roller/pack.rbel.md")
 ```
 
