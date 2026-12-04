@@ -1,0 +1,232 @@
+{
+  "globe_ns": {
+    "baseline": {
+      "samples": [
+        51416,
+        54334,
+        51584
+      ],
+      "median": 51584,
+      "min": 51416,
+      "max": 54334
+    },
+    "candidate": {
+      "samples": [
+        52000,
+        52125,
+        58625
+      ],
+      "median": 52125,
+      "min": 52000,
+      "max": 58625
+    },
+    "improved_percent": -1.0487748138957815
+  },
+  "walk_ns": {
+    "baseline": {
+      "samples": [
+        200250,
+        192083,
+        193375
+      ],
+      "median": 193375,
+      "min": 192083,
+      "max": 200250
+    },
+    "candidate": {
+      "samples": [
+        146625,
+        165625,
+        192000
+      ],
+      "median": 165625,
+      "min": 146625,
+      "max": 192000
+    },
+    "improved_percent": 14.350355526826116
+  },
+  "dungeon-find-record": {
+    "baseline": {
+      "samples": [
+        451812,
+        458725,
+        450687
+      ],
+      "median": 451812,
+      "min": 450687,
+      "max": 458725
+    },
+    "candidate": {
+      "samples": [
+        427756,
+        440077,
+        433704
+      ],
+      "median": 433704,
+      "min": 427756,
+      "max": 440077
+    },
+    "improved_percent": 4.007861676980691
+  },
+  "dungeon-find-record-dynamic-err": {
+    "baseline": {
+      "samples": [
+        624119,
+        604465,
+        613773
+      ],
+      "median": 613773,
+      "min": 604465,
+      "max": 624119
+    },
+    "candidate": {
+      "samples": [
+        604858,
+        590767,
+        628456
+      ],
+      "median": 604858,
+      "min": 590767,
+      "max": 628456
+    },
+    "improved_percent": 1.452491393397885
+  },
+  "dungeon-session-binding-dynamic": {
+    "baseline": {
+      "samples": [
+        468769,
+        473198,
+        463346
+      ],
+      "median": 468769,
+      "min": 463346,
+      "max": 473198
+    },
+    "candidate": {
+      "samples": [
+        480096,
+        471675,
+        473085
+      ],
+      "median": 473085,
+      "min": 471675,
+      "max": 480096
+    },
+    "improved_percent": -0.9207093472477915
+  },
+  "dungeon-find-record-lock-err": {
+    "baseline": {
+      "samples": [
+        619894,
+        636160,
+        615704
+      ],
+      "median": 619894,
+      "min": 615704,
+      "max": 636160
+    },
+    "candidate": {
+      "samples": [
+        625252,
+        620431,
+        618538
+      ],
+      "median": 620431,
+      "min": 618538,
+      "max": 625252
+    },
+    "improved_percent": -0.08662771377041881
+  },
+  "dungeon-demo-read-lock-err": {
+    "baseline": {
+      "samples": [
+        654765,
+        647248,
+        670260
+      ],
+      "median": 654765,
+      "min": 647248,
+      "max": 670260
+    },
+    "candidate": {
+      "samples": [
+        624785,
+        636140,
+        646927
+      ],
+      "median": 636140,
+      "min": 624785,
+      "max": 646927
+    },
+    "improved_percent": 2.844532007666873
+  },
+  "dungeon-request-dependency-budget-decline": {
+    "baseline": {
+      "samples": [
+        1530708,
+        1675875,
+        1476125
+      ],
+      "median": 1530708,
+      "min": 1476125,
+      "max": 1675875
+    },
+    "candidate": {
+      "samples": [
+        1453416,
+        1422166,
+        1432542
+      ],
+      "median": 1432542,
+      "min": 1422166,
+      "max": 1453416
+    },
+    "improved_percent": 6.413110795788615
+  },
+  "dungeon-request-dependency-warm-reuse": {
+    "baseline": {
+      "samples": [
+        363677,
+        336752,
+        345285
+      ],
+      "median": 345285,
+      "min": 336752,
+      "max": 363677
+    },
+    "candidate": {
+      "samples": [
+        342194,
+        342242,
+        376871
+      ],
+      "median": 342242,
+      "min": 342194,
+      "max": 376871
+    },
+    "improved_percent": 0.8813009542841421
+  },
+  "dungeon-destructure-record-lock-err": {
+    "baseline": {
+      "samples": [
+        400158,
+        413773,
+        398998
+      ],
+      "median": 400158,
+      "min": 398998,
+      "max": 413773
+    },
+    "candidate": {
+      "samples": [
+        402577,
+        393533,
+        391575
+      ],
+      "median": 393533,
+      "min": 391575,
+      "max": 402577
+    },
+    "improved_percent": 1.655596039564372
+  }
+}

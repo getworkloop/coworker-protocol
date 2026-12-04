@@ -365,16 +365,20 @@ fn dependencies(
     let mut seen = HashSet::new();
     let mut functions = HashSet::new();
     let mut dependencies = HashMap::new();
+    let mut private_error_seen = false;
     let mut budget = 2048usize;
     while let Some((value, expression)) = pending.pop() {
         budget = budget.checked_sub(1)?;
         match value {
             Value::Symbol(name) => {
-                referenced |= dynamic_flag(&name);
-                let Some(value) = bindings.get(&name) else {
+                let std::collections::hash_map::Entry::Vacant(entry) = dependencies.entry(name) else {
                     continue;
                 };
-                dependencies.insert(name.clone(), value.clone());
+                referenced |= dynamic_flag(entry.key());
+                let dependency = bindings.get(entry.key()).cloned();
+                let Some(value) = entry.insert(dependency).as_ref() else {
+                    continue;
+                };
                 if let Some((_, target)) = e
                     .library
                     .targets
@@ -428,7 +432,7 @@ fn dependencies(
                 if private_error {
                     // Retain the public identity guard even though the private
                     // Error callee does not read the dynamic handler.
-                    dependencies.insert(Rc::from("err"), bindings["err"].clone());
+                    private_error_seen = true;
                     pending.extend(arguments.into_iter().map(|value| (value, true)));
                     continue;
                 }
@@ -460,7 +464,13 @@ fn dependencies(
             _ => {}
         }
     }
-    Some((dependencies.into_iter().collect(), referenced))
+    if private_error_seen {
+        dependencies.insert(Rc::from("err"), bindings.get("err").cloned());
+    }
+    let dependencies = dependencies.into_iter()
+        .filter_map(|(name, value)| value.map(|value| (name, value)))
+        .collect();
+    Some((dependencies, referenced))
 }
 impl Evaluator {
     pub(in super::super) fn public_region_bridges(&mut self) -> Option<Value> {
