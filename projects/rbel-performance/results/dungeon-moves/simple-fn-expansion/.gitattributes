@@ -1,0 +1,4 @@
+*.patch -whitespace
+*.log -whitespace
+*.txt -whitespace
+*.rbel.md -whitespace

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "native-full",
+    "seconds": 699.0217900276184
+  },
+  {
+    "name": "wasm-simple-fn",
+    "seconds": 22.265499114990234
+  },
+  {
+    "name": "wasm-canonical",
+    "seconds": 24.88317894935608
+  },
+  {
+    "name": "wasm-len",
+    "seconds": 1.079556941986084
+  },
+  {
+    "name": "wasm-regions",
+    "seconds": 0.8611290454864502
+  },
+  {
+    "name": "wasm-computed",
+    "seconds": 0.25673484802246094
+  },
+  {
+    "name": "wasm-static",
+    "seconds": 0.26628899574279785
+  },
+  {
+    "name": "wasm-changed-shape",
+    "seconds": 0.2844412326812744
+  },
+  {
+    "name": "wasm-language",
+    "seconds": 1.1129279136657715
+  },
+  {
+    "name": "wasm-errors",
+    "seconds": 0.26631999015808105
+  }
+]

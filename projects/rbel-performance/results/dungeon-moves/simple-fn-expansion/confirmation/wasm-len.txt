@@ -1,0 +1,16 @@
+
+running 11 tests
+test eval::library::len_bridge_trial_tests::len_bridge_declines_mutated_source_and_improper_inputs ... ok
+test eval::library::len_bridge_trial_tests::len_bridge_declines_rebound_transitive_helpers ... ok
+test eval::library::len_bridge_trial_tests::len_bridge_is_the_original_parsed_body_not_a_native_algorithm ... ok
+test eval::library::len_bridge_trial_tests::len_bridge_matches_reference_and_preserves_input_spines ... ok
+test eval::library::len_bridge_trial_tests::len_cyclic_spine_can_be_broken_by_queued_worker_before_binding ... ok
+test eval::library::len_bridge_trial_tests::len_does_not_traverse_a_cyclic_element_in_a_finite_spine ... ok
+test eval::library::len_bridge_trial_tests::len_empty_and_alias_reuse_the_actual_public_zero_in_one_evaluator ... ok
+test eval::library::len_bridge_trial_tests::len_improper_error_payload_matches_reference_with_nonlocal_handler ... ok
+test eval::library::len_bridge_trial_tests::len_nonzero_result_freshness_matches_reference_in_one_evaluator ... ok
+test eval::library::len_bridge_trial_tests::len_public_errors_dynamic_and_lexical_helpers_keep_their_behavior ... ok
+test eval::library::len_bridge_trial_tests::len_queued_thread_mutation_precedes_parameter_binding ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 0.84s
+

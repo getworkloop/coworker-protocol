@@ -1,0 +1,8 @@
+{
+  "command": [
+    "/tmp/rbel-len-source-replay/rbel",
+    "--benchmark",
+    "/tmp/rbel-host-fn-probes/transformers.rbel.md"
+  ],
+  "returncode": 0
+}

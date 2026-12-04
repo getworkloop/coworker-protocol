@@ -1,0 +1,19 @@
+{
+  "pairs": 1,
+  "screen_only": true,
+  "exact_rendered_output": true,
+  "milliseconds": {
+    "baseline": {
+      "startup": 18,
+      "load_prepared_adventure": 18901,
+      "examine_bell": 250,
+      "leave_crypt": 276
+    },
+    "candidate": {
+      "startup": 24,
+      "load_prepared_adventure": 16538,
+      "examine_bell": 228,
+      "leave_crypt": 249
+    }
+  }
+}

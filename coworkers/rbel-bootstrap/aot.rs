@@ -1637,6 +1637,180 @@ mod tests {
         assert!(reader.aot.get().is_none());
     }
 
+    fn host_fn_plan(evaluator: &Evaluator) -> Plan {
+        let Value::Closure(closure) = &evaluator.globals["host-expand-pattern-fn"] else {
+            panic!("the unchanged private wrapper must remain a closure");
+        };
+        let plan = closure.aot.get().expect("optional plan attached to original wrapper");
+        assert_eq!(plan.arity, (2, 2));
+        assert_eq!(plan.dependencies, evaluator.compiler_dependencies());
+        plan
+    }
+
+    fn host_fn_read(source: &str) -> Value {
+        Reader::new(source).read_one().unwrap()
+    }
+
+    #[test]
+    fn simple_host_fn_plan_attaches_before_and_after_repl_with_exact_source() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        host_fn_plan(&evaluator);
+        assert!(evaluator.library.canonical_host_if(&evaluator.globals));
+        evaluator.load_repl().unwrap();
+        host_fn_plan(&evaluator);
+        let Value::Closure(closure) = &evaluator.globals["host-expand-pattern-fn"] else { unreachable!() };
+        let (_, _, parameters, body, _, bootstrap, _) = NATIVE.iter()
+            .find(|entry| entry.0 == "host-expand-pattern-fn").unwrap();
+        assert!(*bootstrap);
+        assert!(same_syntax(&host_fn_read(parameters), &closure.parameters));
+        assert!(same_syntax(&host_fn_read(body), &closure.body));
+        // The exact canonical classifier and both expansion helpers are in the
+        // same all-or-nothing attachment group, not an unchecked copied seal.
+        for name in ["bootstrap-parameter-list-p", "bootstrap-expand-fn", "bootstrap-expand-if"] {
+            let Value::Closure(helper) = &evaluator.globals[name] else { unreachable!() };
+            assert_eq!(helper.aot.get().unwrap().dependencies, evaluator.compiler_dependencies());
+            assert!(NATIVE.iter().any(|entry| entry.0 == name && entry.5));
+        }
+    }
+
+    #[test]
+    fn simple_host_fn_plan_preserves_original_identity_and_fresh_spines() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = evaluator();
+        for source in ["nil", "(x)", "(x y)", "(x . rest)", "args"] {
+            let parameters = host_fn_read(source);
+            let body = host_fn_read("(cons x nil)");
+            let arguments = [parameters.clone(), body.clone()];
+            let plan = host_fn_plan(&evaluator);
+            let Some(Step::Done(first)) = (plan.code)(&mut evaluator, &arguments).unwrap() else {
+                panic!("simple parameters must admit: {source}");
+            };
+            let Some(Step::Done(second)) = (plan.code)(&mut evaluator, &arguments).unwrap() else { unreachable!() };
+            assert!(!identical(&first, &second));
+            assert!(!identical(&cdr(&first).unwrap(), &cdr(&second).unwrap()));
+            assert!(!identical(&cdr(&cdr(&first).unwrap()).unwrap(), &cdr(&cdr(&second).unwrap()).unwrap()));
+            let fields = proper_list(first.clone()).unwrap();
+            assert_eq!(fields.len(), 3);
+            assert!(identical(&fields[0], &symbol("rbel-closure")));
+            assert!(identical(&fields[1], &parameters));
+            assert!(identical(&fields[2], &body));
+            let Value::Closure(original) = evaluator.globals["host-expand-pattern-fn"].clone() else { unreachable!() };
+            original.aot.set(None);
+            let reference = evaluator.runtime_call("host-expand-pattern-fn", arguments.to_vec()).unwrap();
+            original.aot.set(Some(plan));
+            assert!(same_syntax(&reference, &first));
+        }
+    }
+
+    #[test]
+    fn simple_host_fn_plan_declines_complex_opaque_and_bounded_inputs_without_mutation() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = evaluator();
+        let plan = host_fn_plan(&evaluator);
+        let body = host_fn_read("(cons x nil)");
+        let Value::Closure(opaque_closure) = evaluator.globals["no"].clone() else { unreachable!() };
+        let inputs = [host_fn_read("((x))"), host_fn_read("((o x 'default))"),
+            host_fn_read("((t x symbol))"), list([Value::Nil]),
+            list([Value::Character('x')]), Value::Character('x'),
+            Value::Stream(0), Value::Primitive(Primitive::Id), Value::Closure(opaque_closure)];
+        for parameters in inputs {
+            assert!((plan.code)(&mut evaluator, &[parameters, body.clone()]).unwrap().is_none());
+        }
+        assert!((plan.code)(&mut evaluator, &[]).unwrap().is_none());
+        assert!((plan.code)(&mut evaluator, &[Value::Nil]).unwrap().is_none());
+        // Derive the boundary from the shared optimizer budget; original calls
+        // handle longer inputs. 513 also exceeds the pending append budget.
+        let limit = SIMPLE_FN_SCAN_FUEL.with(|fuel| proper_list(fuel.clone()).unwrap().len());
+        assert!(limit <= 512);
+        for (length, admitted) in [(limit, true), (limit + 1, false), (513, false)] {
+            let parameters = list(std::iter::repeat_n(symbol("x"), length));
+            let args = [parameters.clone(), body.clone()];
+            assert_eq!((plan.code)(&mut evaluator, &args).unwrap().is_some(), admitted);
+            let expanded = evaluator.runtime_call("host-expand-pattern-fn", args.to_vec()).unwrap();
+            assert!(identical(&car(&cdr(&expanded).unwrap()).unwrap(), &parameters));
+            assert!(identical(&car(&cdr(&cdr(&expanded).unwrap()).unwrap()).unwrap(), &body));
+        }
+        // Never invoke the nonterminating original classifier on this input.
+        let cyclic = Value::pair(symbol("x"), Value::Nil);
+        let Value::Pair(link) = &cyclic else { unreachable!() };
+        link.borrow_mut().1 = cyclic.clone();
+        assert!((plan.code)(&mut evaluator, &[cyclic.clone(), body]).unwrap().is_none());
+        assert!(identical(&link.borrow().1, &cyclic));
+        link.borrow_mut().1 = Value::Nil;
+    }
+
+    #[test]
+    fn simple_host_fn_plan_declines_live_if_and_registry_on_reattachment() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let args = [host_fn_read("(x)"), symbol("x")];
+        let mut evaluator = evaluator();
+        let original_if = evaluator.globals["if"].clone();
+        let old = host_fn_plan(&evaluator);
+        let replacement = evaluator.globals["with"].clone();
+        evaluator.globals.insert("if".into(), replacement);
+        assert_ne!(old.dependencies, evaluator.compiler_dependencies());
+        evaluator.activate_bundled_compiler(false);
+        let plan = host_fn_plan(&evaluator);
+        assert!(!evaluator.library.canonical_host_if(&evaluator.globals));
+        assert!((plan.code)(&mut evaluator, &args).unwrap().is_none());
+        evaluator.globals.insert("if".into(), original_if);
+        evaluator.activate_bundled_compiler(false);
+        let old = host_fn_plan(&evaluator);
+        assert!((old.code)(&mut evaluator, &args).unwrap().is_some());
+        let registry = evaluator.globals["bootstrap-primitives"].clone();
+        let cell = proper_list(registry).unwrap().into_iter().find(|entry|
+            car(entry).is_ok_and(|name| identical(&name, &symbol("bootstrap-expand-if"))))
+            .expect("original registry entry");
+        evaluator.runtime_call("xdr", vec![cell, Value::Primitive(Primitive::Id)]).unwrap();
+        assert_ne!(old.dependencies, evaluator.compiler_dependencies(), "normal VM must reject old plan");
+        evaluator.activate_bundled_compiler(false);
+        let plan = host_fn_plan(&evaluator);
+        assert!(!evaluator.library.canonical_host_if(&evaluator.globals));
+        assert!((plan.code)(&mut evaluator, &args).unwrap().is_none());
+    }
+
+    #[test]
+    fn simple_host_fn_plan_cannot_reattach_with_replaced_compiled_dependencies() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for name in ["bootstrap-expand-if", "bootstrap-parameter-list-p", "bootstrap-expand-fn"] {
+            let mut evaluator = evaluator();
+            let old = host_fn_plan(&evaluator);
+            let replacement = evaluator.runtime_form(host_fn_read("(rbel-closure args 'rebound-helper)")).unwrap();
+            evaluator.globals.insert(name.into(), replacement);
+            evaluator.activate_bundled_compiler(false);
+            let Value::Closure(wrapper) = &evaluator.globals["host-expand-pattern-fn"] else { unreachable!() };
+            assert_ne!(old.dependencies, evaluator.compiler_dependencies());
+            assert_ne!(wrapper.aot.get().unwrap().dependencies, evaluator.compiler_dependencies());
+            if name == "bootstrap-expand-fn" {
+                crate::assert_value(&evaluator.runtime_call("host-expand-pattern-fn", vec![host_fn_read("(x)"), symbol("x")]).unwrap(), "rebound-helper");
+            }
+        }
+    }
+
+    #[test]
+    fn simple_host_fn_plan_declines_before_effectful_complex_helpers() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = evaluator();
+        let collision = [host_fn_read("((x))"), symbol("rbel/arguments")];
+        let initial = host_fn_plan(&evaluator);
+        assert!((initial.code)(&mut evaluator, &collision).unwrap().is_none());
+        let expansion = evaluator.runtime_call("host-expand-pattern-fn", collision.to_vec()).unwrap();
+        assert!(identical(&car(&cdr(&expansion).unwrap()).unwrap(), &symbol("*rbel/arguments")));
+        let bind = evaluator.runtime_form(host_fn_read("(rbel-closure (pattern value body) 'live-bound)")).unwrap();
+        evaluator.globals.insert("host-pattern-bind".into(), bind);
+        evaluator.globals.insert("host-fn-effect".into(), Value::Nil);
+        let fresh = evaluator.runtime_form(host_fn_read("(rbel-closure (name tree) (rbel-branch (rbel-bind 'host-fn-effect 'visited) 'live-arguments 'live-arguments))")).unwrap();
+        evaluator.globals.insert("host-fresh-name".into(), fresh);
+        evaluator.activate_bundled_compiler(false);
+        let plan = host_fn_plan(&evaluator);
+        let args = [host_fn_read("((x))"), host_fn_read("(cons x nil)")];
+        assert!((plan.code)(&mut evaluator, &args).unwrap().is_none());
+        assert!(matches!(evaluator.globals["host-fn-effect"], Value::Nil));
+        crate::assert_value(&evaluator.runtime_call("host-expand-pattern-fn", args.to_vec()).unwrap(), "(rbel-closure live-arguments live-bound)");
+        assert!(identical(&evaluator.globals["host-fn-effect"], &symbol("visited")));
+    }
+
 }
 
 #[cfg(all(test, rbel_startup_images))]
@@ -1661,7 +1835,9 @@ mod binary_equality_tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let source = include_str!("../../areas/rbel/bootstrap-optimizer.bel");
         let tail = source.split_once("(def bootstrap-binary-equal ").unwrap().1;
-        e.runtime_form(parse(&format!("(def bootstrap-binary-equal {tail}"))).unwrap();
+        let definition = format!("(def bootstrap-binary-equal {tail}");
+        let form = Reader::new(&definition).read_form(0).unwrap();
+        e.runtime_form(form).unwrap();
         e
     }
 

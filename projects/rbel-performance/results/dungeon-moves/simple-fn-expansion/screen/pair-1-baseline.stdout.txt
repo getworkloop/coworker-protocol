@@ -1,0 +1,13 @@
+host-expand-pattern-fn-one-direct 0.000000789
+bootstrap-expand-fn-one-direct 0.000000314
+host-expand-pattern-fn-empty 0.000000599
+bootstrap-expand-fn-empty 0.000000296
+host-expand-pattern-fn-one 0.000000835
+bootstrap-expand-fn-one 0.000000418
+host-expand-pattern-fn-two 0.000001112
+bootstrap-expand-fn-two 0.000000539
+host-expand-pattern-fn-dotted 0.000000860
+bootstrap-expand-fn-dotted 0.000000426
+host-expand-pattern-fn-rest 0.000000627
+bootstrap-expand-fn-rest 0.000000303
+host-expand-pattern-fn-destructuring 0.000041125

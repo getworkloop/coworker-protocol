@@ -1,0 +1,18 @@
+{
+  "base": "2eaf829",
+  "fixture": "/tmp/rbel-host-fn-probes/transformers.rbel.md",
+  "fixture_sha256": "8672026cfd43d6fc6083aa7cc9c681281a8ffe7334fb735c923035bd57782f75",
+  "binaries": {
+    "baseline": {
+      "path": "/tmp/rbel-len-source-replay/rbel",
+      "sha256": "cee925b837e678f55a7cc543ee8ba5fde23ae02cd6ff659756b8164ee521e0c3"
+    },
+    "candidate": {
+      "path": "/private/tmp/rbel-host-fn-trial/rbel",
+      "sha256": "106369c514d2305a1a39c6a9fb4cb1be5548d51ea9c41638e2d5becd94311b50"
+    }
+  },
+  "pairs": 5,
+  "primary": "host-expand-pattern-fn-one-direct",
+  "retention_minimum_reduction_percent": 10
+}

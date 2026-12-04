@@ -1,0 +1,25 @@
+{
+  "coworkers/rbel-bootstrap/build.sh": {
+    "unchanged_vs_merged": true,
+    "sha256": "a9d01f6a19645866531dbb94119855c0b66f68799415c77e8349ca1763076b65"
+  },
+  "coworkers/rbel-bootstrap/base.rs": {
+    "unchanged_vs_merged": true,
+    "sha256": "ed4dd5a968917cddd7dfd57e7754ccb58c33538295424691fab17c95139d30c4"
+  },
+  "coworkers/rbel-bootstrap/benchmark.rs": {
+    "unchanged_vs_merged": true,
+    "sha256": "4599ffa61ed0a5976e3f9f939efde4edc57da1c3013f8d3479474a02bb55fb86"
+  },
+  "areas/rbel/bootstrap-core.bel": {
+    "unchanged_vs_merged": true,
+    "sha256": "6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418"
+  },
+  "areas/rbel/bootstrap-patterns.bel": {
+    "unchanged_vs_merged": true,
+    "sha256": "853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e"
+  },
+  "build_commands": "Both builds use checked-in build.sh: rustc --edition=2021 -O, startup builder/image cfgs; no extra runtime flags.",
+  "baseline_frozen_build_script_identical": true,
+  "unproven_causes": "Binary code/data layout and changed compiler table/image content may affect submicrosecond controls; no attribution established. No build settings change explains it."
+}
