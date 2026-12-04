@@ -1,0 +1,69 @@
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -3,6 +3,7 @@
+ #[cfg(not(target_os = "wasi"))]
+ mod codex_adapter;
+ mod benchmark;
++mod list_profile;
+ mod document;
+ mod document_repl;
+ mod eval;
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -1029,6 +1029,7 @@
+         result
+     }
+ 
++    pub(crate) fn dispatch_profile_begin(&self) { super::super::list_profile::begin(self.globals.iter()); }
+     fn run_machine(&mut self, mut step: Step, mut machine: Machine) -> Result<Value> {
+         loop {
+             step = match step {
+@@ -1084,6 +1085,7 @@
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), mut arguments) => {
++                    super::super::list_profile::entry(&closure, &arguments);
+                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                     if let Some(plan) = closure.aot.get() {
+                         if plan.dependencies == self.compiler_dependencies()
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -96,7 +96,7 @@
+     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+     aot: std::cell::Cell<Option<base::aot::Plan>>,
+     parameters: Value,
+-    body: Value,
++    pub(super) body: Value,
+     program: std::cell::OnceCell<base::Program>,
+     lexical: Rc<Scope>,
+ }
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -382,6 +382,7 @@
+             Key::Exit => ("exit", Value::Nil),
+             Key::Enter => ("enter", Value::Nil),
+         };
++        if event == "enter" { evaluator.dispatch_profile_begin(); }
+         let displayed_input = event == "enter" && prompt != "rbel command> ";
+         if displayed_input {
+             draw(output, "", &editing, &mut previous)?;
+@@ -444,6 +445,7 @@
+             writeln!(output, "{}", visible(fragments(line).map_err(io::Error::other)?.as_bytes()))?;
+         }
+         (prompt, editing) = view(evaluator, state.clone())?;
++        if event == "enter" { if let Some(report) = super::list_profile::finish() { writeln!(output, "{report}")?; } }
+         draw(output, &prompt, &editing, &mut previous)?;
+     }
+ }
+--- a/coworkers/rbel-bootstrap/list_profile.rs
++++ b/coworkers/rbel-bootstrap/list_profile.rs
+@@ -0,0 +1,9 @@
++use std::{cell::RefCell,collections::{HashMap,BTreeMap,HashSet},rc::Rc};
++use super::{Value,eval::Closure};
++struct Phase { name:&'static str,names:HashMap<usize,String>,roots:Vec<Rc<Closure>>,rows:BTreeMap<String,u64> }
++thread_local!{static ACTIVE:RefCell<Option<Phase>>=const{RefCell::new(None)};static ENTER:RefCell<u32>=const{RefCell::new(0)};}
++pub(crate) fn begin<'a>(globals:impl Iterator<Item=(&'a Rc<str>,&'a Value)>){let n=ENTER.with(|x|{*x.borrow_mut()+=1;*x.borrow()});let name=match n{2=>"examine_bell",3=>"leave_crypt",_=>return};let mut names=HashMap::new();let mut roots=Vec::new();for(n,v)in globals{if let Value::Closure(c)=v{names.insert(Rc::as_ptr(c)as usize,n.to_string());roots.push(c.clone());}}ACTIVE.with(|x|*x.borrow_mut()=Some(Phase{name,names,roots,rows:BTreeMap::new()}));}
++fn shape(v:&Value)->String{let mut v=v.clone();let mut seen=HashSet::new();for n in 0..2048{match v{Value::Nil=>return format!("proper:{}",n),Value::Pair(ref p)=>{if !seen.insert(Rc::as_ptr(p)as usize){return format!("cycle:{}",n)}let next=p.borrow().1.clone();v=next;},_=>return format!("dotted:{}",n)}}"bounded:2048".into()}
++fn fingerprint(v:&Value,depth:usize)->String{match v{Value::Symbol(s)=>s.to_string(),Value::Nil=>"nil".into(),Value::Pair(p)if depth>0=>{let q=p.borrow();format!("({} . {})",fingerprint(&q.0,depth-1),fingerprint(&q.1,depth-1))},Value::Closure(_)=>"closure".into(),Value::Primitive(_)=>"primitive".into(),_=>"opaque".into()}}
++pub(crate) fn entry(c:&Rc<Closure>,args:&[Value]){ACTIVE.with(|x|{let mut slot=x.borrow_mut();let Some(p)=slot.as_mut()else{return};let Some(name)=p.names.get(&(Rc::as_ptr(c)as usize))else{return};if !matches!(name.as_str(),"some"|"reduce"|"map"){return}let callback=args.first().map(|v|match v{Value::Closure(c)=>p.names.get(&(Rc::as_ptr(c)as usize)).cloned().unwrap_or_else(||format!("anonymous:{}",fingerprint(&c.body,7))),Value::Primitive(q)=>format!("primitive:{}",*q as usize),_=>fingerprint(v,5)}).unwrap_or_default();let shapes=args.iter().skip(1).map(shape).collect::<Vec<_>>().join(",");*p.rows.entry(format!("{}|{}|{}",name,callback,shapes)).or_default()+=1;});}
++pub(crate) fn finish()->Option<String>{ACTIVE.with(|x|x.borrow_mut().take().map(|p|{let _=p.roots.len();let rows=p.rows.into_iter().map(|(k,n)|format!("{}={}",k,n)).collect::<Vec<_>>().join(";;");format!("RBEL_PRIVATE_DISPATCH_V1 {{\"phase\":\"{}\",\"rows\":\"{}\"}}",p.name,rows.replace('\\',"\\\\").replace('"',"\\\""))}))}

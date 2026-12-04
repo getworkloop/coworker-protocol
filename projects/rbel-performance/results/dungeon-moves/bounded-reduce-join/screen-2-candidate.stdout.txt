@@ -1,0 +1,12 @@
+some-atom-two-pairs 0.000001366
+some-atom-second-tail 0.000001069
+some-no-two-present 0.000001311
+callback-atom-pair 0.000000077
+callback-no-present 0.000000060
+reduce-join-two 0.000000457
+reduce-join-three 0.000000599
+callback-join 0.000000088
+some-count-tail-proof 0.000013791
+reduce-count-proof 0.000013875
+map-car-two 0.000004639
+callback-car 0.000000060

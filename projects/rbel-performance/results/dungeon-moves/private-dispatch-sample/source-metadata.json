@@ -1,0 +1,17 @@
+{
+  "base": "2eaf829",
+  "prepared_only": true,
+  "sampling_rate": 32,
+  "base_offset_default": 0,
+  "phase_rotations": {
+    "examine_bell": 0,
+    "leave_crypt": 16
+  },
+  "source_sha256": {
+    "bootstrap.rs": "0c437fb179969652b0fb47d3aac9b776f1fc79d73690f3d83a3436b727f8feaf",
+    "base.rs": "69fd018f6e4c9a85ff4cc9be47c966d4b4f7a7e4c3b0f88f570be1cf25cdc073",
+    "document_repl.rs": "0ef6c0c27e8cd429cd7ec0cb7bb40b0270babb6c142b4d41098bb522986a52d6",
+    "dispatch_profile.rs": "76eeeff98cff5cc4bb5fe31a92fc0201e836a545a72a332a87ab34a79a8f3231"
+  },
+  "native_compile_run": false
+}

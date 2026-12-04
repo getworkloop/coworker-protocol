@@ -1,0 +1,32 @@
+{
+  "original_diagnostic_json_sha256": "70836fbe2a0109d325d521269ee2c911263699910880d74e240303ce690e9aa5",
+  "files": {
+    "analysis-initial-failure-example.json": "f5b9374b07ae39e7435876995bbb719660714559e6fd87a3f166cfac5e73d544",
+    "analysis-offset0-validated/sampled-groups.tsv": "a7e789bc77a523fde4162742d78464083b6c489ecedc5654d22cf0b79f8c597c",
+    "analysis-offset0-validated/summary.json": "a909b4a1925e30d3e7deba6b57a5709a8f5f40e8366091899892e4ce569fe68f",
+    "analysis-offset0-validated.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "analysis-offset0.log": "3d743e2ae1d3a8eaa91320bb73c58f80fb980e312054154489676ca5101f338d",
+    "analyze-initial.py": "a062c314e526e4695829034ee6ee5b494e3fa10d3d34779dc49a5fcd4a826d12",
+    "analyze.py": "e1ada50cfd5583ae88e6fa3f8385214cf34137cebd4d2af1b4945b72383b3f33",
+    "audit-config.json": "029b6d4ef0cc9e0d9b4a734764280d23d4f242642e71ebfec3040566644b9aec",
+    "build.log": "7492fee6bd883773660f06e1c53daac3f9ae2f48bb4af0859a9965e70d7afedb",
+    "dispatch-sample.patch": "ed3c36c82693b87e5d425ce16b261b11da930986c7a3fe7047de48c0ad664630",
+    "dispatch_profile.rs": "76eeeff98cff5cc4bb5fe31a92fc0201e836a545a72a332a87ab34a79a8f3231",
+    "driver-preservation.json": "27b9d6a4a4a2493057aa48ffd27c49556bc281c0c69b2e4d4d3c29178a272e6a",
+    "next-experiment-design.md": "cd8c7c8d2cd6ae4e7da08499d8d6d612d46b98f04779d5d1537b251b72aec8e4",
+    "original-repro.py": "ba58fd31ca49a5cd0f57292b9ccddd4eea5964bc660c3a1dbc3060b2fb06474a",
+    "pair-offset0/control/observations.json": "70f349e0cb7cc4e0c0e18ca8eb032d3719b0c1a5e7b44f1a67459822ace96f1d",
+    "pair-offset0/control.log": "0e7ab96751424a0ca1c4ddd22ca08e23e8ffc7e47d34a4cd1245edc911031fe8",
+    "pair-offset0/control.status.json": "15e3ba6a7ba13caacf6c3c6776979439aeefcf7cc10975b84a3b2e089a452cf2",
+    "pair-offset0/diagnostic/observations.json.gz": "13d745d911aa2874e4f72da2e44ad630c68ce021b32e7a7d5789c04b1fc9b0ef",
+    "pair-offset0/diagnostic.log": "5a4d6528892e79870d9e9cd76900a0c080e986faa0e225a5cf277b6959529a76",
+    "pair-offset0/diagnostic.status.json": "56f0b91f18a706ed67a22857ef7f12c0968b9f23074d378b0e99cf977fe01672",
+    "pair-offset0/metadata.json": "675ae18265f161f8c48176308a8bd2345042a1f64750e973785f41301073423c",
+    "prepare.py": "8045cfca4719a3ec2d4c8bc8455413996169648a572388a371f82ed5bddbd328",
+    "prior-counts.json": "ebbce49af2e8aaf56717b4c1f53b3ffa31d198fa698a4cfb272bbaf907fe0754",
+    "replay-offset0.log": "7fc2cb57f31898fc8b3d0cccce20d7945e210d6a849f72a96e2d72b6b88cc604",
+    "replay-pair.py": "05d05c775d87d3f303cce4ffbdd9c4aad39ebb93f41b03e03d2103978146254c",
+    "source-metadata.json": "5347366aac483b32115e7a29cad69bbfd840c0edb82cedadb6d652a4041f8ea7",
+    "trace-dungeon.py": "74a63162a9e5c007dbf83b489bfcd2560cee4cf1cf86f26690cc42d5d3663100"
+  }
+}

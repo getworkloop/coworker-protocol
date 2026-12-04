@@ -1,0 +1,252 @@
+{
+  "examine_bell": {
+    "rate": 32,
+    "offset": 0,
+    "private_entries": 643966,
+    "stratum_populations": [
+      313552,
+      16928
+    ],
+    "sampled_strata": {
+      "generic_hint": 9799,
+      "prepared_hint": 529
+    },
+    "route_populations": {
+      "generic_body": 313552,
+      "prepared_control": 1769,
+      "template_success": 15159,
+      "binding_error": 0,
+      "routing_error": 0,
+      "template_error": 0,
+      "admission_error": 0
+    },
+    "route_reuse_populations": {
+      "generic_body": 4123,
+      "prepared_control": 1,
+      "template_success": 3,
+      "binding_error": 0,
+      "routing_error": 0,
+      "template_error": 0,
+      "admission_error": 0
+    },
+    "hint_mismatches": 0,
+    "aot_result_errors": 0,
+    "step_count_coverage": "excluded_default",
+    "projections": [
+      {
+        "route": "generic_body",
+        "lexical_reuse": true,
+        "population": 4123,
+        "samples": 125,
+        "coverage_fraction": 0.03031772980839195,
+        "projected_gross_ns": {
+          "binding": 109968.656,
+          "routing": 105713.72,
+          "template": 0,
+          "admission": 214560.91999999998
+        }
+      },
+      {
+        "route": "generic_body",
+        "lexical_reuse": false,
+        "population": 309429,
+        "samples": 9674,
+        "coverage_fraction": 0.03126403795377938,
+        "projected_gross_ns": {
+          "binding": 21281256.150713254,
+          "routing": 7027339.2171800705,
+          "template": 0,
+          "admission": 13663782.030700848
+        }
+      },
+      {
+        "route": "prepared_control",
+        "lexical_reuse": true,
+        "population": 1,
+        "samples": 0,
+        "coverage_fraction": 0.0,
+        "projected_gross_ns": null
+      },
+      {
+        "route": "prepared_control",
+        "lexical_reuse": false,
+        "population": 1768,
+        "samples": 53,
+        "coverage_fraction": 0.02997737556561086,
+        "projected_gross_ns": {
+          "binding": 215595.92452830187,
+          "routing": 52472.90566037736,
+          "template": 48836.83018867925,
+          "admission": 128096.60377358491
+        }
+      },
+      {
+        "route": "template_success",
+        "lexical_reuse": true,
+        "population": 3,
+        "samples": 0,
+        "coverage_fraction": 0.0,
+        "projected_gross_ns": null
+      },
+      {
+        "route": "template_success",
+        "lexical_reuse": false,
+        "population": 15156,
+        "samples": 476,
+        "coverage_fraction": 0.031406703615729746,
+        "projected_gross_ns": {
+          "binding": 773560.9663865545,
+          "routing": 728793.4537815126,
+          "template": 4359483.302521009,
+          "admission": 0
+        }
+      }
+    ],
+    "projected_units": "gross perturbed wall ns; descriptive extrapolation, not CPU/self-time",
+    "named_population_coverage": "not collected in light mode; group sample counts only",
+    "sampled_overlap_ns": 0,
+    "sampled_non_template_overlap_ns": 0,
+    "envelope_median_ns": 0.0,
+    "control_vs_diagnostic_elapsed_seconds": {
+      "control": 0.249,
+      "diagnostic": 1.079,
+      "difference": 0.83,
+      "includes_native_recording_and_PTY_serialization": true
+    },
+    "prior_counts_context_only": {
+      "prior_generic_population": 313552,
+      "prior_private_entries": 643966,
+      "prior_high_count_names_without_sample": {
+        "append": 55,
+        "idfn": 36,
+        "keep": 32,
+        "rbel/count-order": 36,
+        "rbel/expand-bindings": 33
+      },
+      "not_used_for_current_projection": true
+    }
+  },
+  "leave_crypt": {
+    "rate": 32,
+    "offset": 16,
+    "private_entries": 741887,
+    "stratum_populations": [
+      360307,
+      20194
+    ],
+    "sampled_strata": {
+      "generic_hint": 11260,
+      "prepared_hint": 631
+    },
+    "route_populations": {
+      "generic_body": 360307,
+      "prepared_control": 1828,
+      "template_success": 18366,
+      "binding_error": 0,
+      "routing_error": 0,
+      "template_error": 0,
+      "admission_error": 0
+    },
+    "route_reuse_populations": {
+      "generic_body": 4520,
+      "prepared_control": 1,
+      "template_success": 3,
+      "binding_error": 0,
+      "routing_error": 0,
+      "template_error": 0,
+      "admission_error": 0
+    },
+    "hint_mismatches": 0,
+    "aot_result_errors": 0,
+    "step_count_coverage": "excluded_default",
+    "projections": [
+      {
+        "route": "generic_body",
+        "lexical_reuse": true,
+        "population": 4520,
+        "samples": 146,
+        "coverage_fraction": 0.032300884955752215,
+        "projected_gross_ns": {
+          "binding": 87706.57534246575,
+          "routing": 88883.01369863014,
+          "template": 0,
+          "admission": 223182.73972602742
+        }
+      },
+      {
+        "route": "generic_body",
+        "lexical_reuse": false,
+        "population": 355787,
+        "samples": 11114,
+        "coverage_fraction": 0.031237791150323088,
+        "projected_gross_ns": {
+          "binding": 24038031.254723772,
+          "routing": 8535942.849379161,
+          "template": 0,
+          "admission": 15689969.807450064
+        }
+      },
+      {
+        "route": "prepared_control",
+        "lexical_reuse": true,
+        "population": 1,
+        "samples": 0,
+        "coverage_fraction": 0.0,
+        "projected_gross_ns": null
+      },
+      {
+        "route": "prepared_control",
+        "lexical_reuse": false,
+        "population": 1827,
+        "samples": 56,
+        "coverage_fraction": 0.03065134099616858,
+        "projected_gross_ns": {
+          "binding": 199697.625,
+          "routing": 64108.125,
+          "template": 43456.5,
+          "admission": 112719.375
+        }
+      },
+      {
+        "route": "template_success",
+        "lexical_reuse": true,
+        "population": 3,
+        "samples": 0,
+        "coverage_fraction": 0.0,
+        "projected_gross_ns": null
+      },
+      {
+        "route": "template_success",
+        "lexical_reuse": false,
+        "population": 18363,
+        "samples": 575,
+        "coverage_fraction": 0.03131296629091107,
+        "projected_gross_ns": {
+          "binding": 923291.64,
+          "routing": 915659.0191304347,
+          "template": 5015494.173913043,
+          "admission": 0
+        }
+      }
+    ],
+    "projected_units": "gross perturbed wall ns; descriptive extrapolation, not CPU/self-time",
+    "named_population_coverage": "not collected in light mode; group sample counts only",
+    "sampled_overlap_ns": 0,
+    "sampled_non_template_overlap_ns": 0,
+    "envelope_median_ns": 0,
+    "control_vs_diagnostic_elapsed_seconds": {
+      "control": 0.275,
+      "diagnostic": 1.37,
+      "difference": 1.0950000000000002,
+      "includes_native_recording_and_PTY_serialization": true
+    },
+    "prior_counts_context_only": {
+      "prior_generic_population": 360307,
+      "prior_private_entries": 741887,
+      "prior_high_count_names_without_sample": {
+        "rbel/region-dispatch": 48
+      },
+      "not_used_for_current_projection": true
+    }
+  }
+}

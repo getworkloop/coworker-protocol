@@ -1,0 +1,256 @@
+--- a/areas/rbel/bootstrap-optimizer.bel
++++ b/areas/rbel/bootstrap-optimizer.bel
+@@ -35,3 +35,13 @@
+         (list (and (pair e) (pair (car e))
+                    (no (car (car e))) (no (cdr (car e)))
+                    (pair (cdr e)) (id (cadr e) 'loc) (cddr e))))))
++
++; Bound the input spine before completing a right fold with primitive join.
++; The singleton envelope distinguishes a successful nil from decline.
++(def bootstrap-reduce-join (xs fuel)
++  (if (no xs) (list nil)
++      (and fuel (pair xs))
++      (let tail (cdr xs)
++        (if (no tail) (list (car xs))
++            (let rest (bootstrap-reduce-join tail (cdr fuel))
++              (if rest (list (join (car xs) (car rest)))))))))
+--- a/coworkers/rbel-bootstrap/compile_bel.py
++++ b/coworkers/rbel-bootstrap/compile_bel.py
+@@ -69,7 +69,7 @@
+     "evmark": {"mev", "sigerr"},
+ }
+ region_globals = {"err", "rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
+-optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
++optimizer_helpers = {"bootstrap-reduce-join", "bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
+ region_helpers = frozenset("""public-region-root public-region-callees public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
+ public_helpers = frozenset("""
+ public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
+@@ -942,7 +942,19 @@
+ 
+ def render():
+     verify_reference()
+-    out, table = [], []
++    out, table = lower_optimizer_helper("bootstrap-reduce-join"), []
++    out += [
++        "thread_local! { static REDUCE_JOIN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 4)); }",
++        "fn try_reduce_join(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
++        "    let [function, items] = args else { return Ok(None); };",
++        "    if !matches!(function, Value::Primitive(Primitive::Join)) { return Ok(None); }",
++        "    let fuel = REDUCE_JOIN_FUEL.with(Clone::clone);",
++        "    match bootstrap_reduce_join(evaluator, &[items.clone(), fuel]) {",
++        "        Ok(Value::Pair(result)) => Ok(Some(Step::Done(result.borrow().0.clone()))),",
++        "        _ => Ok(None),",
++        "    }",
++        "}", "",
++    ]
+     repl_guards = (
+         ("repl.rbel.md", "rbel/repl-text-chunk", "(reversed chunks)",
+          "(if reversed (join (list (repl-reverse reversed) nil) chunks) chunks)", False),
+@@ -953,7 +965,7 @@
+         assert syntax(params) == expected_params and syntax(body) == expected_body
+         table.append("    (" + ", ".join([
+             json.dumps(name), "(0, 0)", json.dumps(expected_params), json.dumps(expected_body),
+-            "None", str(bootstrap).lower(), "&[]",
++            "None", str(bootstrap).lower(), "&[]", "None",
+         ]) + "),")
+     for name in sorted(region_helpers):
+         out.extend(lower_optimizer_helper(name, "public-regions.bel"))
+@@ -967,8 +979,9 @@
+     for name in sorted(guarded_helpers):
+         params, body = read_active_reference(name)
+         table.append("    (" + ", ".join([
+-            json.dumps(name), "(0, 0)", json.dumps(syntax(params)),
+-            json.dumps(syntax(body)), "None", "true", "&[]",
++            json.dumps(name), "(2, 2)" if name == "reduce" else "(0, 0)", json.dumps(syntax(params)),
++            json.dumps(syntax(body)), "Some(try_reduce_join)" if name == "reduce" else "None", "true", "&[]",
++            "Some(canonical_private_if)" if name == "reduce" else "None",
+         ]) + "),")
+     specializations = {
+         "get": (lower_lookup, 2, 3),
+@@ -987,7 +1000,7 @@
+             table.append("    (" + ", ".join([
+                 json.dumps(name), f"({minimum}, {maximum})", json.dumps(syntax(params)),
+                 json.dumps(syntax(body)), f"Some(try_{call_name(name)})",
+-                str(name in bootstrap_compiled).lower(), "&[]",
++                str(name in bootstrap_compiled).lower(), "&[]", "None",
+             ]) + "),")
+             continue
+         lower = Lower(name, params)
+@@ -1008,7 +1021,7 @@
+             wrap = f"|eval, args| {routine}(eval, args).map(|value| (!matches!(value, Value::Nil)).then_some(Step::Done(value)))"
+         arities = f"(0, {bounded_rest[name]})" if lower.rest is not None else f"({len(params)}, {len(params)})"
+         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
+-                    json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]"]
++                    json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]", "None"]
+         table.append("    (" + ", ".join(metadata) + "),")
+     symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
+     storage = [f"thread_local! {{ static CONSTANTS: [Value; {len(symbol_indices)}] = [{symbols}]; }}",
+--- a/coworkers/rbel-bootstrap/aot.rs
++++ b/coworkers/rbel-bootstrap/aot.rs
+@@ -48,7 +48,13 @@
+     }))))
+ }
+ 
+-type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, &'static [(usize, &'static str)]);
++type NativeCondition = fn(&Evaluator) -> bool;
++
++fn canonical_private_if(evaluator: &Evaluator) -> bool {
++    super::super::library::Library::canonical_private_if(&evaluator.globals)
++}
++
++type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, &'static [(usize, &'static str)], Option<NativeCondition>);
+ 
+ include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
+ 
+@@ -206,7 +212,7 @@
+     // Attach the complete dependency group or leave all of it in the VM.
+     let mut plan = Vec::with_capacity(NATIVE.len());
+     let mut literals = vec![Value::Nil; LITERALS];
+-    for &(name, arity, params, body, code, bootstrap, refs) in NATIVE {
++    for &(name, arity, params, body, code, bootstrap, refs, condition) in NATIVE {
+         if !bootstrap && !include_repl {
+             continue;
+         }
+@@ -225,7 +231,7 @@
+             literals[index] = literal;
+         }
+         if let Some(code) = code {
+-            plan.push((closure.clone(), arity, code));
++            plan.push((closure.clone(), arity, code, condition));
+         }
+     }
+     for (name, expected) in [
+@@ -251,8 +257,11 @@
+     protect_dependencies(evaluator);
+     let dependencies = evaluator.compiler_dependencies();
+     evaluator.compiled_literals = literals;
+-    for (closure, arity, code) in plan {
+-        closure.aot.set(Some(Plan { dependencies, arity, code }));
++    for (closure, arity, code, condition) in plan {
++        // Optional plans are certified once under the same dependency epoch.
++        // A refused optional proof leaves the rest of the native group intact.
++        let admitted = condition.is_none_or(|check| check(evaluator));
++        closure.aot.set(admitted.then_some(Plan { dependencies, arity, code }));
+     }
+     true
+ }
+@@ -1559,6 +1568,106 @@
+         assert!(!evaluator.bundled_compiler.as_ref().unwrap().repl);
+         let Value::Closure(reader) = &evaluator.globals["rbel/repl-read"] else { unreachable!() };
+         assert!(reader.aot.get().is_none());
++    }
++
++    fn reduce_plan(evaluator: &Evaluator) -> Plan {
++        let Value::Closure(closure) = &evaluator.globals["reduce"] else { unreachable!() };
++        let plan = closure.aot.get().expect("canonical reduce must attach");
++        assert_eq!(plan.dependencies, evaluator.compiler_dependencies());
++        plan
+     }
+ 
++    #[test]
++    fn bounded_reduce_join_identity_freshness_and_interpreter_parity() {
++        let mut evaluator = evaluator();
++        let plan = reduce_plan(&evaluator);
++        let tail = Value::pair(symbol("tail"), symbol("dotted"));
++        for count in 0..=4 {
++            let mut items = vec![symbol("a"); count];
++            if count > 0 { items[count - 1] = tail.clone(); }
++            let input = list(items);
++            let args = vec![Value::Primitive(Primitive::Join), input];
++            let Some(Step::Done(result)) = (plan.code)(&mut evaluator, &args).unwrap() else { panic!("declined {count}") };
++            let Value::Closure(closure) = evaluator.globals["reduce"].clone() else { unreachable!() };
++            closure.aot.set(None);
++            let expected = evaluator.runtime_call("reduce", args.clone()).unwrap();
++            closure.aot.set(Some(plan));
++            assert!(same_syntax(&result, &expected));
++            if count == 0 { assert!(matches!(result, Value::Nil)); continue; }
++            let mut last = result.clone();
++            for _ in 1..count { last = cdr(&last).unwrap(); }
++            assert!(identical(&last, &tail));
++            let Some(Step::Done(again)) = (plan.code)(&mut evaluator, &args).unwrap() else { unreachable!() };
++            assert_eq!(identical(&result, &again), count == 1);
++        }
++    }
++
++    #[test]
++    fn bounded_reduce_join_declines_bound_malformed_cycles_and_nonjoin() {
++        let mut evaluator = evaluator();
++        let plan = reduce_plan(&evaluator);
++        let cycle = Value::pair(symbol("a"), Value::Nil);
++        if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = cycle.clone(); }
++        for input in [list((0..5).map(|_| symbol("a"))), symbol("atom"),
++                      Value::pair(symbol("a"), symbol("dotted")), cycle] {
++            assert!((plan.code)(&mut evaluator, &[Value::Primitive(Primitive::Join), input]).unwrap().is_none());
++        }
++        assert!((plan.code)(&mut evaluator, &[Value::Primitive(Primitive::Car), Value::Nil]).unwrap().is_none());
++        crate::assert_value(&evaluator.runtime_call("reduce", vec![Value::Primitive(Primitive::Join),
++            list((0..5).map(|_| symbol("a")))]).unwrap(), "(a a a a . a)");
++    }
++
++    #[test]
++    fn bounded_reduce_join_callback_order_and_once_only_error() {
++        let mut evaluator = evaluator();
++        let form = Reader::new("(let counter (join nil nil) (let result (reduce (fn (a b) (let ignored (xdr counter (join a (cdr counter))) (join a b))) '(a b c)) (list result (cdr counter))))").read_one().unwrap();
++        crate::assert_value(&evaluator.runtime_form(form).unwrap(), "((a b . c) (a b))");
++        // Capture a mutable cell without installing or changing any global.
++        let setup = Reader::new("(let counter (join nil nil) (list counter (fn (a b) (let ignored (xdr counter (join a (cdr counter))) (err 'stop)))))").read_one().unwrap();
++        let values = proper_list(evaluator.runtime_form(setup).unwrap()).unwrap();
++        let error = evaluator.runtime_call("reduce", vec![values[1].clone(), list([symbol("a"), symbol("b"), symbol("c")])]).err().expect("callback must fail");
++        assert!(error.contains("stop"));
++        crate::assert_value(&cdr(&values[0]).unwrap(), "(b)");
++    }
++
++    #[test]
++    fn bounded_reduce_join_if_descriptor_and_registry_optional_reattachment() {
++        for registry in [false, true] {
++            let mut evaluator = evaluator();
++            reduce_plan(&evaluator);
++            if registry {
++                let old = evaluator.globals["bootstrap-primitives"].clone();
++                let replacement = evaluator.globals["no"].clone();
++                evaluator.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"),
++                    Value::pair(Value::pair(symbol("bootstrap-expand-if"), replacement), old)]).unwrap();
++            } else {
++                evaluator.runtime_call("rbel-bind", vec![symbol("if"), Value::Nil]).unwrap();
++            }
++            assert!(!canonical_private_if(&evaluator));
++            assert!(attach(&mut evaluator, true));
++            let Value::Closure(reduce) = &evaluator.globals["reduce"] else { unreachable!() };
++            assert!(reduce.aot.get().is_none());
++            let Value::Closure(no) = &evaluator.globals["no"] else { unreachable!() };
++            assert_eq!(no.aot.get().unwrap().dependencies, evaluator.compiler_dependencies());
++        }
++    }
++
++    #[test]
++    fn bounded_reduce_join_rebindings_invalidate_and_refuse_reattach() {
++        for name in ["no", "pair", "bootstrap-expand-if", "join"] {
++            let mut evaluator = evaluator();
++            let plan = reduce_plan(&evaluator);
++            evaluator.runtime_call("rbel-bind", vec![symbol(name), Value::Nil]).unwrap();
++            assert_ne!(plan.dependencies, evaluator.compiler_dependencies());
++            assert!(!attach(&mut evaluator, true), "{name}");
++        }
++        let mut evaluator = evaluator();
++        let plan = reduce_plan(&evaluator);
++        let registry = evaluator.globals["bootstrap-primitives"].clone();
++        evaluator.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"),
++            Value::pair(Value::pair(symbol("join"), evaluator.globals["no"].clone()), registry)]).unwrap();
++        assert_ne!(plan.dependencies, evaluator.compiler_dependencies());
++        assert!(!attach(&mut evaluator, true));
++    }
++
+ }
+--- a/coworkers/rbel-bootstrap/library.rs
++++ b/coworkers/rbel-bootstrap/library.rs
+@@ -86,6 +86,10 @@
+ }
+ 
+ impl Library {
++    pub(super) fn canonical_private_if(globals: &GlobalBindings) -> bool {
++        closure_regions::trusted_host_if(globals).is_some()
++    }
++
+     pub(super) fn prepare(globals: &GlobalBindings) -> Self {
+         let mut library = Self::default();
+         library.regions.host_if = closure_regions::trusted_host_if(globals);

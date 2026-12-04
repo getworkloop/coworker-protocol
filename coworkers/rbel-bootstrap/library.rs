@@ -93,6 +93,10 @@ impl Library {
             globals.get("if").is_some_and(|current| identical(current, expected)))
     }
 
+    pub(super) fn canonical_private_if(globals: &GlobalBindings) -> bool {
+        closure_regions::trusted_host_if(globals).is_some()
+    }
+
     pub(super) fn prepare(globals: &GlobalBindings) -> Self {
         let mut library = Self::default();
         library.regions.host_if = closure_regions::trusted_host_if(globals);

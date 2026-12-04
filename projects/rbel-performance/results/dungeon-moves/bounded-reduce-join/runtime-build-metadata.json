@@ -1,0 +1,14 @@
+{
+  "exit_code": 0,
+  "binary_sha256": "66865ecbeeb6f2f2b02a226fb40a9debd7040b32695e481ffa9d1b7a79516f73",
+  "base": "2eaf829",
+  "command": [
+    "direnv",
+    "exec",
+    ".",
+    "sh",
+    "/tmp/rbel-reduce-compilation-trial/source/coworkers/rbel-bootstrap/build.sh",
+    "/tmp/rbel-reduce-compilation-trial/rbel"
+  ],
+  "log": "build-runtime.log"
+}

@@ -1,0 +1,10 @@
+
+running 5 tests
+test eval::base::aot::tests::bounded_reduce_join_callback_order_and_once_only_error ... ok
+test eval::base::aot::tests::bounded_reduce_join_declines_bound_malformed_cycles_and_nonjoin ... ok
+test eval::base::aot::tests::bounded_reduce_join_identity_freshness_and_interpreter_parity ... ok
+test eval::base::aot::tests::bounded_reduce_join_if_descriptor_and_registry_optional_reattachment ... ok
+test eval::base::aot::tests::bounded_reduce_join_rebindings_invalidate_and_refuse_reattach ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 188 filtered out; finished in 27.52s
+

@@ -1,0 +1,47 @@
+{
+  "wasm-regions.stdout.txt": {
+    "passed": 29,
+    "failed": 0,
+    "ignored": 0
+  },
+  "wasm-errors.stdout.txt": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+  },
+  "wasm-reduce.stdout.txt": {
+    "passed": 5,
+    "failed": 0,
+    "ignored": 0
+  },
+  "wasm-computed.stdout.txt": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+  },
+  "wasm-changed-shape.stdout.txt": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+  },
+  "wasm-language.stdout.txt": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+  },
+  "wasm-len.stdout.txt": {
+    "passed": 11,
+    "failed": 0,
+    "ignored": 0
+  },
+  "wasm-canonical.stdout.txt": {
+    "passed": 5,
+    "failed": 0,
+    "ignored": 0
+  },
+  "wasm-static.stdout.txt": {
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0
+  }
+}

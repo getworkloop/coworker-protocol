@@ -1,0 +1,34 @@
+{
+  "completed": true,
+  "zero_providers": true,
+  "phases": [
+    {
+      "phase": "startup",
+      "same_submission": true,
+      "exact_output_after_only_marker_removal": true,
+      "control_seconds": 0.018,
+      "diagnostic_seconds": 0.171
+    },
+    {
+      "phase": "load_prepared_adventure",
+      "same_submission": true,
+      "exact_output_after_only_marker_removal": true,
+      "control_seconds": 18.851,
+      "diagnostic_seconds": 19.062
+    },
+    {
+      "phase": "examine_bell",
+      "same_submission": true,
+      "exact_output_after_only_marker_removal": true,
+      "control_seconds": 0.248,
+      "diagnostic_seconds": 0.285
+    },
+    {
+      "phase": "leave_crypt",
+      "same_submission": true,
+      "exact_output_after_only_marker_removal": true,
+      "control_seconds": 0.277,
+      "diagnostic_seconds": 0.321
+    }
+  ]
+}

@@ -1,0 +1,2580 @@
+{
+  "examine_bell": [
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:0",
+      "count": 566
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:1",
+      "count": 561
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:2",
+      "count": 377
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:3",
+      "count": 111
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:4",
+      "count": 59
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:5",
+      "count": 15
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:6",
+      "count": 5
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:7",
+      "count": 1
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:x",
+      "shape": "proper:0",
+      "count": 72
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:x",
+      "shape": "proper:1",
+      "count": 72
+    },
+    {
+      "name": "map",
+      "callback": "cddr",
+      "shape": "proper:0",
+      "count": 6
+    },
+    {
+      "name": "map",
+      "callback": "cddr",
+      "shape": "proper:1",
+      "count": 6
+    },
+    {
+      "name": "map",
+      "callback": "cddr",
+      "shape": "proper:2",
+      "count": 6
+    },
+    {
+      "name": "map",
+      "callback": "primitive:3",
+      "shape": "proper:0",
+      "count": 1712
+    },
+    {
+      "name": "map",
+      "callback": "primitive:3",
+      "shape": "proper:1",
+      "count": 1712
+    },
+    {
+      "name": "map",
+      "callback": "primitive:3",
+      "shape": "proper:2",
+      "count": 1634
+    },
+    {
+      "name": "map",
+      "callback": "primitive:3",
+      "shape": "proper:3",
+      "count": 4
+    },
+    {
+      "name": "map",
+      "callback": "primitive:4",
+      "shape": "proper:0",
+      "count": 1591
+    },
+    {
+      "name": "map",
+      "callback": "primitive:4",
+      "shape": "proper:1",
+      "count": 1591
+    },
+    {
+      "name": "map",
+      "callback": "primitive:4",
+      "shape": "proper:2",
+      "count": 1513
+    },
+    {
+      "name": "map",
+      "callback": "rbel/whole-count",
+      "shape": "proper:0",
+      "count": 16
+    },
+    {
+      "name": "map",
+      "callback": "rbel/whole-count",
+      "shape": "proper:1",
+      "count": 16
+    },
+    {
+      "name": "map",
+      "callback": "rbel/whole-count",
+      "shape": "proper:2",
+      "count": 16
+    },
+    {
+      "name": "map",
+      "callback": "rbel/whole-count",
+      "shape": "proper:3",
+      "count": 4
+    },
+    {
+      "name": "map",
+      "callback": "simplify",
+      "shape": "proper:0",
+      "count": 6
+    },
+    {
+      "name": "map",
+      "callback": "simplify",
+      "shape": "proper:1",
+      "count": 6
+    },
+    {
+      "name": "map",
+      "callback": "simplify",
+      "shape": "proper:2",
+      "count": 6
+    },
+    {
+      "name": "reduce",
+      "callback": "primitive:2",
+      "shape": "proper:1",
+      "count": 13940
+    },
+    {
+      "name": "reduce",
+      "callback": "primitive:2",
+      "shape": "proper:2",
+      "count": 13940
+    },
+    {
+      "name": "reduce",
+      "callback": "primitive:2",
+      "shape": "proper:3",
+      "count": 1322
+    },
+    {
+      "name": "reduce",
+      "callback": "primitive:2",
+      "shape": "proper:4",
+      "count": 10
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:1",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:2",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:3",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:4",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:5",
+      "count": 8
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:0",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:1",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:10",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:2",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:3",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:4",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:5",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:6",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:7",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:8",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:9",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:0",
+      "count": 72
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:1",
+      "count": 94
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:10",
+      "count": 59
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:100",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:11",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:12",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:13",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:14",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:15",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:16",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:17",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:18",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:19",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:2",
+      "count": 76
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:20",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:21",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:22",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:23",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:24",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:25",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:26",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:27",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:28",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:29",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:3",
+      "count": 60
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:30",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:31",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:32",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:33",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:34",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:35",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:36",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:37",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:38",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:39",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:4",
+      "count": 208
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:40",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:41",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:42",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:43",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:44",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:45",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:46",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:47",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:48",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:49",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:5",
+      "count": 59
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:50",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:51",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:52",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:53",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:54",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:55",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:56",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:57",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:58",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:59",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:6",
+      "count": 59
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:60",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:61",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:62",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:63",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:64",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:65",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:66",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:67",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:68",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:69",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:7",
+      "count": 59
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:70",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:71",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:72",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:73",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:74",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:75",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:76",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:77",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:78",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:79",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:8",
+      "count": 59
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:80",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:81",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:82",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:83",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:84",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:85",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:86",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:87",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:88",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:89",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:9",
+      "count": 59
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:90",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:91",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:92",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:93",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:94",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:95",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:96",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:97",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:98",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:99",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:10",
+      "count": 7
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:11",
+      "count": 8
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:12",
+      "count": 8
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:13",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:14",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:15",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:16",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:17",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:18",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:19",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:2",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:20",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:21",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:22",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:23",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:24",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:25",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:26",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:27",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:28",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:29",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:3",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:30",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:31",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:32",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:33",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:34",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:35",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:36",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:37",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:38",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:39",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:4",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:40",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:41",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:42",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:43",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:44",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:45",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:46",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:47",
+      "count": 4
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:48",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:5",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:51",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:52",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:53",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:54",
+      "count": 4
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:6",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:7",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:8",
+      "count": 4
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:9",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "atom",
+      "shape": "proper:0",
+      "count": 1618
+    },
+    {
+      "name": "some",
+      "callback": "atom",
+      "shape": "proper:1",
+      "count": 1780
+    },
+    {
+      "name": "some",
+      "callback": "atom",
+      "shape": "proper:2",
+      "count": 6001
+    },
+    {
+      "name": "some",
+      "callback": "no",
+      "shape": "proper:0",
+      "count": 7794
+    },
+    {
+      "name": "some",
+      "callback": "no",
+      "shape": "proper:1",
+      "count": 11803
+    }
+  ],
+  "leave_crypt": [
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:0",
+      "count": 603
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:1",
+      "count": 598
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:2",
+      "count": 396
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:3",
+      "count": 121
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:4",
+      "count": 63
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:5",
+      "count": 15
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:6",
+      "count": 5
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:(list . (_ . (a . nil)))",
+      "shape": "proper:7",
+      "count": 1
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:x",
+      "shape": "proper:0",
+      "count": 264
+    },
+    {
+      "name": "map",
+      "callback": "anonymous:x",
+      "shape": "proper:1",
+      "count": 264
+    },
+    {
+      "name": "map",
+      "callback": "cddr",
+      "shape": "proper:0",
+      "count": 22
+    },
+    {
+      "name": "map",
+      "callback": "cddr",
+      "shape": "proper:1",
+      "count": 22
+    },
+    {
+      "name": "map",
+      "callback": "cddr",
+      "shape": "proper:2",
+      "count": 22
+    },
+    {
+      "name": "map",
+      "callback": "primitive:3",
+      "shape": "proper:0",
+      "count": 2489
+    },
+    {
+      "name": "map",
+      "callback": "primitive:3",
+      "shape": "proper:1",
+      "count": 2489
+    },
+    {
+      "name": "map",
+      "callback": "primitive:3",
+      "shape": "proper:2",
+      "count": 2203
+    },
+    {
+      "name": "map",
+      "callback": "primitive:3",
+      "shape": "proper:3",
+      "count": 6
+    },
+    {
+      "name": "map",
+      "callback": "primitive:4",
+      "shape": "proper:0",
+      "count": 2337
+    },
+    {
+      "name": "map",
+      "callback": "primitive:4",
+      "shape": "proper:1",
+      "count": 2337
+    },
+    {
+      "name": "map",
+      "callback": "primitive:4",
+      "shape": "proper:2",
+      "count": 2051
+    },
+    {
+      "name": "map",
+      "callback": "rbel/whole-count",
+      "shape": "proper:0",
+      "count": 20
+    },
+    {
+      "name": "map",
+      "callback": "rbel/whole-count",
+      "shape": "proper:1",
+      "count": 20
+    },
+    {
+      "name": "map",
+      "callback": "rbel/whole-count",
+      "shape": "proper:2",
+      "count": 20
+    },
+    {
+      "name": "map",
+      "callback": "rbel/whole-count",
+      "shape": "proper:3",
+      "count": 6
+    },
+    {
+      "name": "map",
+      "callback": "simplify",
+      "shape": "proper:0",
+      "count": 22
+    },
+    {
+      "name": "map",
+      "callback": "simplify",
+      "shape": "proper:1",
+      "count": 22
+    },
+    {
+      "name": "map",
+      "callback": "simplify",
+      "shape": "proper:2",
+      "count": 22
+    },
+    {
+      "name": "reduce",
+      "callback": "anonymous:(fn . (args . ((f . ((apply . (g . opaque)) . nil)) . nil)))",
+      "shape": "proper:1",
+      "count": 8
+    },
+    {
+      "name": "reduce",
+      "callback": "anonymous:(fn . (args . ((f . ((apply . (g . opaque)) . nil)) . nil)))",
+      "shape": "proper:2",
+      "count": 8
+    },
+    {
+      "name": "reduce",
+      "callback": "anonymous:(fn . (args . ((f . ((apply . (g . opaque)) . nil)) . nil)))",
+      "shape": "proper:3",
+      "count": 8
+    },
+    {
+      "name": "reduce",
+      "callback": "primitive:2",
+      "shape": "proper:1",
+      "count": 17372
+    },
+    {
+      "name": "reduce",
+      "callback": "primitive:2",
+      "shape": "proper:2",
+      "count": 17372
+    },
+    {
+      "name": "reduce",
+      "callback": "primitive:2",
+      "shape": "proper:3",
+      "count": 1423
+    },
+    {
+      "name": "reduce",
+      "callback": "primitive:2",
+      "shape": "proper:4",
+      "count": 8
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:1",
+      "count": 7
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:2",
+      "count": 7
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:3",
+      "count": 7
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:4",
+      "count": 7
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:5",
+      "count": 7
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:((quote . (primitive . nil)) . (session . (((quote . (primitive . nil)) . (entry . nil)) . nil)))",
+      "shape": "proper:6",
+      "count": 10
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:0",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:1",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:10",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:11",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:12",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:13",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:2",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:3",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:4",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:5",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:6",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:7",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:8",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . ((car . (_ . nil)) . (k . nil)))",
+      "shape": "proper:9",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:0",
+      "count": 43
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:1",
+      "count": 69
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:10",
+      "count": 26
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:100",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:11",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:12",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:13",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:14",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:15",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:16",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:17",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:18",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:19",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:2",
+      "count": 46
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:20",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:21",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:22",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:23",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:24",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:25",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:26",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:27",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:28",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:29",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:3",
+      "count": 27
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:30",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:31",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:32",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:33",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:34",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:35",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:36",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:37",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:38",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:39",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:4",
+      "count": 181
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:40",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:41",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:42",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:43",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:44",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:45",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:46",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:47",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:48",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:49",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:5",
+      "count": 26
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:50",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:51",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:52",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:53",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:54",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:55",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:56",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:57",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:58",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:59",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:6",
+      "count": 26
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:60",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:61",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:62",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:63",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:64",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:65",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:66",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:67",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:68",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:69",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:7",
+      "count": 26
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:70",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:71",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:72",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:73",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:74",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:75",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:76",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:77",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:78",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:79",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:8",
+      "count": 26
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:80",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:81",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:82",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:83",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:84",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:85",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:86",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:87",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:88",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:89",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:9",
+      "count": 26
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:90",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:91",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:92",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:93",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:94",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:95",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:96",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:97",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:98",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(f . (_ . (x . nil)))",
+      "shape": "proper:99",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:10",
+      "count": 9
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:11",
+      "count": 10
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:12",
+      "count": 10
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:13",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:14",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:15",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:16",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:17",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:18",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:19",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:2",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:20",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:21",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:22",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:23",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:24",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:25",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:26",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:27",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:28",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:29",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:3",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:30",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:31",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:32",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:33",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:34",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:35",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:36",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:37",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:38",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:39",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:4",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:40",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:41",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:42",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:43",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:44",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:45",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:46",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:47",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:48",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:49",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:5",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:50",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:51",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:52",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:53",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:54",
+      "count": 3
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:55",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:56",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:57",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:58",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:59",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:6",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:60",
+      "count": 6
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:61",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:62",
+      "count": 1
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:63",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:64",
+      "count": 4
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:65",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:66",
+      "count": 6
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:7",
+      "count": 2
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:8",
+      "count": 4
+    },
+    {
+      "name": "some",
+      "callback": "anonymous:(rbel-branch . (((lit . (prim . (id . nil))) . (((lit . (prim . opaque)) . (rbel-compiled-target . nil)) . ((quote . (pair . nil)) . nil))) . ((rbel-branch . (((lit . opaque) . (opaque . opaque)) . ((opaque . opaque) . (opaque . nil)))) . (((quote . (primitive . nil)) . ((quote . opaque) . nil)) . nil))))",
+      "shape": "proper:9",
+      "count": 5
+    },
+    {
+      "name": "some",
+      "callback": "atom",
+      "shape": "proper:0",
+      "count": 2183
+    },
+    {
+      "name": "some",
+      "callback": "atom",
+      "shape": "proper:1",
+      "count": 2373
+    },
+    {
+      "name": "some",
+      "callback": "atom",
+      "shape": "proper:2",
+      "count": 7061
+    },
+    {
+      "name": "some",
+      "callback": "no",
+      "shape": "proper:0",
+      "count": 10970
+    },
+    {
+      "name": "some",
+      "callback": "no",
+      "shape": "proper:1",
+      "count": 16871
+    }
+  ]
+}

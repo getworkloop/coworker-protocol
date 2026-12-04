@@ -1,0 +1,3 @@
+*.patch -whitespace
+*.log -whitespace
+*.tsv -whitespace

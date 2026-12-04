@@ -1,0 +1,7 @@
+{
+  "all_original_source_manifest_entries_checked": 1288,
+  "only_difference": [
+    "areas/rbel/benchmark.rbel.md"
+  ],
+  "reason": "Authorized57-case root document replaces54-case baseline;runtime source unchanged"
+}

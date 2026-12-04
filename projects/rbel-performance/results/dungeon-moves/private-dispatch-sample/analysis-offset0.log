@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/tmp/rbel-private-dispatch-sample/analyze.py", line 27, in <module>
+    assert 0<=start<=end<=report['end_ns'] and start>=last;last=end;totals[label]+=end-start
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

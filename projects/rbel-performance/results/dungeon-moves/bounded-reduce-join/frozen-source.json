@@ -1,0 +1,6 @@
+{
+  "areas/rbel/bootstrap-optimizer.bel": "7fc4ade16ab6e08375c1c309fa34ef9c0b94329d2e2a535ec6c716bbb0097f3d",
+  "coworkers/rbel-bootstrap/compile_bel.py": "2a6503bb964f3e17df97096d47245d89f535ec43b434b54cd8ea3b6d1725172a",
+  "coworkers/rbel-bootstrap/aot.rs": "aae7d12619b53d95b18b78d3bed79b5a4fa55fd5b5abf924012d39eea2305192",
+  "coworkers/rbel-bootstrap/library.rs": "5d0804bc22c0180652dbf2b94a9bf0f73e8069363b7aa5c10ad21dce135f891c"
+}

@@ -1,0 +1,14 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+error[E0616]: field `body` of struct `eval::Closure` is private
+ --> /tmp/rbel-private-list-components/source/coworkers/rbel-bootstrap/list_profile.rs:8:417
+  |
+8 | ....unwrap_or_else(||format!("anonymous:{}",fingerprint(&c.body,7))),Value::Primitive(q)=>format!("primitive:{}",*q as usize),_=>fing...
+  |                                                            ^^^^ private field
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0616`.

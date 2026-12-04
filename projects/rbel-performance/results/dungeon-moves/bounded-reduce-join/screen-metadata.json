@@ -1,0 +1,14 @@
+{
+  "base": "2eaf829",
+  "document": "/tmp/rbel-private-list-components/source/areas/rbel/private-list-components.rbel.md",
+  "document_sha256": "ba0d54605ae9f12567404da17f09a45e084bd017d086045a89556c739887c7d8",
+  "baseline_sha256": "cee925b837e678f55a7cc543ee8ba5fde23ae02cd6ff659756b8164ee521e0c3",
+  "candidate_sha256": "66865ecbeeb6f2f2b02a226fb40a9debd7040b32695e481ffa9d1b7a79516f73",
+  "samples_per_binary": 3,
+  "timing": "unchanged timing=closure prepared operands; builtin expected verification outside timed calls",
+  "command_prefix": [
+    "direnv",
+    "exec",
+    "."
+  ]
+}
