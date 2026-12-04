@@ -97,6 +97,12 @@ impl Library {
         closure_regions::trusted_host_if(globals).is_some()
     }
 
+    pub(super) fn private_static_macro_target(
+        globals: &GlobalBindings, binding: &str, primitive: &str,
+    ) -> Option<Value> {
+        closure_regions::resolve_static_macro(globals, binding, primitive).map(|(_, target)| target)
+    }
+
     pub(super) fn prepare(globals: &GlobalBindings) -> Self {
         let mut library = Self::default();
         library.regions.host_if = closure_regions::trusted_host_if(globals);

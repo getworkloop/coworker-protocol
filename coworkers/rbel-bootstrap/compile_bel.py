@@ -51,8 +51,11 @@ rbel/reader-more rbel/reader-done rbel/reader-accept rbel/reader-open rbel/reade
 rbel/reader-step rbel/reader-iterate rbel/reader-form
 """.split())
 # Bound recursive expansion so the generated plan stays within the VM depth margin.
-bounded_rest = {"bootstrap-expand-if": 12, "bootstrap-expand-and": 12}
-ordinary_macro_sources = {"and": ("bootstrap-control.bel", "bootstrap-expand-and")}
+bounded_rest = {"bootstrap-expand-if": 12, "bootstrap-expand-and": 12, "bootstrap-expand-or": 12}
+ordinary_macro_sources = {
+    "and": ("bootstrap-control.bel", "bootstrap-expand-and", "canonical_private_if"),
+    "or": ("bootstrap-control.bel", "bootstrap-expand-or", "canonical_private_if_and_quote"),
+}
 # Pass these fixed parser results directly into their destructuring callers.
 reader_results = {"rbel/read-ordinary-atom": 3, "rbel/repl-read-example": 3}
 destructured_results = {**reader_results, "rbel/reader-form": 3}
@@ -68,6 +71,7 @@ tail_regions = {
     "ev": {"mev", "vref", "sigerr", "evcall"},
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
+    "bootstrap-expand-or": {"bootstrap-or-form"},
 }
 region_globals = {"err", "rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
 optimizer_helpers = {"bootstrap-reduce-join", "bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
@@ -260,8 +264,9 @@ def known_atom(form):
 
 
 class Lower:
-    def __init__(self, name, params, internal_errors=False):
+    def __init__(self, name, params, internal_errors=False, closure_tail=False):
         self.internal_errors = internal_errors
+        self.closure_tail = closure_tail
         self.name = name
         self.rest = params if name in bounded_rest else None
         if self.rest is not None:
@@ -560,8 +565,15 @@ class Lower:
                         target = f"{lookup}.ok_or({missing})?.clone()"
                 except (TypeError, ValueError):
                     return [line("return Ok(None);")]
-                return [line(f"let callable = {target};"),
-                        line(f"return Ok(Some(Step::Call(callable, vec![{values}])));")]
+                if self.closure_tail:
+                    assert not dynamic
+                    select = [
+                        line(f"let Some(callable @ Value::Closure(_)) = {lookup} else {{ return Ok(None); }};"),
+                        line("let callable = callable.clone();"),
+                    ]
+                else:
+                    select = [line(f"let callable = {target};")]
+                return [*select, line(f"return Ok(Some(Step::Call(callable, vec![{values}])));")]
         if isinstance(form, list) and form[0] == self.name:
             values = [self.expr(arg,slots) for arg in form[1:]]
             assert len(values) == len(self.params)
@@ -677,7 +689,7 @@ class Lower:
                 f"    {function}_rest(evaluator, list(args.iter().cloned()))",
                 "}", "",
                 "#[allow(unused_variables, unused_mut, unused_parens, clippy::never_loop)]",
-                f"fn {function}_rest(evaluator: &mut Evaluator, mut v_0: Value) -> Result<Value> {{",
+                f"fn {function}_rest(evaluator: &mut Evaluator, mut v_0: Value) -> Result<{result_type}> {{",
             ])
             return out + body + ["}", ""]
         if self.name == "public-plan-cell":
@@ -1098,21 +1110,24 @@ def render():
                     json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]", "None"]
         table.append("    (" + ", ".join(metadata) + "),")
     macro_table = []
-    for name, (file, generated) in ordinary_macro_sources.items():
+    for name, (file, generated, condition) in ordinary_macro_sources.items():
         source = (root / "areas/rbel" / file).read_text()
         signature = r"(?m)^\(mac " + re.escape(name) + r"(?=\s)"
         match, = re.finditer(signature, source)
         operator, authored_name, params, body = parse(iter(tokens(source[match.start():])))
         assert (operator, authored_name) == ("mac", name)
-        lower = Lower(generated, params)
+        lower = Lower(generated, params, closure_tail=True)
         out.extend(lower.render(body))
         refs = ", ".join(f"({slot}, {json.dumps(lower.paths[key])})" for key, slot in lower.literals.items())
         routine = call_name(generated)
+        result = f"{routine}(eval, args)"
+        if generated not in tail_regions:
+            result += ".map(|value| Some(Step::Done(value)))"
         wrapper = (f"|eval, args| {{ if !eval.trusted_bundled_dependencies_current() {{ return Ok(None); }} "
-                   f"{routine}(eval, args).map(|value| Some(Step::Done(value))) }}")
+                   f"{result} }}")
         metadata = [json.dumps(name), f"(0, {bounded_rest[generated]})",
                     json.dumps(syntax(params)), json.dumps(syntax(body)), f"Some({wrapper})",
-                    "true", f"&[{refs}]", "Some(canonical_private_if)"]
+                    "true", f"&[{refs}]", f"Some({condition})"]
         macro_table.append("    (" + ", ".join(metadata) + "),")
     symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
     storage = [f"thread_local! {{ static CONSTANTS: [Value; {len(symbol_indices)}] = [{symbols}]; }}",

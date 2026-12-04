@@ -1,0 +1,54 @@
+{
+  "runtime-append-eight": {
+    "main84-baseline": {
+      "samples_ns": [
+        1076,
+        908,
+        888,
+        890,
+        910
+      ],
+      "median_ns": 908,
+      "min_ns": 888,
+      "max_ns": 1076
+    },
+    "main84-certified": {
+      "samples_ns": [
+        942,
+        888,
+        919,
+        961,
+        882
+      ],
+      "median_ns": 919,
+      "min_ns": 882,
+      "max_ns": 961
+    }
+  },
+  "runtime-append-eight-long": {
+    "main84-baseline": {
+      "samples_ns": [
+        969,
+        996,
+        983,
+        972,
+        989
+      ],
+      "median_ns": 983,
+      "min_ns": 969,
+      "max_ns": 996
+    },
+    "main84-certified": {
+      "samples_ns": [
+        997,
+        973,
+        922,
+        958,
+        929
+      ],
+      "median_ns": 958,
+      "min_ns": 922,
+      "max_ns": 997
+    }
+  }
+}

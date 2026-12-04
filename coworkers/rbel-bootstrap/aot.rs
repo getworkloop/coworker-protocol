@@ -54,6 +54,22 @@ fn canonical_private_if(evaluator: &Evaluator) -> bool {
     super::super::library::Library::canonical_private_if(&evaluator.globals)
 }
 
+fn canonical_private_if_and_quote(evaluator: &Evaluator) -> bool {
+    use super::super::super::Reader;
+
+    if !canonical_private_if(evaluator) { return false; }
+    let Some(Value::Closure(quote)) = super::super::library::Library::private_static_macro_target(
+        &evaluator.globals, "quote", "bootstrap-expand-quote",
+    ) else { return false };
+    if quote.lexical.local_pair.iter().any(Option::is_some) || !quote.lexical.other_locals.is_empty() {
+        return false;
+    }
+    let parameters = list([super::symbol("value")]);
+    let source = "(join (lit prim cdr) (join (join (car (lit)) value) nil))";
+    same_syntax(&parameters, &quote.parameters)
+        && Reader::new(source).read_one().is_ok_and(|body| same_syntax(&body, &quote.body))
+}
+
 type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, &'static [(usize, &'static str)], Option<NativeCondition>);
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
@@ -479,6 +495,204 @@ mod tests {
             Value::Nil
         ));
         crate::assert_value(&tally, "((new old))");
+    }
+
+    #[test]
+    fn compiled_ordinary_or_tail_calls_live_builder_for_each_fresh_expansion() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let transformer = ordinary_macro_transformer(&evaluator.globals["or"]).unwrap();
+        let compiled = !MACRO_NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none();
+        assert_eq!(transformer.aot.get().map(|plan| plan.arity), compiled.then_some((0, 12)));
+        let scope = crate::eval::Scope::default();
+        let first = Reader::new("'first").read_one().unwrap();
+        let second = Reader::new("'second").read_one().unwrap();
+        let call = |evaluator: &mut Evaluator, args| evaluator.call(
+            Value::Closure(transformer.clone()), args, &scope, 0,
+        ).unwrap();
+        assert!(matches!(call(&mut evaluator, vec![]), Value::Nil));
+        assert!(identical(&call(&mut evaluator, vec![first.clone()]), &first));
+        let args = vec![first.clone(), second.clone(), symbol("third")];
+        if let Some(plan) = transformer.aot.get() {
+            assert!(matches!((plan.code)(&mut evaluator, &[]).unwrap(), Some(Step::Done(Value::Nil))));
+            let single = (plan.code)(&mut evaluator, std::slice::from_ref(&first)).unwrap();
+            assert!(matches!(single, Some(Step::Done(value)) if identical(&value, &first)));
+            let Some(Step::Call(builder, inputs)) = (plan.code)(&mut evaluator, &args).unwrap() else {
+                panic!("expected a tail call into the template builder");
+            };
+            assert!(identical(&builder, &evaluator.globals["bootstrap-or-form"]));
+            assert!(identical(&inputs[0], &first));
+            crate::assert_value(&inputs[1], "(or (quote second) third)");
+            let Some(Step::Call(_, next)) = (plan.code)(&mut evaluator, &args).unwrap() else {
+                panic!("expected a second tail call");
+            };
+            assert!(!identical(&inputs[1], &next[1]));
+            assert!(!identical(&cdr(&inputs[1]).unwrap(), &cdr(&next[1]).unwrap()));
+        }
+        let a = call(&mut evaluator, args.clone());
+        let b = call(&mut evaluator, args);
+        assert!(!identical(&a, &b));
+        crate::assert_value(&a, "((fn (value next) (if value value (next))) (quote first) (fn nil (or (quote second) third)))");
+        let a = proper_list(a).unwrap();
+        let b = proper_list(b).unwrap();
+        assert!(identical(&a[1], &first) && identical(&b[1], &first));
+        assert!(!identical(&a[0], &b[0]) && !identical(&a[2], &b[2]));
+        let a_rest = proper_list(a[2].clone()).unwrap().pop().unwrap();
+        let b_rest = proper_list(b[2].clone()).unwrap().pop().unwrap();
+        let a_args = cdr(&a_rest).unwrap();
+        let b_args = cdr(&b_rest).unwrap();
+        assert!(!identical(&a_args, &b_args) && identical(&car(&b_args).unwrap(), &second));
+        Primitive::Xar.call(&mut evaluator, &[a_args, symbol("changed")]).unwrap();
+        crate::assert_value(&b_rest, "(or (quote second) third)");
+
+        let extended = std::iter::once(first.clone()).chain(std::iter::repeat_n(second.clone(), 12)).collect();
+        assert!(identical(&proper_list(call(&mut evaluator, extended)).unwrap()[1], &first));
+        let rebind = Reader::new(
+            "(rbel-bind 'bootstrap-or-form (rbel-closure (head rest) (join head rest)))",
+        ).read_one().unwrap();
+        evaluator.runtime_form(rebind).unwrap();
+        let rebound = call(&mut evaluator, vec![first.clone(), second]);
+        crate::assert_value(&rebound, "((quote first) or (quote second))");
+        assert!(identical(&car(&rebound).unwrap(), &first));
+    }
+
+    #[test]
+    fn compiled_ordinary_or_preserves_source_mutation_and_caller_effects() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let parse = |source| Reader::new(source).read_one().unwrap();
+        let override_if = parse(
+            "((rbel-closure (if) (or nil 'fallback))
+              (rbel-closure (test yes no) 'from-lexical-if))",
+        );
+        crate::assert_value(&evaluator.runtime_form(override_if).unwrap(), "from-lexical-if");
+        let args = list([parse("(xar tally (join 'first (car tally)))"), parse("(xar tally (join 'later (car tally)))")]);
+        let tally = list([Value::Nil]);
+        let mut scope = crate::eval::Scope::default();
+        scope.insert("arguments".into(), args.clone());
+        scope.insert("tally".into(), tally.clone());
+        scope.insert("selected".into(), evaluator.globals["or"].clone());
+        let choose = evaluator.eval(parse(
+            "(rbel-closure nil
+                (let change
+                  (xar arguments '(rbel-branch (xar tally (join 'false (car tally))) nil nil))
+                  selected))",
+        ), &scope, 0).unwrap();
+        // The current invocation already captured its operand list when the operator rewrites it.
+        // The next invocation sees the new operand.
+        let syntax = Value::pair(list([choose]), args);
+        crate::assert_value(&evaluator.eval(syntax.clone(), &scope, 0).unwrap(), "(first)");
+        crate::assert_value(&tally, "((first))");
+        let second_result = evaluator.eval(syntax, &scope, 0).unwrap();
+        assert!(same_syntax(&second_result, &parse("(later false first)")),
+            "value and tally: {}", evaluator.format_value(list([second_result, tally.clone()])).unwrap());
+        crate::assert_value(&tally, "((later false first))");
+
+        let transformer = ordinary_macro_transformer(&evaluator.globals["or"]).unwrap();
+        let returned_value = cdr(&cdr(&transformer.body).unwrap()).unwrap();
+        Primitive::Xar.call(&mut evaluator, &[returned_value, parse("'new-empty-value")]).unwrap();
+        let expanded = evaluator.call(Value::Closure(transformer), vec![], &scope, 0).unwrap();
+        crate::assert_value(&expanded, "new-empty-value");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn compiled_ordinary_or_uses_changed_private_quote_after_image_restore() {
+        let parse = |source| Reader::new(source).read_one().unwrap();
+        for change in ["descriptor", "registry", "capture"] {
+            let mut seed = Evaluator::for_stdin_document().unwrap();
+            let builder = seed.runtime_form(parse("(rbel-closure (first rest) rest)")).unwrap();
+            let quote = match change {
+                "descriptor" => seed.runtime_form(parse("(rbel-closure (x) (cdr (lit . changed)))")),
+                "registry" => seed.runtime_form(parse(
+                    "(rbel-closure (x) (cdr (lit . ((lit prim cdr) (lit . changed)))))",
+                )),
+                "capture" => seed.runtime_form(parse(
+                    "((rbel-closure (captured)
+                        (rbel-closure (value)
+                          (join (lit prim cdr) (join (join (car (lit)) value) nil))))
+                      nil)",
+                )),
+                _ => unreachable!(),
+            }.unwrap();
+            seed.globals.insert("bootstrap-or-form".into(), builder);
+            if change == "descriptor" {
+                seed.globals.insert("quote".into(), quote);
+            } else {
+                let registry = proper_list(seed.globals["bootstrap-primitives"].clone()).unwrap();
+                let cell = registry.into_iter().find(|entry|
+                    car(entry).is_ok_and(|name| identical(&name, &symbol("bootstrap-expand-quote")))).unwrap();
+                Primitive::Xdr.call(&mut seed, &[cell, quote]).unwrap();
+            }
+            let image = seed.encode_startup(&Value::Nil).unwrap();
+            let restore = || Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &image).unwrap();
+            let mut reference = restore();
+            let mut tested = restore();
+            tested.seal_trusted_bundled_dependencies();
+            if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+                assert!(tested.trusted_bundled_dependencies_current());
+            }
+            let expand = |e: &mut Evaluator| {
+                let transformer = ordinary_macro_transformer(&e.globals["or"]).unwrap();
+                e.call(Value::Closure(transformer), vec![symbol("left"), symbol("right")],
+                    &crate::eval::Scope::default(), 0).unwrap()
+            };
+            // The registry closure is the transformer of a static macro. In
+            // that case its result is evaluated as syntax before returning.
+            let expected = expand(&mut reference);
+            let expected_source = if change == "capture" { "(or right)" } else { "(changed right)" };
+            crate::assert_value(&expected, expected_source);
+            let actual = expand(&mut tested);
+            let Value::Symbol(head) = car(&actual).unwrap() else { panic!("unexpected expansion: {change}"); };
+            assert!(same_syntax(&actual, &expected),
+                "changed {change}: expected {expected_source}, got expansion headed by {head}");
+            assert!(ordinary_macro_transformer(&tested.globals["or"]).unwrap().aot.get().is_none());
+        }
+    }
+
+    #[test]
+    fn compiled_ordinary_or_retains_raw_operands_for_a_rebound_macro_builder() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let parse = |source| Reader::new(source).read_one().unwrap();
+        let transformer = ordinary_macro_transformer(&evaluator.globals["or"]).unwrap();
+        evaluator.runtime_form(parse(
+            "(rbel-bind 'bootstrap-or-form (list 'lit 'mac (rbel-closure (head rest) (list 'quote head))))",
+        )).unwrap();
+        let result = evaluator.call(
+            Value::Closure(transformer), vec![symbol("first"), symbol("second")],
+            &crate::eval::Scope::default(), 0,
+        ).unwrap();
+        crate::assert_value(&result, "(car args)");
+    }
+
+    #[test]
+    fn compiled_ordinary_or_builds_the_suffix_thunk_after_the_first_operand() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new(
+            "(or ((rbel-closure nil (rbel-branch (rbel-bind 'fn nil) 'truthy 'truthy))) 'untaken)",
+        ).read_one().unwrap();
+        let error = evaluator.runtime_form(form).err().expect("suffix operator should fail");
+        assert!(error.contains("expected a callable value"), "{error}");
+    }
+
+    #[test]
+    fn compiled_ordinary_or_keeps_unsealed_and_near_depth_limit_calls_interpreted() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let scope = crate::eval::Scope::default();
+        let args = vec![symbol("first"), symbol("second")];
+        let transformer = ordinary_macro_transformer(&evaluator.globals["or"]).unwrap();
+        let expected = evaluator.call(Value::Closure(transformer.clone()), args.clone(), &scope, 0).unwrap();
+        let deep = evaluator.call(Value::Closure(transformer), args.clone(), &scope, 1900).unwrap();
+        assert!(same_syntax(&deep, &expected));
+
+        let image = evaluator.encode_startup(&Value::Nil).unwrap();
+        let (mut restored, _) = Evaluator::decode_startup(crate::source::Document::stdin().unwrap(), &image).unwrap();
+        restored.activate_bundled_compiler(false);
+        assert!(!restored.trusted_bundled_dependencies_current());
+        let transformer = ordinary_macro_transformer(&restored.globals["or"]).unwrap();
+        if let Some(plan) = transformer.aot.get() {
+            assert!((plan.code)(&mut restored, &args).unwrap().is_none());
+        }
+        let value = restored.call(Value::Closure(transformer), args, &scope, 0).unwrap();
+        assert!(same_syntax(&value, &expected));
     }
 
     #[test]

@@ -1,0 +1,17 @@
+
+running 1 test
+test eval::base::aot::tests::compiled_ordinary_or_uses_changed_private_quote_after_image_restore ... FAILED
+
+failures:
+
+---- eval::base::aot::tests::compiled_ordinary_or_uses_changed_private_quote_after_image_restore stdout ----
+
+thread 'eval::base::aot::tests::compiled_ordinary_or_uses_changed_private_quote_after_image_restore' (33461589) panicked at /private/tmp/rbel-vm-calls.D8DSocyR/ordinary-or/main84-witness-source/coworkers/rbel-bootstrap/aot.rs:629:13:
+changed descriptor: expected (changed right), got expansion headed by or
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    eval::base::aot::tests::compiled_ordinary_or_uses_changed_private_quote_after_image_restore
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 239 filtered out; finished in 0.05s

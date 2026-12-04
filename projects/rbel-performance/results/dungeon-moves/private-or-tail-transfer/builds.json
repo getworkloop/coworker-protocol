@@ -1,0 +1,22 @@
+{
+  "reference": "bdd13943a89b8cedc8827e31aa8de9b819b07de2",
+  "baseline": {
+    "executable_sha256": "8a5228c76e00311739b22f0547e781c54ae749328e88d5581c6843a245ec4b47",
+    "source": "unmodified git archive of the reference"
+  },
+  "candidate": {
+    "executable_sha256": "1aa3c86ead7aa2451e7f9409d08e0a18f616717edeecc2913165d5c0e3bf4e8c",
+    "source": "unmodified baseline archive plus certified-from-bdd13943.patch",
+    "patch_sha256": "4d115e190fc2b82b1ab5889c743e6c35b640787ea0c16905de525f2dc136ef2e"
+  },
+  "source_changed": [
+    "coworkers/rbel-bootstrap/compile_bel.py",
+    "coworkers/rbel-bootstrap/aot.rs",
+    "coworkers/rbel-bootstrap/base.rs",
+    "coworkers/rbel-bootstrap/closure_regions.rs",
+    "coworkers/rbel-bootstrap/library.rs"
+  ],
+  "build": "coworkers/rbel-bootstrap/build.sh, rustc -O, generated Bel code and startup images",
+  "replay_reference_sha256": "1c4ec2d1886878bb83c9a699b76ee58b2be4752e57962554b04cafc9ca1b62e0",
+  "certification": "optional quote proof; same build for the corrected prepared and exact warm-pair comparisons"
+}

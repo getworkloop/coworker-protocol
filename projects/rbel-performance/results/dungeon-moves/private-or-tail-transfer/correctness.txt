@@ -1,0 +1,14 @@
+main84-certified-native-full.log
+test result: ok. 241 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 170.58s
+
+main84-certified-wasm-compiled_ordinary_or.log
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 235 filtered out; finished in 0.16s
+
+main84-certified-wasm-compiled_ordinary_or-disabled.log
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 235 filtered out; finished in 0.08s
+
+main84-certified-wasm-short_circuit_.log
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 233 filtered out; finished in 0.35s
+
+main84-certified-wasm-short_circuit_-disabled.log
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 233 filtered out; finished in 0.15s
