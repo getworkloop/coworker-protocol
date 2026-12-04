@@ -1,0 +1,13 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+START planner_decline_exact_cyclic_current_globe_shared_512_normal_formatter
+PASS planner_decline_exact_cyclic_current_globe_shared_512_normal_formatter
+START planner_decline_lookup_success_absence_and_finite_budget_controls
+PASS planner_decline_lookup_success_absence_and_finite_budget_controls
+START planner_decline_nested_region_budgets_never_enter_cyclic_globe_printer
+PASS planner_decline_nested_region_budgets_never_enter_cyclic_globe_printer
+START planner_decline_does_not_bypass_ordinary_user_error_formatting
+PASS planner_decline_does_not_bypass_ordinary_user_error_formatting

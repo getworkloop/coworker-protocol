@@ -1,0 +1,15 @@
+{
+  "base": "2eaf829",
+  "files": {
+    "coworkers/rbel-bootstrap/compile_bel.py": "916a573b1893c56d5879cc33b97502b29536aff6eaf0a198fed910125bf4dd8c",
+    "coworkers/rbel-bootstrap/build.sh": "e4a62f43989393008068bbcceb945f4241cafd0a6b595db7309f659d006f77f9",
+    "coworkers/rbel-bootstrap/aot.rs": "bf8cefff364aabbb550b4a23910d086f5db51981ee5f475eeb204964d9b5d3ce"
+  },
+  "patch_sha256": "f65d5fc45b1dc5b2dbf09c119c094e8bdb371789e25710088731a37488927f4e",
+  "protected_sources_unchanged": true,
+  "rust_build_run": false,
+  "runtime_run": false,
+  "worktree_edits": false,
+  "focused_tests_prepared": 4,
+  "cpu_handoff_required": true
+}

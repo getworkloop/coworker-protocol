@@ -1,0 +1,12 @@
+{
+  "name": "planner_decline_exact_cyclic_current_globe_shared_512_normal_formatter",
+  "command": [
+    "/private/tmp/rbel-planner-declines/native-tests",
+    "planner_decline_exact_cyclic_current_globe_shared_512_normal_formatter",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "returncode": 0,
+  "timed_out": false,
+  "elapsed_seconds": 2.2909440994262695
+}

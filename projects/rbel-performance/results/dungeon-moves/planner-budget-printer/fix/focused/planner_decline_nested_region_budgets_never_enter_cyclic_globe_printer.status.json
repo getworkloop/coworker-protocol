@@ -1,0 +1,12 @@
+{
+  "name": "planner_decline_nested_region_budgets_never_enter_cyclic_globe_printer",
+  "command": [
+    "/private/tmp/rbel-planner-declines/native-tests",
+    "planner_decline_nested_region_budgets_never_enter_cyclic_globe_printer",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "returncode": 0,
+  "timed_out": false,
+  "elapsed_seconds": 2.024618148803711
+}

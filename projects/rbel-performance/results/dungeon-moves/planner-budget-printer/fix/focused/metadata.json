@@ -1,0 +1,6 @@
+{
+  "base": "2eaf829",
+  "binary_sha256": "96272b1090a0b61cb532a21842dc2bf28cb8087bdbd1776a57d0f12dc3d8e8b2",
+  "timeout_seconds": 20,
+  "normal_formatter_override": false
+}

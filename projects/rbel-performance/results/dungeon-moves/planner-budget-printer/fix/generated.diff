@@ -1,0 +1,42 @@
+--- baseline-generated.rs
++++ candidate-generated.rs
+@@ -241,7 +241,7 @@
+     let mut v_2 = args[2].clone();
+     loop {
+         if !(!matches!(&v_2, Value::Nil)) {
+-            return Ok({ let error = constant(24); Err::<Value, String>(evaluator.error_text(error))? });
++            return Ok(Err::<Value, String>("public-region-budget".into())?);
+         } else {
+             if identical(&v_0, &v_1) {
+                 return Ok(constant(9));
+@@ -332,7 +332,7 @@
+     let mut v_2 = args[2].clone();
+     loop {
+         if !(!matches!(&v_2, Value::Nil)) {
+-            return Ok({ let error = constant(24); Err::<Value, String>(evaluator.error_text(error))? });
++            return Ok(Err::<Value, String>("public-region-budget".into())?);
+         } else {
+             if !matches!(&({ let v_3 = [v_0.clone(), v_1.clone(), v_2.clone()]; public_region_contains(evaluator, &v_3)? }), Value::Nil) {
+                 (v_0, v_2) = ({ let v_5 = vec![Value::pair(Value::Character('*'), { let v_4 = vec![v_0.clone()]; evaluator.runtime_call("nom", v_4)? })]; evaluator.runtime_call("sym", v_5)? }, cdr(&v_2)?);
+@@ -871,7 +871,7 @@
+             return Ok(Value::Nil);
+         } else {
+             if !(!matches!(&v_2, Value::Nil)) {
+-                return Ok({ let error = constant(39); Err::<Value, String>(evaluator.error_text(error))? });
++                return Ok(Err::<Value, String>("public-plan-lookup-budget".into())?);
+             } else {
+                 if identical(&v_0, &(car(&(car(&v_1)?))?)) {
+                     return Ok(car(&v_1)?);
+@@ -4965,6 +4965,12 @@
+     }
+ }
+ 
++#[cfg(test)]
++const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[
++    ("public-plan-cell", public_plan_cell),
++    ("public-region-contains", public_region_contains),
++    ("public-region-fresh", public_region_fresh),
++];
+ const NATIVE: &[Entry] = &[
+     ("rbel/repl-text-chunk", (0, 0), "(reversed chunks)", "(if reversed (join (list (repl-reverse reversed) nil) chunks) chunks)", None, false, &[]),
+     ("=", (0, 0), "args", "(if (no (cdr args)) t (some atom args) (all [id _ (car args) ] (cdr args)) (and (apply = (map car args)) (apply = (map cdr args))))", None, true, &[]),

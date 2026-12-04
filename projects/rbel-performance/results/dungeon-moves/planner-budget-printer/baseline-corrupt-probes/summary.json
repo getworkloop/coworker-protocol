@@ -1,0 +1,46 @@
+{
+  "base": "2eaf829",
+  "binary_sha256": "7f0743c0940a76291172cd4e2847e44a6ba74b5c9a6b622915bcd5a3ebf56a88",
+  "probes": [
+    {
+      "kind": "normal_lookup",
+      "command": [
+        "/private/tmp/rbel-cold-index-trial/baseline-tests",
+        "eval::base::aot::tests::compiler_cell_baseline_corrupt_globe_normal_lookup",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "returncode": null,
+      "timed_out": true,
+      "timeout_seconds": 10
+    },
+    {
+      "kind": "guarded_lookup",
+      "command": [
+        "/private/tmp/rbel-cold-index-trial/baseline-tests",
+        "eval::base::aot::tests::compiler_cell_baseline_corrupt_globe_guarded_lookup",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "returncode": 0,
+      "timed_out": false,
+      "timeout_seconds": 10
+    },
+    {
+      "kind": "formatter_only",
+      "command": [
+        "/private/tmp/rbel-cold-index-trial/baseline-tests",
+        "eval::base::aot::tests::compiler_cell_baseline_corrupt_globe_formatter_only",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "returncode": null,
+      "timed_out": true,
+      "timeout_seconds": 10
+    }
+  ],
+  "diagnostic_not_benchmark": true
+}

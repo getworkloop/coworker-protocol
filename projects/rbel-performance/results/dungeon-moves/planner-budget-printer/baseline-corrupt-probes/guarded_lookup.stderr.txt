@@ -1,0 +1,2 @@
+BASELINE_CORRUPT_GLOBE before kind=guarded_lookup spine_cells=1 cyclic=true fuel=512 key=missing
+BASELINE_CORRUPT_GLOBE lookup_returned_error "public-plan-lookup-budget"

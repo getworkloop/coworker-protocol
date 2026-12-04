@@ -1,0 +1,50 @@
+[
+  {
+    "name": "planner_decline_exact_cyclic_current_globe_shared_512_normal_formatter",
+    "command": [
+      "/private/tmp/rbel-planner-declines/native-tests",
+      "planner_decline_exact_cyclic_current_globe_shared_512_normal_formatter",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "returncode": 0,
+    "timed_out": false,
+    "elapsed_seconds": 2.2909440994262695
+  },
+  {
+    "name": "planner_decline_lookup_success_absence_and_finite_budget_controls",
+    "command": [
+      "/private/tmp/rbel-planner-declines/native-tests",
+      "planner_decline_lookup_success_absence_and_finite_budget_controls",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "returncode": 0,
+    "timed_out": false,
+    "elapsed_seconds": 2.0736000537872314
+  },
+  {
+    "name": "planner_decline_nested_region_budgets_never_enter_cyclic_globe_printer",
+    "command": [
+      "/private/tmp/rbel-planner-declines/native-tests",
+      "planner_decline_nested_region_budgets_never_enter_cyclic_globe_printer",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "returncode": 0,
+    "timed_out": false,
+    "elapsed_seconds": 2.024618148803711
+  },
+  {
+    "name": "planner_decline_does_not_bypass_ordinary_user_error_formatting",
+    "command": [
+      "/private/tmp/rbel-planner-declines/native-tests",
+      "planner_decline_does_not_bypass_ordinary_user_error_formatting",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "returncode": 0,
+    "timed_out": false,
+    "elapsed_seconds": 2.024420976638794
+  }
+]
