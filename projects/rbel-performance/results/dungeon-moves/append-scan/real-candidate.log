@@ -1,0 +1,5 @@
+startup 0.022 seconds
+load_prepared_adventure 19.326 seconds
+examine_bell 0.269 seconds
+leave_crypt 0.289 seconds
+Saved /tmp/rbel-append-scan/real-candidate.json

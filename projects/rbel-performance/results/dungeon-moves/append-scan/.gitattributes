@@ -1,0 +1,5 @@
+# Preserve exact captured text and patch context.
+*.txt -whitespace
+*.log -whitespace
+*.patch -whitespace
+*.rbel.md -whitespace

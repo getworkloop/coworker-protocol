@@ -1,0 +1,45 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+PASS 1 baseline primary
+PASS 1 baseline controls
+PASS 1 baseline secondary
+PASS 1 candidate primary
+PASS 1 candidate controls
+PASS 1 candidate secondary
+PASS 2 candidate primary
+PASS 2 candidate controls
+PASS 2 candidate secondary
+PASS 2 baseline primary
+PASS 2 baseline controls
+PASS 2 baseline secondary
+PASS 3 baseline primary
+PASS 3 baseline controls
+PASS 3 baseline secondary
+PASS 3 candidate primary
+PASS 3 candidate controls
+PASS 3 candidate secondary
+PASS 4 candidate primary
+PASS 4 candidate controls
+PASS 4 candidate secondary
+PASS 4 baseline primary
+PASS 4 baseline controls
+PASS 4 baseline secondary
+PASS 5 baseline primary
+PASS 5 baseline controls
+PASS 5 baseline secondary
+PASS 5 candidate primary
+PASS 5 candidate controls
+PASS 5 candidate secondary
+stage	case	baseline_ms	candidate_ms	change_percent	baseline_min_ms	baseline_max_ms	candidate_min_ms	candidate_max_ms
+controls	append-prefix-12	0.001002	0.001068	6.59	0.000990	0.001052	0.000996	0.001347
+controls	append-prefix-13	0.005129	0.001059	-79.35	0.005030	0.005360	0.001056	0.001455
+controls	append-prefix-512	1.993208	0.041208	-97.93	1.971097	2.081639	0.035514	0.047069
+controls	append-prefix-513	1.999556	0.058056	-97.10	1.993208	2.020180	0.056792	0.070028
+primary	append-prefix-31	0.078658	0.002313	-97.06	0.076711	0.081197	0.002238	0.003723
+secondary	increment-seven-dynamic	1.302430	1.326687	1.86	1.292990	1.304443	1.300482	1.366902
+secondary	increment-thirty-one-dynamic	1.405687	1.348486	-4.07	1.381657	1.417026	1.315916	1.374895
+secondary	len-eight-symbols-dynamic	7.970371	8.042733	0.91	7.955796	8.272117	7.948654	8.169463
+
