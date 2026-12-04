@@ -26,3 +26,9 @@ For the full replay, build optimized executables at the base and candidate revis
 All 227 tests passed in the optimized native suite. The four focused tests also passed on native with AOT disabled and on Wasm in both modes. The focused cases cover a captured binding after return, an initializer that edits pending syntax, a changed or shadowed macro, and the depth limit. [Native suite](native-full.log) · [Disabled native path](native-disabled.log) · [Wasm enabled](wasm-enabled.log) · [Wasm disabled](wasm-disabled.log)
 
 The repository can build with an empty generated native table. Both the candidate and its parent have unrelated tests that reference unavailable generated functions in that configuration. The production candidate compiled with the empty table. The four direct-binding cases also passed against it in an isolated harness that omitted the unrelated test module. The timed binaries predate a test-only change that accounts for this fallback. [Focused empty-table results](empty-focused.log)
+
+## Wider workloads
+
+Five alternating pairs passed all 750 expectations across 75 representative cases. No previously met target was missed and no median regressed by more than 10%. The REPL example paste slowed in all five pairs, from 663 to 701 µs (+5.6%), within its 1 ms target. Nested bootstrap arguments went from 109 to 117 µs (+7.5%, overlapping ranges). Native CLI cold startup went from 12.76 to 13.10 ms, and all seven fresh-process CLI cases remained within 20 ms. [Paired samples](workload-samples.json) · [Case-by-case comparison](workload-analysis.json)
+
+The real launcher-to-prompt comparison ran from Nix invocation through the first REPL prompt. With both executables cached, the five-pair medians were 0.918 s on main and 0.920 s on the candidate. Both met the 1 s target. The excluded candidate prime built its executable. [Launcher samples](startup-samples.json) · [Startup summary](startup-summary.json)
