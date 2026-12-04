@@ -1,0 +1,52 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+[0mdirenv: nix-direnv: Using cached dev shell
+
+running 29 tests
+test eval::library::closure_regions::tests::caller_capture_name_cannot_hide_closed_callee_global_dependency ... ok
+test eval::library::closure_regions::tests::captured_callback_error_replays_public_handler_once ... ok
+test eval::library::closure_regions::tests::captured_dispatch_cycles_and_deep_proof_chains_decline_boundedly ... ok
+test eval::library::closure_regions::tests::captured_dispatch_does_not_run_effectful_closures_during_proof ... ok
+test eval::library::closure_regions::tests::captured_dispatch_rechecks_nested_live_cells_and_keeps_raw_values ... ok
+test eval::library::closure_regions::tests::captured_dispatch_templates_release_derived_runtime_environments ... ok
+test eval::library::closure_regions::tests::cyclic_global_data_is_opaque_to_speculative_guard ... ok
+test eval::library::closure_regions::tests::cyclic_quoted_default_keeps_identity_without_traversal ... ok
+test eval::library::closure_regions::tests::general_regions_preserve_dynamic_bindings_and_optional_scope ... ok
+test eval::library::closure_regions::tests::implicit_macro_constructor_shadow_is_not_bypassed ... ok
+test eval::library::closure_regions::tests::lexical_dispatch_cache_obeys_private_helper_rebinding_body_edits_and_restore ... ok
+test eval::library::closure_regions::tests::lexical_dispatch_refuses_callback_bridges_before_running_user_code ... ok
+test eval::library::closure_regions::tests::lexical_dispatch_uses_live_callable_values_and_preserves_data_identity ... ok
+test eval::library::closure_regions::tests::literal_parameters_and_apply_rest_identity_stay_public ... ok
+test eval::library::closure_regions::tests::optional_literal_defaults_keep_identity_between_templates ... ok
+test eval::library::closure_regions::tests::private_error_calls_are_declines_but_values_and_shadows_remain_reads ... ok
+test eval::library::closure_regions::tests::public_error_calls_admit_success_and_decline_failure_under_handlers ... ok
+test eval::library::closure_regions::tests::public_error_dependency_calls_values_patterns_and_quotes_are_distinct ... ok
+test eval::library::closure_regions::tests::public_error_operands_and_handlers_execute_once_after_decline ... ok
+test eval::library::closure_regions::tests::public_error_speculation_never_formats_user_payload ... ok
+test eval::library::closure_regions::tests::public_error_warm_proof_obeys_public_and_private_rebinding ... ok
+test eval::library::closure_regions::tests::quote_operand_replacement_invalidates_warm_template ... ok
+test eval::library::closure_regions::tests::real_optional_field_is_admitted_not_just_interpreted ... ok
+test eval::library::closure_regions::tests::region_list_constructor_admits_composite_and_keeps_shared_values ... ok
+test eval::library::closure_regions::tests::selected_captured_dynamic_reads_decline_and_pure_calls_survive_shadows ... ok
+test eval::library::closure_regions::tests::shared_user_syntax_write_keeps_bootstrap_enabled_and_declines_raw_data_path ... ok
+test eval::library::closure_regions::tests::speculative_cyclic_argument_list_declines_in_bounded_time ... ok
+test eval::library::closure_regions::tests::templates_release_runtime_captures_and_bound_retention ... ok
+test eval::library::closure_regions::tests::trusted_if_reattachment_requires_descriptor_and_live_registry_identity ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 147 filtered out; finished in 0.71s
+
+
+running 1 test
+test tests::bel_language_examples ... warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 175 filtered out; finished in 1.02s
+
+
+running 1 test
+test tests::bel_reports_call_and_syntax_errors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 175 filtered out; finished in 0.03s

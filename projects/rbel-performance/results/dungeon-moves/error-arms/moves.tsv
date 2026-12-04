@@ -1,0 +1,5 @@
+phase	baseline_median_ms	baseline_min_ms	baseline_max_ms	candidate_median_ms	candidate_min_ms	candidate_max_ms
+startup	17.000	17.000	17.000	17.000	17.000	17.000
+load_prepared_adventure	4454.000	4440.000	4482.000	4339.000	4276.000	4359.000
+examine_bell	709.000	696.000	723.000	631.000	614.000	632.000
+leave_crypt	804.000	792.000	835.000	728.000	704.000	731.000

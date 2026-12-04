@@ -2496,6 +2496,16 @@ For the collective 12-hour ceiling, the prior goal had used 12,855 seconds befor
 
 
 
+## Pure regions with guarded error arms
+
+Status confirmed on baseline `04164e2` (runtime-identical to `e9d690c`). Compiler-only probes isolated the canonical error call as the lowering blocker in repeated session-binding and resource-read helpers. The VM now verifies the public primitive descriptor, private Error target and registry, and supplies a private fixed-decline wrapper for this call. The wrapper evaluates normal pure operands but discards the user payload before declining, avoiding payload formatting or traversal. The original public evaluator handles the actual failure with its live handler.
+
+Expression-aware dependency scanning distinguishes canonical error calls from dynamic value reads and structural binding patterns. It still scans operands, retains the public binding identity guard, and treats unknown macro operands conservatively. Quoted expressions stay opaque while structural patterns and captured quote cases retain their read guards. This change adds a reusable compiler capability in the VM, with no application-specific cases or protected-source edits. Rust changes are confined to the existing VM proof and bridge module because they inspect native closure identities, registry state, and dynamic-read metadata. Existing Bel lowering and interpreter replay handle execution.
+
+All 29 focused native and Wasm region tests passed, including exactly-once operand/handler effects, cyclic and complex payloads, warm registry/global binding changes and lexical/dynamic shadow cases. Wasm language and call/syntax-error cases passed. All 176 native tests passed in 255.03 seconds.
+
+Five alternating samples of all 59 document benchmarks showed no regressions over 10%. Session binding improved 1.851 → 0.574 ms and the field-reading sequential-write case improved 6.283 → 4.329 ms. The first real move pair improved bell 702 → 667 ms and exit 804 → 731 ms, with exact submission/rendered-output parity. This candidate advances because it crosses the isolated component’s 1 ms checkpoint and improves that primary workload by 69%, consistent with the component-first protocol. Five clean alternating real pairs after an excluded priming pair confirmed bell 709 → 631 ms (11.0%) and exit 804 → 728 ms (9.5%). All phases had identical submissions and rendered output with zero provider calls. The end-to-end 20 ms goal remains unmet. [Move samples](results/dungeon-moves/error-arms/moves.tsv) [Guardrails and focused checks](results/dungeon-moves/error-arms/)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

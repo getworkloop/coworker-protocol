@@ -334,6 +334,21 @@ fn host_references(e: &Evaluator, target: &Value) -> u8 {
     names
 }
 
+// Public error calls may only fail a pure speculation. The original evaluator
+// replays the call, including its live dynamic handler, after that decline.
+fn canonical_public_error(e: &Evaluator, public: &Value) -> bool {
+    let Some(target) = e.globals.get("err") else { return false };
+    matches!(target, Value::Primitive(Primitive::Error))
+        && base::aot::same_syntax(
+            public,
+            &list([symbol("lit"), symbol("prim"), symbol("err")]),
+        )
+        && e.globals.get("bootstrap-primitives")
+            .and_then(|registry| symbol_bindings(registry.clone()))
+            .and_then(|bindings| bindings.get("err").cloned())
+            .is_some_and(|registered| identical(&registered, target))
+}
+
 fn dependencies(
     e: &mut Evaluator,
     params: &Value,
@@ -344,12 +359,14 @@ fn dependencies(
     let mut referenced = captures
         .iter()
         .fold(0, |flags, name| flags | dynamic_flag(name));
-    let mut pending = vec![params.clone(), body.clone()];
+    // A captured quote is an ordinary local callee, so its operands are reads.
+    let opaque_quote = !captures.iter().any(|name| name.as_ref() == "quote");
+    let mut pending = vec![(params.clone(), false), (body.clone(), true)];
     let mut seen = HashSet::new();
     let mut functions = HashSet::new();
     let mut dependencies = HashMap::new();
     let mut budget = 2048usize;
-    while let Some(value) = pending.pop() {
+    while let Some((value, expression)) = pending.pop() {
         budget = budget.checked_sub(1)?;
         match value {
             Value::Symbol(name) => {
@@ -378,27 +395,67 @@ fn dependencies(
                                 pair.public_syntax.set(true);
                                 spine = pair.borrow().1.clone();
                             }
-                            pending.extend([parameters.clone(), body.clone()]);
+                            pending.extend([(parameters.clone(), false), (body.clone(), true)]);
                         }
                     }
                 }
             }
-            Value::Pair(pair) if seen.insert(Rc::as_ptr(&pair)) => {
+            Value::Pair(pair) if seen.insert((Rc::as_ptr(&pair), expression)) => {
                 pair.public_syntax.set(true);
-                let pair = pair.borrow();
-                if identical(&pair.0, &symbol("quote")) || identical(&pair.0, &symbol("lit")) {
-                    let mut spine = pair.1.clone();
+                let (head, tail) = pair.borrow().clone();
+                if !expression {
+                    pending.extend([(head, false), (tail, false)]);
+                    continue;
+                }
+                if (opaque_quote && identical(&head, &symbol("quote"))) || identical(&head, &symbol("lit")) {
+                    let mut spine = tail;
                     let mut cells = HashSet::new();
                     while let Value::Pair(cell) = spine {
-                        if !cells.insert(Rc::as_ptr(&cell)) {
-                            break;
-                        }
+                        if !cells.insert(Rc::as_ptr(&cell)) { break; }
                         cell.public_syntax.set(true);
                         spine = cell.borrow().1.clone();
                     }
                     continue;
                 }
-                pending.extend([pair.0.clone(), pair.1.clone()]);
+                let arguments = bounded_list(tail.clone(), 128)?;
+                let mut spine = tail;
+                while let Value::Pair(cell) = spine {
+                    cell.public_syntax.set(true);
+                    spine = cell.borrow().1.clone();
+                }
+                let private_error = identical(&head, &symbol("err"))
+                    && bindings.get("err").is_some_and(|value| canonical_public_error(e, value));
+                if private_error {
+                    // Retain the public identity guard even though the private
+                    // Error callee does not read the dynamic handler.
+                    dependencies.insert(Rc::from("err"), bindings["err"].clone());
+                    pending.extend(arguments.into_iter().map(|value| (value, true)));
+                    continue;
+                }
+                pending.push((head.clone(), true));
+                if identical(&head, &symbol("fn")) && arguments.len() == 2 {
+                    pending.extend([(arguments[0].clone(), false), (arguments[1].clone(), true)]);
+                } else if identical(&head, &symbol("let")) && arguments.len() == 3 {
+                    pending.extend([
+                        (arguments[0].clone(), false),
+                        (arguments[1].clone(), true),
+                        (arguments[2].clone(), true),
+                    ]);
+                } else {
+                    // These are the guarded syntax positions understood by
+                    // public-region-application. Unknown macro operands remain
+                    // structural, including any binding patterns they contain.
+                    let expression_arguments = match &head {
+                        Value::Symbol(name) if matches!(name.as_ref(), "if" | "and" | "or" | "rbel/source-body") => true,
+                        Value::Symbol(name) => bindings.get(name).is_none_or(|value| {
+                            !matches!(bounded_list(value.clone(), 4).as_deref(),
+                                Some([Value::Symbol(lit), Value::Symbol(tag), _])
+                                    if lit.as_ref() == "lit" && matches!(tag.as_ref(), "mac" | "static-mac"))
+                        }),
+                        _ => false,
+                    };
+                    pending.extend(arguments.into_iter().map(|value| (value, expression_arguments)));
+                }
             }
             _ => {}
         }
@@ -464,6 +521,23 @@ impl Evaluator {
                 Value::Nil
             };
             rows.push(list([public, target, callback, predicate]));
+        }
+        if let Some(public) = self.library.all.expected.get("err") {
+            if canonical_public_error(self, public) {
+                rows.push(list([
+                    public.clone(),
+                    self.runtime_form(list([
+                        symbol("rbel-closure"),
+                        symbol("rbel-region-error-arguments"),
+                        list([
+                            quote(Value::Primitive(Primitive::Error)),
+                            quote(symbol("rbel-region-declined")),
+                        ]),
+                    ])).ok()?,
+                    Value::Nil,
+                    Value::Nil,
+                ]));
+            }
         }
         for (name, primitive) in [
             ("id", Primitive::Id),
@@ -1336,6 +1410,132 @@ mod tests {
         let text = "(do (set region-error-events (join nil nil)) (let f (fn (x) (err 'failure)) (dyn lock t (dyn err (fn (message) (do (xdr region-error-events (join message (cdr region-error-events))) nil)) (keep (fn (x) (f x)) '(a))))))";
         e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
         crate::assert_value(&e.evaluate_bel(symbol("region-error-events")).unwrap(), "(nil failure)");
+    }
+
+
+    fn error_test_eval(e: &mut Evaluator, text: &str) -> Value {
+        e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn public_error_calls_admit_success_and_decline_failure_under_handlers() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let source = error_test_eval(&mut e, "(fn (x) (if x x (err 'failure)))");
+        let shadows = [Rc::from("err"), Rc::from("lock")];
+        let target = e.pure_public_closure_with_shadows(&source, &globe, &shadows)
+            .expect("a canonical error call is a pure decline");
+        crate::assert_value(&e.call(target.clone(), vec![symbol("ok")], &Scope::default(), 0).unwrap(), "ok");
+        assert!(e.call(target, vec![Value::Nil], &Scope::default(), 0).is_err());
+        let call = [source, list([Value::Nil]), Value::Nil, globe];
+        crate::assert_value(&e.fast_library(&call).unwrap(), "nil");
+    }
+
+    #[test]
+    fn public_error_operands_and_handlers_execute_once_after_decline() {
+        for reference in [false, true] {
+            let mut e = evaluator();
+            if reference { e.bundled_compiler = None; }
+            let text = "(do (set error-region-events (join nil nil)) (let f (fn () (err (do (xdr error-region-events (join 'operand (cdr error-region-events))) 'failure))) (dyn lock t (dyn err (fn (message) (do (xdr error-region-events (join 'handler (cdr error-region-events))) 'caught)) (f)))))";
+            crate::assert_value(&error_test_eval(&mut e, text), "caught");
+            crate::assert_value(&error_test_eval(&mut e, "error-region-events"), "(nil handler operand)");
+            let text = "(let f (fn () (err 'failure)) (dyn lock t (dyn err (fn (message) (do (xdr error-region-events (join 'pure-handler (cdr error-region-events))) 'caught)) (f))))";
+            crate::assert_value(&error_test_eval(&mut e, text), "caught");
+            crate::assert_value(&error_test_eval(&mut e, "error-region-events"), "(nil pure-handler handler operand)");
+        }
+    }
+
+    #[test]
+    fn public_error_dependency_calls_values_patterns_and_quotes_are_distinct() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let bindings = symbol_bindings(globe.clone()).unwrap();
+        assert!(canonical_public_error(&e, &bindings["err"]));
+        for (text, expected) in [
+            ("(err 'failure)", 0),
+            ("(if x x (err 'failure))", 0),
+            ("(or x (err 'failure))", 0),
+            ("(list (err 'failure))", 0),
+            ("(err err)", 1),
+            ("(id 'a err)", 1),
+            ("(id err err)", 1),
+            ("(let err 'bound (err 'failure))", 1),
+            ("(let (err x) '(a b) (err 'failure))", 1),
+            ("(find (fn (err) (err 'failure)) xs)", 1),
+            ("(with (err t) (err 'failure))", 1),
+            ("'(err (err err))", 0),
+            ("(find (fn (quote err) (err 'failure)) xs)", 1),
+            ("(let (quote err) '(a b) (err 'failure))", 1),
+        ] {
+            let body = crate::Reader::new(text).read_one().unwrap();
+            let (_, flags) = dependencies(&mut e, &Value::Nil, &body, &[], &bindings).unwrap();
+            assert_eq!(flags, expected, "{text}");
+        }
+        let body = crate::Reader::new("(quote err)").read_one().unwrap();
+        assert_eq!(dependencies(&mut e, &Value::Nil, &body, &[Rc::from("quote")], &bindings).unwrap().1, 1);
+        let params = crate::Reader::new("(quote err)").read_one().unwrap();
+        let body = crate::Reader::new("(err 'failure)").read_one().unwrap();
+        assert_eq!(dependencies(&mut e, &params, &body, &[], &bindings).unwrap().1, 1);
+        for text in [
+            "(fn () err)",
+            "(fn (err) (err 'failure))",
+            "(let err err (fn () (err 'failure)))",
+            "(fn () (let err 'bound (err 'failure)))",
+            "(fn () (let (err x) '(a b) (err 'failure)))",
+        ] {
+            let source = error_test_eval(&mut e, text);
+            assert!(e.pure_public_closure_with_shadows(&source, &globe, &[Rc::from("err")]).is_none(), "{text}");
+        }
+        crate::assert_value(&error_test_eval(&mut e, "(dyn err 'live ((fn () err)))"), "live");
+        crate::assert_value(&error_test_eval(&mut e, "(dyn err 'live ((fn () '(err err))))"), "(err err)");
+    }
+
+    #[test]
+    fn public_error_warm_proof_obeys_public_and_private_rebinding() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let source = error_test_eval(&mut e, "(fn (x) (if x x (err 'failure)))");
+        let call = [source.clone(), list([symbol("ok")]), Value::Nil, globe.clone()];
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(ok)");
+        let Value::Pair(cell) = e.public_cell(&symbol("err"), &globe).unwrap() else { unreachable!() };
+        let original = cell.borrow().1.clone();
+        let replacement = error_test_eval(&mut e, "(fn (message) 'rebound)");
+        e.runtime_call("xdr", vec![Value::Pair(cell.clone()), replacement]).unwrap();
+        crate::assert_value(&e.fast_library(&call).unwrap(), "nil");
+        crate::assert_value(&error_test_eval(&mut e, "((fn () (err 'failure)))"), "rebound");
+        e.runtime_call("xdr", vec![Value::Pair(cell), original]).unwrap();
+        e.activate_bundled_compiler(false);
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(ok)");
+
+        let registry = e.globals["bootstrap-primitives"].clone();
+        let entry = bounded_list(registry.clone(), 1024).unwrap().into_iter().find(|entry|
+            matches!(entry, Value::Pair(cell) if identical(&cell.borrow().0, &symbol("err")))).unwrap();
+        let original = if let Value::Pair(cell) = &entry { cell.borrow().1.clone() } else { unreachable!() };
+        e.runtime_call("xdr", vec![entry.clone(), Value::Primitive(Primitive::Id)]).unwrap();
+        assert!(!canonical_public_error(&e, &list([symbol("lit"), symbol("prim"), symbol("err")])));
+        crate::assert_value(&e.fast_library(&call).unwrap(), "nil");
+        e.runtime_call("xdr", vec![entry, original]).unwrap();
+        e.activate_bundled_compiler(false);
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(ok)");
+        let original = e.globals["err"].clone();
+        e.globals.insert(Rc::from("err"), Value::Primitive(Primitive::Id));
+        crate::assert_value(&e.fast_library(&call).unwrap(), "nil");
+        e.globals.insert(Rc::from("err"), original);
+        e.activate_bundled_compiler(false);
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(ok)");
+    }
+
+    #[test]
+    fn public_error_speculation_never_formats_user_payload() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let source = error_test_eval(&mut e, "(fn (payload) (err payload))");
+        let target = e.pure_public_closure_with_shadows(&source, &globe, &[Rc::from("err")]).unwrap();
+        let cyclic = Value::pair(symbol("payload"), Value::Nil);
+        e.runtime_call("xdr", vec![cyclic.clone(), cyclic.clone()]).unwrap();
+        let error = e.call(target, vec![cyclic], &Scope::default(), 0).err().expect("private decline");
+        assert_eq!(error, "rbel-region-declined");
+        crate::assert_value(&error_test_eval(&mut e, "(let payload (list 'complex '(nested data)) (dyn lock t (dyn err (fn (message) (id message payload)) ((fn (x) (err x)) payload))))"), "t");
     }
 
 }
