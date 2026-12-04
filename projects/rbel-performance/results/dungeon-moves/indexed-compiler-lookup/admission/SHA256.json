@@ -1,0 +1,20 @@
+{
+  "files": {
+    "README.md": "80d993894ec647d349781f75fff6a19be46389fe00361cfa26eb35ff921b38ff",
+    "admission.patch": "4b129cf2355927dcc6536c66a27ca263b8783bdc28b2f5644d0ece20e49c5877",
+    "admission.rs": "73ca9dd965e7a1f857fdc8fa33c8e7362b4cf5315fa1a93553945e14fe1669f4",
+    "prepare.py": "55527ec98fb51cbf2bed7d0ddcea0923b259123dda9c177f8f5a04dfcccaef2b",
+    "trace-dungeon.py": "0b2de3241948bb1947d8d3baff2bb87977e148d4d4f48132d8e65dbc120d09ee",
+    "analyze.py": "f6d51b2b98d704e06478ba91aeab5cda40018796e937ffb6e65d4b5abd9d16f2",
+    "source-metadata.json": "dfb0dfa214a02989027658dfedac5d286c42b8f723c1fdee59a9cb907ba58963",
+    "audit-config.json": "029b6d4ef0cc9e0d9b4a734764280d23d4f242642e71ebfec3040566644b9aec",
+    "control.json": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234",
+    "build.log": "aeca5ee87eb499a9e8563664b0c2dbc349a95e6dfde39478d0bc274134d36c61",
+    "run.log": "fcb4b73a275735fd02933f070c3e6b1d25cfd075e6d91961984ebfd0420549f3",
+    "analysis/summary.json": "9db5c64fb84cc9255a37635eceb822e6db0d7ae18cc40cc09946fa7f1c16cbaf",
+    "analysis/summary.tsv": "03b07d7aeec49c919b1205109dd4143916b4dd2fb4c9c3dfc03270a31ed3d03a",
+    "run/diagnostic.json.gz": "bd4894286ba4856e5af49c122abfebae9a624de6f193af7185c6daee1723a9d0"
+  },
+  "uncompressed_diagnostic_sha256": "68074eac20eccaa2fc80925b55b4613cf29882f9ccf890bd2958db5d85c8ffed",
+  "instrumented_binary_sha256": "defc1c3e25c14192f40ba2e1d5393e422f428375f4009b6deefa7511cbadf97f"
+}

@@ -1,0 +1,7 @@
+{
+  "base": "2eaf829",
+  "fallback_byte_identical_after_removing_only_optional_prelude": true,
+  "constant_table_declaration_identical": true,
+  "reference_sha256": "bf7ca6030c5956e44addefdb6cd71abf95ed98ed9972a2d7f4079f81f3ee3c21",
+  "generated_reference_is_original_Bel_emission": true
+}

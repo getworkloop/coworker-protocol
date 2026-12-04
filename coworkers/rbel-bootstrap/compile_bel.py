@@ -679,6 +679,19 @@ class Lower:
                 f"fn {function}_rest(evaluator: &mut Evaluator, mut v_0: Value) -> Result<Value> {{",
             ])
             return out + body + ["}", ""]
+        if self.name == "public-plan-cell":
+            assert list(self.params) == ["key", "entries", "fuel"]
+            assert form == ["if", ["no", "entries"], "nil", ["no", "fuel"],
+                            ["err", "'public-plan-lookup-budget"],
+                            ["id", "key", ["car", ["car", "entries"]]], ["car", "entries"],
+                            ["public-plan-cell", "key", ["cdr", "entries"], ["cdr", "fuel"]]]
+            out.extend([
+                "    if PUBLIC_LOOKUP_FUEL.with(|fuel| identical(&args[2], fuel)) {",
+                "        if let Some(cell) = evaluator.compiler_public_cell(&args[0], &args[1], PUBLIC_LOOKUP_LIMIT) {",
+                "            return Ok(cell);",
+                "        }",
+                "    }",
+            ])
         for i, slot in enumerate(self.params.values()):
             out.append(f"    let mut {slot} = args[{i}].clone();")
         return out + body + ["}", ""]

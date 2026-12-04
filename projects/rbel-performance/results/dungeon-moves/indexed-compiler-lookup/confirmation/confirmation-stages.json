@@ -1,0 +1,39 @@
+{
+  "candidate_commit": "e08f43b",
+  "fresh_native_binary": "/tmp/rbel-cold-index-trial/native-tests-frozen-e08f43b",
+  "sha256": "875cd82d1789ae0ca66bf9013474f5bc067de445e91341f50f16f037e7615d50",
+  "list_file": "/tmp/rbel-cold-index-trial/native-tests-frozen-e08f43b.list.txt",
+  "listed_tests": 193,
+  "named_five_index_tests": [
+    "compiler_cell_index_preserves_first_cell_positions_payload_and_permissive_rows",
+    "compiler_cell_index_cold_long_lookup_never_builds_and_ordinary_lookup_upgrades",
+    "compiler_cell_index_preserves_exact_last_hit_and_end_at_limit_miss",
+    "compiler_cell_index_invalidates_values_keys_spines_and_root_replacement",
+    "compiler_cell_index_declines_malformed_cyclic_and_alternate_operands"
+  ],
+  "ignored_measurement_absent": true,
+  "build_source_proof": "/tmp/rbel-cold-index-trial/fresh-native-build-source-proof.json",
+  "build_log": "/tmp/rbel-cold-index-trial/build-native-tests-frozen.log",
+  "native_execution": {
+    "status": "complete",
+    "command": [
+      "/tmp/rbel-cold-index-trial/native-tests-frozen-e08f43b",
+      "--test-threads=4"
+    ],
+    "cwd": "/tmp/rbel-cold-index-trial/source",
+    "stdout": "/tmp/rbel-cold-index-trial/native-full-frozen.stdout.txt",
+    "stderr": "/tmp/rbel-cold-index-trial/native-full-frozen.stderr.txt",
+    "started_utc": "2026-12-04T10:00:17.610409+00:00",
+    "expected_passed": 193,
+    "expected_failed": 0,
+    "expected_ignored": 0,
+    "exit_code": 0,
+    "passed": 193,
+    "failed": 0,
+    "ignored": 0,
+    "suite_seconds": 254.21,
+    "finished_utc": "2026-12-04T10:06:39.437123+00:00"
+  },
+  "excluded_supplied_run": "/tmp/rbel-cold-index-trial/excluded-supplied-native/metadata.json",
+  "wasm_results": "valid unchanged exact-source results; no rerun; wasm-stages-exact-source.json"
+}

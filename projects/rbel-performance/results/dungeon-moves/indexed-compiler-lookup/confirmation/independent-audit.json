@@ -1,0 +1,1985 @@
+{
+  "frozen_runtime": "e08f43b",
+  "tests": [
+    {
+      "name": "native-full",
+      "passed": 193,
+      "ignored": 0,
+      "seconds": 254.21
+    },
+    {
+      "name": "wasm-index",
+      "seconds": 36.20409297943115,
+      "passed": 5
+    },
+    {
+      "name": "wasm-canonical",
+      "seconds": 24.598648071289062,
+      "passed": 5
+    },
+    {
+      "name": "wasm-len",
+      "seconds": 1.150285005569458,
+      "passed": 11
+    },
+    {
+      "name": "wasm-regions",
+      "seconds": 0.9108102321624756,
+      "passed": 29
+    },
+    {
+      "name": "wasm-computed",
+      "seconds": 0.2760171890258789,
+      "passed": 1
+    },
+    {
+      "name": "wasm-static",
+      "seconds": 0.26406097412109375,
+      "passed": 2
+    },
+    {
+      "name": "wasm-changed-shape",
+      "seconds": 0.24839210510253906,
+      "passed": 1
+    },
+    {
+      "name": "wasm-language",
+      "seconds": 1.181946039199829,
+      "passed": 1
+    },
+    {
+      "name": "wasm-errors",
+      "seconds": 0.267625093460083,
+      "passed": 1
+    }
+  ],
+  "fresh_native_sha256": "875cd82d1789ae0ca66bf9013474f5bc067de445e91341f50f16f037e7615d50",
+  "excluded_native": {
+    "binary": "/tmp/rbel-cold-index-trial/candidate-tests",
+    "sha256": "f07d3e010c6b6e578c7527c237c5f3093c37a1c0096af03608de315bb1de6a8c",
+    "tests": 194,
+    "passed": 193,
+    "ignored": 1,
+    "extra_test": "compiler_cell_lookup_measurement",
+    "excluded": true,
+    "reason": "supplied test executable contains an ignored measurement fixture absent from the frozen source; not used as final native confirmation",
+    "source_commit": "e08f43b",
+    "runtime_cli_unchanged": true
+  },
+  "real_exact_output_pairs_including_prime": 6,
+  "provider_calls": 0,
+  "official_expectations_passed": 640,
+  "real": {
+    "examine_bell": {
+      "baseline": {
+        "samples_ms": [
+          249,
+          249,
+          249,
+          249,
+          248
+        ],
+        "median_ms": 249,
+        "min_ms": 248,
+        "max_ms": 249
+      },
+      "candidate": {
+        "samples_ms": [
+          246,
+          251,
+          244,
+          244,
+          246
+        ],
+        "median_ms": 246,
+        "min_ms": 244,
+        "max_ms": 251
+      },
+      "change_percent": -1.2048192771084376,
+      "ranges_overlap": true
+    },
+    "leave_crypt": {
+      "baseline": {
+        "samples_ms": [
+          278,
+          275,
+          275,
+          275,
+          274
+        ],
+        "median_ms": 275,
+        "min_ms": 274,
+        "max_ms": 278
+      },
+      "candidate": {
+        "samples_ms": [
+          272,
+          272,
+          270,
+          271,
+          272
+        ],
+        "median_ms": 272,
+        "min_ms": 270,
+        "max_ms": 272
+      },
+      "change_percent": -1.0909090909090868,
+      "ranges_overlap": false
+    },
+    "load_prepared_adventure": {
+      "baseline": {
+        "samples_ms": [
+          18791,
+          18814,
+          18804,
+          18816,
+          18708
+        ],
+        "median_ms": 18804,
+        "min_ms": 18708,
+        "max_ms": 18816
+      },
+      "candidate": {
+        "samples_ms": [
+          18747,
+          18727,
+          18773,
+          18712,
+          18786
+        ],
+        "median_ms": 18747,
+        "min_ms": 18712,
+        "max_ms": 18786
+      },
+      "change_percent": -0.30312699425654177,
+      "ranges_overlap": true
+    },
+    "startup": {
+      "baseline": {
+        "samples_ms": [
+          21,
+          22,
+          21,
+          21,
+          22
+        ],
+        "median_ms": 21,
+        "min_ms": 21,
+        "max_ms": 22
+      },
+      "candidate": {
+        "samples_ms": [
+          21,
+          21,
+          21,
+          21,
+          22
+        ],
+        "median_ms": 21,
+        "min_ms": 21,
+        "max_ms": 22
+      },
+      "change_percent": 0.0,
+      "ranges_overlap": true
+    }
+  },
+  "documents": {
+    "bel-add-fractions": {
+      "baseline": {
+        "samples_ms": [
+          0.065625,
+          0.072333,
+          0.06645899999999999,
+          0.067542,
+          0.062042
+        ],
+        "median_ms": 0.06645899999999999,
+        "min_ms": 0.062042,
+        "max_ms": 0.072333
+      },
+      "candidate": {
+        "samples_ms": [
+          0.06212500000000001,
+          0.062667,
+          0.067208,
+          0.06175,
+          0.064958
+        ],
+        "median_ms": 0.062667,
+        "min_ms": 0.06175,
+        "max_ms": 0.067208
+      },
+      "change_percent": -5.705773484403909,
+      "ranges_overlap": true
+    },
+    "bel-add-integers": {
+      "baseline": {
+        "samples_ms": [
+          0.006666,
+          0.0043749999999999995,
+          0.0045000000000000005,
+          0.004458,
+          0.004333
+        ],
+        "median_ms": 0.004458,
+        "min_ms": 0.004333,
+        "max_ms": 0.006666
+      },
+      "candidate": {
+        "samples_ms": [
+          0.004541,
+          0.004292,
+          0.0047090000000000005,
+          0.0045000000000000005,
+          0.004875
+        ],
+        "median_ms": 0.004541,
+        "min_ms": 0.004292,
+        "max_ms": 0.004875
+      },
+      "change_percent": 1.8618214445939918,
+      "ranges_overlap": true
+    },
+    "bel-append-eight": {
+      "baseline": {
+        "samples_ms": [
+          0.001375,
+          0.0013340000000000001,
+          0.001291,
+          0.001333,
+          0.001333
+        ],
+        "median_ms": 0.001333,
+        "min_ms": 0.001291,
+        "max_ms": 0.001375
+      },
+      "candidate": {
+        "samples_ms": [
+          0.0015,
+          0.001375,
+          0.001458,
+          0.001375,
+          0.001333
+        ],
+        "median_ms": 0.001375,
+        "min_ms": 0.001333,
+        "max_ms": 0.0015
+      },
+      "change_percent": 3.1507876969242288,
+      "ranges_overlap": true
+    },
+    "bel-catch-throw": {
+      "baseline": {
+        "samples_ms": [
+          0.000125,
+          0.000167,
+          0.000167,
+          0.000167,
+          0.000167
+        ],
+        "median_ms": 0.000167,
+        "min_ms": 0.000125,
+        "max_ms": 0.000167
+      },
+      "candidate": {
+        "samples_ms": [
+          0.000167,
+          0.00020800000000000001,
+          0.000167,
+          0.000167,
+          0.000125
+        ],
+        "median_ms": 0.000167,
+        "min_ms": 0.000125,
+        "max_ms": 0.00020800000000000001
+      },
+      "change_percent": 0.0,
+      "ranges_overlap": true
+    },
+    "bel-compare-integers": {
+      "baseline": {
+        "samples_ms": [
+          0.001542,
+          0.001584,
+          0.0015,
+          0.001583,
+          0.001458
+        ],
+        "median_ms": 0.001542,
+        "min_ms": 0.001458,
+        "max_ms": 0.001584
+      },
+      "candidate": {
+        "samples_ms": [
+          0.001583,
+          0.001542,
+          0.001625,
+          0.001542,
+          0.0015
+        ],
+        "median_ms": 0.001542,
+        "min_ms": 0.0015,
+        "max_ms": 0.001625
+      },
+      "change_percent": 0.0,
+      "ranges_overlap": true
+    },
+    "bel-compare-ratios": {
+      "baseline": {
+        "samples_ms": [
+          0.0020829999999999998,
+          0.002125,
+          0.002333,
+          0.0022919999999999998,
+          0.002041
+        ],
+        "median_ms": 0.002125,
+        "min_ms": 0.002041,
+        "max_ms": 0.002333
+      },
+      "candidate": {
+        "samples_ms": [
+          0.002041,
+          0.002125,
+          0.002208,
+          0.002084,
+          0.002334
+        ],
+        "median_ms": 0.002125,
+        "min_ms": 0.002041,
+        "max_ms": 0.002334
+      },
+      "change_percent": 0.0,
+      "ranges_overlap": true
+    },
+    "bel-continuation-dynamic-abort": {
+      "baseline": {
+        "samples_ms": [
+          0.000209,
+          0.00020800000000000001,
+          0.000209,
+          0.000209,
+          0.000209
+        ],
+        "median_ms": 0.000209,
+        "min_ms": 0.00020800000000000001,
+        "max_ms": 0.000209
+      },
+      "candidate": {
+        "samples_ms": [
+          0.000209,
+          0.00020800000000000001,
+          0.000209,
+          0.00020800000000000001,
+          0.000167
+        ],
+        "median_ms": 0.00020800000000000001,
+        "min_ms": 0.000167,
+        "max_ms": 0.000209
+      },
+      "change_percent": -0.4784688995215336,
+      "ranges_overlap": true
+    },
+    "bel-dedup-characters": {
+      "baseline": {
+        "samples_ms": [
+          0.151333,
+          0.159875,
+          0.151083,
+          0.160083,
+          0.1515
+        ],
+        "median_ms": 0.1515,
+        "min_ms": 0.151083,
+        "max_ms": 0.160083
+      },
+      "candidate": {
+        "samples_ms": [
+          0.151792,
+          0.15083300000000002,
+          0.16508399999999998,
+          0.152542,
+          0.154708
+        ],
+        "median_ms": 0.152542,
+        "min_ms": 0.15083300000000002,
+        "max_ms": 0.16508399999999998
+      },
+      "change_percent": 0.6877887788778958,
+      "ranges_overlap": true
+    },
+    "bel-find-closure-predicate": {
+      "baseline": {
+        "samples_ms": [
+          0.006625,
+          0.008124999999999999,
+          0.006583,
+          0.0065,
+          0.006583
+        ],
+        "median_ms": 0.006583,
+        "min_ms": 0.0065,
+        "max_ms": 0.008124999999999999
+      },
+      "candidate": {
+        "samples_ms": [
+          0.006458,
+          0.006417,
+          0.009333000000000001,
+          0.0065,
+          0.006625
+        ],
+        "median_ms": 0.0065,
+        "min_ms": 0.006417,
+        "max_ms": 0.009333000000000001
+      },
+      "change_percent": -1.260823332826988,
+      "ranges_overlap": true
+    },
+    "bel-format-fraction": {
+      "baseline": {
+        "samples_ms": [
+          0.045291,
+          0.030957999999999996,
+          0.03175,
+          0.032416,
+          0.031292
+        ],
+        "median_ms": 0.03175,
+        "min_ms": 0.030957999999999996,
+        "max_ms": 0.045291
+      },
+      "candidate": {
+        "samples_ms": [
+          0.031667,
+          0.032542,
+          0.034165999999999995,
+          0.031917,
+          0.032167
+        ],
+        "median_ms": 0.032167,
+        "min_ms": 0.031667,
+        "max_ms": 0.034165999999999995
+      },
+      "change_percent": 1.3133858267716514,
+      "ranges_overlap": true
+    },
+    "bel-format-integer": {
+      "baseline": {
+        "samples_ms": [
+          0.033457999999999995,
+          0.032417,
+          0.031417,
+          0.03175,
+          0.032042
+        ],
+        "median_ms": 0.032042,
+        "min_ms": 0.031417,
+        "max_ms": 0.033457999999999995
+      },
+      "candidate": {
+        "samples_ms": [
+          0.032208,
+          0.03225,
+          0.034625,
+          0.032084,
+          0.033166
+        ],
+        "median_ms": 0.03225,
+        "min_ms": 0.032084,
+        "max_ms": 0.034625
+      },
+      "change_percent": 0.6491479932588362,
+      "ranges_overlap": true
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          0.447842,
+          0.443742,
+          0.443979,
+          0.445606,
+          0.44581
+        ],
+        "median_ms": 0.445606,
+        "min_ms": 0.443742,
+        "max_ms": 0.447842
+      },
+      "candidate": {
+        "samples_ms": [
+          0.443319,
+          0.439056,
+          0.47399600000000003,
+          0.44193299999999996,
+          0.441388
+        ],
+        "median_ms": 0.44193299999999996,
+        "min_ms": 0.439056,
+        "max_ms": 0.47399600000000003
+      },
+      "change_percent": -0.8242707683469352,
+      "ranges_overlap": true
+    },
+    "bel-list-allocation": {
+      "baseline": {
+        "samples_ms": [
+          0.001617,
+          0.001625,
+          0.002467,
+          0.001675,
+          0.001617
+        ],
+        "median_ms": 0.001625,
+        "min_ms": 0.001617,
+        "max_ms": 0.002467
+      },
+      "candidate": {
+        "samples_ms": [
+          0.001558,
+          0.001625,
+          0.001642,
+          0.001608,
+          0.001583
+        ],
+        "median_ms": 0.001608,
+        "min_ms": 0.001558,
+        "max_ms": 0.001642
+      },
+      "change_percent": -1.046153846153841,
+      "ranges_overlap": true
+    },
+    "bel-list-traversal-16": {
+      "baseline": {
+        "samples_ms": [
+          0.008389,
+          0.008236,
+          0.008264,
+          0.00832,
+          0.008291999999999999
+        ],
+        "median_ms": 0.008291999999999999,
+        "min_ms": 0.008236,
+        "max_ms": 0.008389
+      },
+      "candidate": {
+        "samples_ms": [
+          0.008556000000000001,
+          0.00843,
+          0.008375,
+          0.008486,
+          0.008403
+        ],
+        "median_ms": 0.00843,
+        "min_ms": 0.008375,
+        "max_ms": 0.008556000000000001
+      },
+      "change_percent": 1.664254703328516,
+      "ranges_overlap": true
+    },
+    "bel-list-traversal-32": {
+      "baseline": {
+        "samples_ms": [
+          0.015805,
+          0.015889,
+          0.016042,
+          0.01607,
+          0.016194
+        ],
+        "median_ms": 0.016042,
+        "min_ms": 0.015805,
+        "max_ms": 0.016194
+      },
+      "candidate": {
+        "samples_ms": [
+          0.015903,
+          0.015958,
+          0.015889,
+          0.018139,
+          0.016097
+        ],
+        "median_ms": 0.015958,
+        "min_ms": 0.015889,
+        "max_ms": 0.018139
+      },
+      "change_percent": -0.5236254831068488,
+      "ranges_overlap": true
+    },
+    "bel-list-traversal-8": {
+      "baseline": {
+        "samples_ms": [
+          0.004722,
+          0.005847,
+          0.004542,
+          0.004542,
+          0.004680999999999999
+        ],
+        "median_ms": 0.004680999999999999,
+        "min_ms": 0.004542,
+        "max_ms": 0.005847
+      },
+      "candidate": {
+        "samples_ms": [
+          0.004667,
+          0.004639,
+          0.004764,
+          0.004556,
+          0.0046110000000000005
+        ],
+        "median_ms": 0.004639,
+        "min_ms": 0.004556,
+        "max_ms": 0.004764
+      },
+      "change_percent": -0.897244178594303,
+      "ranges_overlap": true
+    },
+    "bel-map-two-lists": {
+      "baseline": {
+        "samples_ms": [
+          0.028083,
+          0.027834,
+          0.028042,
+          0.027958,
+          0.027667
+        ],
+        "median_ms": 0.027958,
+        "min_ms": 0.027667,
+        "max_ms": 0.028083
+      },
+      "candidate": {
+        "samples_ms": [
+          0.036542,
+          0.028917,
+          0.030125,
+          0.02875,
+          0.028625
+        ],
+        "median_ms": 0.028917,
+        "min_ms": 0.028625,
+        "max_ms": 0.036542
+      },
+      "change_percent": 3.430145217826741,
+      "ranges_overlap": false
+    },
+    "bel-nof-rand-ten": {
+      "baseline": {
+        "samples_ms": [
+          0.11916700000000001,
+          0.1015,
+          0.10416600000000001,
+          0.09787499999999999,
+          0.10208300000000001
+        ],
+        "median_ms": 0.10208300000000001,
+        "min_ms": 0.09787499999999999,
+        "max_ms": 0.11916700000000001
+      },
+      "candidate": {
+        "samples_ms": [
+          0.10083400000000001,
+          0.103125,
+          0.104792,
+          0.10229200000000001,
+          0.09912499999999999
+        ],
+        "median_ms": 0.10229200000000001,
+        "min_ms": 0.09912499999999999,
+        "max_ms": 0.104792
+      },
+      "change_percent": 0.20473536240117607,
+      "ranges_overlap": true
+    },
+    "bel-pcase-number": {
+      "baseline": {
+        "samples_ms": [
+          0.004931,
+          0.003764,
+          0.003708,
+          0.0036940000000000002,
+          0.0037500000000000003
+        ],
+        "median_ms": 0.0037500000000000003,
+        "min_ms": 0.0036940000000000002,
+        "max_ms": 0.004931
+      },
+      "candidate": {
+        "samples_ms": [
+          0.003681,
+          0.0036669999999999997,
+          0.003986,
+          0.0037359999999999997,
+          0.003708
+        ],
+        "median_ms": 0.003708,
+        "min_ms": 0.0036669999999999997,
+        "max_ms": 0.003986
+      },
+      "change_percent": -1.1200000000000099,
+      "ranges_overlap": true
+    },
+    "bel-put-comparator-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          0.375967,
+          0.37389999999999995,
+          0.38632500000000003,
+          0.379021,
+          0.379983
+        ],
+        "median_ms": 0.379021,
+        "min_ms": 0.37389999999999995,
+        "max_ms": 0.38632500000000003
+      },
+      "candidate": {
+        "samples_ms": [
+          0.376275,
+          0.385604,
+          0.411167,
+          0.382883,
+          0.374362
+        ],
+        "median_ms": 0.382883,
+        "min_ms": 0.374362,
+        "max_ms": 0.411167
+      },
+      "change_percent": 1.0189409030106455,
+      "ranges_overlap": true
+    },
+    "bel-put-eight": {
+      "baseline": {
+        "samples_ms": [
+          1.9746210000000002,
+          1.938775,
+          1.9539829999999998,
+          1.961287,
+          1.9545040000000002
+        ],
+        "median_ms": 1.9545040000000002,
+        "min_ms": 1.938775,
+        "max_ms": 1.9746210000000002
+      },
+      "candidate": {
+        "samples_ms": [
+          1.931154,
+          2.130733,
+          2.058237,
+          1.935708,
+          1.94395
+        ],
+        "median_ms": 1.94395,
+        "min_ms": 1.931154,
+        "max_ms": 2.130733
+      },
+      "change_percent": -0.539983545697531,
+      "ranges_overlap": true
+    },
+    "bel-put-eight-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          2.184571,
+          2.134746,
+          2.1550330000000004,
+          2.163346,
+          2.157783
+        ],
+        "median_ms": 2.157783,
+        "min_ms": 2.134746,
+        "max_ms": 2.184571
+      },
+      "candidate": {
+        "samples_ms": [
+          2.129567,
+          2.309237,
+          2.258154,
+          2.131037,
+          2.1475169999999997
+        ],
+        "median_ms": 2.1475169999999997,
+        "min_ms": 2.129567,
+        "max_ms": 2.309237
+      },
+      "change_percent": -0.4757660988153223,
+      "ranges_overlap": true
+    },
+    "bel-read-bracket-shorthand": {
+      "baseline": {
+        "samples_ms": [
+          0.220416,
+          0.217084,
+          0.217375,
+          0.21804199999999999,
+          0.22620800000000002
+        ],
+        "median_ms": 0.21804199999999999,
+        "min_ms": 0.217084,
+        "max_ms": 0.22620800000000002
+      },
+      "candidate": {
+        "samples_ms": [
+          0.222084,
+          0.215125,
+          0.236958,
+          0.21637499999999998,
+          0.217083
+        ],
+        "median_ms": 0.217083,
+        "min_ms": 0.215125,
+        "max_ms": 0.236958
+      },
+      "change_percent": -0.4398235202392131,
+      "ranges_overlap": true
+    },
+    "bel-read-decimal": {
+      "baseline": {
+        "samples_ms": [
+          0.058917,
+          0.05325,
+          0.055458,
+          0.054917,
+          0.054084
+        ],
+        "median_ms": 0.054917,
+        "min_ms": 0.05325,
+        "max_ms": 0.058917
+      },
+      "candidate": {
+        "samples_ms": [
+          0.055125,
+          0.053542000000000006,
+          0.057541999999999996,
+          0.053625,
+          0.054
+        ],
+        "median_ms": 0.054,
+        "min_ms": 0.053542000000000006,
+        "max_ms": 0.057541999999999996
+      },
+      "change_percent": -1.669792596099573,
+      "ranges_overlap": true
+    },
+    "bel-reader-checked-example": {
+      "baseline": {
+        "samples_ms": [
+          0.0852,
+          0.080683,
+          0.081804,
+          0.081867,
+          0.081825
+        ],
+        "median_ms": 0.081825,
+        "min_ms": 0.080683,
+        "max_ms": 0.0852
+      },
+      "candidate": {
+        "samples_ms": [
+          0.081208,
+          0.081958,
+          0.08124200000000001,
+          0.081554,
+          0.083117
+        ],
+        "median_ms": 0.081554,
+        "min_ms": 0.081208,
+        "max_ms": 0.083117
+      },
+      "change_percent": -0.33119462267032773,
+      "ranges_overlap": true
+    },
+    "bel-set-generalized-place": {
+      "baseline": {
+        "samples_ms": [
+          0.262667,
+          0.26129199999999997,
+          0.270708,
+          0.264666,
+          0.264417
+        ],
+        "median_ms": 0.264417,
+        "min_ms": 0.26129199999999997,
+        "max_ms": 0.270708
+      },
+      "candidate": {
+        "samples_ms": [
+          0.278375,
+          0.274708,
+          0.29924999999999996,
+          0.27383399999999997,
+          0.27725
+        ],
+        "median_ms": 0.27725,
+        "min_ms": 0.27383399999999997,
+        "max_ms": 0.29924999999999996
+      },
+      "change_percent": 4.853318810817764,
+      "ranges_overlap": false
+    },
+    "bel-sort-by-length": {
+      "baseline": {
+        "samples_ms": [
+          0.002125,
+          0.002041,
+          0.002,
+          0.002125,
+          0.002
+        ],
+        "median_ms": 0.002041,
+        "min_ms": 0.002,
+        "max_ms": 0.002125
+      },
+      "candidate": {
+        "samples_ms": [
+          0.002084,
+          0.002166,
+          0.002375,
+          0.002125,
+          0.0022500000000000003
+        ],
+        "median_ms": 0.002166,
+        "min_ms": 0.002084,
+        "max_ms": 0.002375
+      },
+      "change_percent": 6.124448799608051,
+      "ranges_overlap": true
+    },
+    "bel-sort-integers": {
+      "baseline": {
+        "samples_ms": [
+          0.002375,
+          0.002333,
+          0.002208,
+          0.002291,
+          0.002208
+        ],
+        "median_ms": 0.002291,
+        "min_ms": 0.002208,
+        "max_ms": 0.002375
+      },
+      "candidate": {
+        "samples_ms": [
+          0.0024590000000000002,
+          0.002375,
+          0.0026249999999999997,
+          0.002542,
+          0.0026249999999999997
+        ],
+        "median_ms": 0.002542,
+        "min_ms": 0.002375,
+        "max_ms": 0.0026249999999999997
+      },
+      "change_percent": 10.955914447839366,
+      "ranges_overlap": true
+    },
+    "bel-stdin-peek": {
+      "baseline": {
+        "samples_ms": [
+          13.042125,
+          13.139415999999999,
+          13.018666999999999,
+          13.167833,
+          13.266666
+        ],
+        "median_ms": 13.139415999999999,
+        "min_ms": 13.018666999999999,
+        "max_ms": 13.266666
+      },
+      "candidate": {
+        "samples_ms": [
+          13.383249999999999,
+          16.2565,
+          13.256834,
+          13.15675,
+          13.238415999999999
+        ],
+        "median_ms": 13.256834,
+        "min_ms": 13.15675,
+        "max_ms": 16.2565
+      },
+      "change_percent": 0.8936318022049194,
+      "ranges_overlap": true
+    },
+    "bel-stdin-rdc": {
+      "baseline": {
+        "samples_ms": [
+          13.34175,
+          13.331042,
+          13.273874999999999,
+          13.306958,
+          13.278042000000001
+        ],
+        "median_ms": 13.306958,
+        "min_ms": 13.273874999999999,
+        "max_ms": 13.34175
+      },
+      "candidate": {
+        "samples_ms": [
+          13.358542,
+          16.538666,
+          13.260582999999999,
+          13.355042,
+          13.295958
+        ],
+        "median_ms": 13.355042,
+        "min_ms": 13.260582999999999,
+        "max_ms": 16.538666
+      },
+      "change_percent": 0.36134479420464327,
+      "ranges_overlap": true
+    },
+    "bel-stdin-read": {
+      "baseline": {
+        "samples_ms": [
+          14.122166,
+          14.01375,
+          13.897708,
+          14.061916,
+          14.1675
+        ],
+        "median_ms": 14.061916,
+        "min_ms": 13.897708,
+        "max_ms": 14.1675
+      },
+      "candidate": {
+        "samples_ms": [
+          14.082792,
+          17.359583,
+          14.112834,
+          14.023125,
+          14.3355
+        ],
+        "median_ms": 14.112834,
+        "min_ms": 14.023125,
+        "max_ms": 17.359583
+      },
+      "change_percent": 0.3620985931077847,
+      "ranges_overlap": true
+    },
+    "bel-string-concatenation-25": {
+      "baseline": {
+        "samples_ms": [
+          0.048666,
+          0.048791,
+          0.048875,
+          0.048667,
+          0.049042
+        ],
+        "median_ms": 0.048791,
+        "min_ms": 0.048666,
+        "max_ms": 0.049042
+      },
+      "candidate": {
+        "samples_ms": [
+          0.048959,
+          0.048625,
+          0.048875,
+          0.053958,
+          0.048917
+        ],
+        "median_ms": 0.048917,
+        "min_ms": 0.048625,
+        "max_ms": 0.053958
+      },
+      "change_percent": 0.25824434834293974,
+      "ranges_overlap": true
+    },
+    "bel-string-concatenation-5": {
+      "baseline": {
+        "samples_ms": [
+          0.012959,
+          0.012875,
+          0.012917,
+          0.012875,
+          0.013
+        ],
+        "median_ms": 0.012917,
+        "min_ms": 0.012875,
+        "max_ms": 0.013
+      },
+      "candidate": {
+        "samples_ms": [
+          0.016834,
+          0.016125,
+          0.012875,
+          0.013167,
+          0.01325
+        ],
+        "median_ms": 0.01325,
+        "min_ms": 0.012875,
+        "max_ms": 0.016834
+      },
+      "change_percent": 2.577997987148728,
+      "ranges_overlap": true
+    },
+    "bel-tokenize-words": {
+      "baseline": {
+        "samples_ms": [
+          0.147958,
+          0.14825,
+          0.14929099999999998,
+          0.152125,
+          0.151416
+        ],
+        "median_ms": 0.14929099999999998,
+        "min_ms": 0.147958,
+        "max_ms": 0.152125
+      },
+      "candidate": {
+        "samples_ms": [
+          0.14820799999999998,
+          0.153583,
+          0.172208,
+          0.149916,
+          0.147958
+        ],
+        "median_ms": 0.149916,
+        "min_ms": 0.147958,
+        "max_ms": 0.172208
+      },
+      "change_percent": 0.418645464227585,
+      "ranges_overlap": true
+    },
+    "bel-two-parameter-call": {
+      "baseline": {
+        "samples_ms": [
+          0.000787,
+          0.000792,
+          0.000775,
+          0.000792,
+          0.000779
+        ],
+        "median_ms": 0.000787,
+        "min_ms": 0.000775,
+        "max_ms": 0.000792
+      },
+      "candidate": {
+        "samples_ms": [
+          0.000783,
+          0.000775,
+          0.0011250000000000001,
+          0.000767,
+          0.000779
+        ],
+        "median_ms": 0.000779,
+        "min_ms": 0.000767,
+        "max_ms": 0.0011250000000000001
+      },
+      "change_percent": -1.016518424396451,
+      "ranges_overlap": true
+    },
+    "bootstrap-closure-calls": {
+      "baseline": {
+        "samples_ms": [
+          0.00022,
+          0.00021799999999999999,
+          0.00022,
+          0.00021899999999999998,
+          0.00022
+        ],
+        "median_ms": 0.00022,
+        "min_ms": 0.00021799999999999999,
+        "max_ms": 0.00022
+      },
+      "candidate": {
+        "samples_ms": [
+          0.00021899999999999998,
+          0.00022,
+          0.000221,
+          0.00022,
+          0.00022
+        ],
+        "median_ms": 0.00022,
+        "min_ms": 0.00021899999999999998,
+        "max_ms": 0.000221
+      },
+      "change_percent": 0.0,
+      "ranges_overlap": true
+    },
+    "bootstrap-nested-arguments": {
+      "baseline": {
+        "samples_ms": [
+          0.103383,
+          0.102662,
+          0.10144600000000001,
+          0.10212500000000001,
+          0.102203
+        ],
+        "median_ms": 0.102203,
+        "min_ms": 0.10144600000000001,
+        "max_ms": 0.103383
+      },
+      "candidate": {
+        "samples_ms": [
+          0.106707,
+          0.10547000000000001,
+          0.10932700000000001,
+          0.105751,
+          0.105505
+        ],
+        "median_ms": 0.105751,
+        "min_ms": 0.10547000000000001,
+        "max_ms": 0.10932700000000001
+      },
+      "change_percent": 3.47152236235726,
+      "ranges_overlap": false
+    },
+    "cold-add-and-print": {
+      "baseline": {
+        "samples_ms": [
+          12.446834,
+          12.273333000000001,
+          12.509167,
+          12.401834000000001,
+          12.38425
+        ],
+        "median_ms": 12.401834000000001,
+        "min_ms": 12.273333000000001,
+        "max_ms": 12.509167
+      },
+      "candidate": {
+        "samples_ms": [
+          12.329583,
+          14.622959,
+          12.313457999999999,
+          12.379207999999998,
+          12.376417
+        ],
+        "median_ms": 12.376417,
+        "min_ms": 12.313457999999999,
+        "max_ms": 14.622959
+      },
+      "change_percent": -0.20494549435189358,
+      "ranges_overlap": true
+    },
+    "cold-print-integer": {
+      "baseline": {
+        "samples_ms": [
+          12.106166,
+          12.132875,
+          12.359125,
+          12.083,
+          12.025625
+        ],
+        "median_ms": 12.106166,
+        "min_ms": 12.025625,
+        "max_ms": 12.359125
+      },
+      "candidate": {
+        "samples_ms": [
+          12.033958,
+          14.783709,
+          12.135667,
+          11.920791999999999,
+          12.357
+        ],
+        "median_ms": 12.135667,
+        "min_ms": 11.920791999999999,
+        "max_ms": 14.783709
+      },
+      "change_percent": 0.2436857383254054,
+      "ranges_overlap": true
+    },
+    "cold-read-and-print-decimal": {
+      "baseline": {
+        "samples_ms": [
+          11.956332999999999,
+          12.045125,
+          12.124416,
+          11.883084,
+          11.903083
+        ],
+        "median_ms": 11.956332999999999,
+        "min_ms": 11.883084,
+        "max_ms": 12.124416
+      },
+      "candidate": {
+        "samples_ms": [
+          11.971582999999999,
+          14.679667,
+          12.01475,
+          11.851792,
+          11.918833
+        ],
+        "median_ms": 11.971582999999999,
+        "min_ms": 11.851792,
+        "max_ms": 14.679667
+      },
+      "change_percent": 0.12754746794021443,
+      "ranges_overlap": true
+    },
+    "cold-startup": {
+      "baseline": {
+        "samples_ms": [
+          13.351040999999999,
+          12.203292,
+          12.282333,
+          12.236375,
+          12.227042
+        ],
+        "median_ms": 12.236375,
+        "min_ms": 12.203292,
+        "max_ms": 13.351040999999999
+      },
+      "candidate": {
+        "samples_ms": [
+          12.810458,
+          15.044792,
+          12.248666,
+          12.348208,
+          12.168541999999999
+        ],
+        "median_ms": 12.348208,
+        "min_ms": 12.168541999999999,
+        "max_ms": 15.044792
+      },
+      "change_percent": 0.9139389729392766,
+      "ranges_overlap": true
+    },
+    "dungeon-find-record": {
+      "baseline": {
+        "samples_ms": [
+          1.0869829999999998,
+          1.1070330000000002,
+          1.089727,
+          1.102675,
+          1.070217
+        ],
+        "median_ms": 1.089727,
+        "min_ms": 1.070217,
+        "max_ms": 1.1070330000000002
+      },
+      "candidate": {
+        "samples_ms": [
+          1.083494,
+          1.114262,
+          1.0937729999999999,
+          1.086617,
+          1.1683729999999999
+        ],
+        "median_ms": 1.0937729999999999,
+        "min_ms": 1.083494,
+        "max_ms": 1.1683729999999999
+      },
+      "change_percent": 0.37128565227804167,
+      "ranges_overlap": true
+    },
+    "dungeon-find-record-dynamic-err": {
+      "baseline": {
+        "samples_ms": [
+          1.275992,
+          1.291879,
+          1.249825,
+          1.245094,
+          1.250435
+        ],
+        "median_ms": 1.250435,
+        "min_ms": 1.245094,
+        "max_ms": 1.291879
+      },
+      "candidate": {
+        "samples_ms": [
+          1.252708,
+          1.362815,
+          1.301244,
+          1.269835,
+          1.257715
+        ],
+        "median_ms": 1.269835,
+        "min_ms": 1.252708,
+        "max_ms": 1.362815
+      },
+      "change_percent": 1.551460091888024,
+      "ranges_overlap": true
+    },
+    "dungeon-format-multiline-narration": {
+      "baseline": {
+        "samples_ms": [
+          0.078708,
+          0.080584,
+          0.082333,
+          0.076334,
+          0.079958
+        ],
+        "median_ms": 0.079958,
+        "min_ms": 0.076334,
+        "max_ms": 0.082333
+      },
+      "candidate": {
+        "samples_ms": [
+          0.076583,
+          0.075875,
+          0.081667,
+          0.077333,
+          0.077791
+        ],
+        "median_ms": 0.077333,
+        "min_ms": 0.075875,
+        "max_ms": 0.081667
+      },
+      "change_percent": -3.2829735611195954,
+      "ranges_overlap": true
+    },
+    "dungeon-prs-roller-request-id": {
+      "baseline": {
+        "samples_ms": [
+          0.46925,
+          0.465958,
+          0.45433300000000004,
+          0.47375,
+          0.453584
+        ],
+        "median_ms": 0.465958,
+        "min_ms": 0.453584,
+        "max_ms": 0.47375
+      },
+      "candidate": {
+        "samples_ms": [
+          0.45075,
+          0.488041,
+          0.479917,
+          0.456,
+          0.452791
+        ],
+        "median_ms": 0.456,
+        "min_ms": 0.45075,
+        "max_ms": 0.488041
+      },
+      "change_percent": -2.1371024856317478,
+      "ranges_overlap": true
+    },
+    "dungeon-session-binding-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          0.5739500000000001,
+          0.5688,
+          0.5596629999999999,
+          0.5531689999999999,
+          0.5550229999999999
+        ],
+        "median_ms": 0.5596629999999999,
+        "min_ms": 0.5531689999999999,
+        "max_ms": 0.5739500000000001
+      },
+      "candidate": {
+        "samples_ms": [
+          0.560496,
+          0.58579,
+          0.561775,
+          0.5694330000000001,
+          0.551671
+        ],
+        "median_ms": 0.561775,
+        "min_ms": 0.551671,
+        "max_ms": 0.58579
+      },
+      "change_percent": 0.3773699529895813,
+      "ranges_overlap": true
+    },
+    "increment-seven-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          1.2909650000000001,
+          1.291321,
+          1.29228,
+          1.299523,
+          1.293059
+        ],
+        "median_ms": 1.29228,
+        "min_ms": 1.2909650000000001,
+        "max_ms": 1.299523
+      },
+      "candidate": {
+        "samples_ms": [
+          1.2873240000000001,
+          1.286525,
+          1.3301649999999998,
+          1.278451,
+          1.30486
+        ],
+        "median_ms": 1.2873240000000001,
+        "min_ms": 1.278451,
+        "max_ms": 1.3301649999999998
+      },
+      "change_percent": -0.383508218033235,
+      "ranges_overlap": true
+    },
+    "increment-thirty-one-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          1.37634,
+          1.381075,
+          1.3823729999999999,
+          1.388308,
+          1.3796
+        ],
+        "median_ms": 1.381075,
+        "min_ms": 1.37634,
+        "max_ms": 1.388308
+      },
+      "candidate": {
+        "samples_ms": [
+          1.385973,
+          1.3816950000000001,
+          1.376355,
+          1.387273,
+          1.387265
+        ],
+        "median_ms": 1.385973,
+        "min_ms": 1.376355,
+        "max_ms": 1.387273
+      },
+      "change_percent": 0.3546512680339564,
+      "ranges_overlap": true
+    },
+    "launch-apply-or": {
+      "baseline": {
+        "samples_ms": [
+          0.00011300000000000001,
+          0.000117,
+          0.000117,
+          0.000117,
+          0.000117
+        ],
+        "median_ms": 0.000117,
+        "min_ms": 0.00011300000000000001,
+        "max_ms": 0.000117
+      },
+      "candidate": {
+        "samples_ms": [
+          0.00011300000000000001,
+          0.00011300000000000001,
+          0.000117,
+          0.000117,
+          0.000117
+        ],
+        "median_ms": 0.000117,
+        "min_ms": 0.00011300000000000001,
+        "max_ms": 0.000117
+      },
+      "change_percent": 0.0,
+      "ranges_overlap": true
+    },
+    "launch-cons-list": {
+      "baseline": {
+        "samples_ms": [
+          0.001883,
+          0.001871,
+          0.001871,
+          0.0018750000000000001,
+          0.0018670000000000002
+        ],
+        "median_ms": 0.001871,
+        "min_ms": 0.0018670000000000002,
+        "max_ms": 0.001883
+      },
+      "candidate": {
+        "samples_ms": [
+          0.001892,
+          0.0022749999999999997,
+          0.001962,
+          0.0018369999999999999,
+          0.0019250000000000003
+        ],
+        "median_ms": 0.0019250000000000003,
+        "min_ms": 0.0018369999999999999,
+        "max_ms": 0.0022749999999999997
+      },
+      "change_percent": 2.886157135221823,
+      "ranges_overlap": true
+    },
+    "launch-destructure": {
+      "baseline": {
+        "samples_ms": [
+          0.003575,
+          0.003112,
+          0.0031420000000000003,
+          0.003154,
+          0.003125
+        ],
+        "median_ms": 0.0031420000000000003,
+        "min_ms": 0.003112,
+        "max_ms": 0.003575
+      },
+      "candidate": {
+        "samples_ms": [
+          0.0031209999999999996,
+          0.0031209999999999996,
+          0.003137,
+          0.003196,
+          0.0031420000000000003
+        ],
+        "median_ms": 0.003137,
+        "min_ms": 0.0031209999999999996,
+        "max_ms": 0.003196
+      },
+      "change_percent": -0.1591343093571007,
+      "ranges_overlap": true
+    },
+    "len-eight-symbols-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          7.939699999999999,
+          8.008971,
+          7.970571,
+          7.979504,
+          8.006358
+        ],
+        "median_ms": 7.979504,
+        "min_ms": 7.939699999999999,
+        "max_ms": 8.008971
+      },
+      "candidate": {
+        "samples_ms": [
+          7.999453999999999,
+          7.955929,
+          8.682517,
+          7.920445999999999,
+          7.985208000000001
+        ],
+        "median_ms": 7.985208000000001,
+        "min_ms": 7.920445999999999,
+        "max_ms": 8.682517
+      },
+      "change_percent": 0.07148313980418486,
+      "ranges_overlap": true
+    },
+    "loaded-sequential-writes": {
+      "baseline": {
+        "samples_ms": [
+          4.1528,
+          4.185088,
+          4.161408,
+          4.193479,
+          4.201033
+        ],
+        "median_ms": 4.185088,
+        "min_ms": 4.1528,
+        "max_ms": 4.201033
+      },
+      "candidate": {
+        "samples_ms": [
+          3.960392,
+          3.9491129999999997,
+          3.968312,
+          3.9752620000000003,
+          4.052617
+        ],
+        "median_ms": 3.968312,
+        "min_ms": 3.9491129999999997,
+        "max_ms": 4.052617
+      },
+      "change_percent": -5.179723819427462,
+      "ranges_overlap": false
+    },
+    "loaded-two-writes-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          3.25153,
+          3.270877,
+          3.239652,
+          3.281702,
+          3.279204
+        ],
+        "median_ms": 3.270877,
+        "min_ms": 3.239652,
+        "max_ms": 3.281702
+      },
+      "candidate": {
+        "samples_ms": [
+          3.25529,
+          3.241197,
+          3.305375,
+          3.255829,
+          3.24772
+        ],
+        "median_ms": 3.25529,
+        "min_ms": 3.241197,
+        "max_ms": 3.305375
+      },
+      "change_percent": -0.4765388609843768,
+      "ranges_overlap": true
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          20.078215,
+          19.839173000000002,
+          19.894713000000003,
+          20.081721,
+          19.919673
+        ],
+        "median_ms": 19.919673,
+        "min_ms": 19.839173000000002,
+        "max_ms": 20.081721
+      },
+      "candidate": {
+        "samples_ms": [
+          19.716352,
+          19.805977,
+          20.101543,
+          19.637575000000002,
+          19.873821
+        ],
+        "median_ms": 19.805977,
+        "min_ms": 19.637575000000002,
+        "max_ms": 20.101543
+      },
+      "change_percent": -0.5707724218163679,
+      "ranges_overlap": true
+    },
+    "loaded-writer-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          0.9614590000000001,
+          1.023174,
+          0.966973,
+          0.981595,
+          0.981914
+        ],
+        "median_ms": 0.981595,
+        "min_ms": 0.9614590000000001,
+        "max_ms": 1.023174
+      },
+      "candidate": {
+        "samples_ms": [
+          0.972635,
+          0.966758,
+          0.9777080000000001,
+          0.966705,
+          0.976096
+        ],
+        "median_ms": 0.972635,
+        "min_ms": 0.966705,
+        "max_ms": 0.9777080000000001
+      },
+      "change_percent": -0.9128000855750051,
+      "ranges_overlap": true
+    },
+    "public-get-first-id": {
+      "baseline": {
+        "samples_ms": [
+          0.000792,
+          0.000833,
+          0.000834,
+          0.000833,
+          0.000792
+        ],
+        "median_ms": 0.000833,
+        "min_ms": 0.000792,
+        "max_ms": 0.000834
+      },
+      "candidate": {
+        "samples_ms": [
+          0.000833,
+          0.001041,
+          0.000959,
+          0.000875,
+          0.000834
+        ],
+        "median_ms": 0.000875,
+        "min_ms": 0.000833,
+        "max_ms": 0.001041
+      },
+      "change_percent": 5.042016806722693,
+      "ranges_overlap": true
+    },
+    "public-get-last-default": {
+      "baseline": {
+        "samples_ms": [
+          0.000875,
+          0.000958,
+          0.000833,
+          0.000875,
+          0.000833
+        ],
+        "median_ms": 0.000875,
+        "min_ms": 0.000833,
+        "max_ms": 0.000958
+      },
+      "candidate": {
+        "samples_ms": [
+          0.000958,
+          0.000916,
+          0.000958,
+          0.000917,
+          0.000875
+        ],
+        "median_ms": 0.000917,
+        "min_ms": 0.000875,
+        "max_ms": 0.000958
+      },
+      "change_percent": 4.799999999999982,
+      "ranges_overlap": true
+    },
+    "public-get-last-id": {
+      "baseline": {
+        "samples_ms": [
+          0.001042,
+          0.001042,
+          0.000959,
+          0.001041,
+          0.001042
+        ],
+        "median_ms": 0.001042,
+        "min_ms": 0.000959,
+        "max_ms": 0.001042
+      },
+      "candidate": {
+        "samples_ms": [
+          0.001042,
+          0.001041,
+          0.0012079999999999999,
+          0.001,
+          0.001083
+        ],
+        "median_ms": 0.001042,
+        "min_ms": 0.001,
+        "max_ms": 0.0012079999999999999
+      },
+      "change_percent": 0.0,
+      "ranges_overlap": true
+    },
+    "pure-loaded-withs-dynamic": {
+      "baseline": {
+        "samples_ms": [
+          17.976307000000002,
+          17.990425000000002,
+          17.974053,
+          18.172904,
+          18.034983
+        ],
+        "median_ms": 17.990425000000002,
+        "min_ms": 17.974053,
+        "max_ms": 18.172904
+      },
+      "candidate": {
+        "samples_ms": [
+          17.833047,
+          17.861423000000002,
+          17.772855,
+          17.759275000000002,
+          17.827558
+        ],
+        "median_ms": 17.827558,
+        "min_ms": 17.759275000000002,
+        "max_ms": 17.861423000000002
+      },
+      "change_percent": -0.9052982350333694,
+      "ranges_overlap": false
+    },
+    "repl-checked-single": {
+      "baseline": {
+        "samples_ms": [
+          0.5745,
+          0.557458,
+          0.5567080000000001,
+          0.563042,
+          0.561042
+        ],
+        "median_ms": 0.561042,
+        "min_ms": 0.5567080000000001,
+        "max_ms": 0.5745
+      },
+      "candidate": {
+        "samples_ms": [
+          0.576208,
+          0.56875,
+          0.6135,
+          0.5626249999999999,
+          0.564125
+        ],
+        "median_ms": 0.56875,
+        "min_ms": 0.5626249999999999,
+        "max_ms": 0.6135
+      },
+      "change_percent": 1.373872187821945,
+      "ranges_overlap": true
+    },
+    "repl-checked-submission": {
+      "baseline": {
+        "samples_ms": [
+          26.412416,
+          26.573875,
+          26.311375,
+          26.59275,
+          26.516417
+        ],
+        "median_ms": 26.516417,
+        "min_ms": 26.311375,
+        "max_ms": 26.59275
+      },
+      "candidate": {
+        "samples_ms": [
+          26.681875,
+          26.662833,
+          26.771167,
+          26.762749999999997,
+          26.44775
+        ],
+        "median_ms": 26.681875,
+        "min_ms": 26.44775,
+        "max_ms": 26.771167
+      },
+      "change_percent": 0.6239832478120988,
+      "ranges_overlap": true
+    },
+    "repl-example-paste": {
+      "baseline": {
+        "samples_ms": [
+          0.6436999999999999,
+          0.671667,
+          0.6753669999999999,
+          0.675796,
+          0.647613
+        ],
+        "median_ms": 0.671667,
+        "min_ms": 0.6436999999999999,
+        "max_ms": 0.675796
+      },
+      "candidate": {
+        "samples_ms": [
+          0.707742,
+          0.670046,
+          0.6718,
+          0.673833,
+          0.68355
+        ],
+        "median_ms": 0.673833,
+        "min_ms": 0.670046,
+        "max_ms": 0.707742
+      },
+      "change_percent": 0.322481229537841,
+      "ranges_overlap": true
+    },
+    "runtime-append-eight": {
+      "baseline": {
+        "samples_ms": [
+          0.0008870000000000001,
+          0.000891,
+          0.00089,
+          0.000885,
+          0.000886
+        ],
+        "median_ms": 0.0008870000000000001,
+        "min_ms": 0.000885,
+        "max_ms": 0.000891
+      },
+      "candidate": {
+        "samples_ms": [
+          0.000878,
+          0.000906,
+          0.000911,
+          0.000925,
+          0.0008870000000000001
+        ],
+        "median_ms": 0.000906,
+        "min_ms": 0.000878,
+        "max_ms": 0.000925
+      },
+      "change_percent": 2.1420518602029315,
+      "ranges_overlap": true
+    }
+  },
+  "flagged_real": [],
+  "flagged_documents": [
+    "bel-sort-integers"
+  ],
+  "new_document_target_misses": []
+}

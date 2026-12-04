@@ -1,0 +1,15 @@
+{
+  "base": "2eaf829",
+  "reference": "/tmp/rbel-region-cost-diagnostic/main-2eaf829-profile/control.json",
+  "reference_sha256": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234",
+  "source_sha256": {
+    "bootstrap.rs": "2174252c130933d1ef0f7ad68a461eb3d0fd6960d1b8c88d82968cbd603e8797",
+    "document_repl.rs": "c06fc79811649095ac8fe2a9fc6b9ebfc8ba64cdddd3c4d7c1f2a0187d4b3c90",
+    "closure_regions.rs": "37e39dccc2d66633b8eed75853f0477062a995a4ccfdde9ee7a7ce51ac7e125e",
+    "region_profile.rs": "00609d09c3e0be88256525379ecfa58d2a03303fc61b88ff6e4cd0dd4aafecc9"
+  },
+  "patch_sha256": "514a87453954d6216bc23a3d17325603c75649b99a41fa1b8e19d7d5df91c966",
+  "authorized_workflows": 1,
+  "invocation": "direnv exec .",
+  "started_utc": "2026-12-04T08:13:45.037768+00:00"
+}

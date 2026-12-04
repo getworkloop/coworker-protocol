@@ -1,0 +1,311 @@
+{
+  "diagnostic_pair_only": true,
+  "not_benchmark_medians": true,
+  "deepest_attribution": true,
+  "rows": [
+    {
+      "phase": "examine_bell",
+      "label": "activation_snapshot_shadows",
+      "baseline_ms": 0.051585,
+      "candidate_ms": 0.042333,
+      "change_ms": -0.009251999999999996,
+      "change_percent": -17.935446350683325
+    },
+    {
+      "phase": "examine_bell",
+      "label": "cache_lookup_dependency_validation",
+      "baseline_ms": 0.465831,
+      "candidate_ms": 0.366466,
+      "change_ms": -0.09936499999999998,
+      "change_percent": -21.330697184171942
+    },
+    {
+      "phase": "examine_bell",
+      "label": "canonical_bridge_filter",
+      "baseline_ms": 0.396001,
+      "candidate_ms": 0.310331,
+      "change_ms": -0.08566999999999997,
+      "change_percent": -21.633783753071324
+    },
+    {
+      "phase": "examine_bell",
+      "label": "captured_callee_preparation",
+      "baseline_ms": 0.006791,
+      "candidate_ms": 0.004542,
+      "change_ms": -0.002249,
+      "change_percent": -33.11736121337064
+    },
+    {
+      "phase": "examine_bell",
+      "label": "cold_bel_lowering",
+      "baseline_ms": 0.306374,
+      "candidate_ms": 0.243128,
+      "change_ms": -0.06324599999999997,
+      "change_percent": -20.643396632873532
+    },
+    {
+      "phase": "examine_bell",
+      "label": "cold_cache_publish",
+      "baseline_ms": 0.090124,
+      "candidate_ms": 0.065584,
+      "change_ms": -0.024539999999999992,
+      "change_percent": -27.229150947583324
+    },
+    {
+      "phase": "examine_bell",
+      "label": "cold_dependencies_walk",
+      "baseline_ms": 5.545248,
+      "candidate_ms": 5.085792,
+      "change_ms": -0.4594560000000003,
+      "change_percent": -8.285580735072628
+    },
+    {
+      "phase": "examine_bell",
+      "label": "cold_dependency_discovery",
+      "baseline_ms": 0.052337,
+      "candidate_ms": 0.048959,
+      "change_ms": -0.003377999999999999,
+      "change_percent": -6.4543248562202615
+    },
+    {
+      "phase": "examine_bell",
+      "label": "cold_symbol_bindings_globe",
+      "baseline_ms": 2.805749,
+      "candidate_ms": 2.451499,
+      "change_ms": -0.35424999999999995,
+      "change_percent": -12.625862113824148
+    },
+    {
+      "phase": "examine_bell",
+      "label": "descriptor_capture_pattern_key",
+      "baseline_ms": 0.64238,
+      "candidate_ms": 0.552347,
+      "change_ms": -0.09003299999999992,
+      "change_percent": -14.015535975590765
+    },
+    {
+      "phase": "examine_bell",
+      "label": "factory_arguments_and_call",
+      "baseline_ms": 0.144754,
+      "candidate_ms": 0.088786,
+      "change_ms": -0.05596799999999999,
+      "change_percent": -38.66421653287646
+    },
+    {
+      "phase": "examine_bell",
+      "label": "make_region_factory_assembly_runtime_form",
+      "baseline_ms": 0.026917,
+      "candidate_ms": 0.029042,
+      "change_ms": 0.0021249999999999984,
+      "change_percent": 7.894639075677068
+    },
+    {
+      "phase": "examine_bell",
+      "label": "make_region_lowerer_arguments",
+      "baseline_ms": 0.149541,
+      "candidate_ms": 0.140334,
+      "change_ms": -0.00920700000000002,
+      "change_percent": -6.156839930186386
+    },
+    {
+      "phase": "examine_bell",
+      "label": "make_region_public_bridges",
+      "baseline_ms": 0.945294,
+      "candidate_ms": 0.695916,
+      "change_ms": -0.249378,
+      "change_percent": -26.380998927317844
+    },
+    {
+      "phase": "examine_bell",
+      "label": "make_region_public_lowerer_call",
+      "baseline_ms": 7.851918,
+      "candidate_ms": 3.674749,
+      "change_ms": -4.177169000000001,
+      "change_percent": -53.19934568853113
+    },
+    {
+      "phase": "examine_bell",
+      "label": "outside_measured_region",
+      "baseline_ms": 244.109702,
+      "candidate_ms": 235.3277,
+      "change_ms": -8.782002000000006,
+      "change_percent": -3.5975636888041396
+    },
+    {
+      "phase": "examine_bell",
+      "label": "unexplained_prepare_body",
+      "baseline_ms": 0.115746,
+      "candidate_ms": 0.09145,
+      "change_ms": -0.024295999999999998,
+      "change_percent": -20.99079017849429
+    },
+    {
+      "phase": "examine_bell",
+      "label": "region_union",
+      "baseline_ms": 19.59659,
+      "candidate_ms": 13.891258,
+      "change_ms": -5.7053319999999985,
+      "change_percent": -29.113901959473555
+    },
+    {
+      "phase": "examine_bell",
+      "label": "phase_window",
+      "baseline_ms": 263.706292,
+      "candidate_ms": 249.218958,
+      "change_ms": -14.487334000000033,
+      "change_percent": -5.493738465671505
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "activation_snapshot_shadows",
+      "baseline_ms": 0.052043,
+      "candidate_ms": 0.047457,
+      "change_ms": -0.004586,
+      "change_percent": -8.811943969409908
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "cache_lookup_dependency_validation",
+      "baseline_ms": 0.436204,
+      "candidate_ms": 0.352411,
+      "change_ms": -0.083793,
+      "change_percent": -19.209590008344723
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "canonical_bridge_filter",
+      "baseline_ms": 0.324083,
+      "candidate_ms": 0.273041,
+      "change_ms": -0.05104200000000003,
+      "change_percent": -15.749669066257733
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "captured_callee_preparation",
+      "baseline_ms": 0.004834,
+      "candidate_ms": 0.004583,
+      "change_ms": -0.0002509999999999995,
+      "change_percent": -5.192387256930065
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "cold_bel_lowering",
+      "baseline_ms": 0.271169,
+      "candidate_ms": 0.248956,
+      "change_ms": -0.022212999999999983,
+      "change_percent": -8.1915705703823
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "cold_cache_publish",
+      "baseline_ms": 0.0935,
+      "candidate_ms": 0.045915,
+      "change_ms": -0.047585,
+      "change_percent": -50.89304812834226
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "cold_dependencies_walk",
+      "baseline_ms": 5.249462,
+      "candidate_ms": 5.039044,
+      "change_ms": -0.21041800000000066,
+      "change_percent": -4.008372667522897
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "cold_dependency_discovery",
+      "baseline_ms": 0.049539,
+      "candidate_ms": 0.048623,
+      "change_ms": -0.0009160000000000001,
+      "change_percent": -1.8490482246311002
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "cold_symbol_bindings_globe",
+      "baseline_ms": 2.495124,
+      "candidate_ms": 2.465084,
+      "change_ms": -0.030040000000000067,
+      "change_percent": -1.2039481805313113
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "descriptor_capture_pattern_key",
+      "baseline_ms": 0.606208,
+      "candidate_ms": 0.610718,
+      "change_ms": 0.004510000000000014,
+      "change_percent": 0.7439690667229826
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "factory_arguments_and_call",
+      "baseline_ms": 0.109497,
+      "candidate_ms": 0.08642,
+      "change_ms": -0.023077,
+      "change_percent": -21.07546325470104
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "make_region_factory_assembly_runtime_form",
+      "baseline_ms": 0.027,
+      "candidate_ms": 0.025584,
+      "change_ms": -0.0014160000000000006,
+      "change_percent": -5.244444444444452
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "make_region_lowerer_arguments",
+      "baseline_ms": 0.138291,
+      "candidate_ms": 0.144627,
+      "change_ms": 0.006336000000000008,
+      "change_percent": 4.5816430570319255
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "make_region_public_bridges",
+      "baseline_ms": 0.76525,
+      "candidate_ms": 0.680457,
+      "change_ms": -0.08479300000000001,
+      "change_percent": -11.080431231623656
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "make_region_public_lowerer_call",
+      "baseline_ms": 7.168416,
+      "candidate_ms": 3.633417,
+      "change_ms": -3.5349989999999996,
+      "change_percent": -49.31353035314915
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "outside_measured_region",
+      "baseline_ms": 260.615251,
+      "candidate_ms": 262.576037,
+      "change_ms": 1.9607859999999846,
+      "change_percent": 0.752368095296152
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "unexplained_prepare_body",
+      "baseline_ms": 0.099629,
+      "candidate_ms": 0.099001,
+      "change_ms": -0.0006279999999999897,
+      "change_percent": -0.6303385560429087
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "region_union",
+      "baseline_ms": 17.890249,
+      "candidate_ms": 13.805338,
+      "change_ms": -4.084911,
+      "change_percent": -22.833170181141693
+    },
+    {
+      "phase": "leave_crypt",
+      "label": "phase_window",
+      "baseline_ms": 278.5055,
+      "candidate_ms": 276.381375,
+      "change_ms": -2.1241249999999923,
+      "change_percent": -0.7626869128257718
+    }
+  ]
+}

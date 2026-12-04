@@ -1,0 +1,72 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+warning: variable does not need to be mutable
+    --> /tmp/rbel-cold-index-trial/source/coworkers/rbel-bootstrap/aot.rs:1568:9
+     |
+1568 |     let mut v_0 = args[0].clone();
+     |         ----^^^
+     |         |
+     |         help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `install_runtime_blocks` is never used
+  --> /tmp/rbel-cold-index-trial/source/coworkers/rbel-bootstrap/document.rs:70:15
+   |
+70 | pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static str) -> Result<(), String> {
+   |               ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `start_bel` is never used
+  --> /tmp/rbel-cold-index-trial/source/coworkers/rbel-bootstrap/document.rs:84:15
+   |
+84 | pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
+   |               ^^^^^^^^^
+
+warning: methods `start_bel` and `install_reader` are never used
+   --> /tmp/rbel-cold-index-trial/source/coworkers/rbel-bootstrap/eval.rs:301:8
+    |
+226 | impl Evaluator {
+    | -------------- methods in this implementation
+...
+301 |     fn start_bel(&mut self) -> Result<()> {
+    |        ^^^^^^^^^
+...
+389 |     pub(super) fn install_reader(&mut self) -> Result<()> {
+    |                   ^^^^^^^^^^^^^^
+
+warning: associated function `bootstrap` is never used
+   --> /tmp/rbel-cold-index-trial/source/coworkers/rbel-bootstrap/base.rs:574:19
+    |
+492 | impl Evaluator {
+    | -------------- associated function in this implementation
+...
+574 |     pub(super) fn bootstrap(document: Document) -> Result<Self> {
+    |                   ^^^^^^^^^
+
+warning: function `rbel_repl_word_span_symbol` is never used
+    --> /var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T//rbel-images.gyMC3iZf/compiled.rs:4565:4
+     |
+4565 | fn rbel_repl_word_span_symbol(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `symbol_span_fallback` is never used
+    --> /var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T//rbel-images.gyMC3iZf/compiled.rs:4588:4
+     |
+4588 | fn symbol_span_fallback(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+     |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: method `collect_numeric` is never used
+  --> /tmp/rbel-cold-index-trial/source/coworkers/rbel-bootstrap/library.rs:50:19
+   |
+49 | impl Evaluator {
+   | -------------- method in this implementation
+50 |     pub(crate) fn collect_numeric(&self, form: &Value, definitions: &mut Vec<Value>) {
+   |                   ^^^^^^^^^^^^^^^
+
+warning: 8 warnings emitted
+

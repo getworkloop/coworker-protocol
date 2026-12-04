@@ -1,0 +1,198 @@
+{
+  "examine_bell": {
+    "prepare_body::early_return_or_decline": {
+      "events": 138,
+      "inclusive_ms": 15.829334
+    },
+    "descriptor_capture_pattern_key::early_return_or_decline": {
+      "events": 20,
+      "inclusive_ms": 0.010959
+    },
+    "prepare_body::accepted": {
+      "events": 147,
+      "inclusive_ms": 1.303877
+    },
+    "descriptor_capture_pattern_key::completed": {
+      "events": 265,
+      "inclusive_ms": 0.516449
+    },
+    "cache_lookup_dependency_validation::reusable": {
+      "events": 218,
+      "inclusive_ms": 0.248331
+    },
+    "activation_snapshot_shadows::completed": {
+      "events": 147,
+      "inclusive_ms": 0.023704
+    },
+    "factory_arguments_and_call::accepted": {
+      "events": 147,
+      "inclusive_ms": 0.078418
+    },
+    "cache_lookup_dependency_validation::cold_or_invalidated": {
+      "events": 47,
+      "inclusive_ms": 0.084626
+    },
+    "cold_dependency_discovery::early_return_or_decline": {
+      "events": 26,
+      "inclusive_ms": 5.004792
+    },
+    "cold_symbol_bindings_globe::completed": {
+      "events": 47,
+      "inclusive_ms": 2.458875
+    },
+    "cold_dependencies_walk::declined": {
+      "events": 26,
+      "inclusive_ms": 3.599627
+    },
+    "cold_dependency_discovery::completed": {
+      "events": 21,
+      "inclusive_ms": 2.555835
+    },
+    "cold_dependencies_walk::completed": {
+      "events": 21,
+      "inclusive_ms": 1.452793
+    },
+    "cold_bel_lowering::declined": {
+      "events": 19,
+      "inclusive_ms": 7.73525
+    },
+    "make_region_public_bridges::completed": {
+      "events": 21,
+      "inclusive_ms": 0.701123
+    },
+    "make_region_lowerer_arguments::completed": {
+      "events": 21,
+      "inclusive_ms": 0.127165
+    },
+    "make_region_public_lowerer_call::nonpair_decline": {
+      "events": 19,
+      "inclusive_ms": 6.733625
+    },
+    "cold_cache_publish::completed": {
+      "events": 21,
+      "inclusive_ms": 0.048415
+    },
+    "activation_snapshot_shadows::early_return_or_decline": {
+      "events": 92,
+      "inclusive_ms": 0.017339
+    },
+    "canonical_bridge_filter::completed": {
+      "events": 12,
+      "inclusive_ms": 0.267081
+    },
+    "captured_callee_preparation::completed": {
+      "events": 12,
+      "inclusive_ms": 0.110667
+    },
+    "cold_bel_lowering::lowered": {
+      "events": 2,
+      "inclusive_ms": 0.335166
+    },
+    "make_region_public_lowerer_call::lowered": {
+      "events": 2,
+      "inclusive_ms": 0.227541
+    },
+    "make_region_factory_assembly_runtime_form::completed": {
+      "events": 2,
+      "inclusive_ms": 0.026
+    }
+  },
+  "leave_crypt": {
+    "prepare_body::early_return_or_decline": {
+      "events": 151,
+      "inclusive_ms": 15.867917
+    },
+    "descriptor_capture_pattern_key::completed": {
+      "events": 296,
+      "inclusive_ms": 0.571509
+    },
+    "cache_lookup_dependency_validation::cold_or_invalidated": {
+      "events": 47,
+      "inclusive_ms": 0.085416
+    },
+    "cold_dependency_discovery::early_return_or_decline": {
+      "events": 26,
+      "inclusive_ms": 5.052164
+    },
+    "cold_symbol_bindings_globe::completed": {
+      "events": 47,
+      "inclusive_ms": 2.476921
+    },
+    "cold_dependencies_walk::declined": {
+      "events": 26,
+      "inclusive_ms": 3.635579
+    },
+    "cold_dependency_discovery::completed": {
+      "events": 21,
+      "inclusive_ms": 2.544749
+    },
+    "cold_dependencies_walk::completed": {
+      "events": 21,
+      "inclusive_ms": 1.436375
+    },
+    "cold_bel_lowering::declined": {
+      "events": 19,
+      "inclusive_ms": 7.702459
+    },
+    "make_region_public_bridges::completed": {
+      "events": 21,
+      "inclusive_ms": 0.702706
+    },
+    "make_region_lowerer_arguments::completed": {
+      "events": 21,
+      "inclusive_ms": 0.123666
+    },
+    "make_region_public_lowerer_call::nonpair_decline": {
+      "events": 19,
+      "inclusive_ms": 6.700083
+    },
+    "cold_cache_publish::completed": {
+      "events": 21,
+      "inclusive_ms": 0.046667
+    },
+    "activation_snapshot_shadows::early_return_or_decline": {
+      "events": 106,
+      "inclusive_ms": 0.019675
+    },
+    "cache_lookup_dependency_validation::reusable": {
+      "events": 249,
+      "inclusive_ms": 0.263757
+    },
+    "prepare_body::accepted": {
+      "events": 164,
+      "inclusive_ms": 1.342879
+    },
+    "activation_snapshot_shadows::completed": {
+      "events": 164,
+      "inclusive_ms": 0.027879
+    },
+    "factory_arguments_and_call::accepted": {
+      "events": 164,
+      "inclusive_ms": 0.085212
+    },
+    "canonical_bridge_filter::completed": {
+      "events": 12,
+      "inclusive_ms": 0.265499
+    },
+    "captured_callee_preparation::completed": {
+      "events": 12,
+      "inclusive_ms": 0.103126
+    },
+    "descriptor_capture_pattern_key::early_return_or_decline": {
+      "events": 19,
+      "inclusive_ms": 0.010542
+    },
+    "cold_bel_lowering::lowered": {
+      "events": 2,
+      "inclusive_ms": 0.333
+    },
+    "make_region_public_lowerer_call::lowered": {
+      "events": 2,
+      "inclusive_ms": 0.226416
+    },
+    "make_region_factory_assembly_runtime_form::completed": {
+      "events": 2,
+      "inclusive_ms": 0.026667
+    }
+  }
+}

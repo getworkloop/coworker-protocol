@@ -2826,6 +2826,38 @@ Frozen `695e192` emits the existing internal failure result for static budget ta
 The frozen fix passed all 192 native tests with four correctness test threads and all nine selected Wasm groups. Five serial alternating document pairs passed all 640 expectations with no new latency target miss. The initial integer-sort flag, 2.333 → 2.583 µs, had overlapping ranges. The single longer pair retained the full 54-case root document and changed only the flagged case to 10,000 calls. Sort measured 1.868 → 1.809 µs. Preserve the original flag and the longer-batch result.
 
 The excluded prime and five measured PTY pairs matched source and output exactly across every phase with zero provider calls. Startup was 21 → 21 ms, adventure load 18,814 → 18,741 ms, bell 249 → 248 ms and exit 275 → 275 ms, with overlapping ranges. Retain the correction for review on its separate branch. [Full verification and raw samples](results/dungeon-moves/planner-budget-printer/README.md#full-verification)
+## Cold public region preparation breakdown
+
+A separate coarse trace on merged `2eaf829` verified both original provider-free moves against the exact clean PTY reference. The validated interval sweep assigned 17.083 ms on bell and 19.487 ms on exit to region preparation. Cold dependency discovery accounted for 7.557 and 8.738 ms, and Bel lowering accounted for 8.101 and 8.849 ms. Both moves visited 47 cold templates, of which 26 declined during dependency discovery and 19 more during lowering. Canonical bridge filtering was below 0.4 ms per move. These are instrumented wall intervals rather than benchmark timings. [Interval summaries and transcript](results/dungeon-moves/cold-region-preparation/README.md)
+
+Split the cold stages further into whole-globe binding collection, dependency traversal, bridge generation, the Bel lowerer, and factory construction. Use exact declines and component measurements to decide whether to reduce the cost of discovering a rejection or to admit a previously unsupported shape. Preserve the original workload and the first coarse trace.
+
+The split trace passed the exact workflow and interval checks on the same baseline. Cold globe collection accounted for 2.459 and 2.477 ms. Dependency walking accounted for 5.052 and 5.072 ms, including 26 exact node-budget declines per move. The Bel lowerer accounted for 6.961 and 6.926 ms, including 19 successful `nil` declines per move and zero errors. Measure work in its bounded cell lookups before designing a reused index. [Cold-stage detail](results/dungeon-moves/cold-region-preparation/README.md#cold-stage-decomposition)
+
+Lookups in the 21 cold Bel lowerer attempts per move were counted in another exact replay. There were 424 successful lookups of the current globe with the shared 512-cell fuel object in each move. Bell traversed 135,714 globe cells and exit traversed 136,108. The deepest hits were at positions 467 and 468. Other lists accounted for 7,982 inspected cells in each move. Test reuse of the existing VM cell index while keeping the bound, first cell identity and normal Bel walk for declined paths. [Lookup counts](results/dungeon-moves/cold-region-preparation/README.md#bounded-lookup-counts)
+
+
+### Existing printer stall after a speculative lookup budget failure
+
+The original generated lookup on merged `2eaf829` exceeded a ten-second watchdog when the live globe was replaced with one cyclic cell and the lookup used a missing key and the original 512-cell limit. A formatter-only probe exceeded the same watchdog. The same bounded lookup returned `public-plan-lookup-budget` with the existing reentrant formatting guard. Preserve the original case and treat compiler budget signaling separately from the indexed lookup performance trial. [Baseline reproduction and raw results](results/dungeon-moves/planner-budget-printer/README.md)
+
+
+### Indexed bounded compiler lookup screen
+
+Runtime `e08f43b` reuses a current public-cell index for bounded compiler lookups. It keeps the original live first cell and checks the stored position against the shared fuel limit. The original generated walk handles cold or stale indexes and other operands. Five focused checks passed, preserving invalid shapes and using a fresh valid evaluator for normal formatting of alternate malformed operands. Record the earlier fixture timeouts separately from the compiler-decline correction.
+
+Five alternating pairs passed all 90 expectations in the identical prepared lookup fixture. A warm hit at position 450 improved from 10,408.2 to 26.7 ns. Two first-cell controls increased from 18.0 to 26.7 ns and from 17.6 to 29.0 ns. Preserve those increases. Proceed to one uninstrumented, exact-output Dungeon pair on the frozen code before deciding on full verification. [Fixture history and paired results](results/dungeon-moves/indexed-compiler-lookup/README.md)
+
+One exact real pair completed without provider calls. Bell measured 248 → 250 ms, exit 275 → 274 ms, load 18.970 → 18.891 s and startup 22 → 189 ms. The direct lookup gain did not repeat as a detectable move gain in this screen. Leave the candidate unconfirmed while measuring current-index admission in the cold lowerer. Preserve the original one-pair startup flag for any later comparison. [Real screen](results/dungeon-moves/indexed-compiler-lookup/real-screen/)
+
+The exact candidate admission replay found indexed hits for all 424 verified current-globe/shared-fuel calls in each move. It found no stale or cold index in the covered calls. Ordinary lookup rebuilt the index nine and ten times per move, outside the measured lowerer calls. The experiment can keep the existing cache policy. Compare identical cold-stage instrumentation across baseline and candidate to measure the local gain in context. [Admission counts and raw exact replay](results/dungeon-moves/indexed-compiler-lookup/admission/)
+
+An exact matched diagnostic pair used identical stage instrumentation. The Bel lowering call improved 7.852 → 3.675 ms on bell and 7.168 → 3.633 ms on exit. Region preparation as a whole improved 19.597 → 13.891 ms and 17.890 → 13.805 ms. Time outside the measured region differed in both directions. The drop inside the measured stage supports full correctness and benchmark verification on the frozen candidate. Preserve the independent uninstrumented screen and its startup flag. [Matched stage evidence](results/dungeon-moves/indexed-compiler-lookup/stage-comparison/comparison.tsv)
+
+
+Full verification on `e08f43b` passed 193 native tests, nine selected Wasm groups and 640 document expectations. An earlier native executable included one ignored diagnostic fixture absent from the frozen source. The rebuilt exact commit passed and the excluded run is preserved. The only document flag was integer sort at 2.291 → 2.542 µs. One full-root diagnostic with longer sort sampling measured 1.916 → 1.808 µs and passed all 108 checks. No document newly missed its tier. The two first-cell microbenchmark increases of 8.6 and 11.4 ns remain.
+
+Across five warm, exact-output PTY pairs, startup stayed at 21 ms. Bell moved 249 → 246 ms with overlapping ranges. Exit improved 275 → 272 ms with disjoint ranges. Both still exceed 20 ms. Retain the bounded lookup change for review after its repeated component improvement and small exit gain. The next independent merged-main diagnostic samples generic closure binding and dispatch work, where both moves still take more than 300,000 generic private closure calls. [Confirmation and raw samples](results/dungeon-moves/indexed-compiler-lookup/README.md#frozen-runtime-confirmation)
 
 
 ## Trial entry template

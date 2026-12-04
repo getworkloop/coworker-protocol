@@ -1,0 +1,9 @@
+phase	counter	count
+examine_bell	indexed_hit	424
+examine_bell	ordinary_build_success	9
+examine_bell	distinct_relevant_epochs	9
+examine_bell	contexts	21
+leave_crypt	indexed_hit	424
+leave_crypt	ordinary_build_success	10
+leave_crypt	distinct_relevant_epochs	10
+leave_crypt	contexts	21

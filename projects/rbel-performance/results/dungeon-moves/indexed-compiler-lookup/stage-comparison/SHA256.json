@@ -1,0 +1,29 @@
+{
+  "files": {
+    "instrumentation-proof.json": "9967d3cb049b9a546586eb39fe1092bb1596a64527488eacfe1bab595591c12c",
+    "prepare.py": "c42702ea05a0519976009d7b1976e1f71f31ca060d174cf0a17fe9179923b618",
+    "trace-dungeon.py": "4c9590fde15cb1b1f1fe07644f88040641b4ca4a1de3478e2de33300e556c2f8",
+    "analyze.py": "3d285dcb1281b67d530474fcc03a70ab07a58a869eaeba9992bbb3431e2b31c6",
+    "compare.py": "94091b8e8a5be40d4799d9a0bdf1d3234078235a2788f8cba0ea108c1ce1684e",
+    "audit-config.json": "029b6d4ef0cc9e0d9b4a734764280d23d4f242642e71ebfec3040566644b9aec",
+    "run-pair.py": "f7b31d6ee93dada97df34025fcd3373fab32997d60c0570bc24dcb617a446da0",
+    "run-pair.log": "7a618c965c097f95468e1ae507c10c9c4b484eedb2f7009edfa6ea2e6d62bec1",
+    "build-candidate.log": "5ebf7347625cdddf65bb32df84caed08ad91dda726ed5ad03e8cf24331013c70",
+    "comparison.tsv": "418f17e55a556e4dca46e411a876a84615083b21fac640cb5988750a4ed22f63",
+    "comparison.json": "83c5f7d8c534fae484cd535b354d17ee937d88c3bffac6bc9cbda4413c12a19e",
+    "run/baseline.log": "4507683362ae38ad9f41405a7fd949ca17e9ca67a4162a8d28cb7fd575b32096",
+    "run/candidate.log": "6e86652c04960279226fc3027dfc7ff6e3252c8e06f91c2aa6079b13969b5336",
+    "run/baseline.status.json": "3495fafafe54865f3cf6540f5241c3a81992b17ca45cebdb81bda5ad2a6b7be4",
+    "run/candidate.status.json": "61552c12da845b1ce1101e561487b91f062d47df21187ede80b4c88945e89e38",
+    "analysis-baseline/summary.tsv": "7ad43fdf6d23293526c3d9ca5bf39cc61826df7d3a8fdca9b37eeee3856d2d22",
+    "analysis-baseline/summary.json": "c8c2dea29b4dd83a7f80e09b8b073727d0bdc81542624c4a56c5283a126598a8",
+    "analysis-candidate/summary.tsv": "c0bd76728c1173313582bfeb764a8b1ee62cf23b5e319bbab316524e361b77e9",
+    "analysis-candidate/summary.json": "322ef439710cd0fc9057724e570a7ca9d3834b1d32a3ed933e9108ea347c35f3",
+    "run/baseline.json.gz": "bd7d7528967bf8d0688152d48ed757d0cfff827bfb41e61a42a386b56d91e2af",
+    "run/candidate.json.gz": "57fab585be7fb8709487279b432c9683f6f0ffb287d095a0f3113a046cb31dd1"
+  },
+  "uncompressed_diagnostic_sha256": {
+    "baseline": "d76d85e4161c3438f513be2f005d94e6ed29124bad2ada52838f0025e6fd771b",
+    "candidate": "d06f3857807e54804edf5130d6c5e65b27073ecda3aa9a6acf80591b0a525170"
+  }
+}

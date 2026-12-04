@@ -1,0 +1,14 @@
+{
+  "base": "e08f43b",
+  "runtime_matches_frozen_screened_candidate_before_instrumentation": true,
+  "source_sha256": {
+    "bootstrap.rs": "7667adebb799b81a16dcdb5ad943c96bd1a0641e7524a1739b11ea3f3315455a",
+    "document_repl.rs": "27d0ddddaef247c6a27d4ca2725f3db37585cfc77c717ea8c12e75f0492cdb1a",
+    "eval.rs": "98463d9a2e79aada6357733bfe00f6a032511a9067fe8b0ec3bb92eddd851163",
+    "aot.rs": "6f0961f5c62ae1e1627e11c2071d9b815db05c48ae87156bdbd6f617fd13b88c",
+    "compile_bel.py": "c109c16a3aced12babd90225a26c818e88e14e0be5374e2f80814c7c462b8e5a",
+    "admission.rs": "73ca9dd965e7a1f857fdc8fa33c8e7362b4cf5315fa1a93553945e14fe1669f4"
+  },
+  "no_new_clocks": true,
+  "prepared_only": true
+}

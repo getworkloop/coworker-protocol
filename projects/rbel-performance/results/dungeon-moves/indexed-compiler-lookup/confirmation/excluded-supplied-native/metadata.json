@@ -1,0 +1,12 @@
+{
+  "binary": "/tmp/rbel-cold-index-trial/candidate-tests",
+  "sha256": "f07d3e010c6b6e578c7527c237c5f3093c37a1c0096af03608de315bb1de6a8c",
+  "tests": 194,
+  "passed": 193,
+  "ignored": 1,
+  "extra_test": "compiler_cell_lookup_measurement",
+  "excluded": true,
+  "reason": "supplied test executable contains an ignored measurement fixture absent from the frozen source; not used as final native confirmation",
+  "source_commit": "e08f43b",
+  "runtime_cli_unchanged": true
+}

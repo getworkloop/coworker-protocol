@@ -1,0 +1,14 @@
+{
+  "base": "2eaf829",
+  "source_sha256": {
+    "bootstrap.rs": "2cff0b9250c9ce8f6b9b794a9056a054b096bce1f19c844e1654fae194352f9e",
+    "document_repl.rs": "c06fc79811649095ac8fe2a9fc6b9ebfc8ba64cdddd3c4d7c1f2a0187d4b3c90",
+    "closure_regions.rs": "1484020ce7095763dbe05e3ff2f016618101bd28b451a33e8e984d13388a36ed",
+    "aot.rs": "5ca8e7b178d600938e2bb47c2e617c0026c8626a9fb0cda046a346bacf85e5e3",
+    "compile_bel.py": "a86c79a56b1e8581ef8fb5225083a6dd86c12a3a0c34431a951a35e327a63d5f",
+    "region_profile.rs": "5b0230e315d7c0a5ecfe3a50831fe1cedae9326eea9b9e7231463fffdfd77fc1",
+    "region_lookup.rs": "50708b9bcdc28429e1fa468d11184dc878ab6b62d51aee6fb40323a7f1b884bf"
+  },
+  "generator_target_verified": true,
+  "prior_trace_preserved": "/tmp/rbel-region-cold-split"
+}

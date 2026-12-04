@@ -1,0 +1,12 @@
+{
+  "command": [
+    "/tmp/rbel-cold-index-trial/candidate-marker-tests",
+    "eval::base::aot::tests::compiler_cell_index_declines_malformed_cyclic_and_alternate_operands",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "returncode": null,
+  "timed_out": true,
+  "timeout_seconds": 30
+}

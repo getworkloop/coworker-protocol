@@ -1,0 +1,134 @@
+{
+  "examine_bell": {
+    "prepare_body::early_return_or_decline": {
+      "events": 138,
+      "inclusive_ms": 15.868077
+    },
+    "descriptor_capture_pattern_key::early_return_or_decline": {
+      "events": 20,
+      "inclusive_ms": 0.010877
+    },
+    "prepare_body::accepted": {
+      "events": 147,
+      "inclusive_ms": 1.327378
+    },
+    "descriptor_capture_pattern_key::completed": {
+      "events": 265,
+      "inclusive_ms": 0.520336
+    },
+    "cache_lookup_dependency_validation::reusable": {
+      "events": 218,
+      "inclusive_ms": 0.252834
+    },
+    "activation_snapshot_shadows::completed": {
+      "events": 147,
+      "inclusive_ms": 0.022616
+    },
+    "factory_arguments_and_call::accepted": {
+      "events": 147,
+      "inclusive_ms": 0.080544
+    },
+    "cache_lookup_dependency_validation::cold_or_invalidated": {
+      "events": 47,
+      "inclusive_ms": 0.083379
+    },
+    "cold_dependency_discovery::early_return_or_decline": {
+      "events": 26,
+      "inclusive_ms": 5.035376
+    },
+    "cold_dependency_discovery::completed": {
+      "events": 21,
+      "inclusive_ms": 2.521415
+    },
+    "cold_bel_lowering::declined": {
+      "events": 19,
+      "inclusive_ms": 7.771789
+    },
+    "cold_cache_publish::completed": {
+      "events": 21,
+      "inclusive_ms": 0.052667
+    },
+    "activation_snapshot_shadows::early_return_or_decline": {
+      "events": 92,
+      "inclusive_ms": 0.017625
+    },
+    "canonical_bridge_filter::completed": {
+      "events": 12,
+      "inclusive_ms": 0.286832
+    },
+    "captured_callee_preparation::completed": {
+      "events": 12,
+      "inclusive_ms": 0.11746
+    },
+    "cold_bel_lowering::lowered": {
+      "events": 2,
+      "inclusive_ms": 0.329292
+    }
+  },
+  "leave_crypt": {
+    "prepare_body::early_return_or_decline": {
+      "events": 151,
+      "inclusive_ms": 17.862753
+    },
+    "descriptor_capture_pattern_key::completed": {
+      "events": 296,
+      "inclusive_ms": 0.669709
+    },
+    "cache_lookup_dependency_validation::cold_or_invalidated": {
+      "events": 47,
+      "inclusive_ms": 0.10463
+    },
+    "cold_dependency_discovery::early_return_or_decline": {
+      "events": 26,
+      "inclusive_ms": 5.971751
+    },
+    "cold_dependency_discovery::completed": {
+      "events": 21,
+      "inclusive_ms": 2.766665
+    },
+    "cold_bel_lowering::declined": {
+      "events": 19,
+      "inclusive_ms": 8.446833
+    },
+    "cold_cache_publish::completed": {
+      "events": 21,
+      "inclusive_ms": 0.067586
+    },
+    "activation_snapshot_shadows::early_return_or_decline": {
+      "events": 106,
+      "inclusive_ms": 0.020708
+    },
+    "cache_lookup_dependency_validation::reusable": {
+      "events": 249,
+      "inclusive_ms": 0.340208
+    },
+    "prepare_body::accepted": {
+      "events": 164,
+      "inclusive_ms": 1.771537
+    },
+    "activation_snapshot_shadows::completed": {
+      "events": 164,
+      "inclusive_ms": 0.03221
+    },
+    "factory_arguments_and_call::accepted": {
+      "events": 164,
+      "inclusive_ms": 0.141953
+    },
+    "canonical_bridge_filter::completed": {
+      "events": 12,
+      "inclusive_ms": 0.396749
+    },
+    "captured_callee_preparation::completed": {
+      "events": 12,
+      "inclusive_ms": 0.152873
+    },
+    "descriptor_capture_pattern_key::early_return_or_decline": {
+      "events": 19,
+      "inclusive_ms": 0.011791
+    },
+    "cold_bel_lowering::lowered": {
+      "events": 2,
+      "inclusive_ms": 0.401667
+    }
+  }
+}

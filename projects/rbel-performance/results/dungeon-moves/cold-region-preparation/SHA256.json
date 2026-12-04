@@ -1,0 +1,21 @@
+{
+  "files": {
+    "DESIGN.md": "c1172c5ea665e99dd54ec36b06bcf55306df0fb372c1573473602226e201c278",
+    "region-cost.patch": "514a87453954d6216bc23a3d17325603c75649b99a41fa1b8e19d7d5df91c966",
+    "region_profile.rs": "00609d09c3e0be88256525379ecfa58d2a03303fc61b88ff6e4cd0dd4aafecc9",
+    "prepare.py": "4a0102b219b1e99a42aa916b192b2cdb8be3611d158bbbc63a5734f8b0f00bfc",
+    "trace-dungeon.py": "5f02d7d1b9e0c578b02bff41ffe73f9d1531a64e70207fe199c89fc055bf74c6",
+    "analyze.py": "d33c111d27f8987df5e15740fd7eae9eb12a28d226e7f48469350939aa5a2286",
+    "audit-config.json": "029b6d4ef0cc9e0d9b4a734764280d23d4f242642e71ebfec3040566644b9aec",
+    "run-plan.json": "21caa445f75b54c73ac1a7a510cd1bd185cd26d6cca0dd7e47d10ce87c3e4191",
+    "build.log": "1a708804a89c92cdd880245745988c2409d8beb70358cfdf1b485fb5ef70548e",
+    "run.log": "87da91977bf8c3e9019461939c6b23ff8decab3644c0d70302fc536fdece4e14",
+    "STATUS.json": "0f1dbc6ce4745b022349cc712e66ffb67db5488e74d61a08b2f939d9ae2a9fa6",
+    "analysis/summary.tsv": "20d8d999461e3c725d0fd078c01a04dbc4ac4f3175a32306d0191b97fcdbc60a",
+    "analysis/summary.json": "d73a2bf456a21acc053e38649b9dfebf21fda90876dca6db52c333b50ccc8fb8",
+    "analysis/outcomes.json": "e8299ba1d43978c447e520d9e9c23c871892109df41cb85b198392d197a49a16",
+    "main-2eaf829-profile/control.json": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234",
+    "run/diagnostic.json.gz": "9a58058e312e73e9d6842caf847f79670a4cfb265206b341ed5b9c9474d04757"
+  },
+  "uncompressed_diagnostic_sha256": "7f1db3054e500860c4c304d8353897e1c15c302c5835b74ec6b9cd7c255e722d"
+}

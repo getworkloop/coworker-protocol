@@ -1,0 +1,15 @@
+{
+  "base": "2eaf829",
+  "build_exit": 0,
+  "driver_exit": 0,
+  "interval_analyzer_exit": 0,
+  "lookup_analyzer_exit": 0,
+  "workflows": 1,
+  "exact_parity": true,
+  "provider_calls": 0,
+  "source_unchanged_since_build": true,
+  "binary_sha256": "806810a2d631992f3fefd63a4af569dd06a10e974b863950766757a9b2f57a15",
+  "cpu_released_before_offline_analysis": true,
+  "all_category_outcome_bins_positions_conserve": true,
+  "finished_utc": "2026-12-04T08:30:00.574195+00:00"
+}

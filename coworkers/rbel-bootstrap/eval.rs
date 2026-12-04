@@ -123,6 +123,14 @@ struct BundledCompiler {
     dependencies: Option<(u64, u64)>,
 }
 
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
+struct PublicCellIndex {
+    revision: u64,
+    root: Value,
+    cells: HashMap<Rc<str>, (Value, usize)>,
+    extent: usize,
+}
+
 pub(super) struct Evaluator {
     globals: GlobalBindings,
     pub(super) streams: super::streams::Streams,
@@ -144,7 +152,7 @@ pub(super) struct Evaluator {
     public_syntax_revision: u64,
     primitive_resolution: (u64, Bindings),
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-    public_cells: Option<(u64, Bindings)>,
+    public_cells: Option<PublicCellIndex>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     library: library::Library,
 }
@@ -542,23 +550,28 @@ impl Evaluator {
         }
     }
 
-    // Normal public name lookup uses the same live association list visible
-    // through globe. Index its first matching cells, rebuilding after mutation.
+    // Share one live-cell index between ordinary and bounded compiler lookup.
+    // Positions count every spine cell, including nil entries ordinary lookup
+    // has always ignored. Compiler admission reuses only a complete live index.
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     fn public_cell(&mut self, key: &Value, entries: &Value) -> Option<Value> {
         let Value::Symbol(key) = key else { return None };
         if !identical(entries, self.globals.get("globe")?) { return None }
-        if self.public_cells.as_ref().is_none_or(|(revision, _)| *revision != self.expansion_revision) {
-            let mut cells = Bindings::new();
+        let fresh = self.public_cells.as_ref().is_some_and(|index|
+            index.revision == self.expansion_revision && identical(&index.root, entries));
+        if !fresh {
+            let mut cells = HashMap::new();
             let mut cursor = entries.clone();
             let mut seen = std::collections::HashSet::new();
+            let mut extent = 0usize;
             while let Value::Pair(link) = cursor {
                 if !seen.insert(Rc::as_ptr(&link)) { return None }
+                extent += 1;
                 let (cell, rest) = link.borrow().clone();
                 match &cell {
                     Value::Pair(pair) => {
                         if let Value::Symbol(name) = &pair.borrow().0 {
-                            cells.entry(name.clone()).or_insert_with(|| cell.clone());
+                            cells.entry(name.clone()).or_insert_with(|| (cell.clone(), extent));
                         }
                     }
                     Value::Nil => {}
@@ -567,9 +580,31 @@ impl Evaluator {
                 cursor = rest;
             }
             if !matches!(cursor, Value::Nil) { return None }
-            self.public_cells = Some((self.expansion_revision, cells));
+            self.public_cells = Some(PublicCellIndex {
+                revision: self.expansion_revision, root: entries.clone(),
+                cells, extent,
+            });
         }
-        Some(self.public_cells.as_ref()?.1.get(key).cloned().unwrap_or(Value::Nil))
+        Some(self.public_cells.as_ref()?.cells.get(key)
+            .map_or(Value::Nil, |(cell, _)| cell.clone()))
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    fn compiler_public_cell(&self, key: &Value, entries: &Value, limit: usize) -> Option<Value> {
+        let Value::Symbol(key) = key else { return None };
+        // Never add a speculative scan before the original bounded walk. A
+        // cold/stale index declines in O(1); ordinary lookup alone rebuilds it.
+        if !identical(entries, self.globals.get("globe")?) { return None }
+        let index = self.public_cells.as_ref()?;
+        if index.revision != self.expansion_revision || !identical(&index.root, entries) {
+            return None;
+        }
+        match index.cells.get(key) {
+            Some((cell, position)) if *position <= limit => Some(cell.clone()),
+            Some(_) => None,
+            None if index.extent <= limit => Some(Value::Nil),
+            None => None,
+        }
     }
 
     pub(super) fn values_equal(&mut self, actual: Value, expected: Value) -> Result<bool> {

@@ -1,0 +1,23 @@
+{
+  "base": "2eaf829",
+  "harness_sha256": "e78422136e2cd95eca76a56a303fb1981c34a8f62457a01b086ca6706d6fddde",
+  "primary": "warm-late450",
+  "calls": 10000,
+  "pairs": 5,
+  "binaries": {
+    "baseline": {
+      "path": "/private/tmp/rbel-cold-index-trial/baseline-tests",
+      "sha256": "7f0743c0940a76291172cd4e2847e44a6ba74b5c9a6b622915bcd5a3ebf56a88"
+    },
+    "candidate": {
+      "path": "/private/tmp/rbel-cold-index-trial/candidate-tests",
+      "sha256": "f07d3e010c6b6e578c7527c237c5f3093c37a1c0096af03608de315bb1de6a8c"
+    }
+  },
+  "environment": {
+    "DIRENV_DIR": "-/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol",
+    "IN_NIX_SHELL": "impure",
+    "RBEL_AOT_DISABLE": null
+  },
+  "timing": "actual generated public_plan_cell calls; all setup and identity checks outside timer"
+}

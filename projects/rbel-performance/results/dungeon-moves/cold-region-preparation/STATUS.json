@@ -1,0 +1,19 @@
+{
+  "completed": true,
+  "build_exit_code": 0,
+  "driver_exit_code": 0,
+  "analyzer_exit_code": 0,
+  "source_revision": "2eaf829",
+  "binary_sha256": "b38c26d841a631aa870dac87da528d5d49d384f67884454e2dcf031369ef6ca7",
+  "reference_sha256": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234",
+  "exact_parity": true,
+  "provider_calls": 0,
+  "workflows": 1,
+  "nesting_and_lifo_validated": true,
+  "raw_reports_preserved": true,
+  "source_unchanged_since_build": true,
+  "no_runtime_repairs": true,
+  "cpu_released_before_offline_analysis": true,
+  "finished_utc": "2026-12-04T08:16:08.546940+00:00",
+  "not_benchmark": true
+}

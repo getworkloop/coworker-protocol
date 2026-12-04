@@ -1,0 +1,114 @@
+{
+  "examine_bell": {
+    "phase": "examine_bell",
+    "trusted": true,
+    "errors": [],
+    "phase_end_ns": 248584542,
+    "event_count": 1334,
+    "counts": {
+      "canonical_bridge_row_examined": 924,
+      "dispatch_initialization": 12
+    },
+    "stage_outcome_counts": {
+      "prepare_body::early_return_or_decline": 138,
+      "descriptor_capture_pattern_key::early_return_or_decline": 20,
+      "prepare_body::accepted": 147,
+      "descriptor_capture_pattern_key::completed": 265,
+      "cache_lookup_dependency_validation::reusable": 218,
+      "activation_snapshot_shadows::completed": 147,
+      "factory_arguments_and_call::accepted": 147,
+      "cache_lookup_dependency_validation::cold_or_invalidated": 47,
+      "cold_dependency_discovery::early_return_or_decline": 26,
+      "cold_dependency_discovery::completed": 21,
+      "cold_bel_lowering::declined": 19,
+      "cold_cache_publish::completed": 21,
+      "activation_snapshot_shadows::early_return_or_decline": 92,
+      "canonical_bridge_filter::completed": 12,
+      "captured_callee_preparation::completed": 12,
+      "cold_bel_lowering::lowered": 2
+    },
+    "inclusive_ns": {
+      "prepare_body": 17195455,
+      "descriptor_capture_pattern_key": 531213,
+      "cache_lookup_dependency_validation": 336213,
+      "activation_snapshot_shadows": 40241,
+      "factory_arguments_and_call": 80544,
+      "cold_dependency_discovery": 7556791,
+      "cold_bel_lowering": 8101081,
+      "cold_cache_publish": 52667,
+      "canonical_bridge_filter": 286832,
+      "captured_callee_preparation": 117460
+    },
+    "deepest_interval_attribution_ns": {
+      "outside_measured_region": 231501712,
+      "unexplained_prepare_body": 92413,
+      "descriptor_capture_pattern_key": 531213,
+      "cache_lookup_dependency_validation": 336213,
+      "activation_snapshot_shadows": 40241,
+      "factory_arguments_and_call": 80544,
+      "cold_dependency_discovery": 7556791,
+      "cold_bel_lowering": 8101081,
+      "cold_cache_publish": 52667,
+      "canonical_bridge_filter": 286832,
+      "captured_callee_preparation": 4835
+    },
+    "units": "perturbed monotonic wall intervals, not CPU/self-times or benchmark measurements",
+    "overlap": "inclusive stages and prepare_body overlap; deepest sweep attributes once across nested preparations"
+  },
+  "leave_crypt": {
+    "phase": "leave_crypt",
+    "trusted": true,
+    "errors": [],
+    "phase_end_ns": 299393042,
+    "event_count": 1473,
+    "counts": {
+      "canonical_bridge_row_examined": 924,
+      "dispatch_initialization": 12
+    },
+    "stage_outcome_counts": {
+      "prepare_body::early_return_or_decline": 151,
+      "descriptor_capture_pattern_key::completed": 296,
+      "cache_lookup_dependency_validation::cold_or_invalidated": 47,
+      "cold_dependency_discovery::early_return_or_decline": 26,
+      "cold_dependency_discovery::completed": 21,
+      "cold_bel_lowering::declined": 19,
+      "cold_cache_publish::completed": 21,
+      "activation_snapshot_shadows::early_return_or_decline": 106,
+      "cache_lookup_dependency_validation::reusable": 249,
+      "prepare_body::accepted": 164,
+      "activation_snapshot_shadows::completed": 164,
+      "factory_arguments_and_call::accepted": 164,
+      "canonical_bridge_filter::completed": 12,
+      "captured_callee_preparation::completed": 12,
+      "descriptor_capture_pattern_key::early_return_or_decline": 19,
+      "cold_bel_lowering::lowered": 2
+    },
+    "inclusive_ns": {
+      "prepare_body": 19634290,
+      "descriptor_capture_pattern_key": 681500,
+      "cache_lookup_dependency_validation": 444838,
+      "cold_dependency_discovery": 8738416,
+      "cold_bel_lowering": 8848500,
+      "cold_cache_publish": 67586,
+      "activation_snapshot_shadows": 52918,
+      "factory_arguments_and_call": 141953,
+      "canonical_bridge_filter": 396749,
+      "captured_callee_preparation": 152873
+    },
+    "deepest_interval_attribution_ns": {
+      "outside_measured_region": 279906043,
+      "unexplained_prepare_body": 108957,
+      "descriptor_capture_pattern_key": 681500,
+      "cache_lookup_dependency_validation": 444838,
+      "cold_dependency_discovery": 8738416,
+      "cold_bel_lowering": 8848500,
+      "cold_cache_publish": 67586,
+      "activation_snapshot_shadows": 52918,
+      "factory_arguments_and_call": 141953,
+      "canonical_bridge_filter": 396749,
+      "captured_callee_preparation": 5582
+    },
+    "units": "perturbed monotonic wall intervals, not CPU/self-times or benchmark measurements",
+    "overlap": "inclusive stages and prepare_body overlap; deepest sweep attributes once across nested preparations"
+  }
+}

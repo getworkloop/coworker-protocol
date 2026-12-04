@@ -1,0 +1,5 @@
+*.patch -whitespace
+sort-longer-fixture.diff -whitespace
+*.log -whitespace
+*.txt -whitespace
+marker-test-function.rs -whitespace

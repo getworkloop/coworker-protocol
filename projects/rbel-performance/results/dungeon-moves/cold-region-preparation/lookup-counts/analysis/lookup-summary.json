@@ -1,0 +1,362 @@
+{
+  "examine_bell": {
+    "validated": true,
+    "scopes": 21,
+    "scope_outcomes": {
+      "nil": 19,
+      "lowered": 2
+    },
+    "all_calls": 502,
+    "all_nodes": 143696,
+    "categories": {
+      "exact_globe_shared_fuel": {
+        "calls": 424,
+        "nodes": 135714,
+        "hits": 424,
+        "misses": 0,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 467,
+        "bins": {
+          "1": 30,
+          "129-512": 316,
+          "33-128": 76,
+          "9-32": 2
+        },
+        "hit_positions": {
+          "1": 30,
+          "118": 7,
+          "119": 10,
+          "120": 11,
+          "122": 12,
+          "147": 28,
+          "393": 26,
+          "406": 28,
+          "409": 5,
+          "413": 18,
+          "417": 19,
+          "435": 49,
+          "438": 26,
+          "443": 8,
+          "465": 43,
+          "466": 12,
+          "467": 27,
+          "425": 4,
+          "104": 2,
+          "126": 15,
+          "446": 2,
+          "117": 5,
+          "123": 7,
+          "124": 7,
+          "198": 12,
+          "436": 6,
+          "433": 3,
+          "21": 2
+        }
+      },
+      "other_entries_shared_fuel": {
+        "calls": 78,
+        "nodes": 7982,
+        "hits": 26,
+        "misses": 52,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 294,
+        "bins": {
+          "1": 26,
+          "129-512": 26,
+          "9-32": 26
+        },
+        "hit_positions": {
+          "294": 26
+        }
+      }
+    },
+    "by_lowerer_outcome": {
+      "nil::exact_globe_shared_fuel": {
+        "calls": 409,
+        "nodes": 130895,
+        "hits": 409,
+        "misses": 0,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 467,
+        "bins": {
+          "1": 28,
+          "129-512": 306,
+          "33-128": 73,
+          "9-32": 2
+        },
+        "hit_positions": {
+          "1": 28,
+          "118": 7,
+          "119": 10,
+          "120": 10,
+          "122": 10,
+          "147": 28,
+          "393": 25,
+          "406": 28,
+          "409": 5,
+          "413": 16,
+          "417": 19,
+          "435": 49,
+          "438": 25,
+          "443": 8,
+          "465": 41,
+          "466": 10,
+          "467": 25,
+          "425": 4,
+          "104": 2,
+          "126": 15,
+          "446": 2,
+          "117": 5,
+          "123": 7,
+          "124": 7,
+          "198": 12,
+          "436": 6,
+          "433": 3,
+          "21": 2
+        }
+      },
+      "nil::other_entries_shared_fuel": {
+        "calls": 75,
+        "nodes": 7675,
+        "hits": 25,
+        "misses": 50,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 294,
+        "bins": {
+          "1": 25,
+          "129-512": 25,
+          "9-32": 25
+        },
+        "hit_positions": {
+          "294": 25
+        }
+      },
+      "lowered::exact_globe_shared_fuel": {
+        "calls": 15,
+        "nodes": 4819,
+        "hits": 15,
+        "misses": 0,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 467,
+        "bins": {
+          "1": 2,
+          "129-512": 10,
+          "33-128": 3
+        },
+        "hit_positions": {
+          "1": 2,
+          "120": 1,
+          "122": 2,
+          "393": 1,
+          "413": 2,
+          "438": 1,
+          "465": 2,
+          "466": 2,
+          "467": 2
+        }
+      },
+      "lowered::other_entries_shared_fuel": {
+        "calls": 3,
+        "nodes": 307,
+        "hits": 1,
+        "misses": 2,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 294,
+        "bins": {
+          "1": 1,
+          "129-512": 1,
+          "9-32": 1
+        },
+        "hit_positions": {
+          "294": 1
+        }
+      }
+    }
+  },
+  "leave_crypt": {
+    "validated": true,
+    "scopes": 21,
+    "scope_outcomes": {
+      "nil": 19,
+      "lowered": 2
+    },
+    "all_calls": 502,
+    "all_nodes": 144090,
+    "categories": {
+      "exact_globe_shared_fuel": {
+        "calls": 424,
+        "nodes": 136108,
+        "hits": 424,
+        "misses": 0,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 468,
+        "bins": {
+          "1": 30,
+          "129-512": 316,
+          "33-128": 76,
+          "9-32": 2
+        },
+        "hit_positions": {
+          "1": 30,
+          "119": 7,
+          "120": 10,
+          "121": 11,
+          "123": 12,
+          "148": 28,
+          "394": 26,
+          "407": 28,
+          "410": 5,
+          "414": 18,
+          "418": 19,
+          "436": 49,
+          "439": 26,
+          "444": 8,
+          "466": 43,
+          "467": 12,
+          "468": 27,
+          "426": 4,
+          "105": 2,
+          "127": 15,
+          "447": 2,
+          "118": 5,
+          "124": 7,
+          "125": 7,
+          "199": 12,
+          "437": 6,
+          "434": 3,
+          "22": 2
+        }
+      },
+      "other_entries_shared_fuel": {
+        "calls": 78,
+        "nodes": 7982,
+        "hits": 26,
+        "misses": 52,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 294,
+        "bins": {
+          "1": 26,
+          "129-512": 26,
+          "9-32": 26
+        },
+        "hit_positions": {
+          "294": 26
+        }
+      }
+    },
+    "by_lowerer_outcome": {
+      "nil::exact_globe_shared_fuel": {
+        "calls": 409,
+        "nodes": 131276,
+        "hits": 409,
+        "misses": 0,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 468,
+        "bins": {
+          "1": 28,
+          "129-512": 306,
+          "33-128": 73,
+          "9-32": 2
+        },
+        "hit_positions": {
+          "1": 28,
+          "119": 7,
+          "120": 10,
+          "121": 10,
+          "123": 10,
+          "148": 28,
+          "394": 25,
+          "407": 28,
+          "410": 5,
+          "414": 16,
+          "418": 19,
+          "436": 49,
+          "439": 25,
+          "444": 8,
+          "466": 41,
+          "467": 10,
+          "468": 25,
+          "426": 4,
+          "105": 2,
+          "127": 15,
+          "447": 2,
+          "118": 5,
+          "124": 7,
+          "125": 7,
+          "199": 12,
+          "437": 6,
+          "434": 3,
+          "22": 2
+        }
+      },
+      "nil::other_entries_shared_fuel": {
+        "calls": 75,
+        "nodes": 7675,
+        "hits": 25,
+        "misses": 50,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 294,
+        "bins": {
+          "1": 25,
+          "129-512": 25,
+          "9-32": 25
+        },
+        "hit_positions": {
+          "294": 25
+        }
+      },
+      "lowered::exact_globe_shared_fuel": {
+        "calls": 15,
+        "nodes": 4832,
+        "hits": 15,
+        "misses": 0,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 468,
+        "bins": {
+          "1": 2,
+          "129-512": 10,
+          "33-128": 3
+        },
+        "hit_positions": {
+          "1": 2,
+          "121": 1,
+          "123": 2,
+          "394": 1,
+          "414": 2,
+          "439": 1,
+          "466": 2,
+          "467": 2,
+          "468": 2
+        }
+      },
+      "lowered::other_entries_shared_fuel": {
+        "calls": 3,
+        "nodes": 307,
+        "hits": 1,
+        "misses": 2,
+        "budget_errors": 0,
+        "other_errors": 0,
+        "max_nodes": 294,
+        "bins": {
+          "1": 1,
+          "129-512": 1,
+          "9-32": 1
+        },
+        "hit_positions": {
+          "294": 1
+        }
+      }
+    }
+  }
+}
