@@ -1,0 +1,15 @@
+
+running 1 test
+test eval::base::aot::tests::compiled_fresh_rest_declines_unprotected_source_spines ... 
+thread 'eval::base::aot::tests::compiled_fresh_rest_declines_unprotected_source_spines' (33561336) panicked at replay/coworkers/rbel-bootstrap/aot.rs:841:9:
+(callee, path, attached, returned pre-edit value): [("list", "", true, true), ("list", "d", true, true), ("list", "dd", true, true), ("append", "dad", true, true)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    eval::base::aot::tests::compiled_fresh_rest_declines_unprotected_source_spines
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.72s
+

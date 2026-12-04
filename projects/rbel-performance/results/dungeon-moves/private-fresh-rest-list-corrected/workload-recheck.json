@@ -1,0 +1,152 @@
+{
+  "case": "launch-destructure",
+  "units": "ns per call",
+  "source_document": "areas/rbel/benchmark-0-micro.rbel.md",
+  "fixture_change": "Immediately after the original 10-call example, duplicate its expression and expected result under id=launch-destructure-long with calls=20000.",
+  "recheck_document_sha256": "f083476234319759308829023652e94900c75f4fa1e8909b7e3af9025becbc0d",
+  "paired_process_runs": 5,
+  "cases": {
+    "launch-destructure": {
+      "calls_per_observation": 10,
+      "pair_count": 5,
+      "pairs": [
+        {
+          "pair": 1,
+          "baseline": 3175,
+          "candidate": 3463,
+          "baseline_minus_candidate": -288
+        },
+        {
+          "pair": 2,
+          "baseline": 3350,
+          "candidate": 3308,
+          "baseline_minus_candidate": 42
+        },
+        {
+          "pair": 3,
+          "baseline": 3304,
+          "candidate": 3188,
+          "baseline_minus_candidate": 116
+        },
+        {
+          "pair": 4,
+          "baseline": 3233,
+          "candidate": 3208,
+          "baseline_minus_candidate": 25
+        },
+        {
+          "pair": 5,
+          "baseline": 3171,
+          "candidate": 3200,
+          "baseline_minus_candidate": -29
+        }
+      ],
+      "baseline_median": 3233,
+      "candidate_median": 3208,
+      "paired_median_saving": 25,
+      "relative_percent": -0.773275595422207,
+      "candidate_slower_pairs": 2,
+      "ranges_overlap": true
+    },
+    "launch-destructure-long": {
+      "calls_per_observation": 20000,
+      "pair_count": 5,
+      "pairs": [
+        {
+          "pair": 1,
+          "baseline": 3238,
+          "candidate": 3378,
+          "baseline_minus_candidate": -140
+        },
+        {
+          "pair": 2,
+          "baseline": 3174,
+          "candidate": 3349,
+          "baseline_minus_candidate": -175
+        },
+        {
+          "pair": 3,
+          "baseline": 3240,
+          "candidate": 3253,
+          "baseline_minus_candidate": -13
+        },
+        {
+          "pair": 4,
+          "baseline": 3253,
+          "candidate": 3273,
+          "baseline_minus_candidate": -20
+        },
+        {
+          "pair": 5,
+          "baseline": 3335,
+          "candidate": 3258,
+          "baseline_minus_candidate": 77
+        }
+      ],
+      "baseline_median": 3240,
+      "candidate_median": 3273,
+      "paired_median_saving": -20,
+      "relative_percent": 1.0185185185185075,
+      "candidate_slower_pairs": 4,
+      "ranges_overlap": true
+    }
+  },
+  "run_order_by_pair": [
+    {
+      "pair": 1,
+      "arms": [
+        "baseline",
+        "candidate"
+      ],
+      "raw_document_sha256": {
+        "baseline": "beca3d61b390f4cbaae376feb98923b3dbf57a60427365ef66eaa759ef686a9f",
+        "candidate": "04b5e2fce3658ed94ff207a9dce33b87201d76fde6fe133c201d91163dcf20f1"
+      }
+    },
+    {
+      "pair": 2,
+      "arms": [
+        "candidate",
+        "baseline"
+      ],
+      "raw_document_sha256": {
+        "baseline": "590c9059dbbf53bbaeb0ae22eb9fa0b2a4b10a43c8c8747b6e52dac1cab62215",
+        "candidate": "fd2784c8bb987999c5c47cf5feb28bb916ff7fcd413faac23682ced3aba0485c"
+      }
+    },
+    {
+      "pair": 3,
+      "arms": [
+        "baseline",
+        "candidate"
+      ],
+      "raw_document_sha256": {
+        "baseline": "f10c9a6469e445e08fec917fdba87995a6698748b73bfb85d09b18dfa2f3d42b",
+        "candidate": "f08212b8148690197478ef7e029507df4ae96a23d3f125af827288fc367889b8"
+      }
+    },
+    {
+      "pair": 4,
+      "arms": [
+        "candidate",
+        "baseline"
+      ],
+      "raw_document_sha256": {
+        "baseline": "69dd1765d060899eb459b3cabadbdae884fb3dd53d1cde5600bcc1de76238532",
+        "candidate": "c28a0274cbd613a50922df3c43c2511f6b66f1122018152789360b973eb2cadb"
+      }
+    },
+    {
+      "pair": 5,
+      "arms": [
+        "baseline",
+        "candidate"
+      ],
+      "raw_document_sha256": {
+        "baseline": "fd2f9b6e59d83e6b78e6a0ed8a909544aaaafa6fa11ec9671a6f214da813ee10",
+        "candidate": "7b25899b0979e6f905e0ca1c5cb94ee1e82371329ef282f8e6afbfdf37944e8e"
+      }
+    }
+  ],
+  "expectations": 490
+}

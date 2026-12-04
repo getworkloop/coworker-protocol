@@ -216,6 +216,10 @@ fn literal_at(mut form: Value, path: &str) -> Option<Value> {
     Some(form)
 }
 
+fn protected_body(evaluator: &Evaluator, name: &str) -> bool {
+    matches!(evaluator.globals.get(name), Some(Value::Closure(closure)) if protected_syntax(&closure.body))
+}
+
 pub(in super::super) fn protect_dependencies(evaluator: &Evaluator) -> bool {
     use std::collections::HashSet;
 
@@ -758,6 +762,152 @@ mod tests {
         }
         let value = restored.call(Value::Closure(transformer), args, &scope, 0).unwrap();
         assert!(same_syntax(&value, &expected));
+    }
+
+    #[test]
+    fn compiled_fresh_rest_preserves_element_identity_and_fresh_spines() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(constructor) = evaluator.globals["list"].clone() else { panic!() };
+        let compiled = !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none();
+        assert_eq!(constructor.aot.get().map(|plan| plan.arity), compiled.then_some((0, 12)));
+
+        let parse = |source| Reader::new(source).read_one().unwrap();
+        let input = parse("((a b) (c d) (e f))");
+        let args = proper_list(input.clone()).unwrap();
+        let result = evaluator.runtime_call("list", args.clone()).unwrap();
+        let repeated = evaluator.runtime_call("list", args.clone()).unwrap();
+        for result in [&result, &repeated] {
+            assert!(!identical(result, &input));
+            let fields = proper_list(result.clone()).unwrap();
+            assert_eq!(fields.len(), args.len());
+            for (actual, expected) in fields.iter().zip(&args) {
+                assert!(identical(actual, expected));
+            }
+        }
+        assert!(!identical(&result, &repeated));
+        assert!(!identical(&cdr(&result).unwrap(), &cdr(&repeated).unwrap()));
+        Primitive::Xar.call(&mut evaluator, &[result, symbol("changed")]).unwrap();
+        crate::assert_value(&repeated, "((a b) (c d) (e f))");
+        crate::assert_value(&input, "((a b) (c d) (e f))");
+
+        let dependencies = evaluator.compiler_dependencies();
+        Primitive::Xar.call(&mut evaluator, &[args[0].clone(), symbol("shared")]).unwrap();
+        crate::assert_value(&repeated, "((shared b) (c d) (e f))");
+        crate::assert_value(&input, "((shared b) (c d) (e f))");
+        assert_eq!(evaluator.compiler_dependencies(), dependencies);
+
+        let apply = parse("(apply list '(first second third))");
+        crate::assert_value(&evaluator.runtime_form(apply).unwrap(), "(first second third)");
+        let extended = std::iter::repeat_n(symbol("extra"), 13).collect();
+        assert_eq!(proper_list(evaluator.runtime_call("list", extended).unwrap()).unwrap().len(), 13);
+        assert!(matches!(evaluator.runtime_call("list", Vec::new()).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    fn compiled_fresh_rest_respects_append_changes_and_lexical_capture() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let parse = |source| Reader::new(source).read_one().unwrap();
+        let constructor = evaluator.globals["list"].clone();
+        let original = evaluator.runtime_call("list", vec![symbol("one"), symbol("two")]).unwrap();
+        crate::assert_value(&original, "(one two)");
+        evaluator.runtime_form(parse(
+            "(rbel-bind 'append (rbel-closure (rest tail) (join 'global rest)))",
+        )).unwrap();
+        let result = evaluator.call(constructor, vec![symbol("one"), symbol("two")],
+            &crate::eval::Scope::default(), 0).unwrap();
+        crate::assert_value(&result, "(global one two)");
+
+        let custom = parse(
+            "((rbel-closure (append) ((rbel-closure args (append args nil)) 'one 'two))
+              (rbel-closure (rest tail) (join 'captured rest)))",
+        );
+        crate::assert_value(&evaluator.runtime_form(custom).unwrap(), "(captured one two)");
+    }
+
+    #[test]
+    fn compiled_fresh_rest_respects_constructor_source_edits() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(constructor) = evaluator.globals["list"].clone() else { panic!() };
+        let parse = |source| Reader::new(source).read_one().unwrap();
+        let before = evaluator.runtime_call("list", vec![symbol("one"), symbol("two")]).unwrap();
+        crate::assert_value(&before, "(one two)");
+        let shape = cdr(&cdr(&constructor.body).unwrap()).unwrap();
+        Primitive::Xar.call(&mut evaluator, &[shape, parse("(quote (edited))")]).unwrap();
+        let after = evaluator.runtime_call("list", vec![symbol("one"), symbol("two")]).unwrap();
+        crate::assert_value(&after, "(one two edited)");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn compiled_fresh_rest_declines_an_alternate_image_append() {
+        let mut seed = Evaluator::for_stdin_document().unwrap();
+        let closure = Reader::new("(rbel-closure args (cdr (lit . alternate)))").read_one().unwrap();
+        let append = seed.runtime_form(closure).unwrap();
+        seed.globals.insert("append".into(), append);
+        let encoded = seed.encode_startup(&Value::Nil).unwrap();
+        let mut restored = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &encoded).unwrap();
+        restored.seal_trusted_bundled_dependencies();
+        let Value::Closure(constructor) = &restored.globals["list"] else { panic!() };
+        assert!(constructor.aot.get().is_none());
+        let result = restored.runtime_call("list", vec![symbol("one"), symbol("two")]).unwrap();
+        crate::assert_value(&result, "alternate");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn compiled_fresh_rest_declines_unprotected_source_spines() {
+        // An alternate image may share a private source cell with the mutable
+        // public dictionary, which protect_dependencies deliberately skips.
+        fn copy_source(value: &Value) -> Value {
+            if let Value::Pair(pair) = value {
+                let parts = pair.borrow();
+                Value::pair(copy_source(&parts.0), copy_source(&parts.1))
+            } else {
+                value.clone()
+            }
+        }
+
+        let parse = |text| Reader::new(text).read_one().unwrap();
+        for (name, path, edit, expected) in [
+            ("list", "", "join", Some("((one two))")),
+            ("list", "d", "nil", Some("nil")),
+            ("list", "dd", "'tail", Some("(one two . tail)")),
+            // The shared ((cdr args)) is a proper one-entry association list.
+            ("append", "dad", "unbound-edited-append", None),
+        ] {
+            let mut seed = Evaluator::for_stdin_document().unwrap();
+            let Value::Closure(original) = &seed.globals[name] else { panic!() };
+            let body = copy_source(&original.body);
+            let closure = seed.runtime_form(list([
+                symbol("rbel-closure"), original.parameters.clone(), body.clone(),
+            ])).unwrap();
+            let shared = literal_at(body, path).unwrap();
+            seed.globals.insert(name.into(), closure);
+            seed.globals.insert("globe".into(), shared);
+            let bytes = seed.encode_startup(&Value::Nil).unwrap();
+            let mut e = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &bytes).unwrap();
+            e.seal_trusted_bundled_dependencies();
+
+            let Value::Closure(live) = &e.globals[name] else { panic!() };
+            let cell = literal_at(live.body.clone(), path).unwrap();
+            assert!(identical(&cell, &e.globals["globe"]));
+            let Value::Pair(pair) = &cell else { panic!() };
+            assert!(!pair.compiled_syntax.get());
+            assert!(live.aot.get().is_none(), "unprotected {name} cell {path}");
+            let Value::Closure(constructor) = &e.globals["list"] else { panic!() };
+            assert!(constructor.aot.get().is_none());
+            let before = e.runtime_call("list", vec![symbol("one"), symbol("two")]).unwrap();
+            crate::assert_value(&before, "(one two)");
+            let dependencies = e.compiler_dependencies();
+            Primitive::Xar.call(&mut e, &[cell, parse(edit)]).unwrap();
+            assert_eq!(e.compiler_dependencies(), dependencies);
+            let after = e.runtime_call("list", vec![symbol("one"), symbol("two")]);
+            if let Some(expected) = expected {
+                crate::assert_value(&after.unwrap(), expected);
+            } else {
+                assert!(matches!(after, Err(err) if err == "unbound symbol: unbound-edited-append"));
+            }
+        }
     }
 
     #[test]

@@ -1,0 +1,50 @@
+{
+  "merged_base_commit": "af8d0b6082226e96b9186d0efa075f01c805c2c8",
+  "production_patch_in_both_arms": {
+    "file": "shared-macro-protection-from-af8d0b6.patch",
+    "sha256": "8e8e83531ef33654c8b03ab4372e8db921cee62b3b5c10fabbcc8ad58d52dcc2"
+  },
+  "additional_candidate_patch": {
+    "file": "k-using-shared-helper.patch",
+    "sha256": "8a0661f8b8a2f8623c5705a3b8a8794aa13db80abbecb9022a07aebdfb231587"
+  },
+  "actual_release_input_sha256": {
+    "coworkers/rbel-bootstrap/aot.rs": {
+      "clean": "36cf61c0f680bf0b8d3fe8aa76843b4ba6f8f5091e092f18753d31b5c916f58b",
+      "candidate": "a44f0d2330c5217aaf10b29c937f06cacaff290cd53746114617d8f7b3b9e9e4"
+    },
+    "coworkers/rbel-bootstrap/base.rs": {
+      "clean": "d997740c0826ab3b639c6fe0d1a0dd2af33c2a9972e847be1adbfe1c1fd4e14c",
+      "candidate": "d997740c0826ab3b639c6fe0d1a0dd2af33c2a9972e847be1adbfe1c1fd4e14c"
+    },
+    "coworkers/rbel-bootstrap/compile_bel.py": {
+      "clean": "0bc573e4a74fc2d25e4d059b4eafa5de5e370c09b5041256264012b9913ebc60",
+      "candidate": "3237cfcd19e52ee1756abe458ac46feb26ba7cd8a7a3a15bbe62c1793004ce22"
+    }
+  },
+  "build_recipe": "coworkers/rbel-bootstrap/build.sh with optimized rustc and generated startup images",
+  "build_compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "reviewed_shared_proof_with_test_sha256": "fe9cef3174e4b85993f8997c79ce6ac3c22a21deb09459cb765d3c4ee33127a6",
+  "test_overlay_scope": "the release and final test sources have identical runtime Rust and generated compiler inputs",
+  "executable_sha256": {
+    "clean": "56c6f3c4de6e43ccc4613e06156cc16a24396fac9822a9065208a81b0a57a153",
+    "candidate": "51eac26079ce271b4475f272a25ed2a86fc0d9d7c3f4c3ec75d4c9f244f3b097"
+  },
+  "test_input_sha256": {
+    "coworkers/rbel-bootstrap/aot.rs": {
+      "clean": "9cc65494738792cbe28322e7204906b262c64f4d74debfe67c74015e593f133e",
+      "candidate": "317209f33c003da46184445d9a1cd996543db63a585fdc171cd8d3bf92823c86"
+    },
+    "coworkers/rbel-bootstrap/compile_bel.py": {
+      "clean": "0bc573e4a74fc2d25e4d059b4eafa5de5e370c09b5041256264012b9913ebc60",
+      "candidate": "3237cfcd19e52ee1756abe458ac46feb26ba7cd8a7a3a15bbe62c1793004ce22"
+    },
+    "coworkers/rbel-bootstrap/base.rs": {
+      "clean": "d997740c0826ab3b639c6fe0d1a0dd2af33c2a9972e847be1adbfe1c1fd4e14c",
+      "candidate": "d997740c0826ab3b639c6fe0d1a0dd2af33c2a9972e847be1adbfe1c1fd4e14c"
+    }
+  },
+  "reviewed_shared_proof_with_test_pr": "https://github.com/getworkloop/coworker-protocol/pull/87",
+  "reproducible_merged_parent": "318d38b551ac93a750bdda0ef26e931bff54ce6a",
+  "base_and_overlay_note": "The measured base commit plus the production overlay reproduces the runtime code in the merged parent. The final test suite also includes its regression test."
+}

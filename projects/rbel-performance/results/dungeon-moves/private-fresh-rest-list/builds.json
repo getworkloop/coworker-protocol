@@ -1,0 +1,10 @@
+{
+  "runtime_revision": "bdd13943a89b8cedc8827e31aa8de9b819b07de2",
+  "baseline_sha256": "8a5228c76e00311739b22f0547e781c54ae749328e88d5581c6843a245ec4b47",
+  "candidate_sha256": "3e391cc8e0a0200ac818361e3986f7007d882bcf408b2c052a7309bf307d9c32",
+  "candidate_patch_sha256": "c5855c81a9486dc9cfd686ce6c99679e998fffb4dfb31bfd611ce6e77f4f20c7",
+  "source_modified": [
+    "coworkers/rbel-bootstrap/compile_bel.py",
+    "coworkers/rbel-bootstrap/aot.rs"
+  ]
+}

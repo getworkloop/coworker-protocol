@@ -1,0 +1,365 @@
+{
+  "fixture": "provider-free original Dungeon Crawler replay",
+  "parity": "the archived source and rendered output matched in both arms at every phase",
+  "provider_calls_field": "the replay wrapper declares the fixture provider-free",
+  "prime_order": [
+    "baseline",
+    "candidate"
+  ],
+  "initial_prompt_boundary": "direct optimized binary process start through its first prompt",
+  "move_boundary": "original submission through the next prompt",
+  "official_cold_cli_case_source": "the wider workload suite reports its seven 20 ms-tier cold CLI cases separately",
+  "official_launcher_case_boundary": "launcher-to-REPL startup belongs to the 1 s bucket",
+  "pairs": [
+    {
+      "pair": 1,
+      "run_order": [
+        "candidate",
+        "baseline"
+      ],
+      "baseline": {
+        "initial_prompt_direct_binary": 19,
+        "load_prepared_adventure": 13202,
+        "examine_bell": 146,
+        "leave_crypt": 162
+      },
+      "candidate": {
+        "initial_prompt_direct_binary": 19,
+        "load_prepared_adventure": 12741,
+        "examine_bell": 147,
+        "leave_crypt": 154
+      },
+      "baseline_minus_candidate_ms": {
+        "initial_prompt_direct_binary": 0,
+        "load_prepared_adventure": 461,
+        "examine_bell": -1,
+        "leave_crypt": 8
+      }
+    },
+    {
+      "pair": 2,
+      "run_order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline": {
+        "initial_prompt_direct_binary": 18,
+        "load_prepared_adventure": 13082,
+        "examine_bell": 144,
+        "leave_crypt": 161
+      },
+      "candidate": {
+        "initial_prompt_direct_binary": 19,
+        "load_prepared_adventure": 12588,
+        "examine_bell": 142,
+        "leave_crypt": 156
+      },
+      "baseline_minus_candidate_ms": {
+        "initial_prompt_direct_binary": -1,
+        "load_prepared_adventure": 494,
+        "examine_bell": 2,
+        "leave_crypt": 5
+      }
+    },
+    {
+      "pair": 3,
+      "run_order": [
+        "candidate",
+        "baseline"
+      ],
+      "baseline": {
+        "initial_prompt_direct_binary": 22,
+        "load_prepared_adventure": 13157,
+        "examine_bell": 150,
+        "leave_crypt": 161
+      },
+      "candidate": {
+        "initial_prompt_direct_binary": 19,
+        "load_prepared_adventure": 12809,
+        "examine_bell": 143,
+        "leave_crypt": 158
+      },
+      "baseline_minus_candidate_ms": {
+        "initial_prompt_direct_binary": 3,
+        "load_prepared_adventure": 348,
+        "examine_bell": 7,
+        "leave_crypt": 3
+      }
+    },
+    {
+      "pair": 4,
+      "run_order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline": {
+        "initial_prompt_direct_binary": 19,
+        "load_prepared_adventure": 13094,
+        "examine_bell": 145,
+        "leave_crypt": 158
+      },
+      "candidate": {
+        "initial_prompt_direct_binary": 20,
+        "load_prepared_adventure": 12842,
+        "examine_bell": 144,
+        "leave_crypt": 158
+      },
+      "baseline_minus_candidate_ms": {
+        "initial_prompt_direct_binary": -1,
+        "load_prepared_adventure": 252,
+        "examine_bell": 1,
+        "leave_crypt": 0
+      }
+    },
+    {
+      "pair": 5,
+      "run_order": [
+        "candidate",
+        "baseline"
+      ],
+      "baseline": {
+        "initial_prompt_direct_binary": 19,
+        "load_prepared_adventure": 13257,
+        "examine_bell": 149,
+        "leave_crypt": 165
+      },
+      "candidate": {
+        "initial_prompt_direct_binary": 18,
+        "load_prepared_adventure": 12852,
+        "examine_bell": 143,
+        "leave_crypt": 156
+      },
+      "baseline_minus_candidate_ms": {
+        "initial_prompt_direct_binary": 1,
+        "load_prepared_adventure": 405,
+        "examine_bell": 6,
+        "leave_crypt": 9
+      }
+    }
+  ],
+  "summary": {
+    "initial_prompt_direct_binary": {
+      "baseline_samples_ms": [
+        19,
+        18,
+        22,
+        19,
+        19
+      ],
+      "candidate_samples_ms": [
+        19,
+        19,
+        19,
+        20,
+        18
+      ],
+      "paired_deltas_ms": [
+        0,
+        -1,
+        3,
+        -1,
+        1
+      ],
+      "baseline_median_ms": 19,
+      "candidate_median_ms": 19,
+      "paired_median_saving_ms": 0,
+      "candidate_faster_pairs": 2
+    },
+    "load_prepared_adventure": {
+      "baseline_samples_ms": [
+        13202,
+        13082,
+        13157,
+        13094,
+        13257
+      ],
+      "candidate_samples_ms": [
+        12741,
+        12588,
+        12809,
+        12842,
+        12852
+      ],
+      "paired_deltas_ms": [
+        461,
+        494,
+        348,
+        252,
+        405
+      ],
+      "baseline_median_ms": 13157,
+      "candidate_median_ms": 12809,
+      "paired_median_saving_ms": 405,
+      "candidate_faster_pairs": 5
+    },
+    "examine_bell": {
+      "baseline_samples_ms": [
+        146,
+        144,
+        150,
+        145,
+        149
+      ],
+      "candidate_samples_ms": [
+        147,
+        142,
+        143,
+        144,
+        143
+      ],
+      "paired_deltas_ms": [
+        -1,
+        2,
+        7,
+        1,
+        6
+      ],
+      "baseline_median_ms": 146,
+      "candidate_median_ms": 143,
+      "paired_median_saving_ms": 2,
+      "candidate_faster_pairs": 4
+    },
+    "leave_crypt": {
+      "baseline_samples_ms": [
+        162,
+        161,
+        161,
+        158,
+        165
+      ],
+      "candidate_samples_ms": [
+        154,
+        156,
+        158,
+        158,
+        156
+      ],
+      "paired_deltas_ms": [
+        8,
+        5,
+        3,
+        0,
+        9
+      ],
+      "baseline_median_ms": 161,
+      "candidate_median_ms": 156,
+      "paired_median_saving_ms": 5,
+      "candidate_faster_pairs": 4
+    }
+  },
+  "reference": {
+    "revision": "af8d0b6082226e96b9186d0efa075f01c805c2c8",
+    "file": "projects/rbel-performance/results/dungeon-moves/merged-main-4a4f8b3/warm-runs/run-0.json",
+    "file_sha256": "1c4ec2d1886878bb83c9a699b76ee58b2be4752e57962554b04cafc9ca1b62e0",
+    "transcript_sha256": "f72be5354bb46e10c444211a75a9fc8b825323f3df18e7ff6eeafb0d35f57878",
+    "digest_encoding": "UTF-8 of compact JSON, ensure_ascii=False, no trailing newline; an ordered array of [phase, submission, output] triples. The driver strips ANSI sequences and carriage returns before recording output."
+  },
+  "parity_verification": {
+    "records_checked": 12,
+    "per_record_checks": [
+      "completed=true",
+      "provider_calls field=0",
+      "all four triples exactly equal reference"
+    ],
+    "matching_transcript_sha256": "f72be5354bb46e10c444211a75a9fc8b825323f3df18e7ff6eeafb0d35f57878",
+    "run_identity_order": "chronological, both arms of excluded prime followed by five warm pairs",
+    "records": [
+      {
+        "id": "baseline-0",
+        "raw_sha256": "0bdef9a1c40552078291e26777e64886bfc3974733674df01800e8bfafb89ece",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit",
+        "prime_elapsed_ms": {
+          "initial_prompt_direct_binary": 20,
+          "load_prepared_adventure": 13238,
+          "examine_bell": 162,
+          "leave_crypt": 168
+        }
+      },
+      {
+        "id": "candidate-0",
+        "raw_sha256": "285b791516819dc41fab64ab955438036a871f68713562ab48f278b8320da431",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit",
+        "prime_elapsed_ms": {
+          "initial_prompt_direct_binary": 19,
+          "load_prepared_adventure": 12731,
+          "examine_bell": 147,
+          "leave_crypt": 155
+        }
+      },
+      {
+        "id": "candidate-1",
+        "raw_sha256": "ae9278ff6f535b3b26f7cb9abfb6c5d42eeb2251e301a23d7a71b0a80a7c0ee2",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit"
+      },
+      {
+        "id": "baseline-1",
+        "raw_sha256": "9dea4ff697604b313ae4d9ca17512729376fe1273680e4f4f7a16e430eee8635",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit"
+      },
+      {
+        "id": "baseline-2",
+        "raw_sha256": "e2a6585999b79eccc98349a953494b395bd1c7688dd61201424ea212849dc1fb",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit"
+      },
+      {
+        "id": "candidate-2",
+        "raw_sha256": "aa94dd113e3df224903cead78c7a7efc06770fb2db26703de08fa6bb4461ecf9",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit"
+      },
+      {
+        "id": "candidate-3",
+        "raw_sha256": "ff8832d7f9b7ddccc016b0665642c8035792610d281598deaf74c5dddb04bf9c",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit"
+      },
+      {
+        "id": "baseline-3",
+        "raw_sha256": "3c1bf23af9ec6cbdd61df55691c409165002fd4772d23e11e2d1ada4d6ea71cc",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit"
+      },
+      {
+        "id": "baseline-4",
+        "raw_sha256": "0d78337fdfc56bd403f4f5fb23eef0fe638f6505ed8a3992f017f56feed0d707",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit"
+      },
+      {
+        "id": "candidate-4",
+        "raw_sha256": "7d321ae6e6bf190a58d8779943355c73bbe1041ada0d54817e3efe8f0b582827",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit"
+      },
+      {
+        "id": "candidate-5",
+        "raw_sha256": "a489075678bee84bd6667115a02ae7542745c14603ba8cb6437067e6eee40da8",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit"
+      },
+      {
+        "id": "baseline-5",
+        "raw_sha256": "f09898d8d276907b8c5b27932936273796518db0cbfc461baccfd15c01d8571b",
+        "fixture_checkout_head": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+        "fixture_checkout_dirty": true,
+        "shutdown": "normal exit"
+      }
+    ]
+  }
+}

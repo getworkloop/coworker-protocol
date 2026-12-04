@@ -2906,6 +2906,19 @@ The clean `bdd13943` prepared primary changed from 1,485 to 865 ns. All five cor
 
 All 241 native tests and 14 focused Wasm tests passed. The five wider pairs passed 830 expectations and introduced no target miss. The only timing flag cleared in the original and longer repeat batches. [Exact build, replay, and guardrail evidence](results/dungeon-moves/private-or-tail-transfer/README.md)
 
+## Direct fresh private rest lists on merged #84
+
+The compiler now lowers an ordinary private rest constructor whose source appends its fresh arguments to nil. It verifies that the live append would take the existing compiled append body before constructing the fresh list directly. The source, capture, argument count, depth, and current runtime guards preserve fallback on changed dependencies.
+
+For the standalone Trial K candidate `d5a5119` against clean #84 `bdd13943`, the two-argument prepared primary measured 480 → 131 ns and three arguments 581 → 165 ns. Exact five-pair warm REPL medians changed from 153 to 149 ms for bell and 169 to 161 ms for exit, with exact source and output and zero providers. All five pairs improved on both moves. Median paired savings were 4 and 6 ms. Separate observer replays recorded 103,656 and 109,205 fewer pairs and 37,644 and 39,694 fewer VM transitions.
+
+All 238 native tests and four focused Wasm tests passed, with the focused Wasm tests also passing AOT disabled. The five wider pairs passed 830 expectations and added no target miss. The three overlapping timing flags cleared in a longer-batch paired repeat. [Complete evidence](results/dungeon-moves/private-fresh-rest-list/README.md)
+
+
+## Corrected private fresh rest lists
+
+On the runtime merged in #87 (`318d38b`), the protected private rest constructor reduced the two-argument prepared median from 493 to 134 ns and the three-argument median from 605 to 170 ns. Five alternating Dungeon pairs saved a median 2 ms on bell (146 → 143 ms) and 5 ms on exit (161 → 156 ms). All 12 runs, including the prime pair, exactly reproduced the archived submissions and rendered output. The full native suite passed all 248 tests. Each native and WASI AOT mode passed all 21 focused tests. The wider sweep passed 830 expectations with no new target miss. Its sole flag, literal destructuring, measured −0.8% at 10 calls and +1.0% at 20,000 calls across five further alternating pairs. Checked submission was slower in all five pairs, with a 5.5% median increase. [Corrected measurements](results/dungeon-moves/private-fresh-rest-list-corrected/README.md) · [Earlier standalone #84 trial](results/dungeon-moves/private-fresh-rest-list/README.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
