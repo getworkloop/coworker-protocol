@@ -1,0 +1,86 @@
+{
+  "expectations": 490,
+  "original_batch_calls": 10,
+  "long_batch_calls": 1000,
+  "units": "ns",
+  "pair_order": [
+    [
+      "baseline",
+      "candidate"
+    ],
+    [
+      "candidate",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "candidate"
+    ],
+    [
+      "candidate",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "candidate"
+    ]
+  ],
+  "cases": {
+    "bel-reader-checked-example": {
+      "baseline": [
+        66229,
+        66483,
+        74583,
+        67933,
+        73754
+      ],
+      "candidate": [
+        61217,
+        62821,
+        65362,
+        74488,
+        60208
+      ],
+      "baseline_median_ns": 67933,
+      "candidate_median_ns": 62821,
+      "recheck_percent": -7.525061457612647,
+      "candidate_minus_baseline_ns": [
+        -5012,
+        -3662,
+        -9221,
+        6555,
+        -13546
+      ],
+      "median_paired_delta_ns": -5012,
+      "ranges_overlap": true
+    },
+    "bel-reader-checked-example-long": {
+      "baseline": [
+        63663,
+        65557,
+        65774,
+        63658,
+        65282
+      ],
+      "candidate": [
+        63187,
+        63679,
+        64684,
+        64190,
+        61627
+      ],
+      "baseline_median_ns": 65282,
+      "candidate_median_ns": 63679,
+      "recheck_percent": -2.4555007505897453,
+      "candidate_minus_baseline_ns": [
+        -476,
+        -1878,
+        -1090,
+        532,
+        -3655
+      ],
+      "median_paired_delta_ns": -1090,
+      "ranges_overlap": true
+    }
+  }
+}

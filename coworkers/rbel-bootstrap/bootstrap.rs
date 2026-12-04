@@ -70,14 +70,35 @@ impl std::ops::Deref for Pair {
     fn deref(&self) -> &Self::Target { &self.parts }
 }
 
+#[derive(Clone, Copy)]
+enum ValueType {
+    Symbol,
+    Character,
+    Stream,
+    Pair,
+}
+
+const TYPE_NAMES: [&str; 4] = ["symbol", "char", "stream", "pair"];
+
 impl Value {
-    fn type_name(&self) -> &'static str {
+    fn value_type(&self) -> ValueType {
         match self {
-            Self::Nil | Self::Symbol(_) => "symbol",
-            Self::Character(_) => "char",
-            Self::Stream(_) => "stream",
-            Self::Pair(_) | Self::Closure(_) | Self::Primitive(_) => "pair",
+            Self::Nil | Self::Symbol(_) => ValueType::Symbol,
+            Self::Character(_) => ValueType::Character,
+            Self::Stream(_) => ValueType::Stream,
+            Self::Pair(_) | Self::Closure(_) | Self::Primitive(_) => ValueType::Pair,
         }
+    }
+
+    fn type_name(&self) -> &'static str {
+        TYPE_NAMES[self.value_type() as usize]
+    }
+
+    fn type_symbol(&self) -> Self {
+        thread_local! {
+            static TYPES: [Rc<str>; TYPE_NAMES.len()] = TYPE_NAMES.map(Rc::<str>::from);
+        }
+        Self::Symbol(TYPES.with(|types| types[self.value_type() as usize].clone()))
     }
 
     fn pair(car: Self, cdr: Self) -> Self {

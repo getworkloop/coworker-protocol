@@ -1,0 +1,39 @@
+{
+  "runtime": "d694d9f4ae37dbe48d3875feb3b90792acce71ff",
+  "exact_archive_parity": true,
+  "provider_calls": 0,
+  "fixed_result_allocations": {
+    "examine_bell": {
+      "direct_id_true": 22693,
+      "direct_id_false": 36991,
+      "direct_type": 180191,
+      "symbol_t": 103594,
+      "symbol_symbol": 41649,
+      "symbol_pair": 136761,
+      "symbol_char": 1781,
+      "symbol_stream": 0,
+      "other_symbols": 26881,
+      "direct_fixed_primitive_allocations": 202884,
+      "all_fixed_symbol_allocations_including_other_helpers": 306478
+    },
+    "leave_crypt": {
+      "direct_id_true": 24919,
+      "direct_id_false": 36641,
+      "direct_type": 191204,
+      "symbol_t": 112060,
+      "symbol_symbol": 43239,
+      "symbol_pair": 146731,
+      "symbol_char": 1234,
+      "symbol_stream": 0,
+      "other_symbols": 27478,
+      "direct_fixed_primitive_allocations": 216123,
+      "all_fixed_symbol_allocations_including_other_helpers": 328183
+    }
+  },
+  "prepared_baseline_ns": {
+    "primitive-id-true": 88,
+    "primitive-id-false": 65,
+    "primitive-type-pair": 86,
+    "primitive-type-symbol": 88
+  }
+}

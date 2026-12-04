@@ -2919,6 +2919,15 @@ All 238 native tests and four focused Wasm tests passed, with the focused Wasm t
 
 On the runtime merged in #87 (`318d38b`), the protected private rest constructor reduced the two-argument prepared median from 493 to 134 ns and the three-argument median from 605 to 170 ns. Five alternating Dungeon pairs saved a median 2 ms on bell (146 → 143 ms) and 5 ms on exit (161 → 156 ms). All 12 runs, including the prime pair, exactly reproduced the archived submissions and rendered output. The full native suite passed all 248 tests. Each native and WASI AOT mode passed all 21 focused tests. The wider sweep passed 830 expectations with no new target miss. Its sole flag, literal destructuring, measured −0.8% at 10 calls and +1.0% at 20,000 calls across five further alternating pairs. Checked submission was slower in all five pairs, with a 5.5% median increase. [Corrected measurements](results/dungeon-moves/private-fresh-rest-list-corrected/README.md) · [Earlier standalone #84 trial](results/dungeon-moves/private-fresh-rest-list/README.md)
 
+
+## Shared fixed primitive result symbols
+
+The private VM shares immutable symbol-name storage for successful identity and the four labels returned by the type primitive. The ordinary classify-and-compare behavior and named rebinding semantics are preserved. The original protected Bel documents are unchanged.
+
+On merged `d694d9f`, the prepared pair-classification primary measured 87 → 64 ns. The separate live incidence and per-case weighted projection measured approximately 4.48/4.79 ms of opportunity. The clean exact five-pair provider-free comparison measured bell at 145 → 137 ms and exit at 155 → 149 ms. The median paired savings were 10 and 5 ms. The checked 256-example submission control measured 24.139 → 24.219 ms.
+
+All 249 native and 22 focused WASI tests passed, including the focused WASI tests with AOT disabled. The wider five pairs passed 830 expectations and introduced no new target miss. The prepared Bel reader was the sole initial timing flag (+14.2%). Its five-pair recheck measured −7.5% with the original ten-call batch and −2.5% over 1,000 calls. [Full fixed-symbol evidence](results/dungeon-moves/fixed-primitive-symbols/README.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

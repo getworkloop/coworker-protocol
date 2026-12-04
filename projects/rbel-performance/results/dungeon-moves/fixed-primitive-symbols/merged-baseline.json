@@ -1,0 +1,50 @@
+{
+  "initial_prompt_direct_binary": {
+    "samples_ms": [
+      21,
+      22,
+      22,
+      22,
+      21
+    ],
+    "median_ms": 22,
+    "min_ms": 21,
+    "max_ms": 22
+  },
+  "load_prepared_adventure": {
+    "samples_ms": [
+      12553,
+      12581,
+      12632,
+      12651,
+      12558
+    ],
+    "median_ms": 12581,
+    "min_ms": 12553,
+    "max_ms": 12651
+  },
+  "examine_bell": {
+    "samples_ms": [
+      141,
+      142,
+      146,
+      152,
+      142
+    ],
+    "median_ms": 142,
+    "min_ms": 141,
+    "max_ms": 152
+  },
+  "leave_crypt": {
+    "samples_ms": [
+      156,
+      156,
+      154,
+      164,
+      157
+    ],
+    "median_ms": 156,
+    "min_ms": 154,
+    "max_ms": 164
+  }
+}
