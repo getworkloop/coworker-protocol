@@ -1,0 +1,27 @@
+--- projects/cwp-launch/repro-dungeon-repl.py
++++ driver.py
+@@ -5,13 +5,13 @@
+ are required on macOS or another Unix host with PTY support. No provider runs.
+ """
+ import os, pty, select, subprocess, time, re, json, pathlib, fcntl, termios, struct, sys, tempfile
+-root=pathlib.Path(__file__).resolve().parents[2]
++root=pathlib.Path.cwd()
+ output_path=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else pathlib.Path(tempfile.gettempdir())/"dungeon-repl-timing.json"
+ folder=root/'projects/cwp-launch/results'
+ master,slave=pty.openpty()
+ fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',40,120,0,0))
+ started=time.perf_counter()
+-p=subprocess.Popen(['nix','develop','-c','./coworkers/bin/rbel'],stdin=slave,stdout=slave,stderr=slave,start_new_session=True,cwd=root)
++p=subprocess.Popen([sys.argv[2]],stdin=slave,stdout=slave,stderr=slave,start_new_session=True,cwd=root)
+ os.close(slave)
+ prompt=re.compile(rb'\x1b\[Jrbel (?:example|code|md)> $')
+ ansi=re.compile(r'\x1b\[[0-9;?<>]*[A-Za-z]')
+@@ -72,7 +72,7 @@
+         shutdown="PTY EOF did not exit within 10 seconds; terminated after measurements"
+ 
+ finally:
+-    result=dict(head=subprocess.check_output(['git','rev-parse','HEAD'],text=True,cwd=root).strip(),dirty=bool(subprocess.check_output(['git','status','--porcelain'],cwd=root)),clock='time.perf_counter',provider_calls=0,completed=completed,shutdown=shutdown,phases=records)
++    result=dict(head='2eaf829',dirty=True,clock='time.perf_counter',provider_calls=0,completed=completed,shutdown=shutdown,phases=records)
+     output_path.write_text(json.dumps(result,indent=2)+'\n')
+     print('Saved',output_path,flush=True)
+     # Release the PTY before waiting for a child blocked on terminal I/O.

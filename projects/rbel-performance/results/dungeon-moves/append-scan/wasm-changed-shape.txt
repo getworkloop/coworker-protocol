@@ -1,0 +1,6 @@
+
+running 1 test
+test eval::startup_image::tests::image_does_not_use_early_cache_for_changed_operand_shape ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 189 filtered out; finished in 0.01s
+

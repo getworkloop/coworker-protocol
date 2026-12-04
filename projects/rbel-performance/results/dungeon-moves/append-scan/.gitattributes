@@ -3,3 +3,4 @@
 *.log -whitespace
 *.patch -whitespace
 *.rbel.md -whitespace
+*.diff -whitespace

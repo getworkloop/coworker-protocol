@@ -1,0 +1,8 @@
+
+running 3 tests
+test eval::base::aot::tests::compiled_append_copies_prefixes_and_preserves_the_final_tail ... ok
+test eval::base::aot::tests::compiled_append_large_prefixes_are_fresh_and_keep_opaque_tails ... ok
+test eval::base::aot::tests::compiled_append_scan_boundaries_count_prefix_cells_and_transitions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.03s
+

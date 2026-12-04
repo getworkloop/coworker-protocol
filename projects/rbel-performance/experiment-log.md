@@ -2700,6 +2700,13 @@ The initial real pair gives little reason to expect a move gain from the append 
 The existing canonical macro expander can be tested for one-layer withs expansion through the same verified source/dependency guard and original interpreter fallback. Preserve the recursive withs call so later macro lookup occurs after earlier initializers. Do not prewalk the binding spine: only the first binding pair is inspected by the source before evaluating the initializer, and an initializer can escape even when the remaining spine is cyclic. Preserve odd singleton behavior, dotted-tail error order, shared operand subtrees and fresh generated body-spine cells. This is a prospective experiment, pending the append milestone and current attribution.
 
 
+### Append candidate retained after confirmation
+
+The frozen PR #68 candidate passed all 190 native tests and nine selected Wasm filters. Five alternating sweeps through direnv passed all 65 benchmark expectations on both binaries. The official 512-cell append fell from 1.996070 to 0.036125 ms, meeting 1 ms. No document median regressed by more than 10%.
+
+The excluded prime and five warm measured Dungeon pairs matched all submitted source and rendered output, completed and used zero providers. Startup was 23 → 23 ms, load 19272 → 19260 ms, bell 254 → 262 ms and exit 284 → 286 ms. The earlier single-run startup flag did not repeat. Both move ranges overlap and neither move reaches 20 ms. Retain the verified append component gain. Refresh the shared move profile after this milestone, including the demonstrated withs call site and broader evaluator costs. [Full evidence](results/dungeon-moves/append-scan/README.md)
+
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
