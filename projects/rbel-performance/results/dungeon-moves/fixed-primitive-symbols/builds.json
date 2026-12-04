@@ -1,0 +1,12 @@
+{
+  "baseline_commit": "d694d9f4ae37dbe48d3875feb3b90792acce71ff",
+  "baseline_executable_sha256": "51eac26079ce271b4475f272a25ed2a86fc0d9d7c3f4c3ec75d4c9f244f3b097",
+  "candidate_executable_sha256": "4cd368de5d6d5057cafbd583e1474b1e45d06aa455e07cdfc9c57059d25eecc5",
+  "candidate_patch_sha256": "75f5bf6fff39a97db952bfd66136142909dc4ca4b8d70ffd93b28d0f7e93fe46",
+  "candidate_source_files": [
+    "coworkers/rbel-bootstrap/bootstrap.rs",
+    "coworkers/rbel-bootstrap/base.rs"
+  ],
+  "provider_fixture": "the replay wrapper declares the original fixture provider-free",
+  "reference_replays": "main88-exact-paired/"
+}

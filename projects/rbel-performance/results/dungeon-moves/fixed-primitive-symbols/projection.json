@@ -1,0 +1,46 @@
+{
+  "runtime": "d694d9f4ae37dbe48d3875feb3b90792acce71ff",
+  "description": "Prepared per-call median differences weighted by independent exact counts. Type classifications of char/stream have no prepared estimate.",
+  "prepared_ns_saved": {
+    "primitive-id-true": 22,
+    "primitive-id-false": -1,
+    "primitive-type-pair": 23,
+    "primitive-type-symbol": 21
+  },
+  "move_projections": {
+    "examine_bell": {
+      "baseline_ms": 142,
+      "eligible_measured_counts": {
+        "primitive-type-pair": 136761,
+        "primitive-type-symbol": 41649,
+        "primitive-id-true": 22693,
+        "primitive-id-false": 36991
+      },
+      "contributions_ns": {
+        "primitive-type-pair": 3145503,
+        "primitive-type-symbol": 874629,
+        "primitive-id-true": 499246,
+        "primitive-id-false": -36991
+      },
+      "estimated_move_saving_ms": 4.482387,
+      "estimated_move_saving_percent": 3.1566105633802817
+    },
+    "leave_crypt": {
+      "baseline_ms": 156,
+      "eligible_measured_counts": {
+        "primitive-type-pair": 146731,
+        "primitive-type-symbol": 43239,
+        "primitive-id-true": 24919,
+        "primitive-id-false": 36641
+      },
+      "contributions_ns": {
+        "primitive-type-pair": 3374813,
+        "primitive-type-symbol": 908019,
+        "primitive-id-true": 548218,
+        "primitive-id-false": -36641
+      },
+      "estimated_move_saving_ms": 4.794409,
+      "estimated_move_saving_percent": 3.0733391025641024
+    }
+  }
+}

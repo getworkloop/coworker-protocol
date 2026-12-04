@@ -381,11 +381,14 @@ impl Primitive {
         let second = args.get(1).unwrap_or(&Value::Nil);
         match self {
             Self::Id => Ok(if identical(first, second) {
-                Value::Symbol(Rc::from("t"))
+                thread_local! {
+                    static TRUE: Rc<str> = Rc::from("t");
+                }
+                Value::Symbol(TRUE.with(Rc::clone))
             } else {
                 Value::Nil
             }),
-            Self::Type => Ok(symbol(first.type_name())),
+            Self::Type => Ok(first.type_symbol()),
             Self::Car | Self::Cdr => pair_field(first, self == Self::Car),
             Self::Xar | Self::Xdr => {
                 let Value::Pair(pair) = first else { return Err("expected a pair".into()) };
@@ -1270,6 +1273,33 @@ thread_local! {
 mod tests {
     use super::*;
     use crate::Reader;
+
+    #[test]
+    fn fixed_primitive_symbols_keep_their_name_across_private_rebindings() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let closure = evaluator.runtime_form(Reader::new("(rbel-closure nil nil)").read_one().unwrap()).unwrap();
+        evaluator.globals.insert("t".into(), symbol("changed"));
+        evaluator.globals.insert("pair".into(), symbol("changed"));
+        evaluator.globals.insert("symbol".into(), Value::Nil);
+        let cases = [
+            (Value::Nil, "symbol"),
+            (symbol("any"), "symbol"),
+            (Value::Character('x'), "char"),
+            (Value::Stream(0), "stream"),
+            (Value::pair(symbol("x"), Value::Nil), "pair"),
+            (Value::Primitive(Primitive::Id), "pair"),
+            (closure, "pair"),
+        ];
+        for (value, expected) in cases {
+            assert_eq!(value.type_name(), expected);
+            let kind = Primitive::Type.call(&mut evaluator, &[value]).unwrap();
+            assert!(identical(&kind, &symbol(expected)));
+        }
+        let yes = Primitive::Id.call(&mut evaluator, &[symbol("value"), symbol("value")]).unwrap();
+        assert!(identical(&yes, &symbol("t")));
+        let no = Primitive::Id.call(&mut evaluator, &[symbol("value"), symbol("different")]).unwrap();
+        assert!(matches!(no, Value::Nil));
+    }
 
     #[test]
     fn nested_arguments_use_evaluator_frames() {

@@ -1,0 +1,80 @@
+{
+  "repl-example-paste": {
+    "main88-merged": {
+      "samples_ns": [
+        690671,
+        696154,
+        667742,
+        742729,
+        703146
+      ],
+      "median_ns": 696154,
+      "min_ns": 667742,
+      "max_ns": 742729
+    },
+    "main88-symbol-candidate": {
+      "samples_ns": [
+        648275,
+        665758,
+        648721,
+        653821,
+        699275
+      ],
+      "median_ns": 653821,
+      "min_ns": 648275,
+      "max_ns": 699275
+    }
+  },
+  "repl-checked-submission": {
+    "main88-merged": {
+      "samples_ns": [
+        24101208,
+        23659250,
+        24139041,
+        25011709,
+        25410917
+      ],
+      "median_ns": 24139041,
+      "min_ns": 23659250,
+      "max_ns": 25410917
+    },
+    "main88-symbol-candidate": {
+      "samples_ns": [
+        23706916,
+        25747792,
+        23417500,
+        24219458,
+        25186333
+      ],
+      "median_ns": 24219458,
+      "min_ns": 23417500,
+      "max_ns": 25747792
+    }
+  },
+  "repl-checked-single": {
+    "main88-merged": {
+      "samples_ns": [
+        556792,
+        497750,
+        538958,
+        530708,
+        498041
+      ],
+      "median_ns": 530708,
+      "min_ns": 497750,
+      "max_ns": 556792
+    },
+    "main88-symbol-candidate": {
+      "samples_ns": [
+        508000,
+        557167,
+        621333,
+        500167,
+        503209
+      ],
+      "median_ns": 508000,
+      "min_ns": 500167,
+      "max_ns": 621333
+    }
+  }
+}
