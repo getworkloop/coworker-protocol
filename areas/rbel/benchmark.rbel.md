@@ -53,6 +53,28 @@ The runner prepares the closure and list, then checks the result before timing.
 => t
 ```
 
+## Prepared bootstrap list calls
+
+Prepare each callback and its input once. The timed calls use the private VM
+entry point observed in the Dungeon moves. `some` searches a one-item list
+with `no`, `reduce` folds two items with `join`, and `map` applies `car` to
+both elements of a list of pairs.
+
+```rbel id=bootstrap-some-no-one example timing=closure calls=2000
+((rbel-closure (f xs) (some f xs)) no (quote ((a))))
+=> nil
+```
+
+```rbel id=bootstrap-reduce-join-two example timing=closure calls=2000
+((rbel-closure (f xs) (reduce f xs)) join (quote (a b)))
+=> (a . b)
+```
+
+```rbel id=bootstrap-map-car-two example timing=closure calls=2000
+((rbel-closure (f xs) (map f xs)) car (quote ((a) (b))))
+=> (a b)
+```
+
 ## Public Bel closure call
 
 Call a named closure with two ordinary parameters in the loaded evaluator.

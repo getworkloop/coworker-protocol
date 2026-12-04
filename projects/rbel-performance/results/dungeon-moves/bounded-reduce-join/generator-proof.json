@@ -1,0 +1,7 @@
+{
+  "render_succeeded": true,
+  "native_entries": 149,
+  "generated_sha256": "af40756626cde2f2368a2a9a4fc279efd9f88652cd32c02da9cfe0aca034b188",
+  "source_reduce": "(if (no (cdr xs)) (car xs) (f (car xs) (reduce f (cdr xs))))",
+  "helper": "(if (no xs) (list nil) (and fuel (pair xs)) (let tail (cdr xs) (if (no tail) (list (car xs)) (let rest (bootstrap-reduce-join tail (cdr fuel)) (if rest (list (join (car xs) (car rest))))))))"
+}

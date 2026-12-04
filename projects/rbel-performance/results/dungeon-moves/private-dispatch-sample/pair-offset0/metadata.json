@@ -1,0 +1,26 @@
+{
+  "base": "2eaf829",
+  "diagnostic_only": true,
+  "not_benchmark": true,
+  "offset": 0,
+  "rate": 32,
+  "order": [
+    "control",
+    "diagnostic"
+  ],
+  "binaries": {
+    "control": {
+      "path": "/private/tmp/rbel-len-source-replay/rbel",
+      "sha256": "cee925b837e678f55a7cc543ee8ba5fde23ae02cd6ff659756b8164ee521e0c3"
+    },
+    "diagnostic": {
+      "path": "/private/tmp/rbel-private-dispatch-sample/rbel",
+      "sha256": "95370335b5b5f6f4a02cc22e68ccbad2ddebfcde7aceb87f427f4e2062803011"
+    }
+  },
+  "environment": {
+    "DIRENV_DIR": "-/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol",
+    "IN_NIX_SHELL": "impure",
+    "RBEL_AOT_DISABLE": null
+  }
+}

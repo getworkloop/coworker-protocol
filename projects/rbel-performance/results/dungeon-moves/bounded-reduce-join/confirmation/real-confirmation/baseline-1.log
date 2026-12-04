@@ -1,0 +1,5 @@
+startup 0.021 seconds
+load_prepared_adventure 18.793 seconds
+examine_bell 0.251 seconds
+leave_crypt 0.283 seconds
+Saved /tmp/rbel-reduce-compilation-trial/confirmation/real-confirmation/baseline-1.json

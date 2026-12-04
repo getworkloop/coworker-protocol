@@ -1,0 +1,14 @@
+[
+  {
+    "sample": 0,
+    "returncode": 1,
+    "command": [
+      "direnv",
+      "exec",
+      ".",
+      "/tmp/rbel-len-source-replay/rbel",
+      "--benchmark",
+      "/tmp/rbel-private-list-components/source/areas/rbel/private-list-components.rbel.md"
+    ]
+  }
+]

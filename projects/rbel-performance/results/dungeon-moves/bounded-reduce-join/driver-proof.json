@@ -1,0 +1,6 @@
+{
+  "original": "2eaf829:projects/cwp-launch/repro-dungeon-repl.py",
+  "collect_submit_ast_equal": true,
+  "all_submit_calls_ast_equal": true,
+  "reference_sha256": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234"
+}

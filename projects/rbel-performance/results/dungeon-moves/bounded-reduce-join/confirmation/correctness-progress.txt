@@ -1,0 +1,23 @@
+START build-wasm-runtime
+PASS build-wasm-runtime 36.50218391418457
+START native-full
+PASS native-full 247.9115641117096
+START wasm-reduce
+PASS wasm-reduce 27.793133020401
+START wasm-canonical
+PASS wasm-canonical 24.641796112060547
+START wasm-len
+PASS wasm-len 1.132192850112915
+START wasm-regions
+PASS wasm-regions 0.8732869625091553
+START wasm-computed
+PASS wasm-computed 0.26700711250305176
+START wasm-static
+PASS wasm-static 0.2564671039581299
+START wasm-changed-shape
+PASS wasm-changed-shape 0.2527327537536621
+START wasm-language
+PASS wasm-language 1.149515151977539
+START wasm-errors
+PASS wasm-errors 0.2806079387664795
+ALL CORRECTNESS PASSED

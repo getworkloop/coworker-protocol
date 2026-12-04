@@ -1,0 +1,194 @@
+[
+  {
+    "name": "build-wasm-runtime",
+    "command": [
+      "direnv",
+      "exec",
+      ".",
+      "sh",
+      "/tmp/rbel-reduce-compilation-trial/source/coworkers/rbel-bootstrap/build.sh",
+      "/tmp/rbel-reduce-compilation-trial/confirmation/rbel.wasm",
+      "--target",
+      "wasm32-wasip1"
+    ],
+    "cwd": "/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol",
+    "started_utc": "2026-12-04T10:48:50.709746+00:00",
+    "returncode": 0,
+    "seconds": 36.50218391418457,
+    "finished_utc": "2026-12-04T10:49:27.211933+00:00"
+  },
+  {
+    "name": "native-full",
+    "command": [
+      "/tmp/rbel-reduce-compilation-trial/native-tests",
+      "--test-threads=4"
+    ],
+    "cwd": "/tmp/rbel-reduce-compilation-trial/source",
+    "started_utc": "2026-12-04T10:49:27.212262+00:00",
+    "returncode": 0,
+    "seconds": 247.9115641117096,
+    "finished_utc": "2026-12-04T10:53:35.123825+00:00"
+  },
+  {
+    "name": "wasm-reduce",
+    "command": [
+      "/nix/store/w4raw6jyghzdq5k1qpcwlgai0wb3g8fw-wasmtime-50.0.1/bin/wasmtime",
+      "run",
+      "--dir",
+      ".",
+      "/tmp/rbel-reduce-compilation-trial/confirmation/tests.wasm",
+      "bounded_reduce_join",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "cwd": "/tmp/rbel-reduce-compilation-trial/source",
+    "started_utc": "2026-12-04T10:53:35.124200+00:00",
+    "returncode": 0,
+    "seconds": 27.793133020401,
+    "finished_utc": "2026-12-04T10:54:02.917339+00:00"
+  },
+  {
+    "name": "wasm-canonical",
+    "command": [
+      "/nix/store/w4raw6jyghzdq5k1qpcwlgai0wb3g8fw-wasmtime-50.0.1/bin/wasmtime",
+      "run",
+      "--dir",
+      ".",
+      "/tmp/rbel-reduce-compilation-trial/confirmation/tests.wasm",
+      "canonical_macro",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "cwd": "/tmp/rbel-reduce-compilation-trial/source",
+    "started_utc": "2026-12-04T10:54:02.917729+00:00",
+    "returncode": 0,
+    "seconds": 24.641796112060547,
+    "finished_utc": "2026-12-04T10:54:27.559529+00:00"
+  },
+  {
+    "name": "wasm-len",
+    "command": [
+      "/nix/store/w4raw6jyghzdq5k1qpcwlgai0wb3g8fw-wasmtime-50.0.1/bin/wasmtime",
+      "run",
+      "--dir",
+      ".",
+      "/tmp/rbel-reduce-compilation-trial/confirmation/tests.wasm",
+      "len_",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "cwd": "/tmp/rbel-reduce-compilation-trial/source",
+    "started_utc": "2026-12-04T10:54:27.559899+00:00",
+    "returncode": 0,
+    "seconds": 1.132192850112915,
+    "finished_utc": "2026-12-04T10:54:28.692097+00:00"
+  },
+  {
+    "name": "wasm-regions",
+    "command": [
+      "/nix/store/w4raw6jyghzdq5k1qpcwlgai0wb3g8fw-wasmtime-50.0.1/bin/wasmtime",
+      "run",
+      "--dir",
+      ".",
+      "/tmp/rbel-reduce-compilation-trial/confirmation/tests.wasm",
+      "closure_regions",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "cwd": "/tmp/rbel-reduce-compilation-trial/source",
+    "started_utc": "2026-12-04T10:54:28.692428+00:00",
+    "returncode": 0,
+    "seconds": 0.8732869625091553,
+    "finished_utc": "2026-12-04T10:54:29.565719+00:00"
+  },
+  {
+    "name": "wasm-computed",
+    "command": [
+      "/nix/store/w4raw6jyghzdq5k1qpcwlgai0wb3g8fw-wasmtime-50.0.1/bin/wasmtime",
+      "run",
+      "--dir",
+      ".",
+      "/tmp/rbel-reduce-compilation-trial/confirmation/tests.wasm",
+      "computed_macro_operator_mutation",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "cwd": "/tmp/rbel-reduce-compilation-trial/source",
+    "started_utc": "2026-12-04T10:54:29.566083+00:00",
+    "returncode": 0,
+    "seconds": 0.26700711250305176,
+    "finished_utc": "2026-12-04T10:54:29.833096+00:00"
+  },
+  {
+    "name": "wasm-static",
+    "command": [
+      "/nix/store/w4raw6jyghzdq5k1qpcwlgai0wb3g8fw-wasmtime-50.0.1/bin/wasmtime",
+      "run",
+      "--dir",
+      ".",
+      "/tmp/rbel-reduce-compilation-trial/confirmation/tests.wasm",
+      "static",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "cwd": "/tmp/rbel-reduce-compilation-trial/source",
+    "started_utc": "2026-12-04T10:54:29.833443+00:00",
+    "returncode": 0,
+    "seconds": 0.2564671039581299,
+    "finished_utc": "2026-12-04T10:54:30.089915+00:00"
+  },
+  {
+    "name": "wasm-changed-shape",
+    "command": [
+      "/nix/store/w4raw6jyghzdq5k1qpcwlgai0wb3g8fw-wasmtime-50.0.1/bin/wasmtime",
+      "run",
+      "--dir",
+      ".",
+      "/tmp/rbel-reduce-compilation-trial/confirmation/tests.wasm",
+      "image_does_not_use_early_cache_for_changed_operand_shape",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "cwd": "/tmp/rbel-reduce-compilation-trial/source",
+    "started_utc": "2026-12-04T10:54:30.090337+00:00",
+    "returncode": 0,
+    "seconds": 0.2527327537536621,
+    "finished_utc": "2026-12-04T10:54:30.343074+00:00"
+  },
+  {
+    "name": "wasm-language",
+    "command": [
+      "/nix/store/w4raw6jyghzdq5k1qpcwlgai0wb3g8fw-wasmtime-50.0.1/bin/wasmtime",
+      "run",
+      "--dir",
+      ".",
+      "/tmp/rbel-reduce-compilation-trial/confirmation/tests.wasm",
+      "tests::bel_language_examples",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "cwd": "/tmp/rbel-reduce-compilation-trial/source",
+    "started_utc": "2026-12-04T10:54:30.343434+00:00",
+    "returncode": 0,
+    "seconds": 1.149515151977539,
+    "finished_utc": "2026-12-04T10:54:31.492954+00:00"
+  },
+  {
+    "name": "wasm-errors",
+    "command": [
+      "/nix/store/w4raw6jyghzdq5k1qpcwlgai0wb3g8fw-wasmtime-50.0.1/bin/wasmtime",
+      "run",
+      "--dir",
+      ".",
+      "/tmp/rbel-reduce-compilation-trial/confirmation/tests.wasm",
+      "tests::bel_reports_call_and_syntax_errors",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "cwd": "/tmp/rbel-reduce-compilation-trial/source",
+    "started_utc": "2026-12-04T10:54:31.493348+00:00",
+    "returncode": 0,
+    "seconds": 0.2806079387664795,
+    "finished_utc": "2026-12-04T10:54:31.773960+00:00"
+  }
+]

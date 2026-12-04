@@ -1,0 +1,15 @@
+{
+  "command": [
+    "direnv",
+    "exec",
+    ".",
+    "sh",
+    "-c",
+    "cd \"$1\" && exec python3 \"$2\"",
+    "sh",
+    "/tmp/rbel-reduce-compilation-trial/source",
+    "/tmp/rbel-reduce-compilation-trial/confirmation/documents.py"
+  ],
+  "cwd": "/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol",
+  "returncode": 0
+}

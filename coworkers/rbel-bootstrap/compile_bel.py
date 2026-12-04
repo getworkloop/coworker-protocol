@@ -69,7 +69,7 @@ tail_regions = {
     "evmark": {"mev", "sigerr"},
 }
 region_globals = {"err", "rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
-optimizer_helpers = {"bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
+optimizer_helpers = {"bootstrap-reduce-join", "bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
 region_helpers = frozenset("""public-region-root public-region-callees public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
@@ -1010,7 +1010,19 @@ def lower_repl_split_lines(params, body):
 
 def render():
     verify_reference()
-    out, table = [], []
+    out, table = lower_optimizer_helper("bootstrap-reduce-join"), []
+    out += [
+        "thread_local! { static REDUCE_JOIN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 4)); }",
+        "fn try_reduce_join(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    let [function, items] = args else { return Ok(None); };",
+        "    if !matches!(function, Value::Primitive(Primitive::Join)) { return Ok(None); }",
+        "    let fuel = REDUCE_JOIN_FUEL.with(Clone::clone);",
+        "    match bootstrap_reduce_join(evaluator, &[items.clone(), fuel]) {",
+        "        Ok(Value::Pair(result)) => Ok(Some(Step::Done(result.borrow().0.clone()))),",
+        "        _ => Ok(None),",
+        "    }",
+        "}", "",
+    ]
     repl_guards = (
         ("repl.rbel.md", "rbel/repl-text-chunk", "(reversed chunks)",
          "(if reversed (join (list (repl-reverse reversed) nil) chunks) chunks)", False),
@@ -1021,7 +1033,7 @@ def render():
         assert syntax(params) == expected_params and syntax(body) == expected_body
         table.append("    (" + ", ".join([
             json.dumps(name), "(0, 0)", json.dumps(expected_params), json.dumps(expected_body),
-            "None", str(bootstrap).lower(), "&[]",
+            "None", str(bootstrap).lower(), "&[]", "None",
         ]) + "),")
     for name in sorted(region_helpers):
         out.extend(lower_optimizer_helper(name, "public-regions.bel"))
@@ -1036,11 +1048,12 @@ def render():
         params, body = read_active_reference(name)
         if name == "=":
             out.extend(lower_binary_equal(params, body))
-        arity = "(2, 2)" if name == "=" else "(0, 0)"
-        code = "Some(try_binary_equal)" if name == "=" else "None"
+        arity = "(2, 2)" if name in ("=", "reduce") else "(0, 0)"
+        code = {"=": "Some(try_binary_equal)", "reduce": "Some(try_reduce_join)"}.get(name, "None")
+        condition = "Some(canonical_private_if)" if name == "reduce" else "None"
         table.append("    (" + ", ".join([
             json.dumps(name), arity, json.dumps(syntax(params)),
-            json.dumps(syntax(body)), code, "true", "&[]",
+            json.dumps(syntax(body)), code, "true", "&[]", condition,
         ]) + "),")
     specializations = {
         "get": (lower_lookup, 2, 3),
@@ -1060,7 +1073,7 @@ def render():
             table.append("    (" + ", ".join([
                 json.dumps(name), f"({minimum}, {maximum})", json.dumps(syntax(params)),
                 json.dumps(syntax(body)), f"Some(try_{call_name(name)})",
-                str(name in bootstrap_compiled).lower(), "&[]",
+                str(name in bootstrap_compiled).lower(), "&[]", "None",
             ]) + "),")
             continue
         lower = Lower(name, params)
@@ -1081,7 +1094,7 @@ def render():
             wrap = f"|eval, args| {routine}(eval, args).map(|value| (!matches!(value, Value::Nil)).then_some(Step::Done(value)))"
         arities = f"(0, {bounded_rest[name]})" if lower.rest is not None else f"({len(params)}, {len(params)})"
         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
-                    json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]"]
+                    json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]", "None"]
         table.append("    (" + ", ".join(metadata) + "),")
     symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
     storage = [f"thread_local! {{ static CONSTANTS: [Value; {len(symbol_indices)}] = [{symbols}]; }}",

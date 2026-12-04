@@ -1,0 +1,22 @@
+{
+  "base": "2eaf829",
+  "reference": "/private/tmp/rbel-reduce-compilation-trial/control.json",
+  "reference_sha256": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234",
+  "driver_sha256": "bf5471900d68fa6f9e82cc08ac291222ae730bca05d2640c8872e4c35051d61e",
+  "workload": {
+    "projects/cwp-launch/repro-dungeon-repl.py": "ba58fd31ca49a5cd0f57292b9ccddd4eea5964bc660c3a1dbc3060b2fb06474a",
+    "projects/cwp-launch/results/dungeon-dogfood-2026-12-03.rbel.md": "18d3d91be95b95224051c66e63ce491f8c4d20fc5c4da4939836f4bc33336a27",
+    "areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md": "e07c4dc356b8bd4816dad30bfa7b76eeb03e500c71a1a8b9dadefd7e41ec110b",
+    "areas/cwr/runtime.rbel.md": "bd672d3a771003e105c693d46dd33ea96fe31f41e698b5224f6abebd275ba5b8"
+  },
+  "native_builds": {
+    "baseline": {
+      "path": "/tmp/rbel-len-source-replay/rbel",
+      "sha256": "cee925b837e678f55a7cc543ee8ba5fde23ae02cd6ff659756b8164ee521e0c3"
+    },
+    "candidate": {
+      "path": "/private/tmp/rbel-reduce-compilation-trial/rbel",
+      "sha256": "66865ecbeeb6f2f2b02a226fb40a9debd7040b32695e481ffa9d1b7a79516f73"
+    }
+  }
+}

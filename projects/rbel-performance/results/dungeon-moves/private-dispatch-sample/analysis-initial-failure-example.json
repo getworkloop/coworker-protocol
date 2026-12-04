@@ -1,0 +1,48 @@
+[
+  {
+    "phase": "examine_bell",
+    "sample": {
+      "id": 4684,
+      "ordinal": 141856,
+      "stratum": "generic_hint",
+      "name": "rbel/load-operator",
+      "route": "generic_body",
+      "class": "fixed",
+      "arity": 1,
+      "envelope_ns": 42,
+      "binding": [
+        122670083,
+        122670125
+      ],
+      "routing": [
+        [
+          122670166,
+          122670166
+        ]
+      ],
+      "template": null,
+      "admission": [
+        122670166,
+        122670208
+      ]
+    },
+    "pieces": [
+      [
+        "binding",
+        122670083,
+        122670125
+      ],
+      [
+        "admission",
+        122670166,
+        122670208
+      ],
+      [
+        "routing",
+        122670166,
+        122670166
+      ]
+    ],
+    "previous_end": 122670208
+  }
+]

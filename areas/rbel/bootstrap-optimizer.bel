@@ -65,3 +65,13 @@
       (let head (car remaining)
         (if (and head (id (type head) 'symbol))
             (bootstrap-simple-fn-expansion (cdr remaining) parameters body (cdr fuel))))))
+
+; Bound the input spine before completing a right fold with primitive join.
+; The singleton envelope distinguishes a successful nil from decline.
+(def bootstrap-reduce-join (xs fuel)
+  (if (no xs) (list nil)
+      (and fuel (pair xs))
+      (let tail (cdr xs)
+        (if (no tail) (list (car xs))
+            (let rest (bootstrap-reduce-join tail (cdr fuel))
+              (if rest (list (join (car xs) (car rest)))))))))

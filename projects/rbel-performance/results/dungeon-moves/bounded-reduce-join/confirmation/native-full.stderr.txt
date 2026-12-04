@@ -1,0 +1,43 @@
+twotwowarning: buildnum was first assigned in bel.rbel.md:4900 and overwritten from an unknown source
+warning: = was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: litnum was first assigned in bel.rbel.md:4842 and overwritten from an unknown source
+warning: or was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: find was first assigned in bel.rbel.md:2371 and overwritten from an unknown source
+warning: = was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: join was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: let was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: catch was first assigned in bel.rbel.md:6864 and overwritten from an unknown source
+warning: coin was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: + was first assigned in bel.rbel.md:4909 and overwritten from an unknown source
+warning: syntax was first assigned in bel.rbel.md:5781 and overwritten from an unknown source
+warning: len was first assigned in bel.rbel.md:4950 and overwritten from an unknown source
+warning: whitec was first assigned in bel.rbel.md:5136 and overwritten from an unknown source
+warning: comfns was first assigned in bel.rbel.md:5016 and overwritten from an unknown source
+warning: mod was first assigned in bel.rbel.md:7043 and overwritten from an unknown source
+warning: / was first assigned in bel.rbel.md:4926 and overwritten from an unknown source
+warning: fn was first assigned in bel.rbel.md:1661 and overwritten from an unknown source
+warning: let was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: with was first assigned in bel.rbel.md:2459 and overwritten from an unknown source
+warning: and was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: or was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: do was first assigned in bel.rbel.md:1819 and overwritten from an unknown source
+warning: order was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/caller.rbel.md:2 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/guide/foundation/base.bel:1
+warning: version was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/caller.rbel.md:3 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/guide/foundation/base.bel:2
+warning: order was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/caller.rbel.md:2 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/guide/bel.rbel.md:7
+warning: version was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/caller.rbel.md:3 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/guide/bel.rbel.md:17
+warning: order was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/caller.rbel.md:2 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/rbel.rbel.md:3
+warning: version was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/caller.rbel.md:3 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381475258542000-7/rbel.rbel.md:4
+warning: prior was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381476357249000-10/main.rbel.md:2 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381476357249000-10/definitions.bel:1
+warning: prior was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381476357249000-10/main.rbel.md:2 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-73153-1796381476357249000-10/definitions.bel:1
+warning: first was first assigned in bel.rbel.md:6846 and overwritten from an unknown source
+warning: bbuf was first assigned in bel.rbel.md:5598 and overwritten from an unknown source
+warning: parseword was first assigned in bel.rbel.md:6012 and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: parsenum was first assigned in bel.rbel.md:6019 and overwritten from an unknown source
+warning: prsymbol was first assigned in bel.rbel.md:6595 and overwritten from an unknown source
+warning: print was first assigned in bel.rbel.md:6518 and overwritten from an unknown source
+warning: symbol was first assigned in bel.rbel.md:2118 and overwritten from an unknown source

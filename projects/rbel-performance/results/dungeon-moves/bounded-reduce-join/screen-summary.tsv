@@ -1,0 +1,13 @@
+case	baseline median [min,max] ns	candidate median [min,max] ns	change percent
+callback-atom-pair	75 [75,76]	77 [75,94]	2.67
+callback-car	61 [61,61]	61 [60,68]	0.00
+callback-join	92 [90,95]	89 [88,104]	-3.26
+callback-no-present	59 [59,61]	60 [59,73]	1.69
+map-car-two	5509 [5489,5581]	4639 [4615,5299]	-15.79
+reduce-count-proof	13166 [12917,13208]	13875 [13541,16375]	5.39
+reduce-join-three	1435 [1434,1479]	599 [597,751]	-58.26
+reduce-join-two	975 [974,984]	464 [457,569]	-52.41
+some-atom-second-tail	1070 [1061,1104]	1069 [1064,1387]	-0.09
+some-atom-two-pairs	1352 [1334,1356]	1377 [1366,1812]	1.85
+some-count-tail-proof	14000 [13917,14042]	13916 [13791,16333]	-0.60
+some-no-two-present	1303 [1302,1307]	1316 [1311,1681]	1.00

@@ -1,0 +1,23 @@
+{
+  "runtime_base": "2eaf829",
+  "source_manifest_sha256": "70796337991f753fdac88576ecf97addf710c39878c6c3d396858a3a24c8064c",
+  "source_content_digest_sha256": "e5240fe6cbad0a7d02e4a3209d7474c8b85aa5551b4dd0ad3ef8da792c8fa200",
+  "candidate_binary_sha256": "66865ecbeeb6f2f2b02a226fb40a9debd7040b32695e481ffa9d1b7a79516f73",
+  "test_binary_sha256": "d80407e30dd8b73ff4eca670c012049d3b5e051b47c93836d7f3c755d3a74b69",
+  "patch_sha256": "1cb4c9de3891af8002346bfbad1541cd11a651b0deb7bccc372bcba18cfe1fcb",
+  "source_files_changed": [
+    "areas/rbel/bootstrap-optimizer.bel",
+    "coworkers/rbel-bootstrap/compile_bel.py",
+    "coworkers/rbel-bootstrap/aot.rs",
+    "coworkers/rbel-bootstrap/library.rs"
+  ],
+  "focused_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "component_pairs": 3,
+  "real_pairs": 1,
+  "parity": true,
+  "provider_calls": 0,
+  "cpu_released": true
+}

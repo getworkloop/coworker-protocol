@@ -1,0 +1,12 @@
+{
+  "base": "2eaf829",
+  "source_hashes": {
+    "bootstrap.rs": "8597a1e9941c7bc6b525f95bedcbe469d9082ce2c5d4e517864da0183642392f",
+    "base.rs": "47f7488027a5ba894c5add58417858d2d59db357c1d55d9b71ff084e6f9401ff",
+    "eval.rs": "968fc46adfb9881cb94df6f0e73c198b1c77057c66ff30ff8b082140bd67dc4b",
+    "document_repl.rs": "b47d46992bec7ba66e734f11d8142af12e3c71521468bda80dfd61f10a91d144",
+    "list_profile.rs": "78cd1cd4901d4596bffc48050d04836e6f1d99a5007eae55ecc291e693e99709"
+  },
+  "binary_sha256": "90835558bb2928af9ab7a618f6ec19fe034adbdcad83d11da113718b8529665d",
+  "coverage": "canonical named private Step::Call entries before AOT only; compiled direct helper calls absent"
+}

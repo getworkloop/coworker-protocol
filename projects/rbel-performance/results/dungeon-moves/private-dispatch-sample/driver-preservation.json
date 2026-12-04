@@ -1,0 +1,6 @@
+{
+  "collect_submit_byte_identical": true,
+  "all_three_original_submit_asts_identical": true,
+  "frame_protocol": "full JSON marker before the only final ANSI prompt; JSON escaped controls; deterministic count validation",
+  "prepared_only": true
+}
