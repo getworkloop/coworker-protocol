@@ -11,3 +11,5 @@ The final explicit error primitive intentionally reports the result through stde
 Run either fixture by passing its absolute path as the sole argument to an RBel binary. The files use private runtime code and local values only. They do not call providers or write application data.
 
 The fix must retain the operand-capture revision across computed-operator evaluation. If that revision changed, the current activation invokes the selected macro on its captured operands without reading or writing an expansion cache. A later quiet activation can cache normally. Transformer-start revision handling remains unchanged.
+
+Captured stdout/stderr and test output keep their original whitespace; directory-local attributes exclude those raw text captures from whitespace lint.

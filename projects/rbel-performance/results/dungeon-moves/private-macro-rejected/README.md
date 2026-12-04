@@ -23,3 +23,5 @@ The final literal result is below 10%; it is not rounded into acceptance. The se
 `computed-operator-fixtures/` preserves a separate genuine correctness bug discovered during confirmation. A computed operator rewrites a source argument spine after operand capture. Normal AND caching exposed stale operands in the rejected candidate; static QUOTE already had the same bug on the baseline. The independent fix carries the operand-capture revision across operator evaluation and bypasses cache lookup/storage for a changed activation while preserving the transformer mutation contract. Final fixed outputs `(old new)` appear in `final-5797190/`; the original baseline and bad-candidate outputs remain alongside the fixtures. This generic fix is retained independently of the rejected optimization.
 
 No executables, generated compiler output, full source archives, or build logs are included. The parent experiment log is maintained separately.
+
+Raw output, fixture endings and unified-diff context retain their original spacing. Directory-local attributes exclude these captured artifacts from whitespace lint; production source and report prose retain normal checks.
