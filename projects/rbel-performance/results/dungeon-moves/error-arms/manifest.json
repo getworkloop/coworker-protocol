@@ -1,0 +1,9 @@
+{
+  "baseline_revision": "04164e2",
+  "candidate_source": "screened-candidate.patch applied to baseline runtime",
+  "driver": "stock reproducer with binary-path/root substitutions",
+  "priming_pairs_excluded": 1,
+  "measured_pairs": 5,
+  "baseline_sha256": "2034521d451519e0a4e20a0f4d1ba1d656168f024db1cbc9a0e44b2ddfba229e",
+  "candidate_sha256": "fc23ed8c9f57fb8a592cf8c5d6c9d46d40ff20474a42353b869c5a74d03c7249"
+}
