@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/private/tmp/rbel-binary-equality-2eaf829/rbel",
+    "--benchmark",
+    "/private/tmp/rbel-binary-equality-2eaf829/screen-source/areas/rbel/screen-equality.rbel.md"
+  ],
+  "returncode": 0,
+  "started_unix": 1796366822.298374,
+  "ended_unix": 1796366822.3223948
+}

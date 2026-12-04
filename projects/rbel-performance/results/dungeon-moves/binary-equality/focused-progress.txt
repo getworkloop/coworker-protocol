@@ -1,0 +1,17 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+START binary_equal_kernel_proper_dotted_atoms_and_fuel
+PASS binary_equal_kernel_proper_dotted_atoms_and_fuel
+START binary_equal_cycles_decline_without_identity_success_and_compare_cars_first
+PASS binary_equal_cycles_decline_without_identity_success_and_compare_cars_first
+START binary_equal_optional_adapter_opaque_pairs_arity_and_data_identity
+PASS binary_equal_optional_adapter_opaque_pairs_arity_and_data_identity
+START binary_equal_seal_never_renews_on_rebind_restore_or_generic_decode
+PASS binary_equal_seal_never_renews_on_rebind_restore_or_generic_decode
+START binary_equal_bundled_macro_shapes_and_protected_descriptor_writes
+PASS binary_equal_bundled_macro_shapes_and_protected_descriptor_writes
+START binary_equal_finite_depth_boundary_matches_original_or_records_divergence
+PASS binary_equal_finite_depth_boundary_matches_original_or_records_divergence

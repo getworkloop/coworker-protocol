@@ -2768,6 +2768,41 @@ One independent real pair preserved exact phase submissions/output and zero prov
 The frozen candidate passed all 193 native tests, all nine selected Wasm groups and 640 document expectations. The effectful and pure cases repeated at 20.391933 → 5.308239 ms and 18.360673 → 3.315620 ms. No document median regressed over 10%. This supports keeping the change; neither component reaches 1 ms.
 
 An excluded prime and five alternating warm Dungeon pairs all preserved exact submissions and rendered outputs, completed, and used zero providers. Medians: startup 22 → 22 ms, load 19223 → 19187 ms, bell 254 → 241 ms, exit 280 → 271 ms. The initial startup flag did not repeat. The move ranges overlap, so record the lower medians without treating them as a clean causal speedup. Both moves still miss 20 ms. [Raw confirmation evidence](results/dungeon-moves/withs-one-layer/README.md)
+## Whole-number validation breakdown and CPU sampling attempt
+
+These diagnostics ran independently on the unchanged merged 2eaf829 runtime after the withs confirmation released the machine. Three direnv runs passed all 16 prepared expectations each. Original structural equality of the number and prepared reconstruction took 0.321903 ms for 5 and 0.565710 ms for 18. Composite whole-count was 0.341534 and 0.593957 ms. Unary extraction, finite spine, proper, callback application and reconstruction were comparatively small. Exact current equality is the measured optimization target. Keep the existing classifier and numeric representation live while investigating generic evaluation of equality. The prepared route observations overlap and are not additive self-time. [Raw numeric evidence](results/dungeon-moves/whole-count-legs/README.md)
+
+In a separate diagnostic, standard macOS sample attempted to attach to the owned RBel PTY child before each original move. The unchanged replay completed with zero providers and exact output parity, but both sampler processes exited 255 without reports. Record no stack attribution or latency claim from this attempt. The original workload, profile preparation, and both errors are preserved. [Sampling attempt](results/dungeon-moves/cpu-sampling-attempt/run/STATUS.md)
+
+
+### Planned bounded structural equality trial
+
+Primary: the exact prepared equality check against the reconstructed 18 value in the recorded whole-count fixture, measured in five alternating pairs. Preserve its same numerator and constant sharing, expectation, and timing boundary. Secondary: the locked binary and ternary checkpoint cases, their whole-count controls, and the two unchanged real Dungeon moves. A 10% local gain and existing correctness/regression guardrails are required for retention. The current work starts from merged 2eaf829 and is independent of pending PRs.
+
+Consider an optional compiled plan for the original private binary equals definition, using a bounded Bel walk that compares cars before cdrs and retains the original VM fallback. Pair identity alone does not prove that the reference returns on a cyclic value. Opaque private closures/primitives report pair type but lack ordinary car/cdr fields, so the new path must decline where the reference could error. Preserve ordinary atom identity, dotted shapes, oversized inputs, and nonbinary calls. Prove dependencies on default private syntax and helper definitions at entry and after reattachment; do not trust a newly attached epoch alone. If this would require a large special-case safeguard, keep the baseline and reconsider compiling the original code instead.
+
+
+For the first safety screen, use a nonrenewable dependency mark from authenticated embedded library, eval, and REPL image activation. The existing attachment marks private globals and their reachable syntax, and the existing dependency tuple catches private global assignments and writes to marked cells. Generic startup-image decode/restore and subsequent reattachment must not create or renew the mark. Gate only the optional equality plan so independent plans keep their existing behavior. This deliberately declines after broader private revision changes; verify admitted comparisons and the real workload rather than assuming useful coverage. The private syntax dependency audit covers normal and/apply descriptors, static if/fn/quote registry lookups and their transformer bodies. Normal comparison reads actual input cells; it caches no results.
+
+
+Initial generator review found the equality source assertion used a desugared fn for the reference bracket expression. The generator receives raw bracket tokens and silently emitted its disabled-compiler sentinel. Direct render exposed the assertion. An in-memory correction with the exact original parser tokens produced one (2,2) optional native row for = and the original source guard, with no unconditional generated callers. Check the actual revised scratch generator before compiling or timing. The historical source and exact 18-value fixture are unchanged.
+
+
+### Structural equality initial screen
+
+The generator correction now emits one guarded optional binary plan with unchanged parsed reference source and no direct compiled-call routing. Six focused native tests passed, including actual plan attachment, pair/atom and opaque fallback, car-first cycle cases, bounded fuel, rebind/restore/reattach and generic image handling, and finite nesting depths from 1 through 300. No proof was inferred from running an unbounded original cycle.
+
+Five alternating direnv pairs used the exact predefined private equality and locked public comparison fixtures. All expectations passed. The prepared 18 comparison improved 0.559146 → 0.009392 ms, and the original whole-count on 18 improved 0.588730 → 0.036018 ms. Nonzero binary checkpoint comparison improved 1.341944 → 0.485585 ms and the ternary comparison improved 1.876665 → 0.564946 ms. Both meet their 1 ms checkpoints in this screen. The original matched Dungeon screen follows before any full-validation decision.
+
+
+The one matched real equality pair completed both moves with exact submissions/output and zero providers. Single observations: startup 18 → 22 ms, load 18.771 → 17.845 s, bell 252 → 214 ms, exit 277 → 231 ms. Preserve the +4 ms startup flag. The component and real screens justify proceeding with frozen native, Wasm, official benchmarks and five real pairs, without inferring medians or completion from this trial. [Full initial screen](results/dungeon-moves/binary-equality/README.md)
+
+
+### Structural equality confirmed on merged 2eaf829
+
+Frozen runtime `85629f55` passed 194 native tests and nine selected Wasm groups. Five alternating paired sweeps passed all 640 official document expectations. The prepared graph lookup improved from 1.073 to 0.509 ms and its dynamic-error variant from 1.252 to 0.675 ms. Both meet the 1 ms target. Increment and length remain above their targets. The original catch/throw and continuation-abort flags had overlapping sub-microsecond ranges. One additional paired run of the complete root document increased only their scratch call counts to 100,000. Abort measured 0.089 µs on both builds, and catch/throw measured 0.094 → 0.089 µs. No repeatable regression above 10% or new document target miss was observed.
+
+After an excluded warmup pair, every submission and rendered output matched across all five alternating real PTY pairs, with zero provider calls. Native startup was 21 → 21 ms, load 18,788 → 17,935 ms, bell 249 → 214 ms, and exit 276 → 229 ms. The bell and exit ranges were disjoint and both still miss 20 ms. Retain the bounded Bel equality plan for review in PR #71. The published evidence compares against unmodified merged main. Validate the integrated runtime after merges before attributing combined gains. [Confirmation, transcripts, and checks](results/dungeon-moves/binary-equality/README.md)
 
 
 ## Trial entry template

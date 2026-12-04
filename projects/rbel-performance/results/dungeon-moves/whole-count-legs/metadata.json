@@ -1,0 +1,17 @@
+{
+  "source_revision": "2eaf829",
+  "binary": "/tmp/rbel-len-source-replay/rbel",
+  "binary_sha256": "cee925b837e678f55a7cc543ee8ba5fde23ae02cd6ff659756b8164ee521e0c3",
+  "fixture_sha256": "0c8eee95407c0a30395853a526ed245dcf1711f133d0de91a90e04ecf3b75247",
+  "invocation": "direnv exec . sh -c 'cd /tmp/rbel-whole-count-legs/source && exec python3 /tmp/rbel-whole-count-legs/run.py'",
+  "cwd": "/private/tmp/rbel-whole-count-legs/source",
+  "python": "/nix/store/3j0hvszcqcb2vwm5dz0xxfb06cx49k86-python3-3.14.10/bin/python3",
+  "environment": {
+    "IN_NIX_SHELL": "impure",
+    "DIRENV_DIR": "-/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol",
+    "DIRENV_FILE": "/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.envrc",
+    "RBEL_AOT_DISABLE": null,
+    "PATH": "/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/coworkers/bin:/nix/store/g8ygy4cj8gizpf47cpycr64fpkimchc8-clang-wrapper-21.1.8/bin:/nix/store/y5zh9q993q99swc083qs3cvxmww1qnp8-clang-21.1.8/bin:/nix/store/s3nhfncnjczym02h4rz782phaz760jr8-coreutils-9.12/bin:/nix/store/4sza0vqq5pq5s91vkqlk21hq040rmrs9-cctools-binutils-darwin-wrapper-1010.6/bin:/nix/store/dmq4zj7r6ws065701klkb549xnf7xldl-cctools-binutils-darwin-1010.6/bin:/nix/store/7140hfasdvg5w7r26004bcdjpjbsybnw-rust-minimal-1.100.0/bin:/nix/store/w4raw6jyghzdq5k1qpcwlgai0wb3g8fw-wasmtime-50.0.1/bin:/nix/store/3j0hvszcqcb2vwm5dz0xxfb06cx49k86-python3-3.14.10/bin:/nix/store/a298bf0l0ycjgasnnwfbv3kf8nyfcawn-xcbuild-0.1.1-unstable-2019-11-20-xcrun/bin:/nix/store/hbm3p1v0bxydsbvy0zh2hbladdf9a4lh-libiconv-115.100.1/bin:/nix/store/s3nhfncnjczym02h4rz782phaz760jr8-coreutils-9.12/bin:/nix/store/vw3ip2b236f1wq8z6d8f8rwpsc8hlhyp-findutils-4.11.0/bin:/nix/store/w9aszqal5ijdqi2jgp2b98xjz445lz6w-diffutils-3.12/bin:/nix/store/dxykv8pfmdhv179ywb3likqa6jvwxkaz-gnused-4.10/bin:/nix/store/88388rrck3fv5wwfx3zk19qml3shx9mh-gnugrep-3.12/bin:/nix/store/f0rw1mxzkv2ws5k2571j3mizg01m91s8-gawk-5.4.1/bin:/nix/store/ghj4cybrkzqv00yy6r3f0174kf3483h0-gnutar-1.35/bin:/nix/store/w7bmask3xz3fhigv27nirzyzmdkd5lpp-gzip-1.15/bin:/nix/store/4a24vmd1hw8bvrmkhcdxi7bpxk3dzf9f-bzip2-1.0.8-bin/bin:/nix/store/n6xg63cj0xxkkfa6rzg7h46r0grjwirp-gnumake-4.4.1/bin:/nix/store/0xvlm2gh32710pjdswinpjqyahpfifiq-bash-5.3p20/bin:/nix/store/h13gf29751i84nwvli0yn7qgsalj7rn8-patch-2.8.1/bin:/nix/store/s1yvjiv8i4p446af349fz519rpdipq8m-xz-5.8.4-bin/bin:/nix/store/0whvy6y8al4ikp2clnkkf6dsjzvpamnf-file-5.48/bin:/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/randallb/.codex/tmp/arg0-macos/codex-arg0ykVFpD:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/randallb/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/Users/randallb/.local/bin:/Users/randallb/.deno/bin:/opt/homebrew/bin:/usr/local/bin:/Users/randallb/.nix-profile/bin:/etc/profiles/per-user/randallb/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/randallb/.orbstack/bin:/Users/randallb/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/Applications/ChatGPT.app/Contents/Resources:/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS"
+  },
+  "no_global_mutations": true
+}

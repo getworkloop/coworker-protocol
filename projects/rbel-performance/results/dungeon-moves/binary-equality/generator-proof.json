@@ -1,0 +1,7 @@
+{
+  "bytes": 335411,
+  "equal_entries": [
+    "    (\"=\", (2, 2), \"args\", \"(if (no (cdr args)) t (some atom args) (all [id _ (car args) ] (cdr args)) (and (apply = (map car args)) (apply = (map cdr args))))\", Some(try_binary_equal), true, &[]),"
+  ],
+  "disabled_sentinel": false
+}

@@ -1,0 +1,6 @@
+
+running 1 test
+test eval::base::aot::binary_equality_tests::binary_equal_seal_never_renews_on_rebind_restore_or_generic_decode ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 0.19s
+

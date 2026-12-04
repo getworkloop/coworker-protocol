@@ -1,0 +1,18 @@
+
+running 6 tests
+test eval::base::aot::binary_equality_tests::binary_equal_bundled_macro_shapes_and_protected_descriptor_writes ... ok
+test eval::base::aot::binary_equality_tests::binary_equal_cycles_decline_without_identity_success_and_compare_cars_first ... ok
+test eval::base::aot::binary_equality_tests::binary_equal_finite_depth_boundary_matches_original_or_records_divergence ... finite equality depth 1: original=value, candidate=value
+finite equality depth 8: original=value, candidate=value
+finite equality depth 32: original=value, candidate=value
+finite equality depth 64: original=value, candidate=value
+finite equality depth 128: original=value, candidate=value
+finite equality depth 255: original=value, candidate=value
+finite equality depth 300: original=value, candidate=value
+ok
+test eval::base::aot::binary_equality_tests::binary_equal_kernel_proper_dotted_atoms_and_fuel ... ok
+test eval::base::aot::binary_equality_tests::binary_equal_optional_adapter_opaque_pairs_arity_and_data_identity ... ok
+test eval::base::aot::binary_equality_tests::binary_equal_seal_never_renews_on_rebind_restore_or_generic_decode ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 188 filtered out; finished in 0.29s
+

@@ -1,0 +1,422 @@
+[
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-18",
+    "seconds": 0.000559146
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-5",
+    "seconds": 0.000316545
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-5",
+    "seconds": 0.000343567
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-18",
+    "seconds": 0.000593929
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.001339021
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001874873
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-18",
+    "seconds": 1.2538e-05
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-5",
+    "seconds": 7.601e-06
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-5",
+    "seconds": 3.0539e-05
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-18",
+    "seconds": 4.7361e-05
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.000529692
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.000590033
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-18",
+    "seconds": 9.215e-06
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-5",
+    "seconds": 5.378e-06
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-5",
+    "seconds": 2.2721e-05
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-18",
+    "seconds": 3.6267e-05
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.00047609
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.000550425
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-18",
+    "seconds": 0.000559628
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-5",
+    "seconds": 0.000319108
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-5",
+    "seconds": 0.000351486
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-18",
+    "seconds": 0.000588075
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.001341944
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001876665
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-18",
+    "seconds": 0.000558613
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-5",
+    "seconds": 0.00031742
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-5",
+    "seconds": 0.000335616
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-18",
+    "seconds": 0.00058873
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.001349592
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001897667
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-18",
+    "seconds": 9.52e-06
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-5",
+    "seconds": 5.431e-06
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-5",
+    "seconds": 2.2558e-05
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-18",
+    "seconds": 3.5695e-05
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.000487965
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.00056176
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-18",
+    "seconds": 9.392e-06
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-5",
+    "seconds": 5.422e-06
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-5",
+    "seconds": 2.2588e-05
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-18",
+    "seconds": 3.5589e-05
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.000485585
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.00056591
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-18",
+    "seconds": 0.000560185
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-5",
+    "seconds": 0.000317976
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-5",
+    "seconds": 0.000336082
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-18",
+    "seconds": 0.000589096
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.001343473
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001873027
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-18",
+    "seconds": 0.000556893
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-5",
+    "seconds": 0.00031629
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-5",
+    "seconds": 0.000334688
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-18",
+    "seconds": 0.000583523
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.001339183
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.00187914
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-18",
+    "seconds": 9.149e-06
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "equal-input-to-prepared-reconstruction-5",
+    "seconds": 5.422e-06
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-5",
+    "seconds": 2.2682e-05
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "document": "equality.rbel.md",
+    "case": "whole-count-original-18",
+    "seconds": 3.6018e-05
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.000484458
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "document": "checkpoint.rbel.md",
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.000564946
+  }
+]

@@ -1,0 +1,13 @@
+
+running 1 test
+test eval::base::aot::binary_equality_tests::binary_equal_finite_depth_boundary_matches_original_or_records_divergence ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 0.04s
+
+finite equality depth 1: original=value, candidate=value
+finite equality depth 8: original=value, candidate=value
+finite equality depth 32: original=value, candidate=value
+finite equality depth 64: original=value, candidate=value
+finite equality depth 128: original=value, candidate=value
+finite equality depth 255: original=value, candidate=value
+finite equality depth 300: original=value, candidate=value

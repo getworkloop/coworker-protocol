@@ -1,0 +1,4 @@
+(def rbel/whole-count (n)
+  (let u (cadr (caddr n))
+    (and (rbel/finite-spine u u) (proper u) (all [id _ t] u)
+         (= n (litnum (list '+ u i1))) (list u))))

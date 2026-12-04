@@ -1,0 +1,15 @@
+{
+  "source_revision": "2eaf829",
+  "primary": "equal-input-to-prepared-reconstruction-18",
+  "selected_leg_ids": [
+    "equal-input-to-prepared-reconstruction-18",
+    "equal-input-to-prepared-reconstruction-5",
+    "whole-count-original-5",
+    "whole-count-original-18"
+  ],
+  "comparator_source": "/tmp/rbel-checkpoint-read-probes/nonzero.rbel.md",
+  "leg_source": "/tmp/rbel-whole-count-legs/legs.rbel.md",
+  "copied_fences_byte_identical": true,
+  "prepared_only": true,
+  "extra_controls": "No standalone plain structural equality/atom controls found in pinned official root fixture; none invented."
+}

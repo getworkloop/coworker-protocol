@@ -1,0 +1,336 @@
+--- a/areas/rbel/bootstrap-optimizer.bel
++++ b/areas/rbel/bootstrap-optimizer.bel
+@@ -35,3 +35,22 @@
+         (list (and (pair e) (pair (car e))
+                    (no (car (car e))) (no (cdr (car e)))
+                    (pair (cdr e)) (id (cadr e) 'loc) (cddr e))))))
++
++; Compare binary trees in car-first order. Each agenda entry pairs the cdr
++; subtrees still to compare. Pair identity is deliberately not a success case:
++; identical cycles exhaust the caller's finite fuel and decline.
++; Return (t)/(nil) for a result, or bare nil when the optional plan must replay.
++(def bootstrap-binary-equal (left right pending fuel)
++  (if (no fuel) nil
++      (pair left)
++        (if (pair right)
++            (bootstrap-binary-equal (car left) (car right)
++              (join (join (cdr left) (cdr right)) pending) (cdr fuel))
++            (list nil))
++      (pair right) (list nil)
++      (id left right)
++        (if pending
++            (bootstrap-binary-equal (car (car pending)) (cdr (car pending))
++              (cdr pending) (cdr fuel))
++            (list t))
++      (list nil)))
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -135,6 +135,7 @@
+     formatting: bool,
+     expansion_revision: u64,
+     bundled_compiler: Option<BundledCompiler>,
++    trusted_bundled_dependencies: Option<(u64, u64)>,
+     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+     compiled_literals: Vec<Value>,
+     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+@@ -274,7 +275,12 @@
+ 
+     fn for_execution(document: Document) -> Result<Self> {
+         #[cfg(rbel_startup_images)]
+-        return Self::restore_library(document, include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")));
++        {
++            let mut evaluator = Self::restore_library(document,
++                include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")))?;
++            evaluator.seal_trusted_bundled_dependencies();
++            return Ok(evaluator);
++        }
+         #[cfg(not(rbel_startup_images))]
+         {
+             let mut evaluator = Self::bootstrap(document)?;
+@@ -416,6 +422,21 @@
+ 
+     fn compiler_dependencies(&self) -> (u64, u64) {
+         (self.syntax_revision, self.globals.revision)
++    }
++
++    // Only call immediately after attaching an authentic bundled embedded image.
++    // Generic image restoration and later compiler attachment never renew this seal.
++    pub(super) fn seal_trusted_bundled_dependencies(&mut self) {
++        if self.trusted_bundled_dependencies.is_none()
++            && self.bundled_compiler.as_ref().is_some_and(|state|
++                state.dependencies == Some(self.compiler_dependencies()))
++        {
++            self.trusted_bundled_dependencies = Some(self.compiler_dependencies());
++        }
++    }
++
++    fn trusted_bundled_dependencies_current(&self) -> bool {
++        self.trusted_bundled_dependencies == Some(self.compiler_dependencies())
+     }
+ 
+     pub(super) fn protect_bundled_compiler(&mut self) {
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -547,7 +547,7 @@
+         let mut evaluator = Self {
+             #[cfg(not(target_os = "wasi"))]
+             codex: None,
+-            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None,
++            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+             compiled_literals: Vec::new(),
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+--- a/coworkers/rbel-bootstrap/startup_image.rs
++++ b/coworkers/rbel-bootstrap/startup_image.rs
+@@ -403,7 +403,7 @@
+             #[cfg(not(target_os = "wasi"))]
+             codex: None,
+             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
+-            expansion_revision: 0, bundled_compiler: None,
++            expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+             compiled_literals: Vec::new(),
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -325,8 +325,12 @@
+     #[cfg(not(rbel_startup_images))]
+     return eval::Evaluator::bundled_document("scratch.rbel.md");
+     #[cfg(rbel_startup_images)]
+-    eval::Evaluator::restore_library(source::Document::stdin()?,
+-        include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))
++    {
++        let mut evaluator = eval::Evaluator::restore_library(source::Document::stdin()?,
++            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))?;
++        evaluator.seal_trusted_bundled_dependencies();
++        Ok(evaluator)
++    }
+ }
+ 
+ #[cfg(rbel_startup_builder)]
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -25,6 +25,7 @@
+                 include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
+             )?;
+             evaluator.activate_bundled_compiler(true);
++            evaluator.seal_trusted_bundled_dependencies();
+             (evaluator, state)
+         }
+         _ => prepare(Evaluator::for_stdin_document()?, startup, &text)?,
+--- a/coworkers/rbel-bootstrap/compile_bel.py
++++ b/coworkers/rbel-bootstrap/compile_bel.py
+@@ -832,6 +832,29 @@
+     ]
+ 
+ 
++def lower_binary_equal(params, body):
++    assert params == "args"
++    assert body == [
++        "if", ["no", ["cdr", "args"]], "t",
++        ["some", "atom", "args"],
++        ["all", "[id", "_", ["car", "args"], "]", ["cdr", "args"]],
++        ["and", ["apply", "=", ["map", "car", "args"]],
++         ["apply", "=", ["map", "cdr", "args"]]],
++    ]
++    return lower_optimizer_helper("bootstrap-binary-equal") + [
++        "thread_local! { static BINARY_EQUAL_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512)); }",
++        "fn try_binary_equal(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
++        "    if !evaluator.trusted_bundled_dependencies_current() { return Ok(None); }",
++        "    let [left, right] = args else { return Ok(None); };",
++        "    let input = [left.clone(), right.clone(), Value::Nil, BINARY_EQUAL_FUEL.with(Clone::clone)];",
++        "    match bootstrap_binary_equal(evaluator, &input) {",
++        "        Ok(Value::Pair(answer)) => Ok(Some(Step::Done(answer.borrow().0.clone()))),",
++        "        _ => Ok(None),",
++        "    }",
++        "}", "",
++    ]
++
++
+ def lower_append(params, body):
+     assert params == "args"
+     assert body == [
+@@ -966,9 +989,13 @@
+         out.extend(Lower(specialized, remaining).render(specialized_body))
+     for name in sorted(guarded_helpers):
+         params, body = read_active_reference(name)
++        if name == "=":
++            out.extend(lower_binary_equal(params, body))
++        arity = "(2, 2)" if name == "=" else "(0, 0)"
++        code = "Some(try_binary_equal)" if name == "=" else "None"
+         table.append("    (" + ", ".join([
+-            json.dumps(name), "(0, 0)", json.dumps(syntax(params)),
+-            json.dumps(syntax(body)), "None", "true", "&[]",
++            json.dumps(name), arity, json.dumps(syntax(params)),
++            json.dumps(syntax(body)), code, "true", "&[]",
+         ]) + "),")
+     specializations = {
+         "get": (lower_lookup, 2, 3),
+--- a/coworkers/rbel-bootstrap/aot.rs
++++ b/coworkers/rbel-bootstrap/aot.rs
+@@ -1562,3 +1562,165 @@
+     }
+ 
+ }
++
++#[cfg(all(test, rbel_startup_images))]
++mod binary_equality_tests {
++    use super::*;
++    use crate::{Reader, eval::{Scope, symbol}};
++
++    fn parse(source: &str) -> Value { Reader::new(source).read_one().unwrap() }
++    fn enabled() -> bool {
++        NATIVE.iter().any(|entry| entry.0 == "=" && entry.4.is_some())
++            && std::env::var_os("RBEL_AOT_DISABLE").is_none()
++    }
++    fn attempt(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
++        let code = NATIVE.iter().find(|entry| entry.0 == "=").unwrap().4.unwrap();
++        code(e, args)
++    }
++    fn kernel(e: &mut Evaluator, left: Value, right: Value, fuel: usize) -> Result<Value> {
++        e.runtime_call("bootstrap-binary-equal", vec![left, right, Value::Nil,
++            list(std::iter::repeat_n(Value::Nil, fuel))])
++    }
++    fn kernel_evaluator() -> Evaluator {
++        let mut e = Evaluator::for_stdin_document().unwrap();
++        let source = include_str!("../../areas/rbel/bootstrap-optimizer.bel");
++        let tail = source.split_once("(def bootstrap-binary-equal ").unwrap().1;
++        e.runtime_form(parse(&format!("(def bootstrap-binary-equal {tail}"))).unwrap();
++        e
++    }
++
++    #[test]
++    fn binary_equal_kernel_proper_dotted_atoms_and_fuel() {
++        let mut e = kernel_evaluator();
++        for (left, right, expected) in [
++            ("nil", "nil", "(t)"), ("a", "a", "(t)"), ("a", "b", "(nil)"),
++            ("(a (b . c))", "(a (b . c))", "(t)"),
++            ("(a . b)", "(a . c)", "(nil)"),
++            ("(a)", "a", "(nil)"), ("a", "(a)", "(nil)"),
++        ] {
++            crate::assert_value(&kernel(&mut e, parse(left), parse(right), 512).unwrap(), expected);
++        }
++        crate::assert_value(&kernel(&mut e, symbol("a"), symbol("b"), 0).unwrap(), "nil");
++        let mut deep = Value::Nil;
++        for _ in 0..300 { deep = Value::pair(deep, Value::Nil); }
++        crate::assert_value(&kernel(&mut e, deep.clone(), deep, 512).unwrap(), "nil");
++    }
++
++    #[test]
++    fn binary_equal_cycles_decline_without_identity_success_and_compare_cars_first() {
++        let mut e = kernel_evaluator();
++        let left = Value::pair(symbol("left"), Value::Nil);
++        let right = Value::pair(symbol("right"), Value::Nil);
++        let (Value::Pair(a), Value::Pair(b)) = (&left, &right) else { unreachable!() };
++        a.borrow_mut().1 = left.clone();
++        b.borrow_mut().1 = right.clone();
++        crate::assert_value(&kernel(&mut e, left.clone(), left.clone(), 32).unwrap(), "nil");
++        crate::assert_value(&kernel(&mut e, left.clone(), right.clone(), 32).unwrap(), "(nil)");
++        a.borrow_mut().1 = Value::Nil;
++        b.borrow_mut().1 = Value::Nil;
++        a.borrow_mut().0 = left.clone();
++        b.borrow_mut().0 = right.clone();
++        a.borrow_mut().1 = symbol("first");
++        b.borrow_mut().1 = symbol("second");
++        crate::assert_value(&kernel(&mut e, left.clone(), right.clone(), 32).unwrap(), "nil");
++        a.borrow_mut().0 = Value::Nil;
++        b.borrow_mut().0 = Value::Nil;
++    }
++
++    #[test]
++    fn binary_equal_optional_adapter_opaque_pairs_arity_and_data_identity() {
++        if !enabled() { return; }
++        let mut e = Evaluator::for_stdin_document().unwrap();
++        assert!(e.trusted_bundled_dependencies_current());
++        let Value::Closure(equal) = &e.globals["="] else { unreachable!() };
++        let plan = equal.aot.get().expect("original private equality must attach");
++        assert_eq!(plan.arity, (2, 2));
++        assert_eq!(plan.dependencies, e.compiler_dependencies());
++        let payload = parse("(a . b)");
++        let before = payload.clone();
++        assert!(matches!(attempt(&mut e, &[payload.clone(), payload.clone()]).unwrap(), Some(Step::Done(_))));
++        assert!(identical(&payload, &before));
++        crate::assert_value(&payload, "(a . b)");
++        for args in [vec![], vec![symbol("a")], vec![symbol("a"), symbol("a"), symbol("a")]] {
++            assert!(attempt(&mut e, &args).unwrap().is_none());
++            crate::assert_value(&e.runtime_call("=", args).unwrap(), "t");
++        }
++        let closure = e.runtime_form(parse("(fn () 'opaque)")).unwrap();
++        for opaque in [closure, Value::Primitive(Primitive::Id)] {
++            assert!(attempt(&mut e, &[opaque.clone(), opaque.clone()]).unwrap().is_none());
++            assert_eq!(e.runtime_call("=", vec![opaque.clone(), opaque.clone()]).err().unwrap(), "expected a pair");
++            assert!(matches!(attempt(&mut e, &[opaque, symbol("atom")]).unwrap(), Some(Step::Done(Value::Nil))));
++        }
++    }
++
++    #[test]
++    fn binary_equal_seal_never_renews_on_rebind_restore_or_generic_decode() {
++        if !enabled() { return; }
++        for name in ["and", "if", "quote", "fn", "apply", "atom", "map", "all", "some", "unrelated-probe"] {
++            let mut e = Evaluator::for_stdin_document().unwrap();
++            assert!(e.trusted_bundled_dependencies_current());
++            let original = e.globals.get(name).cloned();
++            e.globals.insert(name.into(), Value::Nil);
++            e.activate_bundled_compiler(false);
++            assert!(attempt(&mut e, &[symbol("a"), symbol("a")]).unwrap().is_none(), "{name}");
++            if let Some(original) = original { e.globals.insert(name.into(), original); }
++            e.activate_bundled_compiler(false);
++            assert!(!e.trusted_bundled_dependencies_current(), "{name}");
++            assert!(attempt(&mut e, &[symbol("a"), symbol("a")]).unwrap().is_none());
++            if name != "unrelated-probe" {
++                let Value::Closure(reader) = &e.globals["rbel/reader-form"] else { unreachable!() };
++                assert_eq!(reader.aot.get().unwrap().dependencies, e.compiler_dependencies(),
++                    "unrelated reader plan lost after restoring {name}");
++            }
++        }
++        let e = Evaluator::for_stdin_document().unwrap();
++        let bytes = e.encode_startup(&Value::Nil).unwrap();
++        let (mut decoded, _) = Evaluator::decode_startup(crate::source::Document::stdin().unwrap(), &bytes).unwrap();
++        decoded.activate_bundled_compiler(false);
++        assert!(decoded.trusted_bundled_dependencies.is_none());
++        assert!(attempt(&mut decoded, &[symbol("a"), symbol("a")]).unwrap().is_none());
++    }
++
++    #[test]
++    fn binary_equal_finite_depth_boundary_matches_original_or_records_divergence() {
++        if !enabled() { return; }
++        let mut candidate = Evaluator::for_stdin_document().unwrap();
++        let mut original = Evaluator::for_stdin_document().unwrap();
++        original.trusted_bundled_dependencies = None;
++        for depth in [1, 8, 32, 64, 128, 255, 300] {
++            let mut tree = Value::Nil;
++            for _ in 0..depth { tree = Value::pair(tree, Value::Nil); }
++            let expected = original.runtime_call("=", vec![tree.clone(), tree.clone()]);
++            let actual = candidate.runtime_call("=", vec![tree.clone(), tree]);
++            let outcome = |result: &Result<Value>| match result {
++                Ok(_) => "value".to_string(), Err(error) => format!("error: {error}"),
++            };
++            eprintln!("finite equality depth {depth}: original={}, candidate={}", outcome(&expected), outcome(&actual));
++            match (expected, actual) {
++                (Ok(expected), Ok(actual)) => {
++                    crate::assert_value(&expected, "t");
++                    crate::assert_value(&actual, "t");
++                }
++                (Err(expected), Err(actual)) => assert_eq!(expected, actual),
++                _ => panic!("finite equality depth boundary diverged at {depth}; preserve observation before changing policy"),
++            }
++        }
++    }
++
++    #[test]
++    fn binary_equal_bundled_macro_shapes_and_protected_descriptor_writes() {
++        if !enabled() { return; }
++        let mut e = Evaluator::for_stdin_document().unwrap();
++        for (name, tag) in [("and", "mac"), ("if", "static-mac"), ("quote", "static-mac"), ("fn", "static-mac"), ("apply", "mac")] {
++            let fields = super::super::super::proper_list(e.globals[name].clone()).unwrap();
++            crate::assert_value(&fields[0], "lit");
++            crate::assert_value(&fields[1], tag);
++            assert_eq!(fields.len(), 3);
++            if name == "and" { assert!(matches!(&fields[2], Value::Closure(_))); }
++        }
++        let descriptor = e.globals["and"].clone();
++        e.call(Value::Primitive(Primitive::Xdr), vec![descriptor, Value::Nil], &Scope::default(), 0).unwrap();
++        assert!(!e.trusted_bundled_dependencies_current());
++        assert!(attempt(&mut e, &[symbol("a"), symbol("a")]).unwrap().is_none());
++    }
++}

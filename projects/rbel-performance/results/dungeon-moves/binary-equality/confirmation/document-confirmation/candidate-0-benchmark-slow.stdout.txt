@@ -1,0 +1,7 @@
+cold-startup 0.012438500
+bel-stdin-rdc 0.013219583
+bel-stdin-peek 0.013257083
+bel-stdin-read 0.013957375
+cold-print-integer 0.011985416
+cold-add-and-print 0.012330708
+cold-read-and-print-decimal 0.011888333

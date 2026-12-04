@@ -135,6 +135,7 @@ pub(super) struct Evaluator {
     formatting: bool,
     expansion_revision: u64,
     bundled_compiler: Option<BundledCompiler>,
+    trusted_bundled_dependencies: Option<(u64, u64)>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     compiled_literals: Vec<Value>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -274,7 +275,12 @@ impl Evaluator {
 
     fn for_execution(document: Document) -> Result<Self> {
         #[cfg(rbel_startup_images)]
-        return Self::restore_library(document, include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")));
+        {
+            let mut evaluator = Self::restore_library(document,
+                include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")))?;
+            evaluator.seal_trusted_bundled_dependencies();
+            return Ok(evaluator);
+        }
         #[cfg(not(rbel_startup_images))]
         {
             let mut evaluator = Self::bootstrap(document)?;
@@ -416,6 +422,21 @@ impl Evaluator {
 
     fn compiler_dependencies(&self) -> (u64, u64) {
         (self.syntax_revision, self.globals.revision)
+    }
+
+    // Only call immediately after attaching an authentic bundled embedded image.
+    // Generic image restoration and later compiler attachment never renew this seal.
+    pub(super) fn seal_trusted_bundled_dependencies(&mut self) {
+        if self.trusted_bundled_dependencies.is_none()
+            && self.bundled_compiler.as_ref().is_some_and(|state|
+                state.dependencies == Some(self.compiler_dependencies()))
+        {
+            self.trusted_bundled_dependencies = Some(self.compiler_dependencies());
+        }
+    }
+
+    fn trusted_bundled_dependencies_current(&self) -> bool {
+        self.trusted_bundled_dependencies == Some(self.compiler_dependencies())
     }
 
     pub(super) fn protect_bundled_compiler(&mut self) {

@@ -1,0 +1,16 @@
+{
+  "prepared_only": true,
+  "no_runtime_or_sampler_launched": true,
+  "python_ast_parse_passed": true,
+  "source_revision": "2eaf829",
+  "files": {
+    "preservation-audit.json": "dd4f7eed238aa4032a9158a9ec605e7835a37368ef63bc31224592ba21359beb",
+    "prepare-driver.py": "10c8ff99f4330cc1d241c6bddfdc2b6c5f940d079037052a4844dda214fdc180",
+    "analyze-sample.py": "45df3fc38b0dae0ec73ac10b30985e9b61ace4613951746e58b247f155def64b",
+    "README.md": "838ca221c1b89bb06e0a29a0569fc3bbd4b398771799d041039074f33bbf34e8",
+    "original-repro.py": "ba58fd31ca49a5cd0f57292b9ccddd4eea5964bc660c3a1dbc3060b2fb06474a",
+    "sample-dungeon.py": "0925fd703c2ed9edc3d8da9f5659bd88f614ea2389e34d53326d37d47782e63d",
+    "driver.patch": "f8beaaaf73b646d3ee3b384b8f7d0386c3dd088609c21d78b19bd31f9d94a17d",
+    "audit-config.json": "029b6d4ef0cc9e0d9b4a734764280d23d4f242642e71ebfec3040566644b9aec"
+  }
+}

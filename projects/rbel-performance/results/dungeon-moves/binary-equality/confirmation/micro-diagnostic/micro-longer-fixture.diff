@@ -1,0 +1,20 @@
+--- official/benchmark.rbel.md
++++ scratch/benchmark-longer-quantization.rbel.md
+@@ -277,7 +277,7 @@
+ The first nonlocal exit invokes a continuation through a dynamic binding.
+ The second uses the public `catch` and `throw` macros.
+ 
+-```rbel id=bel-continuation-dynamic-abort example
++```rbel id=bel-continuation-dynamic-abort example calls=100000
+ (ccc (fn (c)
+        (dyn abort c
+          (do (abort 'a)
+@@ -285,7 +285,7 @@
+ => a
+ ```
+ 
+-```rbel id=bel-catch-throw example
++```rbel id=bel-catch-throw example calls=100000
+ (catch
+   (throw 'a)
+   (/ 1 0))
