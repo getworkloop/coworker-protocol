@@ -1,0 +1,11 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-vm-calls/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-vm-calls/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-vm-calls/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+
+running 2 tests
+test eval::base::aot::tests::compiled_ordinary_macro_obeys_caller_scope_and_operand_capture ... ok
+test eval::base::aot::tests::compiled_ordinary_macro_returns_fresh_expansions_and_shared_operands ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.03s

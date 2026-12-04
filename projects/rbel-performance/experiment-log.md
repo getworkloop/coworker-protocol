@@ -2910,3 +2910,11 @@ Copy this template for each new trial. Start the entry before editing and update
 - **Decision and follow-up:** What the evidence supports, where the patch lives, what could change the decision, and the next experiment it suggests.
 
 At the end of each pass, summarize which changes held up under confirmation, which ideas were ruled out under the tested conditions, and which uncertainty is worth the next budget.
+
+## December 4. Audited ordinary macro expansion
+
+**Retained for review.** Attach the existing ahead-of-time compiler to an audited closed transformer selected from an ordinary bootstrap macro descriptor. The compiled `and` transformer creates a fresh expansion for each invocation and returns through the ordinary macro continuation. Focused tests cover caller scope, source and computed operator mutation, fresh pairs, operand identity, exactly-once effects, and larger calls that use fallback.
+
+The prepared two-operand median improved from 1.324 to 0.250 µs in the three-pair screen. The live observer matched all 9,001 bell and 9,669 exit admissions to the compiled transformer. On merged `1619841`, five exact provider-free REPL pairs measured bell at 191 → 175 ms and exit at 209 → 186 ms. The median within-pair savings were 10 and 19 ms. Exit included one 266 ms candidate sample. A separate comparison with the same compiler-walk change on both sides measured 186 → 168 ms and 205 → 182 ms, with median paired savings of 8 and 23 ms.
+
+The standalone and combined workload sweeps passed all 750 and 870 expectations, respectively, and neither had a new target miss. The longer private and public append rechecks cleared the initial flags. All 223 optimized native tests and both focused standalone Wasm tests passed. [Reproduction, build identities, and raw results](results/dungeon-moves/ordinary-macro-and/)
