@@ -54,3 +54,14 @@
               (cdr pending) (cdr fuel))
             (list t))
       (list nil)))
+
+; The original fn wrapper's simple arm is pure only under the certified private
+; if descriptor and compiled dependency group. Symbol tails include nil/rest.
+; A bounded decline leaves the original classifier and complex arm untouched.
+(def bootstrap-simple-fn-expansion (remaining parameters body fuel)
+  (if (id (type remaining) 'symbol)
+      (join 'rbel-closure (join parameters (join body nil)))
+      (and fuel (id (type remaining) 'pair))
+      (let head (car remaining)
+        (if (and head (id (type head) 'symbol))
+            (bootstrap-simple-fn-expansion (cdr remaining) parameters body (cdr fuel))))))

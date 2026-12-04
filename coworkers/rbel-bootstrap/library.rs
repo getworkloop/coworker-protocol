@@ -86,6 +86,13 @@ struct LibraryGuard {
 }
 
 impl Library {
+    // prepare() certifies the private descriptor and its registry target. The
+    // caller's current AOT epochs cover later protected syntax/registry edits.
+    pub(super) fn canonical_host_if(&self, globals: &GlobalBindings) -> bool {
+        self.regions.host_if.as_ref().is_some_and(|expected|
+            globals.get("if").is_some_and(|current| identical(current, expected)))
+    }
+
     pub(super) fn prepare(globals: &GlobalBindings) -> Self {
         let mut library = Self::default();
         library.regions.host_if = closure_regions::trusted_host_if(globals);

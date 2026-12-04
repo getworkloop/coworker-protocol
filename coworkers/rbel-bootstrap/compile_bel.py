@@ -14,7 +14,7 @@ root = Path(__file__).resolve().parents[2]
 paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbel/bel.rbel.md", "areas/rbel/rbel.rbel.md")
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
-bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
+host-expand-pattern-fn bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
 proper pair char string literal bootstrap-global-cell inwhere get variable ev mev binding append evmark
 rbel/number-ratio-shape rbel/number-shape rbel/plain-symbol-tail rbel/quoted-chars
 rbel/printable-count rbel/decimal-digit rbel/decimal-count-text rbel/zero-imaginary rbel/decimal-ratio-text rbel/real-number-text
@@ -175,6 +175,7 @@ def read_defs():
     sources.append((root / "areas/rbel/bootstrap-sort.bel").read_text())
     sources.append((root / "areas/rbel/bootstrap-arithmetic.bel").read_text())
     sources.append((root / "areas/rbel/bootstrap-assignment.bel").read_text())
+    sources.append((root / "areas/rbel/bootstrap-patterns.bel").read_text())
     core = (root / "areas/rbel/bootstrap-core.bel").read_text()
     fences = (root / "areas/rbel/bootstrap-fences.bel").read_text()
     for name in sorted(compiled | {"rbel/evaluate-form"}):
@@ -879,6 +880,29 @@ def lower_append(params, body):
     ]
 
 
+def lower_host_expand_pattern_fn(params, body):
+    assert params == ["parameters", "body"]
+    assert body == [
+        "if", ["bootstrap-parameter-list-p", "parameters"],
+        ["bootstrap-expand-fn", "parameters", "body"],
+        ["let", "args", ["host-fresh-name", "'rbel/arguments", ["list", "parameters", "body"]],
+         ["list", "'rbel-closure", "args", ["host-pattern-bind", "parameters", "args", "body"]]],
+    ]
+    out = lower_optimizer_helper("bootstrap-simple-fn-expansion")
+    return out + [
+        "thread_local! { static SIMPLE_FN_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 12)); }",
+        "fn try_host_expand_pattern_fn(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    let [parameters, body] = args else { return Ok(None); };",
+        "    if !evaluator.library.canonical_host_if(&evaluator.globals) { return Ok(None); }",
+        "    let input = [parameters.clone(), parameters.clone(), body.clone(), SIMPLE_FN_SCAN_FUEL.with(Clone::clone)];",
+        "    match bootstrap_simple_fn_expansion(evaluator, &input) {",
+        "        Ok(result) if !matches!(result, Value::Nil) => Ok(Some(Step::Done(result))),",
+        "        _ => Ok(None),",
+        "    }",
+        "}", "",
+    ]
+
+
 def lower_fold(params, body):
     assert params == ["function", "state", "items"]
     assert syntax(body) == "(if items (repl-fold function (function state (car items)) (cdr items)) state)"
@@ -1003,6 +1027,7 @@ def render():
         "inwhere": (lower_inwhere, 1, 1),
         "binding": (lower_binding, 2, 2),
         "append": (lower_append, 0, 13),
+        "host-expand-pattern-fn": (lower_host_expand_pattern_fn, 2, 2),
         "rbel/read-alphabetic-word": (lower_alphabetic_word, 3, 3),
         "rbel/reader-form": (lower_reader_form, 2, 2),
         "rbel/repl-split-lines": (lower_repl_split_lines, 2, 2),

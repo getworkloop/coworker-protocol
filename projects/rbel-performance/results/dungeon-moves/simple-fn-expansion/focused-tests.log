@@ -1,0 +1,16 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+
+running 6 tests
+test eval::base::aot::tests::simple_host_fn_plan_declines_live_if_and_registry_on_reattachment ... ok
+test eval::base::aot::tests::simple_host_fn_plan_declines_complex_opaque_and_bounded_inputs_without_mutation ... ok
+test eval::base::aot::tests::simple_host_fn_plan_declines_before_effectful_complex_helpers ... ok
+test eval::base::aot::tests::simple_host_fn_plan_preserves_original_identity_and_fresh_spines ... ok
+test eval::base::aot::tests::simple_host_fn_plan_attaches_before_and_after_repl_with_exact_source ... ok
+test eval::base::aot::tests::simple_host_fn_plan_cannot_reattach_with_replaced_compiled_dependencies ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 188 filtered out; finished in 6.79s
+

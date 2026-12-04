@@ -1,0 +1,20 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+case	baseline_us	candidate_us	change_percent
+host-expand-pattern-fn-one-direct	0.799000	0.224000	-71.964956
+bootstrap-expand-fn-one-direct	0.308000	0.337000	9.415584
+host-expand-pattern-fn-empty	0.602000	0.271000	-54.983389
+bootstrap-expand-fn-empty	0.295000	0.311000	5.423729
+host-expand-pattern-fn-one	0.839000	0.303000	-63.885578
+bootstrap-expand-fn-one	0.424000	0.426000	0.471698
+host-expand-pattern-fn-two	1.135000	0.313000	-72.422907
+bootstrap-expand-fn-two	0.550000	0.547000	-0.545455
+host-expand-pattern-fn-dotted	0.867000	0.305000	-64.821223
+bootstrap-expand-fn-dotted	0.433000	0.441000	1.847575
+host-expand-pattern-fn-rest	0.648000	0.290000	-55.246914
+bootstrap-expand-fn-rest	0.307000	0.303000	-1.302932
+host-expand-pattern-fn-destructuring	40.085000	37.931000	-5.373581
+

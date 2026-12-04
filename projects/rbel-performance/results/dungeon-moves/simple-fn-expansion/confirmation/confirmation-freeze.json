@@ -1,0 +1,15 @@
+{
+  "base_commit": "2eaf829",
+  "source_files": {
+    "coworkers/rbel-bootstrap/compile_bel.py": "6f92fe122647631029bc4a0e3419a84bf94a26f5fedf301483413fd303fb2f7a",
+    "coworkers/rbel-bootstrap/library.rs": "26f862306a54290062439eaec9800f7726480e3d616962f6968e07e56af7369a",
+    "coworkers/rbel-bootstrap/aot.rs": "7b73320a276be9a987d0b8a50d824aa62a2cbfb826377d207aa15298e7d4e4a4",
+    "areas/rbel/bootstrap-optimizer.bel": "1658d1ea5b990208dfceb762f53e8b5813b3a44aeb17648f7a42aa3185021006"
+  },
+  "patch_sha256": "0614e126b89f0dee81954eb1b2b90dd295624b986166c65e45b7489484a8a475",
+  "runtime_sha256": "106369c514d2305a1a39c6a9fb4cb1be5548d51ea9c41638e2d5becd94311b50",
+  "tests_sha256": "d7221a7811f118988d2b4edf64fed52f59a97c5fe841fb72499babf0201345af",
+  "baseline": "/tmp/rbel-len-source-replay/rbel",
+  "source_root": "/tmp/rbel-host-fn-trial/source",
+  "initial_flags": "isolated direct+11.36%,wrapped+10.62%; authorizedlongbatch+9.42%/+.47%;startup18\u219224ms retained"
+}

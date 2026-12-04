@@ -1,0 +1,53 @@
+{
+  "base": "2eaf829",
+  "candidate_binary_sha256": "106369c514d2305a1a39c6a9fb4cb1be5548d51ea9c41638e2d5becd94311b50",
+  "test_binary_sha256": "d7221a7811f118988d2b4edf64fed52f59a97c5fe841fb72499babf0201345af",
+  "source_unchanged_since_freeze": true,
+  "runtime_build_exit": 0,
+  "test_build_exit": 0,
+  "focused_exit": 0,
+  "focused_tests": 6,
+  "focused_seconds": 6.79,
+  "screen_exit": 0,
+  "screen_pairs": 5,
+  "cases_per_variant": 13,
+  "expectations_passed": 130,
+  "primary_reduction_percent": 71.229404,
+  "unresolved_secondary_flags": [
+    "bootstrap-expand-fn-one-direct +11.356467%",
+    "bootstrap-expand-fn-one +10.623557%"
+  ],
+  "real_screen_run": true,
+  "cpu_released": true,
+  "finished_utc": "2026-12-04T07:45:02.241789+00:00",
+  "commands": [
+    "direnv exec . sh /tmp/rbel-host-fn-trial/source/coworkers/rbel-bootstrap/build.sh /tmp/rbel-host-fn-trial/rbel",
+    "direnv exec . sh /tmp/rbel-host-fn-trial/source/coworkers/rbel-bootstrap/build.sh /tmp/rbel-host-fn-trial/native-tests --test",
+    "direnv exec . /tmp/rbel-host-fn-trial/native-tests simple_host_fn --nocapture",
+    "direnv exec . python3 /tmp/rbel-host-fn-trial/screen.py --candidate /tmp/rbel-host-fn-trial/rbel --output /tmp/rbel-host-fn-trial/screen"
+  ],
+  "real_screen_pairs": 1,
+  "real_exact_source_submission_output_parity": true,
+  "real_provider_calls": 0,
+  "real_milliseconds": {
+    "baseline": {
+      "startup": 18,
+      "load_prepared_adventure": 18901,
+      "examine_bell": 250,
+      "leave_crypt": 276
+    },
+    "candidate": {
+      "startup": 24,
+      "load_prepared_adventure": 16538,
+      "examine_bell": 228,
+      "leave_crypt": 249
+    }
+  },
+  "separate_high_calls_diagnostic_pairs": 1,
+  "original_flags_preserved": true,
+  "high_calls_flags": {
+    "bootstrap-expand-fn-one-direct_change_percent": 9.415584,
+    "bootstrap-expand-fn-one_change_percent": 0.471698
+  },
+  "static_existing_helpers_generated_byte_identical": true
+}
