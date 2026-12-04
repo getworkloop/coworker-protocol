@@ -1,0 +1,23 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+PASS nonzero 1 both expectations
+PASS nonzero 2 both expectations
+PASS nonzero 3 both expectations
+PASS nonzero 4 both expectations
+PASS nonzero 5 both expectations
+case	median_ms	min_ms	max_ms	samples
+captured-nonzero-version-lte-checkpoint-lock-err	1.379542	1.369044	1.410592	5
+captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err	1.923646	1.906721	1.946210	5
+
+PASS predicate 1 both expectations
+PASS predicate 2 both expectations
+PASS predicate 3 both expectations
+PASS predicate 4 both expectations
+PASS predicate 5 both expectations
+case	median_ms	min_ms	max_ms	samples
+prepared-find-predicate-matching-lock-err	0.965889	0.961807	0.976363	5
+prepared-find-predicate-nonmatching-lock-err	0.427065	0.421656	0.435428	5
+

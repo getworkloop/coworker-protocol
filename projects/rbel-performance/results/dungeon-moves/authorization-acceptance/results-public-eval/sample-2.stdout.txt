@@ -1,0 +1,16 @@
+authorize-gm-read-resource-lock-err 0.002681265
+authorize-gm-some-inline-lock-err 0.000622362
+authorize-gm-some-prepared-lock-err 0.000644000
+authorize-gm-accepted-row-predicate-lock-err 0.000366338
+authorize-gm-accepted-row-grantee-lock-err 0.000524644
+authorize-gm-accepted-row-ref-membership-lock-err 0.000542502
+authorize-gm-accepted-row-operation-membership-lock-err 0.000509067
+authorize-you-read-resource-lock-err 0.002663581
+authorize-you-some-inline-lock-err 0.000605254
+authorize-you-some-prepared-lock-err 0.000615673
+authorize-you-accepted-row-predicate-lock-err 0.000369698
+authorize-you-accepted-row-grantee-lock-err 0.000522940
+authorize-you-accepted-row-ref-membership-lock-err 0.000545006
+authorize-you-accepted-row-operation-membership-lock-err 0.000509608
+authorize-gm-foreign-actor-row-predicate-lock-err 0.000355819
+authorize-gm-other-ref-row-predicate-lock-err 0.000363960

@@ -1,0 +1,242 @@
+[
+  {
+    "sample": 1,
+    "case": "authorize-gm-read-resource-lock-err",
+    "seconds": 0.002676746
+  },
+  {
+    "sample": 1,
+    "case": "authorize-gm-some-inline-lock-err",
+    "seconds": 0.000621192
+  },
+  {
+    "sample": 1,
+    "case": "authorize-gm-some-prepared-lock-err",
+    "seconds": 0.000637346
+  },
+  {
+    "sample": 1,
+    "case": "authorize-gm-accepted-row-predicate-lock-err",
+    "seconds": 0.000375104
+  },
+  {
+    "sample": 1,
+    "case": "authorize-gm-accepted-row-grantee-lock-err",
+    "seconds": 0.000523969
+  },
+  {
+    "sample": 1,
+    "case": "authorize-gm-accepted-row-ref-membership-lock-err",
+    "seconds": 0.000547015
+  },
+  {
+    "sample": 1,
+    "case": "authorize-gm-accepted-row-operation-membership-lock-err",
+    "seconds": 0.00050926
+  },
+  {
+    "sample": 1,
+    "case": "authorize-you-read-resource-lock-err",
+    "seconds": 0.002665013
+  },
+  {
+    "sample": 1,
+    "case": "authorize-you-some-inline-lock-err",
+    "seconds": 0.000614867
+  },
+  {
+    "sample": 1,
+    "case": "authorize-you-some-prepared-lock-err",
+    "seconds": 0.000618906
+  },
+  {
+    "sample": 1,
+    "case": "authorize-you-accepted-row-predicate-lock-err",
+    "seconds": 0.00037019
+  },
+  {
+    "sample": 1,
+    "case": "authorize-you-accepted-row-grantee-lock-err",
+    "seconds": 0.000523302
+  },
+  {
+    "sample": 1,
+    "case": "authorize-you-accepted-row-ref-membership-lock-err",
+    "seconds": 0.0005484
+  },
+  {
+    "sample": 1,
+    "case": "authorize-you-accepted-row-operation-membership-lock-err",
+    "seconds": 0.00050985
+  },
+  {
+    "sample": 1,
+    "case": "authorize-gm-foreign-actor-row-predicate-lock-err",
+    "seconds": 0.00035576
+  },
+  {
+    "sample": 1,
+    "case": "authorize-gm-other-ref-row-predicate-lock-err",
+    "seconds": 0.000362708
+  },
+  {
+    "sample": 2,
+    "case": "authorize-gm-read-resource-lock-err",
+    "seconds": 0.002681265
+  },
+  {
+    "sample": 2,
+    "case": "authorize-gm-some-inline-lock-err",
+    "seconds": 0.000622362
+  },
+  {
+    "sample": 2,
+    "case": "authorize-gm-some-prepared-lock-err",
+    "seconds": 0.000644
+  },
+  {
+    "sample": 2,
+    "case": "authorize-gm-accepted-row-predicate-lock-err",
+    "seconds": 0.000366338
+  },
+  {
+    "sample": 2,
+    "case": "authorize-gm-accepted-row-grantee-lock-err",
+    "seconds": 0.000524644
+  },
+  {
+    "sample": 2,
+    "case": "authorize-gm-accepted-row-ref-membership-lock-err",
+    "seconds": 0.000542502
+  },
+  {
+    "sample": 2,
+    "case": "authorize-gm-accepted-row-operation-membership-lock-err",
+    "seconds": 0.000509067
+  },
+  {
+    "sample": 2,
+    "case": "authorize-you-read-resource-lock-err",
+    "seconds": 0.002663581
+  },
+  {
+    "sample": 2,
+    "case": "authorize-you-some-inline-lock-err",
+    "seconds": 0.000605254
+  },
+  {
+    "sample": 2,
+    "case": "authorize-you-some-prepared-lock-err",
+    "seconds": 0.000615673
+  },
+  {
+    "sample": 2,
+    "case": "authorize-you-accepted-row-predicate-lock-err",
+    "seconds": 0.000369698
+  },
+  {
+    "sample": 2,
+    "case": "authorize-you-accepted-row-grantee-lock-err",
+    "seconds": 0.00052294
+  },
+  {
+    "sample": 2,
+    "case": "authorize-you-accepted-row-ref-membership-lock-err",
+    "seconds": 0.000545006
+  },
+  {
+    "sample": 2,
+    "case": "authorize-you-accepted-row-operation-membership-lock-err",
+    "seconds": 0.000509608
+  },
+  {
+    "sample": 2,
+    "case": "authorize-gm-foreign-actor-row-predicate-lock-err",
+    "seconds": 0.000355819
+  },
+  {
+    "sample": 2,
+    "case": "authorize-gm-other-ref-row-predicate-lock-err",
+    "seconds": 0.00036396
+  },
+  {
+    "sample": 3,
+    "case": "authorize-gm-read-resource-lock-err",
+    "seconds": 0.002705854
+  },
+  {
+    "sample": 3,
+    "case": "authorize-gm-some-inline-lock-err",
+    "seconds": 0.000628483
+  },
+  {
+    "sample": 3,
+    "case": "authorize-gm-some-prepared-lock-err",
+    "seconds": 0.000630598
+  },
+  {
+    "sample": 3,
+    "case": "authorize-gm-accepted-row-predicate-lock-err",
+    "seconds": 0.000369944
+  },
+  {
+    "sample": 3,
+    "case": "authorize-gm-accepted-row-grantee-lock-err",
+    "seconds": 0.000525571
+  },
+  {
+    "sample": 3,
+    "case": "authorize-gm-accepted-row-ref-membership-lock-err",
+    "seconds": 0.000546296
+  },
+  {
+    "sample": 3,
+    "case": "authorize-gm-accepted-row-operation-membership-lock-err",
+    "seconds": 0.000507283
+  },
+  {
+    "sample": 3,
+    "case": "authorize-you-read-resource-lock-err",
+    "seconds": 0.002653783
+  },
+  {
+    "sample": 3,
+    "case": "authorize-you-some-inline-lock-err",
+    "seconds": 0.000606606
+  },
+  {
+    "sample": 3,
+    "case": "authorize-you-some-prepared-lock-err",
+    "seconds": 0.000627012
+  },
+  {
+    "sample": 3,
+    "case": "authorize-you-accepted-row-predicate-lock-err",
+    "seconds": 0.000365667
+  },
+  {
+    "sample": 3,
+    "case": "authorize-you-accepted-row-grantee-lock-err",
+    "seconds": 0.000538171
+  },
+  {
+    "sample": 3,
+    "case": "authorize-you-accepted-row-ref-membership-lock-err",
+    "seconds": 0.000544825
+  },
+  {
+    "sample": 3,
+    "case": "authorize-you-accepted-row-operation-membership-lock-err",
+    "seconds": 0.000513935
+  },
+  {
+    "sample": 3,
+    "case": "authorize-gm-foreign-actor-row-predicate-lock-err",
+    "seconds": 0.000379225
+  },
+  {
+    "sample": 3,
+    "case": "authorize-gm-other-ref-row-predicate-lock-err",
+    "seconds": 0.000360638
+  }
+]

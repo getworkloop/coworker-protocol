@@ -1,0 +1,12 @@
+{
+  "capture": "nonzero-pty.json",
+  "capture_phase": "diagnostic_nonzero_checkpoint",
+  "record": "dungeon-crawler/door-message actual graph record after unchanged observed moves",
+  "version": 5,
+  "requested_checkpoint": 18,
+  "latest": 18,
+  "independent_checks": "0<version<checkpoint and checkpoint=latest passed in live REPL",
+  "provider_calls": 0,
+  "preparation": "canonical numeric structure equivalent to captured values; latest aliases checkpoint",
+  "note": "comparator-only; graph is not reloaded per sample; not a real workflow timing cohort"
+}

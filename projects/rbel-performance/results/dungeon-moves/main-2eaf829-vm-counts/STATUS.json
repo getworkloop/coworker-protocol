@@ -1,0 +1,17 @@
+{
+  "completed": true,
+  "build_exit_code": 0,
+  "workflow_driver_exit_code": 0,
+  "source_revision": "2eaf829",
+  "provider_calls": 0,
+  "exact_parity": true,
+  "report_json_and_placement_valid": true,
+  "terminal_route_conservation_per_identity": true,
+  "finished_utc": "2026-12-04T07:23:39.560385+00:00",
+  "cpu_released": true,
+  "not_benchmark": true,
+  "raw": "run/diagnostic.json",
+  "counts": "run/counts.json",
+  "summary": "run/summary.txt",
+  "external_sampling_attempted": false
+}

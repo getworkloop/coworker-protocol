@@ -2705,6 +2705,55 @@ The existing canonical macro expander can be tested for one-layer withs expansio
 The frozen PR #68 candidate passed all 190 native tests and nine selected Wasm filters. Five alternating sweeps through direnv passed all 65 benchmark expectations on both binaries. The official 512-cell append fell from 1.996070 to 0.036125 ms, meeting 1 ms. No document median regressed by more than 10%.
 
 The excluded prime and five warm measured Dungeon pairs matched all submitted source and rendered output, completed and used zero providers. Startup was 23 → 23 ms, load 19272 → 19260 ms, bell 254 → 262 ms and exit 284 → 286 ms. The earlier single-run startup flag did not repeat. Both move ranges overlap and neither move reaches 20 ms. Retain the verified append component gain. Refresh the shared move profile after this milestone, including the demonstrated withs call site and broader evaluator costs. [Full evidence](results/dungeon-moves/append-scan/README.md)
+## Refreshed shared move profile after len
+
+Merged main 2eaf829 was profiled independently while the verified append milestone awaited approval. Full phase submissions and rendered output exactly matched an uninstrumented main control after removing the profiler's four named diagnostic lines. Both runs completed without providers. Instrumented bell/exit wall observations were 268/297 ms. These single runs locate costs; use the paired confirmation for performance claims.
+
+Balanced observed segments (bell / exit): rule-response 30.689 / 31.085 ms, finish-response 25.778 / 25.240 ms, demo-read 22.435 / 29.219 ms, read-resource 15.439 / 22.606 ms, authorize 13.967 / 17.858 ms. There were 12 / 14 demo-read calls. Comparisons using <= occupy 5.670 / 9.533 ms in the sweep. The rule-response begins with a real three-binding withs, but the named region alone does not measure expansion. Preparation guards overlap these intervals. The remaining unnamed time and the exit move wrapper cannot be compared directly because the loaded move is only named at entry on exit.
+
+Keep the previously isolated sequential withs cases for a one-layer canonical expansion experiment after the append milestone. In parallel with the external merge wait, isolate checkpoint predicates and real prepared graph read calls through the same public lock and err bindings. Existing find benchmarks cover plain or err-only paths. Add a representative 1 ms case if the new measurements expose a distinct miss. [Raw profile and parity](results/dungeon-moves/main-2eaf829-profile/README.md)
+
+
+## Checkpoint-zero graph read baseline
+
+Five direnv samples of the unchanged 2eaf829 runtime passed all 12 prepared cases. With the Dungeon lock and err bindings, find took 1.291508 ms, read 1.333865 ms, authorized latest read 7.318413 ms and authorized exact-checkpoint read 7.318217 ms. The binary comparison took 0.912194 ms and the three-operand range check 1.209083 ms. The actual inbox/version zero fixture and full envelopes are preserved; these numbers are nested components and cannot be added as self-time.
+
+Add locked find, read, and latest authorized read to the prepared graph 1 ms tier. Preserve the original three cases byte for byte. Follow the initial survey with an independently verified nonzero checkpoint from the prepared adventure, and separate the exact captured find predicate on matching and skipping records. [Raw zero samples](results/dungeon-moves/checkpoint-read-probes/README.md)
+
+The standard live PTY workflow captured actual version 5, checkpoint 18 and latest 18 after the unchanged two moves; first four phases matched the uninstrumented control exactly. It completed without providers. A separate loaded document had denied the same invocation source under its load policy, and that failure is preserved. Five portable prepared-input samples measured the locked binary comparison at 1.379542 ms and the locked ternary range check at 1.923646 ms, with all expectations passing. Add these distinct misses to the root 1 ms tier. The actual-value provenance, canonical representation and latest/checkpoint identity are retained.
+
+The timing difference does not yet identify which comparison route executes. The existing guarded library admits ordinary lock and err frames. The static two-real lowerer handles proved binary operands, while three-way and variable-driven comparisons have different eligibility. The private whole-order path also maps a structural number check over all inputs before comparing counts. Measure actual locked admission and the prepared callback before choosing between reducing entry overhead and reusing the existing compiled Bel value checks.
+
+
+Five separate captured-predicate samples on the fresh graph checked both branches of the original four-field destructuring closure. With prepared capture and record, matching took 0.965889 ms and nonmatching took 0.427065 ms. The latter skips the checkpoint comparison. Both are below 1 ms; retain their raw diagnostic samples without another official case. Use the real nonzero standalone comparisons and whole-read cases to track the current misses.
+
+
+### Prepared comparison route decomposition
+
+Three separate direnv samples passed all twelve expectations on merged 2eaf829. Under identical prepared lock/err frames, direct fast-library returns a singleton result for both public comparisons, so these otherwise ordinary dynamic bindings do not force this call to fall back. Prepared public binary/ternary took 1.007251/1.513393 ms, direct bridge 0.974143/1.489675 ms, and private whole-le 0.975074/1.501353 ms. Matching public rest-identity controls were 0.276291/0.439389 ms. Compare these overlapping observations without subtracting them as self-time.
+
+The existing private whole-count took 0.344942 ms for 5 and 0.598490 ms for 18. The already compiled Bel checked-real-part took 0.001532/0.002361 ms on the same verified values with prepared 64-step fuel and retained original field identity. The evidence points toward reuse of that validator in the existing private whole-number classifier. Before prototyping, check exact shape/identity, shared constants, live helper mutations and dependencies, and untouched fallback for unsupported values. Keep the original locked public comparator cases as future candidate inputs. [Raw route probes](results/dungeon-moves/checkpoint-read-probes/order-routes/README.md)
+
+
+### GM authorization acceptance component
+
+Three corrected public-evaluation samples on unchanged merged `2eaf829` passed all 16 diagnostic expectations. The full original GM authorization acceptance measured 2.681265 ms (2.676746–2.705854), above its new 1 ms component target. Inline/prepared some and direct predicate controls remained below 1 ms and do not establish callback-construction overhead; these inclusive observations overlap and must not be subtracted as self-times. The first private closure-mode attempt failed before timed output because `dyn` is public syntax; its original fixture and raw failure are retained alongside the header-only correction.
+
+The official graph case runs the exact locked GM read-resource form and `(gm t)` actor and graph identity check. Its setup reuses the original first GM session and appends the operation and grant aliases. The complete seven-case PR #69 graph document passed all 35 expectations in five serial runs on the unchanged main-equivalent runtime. The GM authorization median was 2.712623 ms (2.666863–2.959062), above the 1 ms target and buffer. [Raw authorization evidence](results/dungeon-moves/authorization-acceptance/README.md)
+
+
+### VM dispatch counts on both original moves
+
+A separate count-only build of merged `2eaf829` replayed both unchanged provider-free moves. All phases matched the clean control after removing the two diagnostic lines. Bell and exit made 3.14 and 3.58 million private VM dispatches, with 313,552 and 360,307 generic closure body entries. The generic `host-expand-pattern-fn` accounted for 40,140 and 42,721 entries. The already compiled `bootstrap-expand-fn` ran 40,050 and 42,637 times. The source calls the compiled simple expander after the parameter classifier succeeds. Profile that generic wrapper and its simple-path control against identical prepared operands before choosing a compiler change.
+
+On both moves, region dispatch built 12 canonical bridge lists and examined 924 rows. Reusable templates numbered 218 and 249, with 47 cold or invalidated entries per move. These counts locate repeated work and leave its time cost open. Direct generated calls can bypass the counted step entry. [Counts, original output parity and reproducible instrumentation](results/dungeon-moves/main-2eaf829-vm-counts/findings.md)
+
+
+### Prepared private fn expansion profile
+
+Three serial samples on merged `2eaf829` passed all 39 expectations. The direct host transformer on one symbol took 0.793 µs (0.792–0.825), versus 0.316 µs (0.314–0.320) for its compiled simple helper with the same prepared operands. Empty, two-symbol, dotted, and rest controls showed the same direction. The wrapped destructuring case measured 40.593 µs. All cases meet 1 ms per operation. The original move counts justify screening a guarded simple-arm optimization on the whole workflow alongside the prepared fixture.
+
+The Python emitter can lower the unchanged host transformer body. The complex arm can invoke live rebound helpers with effects before constructing its result. Prepare an optional simple-arm plan and require an unchanged canonical classifier and expansion dependency proof before it runs. Keep the exact live transformer on decline and verify the behavior of identity, type checks, and errors before testing any speedup. [Cases, raw samples, and generator preflight](results/dungeon-moves/host-fn-expansion/README.md)
 
 
 ## Trial entry template

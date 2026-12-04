@@ -1,0 +1,92 @@
+
+PHASE startup control 0.019 diag 0.134 parity True
+
+PHASE load_prepared_adventure control 19.098 diag 20.053 parity True
+META {'total_ms': 19593.31525, 'pending': 0, 'crossing': 0, 'excluded': []}
+DEEPEST COMPLETED/BALANCED (nonoverlapping)
+<unobserved> ms 11248.946 calls 0 inclusive_ms 0.0
+map ms 4885.437 calls 595 inclusive_ms 18650.157
+all ms 1365.703 calls 327 inclusive_ms 3845.532
+dups ms 696.17 calls 644 inclusive_ms 3239.44
+mem ms 498.232 calls 605 inclusive_ms 498.232
+foldl ms 433.764 calls 111 inclusive_ms 3198.789
+len ms 131.196 calls 50 inclusive_ms 131.196
+adjoin ms 67.3 calls 96 inclusive_ms 155.864
+atom ms 46.547 calls 11736 inclusive_ms 46.547
+put ms 39.188 calls 36 inclusive_ms 72.018
+cons ms 33.398 calls 7413 inclusive_ms 33.398
+rem ms 25.452 calls 36 inclusive_ms 32.534
++ ms 18.984 calls 18 inclusive_ms 18.984
+<= ms 15.601 calls 14 inclusive_ms 15.601
+std/field ms 14.49 calls 850 inclusive_ms 14.49
+dedup ms 11.508 calls 15 inclusive_ms 629.376
+trap ms 11.189 calls 15 inclusive_ms 24.165
+keep ms 10.902 calls 51 inclusive_ms 10.902
+flip ms 8.595 calls 30 inclusive_ms 8.595
+no ms 5.036 calls 1727 inclusive_ms 5.036
+some ms 4.708 calls 353 inclusive_ms 4.714
+part ms 4.306 calls 15 inclusive_ms 4.306
+find ms 2.737 calls 3 inclusive_ms 3.446
+append ms 2.56 calls 545 inclusive_ms 2.56
+with guard measured ms 213.944 sum 19593.31525
+UNMATCHED []
+
+PHASE examine_bell control 0.266 diag 0.268 parity True
+META {'total_ms': 259.984459, 'pending': 5, 'crossing': 5, 'excluded': ['cwr/demo-dispatch-response', 'cwr/demo-post', 'cwr/demo-request-message-invocation', 'cwr/request-invocation', 'text-adventuring/submit-reply']}
+DEEPEST COMPLETED/BALANCED (nonoverlapping)
+<unobserved> ms 66.743 calls 0 inclusive_ms 0.0
+text-adventuring/rule-response ms 30.689 calls 1 inclusive_ms 99.54
+cwr/demo-finish-response ms 25.778 calls 1 inclusive_ms 40.701
+cwr/demo-read ms 22.435 calls 12 inclusive_ms 22.435
+cwr/send-message ms 16.692 calls 1 inclusive_ms 34.953
+cwr/read-resource ms 15.439 calls 4 inclusive_ms 38.028
+cwr/demo-authorize ms 13.967 calls 7 inclusive_ms 14.839
+cwr/demo-admit-response ms 11.269 calls 1 inclusive_ms 15.593
+cwr/open-session ms 7.33 calls 1 inclusive_ms 7.459
+<= ms 5.67 calls 4 inclusive_ms 5.67
+put ms 4.228 calls 4 inclusive_ms 7.76
+cwr/await-outcome ms 3.99 calls 1 inclusive_ms 5.96
+cwr/demo-commit ms 3.935 calls 3 inclusive_ms 3.982
++ ms 3.501 calls 3 inclusive_ms 3.501
+cwr/demo-delivery ms 3.46 calls 1 inclusive_ms 5.25
+text-adventuring/scenario ms 3.22 calls 1 inclusive_ms 15.249
+map ms 2.967 calls 2 inclusive_ms 8.738
+rem ms 2.788 calls 4 inclusive_ms 3.498
+cwr/demo-append-ref ms 2.446 calls 2 inclusive_ms 6.429
+cwr/demo-fail-unfinished-response ms 2.428 calls 1 inclusive_ms 4.34
+dungeon-crawler/read ms 2.125 calls 2 inclusive_ms 19.972
+cwr/demo-retry ms 1.436 calls 2 inclusive_ms 1.436
+std/field ms 0.985 calls 56 inclusive_ms 0.985
+some ms 0.934 calls 10 inclusive_ms 0.937
+with guard measured ms 18.392 sum 259.984459
+UNMATCHED [('cwr/demo-post', 21254167), ('cwr/demo-dispatch-response', 58910417), ('text-adventuring/submit-reply', 168120584), ('cwr/request-invocation', 170723209), ('cwr/demo-request-message-invocation', 171721959)]
+
+PHASE leave_crypt control 0.281 diag 0.297 parity True
+META {'total_ms': 288.657625, 'pending': 5, 'crossing': 6, 'excluded': ['cwr/demo-dispatch-response', 'cwr/demo-post', 'cwr/demo-request-message-invocation', 'cwr/request-invocation', 'text-adventuring/submit-reply']}
+DEEPEST COMPLETED/BALANCED (nonoverlapping)
+dungeon-play/move ms 53.212 calls 1 inclusive_ms 250.051
+text-adventuring/rule-response ms 31.085 calls 1 inclusive_ms 101.542
+cwr/demo-read ms 29.219 calls 14 inclusive_ms 29.219
+cwr/demo-finish-response ms 25.24 calls 1 inclusive_ms 40.305
+cwr/read-resource ms 22.606 calls 6 inclusive_ms 58.857
+cwr/demo-authorize ms 17.858 calls 9 inclusive_ms 18.945
+cwr/send-message ms 16.483 calls 1 inclusive_ms 34.589
+cwr/demo-admit-response ms 11.346 calls 1 inclusive_ms 15.716
+<unobserved> ms 9.801 calls 0 inclusive_ms 0.0
+<= ms 9.533 calls 6 inclusive_ms 9.533
+len ms 8.409 calls 1 inclusive_ms 8.409
+cwr/open-session ms 7.298 calls 1 inclusive_ms 7.429
+cwr/await-outcome ms 4.196 calls 1 inclusive_ms 6.359
+put ms 4.099 calls 4 inclusive_ms 7.482
+cwr/demo-commit ms 3.956 calls 3 inclusive_ms 4.001
+cwr/demo-delivery ms 3.62 calls 1 inclusive_ms 5.395
+dungeon-crawler/read ms 3.434 calls 4 inclusive_ms 41.06
++ ms 3.39 calls 3 inclusive_ms 3.39
+text-adventuring/scenario ms 3.175 calls 1 inclusive_ms 15.809
+map ms 3.057 calls 2 inclusive_ms 8.982
+rem ms 2.692 calls 4 inclusive_ms 3.35
+cwr/demo-fail-unfinished-response ms 2.471 calls 1 inclusive_ms 4.667
+cwr/demo-retry ms 2.314 calls 2 inclusive_ms 2.314
+cwr/demo-append-ref ms 2.269 calls 2 inclusive_ms 6.057
+with guard measured ms 18.383 sum 288.657625
+UNMATCHED [('cwr/demo-post', 13785291), ('cwr/demo-dispatch-response', 51256833), ('text-adventuring/submit-reply', 161443208), ('cwr/request-invocation', 164107541), ('cwr/demo-request-message-invocation', 165145208)]

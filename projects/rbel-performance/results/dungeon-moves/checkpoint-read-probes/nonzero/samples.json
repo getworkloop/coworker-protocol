@@ -1,0 +1,52 @@
+[
+  {
+    "sample": 1,
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.001410592
+  },
+  {
+    "sample": 1,
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001919827
+  },
+  {
+    "sample": 2,
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.001401815
+  },
+  {
+    "sample": 2,
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001925035
+  },
+  {
+    "sample": 3,
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.001369044
+  },
+  {
+    "sample": 3,
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001923646
+  },
+  {
+    "sample": 4,
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.001377881
+  },
+  {
+    "sample": 4,
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.00194621
+  },
+  {
+    "sample": 5,
+    "case": "captured-nonzero-version-lte-checkpoint-lock-err",
+    "seconds": 0.001379542
+  },
+  {
+    "sample": 5,
+    "case": "captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001906721
+  }
+]

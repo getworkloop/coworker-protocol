@@ -1,0 +1,26 @@
+[
+  {
+    "phase": "startup",
+    "phase_matches": true,
+    "submission_matches": true,
+    "rendered_output_matches": true
+  },
+  {
+    "phase": "load_prepared_adventure",
+    "phase_matches": true,
+    "submission_matches": true,
+    "rendered_output_matches": true
+  },
+  {
+    "phase": "examine_bell",
+    "phase_matches": true,
+    "submission_matches": true,
+    "rendered_output_matches": true
+  },
+  {
+    "phase": "leave_crypt",
+    "phase_matches": true,
+    "submission_matches": true,
+    "rendered_output_matches": true
+  }
+]

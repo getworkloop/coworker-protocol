@@ -1,0 +1,3 @@
+case	median_ms	min_ms	max_ms	samples
+captured-nonzero-version-lte-checkpoint-lock-err	1.379542	1.369044	1.410592	5
+captured-zero-lte-nonzero-checkpoint-lte-latest-lock-err	1.923646	1.906721	1.946210	5

@@ -1,0 +1,77 @@
+(load "../cwp/cwp.rbel.md")
+(def cwr/initialize-graph (configuration)
+  (let records (map (fn ((ref data readers)) (list ref 0 readers data))
+                    (std/field configuration 'resources))
+    (list configuration (list (list 0 records nil)))))
+
+(def cwr/demo-state (instance)
+  (car (cadr instance)))
+
+(def cwr/demo-commit (instance checkpoint records sends)
+  (xar (cadr instance)
+       (list checkpoint (append records (cadr (cwr/demo-state instance))) sends)))
+
+(def cwr/demo-find (instance ref checkpoint)
+  (find (fn ((record-ref version readers data))
+          (and (= ref record-ref) (<= version checkpoint)))
+        (cadr (cwr/demo-state instance))))
+
+(def cwr/demo-read (instance actor ref checkpoint)
+  (let record (cwr/demo-find instance ref checkpoint)
+    (if (and record (mem actor (caddr record)))
+        record
+        (err 'resource-unavailable))))
+```
+
+`cwr/open-session` checks the participant's integration against the graph's
+bindings. Loading the runtime again preserves existing session handles, so
+separate adventure documents can share one REPL. Later calls use the session to identify the participant for grant
+checks and authorship. Reading a resource requires a grant for the operation
+and access to that resource. A read reports both the requested checkpoint and
+the version of the resource found there.
+
+```rbel code=demo-sessions
+(if (no (get 'cwr/demo-sessions globe id))
+    (set cwr/demo-sessions nil))
+
+(def cwr/open-session (runtime instance participant integration)
+  (let fixture (car instance)
+    (if (and integration
+             (id runtime (std/field fixture 'runtime_ref))
+             (or (id integration (std/field (std/field fixture 'bindings) participant))
+                 (std/field (std/field fixture 'software_responses)
+                   (list participant integration))))
+        (let session (list 'session)
+          (set cwr/demo-sessions
+            (cons (list session participant instance integration) cwr/demo-sessions))
+          session)
+        (err 'invalid-session-binding))))
+
+(def cwr/demo-session-binding (session)
+  (or (cdr (find (fn (entry) (id session (car entry))) cwr/demo-sessions))
+      (err 'invalid-session)))
+
+(def cwr/demo-session (session)
+  (let (actor instance integration) (cwr/demo-session-binding session)
+    (list actor instance)))
+
+(def cwr/demo-authorize (session operation grants)
+  (let (actor instance) (cwr/demo-session session)
+    (if (some (fn ((ref grantee operations))
+                (and (id actor grantee) (mem ref grants) (mem operation operations)))
+              (std/field (car instance) 'grants))
+        (list actor instance)
+        (err 'permission-denied))))
+
+(def cwr/read-resource (session ref at grants)
+  (let (actor instance) (cwr/demo-authorize session 'read-resource grants)
+    (let latest (car (cwr/demo-state instance))
+      (let checkpoint (if (id at 'latest) latest at)
+        (if (<= 0 checkpoint latest)
+            (let (ref version readers data) (cwr/demo-read instance actor ref checkpoint)
+              (list (list 'checkpoint_ref checkpoint)
+                    (list 'version_ref version)
+                    (list 'data data)))
+            (err 'unknown-checkpoint))))))
+```
+

@@ -1,0 +1,9 @@
+# Canonical bridge preparation diagnostic
+
+The merged `2eaf829` lifetime trace saw about 18.4 ms of inclusive region preparation in each move. It overlaps the public callable lifetimes. Its instrumentation did not distinguish syntax cache lookup from the work needed on a cache hit.
+
+In `prepare_public_region_body`, each dispatched activation walks every row in the template's bridge registry, resolves the canonical target, checks its dynamic reference flags, and builds a new bridge spine. The reference flags for private closures already have a cache. Derived rows for captured callees are proved separately during each activation. Count warm/cold templates, dispatch initializations and canonical rows examined before choosing a production change.
+
+If canonical row work is frequent, instrument the canonical filtering loop as a single span on diagnostic builds, separate from captured-callee proof and factory invocation. Compare with exact rendered PTY parity on the original source. Use one span per loop and report overlap with recursive preparations. Compare the filter on a warm dispatched closure under the actual lock/err bindings against a prepared control with the same argument/capture values.
+
+A possible trial is to retain reusable canonical bridge spines for observed dynamic flag masks within a valid template. Start by proving the bridge spine is private and read-only over its lifetime, including data returned on fallback and the token passed to the region dispatcher. Determine whether the existing template revision and library attachment lifetime certify canonical target selection, transitive dynamic flag computation and registry row identity. Captured rows and their proof must remain activation-local. If those conditions cannot be established, keep constructing rows and seek another opportunity. A scratch trace will measure frequency, not resolve these semantic requirements or predict a wall-clock improvement.

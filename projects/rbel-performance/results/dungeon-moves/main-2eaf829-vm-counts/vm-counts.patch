@@ -1,0 +1,219 @@
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -3,6 +3,7 @@
+ #[cfg(not(target_os = "wasi"))]
+ mod codex_adapter;
+ mod benchmark;
++mod vm_counts;
+ mod document;
+ mod document_repl;
+ mod eval;
+@@ -84,6 +85,7 @@
+     }
+ 
+     fn pair_at(car: Self, cdr: Self, source: Option<Rc<source::SourceSite>>) -> Self {
++        vm_counts::pair();
+         Self::Pair(Rc::new(Pair { parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), public_syntax: Cell::new(false), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
+     }
+ 
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -1029,8 +1029,11 @@
+         result
+     }
+ 
++    pub(crate) fn vm_counts_begin(&self) { super::super::vm_counts::begin(self.globals.iter()); }
++
+     fn run_machine(&mut self, mut step: Step, mut machine: Machine) -> Result<Value> {
+         loop {
++            super::super::vm_counts::step(match &step { Step::Fold(_) => 0, Step::Done(_) => 1, Step::Eval(_) => 2, Step::Call(_,_) => 3, Step::Template(_,_) => 4 });
+             step = match step {
+                 Step::Done(value) => {
+                     let Some(frame) = machine.frames.pop() else { return Ok(value) };
+@@ -1084,16 +1087,20 @@
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), mut arguments) => {
++                    super::super::vm_counts::closure(&closure);
+                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                     if let Some(plan) = closure.aot.get() {
+                         if plan.dependencies == self.compiler_dependencies()
+                             && (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
+                         {
++                            super::super::vm_counts::route(&closure, "aot_attempted");
+                             if let Some(result) = (plan.code)(self, &arguments)? {
++                                super::super::vm_counts::route(&closure, "aot_accepted");
+                                 machine.recycle_operands(arguments);
+                                 step = result;
+                                 continue;
+                             }
++                            super::super::vm_counts::route(&closure, "aot_attempted_declined");
+                         }
+                     }
+                     let bindings = if matches!(closure.parameters, Value::Nil) && arguments.is_empty() {
+@@ -1115,6 +1122,7 @@
+                         if machine.depth < 2048 - (TEMPLATE_CALL_LIMIT + 1) {
+                             if let ControlForm::Template { call, .. } = &program.form {
+                                 if let Some(value) = self.try_template(call, bindings.as_ref().unwrap_or(&closure.lexical), &mut None)? {
++                                    super::super::vm_counts::route(&closure, "prepared_template_accepted");
+                                     step = Step::Done(value);
+                                     continue;
+                                 }
+@@ -1124,8 +1132,14 @@
+                     machine.recycle_operands(arguments);
+                     machine.scope = bindings.map_or_else(|| closure.lexical.clone(), Rc::new);
+                     match program {
+-                        Some(program) => self.start_control(program.form.clone(), &mut machine)?,
+-                        None => Step::Eval(closure.body.clone()),
++                        Some(program) => {
++                            super::super::vm_counts::route(&closure, "prepared_control_launched");
++                            self.start_control(program.form.clone(), &mut machine)?
++                        }
++                        None => {
++                            super::super::vm_counts::route(&closure, "generic_body_fallback");
++                            Step::Eval(closure.body.clone())
++                        }
+                     }
+                 }
+                 Step::Call(_, _) => return Err("expected a callable value".into()),
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -382,6 +382,7 @@
+             Key::Exit => ("exit", Value::Nil),
+             Key::Enter => ("enter", Value::Nil),
+         };
++        if event == "enter" { evaluator.vm_counts_begin(); }
+         let displayed_input = event == "enter" && prompt != "rbel command> ";
+         if displayed_input {
+             draw(output, "", &editing, &mut previous)?;
+@@ -444,6 +445,7 @@
+             writeln!(output, "{}", visible(fragments(line).map_err(io::Error::other)?.as_bytes()))?;
+         }
+         (prompt, editing) = view(evaluator, state.clone())?;
++        if event == "enter" { if let Some(report) = super::vm_counts::finish() { writeln!(output, "{report}")?; } }
+         draw(output, &prompt, &editing, &mut previous)?;
+     }
+ }
+--- a/coworkers/rbel-bootstrap/closure_regions.rs
++++ b/coworkers/rbel-bootstrap/closure_regions.rs
+@@ -678,6 +678,7 @@
+                 })
+         });
+ 
++        super::super::super::vm_counts::region(if reusable { "template_reusable" } else { "template_cold_or_invalidated" });
+         if !reusable {
+             let bindings = symbol_bindings(globe.clone())?;
+             let (dependencies, referenced) = dependencies(self, params, body, &names, &bindings)?;
+@@ -735,8 +736,10 @@
+         let cached_bridges = entry.bridges.clone();
+         let mut bridges = Value::Nil;
+         if dispatched {
++            super::super::super::vm_counts::region("dispatch_initialization");
+             // Recheck canonical dispatch targets under this activation's shadows.
+             for row in bounded_list(cached_bridges, 256)? {
++                super::super::super::vm_counts::region("canonical_bridge_row_examined");
+                 let fields = bounded_list(row.clone(), 4)?;
+                 // Library reattachment replaces the region cache and bridge registry.
+                 // Inspect the original target, before any numeric decline wrapper.
+--- /dev/null
++++ b/coworkers/rbel-bootstrap/vm_counts.rs
+@@ -0,0 +1,99 @@
++//! Disposable counts-only instrumentation. No per-step clocks.
++use std::{cell::RefCell, collections::{BTreeMap, HashMap}, rc::Rc};
++use super::{eval::Closure, Value};
++
++struct Counts {
++    steps: [u64; 5],
++    pairs: u64,
++    identities: HashMap<usize, Vec<String>>,
++    entries: BTreeMap<String, u64>,
++    routes: BTreeMap<String, u64>,
++    // Keep snapshots alive so their addresses cannot be reused during this phase.
++    _roots: Vec<Rc<Closure>>,
++}
++thread_local! {
++    static ACTIVE: RefCell<Option<Counts>> = const { RefCell::new(None) };
++    static ENTER_NUMBER: RefCell<u64> = const { RefCell::new(0) };
++}
++pub(crate) fn begin<'a>(globals: impl Iterator<Item = (&'a Rc<str>, &'a Value)>) {
++    // The unchanged driver submits load first, then the two moves. Do not count load.
++    let armed = ENTER_NUMBER.with(|n| {
++        *n.borrow_mut() += 1;
++        matches!(*n.borrow(), 2 | 3)
++    });
++    if !armed { return; }
++    let mut counts = Counts {
++        steps: [0; 5], pairs: 0, identities: HashMap::new(),
++        entries: BTreeMap::new(), routes: BTreeMap::new(), _roots: Vec::new(),
++    };
++    for (name, value) in globals {
++        if let Value::Closure(closure) = value {
++            counts.identities.entry(Rc::as_ptr(closure) as usize)
++                .or_default().push(name.to_string());
++            counts._roots.push(closure.clone());
++        }
++    }
++    for names in counts.identities.values_mut() { names.sort(); }
++    ACTIVE.with(|slot| *slot.borrow_mut() = Some(counts));
++}
++pub(crate) fn step(kind: usize) {
++    ACTIVE.with(|slot| {
++        if let Some(counts) = slot.borrow_mut().as_mut() { counts.steps[kind] += 1; }
++    });
++}
++pub(crate) fn pair() {
++    ACTIVE.with(|slot| {
++        if let Some(counts) = slot.borrow_mut().as_mut() { counts.pairs += 1; }
++    });
++}
++fn identity(counts: &Counts, closure: &Rc<Closure>) -> String {
++    counts.identities.get(&(Rc::as_ptr(closure) as usize))
++        .map(|names| names.join("|")).unwrap_or_else(|| "<unknown-private-closure>".into())
++}
++pub(crate) fn closure(closure: &Rc<Closure>) {
++    ACTIVE.with(|slot| {
++        if let Some(counts) = slot.borrow_mut().as_mut() {
++            let name = identity(counts, closure);
++            *counts.entries.entry(name).or_default() += 1;
++        }
++    });
++}
++pub(crate) fn route(closure: &Rc<Closure>, route: &'static str) {
++    ACTIVE.with(|slot| {
++        if let Some(counts) = slot.borrow_mut().as_mut() {
++            let name = format!("{}::{}", identity(counts, closure), route);
++            *counts.routes.entry(name).or_default() += 1;
++        }
++    });
++}
++pub(crate) fn region(event: &'static str) {
++    ACTIVE.with(|slot| {
++        if let Some(counts) = slot.borrow_mut().as_mut() {
++            *counts.routes.entry(format!("<region>::{}", event)).or_default() += 1;
++        }
++    });
++}
++fn json_quote(value: &str) -> String {
++    let mut out = String::from("\"");
++    for character in value.chars() {
++        match character {
++            '"' => out.push_str("\\\""),
++            '\\' => out.push_str("\\\\"),
++            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
++            c => out.push(c),
++        }
++    }
++    out.push('"');
++    out
++}
++fn json_counts(counts: &BTreeMap<String, u64>) -> String {
++    counts.iter().map(|(key, value)| format!("{}:{}", json_quote(key), value))
++        .collect::<Vec<_>>().join(",")
++}
++pub(crate) fn finish() -> Option<String> {
++    ACTIVE.with(|slot| slot.borrow_mut().take().map(|counts| {
++        format!("RBEL_VM_COUNTS_V1 {{\"steps\":{{\"fold\":{},\"done\":{},\"eval\":{},\"call\":{},\"template\":{}}},\"pair_at_allocations\":{},\"private_identity_entries\":{{{}}},\"private_identity_routes\":{{{}}}}}",
++            counts.steps[0], counts.steps[1], counts.steps[2], counts.steps[3], counts.steps[4],
++            counts.pairs, json_counts(&counts.entries), json_counts(&counts.routes))
++    }))
++}

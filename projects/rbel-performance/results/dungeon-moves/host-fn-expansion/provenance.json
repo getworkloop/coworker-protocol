@@ -1,0 +1,24 @@
+{
+  "source_revision": "2eaf829",
+  "prepared_only": true,
+  "cases": [
+    "host-expand-pattern-fn-one-direct",
+    "bootstrap-expand-fn-one-direct",
+    "host-expand-pattern-fn-empty",
+    "bootstrap-expand-fn-empty",
+    "host-expand-pattern-fn-one",
+    "bootstrap-expand-fn-one",
+    "host-expand-pattern-fn-two",
+    "bootstrap-expand-fn-two",
+    "host-expand-pattern-fn-dotted",
+    "bootstrap-expand-fn-dotted",
+    "host-expand-pattern-fn-rest",
+    "bootstrap-expand-fn-rest",
+    "host-expand-pattern-fn-destructuring"
+  ],
+  "calls": 100,
+  "private_timing": "closure",
+  "no_stationary_public_ast_evaluation": true,
+  "primary": "host-expand-pattern-fn-one-direct",
+  "matched_direct_control": "bootstrap-expand-fn-one-direct"
+}

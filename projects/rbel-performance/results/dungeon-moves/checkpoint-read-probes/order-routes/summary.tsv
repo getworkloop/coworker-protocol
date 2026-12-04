@@ -1,0 +1,13 @@
+case	median_ms	min_ms	max_ms	samples
+compiled-checked-real-part-18-fuel64	0.002361	0.002320	0.002406	3
+compiled-checked-real-part-5-fuel64	0.001532	0.001395	0.001729	3
+prepared-public-bridge-binary	0.974143	0.973330	0.975073	3
+prepared-public-bridge-ternary	1.489675	1.478197	1.510007	3
+prepared-public-le-binary	1.007251	1.000334	1.007394	3
+prepared-public-le-ternary	1.513393	1.513153	1.524723	3
+prepared-public-rest-identity-binary	0.276291	0.275480	0.283553	3
+prepared-public-rest-identity-ternary	0.439389	0.437811	0.441258	3
+private-whole-count-18	0.598490	0.596332	0.600230	3
+private-whole-count-5	0.344942	0.341460	0.345899	3
+private-whole-le-binary	0.975074	0.964912	0.977343	3
+private-whole-le-ternary	1.501353	1.492215	1.521113	3

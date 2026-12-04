@@ -1,0 +1,13 @@
+case	median_ms	min_ms	max_ms	samples
+demo-read-lock-err	1.333865	1.323831	1.379694	5
+demo-read-plain	1.138958	1.121442	1.158717	5
+find-err-only	1.275873	1.262142	1.295873	5
+find-lock-err	1.291508	1.271000	1.299648	5
+find-plain	1.097498	1.071821	1.103367	5
+read-resource-exact-lock-err	7.318217	7.310996	7.450806	5
+read-resource-latest-lock-err	7.318413	7.219679	7.478092	5
+read-resource-latest-plain	7.095606	7.058452	7.219544	5
+record-version-lte-checkpoint-lock-err	0.912194	0.901373	0.977169	5
+record-version-lte-checkpoint-plain	0.000735	0.000723	0.000752	5
+zero-lte-checkpoint-lte-latest-lock-err	1.209083	1.201765	1.247704	5
+zero-lte-checkpoint-lte-latest-plain	1.006419	0.995679	1.036283	5

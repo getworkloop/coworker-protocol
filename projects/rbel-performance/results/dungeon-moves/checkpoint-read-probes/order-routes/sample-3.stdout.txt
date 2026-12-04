@@ -1,0 +1,12 @@
+prepared-public-le-binary 0.001007251
+prepared-public-rest-identity-binary 0.000276291
+prepared-public-bridge-binary 0.000974143
+private-whole-le-binary 0.000964912
+prepared-public-le-ternary 0.001513393
+prepared-public-rest-identity-ternary 0.000439389
+prepared-public-bridge-ternary 0.001478197
+private-whole-le-ternary 0.001521113
+private-whole-count-5 0.000344942
+compiled-checked-real-part-5-fuel64 0.000001729
+private-whole-count-18 0.000596332
+compiled-checked-real-part-18-fuel64 0.000002361

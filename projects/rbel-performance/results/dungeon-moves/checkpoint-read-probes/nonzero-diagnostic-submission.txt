@@ -1,0 +1,14 @@
+```
+```rbel code
+(set probe/nz-state (cwr/demo-state dungeon-crawler/graph)
+     probe/nz-record (get dungeon-crawler/door-message (cadr probe/nz-state))
+     probe/nz-version (cadr probe/nz-record)
+     probe/nz-checkpoint (car probe/nz-state)
+     probe/nz-latest (car (cwr/demo-state dungeon-crawler/graph))
+     probe/nz-zero (lit num (+ nil (t)) (+ nil (t))))
+```
+```rbel example
+(list probe/nz-version probe/nz-checkpoint probe/nz-latest)
+(and (< probe/nz-zero probe/nz-version)
+     (< probe/nz-version probe/nz-checkpoint)
+     (= probe/nz-checkpoint probe/nz-latest)) => t

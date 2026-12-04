@@ -1,0 +1,11 @@
+{
+  "source_revision": "2eaf829",
+  "command": "direnv exec . sh /tmp/rbel-dungeon-vm-counts/source/coworkers/rbel-bootstrap/build.sh /tmp/rbel-dungeon-vm-counts/rbel",
+  "instrumentation_patch_sha256": "fe9c351cb9457b28b40f2c36224a7d176d553d83dda2740b7966e3709f7b0697",
+  "original_baseline_sha256": "cee925b837e678f55a7cc543ee8ba5fde23ae02cd6ff659756b8164ee521e0c3",
+  "cpu_serial": true,
+  "build_exit_code": 0,
+  "binary_sha256": "5ed80110d715083fcb009dd6fe8a79aa4daf3ac89fe097b152b03583fd8b2b32",
+  "build_log": "build.log",
+  "diagnostic_only": true
+}

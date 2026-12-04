@@ -1,0 +1,19 @@
+{
+  "vm_counts.rs": "c3a00fd8745d843cca43afb9e8118bb9715ab91f95ec96b47da1e1ff0554795f",
+  "run.log": "b647bf466a0a131c790e33b05e66942cd72066252f39a5971d7008d0a244fc76",
+  "count-dungeon.py": "c3699bf02af7c338ef609322314cfe581f3f649f629ce94b656314c9b451b223",
+  "vm-counts.patch": "fe9c351cb9457b28b40f2c36224a7d176d553d83dda2740b7966e3709f7b0697",
+  "refine.py": "6f5632e1df855bffd5b9b94f5da1738c468d9e8c9e6593618977ebea3ad81d4a",
+  "bridge-preparation-followup.md": "627fdbd513a7e9d70720f0bb33dad93a2bd2839f4e3bcb8ea43055859e7c069b",
+  "README.md": "03b23861bb70208eabe607e94362d0c9b81feac8e75014a5626cb9e5faccbd8e",
+  "BUILD-PLAN.json": "5d1091907739bd55ef35ce038a22d261e4a0ebc0d7bf23684633ea8299eef577",
+  "build-metadata.json": "6f93e12fb8e29a855a58d1ebf725f76f04d0dfb394ec98811d60976896bcd3e1",
+  "audit-config.json": "029b6d4ef0cc9e0d9b4a734764280d23d4f242642e71ebfec3040566644b9aec",
+  "STATUS.json": "67570a96017c98dbe84ff8b32412adc5495a7677114a9d9c71704affc65d7d70",
+  "prepare.py": "9b3d4594a369c3124c10a1c7589c185ad878015857dd75b6d74e5b217aa6db3f",
+  "analyze.py": "e90d3e54bade9899efdc83b61693abf528dd4665e64296a41414e61512de2de8",
+  "build.log": "56ecc8053af1f5084301e19b5a026576dd5b9f424f10420a5693c771869b3cdc",
+  "run/summary.txt": "b02f94cd580e37ec9e6d1f542d1cabeadfcbdb87d1f871d13a596f1795cb3e23",
+  "run/diagnostic.json": "5802a258f9c2eed6ceb3043930eb90cce7f540199da7e3c8f021bd55017c0a50",
+  "run/counts.json": "ebbce49af2e8aaf56717b4c1f53b3ffa31d198fa698a4cfb272bbaf907fe0754"
+}
