@@ -1,0 +1,31 @@
+
+running 1 test
+test eval::library::closure_regions::tests::diagnostic_call_frame_prefixes ... PREFIX	1	diagnostic/mev	200	669250	0
+PREFIX	1	diagnostic/evcall-pg	200	2331917	0
+PREFIX	1	diagnostic/evcall2-pg	200	7316750	0
+PREFIX	1	diagnostic/evcall-modern	200	3598750	0
+PREFIX	1	diagnostic/evcall2-modern	200	14526875	0
+PREFIX	2	diagnostic/mev	200	611667	0
+PREFIX	2	diagnostic/evcall-pg	200	2125209	0
+PREFIX	2	diagnostic/evcall2-pg	200	6801875	0
+PREFIX	2	diagnostic/evcall-modern	200	3161000	0
+PREFIX	2	diagnostic/evcall2-modern	200	13432875	0
+PREFIX	3	diagnostic/mev	200	567167	0
+PREFIX	3	diagnostic/evcall-pg	200	1897875	0
+PREFIX	3	diagnostic/evcall2-pg	200	6669125	0
+PREFIX	3	diagnostic/evcall-modern	200	3336125	0
+PREFIX	3	diagnostic/evcall2-modern	200	13388291	0
+PREFIX	4	diagnostic/mev	200	577125	0
+PREFIX	4	diagnostic/evcall-pg	200	1971666	0
+PREFIX	4	diagnostic/evcall2-pg	200	6499708	0
+PREFIX	4	diagnostic/evcall-modern	200	3220750	0
+PREFIX	4	diagnostic/evcall2-modern	200	13625667	0
+PREFIX	5	diagnostic/mev	200	565709	0
+PREFIX	5	diagnostic/evcall-pg	200	1898917	0
+PREFIX	5	diagnostic/evcall2-pg	200	6499375	0
+PREFIX	5	diagnostic/evcall-modern	200	3198333	0
+PREFIX	5	diagnostic/evcall2-modern	200	13596125	0
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 178 filtered out; finished in 0.16s
+

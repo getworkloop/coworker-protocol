@@ -1,0 +1,115 @@
+diff --git a/coworkers/rbel-bootstrap/closure_regions.rs b/coworkers/rbel-bootstrap/closure_regions.rs
+--- a/coworkers/rbel-bootstrap/closure_regions.rs
++++ b/coworkers/rbel-bootstrap/closure_regions.rs
+@@ -1538,4 +1538,110 @@
+         crate::assert_value(&error_test_eval(&mut e, "(let payload (list 'complex '(nested data)) (dyn lock t (dyn err (fn (message) (id message payload)) ((fn (x) (err x)) payload))))"), "t");
+     }
+ 
+-}
++
++    #[test]
++    fn diagnostic_installed_public_handlers() {
++        use std::hint::black_box;
++        use std::time::Instant;
++        struct Case {
++            name: &'static str,
++            parameters: usize,
++            captures: usize,
++            arguments: Vec<Value>,
++            calls: u64,
++            writer: bool,
++        }
++        let mut e = evaluator();
++        let globe = e.globals["globe"].clone();
++        let machine = list([Value::Nil, globe]);
++        let mut cases = Vec::new();
++        for captures in [0, 4, 16] {
++            let environment = list((0..captures).map(|i|
++                super::entry(symbol(&format!("ambient-{i}")), symbol(&format!("captured-{i}")))));
++            for parameters in [0, 1, 2, 4] {
++                let names = list((0..parameters).map(|i| symbol(&format!("p{i}"))));
++                let arguments = list((0..parameters).map(|i| symbol(&format!("arg{i}"))));
++                let body = quote(symbol("ready"));
++                let source = public(names.clone(), body.clone(), environment.clone());
++                let pass_args = vec![names.clone(), arguments.clone(), environment.clone(), Value::Nil, Value::Nil, machine.clone()];
++                let first = e.runtime_call("pass", pass_args.clone()).unwrap();
++                let second = e.runtime_call("pass", pass_args.clone()).unwrap();
++                let fields = bounded_list(first.clone(), 128).unwrap();
++                assert_eq!(fields.len(), parameters + captures);
++                let mut tail = first.clone();
++                for index in (0..parameters).rev() {
++                    let Value::Pair(link) = &tail else { panic!("missing binding") };
++                    let (binding, rest) = link.borrow().clone();
++                    let Value::Pair(binding) = binding else { panic!("binding must be pair") };
++                    assert!(identical(&binding.borrow().0, &symbol(&format!("p{index}"))));
++                    assert!(identical(&binding.borrow().1, &symbol(&format!("arg{index}"))));
++                    tail = rest;
++                }
++                assert!(identical(&tail, &environment), "capture tail identity");
++                if parameters == 0 {
++                    assert!(identical(&first, &environment));
++                } else {
++                    assert!(!identical(&first, &second), "binding environments must be fresh");
++                }
++                cases.push(Case { name: "pass", parameters, captures, arguments: pass_args, calls: 200, writer: false });
++                cases.push(Case { name: "applyclo", parameters, captures,
++                    arguments: vec![names.clone(), arguments.clone(), environment.clone(), body, Value::Nil, Value::Nil, machine.clone()], calls: 200, writer: false });
++                cases.push(Case { name: "rbel/builtin-applylit", parameters, captures,
++                    arguments: vec![source, arguments, Value::Nil, Value::Nil, Value::Nil, machine.clone()], calls: 200, writer: false });
++                cases.push(Case { name: "okparms", parameters, captures,
++                    arguments: vec![names], calls: 1000, writer: false });
++            }
++            cases.push(Case { name: "okenv", parameters: 0, captures,
++                arguments: vec![environment.clone()], calls: 1000, writer: false });
++            let destination = list([symbol("unset")]);
++            let parameters = list([symbol("destination"), symbol("value")]);
++            let arguments = list([destination.clone(), symbol("gm")]);
++            let body = crate::Reader::new("(xar destination value)").read_one().unwrap();
++            let source = public(parameters.clone(), body.clone(), environment.clone());
++            for name in ["applyclo", "rbel/builtin-applylit", "applylit"] {
++                let call = if name == "applyclo" {
++                    vec![parameters.clone(), arguments.clone(), environment.clone(), body.clone(), Value::Nil, Value::Nil, machine.clone()]
++                } else {
++                    vec![source.clone(), arguments.clone(), Value::Nil, Value::Nil, Value::Nil, machine.clone()]
++                };
++                let before = e.expansion_revision;
++                crate::assert_value(&e.runtime_call(name, call.clone()).unwrap(), "gm");
++                assert_eq!(e.expansion_revision - before, 1, "one writer effect");
++                let Value::Pair(pair) = &destination else { unreachable!() };
++                assert!(identical(&pair.borrow().0, &symbol("gm")));
++                cases.push(Case { name, parameters: 2, captures, arguments: call, calls: 200, writer: true });
++            }
++        }
++        for pattern in ["(o x)", "(t x pair)"] {
++            let pattern = crate::Reader::new(pattern).read_one().unwrap();
++            crate::assert_value(&e.runtime_call("oktoparm", vec![pattern.clone()]).unwrap(), "t");
++            cases.push(Case { name: "oktoparm", parameters: 1, captures: 0,
++                arguments: vec![pattern], calls: 1000, writer: false });
++        }
++        // Validate each handler's expected result before starting any timer.
++        for case in &cases {
++            let value = e.runtime_call(case.name, case.arguments.clone()).unwrap();
++            if case.writer { crate::assert_value(&value, "gm"); }
++            else if case.name == "applyclo" || case.name == "rbel/builtin-applylit" { crate::assert_value(&value, "ready"); }
++            else if case.name != "pass" { crate::assert_value(&value, "t"); }
++        }
++        for sample in 1..=5 {
++            for case in &cases {
++                let before = e.expansion_revision;
++                let began = Instant::now();
++                for _ in 0..case.calls {
++                    let value = e.runtime_call(case.name, case.arguments.clone()).unwrap();
++                    black_box(value);
++                }
++                let elapsed = began.elapsed().as_nanos();
++                let mutations = e.expansion_revision - before;
++                assert_eq!(mutations, if case.writer { case.calls } else { 0 }, "{} mutation count", case.name);
++                println!("HANDLER\t{sample}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
++                    case.name, case.parameters, case.captures,
++                    if case.writer { "writer" } else { "ready" }, case.calls,
++                    elapsed, mutations);
++            }
++        }
++    }
++
++}

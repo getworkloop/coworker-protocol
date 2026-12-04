@@ -60,6 +60,7 @@ The script defaults to its own directory, so an absolute script path works from 
 The driver requires Python 3, a Unix PTY, a built RBel executable, and the repository's prepared Dungeon fixture. The build requires the checkout's configured Nix/direnv environment. Run the following from a trusted checkout with `e9d690c` available. The archive is disposable. `git apply` creates the profiler source included in the patch.
 
 ```sh
+set -eu
 repo=$(pwd)
 artifacts="$repo/projects/rbel-performance/results/dungeon-moves/post-captured"
 scratch=$(mktemp -d /tmp/rbel-post-captured.XXXXXX)
@@ -78,3 +79,5 @@ The saved patch writes `/tmp/e9-lifetime-profile/spans-N.tsv` and requires that 
 ## Useful next measurements
 
 Representative follow-up cases should include the actual mutable session lookup in `cwr/demo-session-binding`, the captured destructuring and numeric callback used by `cwr/demo-find`, and the `len`/`reduce`/`compose` chains under the REPL's real `err`, `lock`, and source-mark stack. Complete `cwr/read-resource` and `cwr/submit-result` paths also remain useful targets. Preserve record shapes, key/value types, hit positions, and list lengths when constructing isolates. A small standalone `find` case alone cannot explain the observed wrapper cost.
+
+The saved patch includes explicit new-file metadata for public_lifetime.rs so git apply accepts it. This metadata-only repair preserves every instrumentation source line. The reproduction block stops on a failed dependent step.

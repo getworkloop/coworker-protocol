@@ -2506,6 +2506,88 @@ All 29 focused native and Wasm region tests passed, including exactly-once opera
 
 Five alternating samples of all 59 document benchmarks showed no regressions over 10%. Session binding improved 1.851 → 0.574 ms and the field-reading sequential-write case improved 6.283 → 4.329 ms. The first real move pair improved bell 702 → 667 ms and exit 804 → 731 ms, with exact submission/rendered-output parity. This candidate advances because it crosses the isolated component’s 1 ms checkpoint and improves that primary workload by 69%, consistent with the component-first protocol. Five clean alternating real pairs after an excluded priming pair confirmed bell 709 → 631 ms (11.0%) and exit 804 → 728 ms (9.5%). All phases had identical submissions and rendered output with zero provider calls. The end-to-end 20 ms goal remains unmet. [Move samples](results/dungeon-moves/error-arms/moves.tsv) [Guardrails and focused checks](results/dungeon-moves/error-arms/)
 
+## Call and sequencing overhead after error-arm support
+
+Status surveying on merged `0f24e23`. Both provider-free moves remain above 20 ms at 631/728 ms. The isolated field-reading sequence is 4.329 ms and the literal two-write sequence is 3.371 ms. A single loaded writer is approximately 1 ms, compared with approximately 0.62 ms for direct mutation under the same dynamic bindings.
+
+Review the rejected E09 binding trial and the later staged-call/control trials before prototyping. Separate installed parameter-handler work from surrounding dispatch and scheduling. Candidate approaches include a guarded single-runnable-thread flat public-environment builder preserving the original initial mev/two futures, or general native compilation of existing evaluator continuation closures. Preserve validators, helper rebindings, literal/rest/typed/optional patterns, result stacks and queued-thread interleaving. No new implementation is selected yet.
+
+Two test-only diagnostics measured the installed handlers with prepared inputs and five serial samples. Every warm environment/alias check and writer mutation-count check passed. Two-parameter pass cost about 0.080 ms; okenv cost 0.003–0.012 ms across environment lengths 0/4/16. Perfectly eliminating either is insufficient evidence for the next broad call-overhead change, so defer flat-binding and validator-compilation prototypes.
+
+A second matched writer diagnostic measured raw mutation at 0.000085 ms, primitive-result at 0.000188 ms, installed applyprim at 0.008958 ms, primitive applylit at 0.078434 ms, and evcall with quoted operands at 0.293779 ms. About 0.215 ms of the controlled difference precedes primitive dispatch. Direct private handler comparisons use different entry contexts from the normal loaded-writer benchmark and cannot be added as exact self times. [Inputs and all samples](results/dungeon-moves/private-handler-costs/README.md)
+
+Next measure the operator/operand/future-frame assembly prefixes by replacing only the final transfer in cloned diagnostic evcall/evcall2 handlers, keeping the real workload and installed production handlers unchanged for acceptance. Any proposed native compiler feature must preserve the original CPS transfers, scheduling, aliases, helper rebindings and effects.
+
+
+The cloned final-transfer prefix experiment measured approximately 0.013 ms for modern evcall and 0.065 ms for modern evcall2 after subtracting the diagnostic transfer. Compiling a single handler prefix cannot explain most of the 0.294 ms quoted primitive call. Defer that feature and inspect repeated expansion and operand evaluation across the evaluator instead.
+
+## Default private macro memoization screen
+
+Status planned on merged `0f24e23`. The private and/or/case/fu control macros are ordinary macros and reconstruct syntax repeatedly, including lookup disjunctions and future closures. Test an explicitly diagnostic cache eligibility rule using immutable fresh-bootstrap descriptor snapshots and the existing expansion-revision/callable guards. Preserve normal macro tags and direct macro application. Cached syntax must still create fresh closures when evaluated. Measure five component samples and an exact-output real-move pair before designing any production change.
+
+The snapshot rule alone is not a sound production certificate because transformer bodies and helpers can mutate or be rebound. Treat its performance as an upper-bound screen only. If the result warrants further work, require exact source and transitive dependency certification, invalidation and freshness tests before retaining anything. No protected Bel source changes are authorized by this trial.
+
+
+The diagnostic screen passed all expectations in five alternating component pairs. Literal two writes improved 3.281 → 2.780 ms (15.3%), field-reading sequence 4.191 → 3.575 ms (14.7%), and loaded writer 0.973 → 0.899 ms (7.5%). A single real pair matched every submission and rendered output, with bell 626 → 498 ms and exit 719 → 563 ms. Adventure load improved 4,385 → 3,256 ms. These are preliminary results from unsound diagnostic eligibility, not an accepted implementation or confirmed speedup.
+
+The safety audit identified two independent obligations. Private helper rebindings can change the global dependency epoch without changing the expansion epoch, so every cache-hit path needs a certificate guard. Also, a lexical replacement for fn/if/quote can expose freshly constructed expansion scaffolding and make sharing observable. Pure transformers alone are insufficient: a pure macro can allocate a fresh quoted list whose identity must remain fresh. Proceed with per-macro ablations and consumer-guard overhead measurements before selecting a sound certificate design.
+
+
+Three-sample ablation on the original baseline found no single macro supplies most of the gain. Field-sequence baseline was 4.144 ms; individual and/or/case/fu modes measured 4.078/4.248/4.110/4.072 ms. Enabling all measured 3.477 ms, and all with five preliminary consumer guards measured 3.554 ms. Literal two writes measured 3.231 ms baseline, 2.685 ms with all and 2.755 ms with the preliminary guards. The production guard set must additionally include id/car/cdr and recursively emitted and/or operators; the five-name guard is not sufficient. No diagnostic eligibility rule is accepted for production.
+
+Main advanced to `9cc3884` with the composable-pack/runtime refactor while this screen ran. The checkout fast-forwarded before any production implementation. The VM change is confined to the unrelated Codex-turn argument API, but Dungeon documents and runtime have changed substantially. Preserve the above evidence on its original `0f24e23` workload and establish a fresh baseline on the landed main. The unchanged reproducer must still complete with its original submissions and checks. Compare candidate output against the new baseline rather than treating old workload timings as interchangeable.
+
+
+## Certified private control-macro cache trial
+
+Status planned on `9cc3884`. Implement syntax-only memoization for the audited private and/or/case/fu group without changing their descriptors or the public macros. A certificate must start only at known fresh bundled construction/restoration, require verified source assumptions and attached compiler dependencies, and protect the private dependency graph. Existing mutation and global epochs plus canonical caller-scope consumers must guard every hit. Include fn/if/quote/let/future-frame/id/car/cdr/and/or to conservatively cover generated operators. A failed certificate returns to ordinary macro execution. Generic decoding and compiler reattachment must not establish trust. Omit normal-macro cache records from startup export and reject them on decode.
+
+Only a valid prior certificate may survive a successful audited REPL load with unchanged protected syntax and original certified identities. Other mutations keep fallback behavior even after reattachment. Verify fresh closures/future frames, custom macros allocating quoted data, lexical replacements after a warm cache, source/helper/descriptor writes and rebinding, and custom startup images. The VM must own this facility because it controls cached syntax, live lexical lookup, mutation epochs and image restoration. No application-specific paths or protected reference changes are part of the candidate.
+
+The literal two-write sequence and field-reading sequence are primary existing 1 ms-tier fixtures; both exceed their expected budget. Require at least 10% repeatable improvement with all safety checks present, then run the full benchmarks and five matching real-move pairs on the new main. Stop the trial if guarding erases the benefit or semantics cannot be established within a small reusable change. All budgets remain ceilings.
+
+
+## Checked-submission framing isolation
+
+Five serial diagnostic samples on runtime `0f24e23` measured the existing 256-example submission at 27.129 ms and a single submission at 0.570 ms. Prepared evaluation/check and the explicit constant-result helper each took about 0.00043 ms. Silent output lifecycle took 0.0231 ms, finish 0.0367 ms and complete run-example 0.1031 ms. Output rejoining measured 0.0012 ms empty, 0.0119 ms for one output and 0.0829 ms for interruptions. All expected results passed outside timed batches.
+
+This corrects the source-only shortcut hypothesis: although the compiler's named special case no longer reaches the new wrapper, evaluate-form's existing native constant guard already handles quoted forms cheaply. Repeated orchestration, framing and finishing dominate this workload. Multiplying the independent run-example median by 256 gives 26.39 ms, indicative of scaling but not a self-time attribution. Every isolated component is below 1 ms, so this survey adds no new miss to the 1 ms tier. Keep the existing 256-example and single-submission benchmarks at their intended targets. This path contributes a sub-millisecond single-submission floor and does not explain the hundreds of milliseconds in a Dungeon move.
+
+
+The fresh unmodified `9cc3884` build completed the unchanged real reproducer with all original checks and zero providers. One initial run measured load at 26.724 s, bell at 258 ms and exit at 369 ms; startup was 137 ms. These are screening observations, not medians. The refactor changes graph setup and narration, so earlier output/timing samples are not the new baseline. [Fresh driver and transcript](results/dungeon-moves/latest-main-9cc3884/README.md)
+
+
+## Fresh main move profile
+
+A diagnostic lifetime build on `9cc3884` passed exact submission/rendered-output parity for startup, load and both moves. The balanced interval sweep measured 262.534 ms for bell and 339.742 ms for exit. Each move has five unmatched observations, excluded by name from the balanced ranking. The event clock excludes reporting overhead. Completed interval attribution still includes unobserved callees and private VM work, not exact function self-time.
+
+Bell's leading balanced scopes were rule-response 31.175 ms, finish-response 25.468, demo-read 22.858, send-message 16.845, read-resource 15.589 and authorize 14.102. Exit included the move wrapper 53.296 ms, rule-response 32.066, reduce 30.468, demo-read 29.364 and finish-response 25.135. Guard intervals totaled about 18.4 ms per move and overlap the scope totals. [Fresh spans, sweep and parity](results/dungeon-moves/latest-main-9cc3884/profile/README.md)
+
+The profile suggests two further component checks, without selecting a new optimization: three sequential withs bindings versus equivalent nested lets, and len on the eight-message conversation list under the actual lock/err bindings. The reference len recursively constructs a composed call, which could explain part of the observed reduce cost. Add an isolated 1 ms-tier miss only if the matched measurement establishes one.
+
+
+Five baseline samples confirmed new component misses on `9cc3884`. Public len over a prepared eight-item spine took 58.402 ms directly and 59.088 ms under lock/err. Three loaded sequential withs bindings took 17.874 ms directly and 18.617 ms under lock/err; equivalent nested lets took 0.001862 and 0.344385 ms. The matched effectful two-write/read sequence took 20.537 ms with withs and 3.623 ms with nested lets. All full expected outputs passed outside timed batches. The len result uses the canonical public numeric representation because this benchmark harness reads bare numeric expectations as symbols. Two failed preflights and the corrected exact unwrapped len inputs are preserved. [Fixture, controls and five samples](results/dungeon-moves/withs-len-costs/README.md)
+
+These isolate additional 1 ms-tier workloads rather than assigning their costs to the full move. Len inspects the spine, so the eight symbol elements serve as prepared placeholders rather than claiming to reproduce full graph refs. The actual dynamic bindings match the Dungeon path. Add the dynamic len, pure sequential withs, and effectful withs cases to the 1 ms suite while preserving the existing nested-let sequence control.
+
+The reproduced lifetime patch also exposed a documentation defect: its new-file diff lacked explicit new-file metadata, so git apply failed. Added only `new file mode 100644` to that header and verified git apply --check against a clean e9d690c archive. Instrumentation source is unchanged. Reproduction blocks now stop on failed dependent steps. The new-main raw patch is retained exactly as applied and documents the working patch -p1 route.
+
+
+The cache audit also narrowed fu eligibility to ordinary flat/rest symbol parameters. Pattern fn expansion can synthesize additional caller-visible syntax, so transformer identity plus the ordinary consumer set is not enough for arbitrary typed/destructured patterns. A proposed underargs freshness test failed on both untouched `9cc3884` and candidate: that helper's quoted error node is already shared by the reference implementation. Preserve that failed assumption as fixture evidence, not a production regression. The follow-up constructs both typed futures before invoking a lexical predicate macro that records its generated operand AST, isolating an actual freshness obligation without mutation invalidating the cache before construction.
+
+
+The strict certificate variant passed all 14 focused tests, including a valid typed-FU counterexample: untouched main and the flat-gated candidate produce fresh generated predicate operands; the unsafe diagnostic shares them. Warm lexical id/car and alias consumers, descriptor/helper/global changes, custom macros, generic images and REPL refresh also passed.
+
+Five alternating component pairs on `9cc3884` measured field/read sequence 4.209 → 3.904 ms (7.2%), literal two writes 3.335 → 3.025 ms (9.3%), and writer 0.982 → 0.965 ms (1.7%). The newly added withs control improved 20.227 → 17.792 ms (12.0%), but it was not the predefined primary. The original two primary improvements fail the 10% retention gate. Preserve this variant and its raw samples separately.
+
+A single follow-up cleanup is planned before rejecting this cache approach: cache completion repeats all caller-scope consumer checks already proved at entry. The saved VM frame restores the same immutable Scope. With unchanged expansion revision and the original valid certificate epoch, no global binding, protected helper or consumer descriptor can have changed. Keep full checks on entry and every cache hit, but use the saved epoch on completion. Rerun the same predefined primary workloads. Reject the cache if this smaller variant still misses the gate; do not retroactively choose the new withs case as the primary.
+
+
+The completion-only cleanup passed all 14 focused tests again. Five alternating pairs cleared the original primary screen: field/read 4.211083 → 3.784992 ms (10.12%) and literal two writes 3.363109 → 2.968121 ms (11.74%). The field result is borderline and needs independent confirmation. Writer improved 1.79%; secondary withs improved 12.02%. No samples were discarded. The original strict binary and patch remain separately preserved.
+
+A new uninstrumented real screen matched every submission and rendered output: bell 254 → 222 ms, exit 335 → 279 ms, load 27.031 → 21.386 s. These are one-pair screen timings, not confirmation medians. Main was fetched again and remains `9cc3884`. Freeze production code before the audit-disabled build, full native/Wasm checks and independent five-sample document/real-workflow confirmation. Retain only after those results support it.
+
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

@@ -1,0 +1,9 @@
+case	median_ms	min_ms	max_ms	samples
+len-eight-symbols	58.401725	56.336100	63.779208	5
+len-eight-symbols-dynamic	59.087858	57.511871	61.294362	5
+pure-loaded-withs	17.873995	17.758400	18.034589	5
+pure-loaded-let	0.001862	0.001852	0.002157	5
+pure-loaded-withs-dynamic	18.616505	18.261386	20.058715	5
+pure-loaded-let-dynamic	0.344385	0.340029	0.350955	5
+loaded-two-writes-withs-dynamic	20.536558	20.054590	20.945765	5
+loaded-two-writes-let-dynamic	3.623223	3.540165	3.681088	5

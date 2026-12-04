@@ -1,0 +1,36 @@
+
+running 1 test
+test eval::library::closure_regions::tests::diagnostic_installed_primitive_dispatch ... PRIMITIVE	1	raw-xar	200	25167	200
+PRIMITIVE	1	rbel/primitive-result	200	59167	200
+PRIMITIVE	1	applyprim	200	2720916	200
+PRIMITIVE	1	rbel/builtin-applylit	200	16047375	200
+PRIMITIVE	1	applylit	200	19699417	200
+PRIMITIVE	1	evcall	200	61569292	200
+PRIMITIVE	2	raw-xar	200	17500	200
+PRIMITIVE	2	rbel/primitive-result	200	37208	200
+PRIMITIVE	2	applyprim	200	1827459	200
+PRIMITIVE	2	rbel/builtin-applylit	200	10993292	200
+PRIMITIVE	2	applylit	200	15686875	200
+PRIMITIVE	2	evcall	200	58266542	200
+PRIMITIVE	3	raw-xar	200	16917	200
+PRIMITIVE	3	rbel/primitive-result	200	37417	200
+PRIMITIVE	3	applyprim	200	1791667	200
+PRIMITIVE	3	rbel/builtin-applylit	200	11350583	200
+PRIMITIVE	3	applylit	200	15540250	200
+PRIMITIVE	3	evcall	200	58755792	200
+PRIMITIVE	4	raw-xar	200	16375	200
+PRIMITIVE	4	rbel/primitive-result	200	38042	200
+PRIMITIVE	4	applyprim	200	1747125	200
+PRIMITIVE	4	rbel/builtin-applylit	200	11195458	200
+PRIMITIVE	4	applylit	200	15977792	200
+PRIMITIVE	4	evcall	200	58777459	200
+PRIMITIVE	5	raw-xar	200	16792	200
+PRIMITIVE	5	rbel/primitive-result	200	37667	200
+PRIMITIVE	5	applyprim	200	1780417	200
+PRIMITIVE	5	rbel/builtin-applylit	200	11285792	200
+PRIMITIVE	5	applylit	200	15662125	200
+PRIMITIVE	5	evcall	200	58130583	200
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 177 filtered out; finished in 0.47s
+

@@ -1,0 +1,218 @@
+[
+  {
+    "pair": 0,
+    "version": "baseline",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.004284954
+  },
+  {
+    "pair": 0,
+    "version": "baseline",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.0009742
+  },
+  {
+    "pair": 0,
+    "version": "baseline",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.003339993
+  },
+  {
+    "pair": 0,
+    "version": "candidate",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.003827975
+  },
+  {
+    "pair": 0,
+    "version": "candidate",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.000896659
+  },
+  {
+    "pair": 0,
+    "version": "candidate",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.002822041
+  },
+  {
+    "pair": 1,
+    "version": "candidate",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.003524854
+  },
+  {
+    "pair": 1,
+    "version": "candidate",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.000892589
+  },
+  {
+    "pair": 1,
+    "version": "candidate",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.002739469
+  },
+  {
+    "pair": 1,
+    "version": "baseline",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.009027429
+  },
+  {
+    "pair": 1,
+    "version": "baseline",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.001051875
+  },
+  {
+    "pair": 1,
+    "version": "baseline",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.003351939
+  },
+  {
+    "pair": 2,
+    "version": "baseline",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.004224242
+  },
+  {
+    "pair": 2,
+    "version": "baseline",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.000975402
+  },
+  {
+    "pair": 2,
+    "version": "baseline",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.00326831
+  },
+  {
+    "pair": 2,
+    "version": "candidate",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.003630812
+  },
+  {
+    "pair": 2,
+    "version": "candidate",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.000946469
+  },
+  {
+    "pair": 2,
+    "version": "candidate",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.002780112
+  },
+  {
+    "pair": 3,
+    "version": "candidate",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.003699383
+  },
+  {
+    "pair": 3,
+    "version": "candidate",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.000899467
+  },
+  {
+    "pair": 3,
+    "version": "candidate",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.002778563
+  },
+  {
+    "pair": 3,
+    "version": "baseline",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.004127104
+  },
+  {
+    "pair": 3,
+    "version": "baseline",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.000961251
+  },
+  {
+    "pair": 3,
+    "version": "baseline",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.003271278
+  },
+  {
+    "pair": 4,
+    "version": "baseline",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.004152912
+  },
+  {
+    "pair": 4,
+    "version": "baseline",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.000972658
+  },
+  {
+    "pair": 4,
+    "version": "baseline",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.003280804
+  },
+  {
+    "pair": 4,
+    "version": "candidate",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.003545267
+  },
+  {
+    "pair": 4,
+    "version": "candidate",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.000908842
+  },
+  {
+    "pair": 4,
+    "version": "candidate",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.00282787
+  },
+  {
+    "pair": 5,
+    "version": "candidate",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.003574792
+  },
+  {
+    "pair": 5,
+    "version": "candidate",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.000896665
+  },
+  {
+    "pair": 5,
+    "version": "candidate",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.002810718
+  },
+  {
+    "pair": 5,
+    "version": "baseline",
+    "id": "loaded-sequential-writes",
+    "seconds": 0.004191363
+  },
+  {
+    "pair": 5,
+    "version": "baseline",
+    "id": "loaded-writer-dynamic",
+    "seconds": 0.000961699
+  },
+  {
+    "pair": 5,
+    "version": "baseline",
+    "id": "loaded-two-writes-dynamic",
+    "seconds": 0.003285221
+  }
+]

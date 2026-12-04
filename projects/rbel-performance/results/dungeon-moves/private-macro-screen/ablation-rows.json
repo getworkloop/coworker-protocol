@@ -1,0 +1,338 @@
+[
+  {
+    "sample": 0,
+    "variant": "baseline",
+    "id": "loaded-sequential-writes",
+    "ms": 4.210654
+  },
+  {
+    "sample": 0,
+    "variant": "baseline",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.252242
+  },
+  {
+    "sample": 0,
+    "variant": "and",
+    "id": "loaded-sequential-writes",
+    "ms": 4.247817
+  },
+  {
+    "sample": 0,
+    "variant": "and",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.088139
+  },
+  {
+    "sample": 0,
+    "variant": "or",
+    "id": "loaded-sequential-writes",
+    "ms": 3.877513
+  },
+  {
+    "sample": 0,
+    "variant": "or",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.030322
+  },
+  {
+    "sample": 0,
+    "variant": "case",
+    "id": "loaded-sequential-writes",
+    "ms": 4.036607999999999
+  },
+  {
+    "sample": 0,
+    "variant": "case",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.14965
+  },
+  {
+    "sample": 0,
+    "variant": "fu",
+    "id": "loaded-sequential-writes",
+    "ms": 4.109379
+  },
+  {
+    "sample": 0,
+    "variant": "fu",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.196512
+  },
+  {
+    "sample": 0,
+    "variant": "all",
+    "id": "loaded-sequential-writes",
+    "ms": 3.496875
+  },
+  {
+    "sample": 0,
+    "variant": "all",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 2.717118
+  },
+  {
+    "sample": 0,
+    "variant": "all+scope",
+    "id": "loaded-sequential-writes",
+    "ms": 3.5398959999999997
+  },
+  {
+    "sample": 0,
+    "variant": "all+scope",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 2.757827
+  },
+  {
+    "sample": 1,
+    "variant": "all+scope",
+    "id": "loaded-sequential-writes",
+    "ms": 3.514204
+  },
+  {
+    "sample": 1,
+    "variant": "all+scope",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 2.754778
+  },
+  {
+    "sample": 1,
+    "variant": "all",
+    "id": "loaded-sequential-writes",
+    "ms": 3.453083
+  },
+  {
+    "sample": 1,
+    "variant": "all",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 2.68507
+  },
+  {
+    "sample": 1,
+    "variant": "fu",
+    "id": "loaded-sequential-writes",
+    "ms": 4.07175
+  },
+  {
+    "sample": 1,
+    "variant": "fu",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.129114
+  },
+  {
+    "sample": 1,
+    "variant": "case",
+    "id": "loaded-sequential-writes",
+    "ms": 4.082492
+  },
+  {
+    "sample": 1,
+    "variant": "case",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.239937
+  },
+  {
+    "sample": 1,
+    "variant": "or",
+    "id": "loaded-sequential-writes",
+    "ms": 4.300821
+  },
+  {
+    "sample": 1,
+    "variant": "or",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.135414
+  },
+  {
+    "sample": 1,
+    "variant": "and",
+    "id": "loaded-sequential-writes",
+    "ms": 4.121346
+  },
+  {
+    "sample": 1,
+    "variant": "and",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.170339
+  },
+  {
+    "sample": 1,
+    "variant": "baseline",
+    "id": "loaded-sequential-writes",
+    "ms": 4.143642000000001
+  },
+  {
+    "sample": 1,
+    "variant": "baseline",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.2823499999999997
+  },
+  {
+    "sample": 2,
+    "variant": "baseline",
+    "id": "loaded-sequential-writes",
+    "ms": 4.180229
+  },
+  {
+    "sample": 2,
+    "variant": "baseline",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.230642
+  },
+  {
+    "sample": 2,
+    "variant": "and",
+    "id": "loaded-sequential-writes",
+    "ms": 4.032654
+  },
+  {
+    "sample": 2,
+    "variant": "and",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.138665
+  },
+  {
+    "sample": 2,
+    "variant": "or",
+    "id": "loaded-sequential-writes",
+    "ms": 3.8458
+  },
+  {
+    "sample": 2,
+    "variant": "or",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 2.9977799999999997
+  },
+  {
+    "sample": 2,
+    "variant": "case",
+    "id": "loaded-sequential-writes",
+    "ms": 4.174517
+  },
+  {
+    "sample": 2,
+    "variant": "case",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.2299320000000002
+  },
+  {
+    "sample": 2,
+    "variant": "fu",
+    "id": "loaded-sequential-writes",
+    "ms": 4.3142830000000005
+  },
+  {
+    "sample": 2,
+    "variant": "fu",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.20025
+  },
+  {
+    "sample": 2,
+    "variant": "all",
+    "id": "loaded-sequential-writes",
+    "ms": 3.4904290000000002
+  },
+  {
+    "sample": 2,
+    "variant": "all",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 2.733967
+  },
+  {
+    "sample": 2,
+    "variant": "all+scope",
+    "id": "loaded-sequential-writes",
+    "ms": 3.554417
+  },
+  {
+    "sample": 2,
+    "variant": "all+scope",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 2.7417689999999997
+  },
+  {
+    "sample": 3,
+    "variant": "all+scope",
+    "id": "loaded-sequential-writes",
+    "ms": 3.569983
+  },
+  {
+    "sample": 3,
+    "variant": "all+scope",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 2.758213
+  },
+  {
+    "sample": 3,
+    "variant": "all",
+    "id": "loaded-sequential-writes",
+    "ms": 3.477283
+  },
+  {
+    "sample": 3,
+    "variant": "all",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 2.6695510000000002
+  },
+  {
+    "sample": 3,
+    "variant": "fu",
+    "id": "loaded-sequential-writes",
+    "ms": 4.006283
+  },
+  {
+    "sample": 3,
+    "variant": "fu",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.168163
+  },
+  {
+    "sample": 3,
+    "variant": "case",
+    "id": "loaded-sequential-writes",
+    "ms": 4.109504
+  },
+  {
+    "sample": 3,
+    "variant": "case",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.298862
+  },
+  {
+    "sample": 3,
+    "variant": "or",
+    "id": "loaded-sequential-writes",
+    "ms": 4.247758
+  },
+  {
+    "sample": 3,
+    "variant": "or",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.014678
+  },
+  {
+    "sample": 3,
+    "variant": "and",
+    "id": "loaded-sequential-writes",
+    "ms": 4.078367
+  },
+  {
+    "sample": 3,
+    "variant": "and",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.089281
+  },
+  {
+    "sample": 3,
+    "variant": "baseline",
+    "id": "loaded-sequential-writes",
+    "ms": 4.129592
+  },
+  {
+    "sample": 3,
+    "variant": "baseline",
+    "id": "loaded-two-writes-dynamic",
+    "ms": 3.2122729999999997
+  }
+]
