@@ -1,0 +1,5 @@
+startup 0.019 seconds
+load_prepared_adventure 19.098 seconds
+examine_bell 0.266 seconds
+leave_crypt 0.281 seconds
+Saved /tmp/rbel-append-scan/real-baseline.json

@@ -124,6 +124,84 @@ prepared. The evaluator uses this operation when constructing fresh lists.
 => (a b c d e f g h . last)
 ```
 
+## Appending a 512-cell prefix
+
+Prepare a 512-cell prefix and a one-cell tail. Time one private Bel
+append through the bootstrap evaluator. The expected list checks the
+full copy, and the focused runtime tests check final-tail identity.
+This case independently targets 1 ms.
+
+```rbel id=append-prefix-512 example timing=closure calls=3
+(append '(
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  ) '(tail))
+=> (
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  item item item item item item item item item item item item item item item item
+  tail)
+```
+
 ## Bel string concatenation
 
 Concatenate two character lists by reversing the prefix, then prepending

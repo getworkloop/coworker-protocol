@@ -2677,6 +2677,29 @@ On merged 2b1c4f6, 22 prepared increment/composition cases and 48 private arithm
 Add two prepared public increment cases with Dungeon lock and err bindings to the 1 ms tier. Five full root runs through direnv passed all 54 expectations per run, preserving the original 52 cases. Increment seven measured 1.306057 ms (1.300420–1.328925); increment thirty-one measured 1.401746 ms (1.396945–1.420503). Both miss the target and remain inside its 1 ms buffer. [Profiles, fixtures and all samples](results/dungeon-moves/len-residual/README.md)
 
 
+## Compiled append scan limit experiment
+
+Planned on merged main 2eaf829 after PR #67. The existing generated append path copies prefixes with a bounded Bel scan and retains the final tail. It falls back after 12 scan steps. Test whether increasing this scan fuel reduces fallback on medium prefixes that occur in arithmetic and text work. Leave the argument-count ceiling at 13 to isolate the scan limit. No new host algorithm.
+
+Prespecify prepared private append of a 31-cell prefix onto a supplied tail as the primary. Measure five alternating pairs through direnv with identical inputs and expectations. Include 12 and 13 cells around the old limit and 512 and 513 around the proposed limit, and verify tail identity, fresh prefixes, malformed input errors and bounded decline for cyclic prefixes. The increment-seven, increment-thirty-one and eight-item len cases are secondary, along with both real Dungeon moves. A primary gain must repeat and the ordinary guardrails must pass before retention. Record whether the real workflow benefits and rerank the bottlenecks accordingly.
+
+
+### Append screen results
+
+The generated Bel algorithm and 13-argument limit are unchanged. Three focused native tests passed, covering the old and new scan boundaries, copied-spine freshness, retained element and tail identity, dotted errors, cyclic prefix decline, and live rebinding. The generated scan and reversal are tail loops, and pair-spine release is iterative.
+
+Five alternating samples through direnv passed all expectations. The prepared 31-cell primary fell from 0.078658 to 0.002313 ms (97.06%). Controls in ms: 12 cells 0.001002 → 0.001068, 13 cells 0.005129 → 0.001059, 512 cells 1.993208 → 0.041208, 513 cells 1.999556 → 0.058056. The 513-cell direct plan still declines. Its whole call can subsequently reenter the plan on a smaller prefix during the original evaluator path. Record that distinction. The 12-cell sampled ranges overlap.
+
+Public increment seven moved 1.302430 → 1.326687 ms, increment thirty-one 1.405687 → 1.348486 ms, and eight-item len 7.970371 → 8.042733 ms. The scan increase does not resolve the arithmetic bottleneck. Add the measured 512-cell append to its intended 1 ms tier. The matched real screen preserved every submission and rendered output, with zero provider calls. Single-run medians are not inferred: observed startup 19 → 22 ms, load 19.098 → 19.326 s, bell 266 → 269 ms and exit 281 → 289 ms. Keep the 3 ms startup observation as a flag to check across the full cohort. Proceed with full confirmation for the independent append gain and rerank other causes of the Dungeon latency. [Initial evidence](results/dungeon-moves/append-scan/README.md)
+
+
+### Next attribution after append validation
+
+The initial real pair gives little reason to expect a move gain from the append limit alone. One already-measured opportunity with a direct call site in both moves is sequential macro expansion. The real text-adventuring/rule-response begins with three withs bindings, including a resource read. The earlier balanced profile on 9cc3884 attributed around 31–32 ms to this response region in both moves; the region also includes work besides expansion. The current 1 ms-tier loaded withs cases remain around 18–20 ms. Measure on refreshed main before treating either figure as a current breakdown.
+
+The existing canonical macro expander can be tested for one-layer withs expansion through the same verified source/dependency guard and original interpreter fallback. Preserve the recursive withs call so later macro lookup occurs after earlier initializers. Do not prewalk the binding spine: only the first binding pair is inspected by the source before evaluating the initializer, and an initializer can escape even when the remaining spine is cyclic. Preserve odd singleton behavior, dotted-tail error order, shared operand subtrees and fresh generated body-spine cells. This is a prospective experiment, pending the append milestone and current attribution.
+
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

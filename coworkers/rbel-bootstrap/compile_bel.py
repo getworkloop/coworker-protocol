@@ -817,7 +817,6 @@ def lower_binding(params, body):
     name = "bootstrap-stack-binding"
     out = lower_optimizer_helper(name)
     return out + [
-        "thread_local! { static BOOTSTRAP_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 12)); }",
         "thread_local! { static BINDING_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512)); }",
         "fn try_binding(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
         '    let Some(marker) = evaluator.globals.get("smark").cloned() else { return Ok(None); };',
@@ -843,10 +842,11 @@ def lower_append(params, body):
     out = lower_optimizer_helper("bootstrap-reverse-onto", "bootstrap-words.bel")
     out.extend(lower_optimizer_helper("bootstrap-append-prefixes"))
     return out + [
+        "thread_local! { static APPEND_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512)); }",
         "fn try_append(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
         "    let Some((tail, prefixes)) = args.split_last() else { return Ok(Some(Step::Done(Value::Nil))); };",
         "    let Some((front, pending)) = prefixes.split_first() else { return Ok(Some(Step::Done(tail.clone()))); };",
-        "    let fuel = BOOTSTRAP_SCAN_FUEL.with(Clone::clone);",
+        "    let fuel = APPEND_SCAN_FUEL.with(Clone::clone);",
         "    let input = [front.clone(), list(pending.iter().cloned()), tail.clone(), Value::Nil, fuel];",
         "    match bootstrap_append_prefixes(evaluator, &input) {",
         "        Ok(Value::Pair(result)) => Ok(Some(Step::Done(result.borrow().0.clone()))),",

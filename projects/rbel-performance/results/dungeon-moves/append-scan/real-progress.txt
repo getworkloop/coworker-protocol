@@ -1,0 +1,37 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+PASS baseline
+PASS candidate
+[
+  {
+    "phase": "startup",
+    "baseline_seconds": 0.019,
+    "candidate_seconds": 0.022,
+    "change_percent": 15.789473684210531,
+    "exact_source_and_output_parity": true
+  },
+  {
+    "phase": "load_prepared_adventure",
+    "baseline_seconds": 19.098,
+    "candidate_seconds": 19.326,
+    "change_percent": 1.1938422871504928,
+    "exact_source_and_output_parity": true
+  },
+  {
+    "phase": "examine_bell",
+    "baseline_seconds": 0.266,
+    "candidate_seconds": 0.269,
+    "change_percent": 1.1278195488721776,
+    "exact_source_and_output_parity": true
+  },
+  {
+    "phase": "leave_crypt",
+    "baseline_seconds": 0.281,
+    "candidate_seconds": 0.289,
+    "change_percent": 2.8469750889679624,
+    "exact_source_and_output_parity": true
+  }
+]

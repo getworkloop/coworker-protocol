@@ -1,0 +1,562 @@
+[
+  {
+    "sample": 1,
+    "label": "baseline",
+    "stage": "primary",
+    "case": "append-prefix-31",
+    "seconds": 8.0164e-05
+  },
+  {
+    "sample": 1,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-12",
+    "seconds": 1.052e-06
+  },
+  {
+    "sample": 1,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-13",
+    "seconds": 5.047e-06
+  },
+  {
+    "sample": 1,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-512",
+    "seconds": 0.001993208
+  },
+  {
+    "sample": 1,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-513",
+    "seconds": 0.001998847
+  },
+  {
+    "sample": 1,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "increment-seven-dynamic",
+    "seconds": 0.00130243
+  },
+  {
+    "sample": 1,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001417026
+  },
+  {
+    "sample": 1,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.007963892
+  },
+  {
+    "sample": 1,
+    "label": "candidate",
+    "stage": "primary",
+    "case": "append-prefix-31",
+    "seconds": 3.723e-06
+  },
+  {
+    "sample": 1,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-12",
+    "seconds": 1.347e-06
+  },
+  {
+    "sample": 1,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-13",
+    "seconds": 1.455e-06
+  },
+  {
+    "sample": 1,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-512",
+    "seconds": 4.7069e-05
+  },
+  {
+    "sample": 1,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-513",
+    "seconds": 7.0028e-05
+  },
+  {
+    "sample": 1,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001363367
+  },
+  {
+    "sample": 1,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001369813
+  },
+  {
+    "sample": 1,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.008011292
+  },
+  {
+    "sample": 2,
+    "label": "candidate",
+    "stage": "primary",
+    "case": "append-prefix-31",
+    "seconds": 2.361e-06
+  },
+  {
+    "sample": 2,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-12",
+    "seconds": 9.96e-07
+  },
+  {
+    "sample": 2,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-13",
+    "seconds": 1.058e-06
+  },
+  {
+    "sample": 2,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-512",
+    "seconds": 3.5514e-05
+  },
+  {
+    "sample": 2,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-513",
+    "seconds": 5.7389e-05
+  },
+  {
+    "sample": 2,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001326687
+  },
+  {
+    "sample": 2,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001315916
+  },
+  {
+    "sample": 2,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.008042733
+  },
+  {
+    "sample": 2,
+    "label": "baseline",
+    "stage": "primary",
+    "case": "append-prefix-31",
+    "seconds": 7.7319e-05
+  },
+  {
+    "sample": 2,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-12",
+    "seconds": 9.97e-07
+  },
+  {
+    "sample": 2,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-13",
+    "seconds": 5.36e-06
+  },
+  {
+    "sample": 2,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-512",
+    "seconds": 0.001984472
+  },
+  {
+    "sample": 2,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-513",
+    "seconds": 0.001993208
+  },
+  {
+    "sample": 2,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "increment-seven-dynamic",
+    "seconds": 0.00129299
+  },
+  {
+    "sample": 2,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001414628
+  },
+  {
+    "sample": 2,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.00799145
+  },
+  {
+    "sample": 3,
+    "label": "baseline",
+    "stage": "primary",
+    "case": "append-prefix-31",
+    "seconds": 7.6711e-05
+  },
+  {
+    "sample": 3,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-12",
+    "seconds": 1.002e-06
+  },
+  {
+    "sample": 3,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-13",
+    "seconds": 5.3e-06
+  },
+  {
+    "sample": 3,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-512",
+    "seconds": 0.002021375
+  },
+  {
+    "sample": 3,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-513",
+    "seconds": 0.002010917
+  },
+  {
+    "sample": 3,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001298742
+  },
+  {
+    "sample": 3,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001405687
+  },
+  {
+    "sample": 3,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.007955796
+  },
+  {
+    "sample": 3,
+    "label": "candidate",
+    "stage": "primary",
+    "case": "append-prefix-31",
+    "seconds": 2.244e-06
+  },
+  {
+    "sample": 3,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-12",
+    "seconds": 9.96e-07
+  },
+  {
+    "sample": 3,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-13",
+    "seconds": 1.059e-06
+  },
+  {
+    "sample": 3,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-512",
+    "seconds": 4.1208e-05
+  },
+  {
+    "sample": 3,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-513",
+    "seconds": 5.8056e-05
+  },
+  {
+    "sample": 3,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001366902
+  },
+  {
+    "sample": 3,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001344263
+  },
+  {
+    "sample": 3,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.007948654
+  },
+  {
+    "sample": 4,
+    "label": "candidate",
+    "stage": "primary",
+    "case": "append-prefix-31",
+    "seconds": 2.313e-06
+  },
+  {
+    "sample": 4,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-12",
+    "seconds": 1.104e-06
+  },
+  {
+    "sample": 4,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-13",
+    "seconds": 1.056e-06
+  },
+  {
+    "sample": 4,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-512",
+    "seconds": 4.1736e-05
+  },
+  {
+    "sample": 4,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-513",
+    "seconds": 5.8083e-05
+  },
+  {
+    "sample": 4,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "increment-seven-dynamic",
+    "seconds": 0.00132041
+  },
+  {
+    "sample": 4,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001348486
+  },
+  {
+    "sample": 4,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.008169463
+  },
+  {
+    "sample": 4,
+    "label": "baseline",
+    "stage": "primary",
+    "case": "append-prefix-31",
+    "seconds": 7.8658e-05
+  },
+  {
+    "sample": 4,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-12",
+    "seconds": 1.025e-06
+  },
+  {
+    "sample": 4,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-13",
+    "seconds": 5.03e-06
+  },
+  {
+    "sample": 4,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-512",
+    "seconds": 0.001971097
+  },
+  {
+    "sample": 4,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-513",
+    "seconds": 0.001999556
+  },
+  {
+    "sample": 4,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001304443
+  },
+  {
+    "sample": 4,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001381657
+  },
+  {
+    "sample": 4,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.008272117
+  },
+  {
+    "sample": 5,
+    "label": "baseline",
+    "stage": "primary",
+    "case": "append-prefix-31",
+    "seconds": 8.1197e-05
+  },
+  {
+    "sample": 5,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-12",
+    "seconds": 9.9e-07
+  },
+  {
+    "sample": 5,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-13",
+    "seconds": 5.129e-06
+  },
+  {
+    "sample": 5,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-512",
+    "seconds": 0.002081639
+  },
+  {
+    "sample": 5,
+    "label": "baseline",
+    "stage": "controls",
+    "case": "append-prefix-513",
+    "seconds": 0.00202018
+  },
+  {
+    "sample": 5,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001302657
+  },
+  {
+    "sample": 5,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001405289
+  },
+  {
+    "sample": 5,
+    "label": "baseline",
+    "stage": "secondary",
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.007970371
+  },
+  {
+    "sample": 5,
+    "label": "candidate",
+    "stage": "primary",
+    "case": "append-prefix-31",
+    "seconds": 2.238e-06
+  },
+  {
+    "sample": 5,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-12",
+    "seconds": 1.068e-06
+  },
+  {
+    "sample": 5,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-13",
+    "seconds": 1.209e-06
+  },
+  {
+    "sample": 5,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-512",
+    "seconds": 3.8306e-05
+  },
+  {
+    "sample": 5,
+    "label": "candidate",
+    "stage": "controls",
+    "case": "append-prefix-513",
+    "seconds": 5.6792e-05
+  },
+  {
+    "sample": 5,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "increment-seven-dynamic",
+    "seconds": 0.001300482
+  },
+  {
+    "sample": 5,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "increment-thirty-one-dynamic",
+    "seconds": 0.001374895
+  },
+  {
+    "sample": 5,
+    "label": "candidate",
+    "stage": "secondary",
+    "case": "len-eight-symbols-dynamic",
+    "seconds": 0.0081481
+  }
+]
