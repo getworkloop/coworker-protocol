@@ -1,0 +1,52 @@
+[
+  {
+    "sample": 1,
+    "case": "prepared-find-predicate-matching-lock-err",
+    "seconds": 0.000965889
+  },
+  {
+    "sample": 1,
+    "case": "prepared-find-predicate-nonmatching-lock-err",
+    "seconds": 0.000421656
+  },
+  {
+    "sample": 2,
+    "case": "prepared-find-predicate-matching-lock-err",
+    "seconds": 0.000969663
+  },
+  {
+    "sample": 2,
+    "case": "prepared-find-predicate-nonmatching-lock-err",
+    "seconds": 0.000427442
+  },
+  {
+    "sample": 3,
+    "case": "prepared-find-predicate-matching-lock-err",
+    "seconds": 0.000976363
+  },
+  {
+    "sample": 3,
+    "case": "prepared-find-predicate-nonmatching-lock-err",
+    "seconds": 0.000422289
+  },
+  {
+    "sample": 4,
+    "case": "prepared-find-predicate-matching-lock-err",
+    "seconds": 0.000961807
+  },
+  {
+    "sample": 4,
+    "case": "prepared-find-predicate-nonmatching-lock-err",
+    "seconds": 0.000435428
+  },
+  {
+    "sample": 5,
+    "case": "prepared-find-predicate-matching-lock-err",
+    "seconds": 0.000964572
+  },
+  {
+    "sample": 5,
+    "case": "prepared-find-predicate-nonmatching-lock-err",
+    "seconds": 0.000427065
+  }
+]

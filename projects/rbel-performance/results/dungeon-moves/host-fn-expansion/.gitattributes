@@ -1,0 +1,3 @@
+*.patch -whitespace
+*.rbel.md -whitespace
+rendered-host-expand-pattern-fn.rs -whitespace

@@ -1,0 +1,5 @@
+(def host-expand-pattern-fn (parameters body)
+  (if (bootstrap-parameter-list-p parameters)
+      (bootstrap-expand-fn parameters body)
+      (let args (host-fresh-name 'rbel/arguments (list parameters body))
+        (list 'rbel-closure args (host-pattern-bind parameters args body)))))

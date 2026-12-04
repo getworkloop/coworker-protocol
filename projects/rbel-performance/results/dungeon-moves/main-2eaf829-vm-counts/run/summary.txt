@@ -1,0 +1,56 @@
+examine_bell steps {'fold': 23, 'done': 709444, 'eval': 1625300, 'call': 802809, 'template': 3821} pair_at 978104 private_entries 643966
+routes {'generic_body_fallback': 313552, 'prepared_control_launched': 1769, 'prepared_template_accepted': 15159, 'aot_accepted': 313486, 'aot_attempted': 313549, 'aot_attempted_declined': 63}
+regions {'canonical_bridge_row_examined': 924, 'dispatch_initialization': 12, 'template_cold_or_invalidated': 47, 'template_reusable': 218}
+120847 no
+78081 <unknown-private-closure>
+40140 bootstrap-parameter-list-p
+40140 host-expand-pattern-fn
+40050 bootstrap-expand-fn
+30127 some
+29212 reduce
+24893 bootstrap-expand-let
+23868 append
+20812 list
+17534 host-pattern-contains
+16307 bootstrap-expand-if
+14108 atom
+13940 cons
+11684 map
+8466 bootstrap-expand-quasiquote
+8166 all
+7477 cadr|srnum
+6510 begins
+6001 =
+5145 bootstrap-or-form
+4970 ev
+4970 mev
+3854 bootstrap-apply-arguments
+3801 inwhere
+leave_crypt steps {'fold': 24, 'done': 801521, 'eval': 1857072, 'call': 917423, 'template': 3187} pair_at 1067772 private_entries 741887
+routes {'generic_body_fallback': 360307, 'prepared_control_launched': 1828, 'prepared_template_accepted': 18366, 'aot_accepted': 361386, 'aot_attempted': 361460, 'aot_attempted_declined': 74}
+regions {'canonical_bridge_row_examined': 924, 'dispatch_initialization': 12, 'template_cold_or_invalidated': 47, 'template_reusable': 249}
+154615 no
+85567 <unknown-private-closure>
+42721 bootstrap-parameter-list-p
+42721 host-expand-pattern-fn
+42637 bootstrap-expand-fn
+40346 some
+36199 reduce
+26180 bootstrap-expand-let
+25510 append
+21837 list
+17994 bootstrap-expand-if
+17372 cons
+16450 host-pattern-contains
+16440 map
+16164 atom
+9607 all
+8977 bootstrap-expand-quasiquote
+7941 cadr|srnum
+7061 =
+6922 begins
+6481 bootstrap-apply-arguments
+5651 bootstrap-or-form
+5582 bootstrap-apply-form
+5582 bootstrap-expand-apply
+5328 ev

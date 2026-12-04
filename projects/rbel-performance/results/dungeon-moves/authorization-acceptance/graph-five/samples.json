@@ -1,0 +1,177 @@
+[
+  {
+    "sample": 1,
+    "case": "dungeon-find-record",
+    "seconds": 0.001092171
+  },
+  {
+    "sample": 1,
+    "case": "dungeon-find-record-dynamic-err",
+    "seconds": 0.001257819
+  },
+  {
+    "sample": 1,
+    "case": "dungeon-session-binding-dynamic",
+    "seconds": 0.000571577
+  },
+  {
+    "sample": 1,
+    "case": "dungeon-find-record-lock-err",
+    "seconds": 0.00127905
+  },
+  {
+    "sample": 1,
+    "case": "dungeon-demo-read-lock-err",
+    "seconds": 0.001318031
+  },
+  {
+    "sample": 1,
+    "case": "dungeon-read-resource-lock-err",
+    "seconds": 0.007426675
+  },
+  {
+    "sample": 1,
+    "case": "authorize-gm-read-resource-lock-err",
+    "seconds": 0.00271041
+  },
+  {
+    "sample": 2,
+    "case": "dungeon-find-record",
+    "seconds": 0.001085538
+  },
+  {
+    "sample": 2,
+    "case": "dungeon-find-record-dynamic-err",
+    "seconds": 0.00126451
+  },
+  {
+    "sample": 2,
+    "case": "dungeon-session-binding-dynamic",
+    "seconds": 0.000550367
+  },
+  {
+    "sample": 2,
+    "case": "dungeon-find-record-lock-err",
+    "seconds": 0.001281515
+  },
+  {
+    "sample": 2,
+    "case": "dungeon-demo-read-lock-err",
+    "seconds": 0.001309796
+  },
+  {
+    "sample": 2,
+    "case": "dungeon-read-resource-lock-err",
+    "seconds": 0.007381548
+  },
+  {
+    "sample": 2,
+    "case": "authorize-gm-read-resource-lock-err",
+    "seconds": 0.002830704
+  },
+  {
+    "sample": 3,
+    "case": "dungeon-find-record",
+    "seconds": 0.00109194
+  },
+  {
+    "sample": 3,
+    "case": "dungeon-find-record-dynamic-err",
+    "seconds": 0.001265965
+  },
+  {
+    "sample": 3,
+    "case": "dungeon-session-binding-dynamic",
+    "seconds": 0.0005514
+  },
+  {
+    "sample": 3,
+    "case": "dungeon-find-record-lock-err",
+    "seconds": 0.001274327
+  },
+  {
+    "sample": 3,
+    "case": "dungeon-demo-read-lock-err",
+    "seconds": 0.001318612
+  },
+  {
+    "sample": 3,
+    "case": "dungeon-read-resource-lock-err",
+    "seconds": 0.007102496
+  },
+  {
+    "sample": 3,
+    "case": "authorize-gm-read-resource-lock-err",
+    "seconds": 0.002666863
+  },
+  {
+    "sample": 4,
+    "case": "dungeon-find-record",
+    "seconds": 0.001090319
+  },
+  {
+    "sample": 4,
+    "case": "dungeon-find-record-dynamic-err",
+    "seconds": 0.001258565
+  },
+  {
+    "sample": 4,
+    "case": "dungeon-session-binding-dynamic",
+    "seconds": 0.000554719
+  },
+  {
+    "sample": 4,
+    "case": "dungeon-find-record-lock-err",
+    "seconds": 0.001272556
+  },
+  {
+    "sample": 4,
+    "case": "dungeon-demo-read-lock-err",
+    "seconds": 0.001315108
+  },
+  {
+    "sample": 4,
+    "case": "dungeon-read-resource-lock-err",
+    "seconds": 0.007242112
+  },
+  {
+    "sample": 4,
+    "case": "authorize-gm-read-resource-lock-err",
+    "seconds": 0.002712623
+  },
+  {
+    "sample": 5,
+    "case": "dungeon-find-record",
+    "seconds": 0.001079356
+  },
+  {
+    "sample": 5,
+    "case": "dungeon-find-record-dynamic-err",
+    "seconds": 0.001249369
+  },
+  {
+    "sample": 5,
+    "case": "dungeon-session-binding-dynamic",
+    "seconds": 0.000553033
+  },
+  {
+    "sample": 5,
+    "case": "dungeon-find-record-lock-err",
+    "seconds": 0.001271206
+  },
+  {
+    "sample": 5,
+    "case": "dungeon-demo-read-lock-err",
+    "seconds": 0.001341542
+  },
+  {
+    "sample": 5,
+    "case": "dungeon-read-resource-lock-err",
+    "seconds": 0.007381383
+  },
+  {
+    "sample": 5,
+    "case": "authorize-gm-read-resource-lock-err",
+    "seconds": 0.002959062
+  }
+]

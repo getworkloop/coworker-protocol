@@ -1,0 +1,16 @@
+{
+  "base_commit": "5c6478540206ad8023aab8c0fa23060e6f769a80",
+  "baseline_runtime": "2eaf829",
+  "existing_graph_prefix_unchanged": true,
+  "new_block_exact_measured_fence": true,
+  "case_id": "authorize-gm-read-resource-lock-err",
+  "calls": 20,
+  "target_ms": 1,
+  "expected": "(gm t)",
+  "session_setup_difference": "Measured diagnostic: you then GM, GM first in two-entry list. Official: reuse existing first bench-gm; no extra player session needed for successful first-entry find.",
+  "runtime_changed": false,
+  "built": false,
+  "sweep_run": false,
+  "graph_sha256": "dfdd0b771c2872252416e753b1f8edc8b3f52739bad6c3668ee3dce2a077aab9",
+  "original_graph_sha256": "9164b40a326b82a60d6d3102b705bad990f6b7353d4fee7f02764da76600e2b0"
+}

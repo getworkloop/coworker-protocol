@@ -393,6 +393,30 @@ with a whole-number comparison.
 => t
 ```
 
+## Dungeon checkpoint comparisons
+
+Prepare the stored record version 5 and the live checkpoint 18 captured
+after the two Dungeon moves. The range case shares the checkpoint value
+with latest, matching the live call. Both public comparisons run under
+the Dungeon lock and error bindings and independently target 1 ms.
+
+```rbel code
+(set bench/record-version (lit num (+ (t t t t t) (t)) (+ nil (t)))
+     bench/checkpoint (lit num (+ (t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t)))
+     bench/latest-checkpoint bench/checkpoint
+     bench/checkpoint-zero (lit num (+ nil (t)) (+ nil (t))))
+```
+
+```rbel id=dungeon-record-version-lte-checkpoint example calls=20
+(dyn lock t (dyn err (fn (message) 'caught) (<= bench/record-version bench/checkpoint)))
+=> t
+```
+
+```rbel id=dungeon-checkpoint-range example calls=20
+(dyn lock t (dyn err (fn (message) 'caught) (<= bench/checkpoint-zero bench/checkpoint bench/latest-checkpoint)))
+=> t
+```
+
 ## Public addition and division
 
 Prepare the operands before timing. The result expectations use the

@@ -1,0 +1,25 @@
+{
+  "revision": "2eaf829",
+  "cases": [
+    "authorize-gm-read-resource-lock-err",
+    "authorize-gm-some-inline-lock-err",
+    "authorize-gm-some-prepared-lock-err",
+    "authorize-gm-accepted-row-predicate-lock-err",
+    "authorize-gm-accepted-row-grantee-lock-err",
+    "authorize-gm-accepted-row-ref-membership-lock-err",
+    "authorize-gm-accepted-row-operation-membership-lock-err",
+    "authorize-you-read-resource-lock-err",
+    "authorize-you-some-inline-lock-err",
+    "authorize-you-some-prepared-lock-err",
+    "authorize-you-accepted-row-predicate-lock-err",
+    "authorize-you-accepted-row-grantee-lock-err",
+    "authorize-you-accepted-row-ref-membership-lock-err",
+    "authorize-you-accepted-row-operation-membership-lock-err",
+    "authorize-gm-foreign-actor-row-predicate-lock-err",
+    "authorize-gm-other-ref-row-predicate-lock-err"
+  ],
+  "calls": 20,
+  "prepared_only": true,
+  "source": "areas/cwr/runtime.rbel.md demo-authorize; areas/cwp/text-adventuring/pack.rbel.md required-grants",
+  "readme": "No live state mutation is timed; graph checkpoint-zero. Full authorize validates accepted actor and original graph identity inside timing; smaller predicates return original mem tail shape."
+}

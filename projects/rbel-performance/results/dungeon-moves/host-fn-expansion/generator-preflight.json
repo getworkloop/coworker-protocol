@@ -1,0 +1,14 @@
+{
+  "generator_render_success": true,
+  "unchanged_body": true,
+  "existing_Lower": true,
+  "live_fallbacks": [
+    "host-fresh-name",
+    "host-pattern-bind"
+  ],
+  "direct_compiled_helpers": [
+    "bootstrap-parameter-list-p",
+    "bootstrap-expand-fn"
+  ],
+  "native_compile_or_runtime_tested": false
+}

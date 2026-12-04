@@ -1,0 +1,7 @@
+{
+  "exit_code": 0,
+  "target_emitted": true,
+  "native_table_nonempty": true,
+  "only_generator_python_executed": true,
+  "no_rust_build_or_runtime": true
+}

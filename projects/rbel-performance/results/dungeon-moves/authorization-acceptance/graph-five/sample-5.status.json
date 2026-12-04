@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/private/tmp/rbel-len-source-replay/rbel",
+    "--benchmark",
+    "/private/tmp/rbel-authorize-pr69/source/areas/rbel/benchmark-graph.rbel.md"
+  ],
+  "returncode": 0,
+  "started_unix": 1796369372.4908211,
+  "ended_unix": 1796369390.831201
+}

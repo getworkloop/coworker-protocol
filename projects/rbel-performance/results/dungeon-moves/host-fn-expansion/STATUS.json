@@ -1,0 +1,11 @@
+{
+  "completed": true,
+  "samples": 3,
+  "cases": 13,
+  "all_expected_results_pass": true,
+  "fixture_corrections": false,
+  "candidate_built": false,
+  "additional_timing": false,
+  "cpu_released": true,
+  "finished_utc": "2026-12-04T07:31:00.333638+00:00"
+}

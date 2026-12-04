@@ -1,0 +1,12 @@
+{
+  "source_revision": "2eaf829",
+  "binary": "/private/tmp/rbel-len-source-replay/rbel",
+  "binary_sha256": "cee925b837e678f55a7cc543ee8ba5fde23ae02cd6ff659756b8164ee521e0c3",
+  "fixture_sha256": "82a2e3985ae30235a240c616f7d0729d71d32a3ff68fb2d777a972656efdea4e",
+  "environment": {
+    "DIRENV_DIR": "-/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol",
+    "IN_NIX_SHELL": "impure",
+    "RBEL_AOT_DISABLE": null
+  },
+  "samples": 3
+}

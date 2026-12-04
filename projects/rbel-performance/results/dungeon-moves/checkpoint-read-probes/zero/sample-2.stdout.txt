@@ -1,0 +1,12 @@
+find-plain 0.001071821
+find-err-only 0.001275873
+find-lock-err 0.001279754
+demo-read-plain 0.001158717
+demo-read-lock-err 0.001378844
+read-resource-latest-plain 0.007058452
+read-resource-latest-lock-err 0.007404442
+read-resource-exact-lock-err 0.007434279
+record-version-lte-checkpoint-plain 0.000000735
+record-version-lte-checkpoint-lock-err 0.000931746
+zero-lte-checkpoint-lte-latest-plain 0.001009519
+zero-lte-checkpoint-lte-latest-lock-err 0.001213958

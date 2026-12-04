@@ -1,0 +1,302 @@
+[
+  {
+    "sample": 1,
+    "case": "find-plain",
+    "seconds": 0.001103367
+  },
+  {
+    "sample": 1,
+    "case": "find-err-only",
+    "seconds": 0.001295873
+  },
+  {
+    "sample": 1,
+    "case": "find-lock-err",
+    "seconds": 0.001271
+  },
+  {
+    "sample": 1,
+    "case": "demo-read-plain",
+    "seconds": 0.001138958
+  },
+  {
+    "sample": 1,
+    "case": "demo-read-lock-err",
+    "seconds": 0.001327487
+  },
+  {
+    "sample": 1,
+    "case": "read-resource-latest-plain",
+    "seconds": 0.007142548
+  },
+  {
+    "sample": 1,
+    "case": "read-resource-latest-lock-err",
+    "seconds": 0.00725869
+  },
+  {
+    "sample": 1,
+    "case": "read-resource-exact-lock-err",
+    "seconds": 0.007314933
+  },
+  {
+    "sample": 1,
+    "case": "record-version-lte-checkpoint-plain",
+    "seconds": 7.31e-07
+  },
+  {
+    "sample": 1,
+    "case": "record-version-lte-checkpoint-lock-err",
+    "seconds": 0.000912194
+  },
+  {
+    "sample": 1,
+    "case": "zero-lte-checkpoint-lte-latest-plain",
+    "seconds": 0.000995679
+  },
+  {
+    "sample": 1,
+    "case": "zero-lte-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001209083
+  },
+  {
+    "sample": 2,
+    "case": "find-plain",
+    "seconds": 0.001071821
+  },
+  {
+    "sample": 2,
+    "case": "find-err-only",
+    "seconds": 0.001275873
+  },
+  {
+    "sample": 2,
+    "case": "find-lock-err",
+    "seconds": 0.001279754
+  },
+  {
+    "sample": 2,
+    "case": "demo-read-plain",
+    "seconds": 0.001158717
+  },
+  {
+    "sample": 2,
+    "case": "demo-read-lock-err",
+    "seconds": 0.001378844
+  },
+  {
+    "sample": 2,
+    "case": "read-resource-latest-plain",
+    "seconds": 0.007058452
+  },
+  {
+    "sample": 2,
+    "case": "read-resource-latest-lock-err",
+    "seconds": 0.007404442
+  },
+  {
+    "sample": 2,
+    "case": "read-resource-exact-lock-err",
+    "seconds": 0.007434279
+  },
+  {
+    "sample": 2,
+    "case": "record-version-lte-checkpoint-plain",
+    "seconds": 7.35e-07
+  },
+  {
+    "sample": 2,
+    "case": "record-version-lte-checkpoint-lock-err",
+    "seconds": 0.000931746
+  },
+  {
+    "sample": 2,
+    "case": "zero-lte-checkpoint-lte-latest-plain",
+    "seconds": 0.001009519
+  },
+  {
+    "sample": 2,
+    "case": "zero-lte-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001213958
+  },
+  {
+    "sample": 3,
+    "case": "find-plain",
+    "seconds": 0.001089985
+  },
+  {
+    "sample": 3,
+    "case": "find-err-only",
+    "seconds": 0.001272169
+  },
+  {
+    "sample": 3,
+    "case": "find-lock-err",
+    "seconds": 0.001291508
+  },
+  {
+    "sample": 3,
+    "case": "demo-read-plain",
+    "seconds": 0.001121442
+  },
+  {
+    "sample": 3,
+    "case": "demo-read-lock-err",
+    "seconds": 0.001333865
+  },
+  {
+    "sample": 3,
+    "case": "read-resource-latest-plain",
+    "seconds": 0.007065035
+  },
+  {
+    "sample": 3,
+    "case": "read-resource-latest-lock-err",
+    "seconds": 0.007318413
+  },
+  {
+    "sample": 3,
+    "case": "read-resource-exact-lock-err",
+    "seconds": 0.007310996
+  },
+  {
+    "sample": 3,
+    "case": "record-version-lte-checkpoint-plain",
+    "seconds": 7.23e-07
+  },
+  {
+    "sample": 3,
+    "case": "record-version-lte-checkpoint-lock-err",
+    "seconds": 0.000904148
+  },
+  {
+    "sample": 3,
+    "case": "zero-lte-checkpoint-lte-latest-plain",
+    "seconds": 0.000996392
+  },
+  {
+    "sample": 3,
+    "case": "zero-lte-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001201765
+  },
+  {
+    "sample": 4,
+    "case": "find-plain",
+    "seconds": 0.001097498
+  },
+  {
+    "sample": 4,
+    "case": "find-err-only",
+    "seconds": 0.001262142
+  },
+  {
+    "sample": 4,
+    "case": "find-lock-err",
+    "seconds": 0.001299648
+  },
+  {
+    "sample": 4,
+    "case": "demo-read-plain",
+    "seconds": 0.001125788
+  },
+  {
+    "sample": 4,
+    "case": "demo-read-lock-err",
+    "seconds": 0.001323831
+  },
+  {
+    "sample": 4,
+    "case": "read-resource-latest-plain",
+    "seconds": 0.007095606
+  },
+  {
+    "sample": 4,
+    "case": "read-resource-latest-lock-err",
+    "seconds": 0.007219679
+  },
+  {
+    "sample": 4,
+    "case": "read-resource-exact-lock-err",
+    "seconds": 0.007318217
+  },
+  {
+    "sample": 4,
+    "case": "record-version-lte-checkpoint-plain",
+    "seconds": 7.52e-07
+  },
+  {
+    "sample": 4,
+    "case": "record-version-lte-checkpoint-lock-err",
+    "seconds": 0.000901373
+  },
+  {
+    "sample": 4,
+    "case": "zero-lte-checkpoint-lte-latest-plain",
+    "seconds": 0.001006419
+  },
+  {
+    "sample": 4,
+    "case": "zero-lte-checkpoint-lte-latest-lock-err",
+    "seconds": 0.0012067
+  },
+  {
+    "sample": 5,
+    "case": "find-plain",
+    "seconds": 0.001099623
+  },
+  {
+    "sample": 5,
+    "case": "find-err-only",
+    "seconds": 0.001281181
+  },
+  {
+    "sample": 5,
+    "case": "find-lock-err",
+    "seconds": 0.001296231
+  },
+  {
+    "sample": 5,
+    "case": "demo-read-plain",
+    "seconds": 0.001148185
+  },
+  {
+    "sample": 5,
+    "case": "demo-read-lock-err",
+    "seconds": 0.001379694
+  },
+  {
+    "sample": 5,
+    "case": "read-resource-latest-plain",
+    "seconds": 0.007219544
+  },
+  {
+    "sample": 5,
+    "case": "read-resource-latest-lock-err",
+    "seconds": 0.007478092
+  },
+  {
+    "sample": 5,
+    "case": "read-resource-exact-lock-err",
+    "seconds": 0.007450806
+  },
+  {
+    "sample": 5,
+    "case": "record-version-lte-checkpoint-plain",
+    "seconds": 7.46e-07
+  },
+  {
+    "sample": 5,
+    "case": "record-version-lte-checkpoint-lock-err",
+    "seconds": 0.000977169
+  },
+  {
+    "sample": 5,
+    "case": "zero-lte-checkpoint-lte-latest-plain",
+    "seconds": 0.001036283
+  },
+  {
+    "sample": 5,
+    "case": "zero-lte-checkpoint-lte-latest-lock-err",
+    "seconds": 0.001247704
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "source_commit": "2eaf829",
+  "source_tree": "229466d8f55ca0d3c3c8bad520646b093204d45e",
+  "baseline_json": "/tmp/rbel-append-scan/real-baseline.json",
+  "baseline_runtime_equivalent": "2eaf829",
+  "instrumentation": "lifetime-only.patch; output path only adapted",
+  "instrumented_binary_sha256": "16e771321aa1a2b3a71599a908850758de8d09cc08d64af06a9d07745c91d678",
+  "fixture_sha256": "18d3d91be95b95224051c66e63ce491f8c4d20fc5c4da4939836f4bc33336a27",
+  "completed": true,
+  "provider_calls": 0
+}

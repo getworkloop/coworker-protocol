@@ -1,0 +1,1 @@
+rbel: /private/tmp/rbel-dungeon-authorize-probes/source/areas/rbel/authorize-probes.rbel.md:32 [authorize-gm-read-resource-lock-err]: unbound symbol: dyn
