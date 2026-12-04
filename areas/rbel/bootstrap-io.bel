@@ -356,6 +356,7 @@
 (set rbel/canonical-let (cdr (get 'let globe id))
      rbel/reference-canonical-applym applym
      rbel/canonical-with (cdr (get 'with globe id))
+     rbel/canonical-withs (cdr (get 'withs globe id))
      rbel/canonical-or (cdr (get 'or globe id))
      rbel/canonical-and (cdr (get 'and globe id))
      rbel/canonical-do (cdr (get 'do globe id))
@@ -395,6 +396,15 @@
       (id mac rbel/canonical-with)
         (if (and args (proper (car args)))
             (list (rbel/expand-bindings (car args) nil nil (rbel/copy-expansion-spine (cdr args)))))
+      (id mac rbel/canonical-withs)
+        (if (pair args)
+            (let parms (car args)
+              (if (no parms)
+                    (list (join 'do (rbel/copy-expansion-spine (cdr args))))
+                  (and (pair parms) (or (no (cdr parms)) (pair (cdr parms))))
+                    (list (list 'let (car parms) (cadr parms)
+                      (join 'withs (join (cddr parms)
+                        (rbel/copy-expansion-spine (cdr args)))))))))
       (id mac rbel/canonical-or)
         (list (if args
           (let v (list rbel/canonical-vmark)
@@ -406,7 +416,7 @@
 
 (def applym (mac args a s r m)
   (let fast (and (no (car m))
-                 (or (id mac rbel/canonical-let) (id mac rbel/canonical-with) (id mac rbel/canonical-and) (id mac rbel/canonical-or) (id mac rbel/canonical-do))
+                 (or (id mac rbel/canonical-let) (id mac rbel/canonical-with) (id mac rbel/canonical-withs) (id mac rbel/canonical-and) (id mac rbel/canonical-or) (id mac rbel/canonical-do))
                  (rbel/fast-library 'canonical-expansion s (cadr m))
                  (proper args)
                  (rbel/expand-canonical-macro mac args))

@@ -1,0 +1,19 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+0 baseline pure-loaded-withs-dynamic 0.018491664; loaded-writer-dynamic 0.000960350; loaded-two-writes-dynamic 0.003272613; loaded-two-writes-withs-dynamic 0.020087654; 
+0 candidate pure-loaded-withs-dynamic 0.003341259; loaded-writer-dynamic 0.000972252; loaded-two-writes-dynamic 0.003332565; loaded-two-writes-withs-dynamic 0.005160275; 
+1 candidate pure-loaded-withs-dynamic 0.003375348; loaded-writer-dynamic 0.000992863; loaded-two-writes-dynamic 0.003420628; loaded-two-writes-withs-dynamic 0.005187621; 
+1 baseline pure-loaded-withs-dynamic 0.018722846; loaded-writer-dynamic 0.000976259; loaded-two-writes-dynamic 0.003296294; loaded-two-writes-withs-dynamic 0.020291550; 
+2 baseline pure-loaded-withs-dynamic 0.018202350; loaded-writer-dynamic 0.001004402; loaded-two-writes-dynamic 0.003356551; loaded-two-writes-withs-dynamic 0.020127907; 
+2 candidate pure-loaded-withs-dynamic 0.003355959; loaded-writer-dynamic 0.001050951; loaded-two-writes-dynamic 0.003355907; loaded-two-writes-withs-dynamic 0.005242549; 
+3 candidate pure-loaded-withs-dynamic 0.003345958; loaded-writer-dynamic 0.000990562; loaded-two-writes-dynamic 0.003322511; loaded-two-writes-withs-dynamic 0.005227864; 
+3 baseline pure-loaded-withs-dynamic 0.018203142; loaded-writer-dynamic 0.000974681; loaded-two-writes-dynamic 0.003258261; loaded-two-writes-withs-dynamic 0.020023213; 
+4 baseline pure-loaded-withs-dynamic 0.018282465; loaded-writer-dynamic 0.000972789; loaded-two-writes-dynamic 0.003249743; loaded-two-writes-withs-dynamic 0.020091275; 
+4 candidate pure-loaded-withs-dynamic 0.003344943; loaded-writer-dynamic 0.000983577; loaded-two-writes-dynamic 0.003356800; loaded-two-writes-withs-dynamic 0.005264490; 
+{'id': 'loaded-two-writes-dynamic', 'baseline': {'median_ms': 3.272613, 'min_ms': 3.2497429999999996, 'max_ms': 3.356551, 'samples_ms': [3.272613, 3.296294, 3.356551, 3.258261, 3.2497429999999996]}, 'candidate': {'median_ms': 3.355907, 'min_ms': 3.3225110000000004, 'max_ms': 3.4206280000000002, 'samples_ms': [3.332565, 3.4206280000000002, 3.355907, 3.3225110000000004, 3.3568000000000002]}, 'change_percent': 2.545183313761812}
+{'id': 'loaded-two-writes-withs-dynamic', 'baseline': {'median_ms': 20.091275, 'min_ms': 20.023213000000002, 'max_ms': 20.291549999999997, 'samples_ms': [20.087654, 20.291549999999997, 20.127907, 20.023213000000002, 20.091275]}, 'candidate': {'median_ms': 5.227863999999999, 'min_ms': 5.1602749999999995, 'max_ms': 5.26449, 'samples_ms': [5.1602749999999995, 5.187621, 5.242549, 5.227863999999999, 5.26449]}, 'change_percent': -73.97943137008478}
+{'id': 'loaded-writer-dynamic', 'baseline': {'median_ms': 0.974681, 'min_ms': 0.96035, 'max_ms': 1.004402, 'samples_ms': [0.96035, 0.9762590000000001, 1.004402, 0.974681, 0.972789]}, 'candidate': {'median_ms': 0.9905619999999999, 'min_ms': 0.9722519999999999, 'max_ms': 1.050951, 'samples_ms': [0.9722519999999999, 0.992863, 1.050951, 0.9905619999999999, 0.983577]}, 'change_percent': 1.6293536038970657}
+{'id': 'pure-loaded-withs-dynamic', 'baseline': {'median_ms': 18.282465000000002, 'min_ms': 18.20235, 'max_ms': 18.722846, 'samples_ms': [18.491664, 18.722846, 18.20235, 18.203142, 18.282465000000002]}, 'candidate': {'median_ms': 3.345958, 'min_ms': 3.341259, 'max_ms': 3.375348, 'samples_ms': [3.341259, 3.375348, 3.355959, 3.345958, 3.3449429999999998]}, 'change_percent': -81.69854010386454}

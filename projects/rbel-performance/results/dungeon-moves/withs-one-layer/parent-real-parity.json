@@ -1,0 +1,38 @@
+[
+  {
+    "pair": 0,
+    "prime": true,
+    "exact_source_and_output": true,
+    "provider_calls": 0
+  },
+  {
+    "pair": 1,
+    "prime": false,
+    "exact_source_and_output": true,
+    "provider_calls": 0
+  },
+  {
+    "pair": 2,
+    "prime": false,
+    "exact_source_and_output": true,
+    "provider_calls": 0
+  },
+  {
+    "pair": 3,
+    "prime": false,
+    "exact_source_and_output": true,
+    "provider_calls": 0
+  },
+  {
+    "pair": 4,
+    "prime": false,
+    "exact_source_and_output": true,
+    "provider_calls": 0
+  },
+  {
+    "pair": 5,
+    "prime": false,
+    "exact_source_and_output": true,
+    "provider_calls": 0
+  }
+]

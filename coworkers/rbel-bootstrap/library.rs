@@ -12,7 +12,7 @@ const FUNCTIONS: &[&str] = &[
 ];
 const DEPENDENCIES: &[&str] = &[
     "id", "type", "car", "cdr", "join", "=", "list", "let", "fn", "and", "or",
-    "with", "apply", "case", "pcase", "symbol", "stream", "t", "o", "forms", "locfns", "virfns", "nof", "do", "sort", "len", "of", "catch",
+    "with", "withs", "apply", "case", "pcase", "symbol", "stream", "t", "o", "forms", "locfns", "virfns", "nof", "do", "sort", "len", "of", "catch",
 ];
 
 // Arithmetic is written in Bel down to list operations on unary integers.
@@ -445,7 +445,7 @@ mod tests {
             let mut evaluator = Evaluator::for_stdin_document().unwrap();
             if reference {
                 evaluator.runtime_form(crate::Reader::new(
-                    "(set rbel/canonical-let nil rbel/canonical-with nil rbel/canonical-and nil rbel/canonical-or nil rbel/canonical-do nil)",
+                    "(set rbel/canonical-let nil rbel/canonical-with nil rbel/canonical-withs nil rbel/canonical-and nil rbel/canonical-or nil rbel/canonical-do nil)",
                 ).read_one().unwrap()).unwrap();
             }
             for (source, expected) in [
@@ -470,7 +470,7 @@ mod tests {
     #[test]
     fn canonical_macro_guard_declines_rebound_helpers_and_mutated_transformers() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
-        for name in ["with", "hug", "uvar", "vmark", "reduce", "rev", "list", "fn", "forms"] {
+        for name in ["with", "withs", "hug", "uvar", "vmark", "reduce", "rev", "list", "fn", "forms"] {
             let mut evaluator = Evaluator::for_stdin_document().unwrap();
             let globe = evaluator.globals["globe"].clone();
             let guard = vec![symbol("canonical-expansion"), Value::Nil, globe.clone()];
@@ -793,4 +793,164 @@ mod len_bridge_trial_tests {
         crate::assert_value(&result, "t");
     }
 
+}
+
+#[cfg(test)]
+mod withs_expansion_tests {
+    use super::*;
+
+    fn tail(value: &Value) -> Value {
+        let Value::Pair(pair) = value else { panic!("expected pair") };
+        pair.borrow().1.clone()
+    }
+
+    fn parse(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+    fn evaluate(e: &mut Evaluator, text: &str) -> Value {
+        e.evaluate_bel(parse(text)).unwrap()
+    }
+    fn reference(e: &mut Evaluator) {
+        e.runtime_form(parse("(set rbel/canonical-withs nil)")).unwrap();
+    }
+    fn field(value: Value, index: usize) -> Value {
+        proper_list(value).unwrap()[index].clone()
+    }
+
+    #[test]
+    fn withs_one_layer_preserves_sequential_and_live_helper_semantics() {
+        for fallback in [false, true] {
+            for (source, expected) in [
+                ("(withs nil)", "nil"),
+                ("(withs nil 'first 'last)", "last"),
+                ("(withs (x) x)", "nil"),
+                ("(withs (x 'first y) (list x y))", "(first nil)"),
+                ("(withs (x 'first y x) (list x y))", "(first first)"),
+                ("(dyn lock t (dyn err (fn (message) 'caught) (withs (x 'first y x) (list x y))))", "(first first)"),
+                ("(let alias withs (let withs (list 'lit 'mac (fn args ''shadow)) (alias (x 'first y x) y)))", "shadow"),
+                ("(let alias withs (let do (list 'lit 'mac (fn args ''shadow)) (alias nil 'ignored)))", "shadow"),
+                ("(let alias withs (let let (list 'lit 'mac (fn args ''shadow)) (alias (x 'first) x)))", "shadow"),
+                ("(let alias withs (dyn withs (list 'lit 'mac (fn args ''shadow)) (alias (x 'first y x) y)))", "shadow"),
+                ("(withs (x (do (mac withs args ''changed) 'first) y 'second) y)", "changed"),
+            ] {
+                let mut e = Evaluator::for_stdin_document().unwrap();
+                if fallback { reference(&mut e); }
+                crate::assert_value(&evaluate(&mut e, source), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn withs_dotted_payloads_preserve_initializer_and_error_order() {
+        for (bindings, effects) in [
+            ("tail", "nil"),
+            ("(x . tail)", "nil"),
+            ("(x (do (set seen (cons 'first seen)) 'value) . tail)", "(first)"),
+            ("(x (do (set seen (cons 'first seen)) 'value) y . tail)", "(first)"),
+        ] {
+            let text = format!(
+                "(ccc (fn (escape) (let seen nil (dyn err (fn (message) (escape (list 'caught seen message))) (withs {bindings} 'unreachable)))))",
+            );
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let candidate = evaluate(&mut e, &text);
+            reference(&mut e);
+            let original = evaluate(&mut e, &text);
+            assert!(e.values_equal(candidate.clone(), original).unwrap(), "{bindings}");
+            crate::assert_value(&field(candidate.clone(), 0), "caught");
+            crate::assert_value(&field(candidate, 1), effects);
+        }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let text = "(ccc (fn (escape) (dyn err (fn (message) (escape (list 'caught message))) (withs))))";
+        let candidate = evaluate(&mut e, text);
+        reference(&mut e);
+        let original = evaluate(&mut e, text);
+        assert!(e.values_equal(candidate, original).unwrap());
+    }
+
+    #[test]
+    fn withs_cyclic_binding_payload_does_not_prevent_first_initializer_escape() {
+        for fallback in [false, true] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            if fallback { reference(&mut e); }
+            // Public apply quotes macro arguments, so embed the raw cyclic
+            // parameter syntax directly in the public evaluator's input AST.
+            let parms = list([symbol("x"), parse("(escape 'escaped)")]);
+            let Value::Pair(last) = tail(&parms) else { unreachable!() };
+            last.borrow_mut().1 = parms.clone();
+            let syntax = list([symbol("ccc"), list([
+                symbol("fn"), list([symbol("escape")]),
+                list([symbol("withs"), parms, parse("'unreachable")]),
+            ])]);
+            let result = e.evaluate_bel(syntax);
+            last.borrow_mut().1 = Value::Nil;
+            crate::assert_value(&result.unwrap(), "escaped");
+        }
+    }
+
+    #[test]
+    fn withs_expander_admits_one_layer_with_standard_dynamic_slots() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let marker = e.globals["smark"].clone();
+        let binding = |name| list([
+            list([marker.clone(), symbol("bind"), entry(symbol(name), symbol("t"))]),
+            Value::Nil,
+        ]);
+        let stack = list([binding("lock"), binding("err")]);
+        crate::assert_value(&e.fast_library(&[
+            symbol("canonical-expansion"), stack.clone(), globe.clone(),
+        ]).unwrap(), "t");
+        let mac = e.globals["rbel/canonical-withs"].clone();
+        let args = parse("((x 'first y x) x y)");
+        let expanded = e.runtime_call("rbel/expand-canonical-macro", vec![mac.clone(), args]).unwrap();
+        crate::assert_value(&expanded, "((let x (quote first) (withs (y x) x y)))");
+        // Empty queued processes and the ordinary lock/err stack satisfy the
+        // real applym gate; also check its result, not just an expansion helper.
+        let result = e.runtime_call("applym", vec![
+            mac, parse("((x 'ready) x)"), Value::Nil, stack, Value::Nil,
+            list([Value::Nil, globe]),
+        ]).unwrap();
+        crate::assert_value(&result, "ready");
+        for args in [Value::Nil, parse("(atom 'body)"), parse("((x . tail) 'body)")] {
+            let mac = e.globals["rbel/canonical-withs"].clone();
+            crate::assert_value(&e.runtime_call("rbel/expand-canonical-macro", vec![mac, args]).unwrap(), "nil");
+        }
+    }
+
+    #[test]
+    fn withs_expansion_shares_remaining_bindings_and_copies_only_body_spines() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for args in ["(nil 'first 'last)", "((x 'value y 'next) 'first 'last)"] {
+            let args = parse(args);
+            let mac = e.globals["rbel/canonical-withs"].clone();
+            let first = field(e.runtime_call("rbel/expand-canonical-macro", vec![mac.clone(), args.clone()]).unwrap(), 0);
+            let second = field(e.runtime_call("rbel/expand-canonical-macro", vec![mac, args.clone()]).unwrap(), 0);
+            let original = tail(&args);
+            let body = |expansion| {
+                let expansion = if matches!(field(args.clone(), 0), Value::Nil) {
+                    expansion
+                } else { field(expansion, 3) };
+                let skip = if matches!(field(args.clone(), 0), Value::Nil) { 1 } else { 2 };
+                let mut tail = expansion;
+                for _ in 0..skip { tail = self::tail(&tail); }
+                tail
+            };
+            let first_body = body(first.clone());
+            let second_body = body(second);
+            assert!(!identical(&first_body, &original));
+            assert!(!identical(&first_body, &second_body));
+            for copied in [first_body.clone(), second_body.clone()] {
+                for (actual, expected) in proper_list(copied).unwrap().iter().zip(proper_list(original.clone()).unwrap()) {
+                    assert!(identical(actual, &expected));
+                }
+            }
+            if !matches!(field(args.clone(), 0), Value::Nil) {
+                let remaining = tail(&tail(&field(args.clone(), 0)));
+                assert!(identical(&field(field(first, 3), 1), &remaining));
+            }
+            e.call(Value::Primitive(Primitive::Xar), vec![first_body, symbol("changed")],
+                &Scope::default(), 0).unwrap();
+            crate::assert_value(&field(original, 0), "(quote first)");
+            crate::assert_value(&field(second_body, 0), "(quote first)");
+        }
+    }
 }

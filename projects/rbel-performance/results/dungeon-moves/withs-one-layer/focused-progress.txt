@@ -1,0 +1,17 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+START withs_cyclic_binding_payload_does_not_prevent_first_initializer_escape
+PASS withs_cyclic_binding_payload_does_not_prevent_first_initializer_escape
+START withs_dotted_payloads_preserve_initializer_and_error_order
+PASS withs_dotted_payloads_preserve_initializer_and_error_order
+START withs_expander_admits_one_layer_with_standard_dynamic_slots
+PASS withs_expander_admits_one_layer_with_standard_dynamic_slots
+START withs_expansion_shares_remaining_bindings_and_copies_only_body_spines
+PASS withs_expansion_shares_remaining_bindings_and_copies_only_body_spines
+START withs_one_layer_preserves_sequential_and_live_helper_semantics
+PASS withs_one_layer_preserves_sequential_and_live_helper_semantics
+START canonical_macro
+PASS canonical_macro

@@ -1,0 +1,12 @@
+
+running 5 tests
+test eval::library::withs_expansion_tests::withs_cyclic_binding_payload_does_not_prevent_first_initializer_escape ... ok
+test eval::library::withs_expansion_tests::withs_dotted_payloads_preserve_initializer_and_error_order ... ok
+test eval::library::withs_expansion_tests::withs_expander_admits_one_layer_with_standard_dynamic_slots ... ok
+test eval::library::withs_expansion_tests::withs_expansion_shares_remaining_bindings_and_copies_only_body_spines ... ok
+test eval::library::withs_expansion_tests::withs_one_layer_preserves_sequential_and_live_helper_semantics ... warning: withs was first assigned in bel.rbel.md:5235 and overwritten from an unknown source
+warning: withs was first assigned in bel.rbel.md:5235 and overwritten from an unknown source
+ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 188 filtered out; finished in 29.30s
+

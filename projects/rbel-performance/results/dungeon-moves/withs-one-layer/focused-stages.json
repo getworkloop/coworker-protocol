@@ -1,0 +1,26 @@
+[
+  {
+    "name": "withs_cyclic_binding_payload_does_not_prevent_first_initializer_escape",
+    "returncode": 0
+  },
+  {
+    "name": "withs_dotted_payloads_preserve_initializer_and_error_order",
+    "returncode": 0
+  },
+  {
+    "name": "withs_expander_admits_one_layer_with_standard_dynamic_slots",
+    "returncode": 0
+  },
+  {
+    "name": "withs_expansion_shares_remaining_bindings_and_copies_only_body_spines",
+    "returncode": 0
+  },
+  {
+    "name": "withs_one_layer_preserves_sequential_and_live_helper_semantics",
+    "returncode": 0
+  },
+  {
+    "name": "canonical_macro",
+    "returncode": 0
+  }
+]

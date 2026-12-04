@@ -1,0 +1,3 @@
+
+running 5 tests
+test eval::library::withs_expansion_tests::withs_cyclic_binding_payload_does_not_prevent_first_initializer_escape ... 

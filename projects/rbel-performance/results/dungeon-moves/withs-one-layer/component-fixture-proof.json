@@ -1,0 +1,42 @@
+[
+  {
+    "id": "setup",
+    "sha256": "25ca8d56ea7527bc8bc830caf35aa61f5de9cb954388dd7ba79efa19b973aec2",
+    "exact_substring_of_official": true
+  },
+  {
+    "id": "pure-loaded-withs-dynamic",
+    "sha256": "7e2fc232ae551be25fdbe96241478ff581c62c592ac771ff28dfbfa2e64d50b7",
+    "exact_substring_of_official": true
+  },
+  {
+    "id": "setup",
+    "sha256": "5f50ba9f049085dc66ba8b18af3c7c42493ff240f84e3236b2d88cdae0086ee8",
+    "exact_substring_of_official": true
+  },
+  {
+    "id": "setup",
+    "sha256": "3ee176ebf9bbf14215880e596650805d3a8148a8c6c1af4d3f4af1a33655c7f2",
+    "exact_substring_of_official": true
+  },
+  {
+    "id": "loaded-writer-dynamic",
+    "sha256": "83ac00872346687bf9dc9f952b90ff569ab78b0b6117b5d9b1856d5f6e80d147",
+    "exact_substring_of_official": true
+  },
+  {
+    "id": "loaded-two-writes-dynamic",
+    "sha256": "997a209b1170c6d7fc5d77c07f2190dfb45beb321c14746ceb81b586e75b6f6d",
+    "exact_substring_of_official": true
+  },
+  {
+    "id": "setup",
+    "sha256": "0d7127b44c5cb8fc37f73e5515dac9f7ffd9b7c83506ec5f0f1a04f12523da5f",
+    "exact_substring_of_official": true
+  },
+  {
+    "id": "loaded-two-writes-withs-dynamic",
+    "sha256": "f575e61518face3ba96a5a146e0c96ef98f3e47588b4beb5e6e9284374159079",
+    "exact_substring_of_official": true
+  }
+]

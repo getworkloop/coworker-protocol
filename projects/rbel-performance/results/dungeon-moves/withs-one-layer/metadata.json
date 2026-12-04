@@ -1,0 +1,18 @@
+{
+  "base_commit": "2eaf829",
+  "runtime_changes": [
+    "areas/rbel/bootstrap-io.bel",
+    "coworkers/rbel-bootstrap/library.rs"
+  ],
+  "primary": "loaded-two-writes-withs-dynamic",
+  "secondary": "pure-loaded-withs-dynamic",
+  "baseline_binary": "/tmp/rbel-len-source-replay/rbel",
+  "binary_sha256": {
+    "baseline": "cee925b837e678f55a7cc543ee8ba5fde23ae02cd6ff659756b8164ee521e0c3",
+    "candidate": "b3f76187e9de9d76c84606378ee2ff71e783baadc82eab822a84218d2dbb135d"
+  },
+  "candidate_patch_sha256": "6349ceb0c5e688373ad80e27329819182d1226febba946f46d0bbecd6ccab58c",
+  "protected_sources_unchanged": true,
+  "initial_screen_only": true,
+  "worktree_edits": false
+}

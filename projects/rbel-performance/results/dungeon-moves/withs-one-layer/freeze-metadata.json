@@ -1,0 +1,11 @@
+{
+  "base_commit": "2eaf829",
+  "files": {
+    "areas/rbel/bootstrap-io.bel": "193a36158bfb70dbcf49695840d4cb7eac4bf1df4529af42db4078d7f0803b4d",
+    "coworkers/rbel-bootstrap/library.rs": "692e5a73ad7dc9fea924c4070c46fb01e463ee97945eec5139cfc7d165ba5fa8"
+  },
+  "candidate_patch_sha256": "6349ceb0c5e688373ad80e27329819182d1226febba946f46d0bbecd6ccab58c",
+  "native_binary_sha256": "b3f76187e9de9d76c84606378ee2ff71e783baadc82eab822a84218d2dbb135d",
+  "native_tests_sha256": "7e255b0e62fd95ab1d42a9f363d855ad230d1308099b97c360fd73435bab0cc3",
+  "note": "Source frozen after successful focused tests/component and real screen; initial startup18\u219222ms flag retained for full cohort."
+}
