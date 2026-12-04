@@ -1,0 +1,59 @@
+{
+  "head": "4a4f8b3ef2a671d60230793367d40a87612cca7c",
+  "binary_sha256": "2fa5389270dfaa9c5c4c03b4757306647e2a79875aee1abd4680ce54e64740a6",
+  "reference_sha256": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234",
+  "driver_sha256": "ba58fd31ca49a5cd0f57292b9ccddd4eea5964bc660c3a1dbc3060b2fb06474a",
+  "provider_calls": 0,
+  "exact_runs": 6,
+  "excluded_prime": true,
+  "phases": {
+    "startup": {
+      "samples_ms": [
+        23,
+        21,
+        23,
+        20,
+        22
+      ],
+      "median_ms": 22,
+      "min_ms": 20,
+      "max_ms": 23
+    },
+    "load_prepared_adventure": {
+      "samples_ms": [
+        15292,
+        15433,
+        15392,
+        15395,
+        15406
+      ],
+      "median_ms": 15395,
+      "min_ms": 15292,
+      "max_ms": 15433
+    },
+    "examine_bell": {
+      "samples_ms": [
+        176,
+        176,
+        174,
+        176,
+        178
+      ],
+      "median_ms": 176,
+      "min_ms": 174,
+      "max_ms": 178
+    },
+    "leave_crypt": {
+      "samples_ms": [
+        190,
+        197,
+        188,
+        189,
+        190
+      ],
+      "median_ms": 190,
+      "min_ms": 188,
+      "max_ms": 197
+    }
+  }
+}

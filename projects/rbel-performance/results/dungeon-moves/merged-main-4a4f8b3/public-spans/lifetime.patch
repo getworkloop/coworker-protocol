@@ -1,0 +1,183 @@
+diff --git a/coworkers/rbel-bootstrap/bootstrap.rs b/coworkers/rbel-bootstrap/bootstrap.rs
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -3,6 +3,7 @@
+ #[cfg(not(target_os = "wasi"))]
+ mod codex_adapter;
+ mod benchmark;
++mod public_lifetime;
+ mod document;
+ mod document_repl;
+ mod eval;
+diff --git a/coworkers/rbel-bootstrap/document_repl.rs b/coworkers/rbel-bootstrap/document_repl.rs
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -352,7 +352,10 @@
+ }
+ 
+ fn runtime(evaluator: &mut Evaluator, name: &str, args: Vec<Value>) -> io::Result<Vec<Value>> {
+-    evaluator.runtime_call(name, args).and_then(proper_list).map_err(io::Error::other)
++    let began = std::time::Instant::now();
++    let result = evaluator.runtime_call(name, args).and_then(proper_list).map_err(io::Error::other);
++    crate::public_lifetime::measure(&format!("HOST:{name}"), began, result.is_ok());
++    result
+ }
+ 
+ fn view(evaluator: &mut Evaluator, state: Value) -> io::Result<(String, Vec<u8>)> {
+@@ -389,6 +392,7 @@
+             output.flush()?;
+             previous = 0;
+         }
++        if event == "enter" { evaluator.lifetime_start(); }
+         let result = runtime(evaluator, "rbel/repl-event", vec![state, symbol(event), data]);
+         // Also clear on an unexpected runtime failure before returning control.
+         evaluator.repl_set_progress(None).map_err(io::Error::other)?;
+@@ -440,10 +444,13 @@
+             Some(lines) => lines,
+             None => proper_list(lines.clone()).map_err(io::Error::other)?,
+         };
++        let output_began = std::time::Instant::now();
+         for line in lines {
+             writeln!(output, "{}", visible(fragments(line).map_err(io::Error::other)?.as_bytes()))?;
+         }
++        crate::public_lifetime::measure("HOST:terminal-lines", output_began, true);
+         (prompt, editing) = view(evaluator, state.clone())?;
++        if event == "enter" { crate::public_lifetime::finish(); }
+         draw(output, &prompt, &editing, &mut previous)?;
+     }
+ }
+diff --git a/coworkers/rbel-bootstrap/eval.rs b/coworkers/rbel-bootstrap/eval.rs
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -477,6 +477,10 @@
+         plan
+     }
+ 
++    pub(super) fn lifetime_start(&self) {
++        crate::public_lifetime::start(self.globals.get("globe").unwrap(), self.globals.get("mev").unwrap());
++    }
++
+     pub(super) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {
+         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+         if let Some(plan) = self.public_plan(&form) {
+diff --git a/coworkers/rbel-bootstrap/library.rs b/coworkers/rbel-bootstrap/library.rs
+--- a/coworkers/rbel-bootstrap/library.rs
++++ b/coworkers/rbel-bootstrap/library.rs
+@@ -332,6 +332,7 @@
+             }
+         }
+         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
++        crate::public_lifetime::enter(Rc::as_ptr(pair) as usize, stack);
+         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
+         if target.is_none() {
+             if self
+diff --git a/coworkers/rbel-bootstrap/base.rs b/coworkers/rbel-bootstrap/base.rs
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -1064,6 +1064,7 @@
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), mut arguments) => {
++                    crate::public_lifetime::step(Rc::as_ptr(&closure) as usize,&arguments);
+                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                     if let Some(plan) = closure.aot.get() {
+                         if plan.dependencies == self.compiler_dependencies()
+diff --git a/coworkers/rbel-bootstrap/closure_regions.rs b/coworkers/rbel-bootstrap/closure_regions.rs
+--- a/coworkers/rbel-bootstrap/closure_regions.rs
++++ b/coworkers/rbel-bootstrap/closure_regions.rs
+@@ -517,7 +517,10 @@
+         globe: &Value,
+         shadows: &[Rc<str>],
+     ) -> Option<Value> {
+-        self.prepare_public_region(source, globe, shadows, &mut Preparation::new())
++        let began = std::time::Instant::now();
++        let result = self.prepare_public_region(source, globe, shadows, &mut Preparation::new());
++        crate::public_lifetime::measure("GUARD:prepare-region", began, result.is_some());
++        result
+     }
+ 
+     fn prepare_public_region(
+diff --git a/coworkers/rbel-bootstrap/public_lifetime.rs b/coworkers/rbel-bootstrap/public_lifetime.rs
+new file mode 100644
+--- /dev/null
++++ b/coworkers/rbel-bootstrap/public_lifetime.rs
+@@ -0,0 +1,79 @@
++
++use crate::Value;
++use std::{cell::{Cell, RefCell},collections::{HashMap,HashSet},rc::Rc,time::Instant};
++#[derive(Default)]
++struct Stats { starts:u64, ends:u64, inclusive:u128, deepest:u128 }
++struct Frame { start:Instant, name:String, stack:Value, children:u128 }
++#[derive(Default)]
++struct Profile {
++ names:HashMap<usize,String>, frames:Vec<Frame>, stats:HashMap<String,Stats>,
++ measures:HashMap<String,(u64,u64,u128)>, began:Option<Instant>, crossing:u64,
++ completed:Vec<(String,u128,u128)>, guard_spans:Vec<(String,u128,u128)>,
++}
++thread_local! { static SUBMIT:Cell<u64>=const{Cell::new(0)}; static MEV:Cell<usize>=const{Cell::new(0)}; static P:RefCell<Profile>=RefCell::default(); }
++fn addr(v:&Value)->usize { match v { Value::Nil=>1,Value::Pair(p)=>Rc::as_ptr(p) as usize,_=>0 } }
++pub fn start(globe:&Value,mev:&Value) {
++ let Value::Closure(m)=mev else{return};
++ let mut p=Profile::default(); let mut g=globe.clone(); let mut seen=HashSet::new();
++ while let Value::Pair(link)=g {
++  if !seen.insert(Rc::as_ptr(&link)){break}
++  let (e,rest)=link.borrow().clone();g=rest;
++  let Value::Pair(entry)=e else{continue};let (n,v)=entry.borrow().clone();let Value::Symbol(n)=n else{continue};
++  // Match every named loaded public descriptor, retaining only its address/name.
++  if let Value::Pair(pair)=&v {
++   if matches!(&pair.borrow().0,Value::Symbol(tag) if tag.as_ref()=="lit") {
++    p.names.entry(addr(&v)).or_insert_with(||n.to_string());
++   }
++  }
++ }
++ p.began=Some(Instant::now()); P.with_borrow_mut(|s|*s=p); MEV.set(Rc::as_ptr(m) as usize);
++}
++pub fn enter(call:usize,stack:&Value) {
++ if MEV.get()==0{return}
++ P.with_borrow_mut(|p|{
++  let Some(n)=p.names.get(&call).cloned() else{return};
++  p.stats.entry(n.clone()).or_default().starts+=1;
++  p.frames.push(Frame{start:Instant::now(),name:n,stack:stack.clone(),children:0});
++ });
++}
++pub fn step(call:usize,args:&[Value]) {
++ if MEV.get()!=call{return}
++ let Some(s)=args.first() else{return};
++ P.with_borrow_mut(|p|{
++  let now=Instant::now();
++  while let Some(i)=p.frames.iter().rposition(|f|addr(&f.stack)==addr(s)) {
++   if i+1!=p.frames.len(){p.crossing+=1;}
++   let f=p.frames.remove(i); let ns=now.duration_since(f.start).as_nanos();
++   p.completed.push((f.name.clone(),f.start.duration_since(p.began.unwrap()).as_nanos(),now.duration_since(p.began.unwrap()).as_nanos()));
++   let stat=p.stats.entry(f.name).or_default();stat.ends+=1;stat.inclusive+=ns;
++   stat.deepest+=ns.saturating_sub(f.children);
++   if i>0 {p.frames[i-1].children+=ns;}
++  }
++ });
++}
++pub fn measure(name:&str,began:Instant,success:bool) {
++ if MEV.get()==0{return}
++ let elapsed=began.elapsed().as_nanos();
++ P.with_borrow_mut(|p|{
++  if name.starts_with("GUARD:") {p.guard_spans.push((name.to_owned(),began.duration_since(p.began.unwrap()).as_nanos(),began.duration_since(p.began.unwrap()).as_nanos()+elapsed));}
++  let v=p.measures.entry(name.to_owned()).or_default();v.0+=1;v.1+=u64::from(success);v.2+=elapsed;
++ });
++}
++pub fn finish() {
++ if MEV.replace(0)==0{return}
++ P.with_borrow(|p|{
++  eprintln!("LIFETIME_META total_ns={} pending={} crossing={}",p.began.unwrap().elapsed().as_nanos(),p.frames.len(),p.crossing);
++  let sequence=SUBMIT.get();SUBMIT.set(sequence+1);
++  let path=format!("/tmp/rbel-main-residual-profile/public-results/spans-{sequence}.tsv");
++  let mut file=std::fs::File::create(&path).unwrap();
++  use std::io::Write;
++  for (name,start,end) in &p.completed {writeln!(file,"public\t{name}\t{start}\t{end}").unwrap();}
++  for (name,start,end) in &p.guard_spans {writeln!(file,"guard\t{name}\t{start}\t{end}").unwrap();}
++  for frame in &p.frames {writeln!(file,"pending\t{}\t{}\t0",frame.name,frame.start.duration_since(p.began.unwrap()).as_nanos()).unwrap();}
++  eprintln!("LIFETIME_SPANS {path}");
++  let mut ns=p.stats.keys().collect::<Vec<_>>();ns.sort();
++  for n in ns {let v=&p.stats[n];eprintln!("PUBLIC_LIFETIME {n} {} {} {} {}",v.starts,v.ends,v.inclusive,v.deepest);}
++  let mut ns=p.measures.keys().collect::<Vec<_>>();ns.sort();
++  for n in ns {let (calls,success,ns)=p.measures[n];eprintln!("HOST_LIFETIME {n} {calls} {success} {ns}");}
++ });
++}

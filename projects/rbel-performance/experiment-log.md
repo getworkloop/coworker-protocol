@@ -2876,6 +2876,27 @@ The bounded right-fold screen passed all five focused tests and all 72 component
 Full confirmation retained the bounded right fold on merged `2eaf829`. All 193 native tests, nine selected Wasm groups, and 670 benchmark expectations passed. The 1 ms two-cell fold moved 0.973 → 0.462 µs, `map` with `car` moved 5.571 → 4.612 µs, and the prepared `some` control stayed near 0.88 µs. Existing variadic `cons` moved 1.879 → 1.029 µs. No document crossed its target or regressed by more than 10%. Five exact warm PTY pairs gave bell 249 → 242 ms, exit 276 → 270 ms, and startup 21 → 21 ms. Move ranges touch at their boundaries. Both are above 20 ms. [Full validation and all samples](results/dungeon-moves/bounded-reduce-join/README.md#full-confirmation)
 
 
+## Merged Dungeon milestone and remaining VM costs
+
+PRs #68–#75 were all present on `main` at `4a4f8b3`. The combined runtime passed 34 focused native integration tests after resolving the compiler and test fixture conflicts. One excluded priming run and five measured runs of the original provider-free PTY workflow matched the exact clean input and rendered output. These runs used a prebuilt native executable under `direnv exec .`. [Runtime revision](https://github.com/getworkloop/coworker-protocol/commit/4a4f8b3ef2a671d60230793367d40a87612cca7c) · [Warm samples and executable hash](results/dungeon-moves/merged-main-4a4f8b3/warm-summary.json)
+
+| Move | Previous `main` median | Combined `main` median (range) | Above 20 ms |
+| --- | ---: | ---: | ---: |
+| Examine bell | 249 ms | 176 ms (174–178) | 156 ms |
+| Leave crypt | 276 ms | 190 ms (188–197) | 170 ms |
+
+Separate public, private VM, and region-preparation diagnostic replays matched the same real PTY transcript with zero provider calls. The public trace assigned 23.5 and 32.5 ms to resource reads and authorization, 16.8 ms per move to response completion, and 26.7 ms per move to sending and rule evaluation. About 57 and 53 ms remained unassigned or attached only to the outer move. Measured terminal output and prompt view took under 0.1 ms per move. The cold-stage replay used `c7d7320`, which differed from `4a4f8b3` only in intent documents. [Public attribution](results/dungeon-moves/merged-main-4a4f8b3/public-spans/summary.json) · [Replay parity](results/dungeon-moves/merged-main-4a4f8b3/profile-parity.json)
+
+The private VM trace counted 1.83 and 2.01 million dispatch transitions and 162,054 and 180,002 generic closure calls. Sampled binding, routing, and next-step construction project to roughly 25–28 ms per move. Fixed calls with one or two arguments and rest calls with two or three arguments accounted for about 84% of the sampled generic admissions that bound locals. Region preparation occupied 14.48 and 14.81 ms in the separate compiler-stage trace. Each move had 47 cold or invalidated preparations, including 26 dependency-budget declines. Globe collection and dependency walking together occupied roughly 8 ms per move. These observations describe overlapping views of the same workflow. [VM sample coverage](results/dungeon-moves/merged-main-4a4f8b3/vm-dispatch/summary.json) · [Compiler-stage attribution](results/dungeon-moves/merged-main-4a4f8b3/region-preparation/summary.tsv) · [Raw evidence checksums](results/dungeon-moves/merged-main-4a4f8b3/SHA256.json)
+
+PR #78 assigned the 67 warm cases by expected work. It places 10 in `0-nano`, 52 in `0-micro`, and five in `1ms`. The first two buckets both require a median below 1 ms and report in their respective units. Startup, adventure load, and complete moves have separate targets. Larger observed misses such as the eight-item `len` stay in the intended bucket. [Merged benchmark assignments and runner](../../areas/rbel/benchmark.rbel.md) · [Benchmark bucket PR](https://github.com/getworkloop/coworker-protocol/pull/78)
+
+### Next benchmark fixtures
+
+1. Use `0-nano` for prepared private closure calls with one and two fixed arguments and two and three supplied rest arguments. Compare a captured form with a matching uncaptured control, prepare the callable and input outside the timer, and use a trivial body. Count dispatch transitions so a reusable VM improvement can demonstrate work removed across both moves.
+2. Use `0-micro` for cold public region preparation. Identify an actual budget-declined shape, verify that the original evaluator handles the decline, and pair it with a matching admitted warm control. Record dependency traversal, globe collection, and both miss and reuse counts. Use a fresh template for each cold sample.
+3. Use `0-micro` for the loaded four-field record destructuring used in reads and response completion. Prepare the record and keep the live `lock` and `err` around the public call. Check the returned field identities. The existing prepared graph finder and direct read measured 0.62–0.64 ms in three samples, while authorization measured 2.26 ms and the authorized read 5.06 ms. Retain those enclosing cases as guardrails. [Graph samples](results/dungeon-moves/merged-main-4a4f8b3/graph/summary.json)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
