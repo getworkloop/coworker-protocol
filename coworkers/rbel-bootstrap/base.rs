@@ -1824,6 +1824,35 @@ mod short_circuit_tests {
     }
 
     #[test]
+    fn short_circuit_observes_changed_private_quote_after_restore() {
+        let mut seed = executor(false);
+        let quote = seed.runtime_form(read("(rbel-closure (x) (cdr (lit . changed)))")).unwrap();
+        let changed = seed.runtime_form(read("(rbel-closure args (cdr (lit . alternate)))")).unwrap();
+        seed.globals.insert("quote".into(), quote);
+        seed.globals.insert("changed".into(), changed);
+        let image = seed.encode_startup(&Value::Nil).unwrap();
+        let restore = || Evaluator::restore_library(Document::stdin().unwrap(), &image).unwrap();
+        let observe = |e: &mut Evaluator| {
+            let fields = proper_list(e.globals["and"].clone()).unwrap();
+            let empty = e.call(fields[2].clone(), vec![], &Scope::default(), 0).unwrap();
+            let multiple = e.runtime_form(read("(and nil nil)")).unwrap();
+            list([empty, multiple])
+        };
+        let mut reference = restore();
+        crate::assert_value(&observe(&mut reference), "(changed alternate)");
+        let mut tested = restore();
+        tested.seal_trusted_bundled_dependencies();
+        if native() { assert!(tested.trusted_bundled_dependencies_current()); }
+        hits();
+        crate::assert_value(&observe(&mut tested), "(changed alternate)");
+        assert_eq!(hits(), 0);
+        let fields = proper_list(tested.globals["and"].clone()).unwrap();
+        let Value::Closure(transformer) = &fields[2] else { panic!("expected the and transformer"); };
+        assert!(transformer.aot.get().is_none());
+        assert!(tested.short_circuit.is_none());
+    }
+
+    #[test]
     fn short_circuit_cannot_admit_a_compiled_or_as_and() {
         let mut seed = executor(false);
         let or = seed.globals["or"].clone();
