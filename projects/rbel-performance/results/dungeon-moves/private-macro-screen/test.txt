@@ -1,0 +1,6 @@
+
+running 1 test
+test eval::library::closure_regions::tests::diagnostic_default_private_macro_cache_keeps_tags_and_freshness ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 176 filtered out; finished in 0.02s
+

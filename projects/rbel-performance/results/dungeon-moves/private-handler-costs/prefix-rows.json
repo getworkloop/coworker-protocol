@@ -1,0 +1,202 @@
+[
+  {
+    "sample": 1,
+    "name": "diagnostic/mev",
+    "calls": 200,
+    "ns": 669250,
+    "mutations": 0,
+    "ms": 0.00334625
+  },
+  {
+    "sample": 1,
+    "name": "diagnostic/evcall-pg",
+    "calls": 200,
+    "ns": 2331917,
+    "mutations": 0,
+    "ms": 0.011659584999999998
+  },
+  {
+    "sample": 1,
+    "name": "diagnostic/evcall2-pg",
+    "calls": 200,
+    "ns": 7316750,
+    "mutations": 0,
+    "ms": 0.03658375
+  },
+  {
+    "sample": 1,
+    "name": "diagnostic/evcall-modern",
+    "calls": 200,
+    "ns": 3598750,
+    "mutations": 0,
+    "ms": 0.01799375
+  },
+  {
+    "sample": 1,
+    "name": "diagnostic/evcall2-modern",
+    "calls": 200,
+    "ns": 14526875,
+    "mutations": 0,
+    "ms": 0.072634375
+  },
+  {
+    "sample": 2,
+    "name": "diagnostic/mev",
+    "calls": 200,
+    "ns": 611667,
+    "mutations": 0,
+    "ms": 0.003058335
+  },
+  {
+    "sample": 2,
+    "name": "diagnostic/evcall-pg",
+    "calls": 200,
+    "ns": 2125209,
+    "mutations": 0,
+    "ms": 0.010626045
+  },
+  {
+    "sample": 2,
+    "name": "diagnostic/evcall2-pg",
+    "calls": 200,
+    "ns": 6801875,
+    "mutations": 0,
+    "ms": 0.034009375
+  },
+  {
+    "sample": 2,
+    "name": "diagnostic/evcall-modern",
+    "calls": 200,
+    "ns": 3161000,
+    "mutations": 0,
+    "ms": 0.015805
+  },
+  {
+    "sample": 2,
+    "name": "diagnostic/evcall2-modern",
+    "calls": 200,
+    "ns": 13432875,
+    "mutations": 0,
+    "ms": 0.067164375
+  },
+  {
+    "sample": 3,
+    "name": "diagnostic/mev",
+    "calls": 200,
+    "ns": 567167,
+    "mutations": 0,
+    "ms": 0.002835835
+  },
+  {
+    "sample": 3,
+    "name": "diagnostic/evcall-pg",
+    "calls": 200,
+    "ns": 1897875,
+    "mutations": 0,
+    "ms": 0.009489375
+  },
+  {
+    "sample": 3,
+    "name": "diagnostic/evcall2-pg",
+    "calls": 200,
+    "ns": 6669125,
+    "mutations": 0,
+    "ms": 0.033345625
+  },
+  {
+    "sample": 3,
+    "name": "diagnostic/evcall-modern",
+    "calls": 200,
+    "ns": 3336125,
+    "mutations": 0,
+    "ms": 0.016680625
+  },
+  {
+    "sample": 3,
+    "name": "diagnostic/evcall2-modern",
+    "calls": 200,
+    "ns": 13388291,
+    "mutations": 0,
+    "ms": 0.066941455
+  },
+  {
+    "sample": 4,
+    "name": "diagnostic/mev",
+    "calls": 200,
+    "ns": 577125,
+    "mutations": 0,
+    "ms": 0.002885625
+  },
+  {
+    "sample": 4,
+    "name": "diagnostic/evcall-pg",
+    "calls": 200,
+    "ns": 1971666,
+    "mutations": 0,
+    "ms": 0.00985833
+  },
+  {
+    "sample": 4,
+    "name": "diagnostic/evcall2-pg",
+    "calls": 200,
+    "ns": 6499708,
+    "mutations": 0,
+    "ms": 0.03249854
+  },
+  {
+    "sample": 4,
+    "name": "diagnostic/evcall-modern",
+    "calls": 200,
+    "ns": 3220750,
+    "mutations": 0,
+    "ms": 0.01610375
+  },
+  {
+    "sample": 4,
+    "name": "diagnostic/evcall2-modern",
+    "calls": 200,
+    "ns": 13625667,
+    "mutations": 0,
+    "ms": 0.06812833500000001
+  },
+  {
+    "sample": 5,
+    "name": "diagnostic/mev",
+    "calls": 200,
+    "ns": 565709,
+    "mutations": 0,
+    "ms": 0.002828545
+  },
+  {
+    "sample": 5,
+    "name": "diagnostic/evcall-pg",
+    "calls": 200,
+    "ns": 1898917,
+    "mutations": 0,
+    "ms": 0.009494585
+  },
+  {
+    "sample": 5,
+    "name": "diagnostic/evcall2-pg",
+    "calls": 200,
+    "ns": 6499375,
+    "mutations": 0,
+    "ms": 0.032496875
+  },
+  {
+    "sample": 5,
+    "name": "diagnostic/evcall-modern",
+    "calls": 200,
+    "ns": 3198333,
+    "mutations": 0,
+    "ms": 0.015991665000000002
+  },
+  {
+    "sample": 5,
+    "name": "diagnostic/evcall2-modern",
+    "calls": 200,
+    "ns": 13596125,
+    "mutations": 0,
+    "ms": 0.067980625
+  }
+]

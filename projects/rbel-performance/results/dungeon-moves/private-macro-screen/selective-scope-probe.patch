@@ -1,0 +1,175 @@
+diff --git a/coworkers/rbel-bootstrap/eval.rs b/coworkers/rbel-bootstrap/eval.rs
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -125,6 +125,10 @@
+ 
+ pub(super) struct Evaluator {
+     globals: GlobalBindings,
++    // DIAGNOSTIC ONLY: identity is not a production purity certificate.
++    diagnostic_default_macros: Vec<Value>,
++    diagnostic_macro_consumers: Vec<(Rc<str>, Value)>,
++    diagnostic_scope_guard: bool,
+     pub(super) streams: super::streams::Streams,
+     #[cfg(not(target_os = "wasi"))]
+     codex: Option<super::codex_adapter::CodexAdapter>,
+@@ -216,6 +220,22 @@
+ }
+ 
+ impl Evaluator {
++    fn capture_diagnostic_default_macros(&mut self) {
++        assert!(self.diagnostic_default_macros.is_empty());
++        self.diagnostic_scope_guard = std::env::var_os("RBEL_DIAGNOSTIC_MACRO_SCOPE_GUARD").is_some();
++        self.diagnostic_macro_consumers = ["fn", "if", "quote", "let", "future-frame"].iter()
++            .filter_map(|name| self.globals.get(*name).cloned().map(|value| (Rc::from(*name), value)))
++            .collect();
++        let selected = std::env::var("RBEL_DIAGNOSTIC_MACRO_CACHE").ok();
++        self.diagnostic_default_macros = ["and", "or", "case", "fu"].iter()
++            .filter(|name| selected.as_ref().is_none_or(|selected|
++                selected.split(',').any(|entry| entry == **name)))
++            .filter_map(|name| self.globals.get(*name).cloned())
++            .filter(|value| matches!(proper_list(value.clone()).ok().as_deref(),
++                Some([_, Value::Symbol(tag), _]) if tag.as_ref() == "mac"))
++            .collect();
++    }
++
+     pub(super) fn repl_output(&mut self, finish: bool) -> Result<()> {
+         let chunks = self.streams.repl_chunks(finish);
+         for (stream, text) in chunks {
+diff --git a/coworkers/rbel-bootstrap/base.rs b/coworkers/rbel-bootstrap/base.rs
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -537,7 +537,7 @@
+         let mut evaluator = Self {
+             #[cfg(not(target_os = "wasi"))]
+             codex: None,
+-            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None,
++            streams: Default::default(), diagnostic_default_macros: Vec::new(), diagnostic_macro_consumers: Vec::new(), diagnostic_scope_guard: false, globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None,
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+             compiled_literals: Vec::new(),
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+@@ -566,6 +566,7 @@
+         evaluator.start_bel()?;
+         super::super::document::install_runtime_blocks(&mut evaluator, "rbel.rbel.md")?;
+         evaluator.activate_bundled_compiler(false);
++        evaluator.capture_diagnostic_default_macros();
+         Ok(evaluator)
+     }
+ 
+@@ -674,6 +675,7 @@
+         if !pair.stable_expansion_shape.get() { return Ok(None); }
+         let cache = pair.host_expansion.borrow();
+         let Some(cached) = cache.as_ref() else { return Ok(None); };
++        if !self.diagnostic_macro_cache_allowed(&cached.callable, scope) { return Ok(None); }
+         let Some(call) = cached.immediate_call.as_ref() else { return Ok(None); };
+         if cached.revision != self.expansion_revision { return Ok(None); }
+         if !matches!(previous_operator, Some((name, _)) if name == operator) {
+@@ -784,7 +786,8 @@
+                 let cache = pair.host_expansion.borrow();
+                 match (&parts.0, cache.as_ref()) {
+                     (Value::Symbol(name), Some(cached))
+-                        if cached.revision == self.expansion_revision &&
++                        if cached.revision == self.expansion_revision
++                            && self.diagnostic_macro_cache_allowed(&cached.callable, &machine.scope) &&
+                             self.lookup_symbol(&machine.scope, name).is_ok_and(|current| identical(&cached.callable, &current)) =>
+                     {
+                         if machine.depth + 1 >= 2048 {
+@@ -856,6 +859,16 @@
+         ))
+     }
+ 
++    // DIAGNOSTIC ONLY: these five consumer identities do not certify all
++    // transformer dependencies or expansion allocation/freshness behavior.
++    fn diagnostic_macro_cache_allowed(&self, callable: &Value, scope: &Scope) -> bool {
++        !self.diagnostic_scope_guard
++            || !self.diagnostic_default_macros.iter().any(|default| identical(default, callable))
++            || (self.diagnostic_macro_consumers.len() == 5
++                && self.diagnostic_macro_consumers.iter().all(|(name, expected)|
++                    self.lookup_symbol(scope, name).is_ok_and(|value| identical(&value, expected))))
++    }
++
+     fn apply_operator(
+         &mut self,
+         machine: &mut Machine,
+@@ -868,7 +881,9 @@
+                 let fields = proper_list(callable.clone())?;
+                 if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
+                     match tag.as_ref() {
+-                        "static-mac" => {
++                        tag if tag == "static-mac" || (tag == "mac"
++                            && self.diagnostic_default_macros.iter().any(|default| identical(default, &callable))
++                            && self.diagnostic_macro_cache_allowed(&callable, &machine.scope)) => {
+                             if let Some(cached) = &*syntax.host_expansion.borrow() {
+                                 if cached.revision == self.expansion_revision && identical(&cached.callable, &callable) {
+                                     return Ok(Step::Eval(cached.form.clone()));
+diff --git a/coworkers/rbel-bootstrap/startup_image.rs b/coworkers/rbel-bootstrap/startup_image.rs
+--- a/coworkers/rbel-bootstrap/startup_image.rs
++++ b/coworkers/rbel-bootstrap/startup_image.rs
+@@ -399,10 +399,10 @@
+         }
+         let state = decoder.value(state)?;
+         let globals = GlobalBindings { values: decoder.bindings(&bindings)?, ..GlobalBindings::default() };
+-        let evaluator = Self {
++        let mut evaluator = Self {
+             #[cfg(not(target_os = "wasi"))]
+             codex: None,
+-            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
++            streams: Default::default(), diagnostic_default_macros: Vec::new(), diagnostic_macro_consumers: Vec::new(), diagnostic_scope_guard: false, globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
+             expansion_revision: 0, bundled_compiler: None,
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+             compiled_literals: Vec::new(),
+@@ -414,6 +414,7 @@
+             library: Default::default(),
+             syntax_revision: 0, public_syntax_revision: 0, primitive_resolution: (0, Bindings::new()),
+         };
++        evaluator.capture_diagnostic_default_macros();
+         Ok((evaluator, state))
+     }
+ }
+diff --git a/coworkers/rbel-bootstrap/closure_regions.rs b/coworkers/rbel-bootstrap/closure_regions.rs
+--- a/coworkers/rbel-bootstrap/closure_regions.rs
++++ b/coworkers/rbel-bootstrap/closure_regions.rs
+@@ -1538,4 +1538,43 @@
+         crate::assert_value(&error_test_eval(&mut e, "(let payload (list 'complex '(nested data)) (dyn lock t (dyn err (fn (message) (id message payload)) ((fn (x) (err x)) payload))))"), "t");
+     }
+ 
+-}
++
++    #[test]
++    fn diagnostic_default_private_macro_cache_keeps_tags_and_freshness() {
++        let mut e = evaluator();
++        assert_eq!(e.diagnostic_default_macros.len(), 4);
++        for name in ["and", "or", "case", "fu"] {
++            let fields = proper_list(e.globals[name].clone()).unwrap();
++            assert!(identical(&fields[1], &symbol("mac")), "retagged {name}");
++        }
++        for text in ["(and t (fn () 'value))", "(or nil (fn () 'value))", "(case 'a a (fn () 'value) nil)"] {
++            let form = crate::Reader::new(text).read_one().unwrap();
++            let first = e.runtime_form(form.clone()).unwrap();
++            let second = e.runtime_form(form.clone()).unwrap();
++            assert!(matches!(first, Value::Closure(_)) && matches!(second, Value::Closure(_)));
++            assert!(!identical(&first, &second), "cached closure identity: {text}");
++            let Value::Pair(pair) = form else { unreachable!() };
++            assert!(pair.host_expansion.borrow().is_some(), "no expansion cached: {text}");
++        }
++        let form = crate::Reader::new("(fu (s r m) (mev s r m))").read_one().unwrap();
++        let first = e.runtime_form(form.clone()).unwrap();
++        let second = e.runtime_form(form).unwrap();
++        assert!(!identical(&first, &second));
++        let future = |value: Value| {
++            let frame = proper_list(value).unwrap();
++            let marker = proper_list(frame[0].clone()).unwrap();
++            marker[2].clone()
++        };
++        assert!(!identical(&future(first), &future(second)), "fresh future closure");
++        e.runtime_form(crate::Reader::new("(set diagnostic-macro-events (join nil nil))").read_one().unwrap()).unwrap();
++        e.runtime_form(crate::Reader::new("(mac diagnostic-replacement args (let changed (xdr diagnostic-macro-events (join 'called (cdr diagnostic-macro-events))) ''ready))").read_one().unwrap()).unwrap();
++        let replacement = e.globals["diagnostic-replacement"].clone();
++        e.globals.insert(Rc::from("or"), replacement);
++        let form = crate::Reader::new("(or)").read_one().unwrap();
++        for _ in 0..3 { crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "ready"); }
++        crate::assert_value(&e.runtime_form(symbol("diagnostic-macro-events")).unwrap(), "(nil called called called)");
++        let Value::Pair(pair) = form else { unreachable!() };
++        assert!(pair.host_expansion.borrow().is_none(), "cached a replacement macro");
++    }
++
++}

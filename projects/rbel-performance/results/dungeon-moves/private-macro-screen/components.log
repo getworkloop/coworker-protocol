@@ -1,0 +1,15 @@
+0 baseline loaded-sequential-writes 0.004284954; loaded-writer-dynamic 0.000974200; loaded-two-writes-dynamic 0.003339993; 
+0 candidate loaded-sequential-writes 0.003827975; loaded-writer-dynamic 0.000896659; loaded-two-writes-dynamic 0.002822041; 
+1 candidate loaded-sequential-writes 0.003524854; loaded-writer-dynamic 0.000892589; loaded-two-writes-dynamic 0.002739469; 
+1 baseline loaded-sequential-writes 0.009027429; loaded-writer-dynamic 0.001051875; loaded-two-writes-dynamic 0.003351939; 
+2 baseline loaded-sequential-writes 0.004224242; loaded-writer-dynamic 0.000975402; loaded-two-writes-dynamic 0.003268310; 
+2 candidate loaded-sequential-writes 0.003630812; loaded-writer-dynamic 0.000946469; loaded-two-writes-dynamic 0.002780112; 
+3 candidate loaded-sequential-writes 0.003699383; loaded-writer-dynamic 0.000899467; loaded-two-writes-dynamic 0.002778563; 
+3 baseline loaded-sequential-writes 0.004127104; loaded-writer-dynamic 0.000961251; loaded-two-writes-dynamic 0.003271278; 
+4 baseline loaded-sequential-writes 0.004152912; loaded-writer-dynamic 0.000972658; loaded-two-writes-dynamic 0.003280804; 
+4 candidate loaded-sequential-writes 0.003545267; loaded-writer-dynamic 0.000908842; loaded-two-writes-dynamic 0.002827870; 
+5 candidate loaded-sequential-writes 0.003574792; loaded-writer-dynamic 0.000896665; loaded-two-writes-dynamic 0.002810718; 
+5 baseline loaded-sequential-writes 0.004191363; loaded-writer-dynamic 0.000961699; loaded-two-writes-dynamic 0.003285221; 
+{'id': 'loaded-sequential-writes', 'baseline': {'median_ms': 4.191363, 'min_ms': 4.127104, 'max_ms': 9.027429, 'samples_ms': [9.027429, 4.224241999999999, 4.127104, 4.152912, 4.191363]}, 'candidate': {'median_ms': 3.574792, 'min_ms': 3.524854, 'max_ms': 3.699383, 'samples_ms': [3.524854, 3.630812, 3.699383, 3.545267, 3.574792]}, 'change_percent': -14.710513024044925}
+{'id': 'loaded-two-writes-dynamic', 'baseline': {'median_ms': 3.280804, 'min_ms': 3.26831, 'max_ms': 3.351939, 'samples_ms': [3.351939, 3.26831, 3.2712779999999997, 3.280804, 3.285221]}, 'candidate': {'median_ms': 2.780112, 'min_ms': 2.739469, 'max_ms': 2.8278700000000003, 'samples_ms': [2.739469, 2.780112, 2.778563, 2.8278700000000003, 2.8107179999999996]}, 'change_percent': -15.261259130383898}
+{'id': 'loaded-writer-dynamic', 'baseline': {'median_ms': 0.972658, 'min_ms': 0.961251, 'max_ms': 1.0518750000000001, 'samples_ms': [1.0518750000000001, 0.975402, 0.961251, 0.972658, 0.961699]}, 'candidate': {'median_ms': 0.899467, 'min_ms': 0.892589, 'max_ms': 0.946469, 'samples_ms': [0.892589, 0.946469, 0.899467, 0.9088419999999999, 0.896665]}, 'change_percent': -7.5248442926496235}
