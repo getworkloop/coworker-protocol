@@ -1,0 +1,54 @@
+{
+  "runtime-append-eight": {
+    "private-logical-review-baseline": {
+      "samples_ns": [
+        1537,
+        900,
+        960,
+        947,
+        956
+      ],
+      "median_ns": 956,
+      "min_ns": 900,
+      "max_ns": 1537
+    },
+    "private-logical-review": {
+      "samples_ns": [
+        1323,
+        911,
+        919,
+        891,
+        959
+      ],
+      "median_ns": 919,
+      "min_ns": 891,
+      "max_ns": 1323
+    }
+  },
+  "runtime-append-eight-long": {
+    "private-logical-review-baseline": {
+      "samples_ns": [
+        1130,
+        940,
+        950,
+        964,
+        933
+      ],
+      "median_ns": 950,
+      "min_ns": 933,
+      "max_ns": 1130
+    },
+    "private-logical-review": {
+      "samples_ns": [
+        1087,
+        958,
+        945,
+        935,
+        942
+      ],
+      "median_ns": 945,
+      "min_ns": 935,
+      "max_ns": 1087
+    }
+  }
+}

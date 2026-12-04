@@ -205,6 +205,19 @@ pub(in super::super) fn protect_dependencies(evaluator: &Evaluator) -> bool {
     true
 }
 
+fn ordinary_macro_transformer(descriptor: &Value) -> Option<Rc<super::Closure>> {
+    let Value::Pair(head) = descriptor else { return None };
+    let head = head.borrow();
+    let (Value::Symbol(literal), Value::Pair(tag)) = &*head else { return None };
+    if literal.as_ref() != "lit" { return None; }
+    let tag = tag.borrow();
+    let (Value::Symbol(kind), Value::Pair(last)) = &*tag else { return None };
+    if kind.as_ref() != "mac" { return None; }
+    let last = last.borrow();
+    let (Value::Closure(closure), Value::Nil) = &*last else { return None };
+    Some(closure.clone())
+}
+
 pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) -> bool {
     use super::super::super::Reader;
 
@@ -212,13 +225,23 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
         return false;
     }
     // Attach the complete dependency group or leave all of it in the VM.
-    let mut plan = Vec::with_capacity(NATIVE.len());
+    let mut plan = Vec::with_capacity(NATIVE.len() + MACRO_NATIVE.len());
     let mut literals = vec![Value::Nil; LITERALS];
-    for &(name, arity, params, body, code, bootstrap, refs, condition) in NATIVE {
+    let entries = NATIVE.iter().map(|entry| (entry, false))
+        .chain(MACRO_NATIVE.iter().map(|entry| (entry, true)));
+    for (&(name, arity, params, body, code, bootstrap, refs, condition), ordinary_macro) in entries {
         if !bootstrap && !include_repl {
             continue;
         }
-        let Some(Value::Closure(closure)) = evaluator.globals.get(name) else { return false };
+        let closure = evaluator.globals.get(name).and_then(|value| match value {
+            Value::Closure(closure) if !ordinary_macro => Some(closure.clone()),
+            descriptor if ordinary_macro => ordinary_macro_transformer(descriptor),
+            _ => None,
+        });
+        let Some(closure) = closure else {
+            if ordinary_macro { continue; }
+            return false;
+        };
         let Ok(expected_params) = Reader::new(params).read_one() else { return false };
         let Ok(expected_body) = Reader::new(body).read_one() else { return false };
         if !closure.lexical.local_pair.iter().all(Option::is_none)
@@ -226,6 +249,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
             || !same_syntax(&expected_params, &closure.parameters)
             || !same_syntax(&expected_body, &closure.body)
         {
+            if ordinary_macro { continue; }
             return false;
         }
         for &(index, path) in refs {
@@ -233,7 +257,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
             literals[index] = literal;
         }
         if let Some(code) = code {
-            plan.push((closure.clone(), arity, code, condition));
+            plan.push((closure, arity, code, condition));
         }
     }
     for (name, expected) in [
@@ -344,6 +368,83 @@ mod tests {
             expanded = proper_list(expanded).unwrap().pop().unwrap();
         }
         assert!(identical(&expanded, &operand));
+    }
+
+    #[test]
+    fn compiled_ordinary_macro_returns_fresh_expansions_and_shared_operands() {
+        if MACRO_NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let descriptor = evaluator.globals["and"].clone();
+        let transformer = ordinary_macro_transformer(&descriptor).unwrap();
+        assert_eq!(transformer.aot.get().unwrap().arity, (0, 12));
+        let scope = crate::eval::Scope::default();
+        let payload = Reader::new("'a").read_one().unwrap();
+        let call = |evaluator: &mut Evaluator, arguments| evaluator.call(
+            Value::Closure(transformer.clone()), arguments, &scope, 0,
+        ).unwrap();
+
+        assert!(identical(&call(&mut evaluator, vec![payload.clone()]), &payload));
+        let args = vec![payload.clone(), symbol("two"), symbol("three")];
+        let first = call(&mut evaluator, args.clone());
+        let second = call(&mut evaluator, args);
+        assert!(!identical(&first, &second));
+        let left = proper_list(first).unwrap();
+        let right = proper_list(second).unwrap();
+        assert!(identical(&left[1], &payload) && identical(&right[1], &payload));
+        assert!(!identical(&left[2], &right[2]));
+        let left_rest = cdr(&left[2]).unwrap();
+        let right_rest = cdr(&right[2]).unwrap();
+        assert!(!identical(&left_rest, &right_rest));
+        Primitive::Xar.call(&mut evaluator, &[left_rest, symbol("mutated")]).unwrap();
+        crate::assert_value(&right[2], "(and two three)");
+
+        let extended: Vec<_> = std::iter::once(payload.clone())
+            .chain(std::iter::repeat_n(symbol("extra"), 12)).collect();
+        let expanded = proper_list(call(&mut evaluator, extended)).unwrap();
+        assert!(identical(&expanded[1], &payload));
+
+        let conditional = cdr(&transformer.body).unwrap();
+        let result_branch = cdr(&conditional).unwrap();
+        let replacement = Reader::new("'empty").read_one().unwrap();
+        Primitive::Xar.call(&mut evaluator, &[result_branch, replacement]).unwrap();
+        assert!(identical(&call(&mut evaluator, vec![]), &symbol("empty")));
+    }
+
+    #[test]
+    fn compiled_ordinary_macro_obeys_caller_scope_and_operand_capture() {
+        if MACRO_NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let parse = |source| Reader::new(source).read_one().unwrap();
+        let custom_consumer = parse("((rbel-closure (if) (and 'left 'right))
+                                        (rbel-closure (left right) (join left right)))");
+        crate::assert_value(&evaluator.runtime_form(custom_consumer).unwrap(), "(left . right)");
+
+        let operands = list([parse("(xar tally (join 'old (car tally)))"), parse("'result")]);
+        let tally = list([Value::Nil]);
+        let mut scope = crate::eval::Scope::default();
+        scope.insert("arguments".into(), operands.clone());
+        scope.insert("phase".into(), list([symbol("t")]));
+        scope.insert("selected".into(), evaluator.globals["and"].clone());
+        scope.insert("tally".into(), tally.clone());
+        let choose = evaluator.eval(parse(
+            "(rbel-closure nil
+                (let change (if (car phase)
+                    (let changed (xar arguments '(xar tally (join 'new (car tally))))
+                      (xar phase nil)))
+                  selected))",
+        ), &scope, 0).unwrap();
+        let syntax = Value::pair(list([choose]), operands);
+        let Value::Pair(root) = &syntax else { unreachable!() };
+        for expected in ["((old))", "((new old))"] {
+            crate::assert_value(&evaluator.eval(syntax.clone(), &scope, 0).unwrap(), "result");
+            crate::assert_value(&tally, expected);
+            assert!(root.host_expansion.borrow().is_none());
+        }
+        assert!(matches!(
+            evaluator.eval(parse("(and nil (xar tally 'unexpected))"), &scope, 0).unwrap(),
+            Value::Nil
+        ));
+        crate::assert_value(&tally, "((new old))");
     }
 
     #[test]

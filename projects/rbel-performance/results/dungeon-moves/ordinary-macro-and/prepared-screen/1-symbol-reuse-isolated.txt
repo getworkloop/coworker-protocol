@@ -1,0 +1,5 @@
+private-and-transformer-two 0.000001375
+private-and-transformer-three 0.000001349
+private-and-transformer-one 0.000000471
+private-or-transformer-two 0.000001532
+private-or-transformer-three 0.000001630

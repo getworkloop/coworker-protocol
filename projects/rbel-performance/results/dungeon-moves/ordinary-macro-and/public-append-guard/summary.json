@@ -1,0 +1,54 @@
+{
+  "bel-append-eight": {
+    "private-logical-review-baseline": {
+      "samples_ns": [
+        1542,
+        1333,
+        1416,
+        1250,
+        1292
+      ],
+      "median_ns": 1333,
+      "min_ns": 1250,
+      "max_ns": 1542
+    },
+    "private-logical-review": {
+      "samples_ns": [
+        1375,
+        1417,
+        1375,
+        1500,
+        1250
+      ],
+      "median_ns": 1375,
+      "min_ns": 1250,
+      "max_ns": 1500
+    }
+  },
+  "bel-append-eight-long": {
+    "private-logical-review-baseline": {
+      "samples_ns": [
+        1168,
+        1106,
+        1096,
+        1082,
+        1064
+      ],
+      "median_ns": 1096,
+      "min_ns": 1064,
+      "max_ns": 1168
+    },
+    "private-logical-review": {
+      "samples_ns": [
+        1143,
+        1098,
+        1063,
+        1168,
+        1090
+      ],
+      "median_ns": 1098,
+      "min_ns": 1063,
+      "max_ns": 1168
+    }
+  }
+}

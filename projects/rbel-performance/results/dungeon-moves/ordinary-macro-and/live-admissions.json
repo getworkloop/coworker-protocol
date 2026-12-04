@@ -1,0 +1,51 @@
+{
+  "replay": {
+    "examine_bell": {
+      "steps": 1729633,
+      "empty": 0,
+      "one": 2224,
+      "two": 3497,
+      "three": 1460,
+      "other": 1820,
+      "compiled": 9001
+    },
+    "leave_crypt": {
+      "steps": 1902749,
+      "empty": 0,
+      "one": 2414,
+      "two": 3705,
+      "three": 1583,
+      "other": 1967,
+      "compiled": 9669
+    }
+  },
+  "per_prepared_call": {
+    "private-and-transformer-two": {
+      "steps": 2,
+      "empty": 0,
+      "one": 0,
+      "two": 1,
+      "three": 0,
+      "other": 0,
+      "compiled": 1
+    },
+    "private-and-transformer-three": {
+      "steps": 2,
+      "empty": 0,
+      "one": 0,
+      "two": 0,
+      "three": 1,
+      "other": 0,
+      "compiled": 1
+    },
+    "private-and-transformer-one": {
+      "steps": 2,
+      "empty": 0,
+      "one": 1,
+      "two": 0,
+      "three": 0,
+      "other": 0,
+      "compiled": 1
+    }
+  }
+}

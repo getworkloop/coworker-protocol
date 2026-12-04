@@ -34,6 +34,17 @@ The runner prepares the closure and list, then checks the result before timing.
 => t
 ```
 
+## Ordinary macro expansion
+
+Build the expansion for a prepared two-operand call to the live bootstrap
+`and` transformer. Resolving the descriptor and reading the operands happen
+before timing.
+
+```rbel id=private-and-transformer-two example timing=closure calls=10000
+((car (cdr (cdr and))) 'first 'second)
+=> (if first (and second))
+```
+
 ## Bel list traversal
 
 Walk to the last element of a quoted list through the public Bel evaluator.

@@ -1,0 +1,112 @@
+{
+  "private-and-transformer-two": {
+    "symbol-reuse-isolated": {
+      "samples_ns": [
+        1375,
+        1324,
+        1267
+      ],
+      "median_ns": 1324,
+      "min_ns": 1267,
+      "max_ns": 1375
+    },
+    "private-logical-native": {
+      "samples_ns": [
+        250,
+        250,
+        253
+      ],
+      "median_ns": 250,
+      "min_ns": 250,
+      "max_ns": 253
+    }
+  },
+  "private-and-transformer-three": {
+    "symbol-reuse-isolated": {
+      "samples_ns": [
+        1349,
+        1338,
+        1322
+      ],
+      "median_ns": 1338,
+      "min_ns": 1322,
+      "max_ns": 1349
+    },
+    "private-logical-native": {
+      "samples_ns": [
+        281,
+        279,
+        289
+      ],
+      "median_ns": 281,
+      "min_ns": 279,
+      "max_ns": 289
+    }
+  },
+  "private-and-transformer-one": {
+    "symbol-reuse-isolated": {
+      "samples_ns": [
+        471,
+        482,
+        459
+      ],
+      "median_ns": 471,
+      "min_ns": 459,
+      "max_ns": 482
+    },
+    "private-logical-native": {
+      "samples_ns": [
+        98,
+        95,
+        91
+      ],
+      "median_ns": 95,
+      "min_ns": 91,
+      "max_ns": 98
+    }
+  },
+  "private-or-transformer-two": {
+    "symbol-reuse-isolated": {
+      "samples_ns": [
+        1532,
+        1478,
+        1514
+      ],
+      "median_ns": 1514,
+      "min_ns": 1478,
+      "max_ns": 1532
+    },
+    "private-logical-native": {
+      "samples_ns": [
+        1485,
+        1463,
+        1467
+      ],
+      "median_ns": 1467,
+      "min_ns": 1463,
+      "max_ns": 1485
+    }
+  },
+  "private-or-transformer-three": {
+    "symbol-reuse-isolated": {
+      "samples_ns": [
+        1630,
+        1488,
+        1564
+      ],
+      "median_ns": 1564,
+      "min_ns": 1488,
+      "max_ns": 1630
+    },
+    "private-logical-native": {
+      "samples_ns": [
+        1498,
+        1564,
+        1557
+      ],
+      "median_ns": 1557,
+      "min_ns": 1498,
+      "max_ns": 1564
+    }
+  }
+}

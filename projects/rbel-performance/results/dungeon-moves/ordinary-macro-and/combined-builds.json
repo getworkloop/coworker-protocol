@@ -1,0 +1,19 @@
+{
+  "base_git_revision": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+  "command": "direnv exec . ./coworkers/rbel-bootstrap/build.sh OUTPUT",
+  "common_inputs": {
+    "summary": "Retained dependency-walk memoization and isolated cold fixture timer, with startup images and default optimized native flags.",
+    "closure_regions_rs_sha256": "7fbc932de4e374cef68ada5d8d2d572cc77b4123be347fdd7dc87d5dad1f0f12",
+    "benchmark_rs_sha256": "0aaaaa2e5b9e616abcc775109f29cf11a77388fe34becea10b498771c31e4b32"
+  },
+  "baseline": {
+    "executable": "symbol-reuse-isolated",
+    "executable_sha256": "6b683eacdc842b52bc1bbfdffd1ef7e0ba4652f1f9d502324969cee185e63318"
+  },
+  "candidate": {
+    "executable": "private-logical-native",
+    "executable_sha256": "31fbe756944b2951490efb63df46fb71b7e8bfc66edc432041d52dc6b93ef66f",
+    "only_production_difference": "Ordinary macro entry patch in aot.rs, compile_bel.py and the build fallback.",
+    "patch_sha256": "e465ab3e5c10b054c1cb756a28544c632bb3cc4540bbbd46009b0c581f05a359"
+  }
+}

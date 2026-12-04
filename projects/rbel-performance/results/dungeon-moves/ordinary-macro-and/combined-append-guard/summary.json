@@ -1,0 +1,54 @@
+{
+  "runtime-append-eight": {
+    "symbol-reuse-isolated": {
+      "samples_ns": [
+        952,
+        1008,
+        1016,
+        888,
+        981
+      ],
+      "median_ns": 981,
+      "min_ns": 888,
+      "max_ns": 1016
+    },
+    "private-logical-native": {
+      "samples_ns": [
+        901,
+        1037,
+        880,
+        882,
+        1039
+      ],
+      "median_ns": 901,
+      "min_ns": 880,
+      "max_ns": 1039
+    }
+  },
+  "runtime-append-eight-long": {
+    "symbol-reuse-isolated": {
+      "samples_ns": [
+        937,
+        932,
+        915,
+        950,
+        926
+      ],
+      "median_ns": 932,
+      "min_ns": 915,
+      "max_ns": 950
+    },
+    "private-logical-native": {
+      "samples_ns": [
+        927,
+        919,
+        960,
+        947,
+        952
+      ],
+      "median_ns": 947,
+      "min_ns": 919,
+      "max_ns": 960
+    }
+  }
+}

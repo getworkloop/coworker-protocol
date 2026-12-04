@@ -1,0 +1,19 @@
+{
+  "base_git_revision": "1619841edc576b6f500f9195c5c76f1d36c94bda",
+  "command": "direnv exec . ./coworkers/rbel-bootstrap/build.sh OUTPUT",
+  "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+  "platform": "arm64 Darwin",
+  "baseline": {
+    "executable": "private-logical-review-baseline",
+    "executable_sha256": "26cae4ad18382eec1726d9666b0320014b6a155e9eb88a8808a0779e303db07f"
+  },
+  "candidate": {
+    "executable": "private-logical-review",
+    "executable_sha256": "9f566d3223d42813a18511aefe2e75d21a7115a1944be47ce7831fa5b6e2ff9e",
+    "production_files": {
+      "aot.rs": "7bf271963ad365a6b06da205061f8bfe5763962d6228c3071f6b2ef30611ecf2",
+      "build.sh": "8e991937c530f09ed99424317924d282c18c5212b3cb1a75319f06c7755ff1ac",
+      "compile_bel.py": "6e6d09514b15d896a044286689591a3487a47e78457a3d0f1ecc2c7d94dcc53f"
+    }
+  }
+}

@@ -51,7 +51,8 @@ rbel/reader-more rbel/reader-done rbel/reader-accept rbel/reader-open rbel/reade
 rbel/reader-step rbel/reader-iterate rbel/reader-form
 """.split())
 # Bound recursive expansion so the generated plan stays within the VM depth margin.
-bounded_rest = {"bootstrap-expand-if": 12}
+bounded_rest = {"bootstrap-expand-if": 12, "bootstrap-expand-and": 12}
+ordinary_macro_sources = {"and": ("bootstrap-control.bel", "bootstrap-expand-and")}
 # Pass these fixed parser results directly into their destructuring callers.
 reader_results = {"rbel/read-ordinary-atom": 3, "rbel/repl-read-example": 3}
 destructured_results = {**reader_results, "rbel/reader-form": 3}
@@ -1096,6 +1097,23 @@ def render():
         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
                     json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]", "None"]
         table.append("    (" + ", ".join(metadata) + "),")
+    macro_table = []
+    for name, (file, generated) in ordinary_macro_sources.items():
+        source = (root / "areas/rbel" / file).read_text()
+        signature = r"(?m)^\(mac " + re.escape(name) + r"(?=\s)"
+        match, = re.finditer(signature, source)
+        operator, authored_name, params, body = parse(iter(tokens(source[match.start():])))
+        assert (operator, authored_name) == ("mac", name)
+        lower = Lower(generated, params)
+        out.extend(lower.render(body))
+        refs = ", ".join(f"({slot}, {json.dumps(lower.paths[key])})" for key, slot in lower.literals.items())
+        routine = call_name(generated)
+        wrapper = (f"|eval, args| {{ if !eval.trusted_bundled_dependencies_current() {{ return Ok(None); }} "
+                   f"{routine}(eval, args).map(|value| Some(Step::Done(value))) }}")
+        metadata = [json.dumps(name), f"(0, {bounded_rest[generated]})",
+                    json.dumps(syntax(params)), json.dumps(syntax(body)), f"Some({wrapper})",
+                    "true", f"&[{refs}]", "Some(canonical_private_if)"]
+        macro_table.append("    (" + ", ".join(metadata) + "),")
     symbols = ", ".join(f"super::symbol({json.dumps(name)})" for name in symbol_indices)
     storage = [f"thread_local! {{ static CONSTANTS: [Value; {len(symbol_indices)}] = [{symbols}]; }}",
                "fn constant(index: usize) -> Value { CONSTANTS.with(|values| values[index].clone()) }"]
@@ -1121,14 +1139,15 @@ def render():
         "];",
     ]
     return "\n".join(storage + [f"const LITERALS: usize = {literal_count};"] + public +
-                     out + planner_tests + ["const NATIVE: &[Entry] = &[", *table, "];", ""])
+                     out + planner_tests + ["const NATIVE: &[Entry] = &[", *table, "];",
+                                             "const MACRO_NATIVE: &[Entry] = &[", *macro_table, "];", ""])
 
 if __name__ == "__main__":
     output = Path(sys.argv[1])
     try:
         text = render()
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
-        text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
+        text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\nconst MACRO_NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
                 "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_LIBRARY: &[&str] = &[];\n")
