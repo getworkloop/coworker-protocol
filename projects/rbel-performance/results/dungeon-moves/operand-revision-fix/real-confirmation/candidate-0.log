@@ -1,0 +1,6 @@
+startup 0.021 seconds
+load_prepared_adventure still running 20.0 seconds
+load_prepared_adventure 26.534 seconds
+examine_bell 0.254 seconds
+leave_crypt 0.331 seconds
+Saved /tmp/rbel-core-fix-18d5eb1/real-confirmation/candidate-0.json

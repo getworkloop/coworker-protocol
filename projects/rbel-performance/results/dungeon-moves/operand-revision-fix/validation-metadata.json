@@ -1,0 +1,14 @@
+{
+  "source_commit": "18d5eb1",
+  "runtime_commit": "b6e65aa",
+  "baseline_runtime_commit": "9cc3884",
+  "baseline_main_commit": "d1b9221",
+  "native_tests": 177,
+  "wasm_regions": 29,
+  "baseline_binary_sha256": "c2e8520bf352145418ec21fa7ff39f6a0b24c16954bb9dcf131e21b301ba7292",
+  "candidate_binary_sha256": "5154d646b2e04d3bfa26166bed803eea12430aab6e960295b2396cddb13d2410",
+  "source_tree": "791e22cf01d11fc11c437b70f1b7f2237a560706",
+  "runtime_diff_files": [
+    "coworkers/rbel-bootstrap/base.rs"
+  ]
+}

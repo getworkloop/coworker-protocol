@@ -1,0 +1,4 @@
+baseline 52 checks passed
+candidate 52 checks passed
+bel-continuation-dynamic-abort baseline_us 0.092 candidate_us 0.08900000000000001 change_percent -3.2608695652173947
+bel-sort-integers baseline_us 1.846 candidate_us 1.835 change_percent -0.5958829902491858

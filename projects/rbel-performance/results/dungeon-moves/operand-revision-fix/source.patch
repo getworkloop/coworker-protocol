@@ -1,0 +1,102 @@
+diff --git a/coworkers/rbel-bootstrap/base.rs b/coworkers/rbel-bootstrap/base.rs
+index 5e8d5e3..2c486af 100644
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -108,7 +108,7 @@ enum Step {
+ 
+ enum Continuation {
+     Fold(Box<Fold>),
+-    Operator { syntax: Rc<Pair>, operands: Vec<Value> },
++    Operator { syntax: Rc<Pair>, operands: Vec<Value>, operand_revision: u64 },
+     Arguments {
+         callable: Value,
+         operands: Vec<Value>,
+@@ -859,10 +859,12 @@ impl Evaluator {
+                 return Err("bootstrap evaluation depth exceeded".into());
+             }
+             let callable = self.lookup_symbol(&machine.scope, name)?;
+-            return self.apply_operator(machine, callable, pair, operands);
++            return self.apply_operator(machine, callable, pair, operands, self.expansion_revision);
+         }
+         Ok(machine.await_step(
+-            Step::Eval(operator), Continuation::Operator { syntax: pair, operands },
++            Step::Eval(operator), Continuation::Operator {
++                syntax: pair, operands, operand_revision: self.expansion_revision,
++            },
+         ))
+     }
+ 
+@@ -872,6 +874,7 @@ impl Evaluator {
+         callable: Value,
+         syntax: Rc<Pair>,
+         operands: Vec<Value>,
++        operand_revision: u64,
+     ) -> Result<Step> {
+         match &callable {
+             Value::Pair(_) => {
+@@ -879,6 +882,13 @@ impl Evaluator {
+                 if let [_, Value::Symbol(tag), transformer] = fields.as_slice() {
+                     match tag.as_ref() {
+                         "static-mac" => {
++                            // Operator evaluation may have rewritten the source operands after
++                            // we captured them. Use that capture once, without caching its expansion.
++                            if operand_revision != self.expansion_revision {
++                                return Ok(machine.await_step(
++                                    Step::Call(transformer.clone(), operands), Continuation::Macro,
++                                ));
++                            }
+                             if let Some(cached) = &*syntax.host_expansion.borrow() {
+                                 if cached.revision == self.expansion_revision && identical(&cached.callable, &callable) {
+                                     return Ok(Step::Eval(cached.form.clone()));
+@@ -918,8 +928,8 @@ impl Evaluator {
+                     self.next_argument(machine, Value::Closure(fold.target), operands, 2)?
+                 }
+             }
+-            Continuation::Operator { syntax, operands } => {
+-                return self.apply_operator(machine, value, syntax, operands);
++            Continuation::Operator { syntax, operands, operand_revision } => {
++                return self.apply_operator(machine, value, syntax, operands, operand_revision);
+             }
+             Continuation::Arguments { callable, mut operands, index } => {
+                 operands[index] = value;
+@@ -1451,3 +1461,40 @@ fn native_argument_tree_preserves_effects_and_error_order_on_fallback() {
+     assert_eq!(evaluator.runtime_form(error).err().unwrap(), "unbound symbol: missing");
+     crate::assert_value(&hits, "(nil hit hit)");
+ }
++
++#[cfg(test)]
++#[test]
++fn computed_macro_operator_mutation_does_not_cache_captured_operands() {
++    for static_macro in [false, true] {
++        let mut evaluator = Evaluator::for_stdin_document().unwrap();
++        let parse = |source| crate::Reader::new(source).read_one().unwrap();
++        let callable = if static_macro {
++            let transformer = evaluator.runtime_form(parse("(fn (operand) operand)")).unwrap();
++            list([symbol("lit"), symbol("static-mac"), transformer])
++        } else {
++            evaluator.globals["and"].clone()
++        };
++        let arguments = list([parse("'old")]);
++        let phase = list([symbol("t")]);
++        let mut scope = Scope::default();
++        scope.insert("arguments".into(), arguments.clone());
++        scope.insert("phase".into(), phase);
++        scope.insert("selected".into(), callable);
++        let choose = evaluator.eval(parse(
++            "(fn () (let changed
++                (if (car phase)
++                    (let rewritten (xar arguments '(quote new)) (xar phase nil)))
++                selected))",
++        ), &scope, 0).unwrap();
++        let syntax = Value::list([list([choose])].into_iter(), arguments);
++        let Value::Pair(pair) = &syntax else { unreachable!() };
++
++        crate::assert_value(&evaluator.runtime_form(syntax.clone()).unwrap(), "old");
++        assert!(pair.host_expansion.borrow().is_none());
++        crate::assert_value(&evaluator.runtime_form(syntax.clone()).unwrap(), "new");
++        if static_macro {
++            assert!(pair.host_expansion.borrow().is_some());
++        }
++        crate::assert_value(&evaluator.runtime_form(syntax).unwrap(), "new");
++    }
++}

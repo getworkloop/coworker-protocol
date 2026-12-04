@@ -1,0 +1,20 @@
+START computed
+PASS computed 0.2559680938720703
+START static
+PASS static 0.02207493782043457
+START changed-shape
+PASS changed-shape 0.010186910629272461
+START native-full
+PASS native-full 792.839173078537
+START wasm-regions
+PASS wasm-regions 1.0254878997802734
+START wasm-computed
+PASS wasm-computed 0.2793717384338379
+START wasm-static
+PASS wasm-static 0.30609893798828125
+START wasm-changed-shape
+PASS wasm-changed-shape 0.2728147506713867
+START wasm-language
+PASS wasm-language 1.2817037105560303
+START wasm-errors
+PASS wasm-errors 0.28242993354797363

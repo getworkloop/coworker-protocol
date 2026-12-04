@@ -2610,6 +2610,17 @@ Keep the operand-capture fix independently because its static variant corrects a
 The next production PR scope is this generic correctness fix and its evidence. Validate it against the original cases, core language/native/Wasm checks and benchmark guardrails. Existing len and withs misses remain unchanged on main and become the next optimization priorities after this milestone. Their independent source-replay/canonical-expansion trial preparation remains unbuilt and unmeasured.
 
 
+## Standalone operand-capture fix confirmed
+
+Production runtime differences from merged main are confined to base.rs (15 implementation additions plus the feature-independent regression). Frozen b6e65aa and artifact-only 18d5eb1 have identical runtime and benchmark source. All 177 core native tests passed in 792.84 seconds. Wasm passed 29 region tests, the generic computed-operator case, static cases, unchanged image/source-mutation regression, language examples and call/syntax errors. Both original normal AND/static QUOTE fixtures now report `(old new)`.
+
+Five alternating full document pairs covered all 62 IDs and passed every expectation. Two tiny initial flags had overlapping ranges: dynamic abort 0.000208 → 0.000250 ms and integer sort 0.002709 → 0.003084 ms. The abort values lie on approximately 41.7 ns clock ticks. The protocol's single extra diagnostic pair retained the entire root document/setup/order and changed only batching to 100,000 abort calls and 10,000 sort calls. It measured 0.092 → 0.089 µs and 1.846 → 1.835 µs per call. Neither original flag repeated; official expressions, expectations and directives remain unchanged. Preserve both the original flags and this diagnostic rather than rewriting the original summary.
+
+An excluded priming pair preceded five serial alternating real PTY pairs. Every submitted source and rendered output matched in every phase, all runs completed, and all had zero provider calls. Medians baseline → fix were startup 19 → 20 ms, load 26,414 → 26,403 ms, bell 256 → 254 ms and exit 333 → 333 ms. There is no repeatable regression above 10% and no speedup claim for this correctness fix. [Complete checks, paired samples and transcripts](results/dungeon-moves/operand-revision-fix/README.md)
+
+Retain the generic correctness fix for review and merge this milestone before continuing. The rejected performance cache remains archived. The end-to-end 20 ms goal is still open; next priorities are the measured len and withs component misses.
+
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
