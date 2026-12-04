@@ -1,0 +1,10 @@
+
+running 9 tests
+test eval::library::len_bridge_trial_tests::len_bridge_declines_mutated_source_and_improper_inputs ... ok
+test eval::library::len_bridge_trial_tests::len_bridge_declines_rebound_transitive_helpers ... ok
+test eval::library::len_bridge_trial_tests::len_bridge_is_the_original_parsed_body_not_a_native_algorithm ... ok
+test eval::library::len_bridge_trial_tests::len_bridge_matches_reference_and_preserves_input_spines ... ok
+test eval::library::len_bridge_trial_tests::len_does_not_traverse_a_cyclic_element_in_a_finite_spine ... ok
+test eval::library::len_bridge_trial_tests::len_empty_and_alias_reuse_the_actual_public_zero_in_one_evaluator ... ok
+test eval::library::len_bridge_trial_tests::len_nonzero_result_freshness_matches_reference_in_one_evaluator ... ok
+test eval::library::len_bridge_trial_tests::len_public_errors_dynamic_and_lexical_helpers_keep_their_behavior ... 

@@ -1,0 +1,58 @@
+{
+  "runtime_base": "dca1e8a",
+  "baseline_binary": "/tmp/rbel-core-fix-18d5eb1/rbel",
+  "candidate_binary": "/private/tmp/rbel-len-source-replay/rbel",
+  "primary": "official len-eight-symbols-dynamic",
+  "samples": [
+    {
+      "pair": 1,
+      "label": "baseline",
+      "seconds": 0.056576025
+    },
+    {
+      "pair": 1,
+      "label": "candidate",
+      "seconds": 0.008728758
+    },
+    {
+      "pair": 2,
+      "label": "candidate",
+      "seconds": 0.008049454
+    },
+    {
+      "pair": 2,
+      "label": "baseline",
+      "seconds": 0.056820546
+    },
+    {
+      "pair": 3,
+      "label": "baseline",
+      "seconds": 0.057301829
+    },
+    {
+      "pair": 3,
+      "label": "candidate",
+      "seconds": 0.008155933
+    },
+    {
+      "pair": 4,
+      "label": "candidate",
+      "seconds": 0.008164246
+    },
+    {
+      "pair": 4,
+      "label": "baseline",
+      "seconds": 0.05687915
+    },
+    {
+      "pair": 5,
+      "label": "baseline",
+      "seconds": 0.057490338
+    },
+    {
+      "pair": 5,
+      "label": "candidate",
+      "seconds": 0.008131038
+    }
+  ]
+}

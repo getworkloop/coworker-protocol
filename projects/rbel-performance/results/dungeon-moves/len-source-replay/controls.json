@@ -1,0 +1,110 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "case": "len-trial-empty",
+    "seconds": 0.000406893
+  },
+  {
+    "pair": 1,
+    "label": "baseline",
+    "case": "len-trial-long",
+    "seconds": 0.229889058
+  },
+  {
+    "pair": 1,
+    "label": "baseline",
+    "case": "len-trial-long-dynamic",
+    "seconds": 0.230681079
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "case": "len-trial-empty",
+    "seconds": 0.000134301
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "case": "len-trial-long",
+    "seconds": 0.031914679
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "case": "len-trial-long-dynamic",
+    "seconds": 0.032127621
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "case": "len-trial-empty",
+    "seconds": 0.000138172
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "case": "len-trial-long",
+    "seconds": 0.03166095
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "case": "len-trial-long-dynamic",
+    "seconds": 0.031966563
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "case": "len-trial-empty",
+    "seconds": 0.000412295
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "case": "len-trial-long",
+    "seconds": 0.228848167
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "case": "len-trial-long-dynamic",
+    "seconds": 0.234734817
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "case": "len-trial-empty",
+    "seconds": 0.000428066
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "case": "len-trial-long",
+    "seconds": 0.23350185
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "case": "len-trial-long-dynamic",
+    "seconds": 0.235992608
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "case": "len-trial-empty",
+    "seconds": 0.000137595
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "case": "len-trial-long",
+    "seconds": 0.031882479
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "case": "len-trial-long-dynamic",
+    "seconds": 0.031576733
+  }
+]

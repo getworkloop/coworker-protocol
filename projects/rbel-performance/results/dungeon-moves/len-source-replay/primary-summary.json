@@ -1,0 +1,9 @@
+{
+  "median_ms": {
+    "baseline": 56.87915,
+    "candidate": 8.155933000000001
+  },
+  "improvement_percent": 85.66094430032798,
+  "within_1ms": false,
+  "passes_10percent": true
+}

@@ -1,0 +1,14 @@
+{
+  "len-trial-empty": {
+    "baseline": 0.412295,
+    "candidate": 0.13759500000000002
+  },
+  "len-trial-long": {
+    "baseline": 229.889058,
+    "candidate": 31.882479
+  },
+  "len-trial-long-dynamic": {
+    "baseline": 234.73481700000002,
+    "candidate": 31.966563000000004
+  }
+}
