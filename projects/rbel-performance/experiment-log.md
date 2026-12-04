@@ -2643,6 +2643,22 @@ Five alternating exact official len-eight-symbols-dynamic pairs pass all expecta
 Freeze this candidate before full native/Wasm, all 62 document cases and five warm real workflow pairs. Do not build or time another candidate concurrently. Investigate the residual approximately linear cost only after confirmation, starting with original private inc/composition/arithmetic rather than a Rust implementation of length. Merge a verified milestone before further production work.
 
 
+## Frozen len confirmation progress
+
+Runtime a145b23 passed all 188 native tests in 769.06 seconds and all selected Wasm checks: len 11, regions 29, canonical macros 5, computed operator 1, static 2, changed-shape image 1, language 1 and errors 1. All 62 official benchmark cases passed in five alternating paired sweeps through direnv exec. The primary repeated 56.921721 → 8.121975 ms (85.73% faster), still above 1 ms. Pure withs +0.33% and effectful withs +0.88% remain effectively unchanged.
+
+A single overlapping-range flag remains inconclusive: bel-list-traversal-8, measured with only three calls, was 4.611 → 5.903 microseconds (+28.02%). Preserve all original samples. After the uninterrupted real cohort, authorize exactly one extra full-root-document pair, changing only that case's scratch call count to 10000. Do not claim no repeatable regression until it finishes. Real priming matched exactly and the five measured pairs are running. [Confirmation evidence](results/dungeon-moves/len-source-replay/README.md)
+
+
+## Len source replay retained after full confirmation
+
+The real excluded prime plus five alternating measured pairs passed exact submissions/rendered output across every phase, completed successfully and reported zero provider calls. Independent parent audit agrees. Medians baseline → candidate: startup 22 → 22 ms, adventure load 26134 → 19209 ms (-26.50%), bell 255 → 255 ms, exit 330 → 285 ms (-13.64%). The end-to-end 20 ms goal remains unmet for both moves, and len remains above 1 ms.
+
+The one authorized longer-batch traversal diagnostic retained the complete 52-case root document and changed only the flagged case's scratch calls from 3 to 10000. Both runs passed all expectations: 4.888 → 4.540 microseconds (-7.12%). The initial +28.02% overlapping-range flag did not repeat in that pair. Preserve all original five samples plus the extra independently. Smaller median increases include sort +9.83%, integer formatting +9.44% and tokenization +7.31%; all 62 medians/ranges are retained rather than only selected gains.
+
+Retain the two metadata additions and eleven tests at frozen runtime a145b23. Full native/Wasm, repeated primary, all document expectations and real parity confirmation support retention; there is no repeatable regression above 10% under the prescribed protocol. No Rust length implementation or protected reference change was added. PR #66 packages the source, complete validation, raw results and fixture corrections. Merge this major milestone before further production work, then measure private inc/composition residuals without assuming a cause. [Full record](results/dungeon-moves/len-source-replay/README.md)
+
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

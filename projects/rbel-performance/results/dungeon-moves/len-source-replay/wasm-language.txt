@@ -1,0 +1,80 @@
+
+running 1 test
+test tests::bel_language_examples ... Checking RBel assertions at line 9
+Checking RBel assertions at line 22
+Checking RBel assertions at line 38
+Checking RBel assertions at line 55
+Checking RBel assertions at line 65
+Checking RBel assertions at line 78
+Checking RBel assertions at line 88
+Checking RBel assertions at line 96
+Checking RBel assertions at line 103
+Checking RBel assertions at line 110
+Checking RBel assertions at line 118
+Checking RBel assertions at line 126
+Checking RBel assertions at line 135
+Checking RBel assertions at line 150
+Checking RBel assertions at line 163
+Checking RBel assertions at line 181
+Checking RBel assertions at line 191
+Checking RBel assertions at line 198
+Checking RBel assertions at line 216
+Checking RBel assertions at line 221
+Checking RBel assertions at line 231
+Checking RBel assertions at line 235
+Checking RBel assertions at line 246
+Checking RBel assertions at line 264
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+Checking RBel assertions at line 275
+Checking RBel assertions at line 294
+Checking RBel assertions at line 306
+Checking RBel assertions at line 324
+Checking RBel assertions at line 352
+Checking RBel assertions at line 369
+Checking RBel assertions at line 379
+Checking RBel assertions at line 396
+Checking RBel assertions at line 413
+Checking RBel assertions at line 424
+Checking RBel assertions at line 435
+Checking RBel assertions at line 9
+Checking RBel assertions at line 22
+Checking RBel assertions at line 38
+Checking RBel assertions at line 55
+Checking RBel assertions at line 65
+Checking RBel assertions at line 78
+Checking RBel assertions at line 88
+Checking RBel assertions at line 96
+Checking RBel assertions at line 103
+Checking RBel assertions at line 110
+Checking RBel assertions at line 118
+Checking RBel assertions at line 126
+Checking RBel assertions at line 135
+Checking RBel assertions at line 150
+Checking RBel assertions at line 163
+Checking RBel assertions at line 181
+Checking RBel assertions at line 191
+Checking RBel assertions at line 198
+Checking RBel assertions at line 216
+Checking RBel assertions at line 221
+Checking RBel assertions at line 231
+Checking RBel assertions at line 235
+Checking RBel assertions at line 246
+Checking RBel assertions at line 264
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+Checking RBel assertions at line 275
+Checking RBel assertions at line 294
+Checking RBel assertions at line 306
+Checking RBel assertions at line 324
+Checking RBel assertions at line 352
+Checking RBel assertions at line 369
+Checking RBel assertions at line 379
+Checking RBel assertions at line 396
+Checking RBel assertions at line 413
+Checking RBel assertions at line 424
+Checking RBel assertions at line 435
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.95s
+

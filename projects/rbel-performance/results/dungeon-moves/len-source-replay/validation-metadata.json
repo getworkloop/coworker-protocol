@@ -11,7 +11,12 @@
     "tests": {
       "path": "/tmp/rbel-len-source-replay/tests",
       "sha256": "bd114174e8dbd1e62f239e9d5851e8c18352da8e207a0837893e6aa81e74f453"
+    },
+    "tests.wasm": {
+      "path": "/tmp/rbel-len-source-replay/tests.wasm",
+      "sha256": "03968a80dfa8b78b7f234e99c754260a93a1e980b0a34c017bc5e200c13345a7"
     }
   },
-  "baseline_sha256": "5154d646b2e04d3bfa26166bed803eea12430aab6e960295b2396cddb13d2410"
+  "baseline_sha256": "5154d646b2e04d3bfa26166bed803eea12430aab6e960295b2396cddb13d2410",
+  "runtime_source_still_frozen": true
 }

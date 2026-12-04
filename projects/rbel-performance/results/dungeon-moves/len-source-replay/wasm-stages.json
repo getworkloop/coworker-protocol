@@ -1,0 +1,34 @@
+[
+  {
+    "name": "len",
+    "seconds": 1.219532750081271
+  },
+  {
+    "name": "regions",
+    "seconds": 0.9415091250557452
+  },
+  {
+    "name": "canonical",
+    "seconds": 25.333345249993727
+  },
+  {
+    "name": "computed",
+    "seconds": 0.289995624916628
+  },
+  {
+    "name": "static",
+    "seconds": 0.2643067501485348
+  },
+  {
+    "name": "changed-shape",
+    "seconds": 0.25438054208643734
+  },
+  {
+    "name": "language",
+    "seconds": 1.2168071251362562
+  },
+  {
+    "name": "errors",
+    "seconds": 0.30389108299277723
+  }
+]

@@ -1,0 +1,19 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+pair 0 passed
+pair 1 passed
+pair 2 passed
+pair 3 passed
+pair 4 passed
+pair 5 passed
+candidate startup 22.0 22.0 23.0
+candidate load_prepared_adventure 19209.0 19118.0 19240.0
+candidate examine_bell 255.0 249.0 258.0
+candidate leave_crypt 285.0 281.0 304.0
+baseline startup 22.0 19.0 24.0
+baseline load_prepared_adventure 26134.0 25982.0 26328.0
+baseline examine_bell 255.0 251.0 256.0
+baseline leave_crypt 330.0 329.0 330.0
