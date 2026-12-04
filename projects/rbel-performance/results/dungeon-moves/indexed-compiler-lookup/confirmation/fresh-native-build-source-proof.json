@@ -1,0 +1,14 @@
+{
+  "candidate_commit": "e08f43b",
+  "source_root": "/tmp/rbel-cold-index-trial/source",
+  "files": {
+    "eval.rs": "dc4bf5250a92070f67ba204db6d0b0ad29d51bb5a65c1da2728aa099d20df947",
+    "aot.rs": "97eb8062d14c538eb31e3eebc7eddc6f9b2c69c8733348eb79242758849557c5",
+    "compile_bel.py": "c5e1c247998607d8660d31fd079468c5f0b455d3cdaea3681bec1c6fdbe5a8b0"
+  },
+  "all_source_files_match_commit": true,
+  "source_measurement_fixture_absent": true,
+  "cli_build_source": "production source/ per runtime-build-metadata.json",
+  "cli_sha256": "0b9eed858dd3480c52e71f31e2ac27340baa6e23cbbff0082d9ca89698b8cf91",
+  "fresh_tests": "/tmp/rbel-cold-index-trial/native-tests-frozen-e08f43b"
+}

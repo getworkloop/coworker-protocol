@@ -1,0 +1,124 @@
+{
+  "examine_bell": {
+    "decisions": {
+      "indexed_hit": 424
+    },
+    "exact_scope_globe_shared_fuel_attempts": 424,
+    "contexts": 21,
+    "context_outcomes": {
+      "nil": 19,
+      "lowered": 2
+    },
+    "ordinary_builds_whole_move": {
+      "ordinary_build_success": 9
+    },
+    "distinct_relevant_epochs": 9,
+    "root_count": 1,
+    "known_full_extents_by_root": {
+      "0": [
+        489,
+        490,
+        491
+      ]
+    },
+    "other_entries_shared_fuel_calls": 78,
+    "guarded_call_context_fuel_mismatches": 0,
+    "alternate_fuel_coverage": "excluded before hook, not measured zero",
+    "epochs": {
+      "463": {
+        "indexed_hit": 24,
+        "ordinary_build_success": 1
+      },
+      "464": {
+        "indexed_hit": 32,
+        "ordinary_build_success": 1
+      },
+      "465": {
+        "indexed_hit": 41,
+        "ordinary_build_success": 1
+      },
+      "466": {
+        "indexed_hit": 170,
+        "ordinary_build_success": 1
+      },
+      "467": {
+        "indexed_hit": 157,
+        "ordinary_build_success": 1
+      },
+      "456": {
+        "ordinary_build_success": 1
+      },
+      "457": {
+        "ordinary_build_success": 1
+      },
+      "468": {
+        "ordinary_build_success": 1
+      },
+      "477": {
+        "ordinary_build_success": 1
+      }
+    }
+  },
+  "leave_crypt": {
+    "decisions": {
+      "indexed_hit": 424
+    },
+    "exact_scope_globe_shared_fuel_attempts": 424,
+    "contexts": 21,
+    "context_outcomes": {
+      "nil": 19,
+      "lowered": 2
+    },
+    "ordinary_builds_whole_move": {
+      "ordinary_build_success": 10
+    },
+    "distinct_relevant_epochs": 10,
+    "root_count": 1,
+    "known_full_extents_by_root": {
+      "0": [
+        491,
+        492
+      ]
+    },
+    "other_entries_shared_fuel_calls": 78,
+    "guarded_call_context_fuel_mismatches": 0,
+    "alternate_fuel_coverage": "excluded before hook, not measured zero",
+    "epochs": {
+      "487": {
+        "indexed_hit": 24,
+        "ordinary_build_success": 1
+      },
+      "488": {
+        "indexed_hit": 32,
+        "ordinary_build_success": 1
+      },
+      "489": {
+        "indexed_hit": 41,
+        "ordinary_build_success": 1
+      },
+      "490": {
+        "indexed_hit": 170,
+        "ordinary_build_success": 1
+      },
+      "491": {
+        "indexed_hit": 157,
+        "ordinary_build_success": 1
+      },
+      "492": {
+        "ordinary_build_success": 1
+      },
+      "501": {
+        "ordinary_build_success": 1
+      },
+      "506": {
+        "ordinary_build_success": 1
+      },
+      "511": {
+        "ordinary_build_success": 1
+      },
+      "516": {
+        "ordinary_build_success": 1
+      }
+    }
+  }
+}

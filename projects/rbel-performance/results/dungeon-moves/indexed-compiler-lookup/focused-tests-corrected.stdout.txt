@@ -1,0 +1,10 @@
+
+running 5 tests
+test eval::base::aot::tests::compiler_cell_index_cold_long_lookup_never_builds_and_ordinary_lookup_upgrades ... ok
+test eval::base::aot::tests::compiler_cell_index_declines_malformed_cyclic_and_alternate_operands ... ok
+test eval::base::aot::tests::compiler_cell_index_invalidates_values_keys_spines_and_root_replacement ... ok
+test eval::base::aot::tests::compiler_cell_index_preserves_exact_last_hit_and_end_at_limit_miss ... ok
+test eval::base::aot::tests::compiler_cell_index_preserves_first_cell_positions_payload_and_permissive_rows ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 189 filtered out; finished in 26.87s
+

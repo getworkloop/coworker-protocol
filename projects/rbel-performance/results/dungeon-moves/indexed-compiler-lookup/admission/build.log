@@ -1,0 +1,97 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+warning: function `install_runtime_blocks` is never used
+  --> /tmp/rbel-cold-index-admission/source/coworkers/rbel-bootstrap/document.rs:70:15
+   |
+70 | pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static str) -> Result<(), String> {
+   |               ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `start_bel` is never used
+  --> /tmp/rbel-cold-index-admission/source/coworkers/rbel-bootstrap/document.rs:84:15
+   |
+84 | pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
+   |               ^^^^^^^^^
+
+warning: function `read_forms` is never used
+   --> /tmp/rbel-cold-index-admission/source/coworkers/rbel-bootstrap/document.rs:407:15
+    |
+407 | pub(super) fn read_forms(source: &str, origin: Option<Rc<Source>>,
+    |               ^^^^^^^^^^
+
+warning: function `check_examples_inner` is never used
+   --> /tmp/rbel-cold-index-admission/source/coworkers/rbel-bootstrap/document.rs:442:4
+    |
+442 | fn check_examples_inner(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `check_example_block` is never used
+   --> /tmp/rbel-cold-index-admission/source/coworkers/rbel-bootstrap/document.rs:462:4
+    |
+462 | fn check_example_block(evaluator: &mut Evaluator, body: &str, line: usize, name: Option<&str>) -> Result<(), String> {
+    |    ^^^^^^^^^^^^^^^^^^^
+
+warning: methods `start_bel` and `install_reader` are never used
+   --> /tmp/rbel-cold-index-admission/source/coworkers/rbel-bootstrap/eval.rs:301:8
+    |
+226 | impl Evaluator {
+    | -------------- methods in this implementation
+...
+301 |     fn start_bel(&mut self) -> Result<()> {
+    |        ^^^^^^^^^
+...
+389 |     pub(super) fn install_reader(&mut self) -> Result<()> {
+    |                   ^^^^^^^^^^^^^^
+
+warning: associated functions `bootstrap_core` and `bootstrap` are never used
+   --> /tmp/rbel-cold-index-admission/source/coworkers/rbel-bootstrap/base.rs:493:29
+    |
+492 | impl Evaluator {
+    | -------------- associated functions in this implementation
+493 |     pub(in super::super) fn bootstrap_core(document: Document) -> Result<Self> {
+    |                             ^^^^^^^^^^^^^^
+...
+574 |     pub(super) fn bootstrap(document: Document) -> Result<Self> {
+    |                   ^^^^^^^^^
+
+warning: function `rbel_repl_word_span_symbol` is never used
+    --> /var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T//rbel-images.rJ9v4wTU/compiled.rs:4566:4
+     |
+4566 | fn rbel_repl_word_span_symbol(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `symbol_span_fallback` is never used
+    --> /var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T//rbel-images.rJ9v4wTU/compiled.rs:4589:4
+     |
+4589 | fn symbol_span_fallback(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+     |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: method `collect_numeric` is never used
+  --> /tmp/rbel-cold-index-admission/source/coworkers/rbel-bootstrap/library.rs:50:19
+   |
+49 | impl Evaluator {
+   | -------------- method in this implementation
+50 |     pub(crate) fn collect_numeric(&self, form: &Value, definitions: &mut Vec<Value>) {
+   |                   ^^^^^^^^^^^^^^^
+
+warning: method `pure_public_closure` is never used
+   --> /tmp/rbel-cold-index-admission/source/coworkers/rbel-bootstrap/closure_regions.rs:585:19
+    |
+465 | impl Evaluator {
+    | -------------- method in this implementation
+...
+585 |     pub(super) fn pure_public_closure(&mut self, source: &Value, globe: &Value) -> Option<Value> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: function `characters` is never used
+   --> /tmp/rbel-cold-index-admission/source/coworkers/rbel-bootstrap/streams.rs:331:15
+    |
+331 | pub(super) fn characters() -> Value {
+    |               ^^^^^^^^^^
+
+warning: 12 warnings emitted
+

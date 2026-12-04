@@ -1,0 +1,722 @@
+[
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "case": "warm-late450",
+    "calls": 10000,
+    "elapsed_ns": 104081959,
+    "ns_per_call": 10408.1959
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "case": "cold-long-late450",
+    "calls": 10000,
+    "elapsed_ns": 99038667,
+    "ns_per_call": 9903.8667
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "case": "warm-early1",
+    "calls": 10000,
+    "elapsed_ns": 177625,
+    "ns_per_call": 17.7625
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "case": "warm-missing480",
+    "calls": 10000,
+    "elapsed_ns": 108564166,
+    "ns_per_call": 10856.4166
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "case": "warm-duplicate450",
+    "calls": 10000,
+    "elapsed_ns": 102147125,
+    "ns_per_call": 10214.7125
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "case": "alternate-fuel-late450",
+    "calls": 10000,
+    "elapsed_ns": 102005791,
+    "ns_per_call": 10200.5791
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "case": "short-fuel-hit20",
+    "calls": 10000,
+    "elapsed_ns": 3650000,
+    "ns_per_call": 365.0
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "case": "malformed-early-hit",
+    "calls": 10000,
+    "elapsed_ns": 202417,
+    "ns_per_call": 20.2417
+  },
+  {
+    "pair": 1,
+    "variant": "baseline",
+    "case": "alternate-root-late450",
+    "calls": 10000,
+    "elapsed_ns": 95740250,
+    "ns_per_call": 9574.025
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "case": "warm-late450",
+    "calls": 10000,
+    "elapsed_ns": 257709,
+    "ns_per_call": 25.7709
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "case": "cold-long-late450",
+    "calls": 10000,
+    "elapsed_ns": 93449583,
+    "ns_per_call": 9344.9583
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "case": "warm-early1",
+    "calls": 10000,
+    "elapsed_ns": 259625,
+    "ns_per_call": 25.9625
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "case": "warm-missing480",
+    "calls": 10000,
+    "elapsed_ns": 194750,
+    "ns_per_call": 19.475
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "case": "warm-duplicate450",
+    "calls": 10000,
+    "elapsed_ns": 272709,
+    "ns_per_call": 27.2709
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "case": "alternate-fuel-late450",
+    "calls": 10000,
+    "elapsed_ns": 97028625,
+    "ns_per_call": 9702.8625
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "case": "short-fuel-hit20",
+    "calls": 10000,
+    "elapsed_ns": 3719500,
+    "ns_per_call": 371.95
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "case": "malformed-early-hit",
+    "calls": 10000,
+    "elapsed_ns": 283667,
+    "ns_per_call": 28.3667
+  },
+  {
+    "pair": 1,
+    "variant": "candidate",
+    "case": "alternate-root-late450",
+    "calls": 10000,
+    "elapsed_ns": 99676500,
+    "ns_per_call": 9967.65
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "case": "warm-late450",
+    "calls": 10000,
+    "elapsed_ns": 280916,
+    "ns_per_call": 28.0916
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "case": "cold-long-late450",
+    "calls": 10000,
+    "elapsed_ns": 93592334,
+    "ns_per_call": 9359.2334
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "case": "warm-early1",
+    "calls": 10000,
+    "elapsed_ns": 292000,
+    "ns_per_call": 29.2
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "case": "warm-missing480",
+    "calls": 10000,
+    "elapsed_ns": 212292,
+    "ns_per_call": 21.2292
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "case": "warm-duplicate450",
+    "calls": 10000,
+    "elapsed_ns": 264125,
+    "ns_per_call": 26.4125
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "case": "alternate-fuel-late450",
+    "calls": 10000,
+    "elapsed_ns": 95198583,
+    "ns_per_call": 9519.8583
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "case": "short-fuel-hit20",
+    "calls": 10000,
+    "elapsed_ns": 3677584,
+    "ns_per_call": 367.7584
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "case": "malformed-early-hit",
+    "calls": 10000,
+    "elapsed_ns": 290250,
+    "ns_per_call": 29.025
+  },
+  {
+    "pair": 2,
+    "variant": "candidate",
+    "case": "alternate-root-late450",
+    "calls": 10000,
+    "elapsed_ns": 101242042,
+    "ns_per_call": 10124.2042
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "case": "warm-late450",
+    "calls": 10000,
+    "elapsed_ns": 101241833,
+    "ns_per_call": 10124.1833
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "case": "cold-long-late450",
+    "calls": 10000,
+    "elapsed_ns": 99392458,
+    "ns_per_call": 9939.2458
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "case": "warm-early1",
+    "calls": 10000,
+    "elapsed_ns": 217458,
+    "ns_per_call": 21.7458
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "case": "warm-missing480",
+    "calls": 10000,
+    "elapsed_ns": 108765917,
+    "ns_per_call": 10876.5917
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "case": "warm-duplicate450",
+    "calls": 10000,
+    "elapsed_ns": 99006791,
+    "ns_per_call": 9900.6791
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "case": "alternate-fuel-late450",
+    "calls": 10000,
+    "elapsed_ns": 103444125,
+    "ns_per_call": 10344.4125
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "case": "short-fuel-hit20",
+    "calls": 10000,
+    "elapsed_ns": 3916292,
+    "ns_per_call": 391.6292
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "case": "malformed-early-hit",
+    "calls": 10000,
+    "elapsed_ns": 182000,
+    "ns_per_call": 18.2
+  },
+  {
+    "pair": 2,
+    "variant": "baseline",
+    "case": "alternate-root-late450",
+    "calls": 10000,
+    "elapsed_ns": 98355666,
+    "ns_per_call": 9835.5666
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "case": "warm-late450",
+    "calls": 10000,
+    "elapsed_ns": 100688375,
+    "ns_per_call": 10068.8375
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "case": "cold-long-late450",
+    "calls": 10000,
+    "elapsed_ns": 94355125,
+    "ns_per_call": 9435.5125
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "case": "warm-early1",
+    "calls": 10000,
+    "elapsed_ns": 165625,
+    "ns_per_call": 16.5625
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "case": "warm-missing480",
+    "calls": 10000,
+    "elapsed_ns": 110105250,
+    "ns_per_call": 11010.525
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "case": "warm-duplicate450",
+    "calls": 10000,
+    "elapsed_ns": 100642125,
+    "ns_per_call": 10064.2125
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "case": "alternate-fuel-late450",
+    "calls": 10000,
+    "elapsed_ns": 100413584,
+    "ns_per_call": 10041.3584
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "case": "short-fuel-hit20",
+    "calls": 10000,
+    "elapsed_ns": 3915041,
+    "ns_per_call": 391.5041
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "case": "malformed-early-hit",
+    "calls": 10000,
+    "elapsed_ns": 166792,
+    "ns_per_call": 16.6792
+  },
+  {
+    "pair": 3,
+    "variant": "baseline",
+    "case": "alternate-root-late450",
+    "calls": 10000,
+    "elapsed_ns": 101188000,
+    "ns_per_call": 10118.8
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "case": "warm-late450",
+    "calls": 10000,
+    "elapsed_ns": 291125,
+    "ns_per_call": 29.1125
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "case": "cold-long-late450",
+    "calls": 10000,
+    "elapsed_ns": 96215417,
+    "ns_per_call": 9621.5417
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "case": "warm-early1",
+    "calls": 10000,
+    "elapsed_ns": 266375,
+    "ns_per_call": 26.6375
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "case": "warm-missing480",
+    "calls": 10000,
+    "elapsed_ns": 195542,
+    "ns_per_call": 19.5542
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "case": "warm-duplicate450",
+    "calls": 10000,
+    "elapsed_ns": 310917,
+    "ns_per_call": 31.0917
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "case": "alternate-fuel-late450",
+    "calls": 10000,
+    "elapsed_ns": 95786667,
+    "ns_per_call": 9578.6667
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "case": "short-fuel-hit20",
+    "calls": 10000,
+    "elapsed_ns": 3595375,
+    "ns_per_call": 359.5375
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "case": "malformed-early-hit",
+    "calls": 10000,
+    "elapsed_ns": 291833,
+    "ns_per_call": 29.1833
+  },
+  {
+    "pair": 3,
+    "variant": "candidate",
+    "case": "alternate-root-late450",
+    "calls": 10000,
+    "elapsed_ns": 101521541,
+    "ns_per_call": 10152.1541
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "case": "warm-late450",
+    "calls": 10000,
+    "elapsed_ns": 267333,
+    "ns_per_call": 26.7333
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "case": "cold-long-late450",
+    "calls": 10000,
+    "elapsed_ns": 89676625,
+    "ns_per_call": 8967.6625
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "case": "warm-early1",
+    "calls": 10000,
+    "elapsed_ns": 266583,
+    "ns_per_call": 26.6583
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "case": "warm-missing480",
+    "calls": 10000,
+    "elapsed_ns": 197667,
+    "ns_per_call": 19.7667
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "case": "warm-duplicate450",
+    "calls": 10000,
+    "elapsed_ns": 278292,
+    "ns_per_call": 27.8292
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "case": "alternate-fuel-late450",
+    "calls": 10000,
+    "elapsed_ns": 92187083,
+    "ns_per_call": 9218.7083
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "case": "short-fuel-hit20",
+    "calls": 10000,
+    "elapsed_ns": 3413083,
+    "ns_per_call": 341.3083
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "case": "malformed-early-hit",
+    "calls": 10000,
+    "elapsed_ns": 294958,
+    "ns_per_call": 29.4958
+  },
+  {
+    "pair": 4,
+    "variant": "candidate",
+    "case": "alternate-root-late450",
+    "calls": 10000,
+    "elapsed_ns": 90303125,
+    "ns_per_call": 9030.3125
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "case": "warm-late450",
+    "calls": 10000,
+    "elapsed_ns": 104502625,
+    "ns_per_call": 10450.2625
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "case": "cold-long-late450",
+    "calls": 10000,
+    "elapsed_ns": 100118792,
+    "ns_per_call": 10011.8792
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "case": "warm-early1",
+    "calls": 10000,
+    "elapsed_ns": 180250,
+    "ns_per_call": 18.025
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "case": "warm-missing480",
+    "calls": 10000,
+    "elapsed_ns": 108996416,
+    "ns_per_call": 10899.6416
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "case": "warm-duplicate450",
+    "calls": 10000,
+    "elapsed_ns": 100885250,
+    "ns_per_call": 10088.525
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "case": "alternate-fuel-late450",
+    "calls": 10000,
+    "elapsed_ns": 107799125,
+    "ns_per_call": 10779.9125
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "case": "short-fuel-hit20",
+    "calls": 10000,
+    "elapsed_ns": 3873084,
+    "ns_per_call": 387.3084
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "case": "malformed-early-hit",
+    "calls": 10000,
+    "elapsed_ns": 168291,
+    "ns_per_call": 16.8291
+  },
+  {
+    "pair": 4,
+    "variant": "baseline",
+    "case": "alternate-root-late450",
+    "calls": 10000,
+    "elapsed_ns": 102718125,
+    "ns_per_call": 10271.8125
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "case": "warm-late450",
+    "calls": 10000,
+    "elapsed_ns": 106444750,
+    "ns_per_call": 10644.475
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "case": "cold-long-late450",
+    "calls": 10000,
+    "elapsed_ns": 97620750,
+    "ns_per_call": 9762.075
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "case": "warm-early1",
+    "calls": 10000,
+    "elapsed_ns": 180250,
+    "ns_per_call": 18.025
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "case": "warm-missing480",
+    "calls": 10000,
+    "elapsed_ns": 110197417,
+    "ns_per_call": 11019.7417
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "case": "warm-duplicate450",
+    "calls": 10000,
+    "elapsed_ns": 103138125,
+    "ns_per_call": 10313.8125
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "case": "alternate-fuel-late450",
+    "calls": 10000,
+    "elapsed_ns": 102855458,
+    "ns_per_call": 10285.5458
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "case": "short-fuel-hit20",
+    "calls": 10000,
+    "elapsed_ns": 3874041,
+    "ns_per_call": 387.4041
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "case": "malformed-early-hit",
+    "calls": 10000,
+    "elapsed_ns": 176125,
+    "ns_per_call": 17.6125
+  },
+  {
+    "pair": 5,
+    "variant": "baseline",
+    "case": "alternate-root-late450",
+    "calls": 10000,
+    "elapsed_ns": 99215667,
+    "ns_per_call": 9921.5667
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "case": "warm-late450",
+    "calls": 10000,
+    "elapsed_ns": 267000,
+    "ns_per_call": 26.7
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "case": "cold-long-late450",
+    "calls": 10000,
+    "elapsed_ns": 94698458,
+    "ns_per_call": 9469.8458
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "case": "warm-early1",
+    "calls": 10000,
+    "elapsed_ns": 267292,
+    "ns_per_call": 26.7292
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "case": "warm-missing480",
+    "calls": 10000,
+    "elapsed_ns": 199959,
+    "ns_per_call": 19.9959
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "case": "warm-duplicate450",
+    "calls": 10000,
+    "elapsed_ns": 310292,
+    "ns_per_call": 31.0292
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "case": "alternate-fuel-late450",
+    "calls": 10000,
+    "elapsed_ns": 96306000,
+    "ns_per_call": 9630.6
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "case": "short-fuel-hit20",
+    "calls": 10000,
+    "elapsed_ns": 3610458,
+    "ns_per_call": 361.0458
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "case": "malformed-early-hit",
+    "calls": 10000,
+    "elapsed_ns": 284667,
+    "ns_per_call": 28.4667
+  },
+  {
+    "pair": 5,
+    "variant": "candidate",
+    "case": "alternate-root-late450",
+    "calls": 10000,
+    "elapsed_ns": 98695500,
+    "ns_per_call": 9869.55
+  }
+]

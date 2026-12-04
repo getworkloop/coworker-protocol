@@ -1,0 +1,19 @@
+{
+  "base": "2eaf829",
+  "frozen_utc": "2026-12-04T08:41:58.432216+00:00",
+  "production_files": {
+    "eval.rs": "dc4bf5250a92070f67ba204db6d0b0ad29d51bb5a65c1da2728aa099d20df947",
+    "aot.rs": "97eb8062d14c538eb31e3eebc7eddc6f9b2c69c8733348eb79242758849557c5",
+    "compile_bel.py": "c5e1c247998607d8660d31fd079468c5f0b455d3cdaea3681bec1c6fdbe5a8b0"
+  },
+  "patch_sha256": "690558103ccb1bb4c1a103f093372f7b0cb969ea83df18e27189a33bca1cbe53",
+  "measurement_harness_sha256": "e78422136e2cd95eca76a56a303fb1981c34a8f62457a01b086ca6706d6fddde",
+  "measurement_harness_present_in_production_source": false,
+  "both_actual_measurement_harnesses_byte_identical": true,
+  "focused_tests": 5,
+  "fixture_correction_utc": "2026-12-04T08:48:03.378885+00:00",
+  "production_runtime_unchanged_during_fixture_correction": true,
+  "final_fixture_utc": "2026-12-04T08:57:27.948627+00:00",
+  "aot_production_prefix_unchanged_during_all_fixture_corrections": true,
+  "normal_formatter_uses_separate_fresh_evaluator": true
+}

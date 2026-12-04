@@ -1,0 +1,15 @@
+{
+  "base": "2eaf829",
+  "source_sha256": {
+    "bootstrap.rs": "2174252c130933d1ef0f7ad68a461eb3d0fd6960d1b8c88d82968cbd603e8797",
+    "document_repl.rs": "c06fc79811649095ac8fe2a9fc6b9ebfc8ba64cdddd3c4d7c1f2a0187d4b3c90",
+    "closure_regions.rs": "1484020ce7095763dbe05e3ff2f016618101bd28b451a33e8e984d13388a36ed",
+    "aot.rs": "600f264bf27f513f3c5568896b71c381a52ebe8457ddbf35d3ad71b52a745432",
+    "region_profile.rs": "4c9b9c505b339505634ed86ee6573e18faf0c3fb00a059a83486ad7ab4a3444e"
+  },
+  "reference_sha256": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234",
+  "first_trace_preserved": "/tmp/rbel-region-cost-diagnostic",
+  "variant": "cold-split",
+  "no_per_node_clocks": true,
+  "existing_error_string_compared_without_reformatting": true
+}

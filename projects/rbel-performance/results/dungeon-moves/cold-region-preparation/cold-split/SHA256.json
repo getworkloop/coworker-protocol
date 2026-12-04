@@ -1,0 +1,28 @@
+{
+  "files": {
+    "region_profile.rs": "4c9b9c505b339505634ed86ee6573e18faf0c3fb00a059a83486ad7ab4a3444e",
+    "first-stage.patch": "514a87453954d6216bc23a3d17325603c75649b99a41fa1b8e19d7d5df91c966",
+    "patch.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run.log": "1cf18109f4c6138d8d61d6c5cbd21bed9302a54afa686795f8dac7e11e0607a1",
+    "cold-split.patch": "85150a12822e61bc2be42846ece877daede5152797478d2b9fb03355baf79115",
+    "README.md": "531e2bd37e66d0c8bcf377404514f6bb85ee26c47e261de677d0a97964fdd7fc",
+    "distributions.py": "95f7f58cab01bd558cb6b9ac52a3019750736a14898e3a493de3607d116da474",
+    "outcomes.py": "6389ce80d0e6b8328056494a160fe6884d0c73678a8876be913a0423f8d05279",
+    "patch.stdout.txt": "c8ba55905614b496602800d688cd44de051cb642d2c652b3e8a6cd8ba9f3766e",
+    "trace-dungeon.py": "f1ecfba3596e7dda69d1b6d9fd4b08ea712c2c4c545fad7436a286c667424c6b",
+    "audit-config.json": "029b6d4ef0cc9e0d9b4a734764280d23d4f242642e71ebfec3040566644b9aec",
+    "control.json": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234",
+    "source-metadata.json": "ba26a2af17d4aeecd14150609f93d6445cca91af0dc1eaae0dfe606051ebb4a2",
+    "STATUS.json": "3b8f3fc9be75447c3fabe0de92fd8d8135462d1124b33cc64863011d598d9c60",
+    "prepare.py": "8bfebcd93609f9284df88a8f7bf55c903d18d6d5cef2aacf95063fd08a69efda",
+    "analyze.py": "3d285dcb1281b67d530474fcc03a70ab07a58a869eaeba9992bbb3431e2b31c6",
+    "build.log": "5d45ca74362f8c0bc15c555c8742aa5ce121ada96a4c7f774d13aa999a8a5abf",
+    "analysis/summary.json": "2f48e7e3f42ab029f423adf3a7c4d5228bbf5dab83c4bd6f1d5af4666d41aa47",
+    "analysis/outcomes.json": "dd5de43622d975289bd370baec5bcb16f45cd801c6accc11917a4b3dfb79606a",
+    "analysis/distributions.tsv": "818875b6cc93b2307aba23d81296f0cfb0974ef0c1e649777379b2c8cf9e21a5",
+    "analysis/distributions.json": "c6a35d7b2f3d921ab7a5a935e9efe21280f68b2859c9bc0da94af2930147e091",
+    "analysis/summary.tsv": "cc53aad6e11f7ca204557c47ceca29daf845350dbd37e6c5e4e7b869a81d5152",
+    "run/diagnostic.json.gz": "7ac21cc4085dcbf38f1f0887c93cbd810226c1c8f2cf1f630455d9979ecd4754"
+  },
+  "uncompressed_diagnostic_sha256": "7ba396c5959a9662c0a309a310dacafa13a82d3055b75d1bfd2513ca667a5302"
+}

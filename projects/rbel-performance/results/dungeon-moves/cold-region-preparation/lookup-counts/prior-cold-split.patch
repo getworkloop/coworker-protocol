@@ -1,0 +1,355 @@
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -3,6 +3,7 @@
+ #[cfg(not(target_os = "wasi"))]
+ mod codex_adapter;
+ mod benchmark;
++mod region_profile;
+ mod document;
+ mod document_repl;
+ mod eval;
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -382,6 +382,7 @@
+             Key::Exit => ("exit", Value::Nil),
+             Key::Enter => ("enter", Value::Nil),
+         };
++        if event == "enter" { super::region_profile::begin(); }
+         let displayed_input = event == "enter" && prompt != "rbel command> ";
+         if displayed_input {
+             draw(output, "", &editing, &mut previous)?;
+@@ -444,6 +445,9 @@
+             writeln!(output, "{}", visible(fragments(line).map_err(io::Error::other)?.as_bytes()))?;
+         }
+         (prompt, editing) = view(evaluator, state.clone())?;
++        if event == "enter" {
++            if let Some(report) = super::region_profile::finish() { writeln!(output, "{report}")?; }
++        }
+         draw(output, &prompt, &editing, &mut previous)?;
+     }
+ }
+--- a/coworkers/rbel-bootstrap/closure_regions.rs
++++ b/coworkers/rbel-bootstrap/closure_regions.rs
+@@ -367,7 +367,13 @@
+     let mut dependencies = HashMap::new();
+     let mut budget = 2048usize;
+     while let Some((value, expression)) = pending.pop() {
+-        budget = budget.checked_sub(1)?;
++        budget = match budget.checked_sub(1) {
++            Some(next) => next,
++            None => {
++                super::super::super::region_profile::count("dependencies_budget_decline");
++                return None;
++            }
++        };
+         match value {
+             Value::Symbol(name) => {
+                 referenced |= dynamic_flag(&name);
+@@ -417,7 +423,10 @@
+                     }
+                     continue;
+                 }
+-                let arguments = bounded_list(tail.clone(), 128)?;
++                let Some(arguments) = bounded_list(tail.clone(), 128) else {
++                    super::super::super::region_profile::count("dependencies_bounded_arguments_decline");
++                    return None;
++                };
+                 let mut spine = tail;
+                 while let Value::Pair(cell) = spine {
+                     cell.public_syntax.set(true);
+@@ -603,12 +612,14 @@
+     ) -> Option<Value> {
+         let key = address(source);
+         if let Some(target) = preparation.proved.get(&key) {
++            super::super::super::region_profile::count("proved_preparation_hit");
+             return Some(target.clone());
+         }
+         if preparation.remaining == 0
+             || preparation.active.len() == 16
+             || !preparation.active.insert(key)
+         {
++            super::super::super::region_profile::count("budget_depth_or_cycle_decline");
+             return None;
+         }
+         preparation.remaining -= 1;
+@@ -627,6 +638,8 @@
+         shadows: &[Rc<str>],
+         preparation: &mut Preparation,
+     ) -> Option<Value> {
++        let region = super::super::super::region_profile::Span::preparation();
++        let stage = region.stage("descriptor_capture_pattern_key");
+         let parts = bounded_list(source.clone(), 6)?;
+         let [tag, kind, lexical, params, body] = parts.as_slice() else {
+             return None;
+@@ -664,6 +677,8 @@
+             pattern_key(body, &mut atomic_body, &mut 8)?;
+         }
+         let key = (pattern, address(body), names.clone(), atomic_body);
++        stage.finish("completed");
++        let stage = region.stage("cache_lookup_dependency_validation");
+         let cached = self
+             .library
+             .regions
+@@ -678,12 +693,27 @@
+                 })
+         });
+ 
++        stage.finish(if reusable { "reusable" } else { "cold_or_invalidated" });
+         if !reusable {
+-            let bindings = symbol_bindings(globe.clone())?;
+-            let (dependencies, referenced) = dependencies(self, params, body, &names, &bindings)?;
++            let stage = region.stage("cold_dependency_discovery");
++            let substage = region.stage("cold_symbol_bindings_globe");
++            let bindings = symbol_bindings(globe.clone());
++            substage.finish(if bindings.is_some() { "completed" } else { "invalid_decline" });
++            let Some(bindings) = bindings else {
++                super::super::super::region_profile::count("cold_symbol_bindings_invalid");
++                return None;
++            };
++            let substage = region.stage("cold_dependencies_walk");
++            let discovered = dependencies(self, params, body, &names, &bindings);
++            substage.finish(if discovered.is_some() { "completed" } else { "declined" });
++            let (dependencies, referenced) = discovered?;
++            stage.finish("completed");
++            let stage = region.stage("cold_bel_lowering");
+             let captures = list(names.iter().map(|name| Value::Symbol(name.clone())));
+             let compiled =
+                 base::aot::make_region(self, params.clone(), body.clone(), captures, globe.clone());
++            stage.finish(if compiled.is_some() { "lowered" } else { "declined" });
++            let stage = region.stage("cold_cache_publish");
+             let (target, callees, bridges) = match compiled {
+                 Some((target, callees, bridges)) => (Some(target), callees, bridges),
+                 None => (None, Value::Nil, Value::Nil),
+@@ -721,7 +751,9 @@
+                     callees,
+                 },
+             );
+-        }
++            stage.finish("completed");
++        }
++        let stage = region.stage("activation_snapshot_shadows");
+         let entry = self.library.regions.templates.get(&key)?;
+         if shadows
+             .iter()
+@@ -734,9 +766,13 @@
+         let callees = entry.callees.clone();
+         let cached_bridges = entry.bridges.clone();
+         let mut bridges = Value::Nil;
++        stage.finish("completed");
+         if dispatched {
++            super::super::super::region_profile::count("dispatch_initialization");
++            let stage = region.stage("canonical_bridge_filter");
+             // Recheck canonical dispatch targets under this activation's shadows.
+             for row in bounded_list(cached_bridges, 256)? {
++                super::super::super::region_profile::count("canonical_bridge_row_examined");
+                 let fields = bounded_list(row.clone(), 4)?;
+                 // Library reattachment replaces the region cache and bridge registry.
+                 // Inspect the original target, before any numeric decline wrapper.
+@@ -750,6 +786,8 @@
+                     bridges = super::entry(row, bridges);
+                 }
+             }
++            stage.finish("completed");
++            let stage = region.stage("captured_callee_preparation");
+             let mut seen = HashSet::new();
+             for name in callees {
+                 let Some(public) = captures.get(&name) else { continue };
+@@ -768,12 +806,17 @@
+                     );
+                 }
+             }
+-        }
++            stage.finish("completed");
++        }
++        let stage = region.stage("factory_arguments_and_call");
+         let mut arguments: Vec<_> = names.iter().map(|name| captures[name].clone()).collect();
+         if dispatched {
+             arguments.insert(0, bridges);
+         }
+-        self.call(target, arguments, &Scope::default(), 0).ok()
++        let result = self.call(target, arguments, &Scope::default(), 0).ok();
++        stage.finish(if result.is_some() { "accepted" } else { "call_error_decline" });
++        region.finish(if result.is_some() { "accepted" } else { "declined" });
++        result
+     }
+ }
+ 
+--- a/coworkers/rbel-bootstrap/aot.rs
++++ b/coworkers/rbel-bootstrap/aot.rs
+@@ -92,7 +92,14 @@
+     captures: Value,
+     globe: Value,
+ ) -> Option<(Value, Value, Value)> {
+-    let bridges = evaluator.public_region_bridges()?;
++    let stage = super::super::super::region_profile::Span::current_stage("make_region_public_bridges");
++    let bridges = evaluator.public_region_bridges();
++    stage.finish(if bridges.is_some() { "completed" } else { "declined" });
++    let Some(bridges) = bridges else {
++        super::super::super::region_profile::count("make_region_bridges_decline");
++        return None;
++    };
++    let stage = super::super::super::region_profile::Span::current_stage("make_region_lowerer_arguments");
+     let environment = list([
+         globe,
+         evaluator.globals.get("forms")?.clone(),
+@@ -102,11 +109,31 @@
+         bridges.clone(),
+     ]);
+     let fuel = list(std::iter::repeat_n(Value::Nil, 512));
+-    let prepared = PUBLIC_REGION?(
++    stage.finish("completed");
++    let stage = super::super::super::region_profile::Span::current_stage("make_region_public_lowerer_call");
++    let Some(lowerer) = PUBLIC_REGION else {
++        super::super::super::region_profile::count("make_region_lowerer_absent");
++        return None;
++    };
++    let prepared = lowerer(
+         evaluator,
+         &[parameters, body, captures.clone(), Value::Nil, environment, fuel],
+-    ).ok()?;
+-    let Value::Pair(prepared) = prepared else { return None };
++    );
++    let prepared = match prepared {
++        Ok(value) => value,
++        Err(error) => {
++            super::super::super::region_profile::count("make_region_lowerer_error");
++            super::super::super::region_profile::count(if error == "public-plan-lookup-budget" { "make_region_lookup_budget_error" } else { "make_region_other_error" });
++            stage.finish("error_decline");
++            return None;
++        }
++    };
++    stage.finish(if matches!(prepared, Value::Pair(_)) { "lowered" } else { "nonpair_decline" });
++    let Value::Pair(prepared) = prepared else {
++        super::super::super::region_profile::count(if matches!(prepared, Value::Nil) { "make_region_lowerer_nil" } else { "make_region_lowerer_other_nonpair" });
++        return None;
++    };
++    let stage = super::super::super::region_profile::Span::current_stage("make_region_factory_assembly_runtime_form");
+     let (body, callees) = prepared.borrow().clone();
+     let dispatched = !matches!(callees, Value::Nil);
+     let parameters = if dispatched {
+@@ -128,9 +155,11 @@
+     } else {
+         factory
+     };
+-    evaluator.runtime_form(factory).ok().map(|factory| {
++    let result = evaluator.runtime_form(factory).ok().map(|factory| {
+         (factory, callees, if dispatched { bridges } else { Value::Nil })
+-    })
++    });
++    stage.finish(if result.is_some() { "completed" } else { "runtime_form_decline" });
++    result
+ }
+ 
+ pub(in super::super) fn same_syntax(expected: &Value, actual: &Value) -> bool {
+--- /dev/null
++++ b/coworkers/rbel-bootstrap/region_profile.rs
+@@ -0,0 +1,109 @@
++//! Disposable coarse wall-interval tracing; no primitive/VM-step clocks.
++use std::{cell::RefCell, collections::BTreeMap, time::Instant};
++
++struct Event {
++    parent: Option<usize>,
++    preparation: usize,
++    label: &'static str,
++    start_ns: u64,
++    end_ns: Option<u64>,
++    outcome: &'static str,
++}
++struct Phase {
++    origin: Instant,
++    name: &'static str,
++    events: Vec<Event>,
++    active: Vec<usize>,
++    counts: BTreeMap<&'static str, u64>,
++    nesting_valid: bool,
++}
++thread_local! {
++    static ACTIVE: RefCell<Option<Phase>> = const { RefCell::new(None) };
++    static ENTER: RefCell<u64> = const { RefCell::new(0) };
++}
++
++pub(crate) fn begin() {
++    let number = ENTER.with(|n| { *n.borrow_mut() += 1; *n.borrow() });
++    let name = match number { 2 => "examine_bell", 3 => "leave_crypt", _ => return };
++    ACTIVE.with(|slot| *slot.borrow_mut() = Some(Phase {
++        origin: Instant::now(), name, events: Vec::new(), active: Vec::new(),
++        counts: BTreeMap::new(), nesting_valid: true,
++    }));
++}
++
++pub(crate) fn count(label: &'static str) {
++    ACTIVE.with(|slot| {
++        if let Some(phase) = slot.borrow_mut().as_mut() {
++            *phase.counts.entry(label).or_default() += 1;
++        }
++    });
++}
++
++pub(crate) struct Span {
++    id: Option<usize>,
++    outcome: &'static str,
++}
++impl Span {
++    fn start(label: &'static str, preparation: Option<usize>) -> Self {
++        let id = ACTIVE.with(|slot| {
++            let mut borrowed = slot.borrow_mut();
++            let phase = borrowed.as_mut()?;
++            let id = phase.events.len();
++            phase.events.push(Event {
++                parent: phase.active.last().copied(), preparation: preparation.unwrap_or(id),
++                label, start_ns: phase.origin.elapsed().as_nanos() as u64,
++                end_ns: None, outcome: "open",
++            });
++            phase.active.push(id);
++            Some(id)
++        });
++        Self { id, outcome: "early_return_or_decline" }
++    }
++    // Attach a substage to the true active preparation root, retaining the
++    // currently active stage as temporal parent. Never create a new body root.
++    pub(crate) fn current_stage(label: &'static str) -> Self {
++        let preparation = ACTIVE.with(|slot| {
++            let borrowed = slot.borrow();
++            let phase = borrowed.as_ref()?;
++            let active = *phase.active.last()?;
++            Some(phase.events[active].preparation)
++        });
++        match preparation {
++            Some(root) => Self::start(label, Some(root)),
++            None => Self { id: None, outcome: "inactive" },
++        }
++    }
++    pub(crate) fn preparation() -> Self { Self::start("prepare_body", None) }
++    pub(crate) fn stage(&self, label: &'static str) -> Self { Self::start(label, self.id) }
++    pub(crate) fn finish(mut self, outcome: &'static str) { self.outcome = outcome; }
++}
++impl Drop for Span {
++    fn drop(&mut self) {
++        let Some(id) = self.id else { return };
++        ACTIVE.with(|slot| {
++            let mut borrowed = slot.borrow_mut();
++            let Some(phase) = borrowed.as_mut() else { return };
++            let end_ns = phase.origin.elapsed().as_nanos() as u64;
++            if phase.active.pop() != Some(id) { phase.nesting_valid = false; }
++            let event = &mut phase.events[id];
++            event.end_ns = Some(end_ns);
++            event.outcome = self.outcome;
++        });
++    }
++}
++
++pub(crate) fn finish() -> Option<String> {
++    ACTIVE.with(|slot| slot.borrow_mut().take().map(|phase| {
++        let end_ns = phase.origin.elapsed().as_nanos() as u64;
++        // All labels and outcome keys below are compile-time ASCII identifiers.
++        let events = phase.events.iter().enumerate().map(|(id, e)| format!(
++            "{{\"id\":{},\"parent\":{},\"preparation\":{},\"label\":\"{}\",\"start_ns\":{},\"end_ns\":{},\"outcome\":\"{}\"}}",
++            id, e.parent.map_or_else(|| "null".into(), |v| v.to_string()), e.preparation,
++            e.label, e.start_ns, e.end_ns.map_or_else(|| "null".into(), |v| v.to_string()), e.outcome,
++        )).collect::<Vec<_>>().join(",");
++        let counts = phase.counts.iter().map(|(name, n)| format!("\"{}\":{}", name, n))
++            .collect::<Vec<_>>().join(",");
++        format!("RBEL_REGION_COLD_SPLIT_V1 {{\"phase\":\"{}\",\"end_ns\":{},\"nesting_valid\":{},\"open_spans\":{},\"counts\":{{{}}},\"events\":[{}]}}",
++            phase.name, end_ns, phase.nesting_valid, phase.active.len(), counts, events)
++    }))
++}

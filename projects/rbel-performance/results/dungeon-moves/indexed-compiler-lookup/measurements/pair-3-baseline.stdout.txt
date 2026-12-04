@@ -1,0 +1,15 @@
+
+running 1 test
+test eval::base::aot::tests::compiler_cell_lookup_measurement ... COMPILER_CELL_MEASURE_V1 {"case":"warm-late450","calls":10000,"elapsed_ns":100688375}
+COMPILER_CELL_MEASURE_V1 {"case":"cold-long-late450","calls":10000,"elapsed_ns":94355125}
+COMPILER_CELL_MEASURE_V1 {"case":"warm-early1","calls":10000,"elapsed_ns":165625}
+COMPILER_CELL_MEASURE_V1 {"case":"warm-missing480","calls":10000,"elapsed_ns":110105250}
+COMPILER_CELL_MEASURE_V1 {"case":"warm-duplicate450","calls":10000,"elapsed_ns":100642125}
+COMPILER_CELL_MEASURE_V1 {"case":"alternate-fuel-late450","calls":10000,"elapsed_ns":100413584}
+COMPILER_CELL_MEASURE_V1 {"case":"short-fuel-hit20","calls":10000,"elapsed_ns":3915041}
+COMPILER_CELL_MEASURE_V1 {"case":"malformed-early-hit","calls":10000,"elapsed_ns":166792}
+COMPILER_CELL_MEASURE_V1 {"case":"alternate-root-late450","calls":10000,"elapsed_ns":101188000}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 191 filtered out; finished in 19.14s
+

@@ -1,0 +1,5 @@
+phase	category	calls	nodes	hits	misses	budget_errors	other_errors	max_nodes	average_nodes	share_all_nodes_percent
+examine_bell	exact_globe_shared_fuel	424	135714	424	0	0	0	467	320.080189	94.445218
+examine_bell	other_entries_shared_fuel	78	7982	26	52	0	0	294	102.333333	5.554782
+leave_crypt	exact_globe_shared_fuel	424	136108	424	0	0	0	468	321.009434	94.460407
+leave_crypt	other_entries_shared_fuel	78	7982	26	52	0	0	294	102.333333	5.539593

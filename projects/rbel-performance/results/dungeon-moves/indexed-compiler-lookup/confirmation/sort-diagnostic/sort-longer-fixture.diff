@@ -1,0 +1,11 @@
+--- official/benchmark.rbel.md
++++ scratch/benchmark-sort-longer.rbel.md
+@@ -348,7 +348,7 @@
+ (set bench-sort-integers (read '("(5 1 3 2 4)")))
+ ```
+ 
+-```rbel id=bel-sort-integers example
++```rbel id=bel-sort-integers example calls=10000
+ (sort < bench-sort-integers)
+ => ((lit num (+ (t) (t)) (+ nil (t)))
+     (lit num (+ (t t) (t)) (+ nil (t)))

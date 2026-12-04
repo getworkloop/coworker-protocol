@@ -52,8 +52,10 @@ type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<N
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
 
+const PUBLIC_LOOKUP_LIMIT: usize = 512;
+
 thread_local! {
-    static PUBLIC_LOOKUP_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512));
+    static PUBLIC_LOOKUP_FUEL: Value = list(std::iter::repeat_n(Value::Nil, PUBLIC_LOOKUP_LIMIT));
 }
 
 pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value) -> Option<Value> {
@@ -1809,6 +1811,209 @@ mod tests {
         assert!(matches!(evaluator.globals["host-fn-effect"], Value::Nil));
         crate::assert_value(&evaluator.runtime_call("host-expand-pattern-fn", args.to_vec()).unwrap(), "(rbel-closure live-arguments live-bound)");
         assert!(identical(&evaluator.globals["host-fn-effect"], &symbol("visited")));
+    }
+
+fn reference_public_plan_cell(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+    let mut v_0 = args[0].clone();
+    let mut v_1 = args[1].clone();
+    let mut v_2 = args[2].clone();
+    loop {
+        if !(!matches!(&v_1, Value::Nil)) {
+            return Ok(Value::Nil);
+        } else {
+            if !(!matches!(&v_2, Value::Nil)) {
+                return Err("public-plan-lookup-budget".into());
+            } else {
+                if identical(&v_0, &(car(&(car(&v_1)?))?)) {
+                    return Ok(car(&v_1)?);
+                } else {
+                    (v_1, v_2) = (cdr(&v_1)?, cdr(&v_2)?);
+                    continue;
+                }
+            }
+        }
+    }
+}
+
+    fn compiler_cell_install_globe(evaluator: &mut Evaluator, entries: &Value) {
+        evaluator.runtime_call("rbel-bind", vec![symbol("globe"), entries.clone()]).unwrap();
+    }
+    fn compiler_cell_rows(length: usize, position: usize) -> (Value, Value) {
+        let target = Value::pair(symbol("lookup-target"), list([symbol("original-payload")]));
+        let entries = list((1..=length).map(|index| {
+            if index == position { target.clone() }
+            else { Value::pair(symbol(&format!("filler-{index}")), Value::Nil) }
+        }));
+        (entries, target)
+    }
+    fn compiler_cell_compare_original(evaluator: &mut Evaluator, key: Value, entries: Value, fuel: Value) {
+        let args = [key, entries, fuel];
+        let actual = public_plan_cell(evaluator, &args);
+        let original = reference_public_plan_cell(evaluator, &args);
+        match (actual, original) {
+            (Ok(actual), Ok(original)) => assert!(identical(&actual, &original)),
+            (Err(actual), Err(original)) => assert_eq!(actual, original),
+            _ => panic!("indexed helper and original generated Bel disagree"),
+        }
+    }
+
+    fn compiler_cell_compare_guarded_error(evaluator: &mut Evaluator, key: Value, entries: Value, fuel: Value, budget: bool) {
+        let formatting = evaluator.formatting;
+        evaluator.formatting = true;
+        let args = [key, entries, fuel];
+        let actual = public_plan_cell(evaluator, &args);
+        let original = reference_public_plan_cell(evaluator, &args);
+        evaluator.formatting = formatting;
+        match (actual, original) {
+            (Err(actual), Err(original)) => {
+                assert_eq!(actual, original);
+                if budget { assert_eq!(actual, "public-plan-lookup-budget"); }
+            }
+            _ => panic!("expected matching original bounded error Results"),
+        }
+    }
+
+    #[test]
+    fn compiler_cell_index_preserves_first_cell_positions_payload_and_permissive_rows() {
+        let mut evaluator = evaluator();
+        let first = Value::pair(symbol("target"), list([symbol("live-payload")]));
+        let second = Value::pair(symbol("target"), symbol("duplicate"));
+        let non_symbol = Value::pair(Value::Character('x'), symbol("character-payload"));
+        let last = Value::pair(symbol("last"), symbol("last-payload"));
+        let entries = list([first.clone(), Value::Nil, non_symbol.clone(), second, last.clone()]);
+        compiler_cell_install_globe(&mut evaluator, &entries);
+        assert!(identical(&evaluator.public_cell(&symbol("target"), &entries).unwrap(), &first));
+        assert_eq!(evaluator.public_cells.as_ref().unwrap().extent, 5);
+        assert!(identical(&evaluator.compiler_public_cell(&symbol("target"), &entries, 5).unwrap(), &first));
+        assert!(evaluator.compiler_public_cell(&symbol("last"), &entries, 4).is_none());
+        assert!(identical(&evaluator.compiler_public_cell(&symbol("last"), &entries, 5).unwrap(), &last));
+        let returned = public_plan_cell(&mut evaluator, &[symbol("target"), entries.clone(), PUBLIC_LOOKUP_FUEL.with(Clone::clone)]).unwrap();
+        assert!(identical(&returned, &first));
+        assert!(identical(&cdr(&returned).unwrap(), &cdr(&first).unwrap()));
+        compiler_cell_compare_original(&mut evaluator, Value::Character('x'), entries.clone(), PUBLIC_LOOKUP_FUEL.with(Clone::clone));
+        compiler_cell_compare_original(&mut evaluator, symbol("missing"), entries.clone(), PUBLIC_LOOKUP_FUEL.with(Clone::clone));
+        for value in [entries, first, non_symbol, last] {
+            let Value::Pair(pair) = value else { unreachable!() };
+            assert!(!pair.compiled_syntax.get() && !pair.public_syntax.get(), "index reads must not protect user data");
+        }
+    }
+
+    #[test]
+    fn compiler_cell_index_cold_long_lookup_never_builds_and_ordinary_lookup_upgrades() {
+        let mut evaluator = evaluator();
+        let (entries, target) = compiler_cell_rows(600, 450);
+        compiler_cell_install_globe(&mut evaluator, &entries);
+        evaluator.public_cells = None;
+        for _ in 0..4 {
+            assert!(evaluator.compiler_public_cell(&symbol("lookup-target"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
+            let actual = public_plan_cell(&mut evaluator, &[symbol("lookup-target"), entries.clone(), PUBLIC_LOOKUP_FUEL.with(Clone::clone)]).unwrap();
+            assert!(identical(&actual, &target));
+            assert!(evaluator.public_cells.is_none(), "no speculative512-node rescan or partial cache");
+        }
+        assert!(identical(&evaluator.public_cell(&symbol("lookup-target"), &entries).unwrap(), &target));
+        assert_eq!(evaluator.public_cells.as_ref().unwrap().extent, 600);
+        assert!(identical(&evaluator.compiler_public_cell(&symbol("lookup-target"), &entries, PUBLIC_LOOKUP_LIMIT).unwrap(), &target));
+        assert!(evaluator.compiler_public_cell(&symbol("missing"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
+    }
+
+    #[test]
+    fn compiler_cell_index_preserves_exact_last_hit_and_end_at_limit_miss() {
+        let mut evaluator = evaluator();
+        for (length, position) in [(PUBLIC_LOOKUP_LIMIT, PUBLIC_LOOKUP_LIMIT),
+            (PUBLIC_LOOKUP_LIMIT + 1, PUBLIC_LOOKUP_LIMIT),
+            (PUBLIC_LOOKUP_LIMIT + 1, PUBLIC_LOOKUP_LIMIT + 1)] {
+            let (entries, target) = compiler_cell_rows(length, position);
+            compiler_cell_install_globe(&mut evaluator, &entries);
+            assert!(identical(&evaluator.public_cell(&symbol("lookup-target"), &entries).unwrap(), &target));
+            assert_eq!(evaluator.compiler_public_cell(&symbol("lookup-target"), &entries, PUBLIC_LOOKUP_LIMIT).is_some(), position <= PUBLIC_LOOKUP_LIMIT);
+            assert_eq!(evaluator.compiler_public_cell(&symbol("missing"), &entries, PUBLIC_LOOKUP_LIMIT).is_some(), length <= PUBLIC_LOOKUP_LIMIT);
+            if position > PUBLIC_LOOKUP_LIMIT {
+                compiler_cell_compare_guarded_error(&mut evaluator, symbol("lookup-target"), entries.clone(), PUBLIC_LOOKUP_FUEL.with(Clone::clone), true);
+                let mut normal = self::evaluator();
+                compiler_cell_compare_original(&mut normal, symbol("lookup-target"), entries.clone(), PUBLIC_LOOKUP_FUEL.with(Clone::clone));
+            } else {
+                compiler_cell_compare_original(&mut evaluator, symbol("lookup-target"), entries.clone(), PUBLIC_LOOKUP_FUEL.with(Clone::clone));
+            }
+            if length > PUBLIC_LOOKUP_LIMIT {
+                compiler_cell_compare_guarded_error(&mut evaluator, symbol("missing"), entries.clone(), PUBLIC_LOOKUP_FUEL.with(Clone::clone), true);
+                let mut normal = self::evaluator();
+                compiler_cell_compare_original(&mut normal, symbol("missing"), entries, PUBLIC_LOOKUP_FUEL.with(Clone::clone));
+            } else {
+                compiler_cell_compare_original(&mut evaluator, symbol("missing"), entries, PUBLIC_LOOKUP_FUEL.with(Clone::clone));
+            }
+        }
+    }
+
+    #[test]
+    fn compiler_cell_index_invalidates_values_keys_spines_and_root_replacement() {
+        let mut evaluator = evaluator();
+        let first = Value::pair(symbol("first"), symbol("old-value"));
+        let second = Value::pair(symbol("second"), symbol("other-value"));
+        let entries = list([first.clone(), second.clone()]);
+        compiler_cell_install_globe(&mut evaluator, &entries);
+        evaluator.public_cell(&symbol("first"), &entries).unwrap();
+        evaluator.runtime_call("xdr", vec![first.clone(), symbol("new-value")]).unwrap();
+        assert!(evaluator.compiler_public_cell(&symbol("first"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
+        assert!(identical(&evaluator.public_cell(&symbol("first"), &entries).unwrap(), &first));
+        assert!(identical(&cdr(&evaluator.compiler_public_cell(&symbol("first"), &entries, PUBLIC_LOOKUP_LIMIT).unwrap()).unwrap(), &symbol("new-value")));
+        evaluator.runtime_call("xar", vec![first.clone(), symbol("renamed")]).unwrap();
+        assert!(evaluator.compiler_public_cell(&symbol("first"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
+        assert!(matches!(evaluator.public_cell(&symbol("first"), &entries), Some(Value::Nil)));
+        assert!(identical(&evaluator.compiler_public_cell(&symbol("renamed"), &entries, PUBLIC_LOOKUP_LIMIT).unwrap(), &first));
+        evaluator.runtime_call("xdr", vec![entries.clone(), Value::Nil]).unwrap();
+        assert!(evaluator.compiler_public_cell(&symbol("second"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
+        assert!(matches!(evaluator.public_cell(&symbol("second"), &entries), Some(Value::Nil)));
+        assert_eq!(evaluator.public_cells.as_ref().unwrap().extent, 1);
+        // A direct private root replacement also invalidates identity, even if
+        // expansion_revision has not changed (ordinary language bind increments it).
+        let replacement = list([second.clone()]);
+        let revision = evaluator.expansion_revision;
+        evaluator.globals.insert("globe".into(), replacement.clone());
+        assert_eq!(evaluator.expansion_revision, revision);
+        assert!(evaluator.compiler_public_cell(&symbol("second"), &replacement, PUBLIC_LOOKUP_LIMIT).is_none());
+        assert!(identical(&evaluator.public_cell(&symbol("second"), &replacement).unwrap(), &second));
+        assert!(evaluator.compiler_public_cell(&symbol("renamed"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
+    }
+
+    #[test]
+    fn compiler_cell_index_declines_malformed_cyclic_and_alternate_operands() {
+        let mut evaluator = evaluator();
+        let first = Value::pair(symbol("target"), symbol("kept"));
+        let malformed = list([first.clone(), symbol("malformed-row")]);
+        let improper = Value::pair(first.clone(), symbol("dotted-tail"));
+        let cycle = Value::pair(first.clone(), Value::Nil);
+        let Value::Pair(link) = &cycle else { unreachable!() };
+        link.borrow_mut().1 = cycle.clone();
+        for entries in [malformed, improper, cycle.clone(), Value::Stream(0)] {
+            compiler_cell_install_globe(&mut evaluator, &entries);
+            assert!(evaluator.public_cell(&symbol("target"), &entries).is_none());
+            assert!(evaluator.compiler_public_cell(&symbol("target"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
+            // Preserve positive-before-malformed behavior in the intentionally
+            // corrupt current globe, without invoking an unrelated formatter.
+            compiler_cell_compare_original(&mut evaluator, symbol("target"), entries.clone(), PUBLIC_LOOKUP_FUEL.with(Clone::clone));
+            // The original formatter itself loops on a cyclic current globe.
+            // Its existing reentrant guard isolates the exact bounded Result.
+            compiler_cell_compare_guarded_error(&mut evaluator, symbol("missing"), entries.clone(), PUBLIC_LOOKUP_FUEL.with(Clone::clone), identical(&entries, &cycle));
+            // Rebinding even the original globe leaves compiler epochs stale.
+            // A fresh initialized evaluator keeps the normal formatter attached
+            // while receiving this IDENTICAL malformed/cyclic alternate operand.
+            let mut normal = self::evaluator();
+            compiler_cell_compare_original(&mut normal, symbol("missing"), entries, PUBLIC_LOOKUP_FUEL.with(Clone::clone));
+        }
+        link.borrow_mut().1 = Value::Nil;
+        let (entries, target) = compiler_cell_rows(480, 450);
+        compiler_cell_install_globe(&mut evaluator, &entries);
+        evaluator.public_cell(&symbol("lookup-target"), &entries).unwrap();
+        let alternate = list(std::iter::repeat_n(Value::Nil, PUBLIC_LOOKUP_LIMIT));
+        let shorter = list(std::iter::repeat_n(Value::Nil, 32));
+        assert!(!PUBLIC_LOOKUP_FUEL.with(|fuel| identical(&alternate, fuel)));
+        compiler_cell_compare_original(&mut evaluator, symbol("lookup-target"), entries.clone(), alternate);
+        compiler_cell_compare_guarded_error(&mut evaluator, symbol("lookup-target"), entries.clone(), shorter.clone(), true);
+        let mut normal = self::evaluator();
+        compiler_cell_compare_original(&mut normal, symbol("lookup-target"), entries.clone(), shorter);
+        let other_entries = list([target]);
+        assert!(evaluator.compiler_public_cell(&symbol("lookup-target"), &other_entries, PUBLIC_LOOKUP_LIMIT).is_none());
+        compiler_cell_compare_original(&mut evaluator, symbol("lookup-target"), other_entries, PUBLIC_LOOKUP_FUEL.with(Clone::clone));
     }
 
 }

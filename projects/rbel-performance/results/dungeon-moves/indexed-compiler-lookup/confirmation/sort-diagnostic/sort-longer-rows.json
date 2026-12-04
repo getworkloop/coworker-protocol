@@ -1,0 +1,14 @@
+[
+  {
+    "version": "baseline",
+    "id": "bel-sort-integers",
+    "calls": 10000,
+    "per_call_seconds": 1.916e-06
+  },
+  {
+    "version": "candidate",
+    "id": "bel-sort-integers",
+    "calls": 10000,
+    "per_call_seconds": 1.808e-06
+  }
+]

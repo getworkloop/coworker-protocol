@@ -1,0 +1,8 @@
+{
+  "base": "2eaf829",
+  "collect_source_byte_identical": true,
+  "submit_source_byte_identical": true,
+  "reference_sha256": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234",
+  "proxy_sha256": "bf5471900d68fa6f9e82cc08ac291222ae730bca05d2640c8872e4c35051d61e",
+  "prepared_only": true
+}

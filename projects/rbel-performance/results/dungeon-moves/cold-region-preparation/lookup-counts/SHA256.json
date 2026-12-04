@@ -1,0 +1,30 @@
+{
+  "files": {
+    "lookup-counts.patch": "7bd64efeae32801569f041b8dae4f9e2ffa791da07a9d93acb0a7cfdef8a60ac",
+    "prior-cold-split.patch": "85150a12822e61bc2be42846ece877daede5152797478d2b9fb03355baf79115",
+    "patch.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lookup-summary.py": "9ac6dab8fc85c152011ab909e024dbc1cb25e57bfa0adc1d0bed3d67b43dd388",
+    "generator.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run.log": "77bb359f2ccf72378f266fdf2e76ceadfae1cdfd87dff8455ba398cf37f591b1",
+    "README.md": "cd0291d5b1d6cce26a9163338b95a01badbc1fe9eb41ce8948d23f3208652f32",
+    "distributions.py": "95f7f58cab01bd558cb6b9ac52a3019750736a14898e3a493de3607d116da474",
+    "outcomes.py": "6389ce80d0e6b8328056494a160fe6884d0c73678a8876be913a0423f8d05279",
+    "generator.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "patch.stdout.txt": "cb2244afb34501d62b49a2393d49bd3726383485af4da8c8843169476396cdd8",
+    "trace-dungeon.py": "17e0ef4681ec165a33f7ce323fceea138468f1d38cb568cecba45057cb9ee0c7",
+    "audit-config.json": "029b6d4ef0cc9e0d9b4a734764280d23d4f242642e71ebfec3040566644b9aec",
+    "control.json": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234",
+    "source-metadata.json": "c70a7ba2b7cfb6543ed2e6aa0b313a12fb9c6a221488c3865ae923b57bfe51a6",
+    "STATUS.json": "0b5da09566f67adb99428730aaf74ea5a987cf785f26193103c803b882249274",
+    "prepare.py": "a5a4799c24838e8032dcc2f2f95a575de93e335f8855e0b93046e7fbac062e1f",
+    "region_lookup.rs": "50708b9bcdc28429e1fa468d11184dc878ab6b62d51aee6fb40323a7f1b884bf",
+    "analyze.py": "4bd3e585b82c18182c674cb5dfc4bf6f30d06488b3e96404dfa6da4370fea0cd",
+    "build.log": "4b969963b0e43fce14e6099e765d90267e2aa403dd9e48db909c6670d9dbad8e",
+    "analysis/lookup-summary.tsv": "5e648616ee92e01a1b99e6f96d30faaf94848a03049142ae00592a31a9894040",
+    "analysis/summary.json": "620d80889262086bc29c021692c3f0289759a08935a98fcfcd3bf3c8e22d42fa",
+    "analysis/lookup-summary.json": "e9e03dfad3c04b3758b7b2cb16a461d75ca14da9d7e8ff2df794b532e25230c4",
+    "analysis/summary.tsv": "bfd979eaa22a81b70be0eb0c6f2f1078aa14f08cb637b5ff87cdfd765172f1a8",
+    "run/diagnostic.json.gz": "400891f4f77e2423f4eac6e872b473449d54e7216840b3464fdbf5c9cdc43a2c"
+  },
+  "uncompressed_diagnostic_sha256": "1ac93f5861d838f32ce19c16571369823dafa864dcd8e9e7006561e6e58466e8"
+}

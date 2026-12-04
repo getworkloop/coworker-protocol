@@ -1,0 +1,1 @@
+{"command": ["/private/tmp/rbel-cold-index-trial/baseline-tests", "eval::base::aot::tests::compiler_cell_lookup_measurement", "--exact", "--ignored", "--nocapture", "--test-threads=1"], "returncode": 0}

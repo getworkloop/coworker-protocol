@@ -1,0 +1,10 @@
+{
+  "original_focused_exit": 143,
+  "baseline_normal_lookup_timeout_seconds": 10,
+  "baseline_formatter_only_timeout_seconds": 10,
+  "baseline_guarded_lookup_exit": 0,
+  "unchanged_cycle_cells": 1,
+  "unchanged_lookup_fuel": 512,
+  "scope": "test-only formatting guard around corrupt-current-globe errors plus normal formatter on same alternate operand/valid globe",
+  "production_logic_unchanged": true
+}
