@@ -1,0 +1,23 @@
+
+running 1 test
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.01s
+
+
+running 1 test
+test eval::base::tests::tail_calls_can_change_source_without_growing_the_frame_stack ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.01s
+
+
+running 1 test
+test eval::base::closure_argument_binding_preserves_rest_lists_and_arity_errors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.01s
+
+
+running 1 test
+test eval::base::closures_keep_captured_bindings_and_ordered_rest_arguments ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.01s

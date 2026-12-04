@@ -1211,7 +1211,15 @@ impl Evaluator {
                         }
                     }
                     machine.recycle_operands(arguments);
-                    machine.scope = bindings.map_or_else(|| closure.lexical.clone(), Rc::new);
+                    if let Some(bindings) = bindings {
+                        if let Some(scope) = Rc::get_mut(&mut machine.scope) {
+                            *scope = bindings;
+                        } else {
+                            machine.scope = Rc::new(bindings);
+                        }
+                    } else {
+                        machine.scope = closure.lexical.clone();
+                    }
                     match program {
                         Some(program) => self.start_control(program.form.clone(), &mut machine)?,
                         None => Step::Eval(closure.body.clone()),

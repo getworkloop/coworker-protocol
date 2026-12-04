@@ -1,0 +1,289 @@
+
+running 227 tests
+test document_repl::tests::ctrl_d_exits_in_raw_and_extended_terminal_modes ... ok
+test document::tests::fence_scanner_respects_width_language_and_directives ... ok
+test document::tests::named_code_runs_in_order_without_binding_the_label ... ok
+bound
+test document_repl::tests::code_output_does_not_repeat_a_completed_binding_on_reload ... ok
+one
+
+twothree
+one
+
+twothree
+test document_repl::tests::output_fences_keep_multiline_stream_order_and_check_the_result_on_reload ... ok
+test document_repl::tests::quoted_string_output_round_trips_as_a_saved_example ... ok
+Îtest document_repl::tests::generated_multiline_expectation_keeps_its_markdown_fence ... ok
+»test document_repl::tests::documented_repl_examples ... ok
+test document_repl::tests::output_before_an_error_finishes_its_fence_and_the_next_form_runs ... ok
+test eval::base::aot::binary_equality_tests::binary_equal_bundled_macro_shapes_and_protected_descriptor_writes ... ok
+test eval::base::aot::binary_equality_tests::binary_equal_cycles_decline_without_identity_success_and_compare_cars_first ... ok
+
+test eval::base::aot::binary_equality_tests::binary_equal_finite_depth_boundary_matches_original_or_records_divergence ... ok
+test eval::base::aot::binary_equality_tests::binary_equal_kernel_proper_dotted_atoms_and_fuel ... ok
+```
+=> danger
+test eval::base::aot::binary_equality_tests::binary_equal_optional_adapter_opaque_pairs_arity_and_data_identity ... ok
+test document_repl::tests::primitive_writes_keep_utf8_and_escape_split_fences ... ok
+test eval::base::aot::binary_equality_tests::binary_equal_seal_never_renews_on_rebind_restore_or_generic_decode ... ok
+test document_repl::tests::interactive_reader_matches_bootstrap_forms_and_example_spans ... ok
+test document_repl::tests::evaluation_progress_is_not_part_of_submission_results_or_saved_text ... ok
+test document_repl::tests::saved_output_is_inert_and_reopened_expectations_evaluate_once ... ok
+warning: buildnum was first assigned in bel.rbel.md:4900 and overwritten from an unknown source
+test document_repl::tests::submission_keeps_fence_like_text_and_a_final_line_without_newline ... ok
+test document_repl::tests::submission_saves_checked_mismatching_and_generated_examples_in_order ... ok
+test eval::base::aot::tests::bootstrap_compilation_uses_live_dependencies_outside_the_repl ... ok
+test document_repl::tests::submission_validates_before_evaluation_and_preserves_transcript ... ok
+test document_repl::tests::terminal_commands_save_to_a_path_with_spaces_clear_and_quit ... ok
+test eval::base::aot::planner_decline_tests::planner_decline_exact_cyclic_current_globe_shared_512_normal_formatter ... ok
+test eval::base::aot::planner_decline_tests::planner_decline_does_not_bypass_ordinary_user_error_formatting ... ok
+test eval::base::aot::tests::bundled_compiler_attaches_before_loading_repl ... ok
+test eval::base::aot::planner_decline_tests::planner_decline_lookup_success_absence_and_finite_budget_controls ... ok
+test eval::base::aot::tests::bundled_setup_keeps_compilation_disabled_after_runtime_rebinding ... ok
+test eval::base::aot::tests::checked_real_part_declines_cyclic_counts_before_unbounded_traversal ... ok
+test eval::base::aot::tests::compiled_append_copies_prefixes_and_preserves_the_final_tail ... ok
+test eval::base::aot::tests::compiled_append_large_prefixes_are_fresh_and_keep_opaque_tails ... ok
+test eval::base::aot::tests::compiled_append_scan_boundaries_count_prefix_cells_and_transitions ... ok
+test eval::base::aot::tests::compiled_binding_scan_preserves_marker_identity_and_falls_back ... ok
+warning: = was first assigned in bel.rbel.md and overwritten from an unknown source
+test eval::base::aot::tests::compiled_find_preserves_items_and_leaves_effectful_callbacks_live ... ok
+test eval::base::aot::planner_decline_tests::planner_decline_nested_region_budgets_never_enter_cyclic_globe_printer ... ok
+test eval::base::aot::tests::compiled_let_patterns_preserve_the_dotted_tail_and_reference_errors ... ok
+test eval::base::aot::tests::compiled_literal_returns_fresh_membership_results_and_checks_dependencies ... ok
+test eval::base::aot::tests::bounded_reduce_join_declines_bound_malformed_cycles_and_nonjoin ... ok
+test eval::base::aot::tests::compiled_lookup_preserves_entries_and_falls_back_for_tree_keys ... ok
+test eval::base::aot::tests::compiled_map_stops_at_the_shortest_input_and_keeps_effects_live ... ok
+test eval::base::aot::tests::compiled_marker_passes_future_arguments_and_defers_protection ... ok
+test eval::base::aot::tests::compiled_ordinary_macro_obeys_caller_scope_and_operand_capture ... ok
+test eval::base::aot::tests::compiled_ordinary_macro_returns_fresh_expansions_and_shared_operands ... ok
+test eval::base::aot::tests::compiled_proper_uses_the_live_pair_predicate ... ok
+test eval::base::aot::tests::bounded_reduce_join_callback_order_and_once_only_error ... ok
+test eval::base::aot::tests::compiled_rest_transformer_preserves_operands_and_handles_large_calls ... ok
+test eval::base::aot::tests::compiled_tail_regions_keep_results_and_observe_live_dispatch ... ok
+test eval::base::aot::tests::compiled_word_special_observes_rebound_helper_and_mutated_source ... ok
+test eval::base::aot::tests::compiled_word_special_preserves_punctuation_and_long_word_scanning ... ok
+test eval::base::aot::tests::bounded_reduce_join_identity_freshness_and_interpreter_parity ... ok
+test eval::base::aot::tests::changing_the_live_quote_handler_invalidates_the_compiler ... ok
+test eval::base::aot::tests::compiled_literal_uses_the_original_pair ... ok
+test eval::base::aot::tests::compiler_cell_index_cold_long_lookup_never_builds_and_ordinary_lookup_upgrades ... ok
+test eval::base::aot::tests::compiled_quote_returns_the_payload_pair_it_was_given ... ok
+test eval::base::aot::tests::bounded_reduce_join_if_descriptor_and_registry_optional_reattachment ... ok
+test eval::base::aot::tests::compiler_cell_index_invalidates_values_keys_spines_and_root_replacement ... ok
+test eval::base::aot::tests::compiler_cell_index_preserves_first_cell_positions_payload_and_permissive_rows ... ok
+test eval::base::aot::tests::compiler_reattachment_retains_bootstrap_when_the_repl_group_declines ... ok
+test eval::base::aot::tests::earlier_runtime_rebinding_keeps_the_reference_path ... ok
+warning: litnum was first assigned in bel.rbel.md:4842 and overwritten from an unknown source
+test document_repl::tests::nested_string_output_round_trips_as_a_saved_example ... ok
+test eval::base::aot::tests::exhausted_empty_word_does_not_inspect_the_cursor ... ok
+test eval::base::aot::tests::location_frame_comparison_preserves_structural_markers_and_the_live_tail ... ok
+test eval::base::aot::tests::floor_and_mod_use_bounded_unary_arithmetic_with_source_sharing ... ok
+warning: or was first assigned in bel.rbel.md and overwritten from an unknown source
+test eval::base::aot::tests::public_apply_or_preserves_values_and_observes_the_live_macro ... ok
+test eval::base::aot::tests::public_ccc_preserves_dynamic_nonlocal_transfer ... ok
+test eval::base::aot::tests::public_binary_parser_and_sampler_allocate_fresh_imaginary_parts ... ok
+test eval::base::aot::tests::earlier_user_data_changes_keep_the_compiler_available ... ok
+warning: find was first assigned in bel.rbel.md:2371 and overwritten from an unknown source
+test eval::base::aot::tests::public_get_leaves_structural_equality_and_custom_comparators_live ... ok
+test eval::base::aot::tests::public_character_dedup_preserves_first_occurrences_and_explicit_comparisons ... ok
+test eval::base::aot::tests::public_get_reuses_the_guarded_lookup_and_preserves_entry_identity ... ok
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+test eval::base::aot::tests::public_library_preserves_aliases_tail_identity_and_live_dependencies ... ok
+warning: = was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: join was first assigned in bel.rbel.md and overwritten from an unknown source
+test eval::base::aot::tests::public_library_does_not_replace_a_rebound_primitive ... ok
+test eval::base::aot::tests::public_name_index_preserves_cell_identity_and_observes_mutation ... ok
+test eval::base::aot::tests::public_local_assignment_compiles_only_the_fresh_spine ... ok
+test eval::base::aot::tests::declined_forms_match_the_reference_result ... ok
+test eval::base::aot::tests::public_plan_declines_speculative_lookup_on_a_cyclic_globe ... ok
+test eval::base::aot::tests::public_plan_keeps_quoted_identity_and_observes_syntax_mutation ... ok
+test eval::base::aot::tests::public_plan_declines_non_tail_recursion_and_effects ... ok
+warning: catch was first assigned in bel.rbel.md:6864 and overwritten from an unknown source
+test eval::base::aot::tests::public_nonlocal_exit_preserves_value_identity_and_cleanup ... ok
+warning: let was first assigned in bel.rbel.md and overwritten from an unknown source
+test eval::base::aot::tests::public_get_observes_rebinding_after_a_warm_call ... ok
+test eval::base::aot::tests::public_plan_preserves_fresh_results_and_reads_rebound_functions ... ok
+warning: + was first assigned in bel.rbel.md:4909 and overwritten from an unknown source
+test eval::base::aot::tests::public_rational_arithmetic_normalizes_results_and_preserves_live_operators ... ok
+warning: coin was first assigned in bel.rbel.md and overwritten from an unknown source
+test eval::base::aot::tests::public_random_repetition_produces_ten_draws_and_guards_live_coin ... ok
+test eval::base::aot::tests::public_reader_leaves_the_original_unread_queue_tail ... ok
+test eval::base::aot::tests::public_repetition_keeps_the_order_and_identity_of_a_repeated_value ... ok
+warning: syntax was first assigned in bel.rbel.md:5781 and overwritten from an unknown source
+test eval::base::aot::tests::public_real_arithmetic_preserves_errors_and_signed_fallback ... ok
+test eval::base::aot::tests::public_sort_keeps_effects_from_custom_comparators ... ok
+warning: len was first assigned in bel.rbel.md:4950 and overwritten from an unknown source
+warning: whitec was first assigned in bel.rbel.md:5136 and overwritten from an unknown source
+test eval::base::aot::tests::public_reader_preserves_the_bracket_transformers_parameter_identity ... ok
+warning: comfns was first assigned in bel.rbel.md:5016 and overwritten from an unknown source
+test eval::base::aot::tests::compiled_fold_resumes_live_operands_after_callback_rebinding ... ok
+test eval::base::aot::tests::reader_keeps_plain_quote_source_site_and_unread_cursor ... ok
+test eval::base::aot::tests::reverse_lookup_preserves_entry_identity_and_the_comparison_function ... ok
+test eval::base::aot::tests::bounded_reduce_join_rebindings_invalidate_and_refuse_reattach ... ok
+test eval::base::aot::tests::simple_host_fn_plan_attaches_before_and_after_repl_with_exact_source ... ok
+test eval::base::aot::tests::public_tokens_preserves_whitespace_rules_and_live_break_predicates ... ok
+test eval::base::aot::tests::compiler_cell_index_preserves_exact_last_hit_and_end_at_limit_miss ... ok
+test eval::base::aot::tests::simple_host_fn_plan_declines_before_effectful_complex_helpers ... ok
+test document_repl::tests::long_results_indent_records_and_round_trip ... ok
+test eval::base::aot::tests::snapshot_protects_callable_syntax_and_reader_constants_while_templates_remain_mutable ... ok
+warning: fn was first assigned in bel.rbel.md:1661 and overwritten from an unknown source
+test eval::base::aot::tests::source_fn_observes_empty_bodies_aliases_and_live_macro_bindings ... ok
+test eval::base::aot::tests::trusted_setup_reload_does_not_enable_an_unused_repl_tier ... ok
+test eval::base::aot::tests::trusted_setup_reload_keeps_the_decoded_repl_compiler_tier ... ok
+test eval::base::aot::tests::binary_number_parser_observes_live_numeric_constructor_after_warming ... ok
+test eval::base::branch_test_preserves_live_macro_and_runs_only_selected_branch ... ok
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+test eval::base::closure_argument_binding_preserves_rest_lists_and_arity_errors ... ok
+test eval::base::closures_keep_captured_bindings_and_ordered_rest_arguments ... ok
+warning: mod was first assigned in bel.rbel.md:7043 and overwritten from an unknown source
+test eval::base::compiled_template_preserves_evaluation_depth_limit ... ok
+test eval::base::computed_macro_operator_mutation_does_not_cache_captured_operands ... ok
+warning: / was first assigned in bel.rbel.md:4926 and overwritten from an unknown source
+test eval::base::global_symbol_cache_preserves_lexical_shadowing_and_live_rebinding ... ok
+test eval::base::image_let_tests::image_let_capture_identity_mutation_and_effect_order ... ok
+test eval::base::image_let_tests::image_let_missing_rebound_shadowed_and_uncompiled_forms ... ok
+test eval::base::image_let_tests::image_let_preserves_depth_and_error_before_effects ... ok
+test eval::base::aot::tests::floor_and_mod_preserve_live_helpers_errors_and_mutated_syntax ... ok
+test eval::base::image_let_tests::image_let_real_get_and_delayed_initializer_lookup ... ok
+test eval::base::prepared_expansion_calls_the_live_primitive ... ok
+test eval::base::symbol_operator_preserves_lexical_lookup_and_error_order ... ok
+test eval::base::native_argument_tree_preserves_effects_and_error_order_on_fallback ... ok
+test eval::base::tests::closure_observes_mutated_body ... ok
+test eval::base::template_plan_reads_callable_again_after_argument_mutates_it ... ok
+test eval::base::tests::tail_calls_can_change_source_without_growing_the_frame_stack ... ok
+test eval::base::tests::nested_arguments_use_evaluator_frames ... ok
+test eval::cloned_scope_preserves_and_shadows_local_bindings ... ok
+test eval::base::aot::tests::simple_host_fn_plan_declines_complex_opaque_and_bounded_inputs_without_mutation ... ok
+test eval::base::unsupported_template_operand_preserves_every_macro_effect ... ok
+test eval::library::closure_regions::tests::caller_capture_name_cannot_hide_closed_callee_global_dependency ... ok
+test eval::library::closure_regions::tests::captured_dispatch_cycles_and_deep_proof_chains_decline_boundedly ... ok
+test eval::library::closure_regions::tests::captured_callback_error_replays_public_handler_once ... ok
+test eval::library::closure_regions::tests::captured_dispatch_does_not_run_effectful_closures_during_proof ... ok
+test eval::library::closure_regions::tests::captured_dispatch_rechecks_nested_live_cells_and_keeps_raw_values ... ok
+test eval::library::closure_regions::tests::cyclic_global_data_is_opaque_to_speculative_guard ... ok
+test eval::library::closure_regions::tests::captured_dispatch_templates_release_derived_runtime_environments ... ok
+test eval::library::closure_regions::tests::cyclic_quoted_default_keeps_identity_without_traversal ... ok
+test eval::library::closure_regions::tests::implicit_macro_constructor_shadow_is_not_bypassed ... ok
+test eval::library::closure_regions::tests::general_regions_preserve_dynamic_bindings_and_optional_scope ... ok
+test eval::library::closure_regions::tests::lexical_dispatch_cache_obeys_private_helper_rebinding_body_edits_and_restore ... ok
+test eval::library::closure_regions::tests::lexical_dispatch_refuses_callback_bridges_before_running_user_code ... ok
+test eval::library::closure_regions::tests::optional_literal_defaults_keep_identity_between_templates ... ok
+test eval::library::closure_regions::tests::lexical_dispatch_uses_live_callable_values_and_preserves_data_identity ... ok
+test eval::library::closure_regions::tests::literal_parameters_and_apply_rest_identity_stay_public ... ok
+test eval::library::closure_regions::tests::private_error_calls_are_declines_but_values_and_shadows_remain_reads ... ok
+test eval::library::closure_regions::tests::public_error_dependency_calls_values_patterns_and_quotes_are_distinct ... ok
+test eval::library::closure_regions::tests::public_error_calls_admit_success_and_decline_failure_under_handlers ... ok
+test eval::library::closure_regions::tests::public_error_speculation_never_formats_user_payload ... ok
+test eval::library::closure_regions::tests::quote_operand_replacement_invalidates_warm_template ... ok
+test eval::library::closure_regions::tests::public_error_warm_proof_obeys_public_and_private_rebinding ... ok
+test eval::library::closure_regions::tests::real_optional_field_is_admitted_not_just_interpreted ... ok
+test eval::library::closure_regions::tests::region_list_constructor_admits_composite_and_keeps_shared_values ... ok
+test eval::library::closure_regions::tests::selected_captured_dynamic_reads_decline_and_pure_calls_survive_shadows ... ok
+test eval::library::closure_regions::tests::shared_user_syntax_write_keeps_bootstrap_enabled_and_declines_raw_data_path ... ok
+test eval::library::closure_regions::tests::speculative_cyclic_argument_list_declines_in_bounded_time ... ok
+test eval::library::closure_regions::tests::public_error_operands_and_handlers_execute_once_after_decline ... ok
+test eval::library::closure_regions::tests::trusted_if_reattachment_requires_descriptor_and_live_registry_identity ... ok
+test eval::library::len_bridge_trial_tests::len_bridge_declines_mutated_source_and_improper_inputs ... ok
+test eval::library::len_bridge_trial_tests::len_bridge_is_the_original_parsed_body_not_a_native_algorithm ... ok
+test eval::library::closure_regions::tests::templates_release_runtime_captures_and_bound_retention ... ok
+test eval::library::len_bridge_trial_tests::len_cyclic_spine_can_be_broken_by_queued_worker_before_binding ... ok
+test eval::library::len_bridge_trial_tests::len_does_not_traverse_a_cyclic_element_in_a_finite_spine ... ok
+test eval::library::len_bridge_trial_tests::len_empty_and_alias_reuse_the_actual_public_zero_in_one_evaluator ... ok
+test eval::library::len_bridge_trial_tests::len_bridge_declines_rebound_transitive_helpers ... ok
+test eval::library::len_bridge_trial_tests::len_improper_error_payload_matches_reference_with_nonlocal_handler ... ok
+test eval::library::len_bridge_trial_tests::len_public_errors_dynamic_and_lexical_helpers_keep_their_behavior ... ok
+test eval::library::len_bridge_trial_tests::len_nonzero_result_freshness_matches_reference_in_one_evaluator ... ok
+test eval::library::len_bridge_trial_tests::len_queued_thread_mutation_precedes_parameter_binding ... ok
+test eval::library::tests::canonical_macro_sequence_builder_handles_long_inputs_with_tail_calls ... ok
+test eval::library::tests::canonical_macro_splices_copy_spines_and_share_original_operands ... ok
+warning: let was first assigned in bel.rbel.md and overwritten from an unknown source
+test eval::library::tests::canonical_macro_guard_declines_rebound_helpers_and_mutated_transformers ... ok
+warning: with was first assigned in bel.rbel.md:2459 and overwritten from an unknown source
+warning: and was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: or was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: do was first assigned in bel.rbel.md:1819 and overwritten from an unknown source
+test eval::library::tests::canonical_macros_keep_payload_identity_and_observe_replacements ... ok
+test eval::library::len_bridge_trial_tests::len_bridge_matches_reference_and_preserves_input_spines ... ok
+test eval::base::aot::tests::simple_host_fn_plan_declines_live_if_and_registry_on_reattachment ... ok
+test eval::library::withs_expansion_tests::withs_expander_admits_one_layer_with_standard_dynamic_slots ... ok
+test eval::library::withs_expansion_tests::withs_expansion_shares_remaining_bindings_and_copies_only_body_spines ... ok
+test eval::base::aot::tests::compiler_cell_index_declines_malformed_cyclic_and_alternate_operands ... ok
+test eval::startup_image::tests::image_does_not_use_early_cache_for_changed_operand_shape ... ok
+test eval::startup_image::tests::image_preserves_shared_syntax_and_invalidates_compiled_closures_on_write ... ok
+test eval::startup_image::tests::image_rebuilds_templates_and_keeps_captured_scopes_shared_and_fresh ... ok
+test eval::startup_image::tests::image_restores_prepared_static_expansion_and_uses_live_registry ... ok
+test eval::startup_image::tests::restored_library_keeps_setup_and_globals_independent ... ok
+test loader_tests::block_bindings_preserve_literal_text_and_last_code_result ... ok
+test loader_tests::block_bindings_share_loads_and_keep_assignment_owners ... ok
+warning: withs was first assigned in bel.rbel.md:5235 and overwritten from an unknown source
+test eval::library::withs_expansion_tests::withs_cyclic_binding_payload_does_not_prevent_first_initializer_escape ... ok
+test loader_tests::example_loading_uses_bound_values_and_skips_pending_bindings ... ok
+test eval::base::aot::tests::simple_host_fn_plan_preserves_original_identity_and_fresh_spines ... ok
+test loader_tests::explicit_library_preserves_user_closures_and_loads_from_the_issuing_file ... ok
+test loader_tests::invalid_block_bindings_and_failed_code_leave_the_target_unchanged ... ok
+warning: order was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/caller.rbel.md:2 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/guide/foundation/base.bel:1
+warning: version was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/caller.rbel.md:3 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/guide/foundation/base.bel:2
+warning: order was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/caller.rbel.md:2 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/guide/bel.rbel.md:7
+warning: version was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/caller.rbel.md:3 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/guide/bel.rbel.md:17
+warning: order was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/caller.rbel.md:2 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/rbel.rbel.md:3
+warning: version was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/caller.rbel.md:3 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411304572000-7/rbel.rbel.md:4
+test loader_tests::local_layers_replace_definitions_in_source_order ... ok
+test eval::base::aot::tests::user_effect_runs_once_and_runtime_rebinding_disables_compilation ... ok
+test loader_tests::named_writes_do_not_invent_a_source_for_anonymous_input ... ok
+warning: prior was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411460247000-10/main.rbel.md:2 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411460247000-10/definitions.bel:1
+warning: prior was first assigned in /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411460247000-10/main.rbel.md:2 and overwritten from /private/var/folders/sr/v0z7s5bx0gl41z83mscj4tmw0000gn/T/rbel-load-8782-1796412411460247000-10/definitions.bel:1
+warning: first was first assigned in bel.rbel.md:6846 and overwritten from an unknown source
+test loader_tests::plain_document_runs_in_bel_and_sees_definitions_from_a_nested_load ... ok
+test eval::base::aot::tests::simple_host_fn_plan_cannot_reattach_with_replaced_compiled_dependencies ... ok
+test eval::library::withs_expansion_tests::withs_dotted_payloads_preserve_initializer_and_error_order ... ok
+test loader_tests::repl_example_loads_run_examples_and_restore_the_calling_block ... ok
+test eval::base::aot::tests::rational_comparison_observes_live_comparison_table_after_warming ... ok
+test loader_tests::repl_examples_use_the_live_finisher_after_a_relative_runtime_load ... ok
+test loader_tests::repl_rejects_invalid_binding_names_before_effects_and_does_not_bind_failed_code ... ok
+warning: bbuf was first assigned in bel.rbel.md:5598 and overwritten from an unknown source
+test loader_tests::stream_reader_preserves_lookahead_word_delimiters_and_partial_bits ... ok
+warning: parseword was first assigned in bel.rbel.md:6012 and overwritten from an unknown source
+test loader_tests::repl_bound_blocks_wait_for_closing_fences_and_save_reloadable_source ... ok
+test loader_tests::unmodified_rbel_setup_reuses_the_already_loaded_reference ... ok
+test source::tests::local_loads_stay_within_the_canonical_read_boundary ... ok
+test streams::tests::utf8_text_continues_pending_bits_and_requires_an_open_output ... ok
+test tests::bare_symbol_spelling_declines_after_a_snapshot_value_is_mutated ... ok
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+warning: cons was first assigned in bel.rbel.md and overwritten from an unknown source
+test tests::bel_language_examples ... ok
+test tests::bel_reports_call_and_syntax_errors ... ok
+test tests::bootstrap_lowers_lazy_branches_and_flat_closures ... ok
+test tests::bootstrap_quote_preserves_dotted_data_without_evaluating_it ... ok
+test tests::bootstrap_router_handles_terminal_and_command_operands ... ok
+test tests::bootstrap_set_runs_assignments_in_order_and_rejects_odd_arity_before_writing ... ok
+test tests::changing_stream_lookahead_preserves_compiled_syntax ... ok
+warning: parsenum was first assigned in bel.rbel.md:6019 and overwritten from an unknown source
+test tests::decimal_input_preserves_reference_spelling_and_live_parser_bindings ... ok
+test document::tests::active_reference_examples_run_in_source_order ... ok
+test tests::fu_preserves_the_frame_marker_and_lexical_capture ... ok
+warning: print was first assigned in bel.rbel.md:6518 and overwritten from an unknown source
+test tests::host_printing_uses_the_initialized_bel_printer ... ok
+test tests::pairs_preserve_identity_and_share_mutations ... ok
+warning: symbol was first assigned in bel.rbel.md:2118 and overwritten from an unknown source
+test loader_tests::named_writes_keep_their_first_source_and_only_suppress_requested_assignments ... ok
+test tests::predicate_case_short_circuits_and_observes_live_predicates ... ok
+test tests::stdin_document_matches_file_with_relative_loads ... ok
+warning: withs was first assigned in bel.rbel.md:5235 and overwritten from an unknown source
+test eval::library::withs_expansion_tests::withs_one_layer_preserves_sequential_and_live_helper_semantics ... ok
+test eval::library::tests::canonical_macros_preserve_shadowing_effect_order_and_edge_cases ... ok
+test tests::real_number_spelling_matches_the_reference_and_observes_printer_mutation ... ok
+warning: prsymbol was first assigned in bel.rbel.md:6595 and overwritten from an unknown source
+test tests::fresh_printer_text_observes_sharing_dynamic_output_and_rebinding ... ok
+test eval::base::aot::tests::public_sort_keeps_ties_stable_and_observes_live_key_functions ... ok
+test eval::base::aot::tests::public_reader_plan_observes_live_bracket_syntax ... ok
+test loader_tests::stream_bit_errors_reach_the_public_handler ... ok
+test loader_tests::stream_word_read_uses_the_live_public_parser ... ok
+test loader_tests::cyclic_or_failed_loads_restore_the_source_stack has been running for over 60 seconds
+test loader_tests::file_load_keeps_earlier_definitions_when_later_syntax_is_invalid has been running for over 60 seconds
+test loader_tests::startup_provides_std_without_loading_a_local_setup has been running for over 60 seconds
+test loader_tests::startup_provides_std_without_loading_a_local_setup ... ok
+test loader_tests::cyclic_or_failed_loads_restore_the_source_stack ... ok
+test loader_tests::file_load_keeps_earlier_definitions_when_later_syntax_is_invalid ... ok
+
+test result: ok. 227 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 169.73s

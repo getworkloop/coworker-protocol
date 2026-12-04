@@ -13,6 +13,58 @@ Create one bootstrap closure and prepare its arguments before starting the clock
 => result
 ```
 
+## Prepared generic VM calls
+
+Each case returns the symbol bound to `result`. The captured cases prepare an
+inner closure that reads its enclosing binding. Each control reads an
+argument instead. Both use the same arguments and a single-symbol body. The
+dotted parameter cases bind a rest list with either one or two elements.
+Callable creation and argument evaluation take place before timing.
+
+```rbel id=vm-captured-fixed-one example timing=closure calls=100000
+(((rbel-closure (result) (rbel-closure (first) result)) 'answer)
+ 'answer)
+=> answer
+```
+
+```rbel id=vm-uncaptured-fixed-one example timing=closure calls=100000
+((rbel-closure (result) result) 'answer)
+=> answer
+```
+
+```rbel id=vm-captured-fixed-two example timing=closure calls=100000
+(((rbel-closure (result) (rbel-closure (first second) result)) 'answer)
+ 'answer 'second)
+=> answer
+```
+
+```rbel id=vm-uncaptured-fixed-two example timing=closure calls=100000
+((rbel-closure (result second) result) 'answer 'second)
+=> answer
+```
+
+```rbel id=vm-captured-rest-two example timing=closure calls=100000
+(((rbel-closure (result) (rbel-closure (first . rest) result)) 'answer)
+ 'answer 'second)
+=> answer
+```
+
+```rbel id=vm-uncaptured-rest-two example timing=closure calls=100000
+((rbel-closure (result . rest) result) 'answer 'second)
+=> answer
+```
+
+```rbel id=vm-captured-rest-three example timing=closure calls=100000
+(((rbel-closure (result) (rbel-closure (first . rest) result)) 'answer)
+ 'answer 'second 'third)
+=> answer
+```
+
+```rbel id=vm-uncaptured-rest-three example timing=closure calls=100000
+((rbel-closure (result . rest) result) 'answer 'second 'third)
+=> answer
+```
+
 ## Public Bel closure call
 
 Call a named closure with two ordinary parameters in the loaded evaluator.

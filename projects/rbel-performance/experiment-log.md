@@ -2932,3 +2932,11 @@ A certified single-symbol private `let` evaluates its initializer in the caller 
 Against merged main `3fe8e0a`, five warm Dungeon pairs improved every bell and exit move. Bell changed from 182 to 150 ms and exit from 194 to 164 ms, with median paired savings of 29 and 26 ms. The full candidate native suite passed all 227 tests, and the focused Wasm tests passed with AOT enabled and disabled. [Reproduction and full-move evidence](results/dungeon-moves/direct-image-let/)
 
 All 750 wider workload expectations passed. No new target miss or median regression above 10% appeared. The checked example paste slowed from 663 to 701 µs in all five pairs and stayed under 1 ms. The warmed launcher-to-prompt medians were 0.918 and 0.920 s, both within the 1 s target. [Wider workload comparison](results/dungeon-moves/direct-image-let/workload-analysis.json)
+
+## December 4. Reuse uniquely owned scope storage
+
+**Retained for component review.** Reuse the private VM's existing scope allocation when it is uniquely owned and the next generic closure call has prepared bindings. The captured one-argument median improved 120 → 103 ns on the paired stack, 115 → 99 ns on merged #81, and 121 → 106 ns on merged #82. The measured work reduction was allocation reuse. The scope path kept the same generic admissions and VM transitions in the separate exact observer.
+
+On #82, scope reuse removed 40,944 and 44,712 generic-call scope allocations. The excluded prime and five pairs matched exact provider-free REPL source and output. Bell measured 149 → 150 ms, with paired savings `0, −2, −3, −1, +2 ms`. Exit measured 164 → 164 ms, with paired savings `+1, +8, −1, −2, +5 ms`. This composition did not demonstrate an incremental move speedup.
+
+All 227 native tests, eight focused Wasm checks, and 830 composed workload expectations passed. The first parallel test builds shared an intermediate basename. The successful native and Wasm test builds used distinct output names. [Prepared measurements, exact pairs, allocation counts, and validation](results/dungeon-moves/private-scope-reuse/)

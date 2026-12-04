@@ -1,0 +1,158 @@
+{
+  "bel-sort-integers": {
+    "combined-main": {
+      "samples_ns": [
+        2667,
+        2625,
+        2542,
+        2625,
+        2333
+      ],
+      "median_ns": 2625,
+      "min_ns": 2333,
+      "max_ns": 2667
+    },
+    "combined-main-scope": {
+      "samples_ns": [
+        2667,
+        2667,
+        2500,
+        2500,
+        2583
+      ],
+      "median_ns": 2583,
+      "min_ns": 2500,
+      "max_ns": 2667
+    }
+  },
+  "bel-sort-integers-long": {
+    "combined-main": {
+      "samples_ns": [
+        1886,
+        1821,
+        1999,
+        1810,
+        1807
+      ],
+      "median_ns": 1821,
+      "min_ns": 1807,
+      "max_ns": 1999
+    },
+    "combined-main-scope": {
+      "samples_ns": [
+        1803,
+        1902,
+        1947,
+        1857,
+        1864
+      ],
+      "median_ns": 1864,
+      "min_ns": 1803,
+      "max_ns": 1947
+    }
+  },
+  "bel-put-comparator-dynamic": {
+    "combined-main": {
+      "samples_ns": [
+        300958,
+        303679,
+        313296,
+        325979,
+        306179
+      ],
+      "median_ns": 306179,
+      "min_ns": 300958,
+      "max_ns": 325979
+    },
+    "combined-main-scope": {
+      "samples_ns": [
+        305117,
+        324275,
+        314567,
+        316592,
+        303138
+      ],
+      "median_ns": 314567,
+      "min_ns": 303138,
+      "max_ns": 324275
+    }
+  },
+  "bel-put-comparator-dynamic-long": {
+    "combined-main": {
+      "samples_ns": [
+        300770,
+        304881,
+        299541,
+        301970,
+        301703
+      ],
+      "median_ns": 301703,
+      "min_ns": 299541,
+      "max_ns": 304881
+    },
+    "combined-main-scope": {
+      "samples_ns": [
+        307095,
+        305255,
+        309047,
+        313331,
+        297518
+      ],
+      "median_ns": 307095,
+      "min_ns": 297518,
+      "max_ns": 313331
+    }
+  },
+  "bel-catch-throw": {
+    "combined-main": {
+      "samples_ns": [
+        208,
+        209,
+        208,
+        292,
+        292
+      ],
+      "median_ns": 209,
+      "min_ns": 208,
+      "max_ns": 292
+    },
+    "combined-main-scope": {
+      "samples_ns": [
+        208,
+        208,
+        167,
+        208,
+        167
+      ],
+      "median_ns": 208,
+      "min_ns": 167,
+      "max_ns": 208
+    }
+  },
+  "bel-catch-throw-long": {
+    "combined-main": {
+      "samples_ns": [
+        86,
+        89,
+        88,
+        91,
+        88
+      ],
+      "median_ns": 88,
+      "min_ns": 86,
+      "max_ns": 91
+    },
+    "combined-main-scope": {
+      "samples_ns": [
+        94,
+        95,
+        88,
+        92,
+        90
+      ],
+      "median_ns": 92,
+      "min_ns": 88,
+      "max_ns": 95
+    }
+  }
+}
