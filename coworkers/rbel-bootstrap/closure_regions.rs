@@ -14,7 +14,15 @@ pub(super) struct Regions {
 // Library reattachment may follow a live host binding change. Trust only
 // the bundled descriptor whose registry entry is the verified transformer.
 pub(super) fn trusted_host_if(globals: &GlobalBindings) -> Option<Value> {
-    let callable = globals.get("if")?;
+    let (callable, registered) = resolve_static_macro(globals, "if", "bootstrap-expand-if")?;
+    let expected = globals.get("bootstrap-expand-if")?;
+    identical(&registered, expected).then_some(callable)
+}
+
+pub(super) fn resolve_static_macro(
+    globals: &GlobalBindings, binding: &str, primitive: &str,
+) -> Option<(Value, Value)> {
+    let callable = globals.get(binding)?;
     let fields = bounded_list(callable.clone(), 3)?;
     let [literal, tag, transformer] = fields.as_slice() else {
         return None;
@@ -28,11 +36,10 @@ pub(super) fn trusted_host_if(globals: &GlobalBindings) -> Option<Value> {
     };
     if !identical(literal, &symbol("lit"))
         || !identical(tag, &symbol("prim"))
-        || !identical(name, &symbol("bootstrap-expand-if"))
+        || !matches!(name, Value::Symbol(name) if name.as_ref() == primitive)
     {
         return None;
     }
-    let expected = globals.get("bootstrap-expand-if")?;
     let registry = bounded_list(globals.get("bootstrap-primitives")?.clone(), 1024)?;
     let registered = registry.into_iter().find_map(|entry| {
         let Value::Pair(cell) = entry else {
@@ -41,7 +48,7 @@ pub(super) fn trusted_host_if(globals: &GlobalBindings) -> Option<Value> {
         let fields = cell.borrow();
         identical(&fields.0, name).then(|| fields.1.clone())
     })?;
-    identical(&registered, expected).then(|| callable.clone())
+    Some((callable.clone(), registered))
 }
 
 #[derive(Clone, Hash, PartialEq, Eq)]

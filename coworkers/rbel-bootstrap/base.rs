@@ -1824,6 +1824,28 @@ mod short_circuit_tests {
     }
 
     #[test]
+    fn short_circuit_cannot_admit_a_compiled_or_as_and() {
+        let mut seed = executor(false);
+        let or = seed.globals["or"].clone();
+        seed.globals.insert("and".into(), or);
+        let image = seed.encode_startup(&Value::Nil).unwrap();
+        let mut e = Evaluator::restore_library(Document::stdin().unwrap(), &image).unwrap();
+        e.seal_trusted_bundled_dependencies();
+        if native() {
+            let fields = proper_list(e.globals["and"].clone()).unwrap();
+            let Value::Closure(transformer) = &fields[2] else { panic!("expected the or transformer"); };
+            let plan = transformer.aot.get().expect("the aliased or retains its own native plan");
+            assert_eq!(plan.dependencies, e.compiler_dependencies());
+            assert_eq!(plan.arity, (0, 12));
+            assert!(e.trusted_bundled_dependencies_current());
+        }
+        assert!(e.short_circuit.is_none());
+        hits();
+        crate::assert_value(&e.runtime_form(read("(and 'left 'right)")).unwrap(), "left");
+        assert_eq!(hits(), 0);
+    }
+
+    #[test]
     fn short_circuit_depth_and_effect_order() {
         let mut reference = executor(false);
         let mut candidate = executor(true);

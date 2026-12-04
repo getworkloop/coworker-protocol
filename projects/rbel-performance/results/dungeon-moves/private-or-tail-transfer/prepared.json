@@ -1,0 +1,210 @@
+{
+  "private-and-transformer-two": {
+    "main84-baseline": {
+      "samples_ns": [
+        611,
+        236,
+        246,
+        251,
+        253
+      ],
+      "median_ns": 251,
+      "min_ns": 236,
+      "max_ns": 611
+    },
+    "main84-certified": {
+      "samples_ns": [
+        343,
+        250,
+        248,
+        246,
+        254
+      ],
+      "median_ns": 250,
+      "min_ns": 246,
+      "max_ns": 343
+    }
+  },
+  "private-and-transformer-three": {
+    "main84-baseline": {
+      "samples_ns": [
+        418,
+        273,
+        277,
+        278,
+        276
+      ],
+      "median_ns": 277,
+      "min_ns": 273,
+      "max_ns": 418
+    },
+    "main84-certified": {
+      "samples_ns": [
+        382,
+        284,
+        292,
+        291,
+        278
+      ],
+      "median_ns": 291,
+      "min_ns": 278,
+      "max_ns": 382
+    }
+  },
+  "private-and-transformer-one": {
+    "main84-baseline": {
+      "samples_ns": [
+        102,
+        91,
+        100,
+        93,
+        92
+      ],
+      "median_ns": 93,
+      "min_ns": 91,
+      "max_ns": 102
+    },
+    "main84-certified": {
+      "samples_ns": [
+        123,
+        90,
+        95,
+        93,
+        91
+      ],
+      "median_ns": 93,
+      "min_ns": 90,
+      "max_ns": 123
+    }
+  },
+  "private-or-transformer-two": {
+    "main84-baseline": {
+      "samples_ns": [
+        1604,
+        1450,
+        1485,
+        1434,
+        1496
+      ],
+      "median_ns": 1485,
+      "min_ns": 1434,
+      "max_ns": 1604
+    },
+    "main84-certified": {
+      "samples_ns": [
+        1084,
+        901,
+        865,
+        842,
+        836
+      ],
+      "median_ns": 865,
+      "min_ns": 836,
+      "max_ns": 1084
+    }
+  },
+  "private-or-transformer-three": {
+    "main84-baseline": {
+      "samples_ns": [
+        1585,
+        1507,
+        1570,
+        1481,
+        1555
+      ],
+      "median_ns": 1555,
+      "min_ns": 1481,
+      "max_ns": 1585
+    },
+    "main84-certified": {
+      "samples_ns": [
+        1075,
+        914,
+        934,
+        902,
+        890
+      ],
+      "median_ns": 914,
+      "min_ns": 890,
+      "max_ns": 1075
+    }
+  },
+  "private-or-transformer-zero": {
+    "main84-baseline": {
+      "samples_ns": [
+        196,
+        196,
+        211,
+        197,
+        198
+      ],
+      "median_ns": 197,
+      "min_ns": 196,
+      "max_ns": 211
+    },
+    "main84-certified": {
+      "samples_ns": [
+        50,
+        46,
+        42,
+        43,
+        42
+      ],
+      "median_ns": 43,
+      "min_ns": 42,
+      "max_ns": 50
+    }
+  },
+  "private-or-transformer-one": {
+    "main84-baseline": {
+      "samples_ns": [
+        430,
+        467,
+        441,
+        449,
+        438
+      ],
+      "median_ns": 441,
+      "min_ns": 430,
+      "max_ns": 467
+    },
+    "main84-certified": {
+      "samples_ns": [
+        106,
+        93,
+        89,
+        89,
+        91
+      ],
+      "median_ns": 91,
+      "min_ns": 89,
+      "max_ns": 106
+    }
+  },
+  "private-or-builder-control": {
+    "main84-baseline": {
+      "samples_ns": [
+        729,
+        741,
+        728,
+        714,
+        716
+      ],
+      "median_ns": 728,
+      "min_ns": 714,
+      "max_ns": 741
+    },
+    "main84-certified": {
+      "samples_ns": [
+        817,
+        759,
+        742,
+        713,
+        748
+      ],
+      "median_ns": 748,
+      "min_ns": 713,
+      "max_ns": 817
+    }
+  }
+}

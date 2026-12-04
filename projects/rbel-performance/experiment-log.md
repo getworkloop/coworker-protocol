@@ -2897,6 +2897,15 @@ PR #78 assigned the 67 warm cases by expected work. It places 10 in `0-nano`, 52
 2. Use `0-micro` for cold public region preparation. Identify an actual budget-declined shape, verify that the original evaluator handles the decline, and pair it with a matching admitted warm control. Record dependency traversal, globe collection, and both miss and reuse counts. Use a fresh template for each cold sample.
 3. Use `0-micro` for the loaded four-field record destructuring used in reads and response completion. Prepare the record and keep the live `lock` and `err` around the public call. Check the returned field identities. The existing prepared graph finder and direct read measured 0.62–0.64 ms in three samples, while authorization measured 2.26 ms and the authorized read 5.06 ms. Retain those enclosing cases as guardrails. [Graph samples](results/dungeon-moves/merged-main-4a4f8b3/graph/summary.json)
 
+
+## Guarded private ordinary `or` tail transfer
+
+The corrected compiler entry verifies the authored ordinary transformer and the actual private quote descriptor, registry target, closure source, parameters, and captures. It preserves the existing thunk builder, ordinary caller continuation, and fresh expansion syntax. The first candidate failed an alternate-image quote witness, which the corrected optional attestation passes. A separate same-arity image regression confirms the direct `and` entry declines when its binding points to the compiled `or` transformer.
+
+The clean `bdd13943` prepared primary changed from 1,485 to 865 ns. All five corrected warm pairs reproduced the exact original submissions and rendered output with zero providers. Bell medians changed from 144 to 141 ms, and exit from 157 to 154 ms. Every pair improved on each move, with median paired savings of 4 and 2 ms. Prepared adventure load improved from 12.887 to 12.452 s. The pinned earlier count-only replay identified 5,032 and 5,546 live multi-operand sites.
+
+All 241 native tests and 14 focused Wasm tests passed. The five wider pairs passed 830 expectations and introduced no target miss. The only timing flag cleared in the original and longer repeat batches. [Exact build, replay, and guardrail evidence](results/dungeon-moves/private-or-tail-transfer/README.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.
