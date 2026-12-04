@@ -1,0 +1,181 @@
+{
+  "revision": "286f256fecc4dbccfb1ac5219d2fed352a010b63",
+  "provider_calls": 0,
+  "all_submissions_and_outputs_match": true,
+  "instrumented_times_excluded": true,
+  "baseline_reference_sha256": "1c4ec2d1886878bb83c9a699b76ee58b2be4752e57962554b04cafc9ca1b62e0",
+  "phases": {
+    "startup": {
+      "total": {},
+      "by_arity": {}
+    },
+    "load_prepared_adventure": {
+      "total": {
+        "actual_transformer": 152302,
+        "arity": 152302,
+        "eligible": 569091,
+        "from_fused": 369997,
+        "hit": 569091,
+        "named": 721393,
+        "nested_hit": 217695,
+        "truthy": 369997
+      },
+      "by_arity": {
+        "actual_transformer": {
+          "1": 152302
+        },
+        "arity": {
+          "1": 152302
+        },
+        "eligible": {
+          "2": 280406,
+          "3": 141517,
+          "4": 76349,
+          "5": 70819
+        },
+        "from_fused": {
+          "1": 152302,
+          "2": 74422,
+          "3": 72454,
+          "4": 70819
+        },
+        "hit": {
+          "2": 280406,
+          "3": 141517,
+          "4": 76349,
+          "5": 70819
+        },
+        "named": {
+          "1": 152302,
+          "2": 280406,
+          "3": 141517,
+          "4": 76349,
+          "5": 70819
+        },
+        "nested_hit": {
+          "2": 74422,
+          "3": 72454,
+          "4": 70819
+        },
+        "truthy": {
+          "2": 152302,
+          "3": 74422,
+          "4": 72454,
+          "5": 70819
+        }
+      }
+    },
+    "examine_bell": {
+      "total": {
+        "actual_transformer": 2224,
+        "arity": 2224,
+        "eligible": 6779,
+        "from_fused": 4806,
+        "hit": 6779,
+        "named": 9003,
+        "nested_hit": 2582,
+        "truthy": 4806
+      },
+      "by_arity": {
+        "actual_transformer": {
+          "1": 2224
+        },
+        "arity": {
+          "1": 2224
+        },
+        "eligible": {
+          "2": 3499,
+          "3": 1460,
+          "4": 1035,
+          "5": 785
+        },
+        "from_fused": {
+          "1": 2224,
+          "2": 904,
+          "3": 893,
+          "4": 785
+        },
+        "hit": {
+          "2": 3499,
+          "3": 1460,
+          "4": 1035,
+          "5": 785
+        },
+        "named": {
+          "1": 2224,
+          "2": 3499,
+          "3": 1460,
+          "4": 1035,
+          "5": 785
+        },
+        "nested_hit": {
+          "2": 904,
+          "3": 893,
+          "4": 785
+        },
+        "truthy": {
+          "2": 2224,
+          "3": 904,
+          "4": 893,
+          "5": 785
+        }
+      }
+    },
+    "leave_crypt": {
+      "total": {
+        "actual_transformer": 2414,
+        "arity": 2414,
+        "eligible": 7257,
+        "from_fused": 5219,
+        "hit": 7257,
+        "named": 9671,
+        "nested_hit": 2805,
+        "truthy": 5219
+      },
+      "by_arity": {
+        "actual_transformer": {
+          "1": 2414
+        },
+        "arity": {
+          "1": 2414
+        },
+        "eligible": {
+          "2": 3707,
+          "3": 1583,
+          "4": 1117,
+          "5": 850
+        },
+        "from_fused": {
+          "1": 2414,
+          "2": 984,
+          "3": 971,
+          "4": 850
+        },
+        "hit": {
+          "2": 3707,
+          "3": 1583,
+          "4": 1117,
+          "5": 850
+        },
+        "named": {
+          "1": 2414,
+          "2": 3707,
+          "3": 1583,
+          "4": 1117,
+          "5": 850
+        },
+        "nested_hit": {
+          "2": 984,
+          "3": 971,
+          "4": 850
+        },
+        "truthy": {
+          "2": 2414,
+          "3": 984,
+          "4": 971,
+          "5": 850
+        }
+      }
+    }
+  }
+}

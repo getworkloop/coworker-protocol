@@ -1,0 +1,132 @@
+--- a/coworkers/rbel-bootstrap/aot.rs
++++ b/coworkers/rbel-bootstrap/aot.rs
+@@ -211,6 +211,7 @@
+ #[cfg(rbel_startup_images)]
+ pub(in super::super) struct ShortCircuitMacros {
+     pub(super) conjunction: Value,
++    pub(super) transformer: Rc<super::Closure>,
+     pub(super) conditional: Value,
+ }
+ 
+@@ -235,7 +236,7 @@
+                 || !same_syntax(&expected, &closure.body)
+             { return None; }
+         }
+-        Some(Self { conjunction: conjunction.clone(), conditional: evaluator.globals.get("if")?.clone() })
++        Some(Self { transformer, conjunction: conjunction.clone(), conditional: evaluator.globals.get("if")?.clone() })
+     }
+ }
+ 
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -909,6 +909,24 @@
+                 return Err("bootstrap evaluation depth exceeded".into());
+             }
+             let callable = self.lookup_symbol(&machine.scope, name)?;
++            if name.as_ref() == "and" {
++                let n = operands.len();
++                crate::and_count("named", n);
++                if pair.and_suffix_from.get() != 0 {
++                    crate::and_count("truthy", pair.and_suffix_from.get());
++                    crate::and_count("from_fused", n);
++                }
++                let reason = if !(2..=12).contains(&n) { "arity" }
++                    else if machine.depth + 1 >= 1900 { "depth" }
++                    else if !self.trusted_bundled_dependencies_current() { "epoch" }
++                    else if let Some(macros) = &self.short_circuit {
++                        if !identical(&callable, &macros.conjunction) { "different_and" }
++                        else if !machine.scope.get("if").or_else(|| self.globals.get("if"))
++                            .is_some_and(|v| identical(v, &macros.conditional)) { "different_if" }
++                        else { "eligible" }
++                    } else { "uncertified" };
++                crate::and_count(reason, n);
++            }
+             #[cfg(rbel_startup_images)]
+             if name.as_ref() == "let" && pair.restored {
+                 if let [Value::Symbol(binding), initializer, body @ Value::Pair(body_pair)] = operands.as_slice() {
+@@ -946,6 +964,10 @@
+                             yes: Value::pair(operator, list(operands[1..].iter().cloned())),
+                             no: Value::Nil,
+                         };
++                        let ControlForm::Branch { yes: Value::Pair(suffix), .. } = &branch else { unreachable!() };
++                        suffix.and_suffix_from.set(operands.len());
++                        crate::and_count("hit", operands.len());
++                        if pair.and_suffix_from.get() != 0 { crate::and_count("nested_hit", operands.len()); }
+                         machine.recycle_operands(operands);
+                         return self.start_control(branch, machine);
+                     }
+@@ -1201,6 +1223,9 @@
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), mut arguments) => {
++                    if self.short_circuit.as_ref().is_some_and(|m| Rc::ptr_eq(&m.transformer, &closure)) {
++                        crate::and_count("actual_transformer", arguments.len());
++                    }
+                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                     if let Some(plan) = closure.aot.get() {
+                         if plan.dependencies == self.compiler_dependencies()
+--- a/coworkers/rbel-bootstrap/bootstrap.rs
++++ b/coworkers/rbel-bootstrap/bootstrap.rs
+@@ -3,6 +3,17 @@
+ #[cfg(not(target_os = "wasi"))]
+ mod codex_adapter;
+ mod benchmark;
++thread_local! {
++    static AND_COUNTS: RefCell<std::collections::BTreeMap<(&'static str, usize), usize>> =
++        const { RefCell::new(std::collections::BTreeMap::new()) };
++}
++fn and_count(kind: &'static str, arity: usize) {
++    AND_COUNTS.with(|counts| *counts.borrow_mut().entry((kind, arity)).or_default() += 1);
++}
++fn and_report() -> String {
++    AND_COUNTS.with(|counts| std::mem::take(&mut *counts.borrow_mut()).into_iter()
++        .map(|((kind, arity), n)| format!("{kind}/{arity}={n}")).collect::<Vec<_>>().join(","))
++}
+ mod document;
+ mod document_repl;
+ mod eval;
+@@ -43,6 +54,7 @@
+ }
+ 
+ struct Pair {
++    and_suffix_from: Cell<usize>,
+     restored: bool,
+     parts: RefCell<(Value, Value)>,
+     compiled_syntax: Cell<bool>,
+@@ -85,7 +97,7 @@
+     }
+ 
+     fn pair_at(car: Self, cdr: Self, source: Option<Rc<source::SourceSite>>) -> Self {
+-        Self::Pair(Rc::new(Pair { restored: false, parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), public_syntax: Cell::new(false), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
++        Self::Pair(Rc::new(Pair { and_suffix_from: Cell::new(0), restored: false, parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), public_syntax: Cell::new(false), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
+     }
+ 
+     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -368,6 +368,7 @@
+     let mut queued = None;
+     write!(output, "{startup}")?;
+     let (mut prompt, mut editing) = view(evaluator, state.clone())?;
++    writeln!(output, "RBEL_AND_COUNTS {}", crate::and_report())?;
+     draw(output, &prompt, &editing, &mut previous)?;
+     loop {
+         let (event, data) = match key(input, &mut queued)? {
+@@ -445,6 +446,7 @@
+             writeln!(output, "{}", visible(fragments(line).map_err(io::Error::other)?.as_bytes()))?;
+         }
+         (prompt, editing) = view(evaluator, state.clone())?;
++        if event == "enter" { writeln!(output, "RBEL_AND_COUNTS {}", crate::and_report())?; }
+         draw(output, &prompt, &editing, &mut previous)?;
+     }
+ }
+--- a/coworkers/rbel-bootstrap/startup_image.rs
++++ b/coworkers/rbel-bootstrap/startup_image.rs
+@@ -240,6 +240,7 @@
+                 };
+                 return Ok(Node::Pair(Rc::new(Pair {
+                     restored: true,
++                    and_suffix_from: std::cell::Cell::new(0),
+                     parts: RefCell::new((Value::Nil, Value::Nil)),
+                     compiled_syntax: Cell::new(compiled),
+                     public_syntax: Cell::new(false),

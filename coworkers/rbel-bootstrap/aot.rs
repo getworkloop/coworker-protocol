@@ -208,6 +208,37 @@ pub(in super::super) fn protect_dependencies(evaluator: &Evaluator) -> bool {
     true
 }
 
+#[cfg(rbel_startup_images)]
+pub(in super::super) struct ShortCircuitMacros {
+    pub(super) conjunction: Value,
+    pub(super) conditional: Value,
+}
+
+#[cfg(rbel_startup_images)]
+impl ShortCircuitMacros {
+    pub(in super::super) fn certify(evaluator: &Evaluator) -> Option<Self> {
+        // Another registered closure can already have a native plan of the same
+        // arity. Verify the actual callable source and captures in this image.
+        let and_body = "(if (id args nil) 't (id (cdr args) nil) (car args) (join 'if (join (car args) (join (join 'and (cdr args)) nil))))";
+        let if_body = "(rbel-branch (id clauses nil) nil (rbel-branch (id (cdr clauses) nil) (car clauses) (join (cdr (lit . rbel-branch)) (join (car clauses) (join (car (cdr clauses)) (join (rbel-host-call bootstrap-expand-if (cdr (cdr clauses))) nil))))))";
+        if !evaluator.library.canonical_host_if(&evaluator.globals) { return None; }
+        let conjunction = evaluator.globals.get("and")?;
+        let transformer = ordinary_macro_transformer(conjunction)?;
+        let Value::Closure(expander) = evaluator.globals.get("bootstrap-expand-if")? else { return None; };
+        for (closure, parameters, body) in [(&transformer, "args", and_body), (expander, "clauses", if_body)] {
+            let plan = closure.aot.get()?;
+            let expected = crate::Reader::new(body).read_one().ok()?;
+            if plan.dependencies != evaluator.compiler_dependencies() || plan.arity != (0, 12)
+                || closure.lexical.local_pair.iter().any(Option::is_some)
+                || !closure.lexical.other_locals.is_empty()
+                || !matches!(&closure.parameters, Value::Symbol(name) if name.as_ref() == parameters)
+                || !same_syntax(&expected, &closure.body)
+            { return None; }
+        }
+        Some(Self { conjunction: conjunction.clone(), conditional: evaluator.globals.get("if")?.clone() })
+    }
+}
+
 fn ordinary_macro_transformer(descriptor: &Value) -> Option<Rc<super::Closure>> {
     let Value::Pair(head) = descriptor else { return None };
     let head = head.borrow();

@@ -591,6 +591,8 @@ impl Evaluator {
             codex: None,
             #[cfg(rbel_startup_images)]
             image_let: None,
+            #[cfg(rbel_startup_images)]
+            short_circuit: None,
             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
@@ -923,6 +925,32 @@ impl Evaluator {
                     }
                 }
             }
+            #[cfg(rbel_startup_images)]
+            if name.as_ref() == "and" && (2..=12).contains(&operands.len())
+                && machine.depth + 1 < 1900 && self.trusted_bundled_dependencies_current()
+            {
+                if let Some(macros) = &self.short_circuit {
+                    let conditional = machine.scope.get("if").or_else(|| self.globals.get("if"));
+                    if identical(&callable, &macros.conjunction)
+                        && conditional.is_some_and(|value| identical(value, &macros.conditional))
+                    {
+                        // The native and and if expanders would produce a branch at
+                        // this depth without running the caller. Capture the same
+                        // fresh suffix spine and shared operand values before its
+                        // predicate runs. Ordinary Eval will resolve the suffix's
+                        // operator again, including after mutation or rebinding.
+                        #[cfg(test)]
+                        SHORT_CIRCUIT_HITS.with(|n| n.set(n.get() + 1));
+                        let branch = ControlForm::Branch {
+                            test: operands[0].clone(),
+                            yes: Value::pair(operator, list(operands[1..].iter().cloned())),
+                            no: Value::Nil,
+                        };
+                        machine.recycle_operands(operands);
+                        return self.start_control(branch, machine);
+                    }
+                }
+            }
             return self.apply_operator(machine, callable, pair, operands, self.expansion_revision);
         }
         Ok(machine.await_step(
@@ -1233,7 +1261,10 @@ impl Evaluator {
 }
 
 #[cfg(all(test, rbel_startup_images))]
-thread_local! { static IMAGE_LET_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+thread_local! {
+    static IMAGE_LET_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static SHORT_CIRCUIT_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 #[cfg(test)]
 mod tests {
@@ -1596,6 +1627,225 @@ fn computed_macro_operator_mutation_does_not_cache_captured_operands() {
             assert!(pair.host_expansion.borrow().is_some());
         }
         crate::assert_value(&evaluator.runtime_form(syntax).unwrap(), "new");
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod short_circuit_tests {
+    use super::*;
+
+    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+    fn native() -> bool {
+        aot::has_generated_native_entries() && std::env::var_os("RBEL_AOT_DISABLE").is_none()
+    }
+    fn executor(enabled: bool) -> Evaluator {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        assert_eq!(e.short_circuit.is_some(), native());
+        if !enabled { e.short_circuit = None; }
+        e
+    }
+    fn hits() -> usize { SHORT_CIRCUIT_HITS.with(|n| n.replace(0)) }
+    fn custom(e: &mut Evaluator, body: &str) -> Value {
+        let transformer = e.runtime_form(read(body)).unwrap();
+        list([symbol("lit"), symbol("mac"), transformer])
+    }
+
+    #[test]
+    fn short_circuit_arity_truth_identity_and_errors() {
+        for enabled in [false, true] {
+            let mut e = executor(enabled);
+            let mut scope = Scope::default();
+            let result = read("(shared)");
+            let track = read("(before)");
+            scope.insert("answer".into(), result.clone());
+            scope.insert("track".into(), track.clone());
+            for (text, expected, stages) in [
+                ("(and)", symbol("t"), 0), ("(and answer)", result.clone(), 0),
+                ("(and t answer)", result.clone(), 1),
+                ("(and t t answer)", result.clone(), 2),
+                ("(and t nil (xar track 'wrong))", Value::Nil, 2),
+                ("(and nil missing)", Value::Nil, 1),
+                ("(and nil a b c d e f g h i j k)", Value::Nil, 1),
+                ("(and nil a b c d e f g h i j k l)", Value::Nil, 0),
+                ("((rbel-branch t and nil) nil missing)", Value::Nil, 0),
+            ] {
+                hits();
+                let actual = e.eval(read(text), &scope, 0).unwrap();
+                assert!(identical(&actual, &expected), "{text}");
+                assert_eq!(hits(), if enabled && native() { stages } else { 0 }, "{text}");
+            }
+            hits();
+            assert_eq!(e.eval(read("(and missing (xar track 'wrong))"), &scope, 0).err().unwrap(),
+                "unbound symbol: missing");
+            assert_eq!(hits() > 0, enabled && native());
+            assert_eq!(e.eval(read("(and nil . tail)"), &scope, 0).err().unwrap(), "expected a proper list");
+            crate::assert_value(&track, "(before)");
+        }
+    }
+
+    #[test]
+    fn short_circuit_snapshots_slots_but_shares_expression_identity() {
+        for enabled in [false, true] {
+            let mut e = executor(enabled);
+            let mut scope = Scope::default();
+            let form = read("(and (xar victim '(quote replaced)) (quote original))");
+            let second_slot = pair_field(&pair_field(&form, false).unwrap(), false).unwrap();
+            scope.insert("victim".into(), second_slot.clone());
+            hits();
+            crate::assert_value(&e.eval(form, &scope, 0).unwrap(), "original");
+            crate::assert_value(&second_slot, "((quote replaced))");
+            assert_eq!(hits() > 0, enabled && native());
+            let form = read("(and (xar victim 'cdr) (car data))");
+            scope.insert("victim".into(), proper_list(form.clone()).unwrap()[2].clone());
+            scope.insert("data".into(), read("(head . changed)"));
+            crate::assert_value(&e.eval(form, &scope, 0).unwrap(), "changed");
+            assert_eq!(hits() > 0, enabled && native());
+        }
+    }
+
+    #[test]
+    fn short_circuit_live_suffix_after_predicate() {
+        for enabled in [false, true] {
+            for (text, expected) in [
+                ("(and (rbel-bind 'and replacement) missing)", "changed"),
+                ("(and (rbel-bind 'and replacement) missing more)", "changed"),
+                ("(and (rbel-bind 'and nil) missing)", "nil"),
+                // Rebinding if happens after the outer decision. When the suffix
+                // transformer next runs, its own private if is the replacement.
+                ("(and (rbel-bind 'if replacement) missing)", "changed"),
+                ("(and (rbel-bind 'if replacement) missing more)", "changed"),
+            ] {
+                let mut e = executor(enabled);
+                let mut scope = Scope::default();
+                let body = if text.contains("'if") {
+                    "(rbel-closure args (quote (quote (quote changed))))"
+                } else { "(rbel-closure args (quote (quote changed)))" };
+                scope.insert("replacement".into(), custom(&mut e, body));
+                hits();
+                crate::assert_value(&e.eval(read(text), &scope, 0).unwrap(), expected);
+                assert_eq!(hits(), usize::from(enabled && native()), "{text}");
+            }
+            let mut e = executor(enabled);
+            let mut scope = Scope::default();
+            let log = read("(end)");
+            scope.insert("log".into(), log.clone());
+            // Re-evaluating the first predicate would append a second mark.
+            e.eval(read("(and (xdr log (join 'once (cdr log))) (rbel-bind 'and nil) missing)"), &scope, 0).unwrap();
+            crate::assert_value(&log, "(end once)");
+        }
+    }
+
+    #[test]
+    fn short_circuit_entry_guards_and_exposed_expansion() {
+        for enabled in [false, true] {
+            let mut e = executor(enabled);
+            let mut scope = Scope::default();
+            let replacement = custom(&mut e, "(rbel-closure args (join 'quote (join (car (cdr args)) nil)))");
+            scope.insert("if".into(), replacement);
+            let form = read("(and missing (quote tail))");
+            hits();
+            let first = e.eval(form.clone(), &scope, 0).unwrap();
+            let second = e.eval(form.clone(), &scope, 0).unwrap();
+            crate::assert_value(&first, "(and (quote tail))");
+            assert!(!identical(&first, &second));
+            assert!(!identical(&pair_field(&first, false).unwrap(), &pair_field(&second, false).unwrap()));
+            let operand = proper_list(form).unwrap()[2].clone();
+            assert!(identical(&proper_list(second).unwrap()[1], &operand));
+            assert_eq!(hits(), 0);
+            for name in ["and", "if"] {
+                for lexical in [false, true] {
+                    let mut e = executor(enabled);
+                    let mut scope = Scope::default();
+                    let touched = read("(before)");
+                    scope.insert("touched".into(), touched.clone());
+                    if lexical { scope.insert(name.into(), Value::Nil); }
+                    else { e.globals.insert(name.into(), Value::Nil); }
+                    hits();
+                    assert_eq!(e.eval(read("(and (xar touched 'ran) missing)"), &scope, 0).err().unwrap(),
+                        "expected a callable value");
+                    crate::assert_value(&touched, "(before)");
+                    assert_eq!(hits(), 0);
+                }
+            }
+            let mut e = executor(enabled);
+            let registered = e.resolve_primitive(&symbol("bootstrap-expand-if")).unwrap();
+            let Value::Closure(expander) = registered else { panic!() };
+            let original = pair_field(&expander.body, true).unwrap();
+            Primitive::Xar.call(&mut e, &[expander.body.clone(), original]).unwrap();
+            hits();
+            crate::assert_value(&e.runtime_form(read("(and nil missing)")).unwrap(), "nil");
+            assert_eq!(hits(), 0);
+        }
+    }
+
+    #[test]
+    fn short_circuit_changed_registry_cell_preserves_descriptor_identity() {
+        for enabled in [false, true] {
+            let mut e = executor(enabled);
+            let original_and = e.globals["and"].clone();
+            let original_if = e.globals["if"].clone();
+            hits();
+            crate::assert_value(&e.runtime_form(read("(and nil missing)")).unwrap(), "nil");
+            assert_eq!(hits() > 0, enabled && native());
+            let key = symbol("bootstrap-expand-if");
+            let registry = proper_list(e.globals["bootstrap-primitives"].clone()).unwrap();
+            let cell = registry.into_iter().find(|entry|
+                pair_field(entry, true).is_ok_and(|name| identical(&name, &key))).unwrap();
+            let replacement = e.runtime_form(read("(rbel-closure args (quote (quote (quote registry-result))))")).unwrap();
+            Primitive::Xdr.call(&mut e, &[cell, replacement]).unwrap();
+            assert!(identical(&original_and, &e.globals["and"]));
+            assert!(identical(&original_if, &e.globals["if"]));
+            crate::assert_value(&e.runtime_form(read("(and nil missing)")).unwrap(), "registry-result");
+            assert_eq!(hits(), 0);
+        }
+    }
+
+    #[test]
+    fn short_circuit_rejects_another_registered_expander_after_restore() {
+        // The altered and points at a current native rest closure with exactly
+        // the same admitted arity as and. Its three-operand semantics are if.
+        let mut seed = executor(false);
+        let expander = seed.globals["bootstrap-expand-if"].clone();
+        seed.globals.insert("and".into(), list([symbol("lit"), symbol("mac"), expander]));
+        let image = seed.encode_startup(&Value::Nil).unwrap();
+        let mut e = Evaluator::restore_library(Document::stdin().unwrap(), &image).unwrap();
+        e.seal_trusted_bundled_dependencies();
+        if native() {
+            let Value::Closure(live) = &e.globals["bootstrap-expand-if"] else { panic!() };
+            let plan = live.aot.get().expect("the alternate target has its own native plan");
+            assert_eq!(plan.dependencies, e.compiler_dependencies());
+            assert_eq!(plan.arity, (0, 12));
+            assert!(e.trusted_bundled_dependencies_current());
+        }
+        assert!(e.short_circuit.is_none());
+        hits();
+        crate::assert_value(&e.runtime_form(read("(and nil 'wrong 'right)")).unwrap(), "right");
+        assert_eq!(hits(), 0);
+    }
+
+    #[test]
+    fn short_circuit_depth_and_effect_order() {
+        let mut reference = executor(false);
+        let mut candidate = executor(true);
+        for depth in [0, 1898, 1899, 1900, 2044, 2046, 2047, 2048] {
+            let run = |e: &mut Evaluator| {
+                let mut scope = Scope::default();
+                let track = read("(before)");
+                scope.insert("track".into(), track.clone());
+                let result = e.eval(read("(and (xar track 'ran) 'result)"), &scope, depth);
+                (result, track)
+            };
+            let (old, old_track) = run(&mut reference);
+            hits();
+            let (new, new_track) = run(&mut candidate);
+            match (old, new) {
+                (Ok(a), Ok(b)) => assert!(identical(&a, &b), "depth {depth}"),
+                (Err(a), Err(b)) => assert_eq!(a, b, "depth {depth}"),
+                _ => panic!("result kind differs at depth {depth}"),
+            }
+            assert!(crate::eval::structurally_equal(&old_track, &new_track));
+            assert_eq!(hits() > 0, native() && depth < 1899, "depth {depth}");
+        }
     }
 }
 

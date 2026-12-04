@@ -1,0 +1,12 @@
+
+running 7 tests
+test eval::base::short_circuit_tests::short_circuit_arity_truth_identity_and_errors ... ok
+test eval::base::short_circuit_tests::short_circuit_changed_registry_cell_preserves_descriptor_identity ... ok
+test eval::base::short_circuit_tests::short_circuit_depth_and_effect_order ... ok
+test eval::base::short_circuit_tests::short_circuit_entry_guards_and_exposed_expansion ... ok
+test eval::base::short_circuit_tests::short_circuit_live_suffix_after_predicate ... ok
+test eval::base::short_circuit_tests::short_circuit_rejects_another_registered_expander_after_restore ... ok
+test eval::base::short_circuit_tests::short_circuit_snapshots_slots_but_shares_expression_identity ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 227 filtered out; finished in 0.36s
+

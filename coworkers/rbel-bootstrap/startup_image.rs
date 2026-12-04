@@ -405,6 +405,8 @@ impl Evaluator {
             codex: None,
             #[cfg(rbel_startup_images)]
             image_let: None,
+            #[cfg(rbel_startup_images)]
+            short_circuit: None,
             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
             expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
