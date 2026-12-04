@@ -58,6 +58,8 @@ fn canonical_private_if_and_quote(evaluator: &Evaluator) -> bool {
     use super::super::super::Reader;
 
     if !canonical_private_if(evaluator) { return false; }
+    let Some(Value::Closure(branch)) = evaluator.globals.get("bootstrap-expand-if") else { return false };
+    if !protected_closure_source(branch) || !protected_syntax(&evaluator.globals["if"]) { return false; }
     let Some(Value::Closure(quote)) = super::super::library::Library::private_static_macro_target(
         &evaluator.globals, "quote", "bootstrap-expand-quote",
     ) else { return false };
@@ -68,6 +70,40 @@ fn canonical_private_if_and_quote(evaluator: &Evaluator) -> bool {
     let source = "(join (lit prim cdr) (join (join (car (lit)) value) nil))";
     same_syntax(&parameters, &quote.parameters)
         && Reader::new(source).read_one().is_ok_and(|body| same_syntax(&body, &quote.body))
+        && protected_syntax(&evaluator.globals["quote"])
+        && protected_closure_source(&quote)
+        && protected_macro_registry(evaluator.globals["bootstrap-primitives"].clone())
+}
+
+// Call only after matching a finite descriptor or closure source. Image aliases
+// can share a cell with the public globe, which the dependency walk skips.
+fn protected_syntax(value: &Value) -> bool {
+    let Value::Pair(pair) = value else { return true };
+    let parts = pair.borrow();
+    pair.compiled_syntax.get() && protected_syntax(&parts.0) && protected_syntax(&parts.1)
+}
+
+fn protected_closure_source(closure: &super::Closure) -> bool {
+    protected_syntax(&closure.parameters) && protected_syntax(&closure.body)
+}
+
+fn protected_macro_registry(mut entries: Value) -> bool {
+    // Lookup takes the first matching key. A change to any earlier link or
+    // key can redirect it. The quoted expansion itself calls (lit prim cdr).
+    let mut required = std::collections::HashSet::from(["bootstrap-expand-if", "bootstrap-expand-quote", "cdr"]);
+    while let Value::Pair(link) = entries {
+        if !link.compiled_syntax.get() { return false; }
+        let (entry, tail) = link.borrow().clone();
+        if let Value::Pair(cell) = entry {
+            if !cell.compiled_syntax.get() { return false; }
+            if let Value::Symbol(key) = &cell.borrow().0 {
+                required.remove(key.as_ref());
+                if required.is_empty() { return true; }
+            }
+        }
+        entries = tail;
+    }
+    false
 }
 
 type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, &'static [(usize, &'static str)], Option<NativeCondition>);
@@ -307,7 +343,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
             literals[index] = literal;
         }
         if let Some(code) = code {
-            plan.push((closure, arity, code, condition));
+            plan.push((closure, arity, code, condition, name, ordinary_macro));
         }
     }
     for (name, expected) in [
@@ -333,10 +369,13 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
     protect_dependencies(evaluator);
     let dependencies = evaluator.compiler_dependencies();
     evaluator.compiled_literals = literals;
-    for (closure, arity, code, condition) in plan {
+    for (closure, arity, code, condition, name, ordinary_macro) in plan {
         // Optional plans are certified once under the same dependency epoch.
         // A refused optional proof leaves the rest of the native group intact.
-        let admitted = condition.is_none_or(|check| check(evaluator));
+        let source_protected = (!ordinary_macro && name != "bootstrap-expand-if")
+            || protected_closure_source(&closure);
+        let descriptor_protected = !ordinary_macro || protected_syntax(&evaluator.globals[name]);
+        let admitted = source_protected && descriptor_protected && condition.is_none_or(|check| check(evaluator));
         closure.aot.set(admitted.then_some(Plan { dependencies, arity, code }));
     }
     true
@@ -591,6 +630,32 @@ mod tests {
         Primitive::Xar.call(&mut evaluator, &[returned_value, parse("'new-empty-value")]).unwrap();
         let expanded = evaluator.call(Value::Closure(transformer), vec![], &scope, 0).unwrap();
         crate::assert_value(&expanded, "new-empty-value");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn compiled_ordinary_or_requires_tracked_macro_dependencies() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let e = evaluator();
+        assert!(canonical_private_if_and_quote(&e));
+        let Some(Value::Closure(quote)) = super::super::super::library::Library::private_static_macro_target(
+            &e.globals, "quote", "bootstrap-expand-quote",
+        ) else { panic!("expected the bundled private quote"); };
+        let registry = &e.globals["bootstrap-primitives"];
+        for cell in [
+            cdr(&e.globals["if"]).unwrap(),
+            e.globals["quote"].clone(),
+            quote.parameters.clone(),
+            cdr(&quote.body).unwrap(),
+            registry.clone(),
+            car(registry).unwrap(),
+        ] {
+            let Value::Pair(pair) = cell else { panic!("expected a syntax or registry pair"); };
+            assert!(pair.compiled_syntax.replace(false));
+            assert!(!canonical_private_if_and_quote(&e));
+            pair.compiled_syntax.set(true);
+            assert!(canonical_private_if_and_quote(&e));
+        }
     }
 
     #[cfg(rbel_startup_images)]
