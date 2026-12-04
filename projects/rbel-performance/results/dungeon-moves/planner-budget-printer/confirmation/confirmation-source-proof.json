@@ -1,0 +1,14 @@
+{
+  "base": "2eaf829",
+  "runtime_commit": "695e192",
+  "source_and_runtime_sha_unchanged": true,
+  "native_test_threads": 4,
+  "native_mode": "repository Rust test harness supports parallel correctness; explicit four threads; not a benchmark comparison",
+  "expected_native_count": 192,
+  "official_docs": {
+    "areas/rbel/benchmark.rbel.md": "bdeb7afc8afff015fe29b3fbacce586020ba0ac3fc773d54e840e32f1631a49c",
+    "areas/rbel/benchmark-graph.rbel.md": "8a7eb0947aa43556b359ecfc07d0e134fb8aca180d1c41e3f25494eea454888e",
+    "areas/rbel/benchmark-slow.rbel.md": "2836a8875a1d349092936bb1c40b4945d589e01d3cf1443c6d035c68eb974aea"
+  },
+  "builds_tests_before_timing": true
+}

@@ -1,0 +1,11 @@
+{
+  "base": "2eaf829",
+  "runtime_source_prefixes_identical": {
+    "eval.rs": "c232e24bd3203e535fc2510129b900c0ef5d01b7303f3d898abfb2f507339c9e",
+    "aot.rs": "37d5d35e6b1bdf1705ae797772e842dbd71a59c290dc5ec3761bdb63f76ae918",
+    "compile_bel.py": "4bec8279512cb8ad8300f0aea811df592d64010fbe542be58b0ba9394464c498",
+    "base.rs": "ed4dd5a968917cddd7dfd57e7754ccb58c33538295424691fab17c95139d30c4"
+  },
+  "test_only_probe_shape": "one cell cyclic current globe, missing symbol, unchanged512fuel",
+  "existing_formatting_guard_used_only_by_guarded_probe": true
+}

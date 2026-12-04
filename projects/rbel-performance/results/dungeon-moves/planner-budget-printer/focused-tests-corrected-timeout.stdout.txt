@@ -1,0 +1,4 @@
+
+running 5 tests
+test eval::base::aot::tests::compiler_cell_index_cold_long_lookup_never_builds_and_ordinary_lookup_upgrades ... ok
+test eval::base::aot::tests::compiler_cell_index_declines_malformed_cyclic_and_alternate_operands ... 

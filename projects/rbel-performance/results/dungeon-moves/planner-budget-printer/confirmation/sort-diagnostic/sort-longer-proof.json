@@ -1,0 +1,7 @@
+{
+  "only_change": "bel-sort-integers calls=10000",
+  "original_sha256": "bdeb7afc8afff015fe29b3fbacce586020ba0ac3fc773d54e840e32f1631a49c",
+  "scratch_sha256": "7ec02e606bcd18c6567c79af6bb5b69dad8a882a7a1a5d2c716fc079fd44ef64",
+  "complete_root_cases": 54,
+  "paired_runs": 1
+}

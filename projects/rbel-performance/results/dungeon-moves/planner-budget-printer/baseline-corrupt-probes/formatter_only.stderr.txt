@@ -1,0 +1,1 @@
+BASELINE_CORRUPT_GLOBE before kind=formatter_only spine_cells=1 cyclic=true fuel=512 key=missing

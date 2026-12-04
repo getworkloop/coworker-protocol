@@ -1,0 +1,10 @@
+
+running 4 tests
+test eval::base::aot::planner_decline_tests::planner_decline_does_not_bypass_ordinary_user_error_formatting ... ok
+test eval::base::aot::planner_decline_tests::planner_decline_exact_cyclic_current_globe_shared_512_normal_formatter ... PLANNER_DECLINE normal_lookup spine_cells=1 cyclic_current_globe=true key=missing shared_fuel=512 formatting=false
+ok
+test eval::base::aot::planner_decline_tests::planner_decline_lookup_success_absence_and_finite_budget_controls ... ok
+test eval::base::aot::planner_decline_tests::planner_decline_nested_region_budgets_never_enter_cyclic_globe_printer ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 188 filtered out; finished in 10.86s
+

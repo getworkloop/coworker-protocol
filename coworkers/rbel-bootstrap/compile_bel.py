@@ -259,7 +259,8 @@ def known_atom(form):
 
 
 class Lower:
-    def __init__(self, name, params):
+    def __init__(self, name, params, internal_errors=False):
+        self.internal_errors = internal_errors
         self.name = name
         self.rest = params if name in bounded_rest else None
         if self.rest is not None:
@@ -339,6 +340,12 @@ class Lower:
         if op == "type":
             return f"type_value(evaluator, {sub(args[0])})?"
         if op == "err":
+            # Planner budget aborts are internal control flow, not user errors.
+            # Never enter the Bel printer while declining speculative work.
+            if self.internal_errors and len(args) == 1 and isinstance(args[0], str) and args[0].startswith("'"):
+                # Keep unrelated generated constant indices unchanged.
+                sub(args[0])
+                return f"Err::<Value, String>({json.dumps(args[0][1:])}.into())?"
             return f"{{ let error = {sub(args[0])}; Err::<Value, String>(evaluator.error_text(error))? }}"
         if op in ("car", "cdr"):
             return f"{op}({ref(args[0])})?"
@@ -791,7 +798,8 @@ def read_optimizer_helper(name, file="bootstrap-optimizer.bel"):
 
 def lower_optimizer_helper(name, file="bootstrap-optimizer.bel"):
     parameters, helper = read_optimizer_helper(name, file)
-    lower = Lower(name, parameters)
+    lower = Lower(name, parameters,
+                  internal_errors=file in ("public-optimizer.bel", "public-regions.bel"))
     code = lower.render(helper)
     if lower.literals:
         raise ValueError(f"{name} needs a registered closure for its literal slots")
@@ -1079,15 +1087,22 @@ def render():
         "const PUBLIC_REGION: Option<PublicLowerer> = Some(public_region_root);",
         f"const PUBLIC_LIBRARY: &[&str] = &[{names}];",
     ]
+    planner_tests = [
+        "#[cfg(test)]",
+        "const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[",
+        *[f"    ({json.dumps(name)}, {call_name(name)})," for name in
+          ("public-plan-cell", "public-region-contains", "public-region-fresh")],
+        "];",
+    ]
     return "\n".join(storage + [f"const LITERALS: usize = {literal_count};"] + public +
-                     out + ["const NATIVE: &[Entry] = &[", *table, "];", ""])
+                     out + planner_tests + ["const NATIVE: &[Entry] = &[", *table, "];", ""])
 
 if __name__ == "__main__":
     output = Path(sys.argv[1])
     try:
         text = render()
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
-        text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\n"
+        text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
                 "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_LIBRARY: &[&str] = &[];\n")

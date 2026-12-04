@@ -1,0 +1,7 @@
+
+running 2 tests
+test eval::base::changed_operand_list_still_gets_validated_on_static_cache_hit ... ok
+test eval::startup_image::tests::image_restores_prepared_static_expansion_and_uses_live_registry ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 190 filtered out; finished in 0.02s
+

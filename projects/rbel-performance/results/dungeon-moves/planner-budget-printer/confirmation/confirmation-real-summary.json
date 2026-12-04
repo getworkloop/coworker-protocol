@@ -1,0 +1,106 @@
+{
+  "startup": {
+    "candidate": {
+      "samples_ms": [
+        22.0,
+        21.0,
+        21.0,
+        21.0,
+        21.0
+      ],
+      "median_ms": 21.0,
+      "min_ms": 21.0,
+      "max_ms": 22.0
+    },
+    "baseline": {
+      "samples_ms": [
+        22.0,
+        21.0,
+        21.0,
+        21.0,
+        21.0
+      ],
+      "median_ms": 21.0,
+      "min_ms": 21.0,
+      "max_ms": 22.0
+    }
+  },
+  "load_prepared_adventure": {
+    "candidate": {
+      "samples_ms": [
+        18690.0,
+        18767.0,
+        18812.0,
+        18741.0,
+        18720.0
+      ],
+      "median_ms": 18741.0,
+      "min_ms": 18690.0,
+      "max_ms": 18812.0
+    },
+    "baseline": {
+      "samples_ms": [
+        18789.0,
+        18814.0,
+        18907.0,
+        18886.0,
+        18773.0
+      ],
+      "median_ms": 18814.0,
+      "min_ms": 18773.0,
+      "max_ms": 18907.0
+    }
+  },
+  "examine_bell": {
+    "candidate": {
+      "samples_ms": [
+        249.0,
+        248.0,
+        250.0,
+        247.0,
+        247.0
+      ],
+      "median_ms": 248.0,
+      "min_ms": 247.0,
+      "max_ms": 250.0
+    },
+    "baseline": {
+      "samples_ms": [
+        247.0,
+        250.0,
+        249.0,
+        247.0,
+        249.0
+      ],
+      "median_ms": 249.0,
+      "min_ms": 247.0,
+      "max_ms": 250.0
+    }
+  },
+  "leave_crypt": {
+    "candidate": {
+      "samples_ms": [
+        275.0,
+        275.0,
+        275.0,
+        271.0,
+        277.0
+      ],
+      "median_ms": 275.0,
+      "min_ms": 271.0,
+      "max_ms": 277.0
+    },
+    "baseline": {
+      "samples_ms": [
+        274.0,
+        276.0,
+        283.0,
+        274.0,
+        275.0
+      ],
+      "median_ms": 275.0,
+      "min_ms": 274.0,
+      "max_ms": 283.0
+    }
+  }
+}

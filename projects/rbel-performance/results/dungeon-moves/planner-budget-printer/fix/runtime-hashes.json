@@ -1,0 +1,7 @@
+{
+  "base": "2eaf829",
+  "candidate_sha256": "f4e8845ab9aeb02316c94bc4a20d0975f26211ea21da128df89afe8fc8c0d29a",
+  "tests_sha256": "96272b1090a0b61cb532a21842dc2bf28cb8087bdbd1776a57d0f12dc3d8e8b2",
+  "control_transcript": "/tmp/rbel-profile-after-len/control.json",
+  "control_sha256": "e75c984165f7dec838e027d1a43e86ea7b37a91ee1f54347dcc4f84e18108234"
+}

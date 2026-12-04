@@ -1,0 +1,1 @@
+PLANNER_DECLINE normal_lookup spine_cells=1 cyclic_current_globe=true key=missing shared_fuel=512 formatting=false

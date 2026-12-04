@@ -1976,3 +1976,116 @@ mod binary_equality_tests {
         assert!(attempt(&mut e, &[symbol("a"), symbol("a")]).unwrap().is_none());
     }
 }
+
+#[cfg(test)]
+mod planner_decline_tests {
+    use super::*;
+    use crate::{Pair, Reader, eval::{Scope, symbol, proper_list}};
+
+    fn parse(text: &str) -> Value { Reader::new(text).read_one().unwrap() }
+    fn helper(name: &str) -> Option<PublicLowerer> {
+        PLANNER_DECLINE_TEST_HELPERS.iter()
+            .find_map(|&(key, code)| (key == name).then_some(code))
+    }
+    fn evaluator() -> Evaluator {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        e.load_repl().unwrap();
+        e
+    }
+    fn current_cycle(e: &mut Evaluator) -> (Value, Rc<Pair>) {
+        let previous = e.globals["globe"].clone();
+        let row = Value::pair(symbol("target"), symbol("kept"));
+        let cycle = Value::pair(row, Value::Nil);
+        let Value::Pair(link) = &cycle else { unreachable!() };
+        link.borrow_mut().1 = cycle.clone();
+        let link = link.clone();
+        e.runtime_call("rbel-bind", vec![symbol("globe"), cycle]).unwrap();
+        e.public_cells = None;
+        (previous, link)
+    }
+    fn restore(e: &mut Evaluator, previous: Value, link: Rc<Pair>) {
+        e.globals.insert("globe".into(), previous);
+        link.borrow_mut().1 = Value::Nil;
+    }
+
+    #[test]
+    fn planner_decline_exact_cyclic_current_globe_shared_512_normal_formatter() {
+        let Some(cell) = helper("public-plan-cell") else { return; };
+        let mut e = evaluator();
+        assert!(!e.formatting);
+        assert!(e.has_printer_bindings());
+        let (previous, link) = current_cycle(&mut e);
+        let globe = e.globals["globe"].clone();
+        let fuel = PUBLIC_LOOKUP_FUEL.with(Clone::clone);
+        assert_eq!(proper_list(fuel.clone()).unwrap().len(), 512);
+        eprintln!("PLANNER_DECLINE normal_lookup spine_cells=1 cyclic_current_globe=true key=missing shared_fuel=512 formatting=false");
+        let result = cell(&mut e, &[symbol("missing"), globe, fuel]);
+        restore(&mut e, previous, link);
+        assert_eq!(result.err().as_deref(), Some("public-plan-lookup-budget"));
+        assert!(!e.formatting);
+    }
+
+    #[test]
+    fn planner_decline_lookup_success_absence_and_finite_budget_controls() {
+        let Some(cell) = helper("public-plan-cell") else { return; };
+        let mut e = evaluator();
+        let target = Value::pair(symbol("target"), symbol("kept"));
+        let entries = list([Value::pair(symbol("other"), Value::Nil), target.clone()]);
+        let fuel = PUBLIC_LOOKUP_FUEL.with(Clone::clone);
+        assert!(identical(&cell(&mut e, &[symbol("target"), entries.clone(), fuel.clone()]).unwrap(), &target));
+        crate::assert_value(&cell(&mut e, &[symbol("missing"), entries.clone(), fuel]).unwrap(), "nil");
+        let result = cell(&mut e, &[symbol("target"), entries, list([Value::Nil])]);
+        assert_eq!(result.err().as_deref(), Some("public-plan-lookup-budget"));
+    }
+
+    #[test]
+    fn planner_decline_nested_region_budgets_never_enter_cyclic_globe_printer() {
+        let (Some(contains), Some(fresh)) = (helper("public-region-contains"), helper("public-region-fresh")) else { return; };
+        let mut e = evaluator();
+        assert!(!e.formatting);
+        assert!(e.has_printer_bindings());
+        let (previous, link) = current_cycle(&mut e);
+        // Contains enters its recursive car arm before that nested call exhausts.
+        let contains_result = contains(&mut e, &[symbol("needle"), parse("(left . right)"), list([Value::Nil])]);
+        // Fresh first finds the name, then exhausts in its own recursive call.
+        let fresh_result = fresh(&mut e, &[symbol("needle"), symbol("needle"), list([Value::Nil])]);
+        restore(&mut e, previous, link);
+        assert_eq!(contains_result.err().as_deref(), Some("public-region-budget"));
+        assert_eq!(fresh_result.err().as_deref(), Some("public-region-budget"));
+        assert!(!e.formatting);
+        crate::assert_value(&contains(&mut e, &[symbol("needle"), parse("(left needle)"), PUBLIC_LOOKUP_FUEL.with(Clone::clone)]).unwrap(), "t");
+        crate::assert_value(&contains(&mut e, &[symbol("needle"), parse("(quote needle)"), PUBLIC_LOOKUP_FUEL.with(Clone::clone)]).unwrap(), "nil");
+        crate::assert_value(&fresh(&mut e, &[symbol("needle"), symbol("other"), PUBLIC_LOOKUP_FUEL.with(Clone::clone)]).unwrap(), "needle");
+    }
+
+    #[test]
+    fn planner_decline_does_not_bypass_ordinary_user_error_formatting() {
+        let mut e = evaluator();
+        let value = parse("(ordinary error-payload)");
+        let expected = e.format_value(value.clone()).unwrap();
+        assert_eq!(e.error_text(value), expected);
+
+        let hits = list([Value::Nil]);
+        let mut scope = Scope::default();
+        scope.insert("printer-hits".into(), hits.clone());
+        let printer = e.eval(parse(
+            "(fn (message) (let changed (xdr printer-hits (join message (cdr printer-hits))) \"formatted-user-error\"))",
+        ), &scope, 0).unwrap();
+        e.globals.insert("rbel/print-text".into(), printer);
+        let user = e.runtime_form(parse("(err 'ordinary-user-error)"));
+        assert_eq!(user.err().as_deref(), Some("formatted-user-error"));
+        crate::assert_value(&cdr(&hits).unwrap(), "(ordinary-user-error)");
+        assert!(!e.formatting);
+
+        // Exercise a real generated ordinary static err arm as well. Its
+        // source remains on the printer path, unlike the planner-only context.
+        if let Some(code) = NATIVE.iter().find_map(|entry|
+            (entry.0 == "bootstrap-expand-fn").then_some(entry.4).flatten())
+        {
+            let result = code(&mut e, &[Value::Character('x'), Value::Nil]);
+            assert_eq!(result.err().as_deref(), Some("formatted-user-error"));
+            crate::assert_value(&cdr(&hits).unwrap(), "(invalid-bootstrap-parameters ordinary-user-error)");
+            assert!(!e.formatting);
+        }
+    }
+}

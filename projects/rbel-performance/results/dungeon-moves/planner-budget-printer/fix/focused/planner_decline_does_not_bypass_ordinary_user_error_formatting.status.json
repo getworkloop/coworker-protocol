@@ -1,0 +1,12 @@
+{
+  "name": "planner_decline_does_not_bypass_ordinary_user_error_formatting",
+  "command": [
+    "/private/tmp/rbel-planner-declines/native-tests",
+    "planner_decline_does_not_bypass_ordinary_user_error_formatting",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "returncode": 0,
+  "timed_out": false,
+  "elapsed_seconds": 2.024420976638794
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "normal_lookup",
+  "command": [
+    "/private/tmp/rbel-cold-index-trial/baseline-tests",
+    "eval::base::aot::tests::compiler_cell_baseline_corrupt_globe_normal_lookup",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "returncode": null,
+  "timed_out": true,
+  "timeout_seconds": 10
+}

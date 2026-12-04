@@ -1,0 +1,25 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-performance/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-performance/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+START native-full
+PASS native-full 255.63305187225342
+START wasm-planner
+PASS wasm-planner 11.143435001373291
+START wasm-canonical
+PASS wasm-canonical 24.27437424659729
+START wasm-len
+PASS wasm-len 1.1492891311645508
+START wasm-regions
+PASS wasm-regions 0.905602216720581
+START wasm-computed
+PASS wasm-computed 0.3172118663787842
+START wasm-static
+PASS wasm-static 0.255587100982666
+START wasm-changed-shape
+PASS wasm-changed-shape 0.28171229362487793
+START wasm-language
+PASS wasm-language 1.1383461952209473
+START wasm-errors
+PASS wasm-errors 0.28022027015686035

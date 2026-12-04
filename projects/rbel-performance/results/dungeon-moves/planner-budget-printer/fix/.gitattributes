@@ -1,0 +1,4 @@
+*.patch -whitespace
+*.diff -whitespace
+*.log -whitespace
+*.txt -whitespace
