@@ -1,0 +1,3 @@
+len-trial-empty 0.000137595
+len-trial-long 0.031882479
+len-trial-long-dynamic 0.031576733

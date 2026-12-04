@@ -1,0 +1,19 @@
+1 baseline 0.056576025
+1 candidate 0.008728758
+2 candidate 0.008049454
+2 baseline 0.056820546
+3 baseline 0.057301829
+3 candidate 0.008155933
+4 candidate 0.008164246
+4 baseline 0.056879150
+5 baseline 0.057490338
+5 candidate 0.008131038
+{
+  "median_ms": {
+    "baseline": 56.87915,
+    "candidate": 8.155933000000001
+  },
+  "improvement_percent": 85.66094430032798,
+  "within_1ms": false,
+  "passes_10percent": true
+}

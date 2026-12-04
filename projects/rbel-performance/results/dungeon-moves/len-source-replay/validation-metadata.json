@@ -1,0 +1,17 @@
+{
+  "commit": "a145b23000fc7f023033c29725100b76c4f0539f",
+  "baseline_binary": "/tmp/rbel-core-fix-18d5eb1/rbel",
+  "baseline_runtime_equivalent": "dca1e8a",
+  "protected_source_edits": false,
+  "files": {
+    "rbel": {
+      "path": "/tmp/rbel-len-source-replay/rbel",
+      "sha256": "cee925b837e678f55a7cc543ee8ba5fde23ae02cd6ff659756b8164ee521e0c3"
+    },
+    "tests": {
+      "path": "/tmp/rbel-len-source-replay/tests",
+      "sha256": "bd114174e8dbd1e62f239e9d5851e8c18352da8e207a0837893e6aa81e74f453"
+    }
+  },
+  "baseline_sha256": "5154d646b2e04d3bfa26166bed803eea12430aab6e960295b2396cddb13d2410"
+}

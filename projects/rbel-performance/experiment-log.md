@@ -2621,6 +2621,28 @@ An excluded priming pair preceded five serial alternating real PTY pairs. Every 
 Retain the generic correctness fix for review and merge this milestone before continuing. The rejected performance cache remains archived. The end-to-end 20 ms goal is still open; next priorities are the measured len and withs component misses.
 
 
+## Original-source len replay trial
+
+Status planned on merged `dca1e8a`. PR #65 merged after full verification, and its main tree exactly matches the verified branch. Start branch codex/rbel-len-source-replay from this milestone. The core-only binary built from 18d5eb1 is runtime-source-equivalent to the new main and can serve as the paired control.
+
+Hypothesis: most of the 59.088 ms eight-item dynamic len case is public self-interpreter/composition overhead. Add len to the existing FUNCTIONS and SUPPORT membership lists so the already Bel-parsed original PG definition runs through the guarded private VM, using its existing compose, reduce, inc and arithmetic. This is source replay through the existing execution machinery, with no Rust length algorithm or replacement Bel body. Existing dependency, source, mutation, dynamic-stack and scheduling guards must remain intact. Two metadata changes are the first screen; reject unsupported broadening rather than add a function-specific implementation.
+
+Primary is the unchanged official len-eight-symbols-dynamic benchmark, with a 1 ms checkpoint. Preserve its input, lock/err bindings and canonical numeric expectation. Measure five alternating baseline/candidate samples after nearest correctness checks. Include empty and longer spines, original-source/body and zero-literal identity, nonzero result freshness, improper inputs, helper redefinitions/mutations, dynamic helper shadows, aliases and scheduler restrictions. Check large/cyclic behavior without weakening the original inputs. Confirm the real exit path and all benchmark/test guardrails for any retained change.
+
+This experiment begins after the rejected private cache and merged generic correctness fix. Their implementations are not part of the new candidate. The collective 12-hour ceiling and conservative 07:00 UTC stop remain in force, with up to two hours reserved for confirmation/debrief. Finish each stage as soon as its evidence permits.
+
+
+## Len source replay clears the initial screen
+
+The candidate changes only two membership entries in library.rs: len joins FUNCTIONS and SUPPORT. Eleven focused semantic tests pass, including exact original parameters/body with no native plan, the actual public zero literal and aliases in one evaluator, nonzero result freshness, eleven transitive helper rebindings, dynamic/lexical helper shadows, improper-input nonlocal error payloads, source mutation, queued argument mutation and cyclic-spine repair before parameter binding. A cyclic element inside a finite spine is not traversed. No protected source or Rust length algorithm changes.
+
+The initial fixtures exposed two harness mistakes, preserved with their failed runs. A returning error handler on an improper len input resumes the failed computation and also loops in the frozen baseline; the error comparison now uses a nonlocal handler, while the primary proper-list benchmark retains its exact original returning handler. The scheduler fixture initially used private fu as a public binding; it now evaluates a runtime form with the actual public len descriptor and queued worker. Neither correction weakens the primary or requires a production workaround.
+
+Five alternating exact official len-eight-symbols-dynamic pairs pass all expectations: baseline median 56.879150 ms, candidate 8.155933 ms, an 85.660944% reduction. The 1 ms target is still missed. Three alternating controls pass: empty 0.412295 → 0.137595 ms, 32-item plain 229.889058 → 31.882479 ms, 32-item dynamic 234.734817 → 31.966563 ms. This clears the 10% screen and warrants full validation; it does not establish end-to-end improvement or retention yet. Raw screen and controls are temporarily in /tmp/rbel-len-source-replay and will be packaged with confirmation evidence.
+
+Freeze this candidate before full native/Wasm, all 62 document cases and five warm real workflow pairs. Do not build or time another candidate concurrently. Investigate the residual approximately linear cost only after confirmation, starting with original private inc/composition/arithmetic rather than a Rust implementation of length. Merge a verified milestone before further production work.
+
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

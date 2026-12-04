@@ -1,0 +1,5 @@
+{"name": "dotted-tail-handler", "seconds": 10.004223958123475, "timeout": true, "stdout": "None", "stderr": "None"}
+{"name": "atomic-input-handler", "seconds": 10.004571250174195, "timeout": true, "stdout": "None", "stderr": "None"}
+{"name": "dynamic-compose-shadow", "seconds": 0.01718662492930889, "code": 0, "stdout": "shadow\n", "stderr": ""}
+{"name": "dynamic-len-shadow", "seconds": 0.014929417055100203, "code": 0, "stdout": "shadow\n", "stderr": ""}
+{"name": "lexical-len-shadow", "seconds": 0.020414124941453338, "code": 0, "stdout": "shadow\n", "stderr": ""}
