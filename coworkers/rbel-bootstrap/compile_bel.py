@@ -53,7 +53,7 @@ rbel/reader-step rbel/reader-iterate rbel/reader-form
 # Bound recursive expansion so the generated plan stays within the VM depth margin.
 bounded_rest = {"bootstrap-expand-if": 12, "bootstrap-expand-and": 12, "bootstrap-expand-or": 12}
 ordinary_macro_sources = {
-    "and": ("bootstrap-control.bel", "bootstrap-expand-and", "canonical_private_if"),
+    "and": ("bootstrap-control.bel", "bootstrap-expand-and", "canonical_private_if_and_quote"),
     "or": ("bootstrap-control.bel", "bootstrap-expand-or", "canonical_private_if_and_quote"),
 }
 # Pass these fixed parser results directly into their destructuring callers.
