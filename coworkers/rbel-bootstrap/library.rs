@@ -8,7 +8,7 @@ mod closure_regions;
 const FUNCTIONS: &[&str] = &[
     "no", "atom", "pair", "char", "proper", "string", "mem", "in", "find",
     "get", "begins", "caris", "rev", "snap", "cadr", "cddr", "caddr",
-    "append", "cons", "snoc", "all", "some", "reduce", "map", "keep",
+    "append", "cons", "snoc", "all", "some", "reduce", "map", "keep", "len",
 ];
 const DEPENDENCIES: &[&str] = &[
     "id", "type", "car", "cdr", "join", "=", "list", "let", "fn", "and", "or",
@@ -42,7 +42,7 @@ const SPECIALIZED: &[(&str, &str)] = &[
 ];
 const SUPPORT: &[&str] = &[
     "con", "compose", "combine", "cand", "cor", "foldr", "fuse", "is", "of",
-    "idfn", "split", "numr", "numi", "srnum", "srden", "buildnum",
+    "idfn", "split", "numr", "numi", "srnum", "srden", "buildnum", "len",
 ];
 const CONSTANTS: &[&str] = &["i0", "i1", "i2", "i10", "i16", "srzero", "srone"];
 
@@ -603,6 +603,194 @@ mod tests {
             crate::assert_value(&proper_list(original).unwrap()[0], "(quote first)");
         }
 
+    }
+
+}
+
+#[cfg(all(test, any(rbel_startup_images, rbel_compile_builder)))]
+mod len_bridge_trial_tests {
+    use super::*;
+
+    fn enabled() -> bool { std::env::var_os("RBEL_AOT_DISABLE").is_none() }
+    fn source(e: &Evaluator) -> Value {
+        symbol_bindings(e.globals["globe"].clone()).unwrap()["len"].clone()
+    }
+    fn evaluate(e: &mut Evaluator, text: &str) -> Value {
+        e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn len_bridge_is_the_original_parsed_body_not_a_native_algorithm() {
+        if !enabled() { return }
+        let e = Evaluator::for_stdin_document().unwrap();
+        let public = source(&e);
+        let Value::Pair(pair) = &public else { panic!("public descriptor") };
+        let (name, target) = e.library.targets.get(&Rc::as_ptr(pair)).unwrap();
+        assert_eq!(name.as_ref(), "len");
+        let Value::Closure(host) = target else { panic!("replayed closure") };
+        let parts = proper_list(public).unwrap();
+        assert!(base::aot::same_syntax(&parts[3], &host.parameters));
+        assert!(base::aot::same_syntax(&parts[4], &host.body));
+        // No generated native plan: execute the replayed PG body in the VM.
+        assert!(host.aot.get().is_none());
+    }
+
+    #[test]
+    fn len_bridge_matches_reference_and_preserves_input_spines() {
+        if !enabled() { return }
+        for length in [0, 8, 32] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let items = Value::list((0..length).map(|_| symbol("item")), Value::Nil);
+            let original_tail = match &items { Value::Pair(p) => Some(p.borrow().1.clone()), _ => None };
+            let public = source(&e);
+            let Value::Pair(pair) = &public else { unreachable!() };
+            let key = Rc::as_ptr(pair);
+            let globe = e.globals["globe"].clone();
+            let result = proper_list(e.fast_library(&[public, list([items.clone()]), Value::Nil, globe]).unwrap()).unwrap();
+            assert_eq!(result.len(), 1);
+            e.library.targets.remove(&key);
+            let reference = e.evaluate_bel(list([symbol("len"), list([symbol("quote"), items.clone()])])).unwrap();
+            assert!(e.values_equal(result[0].clone(), reference).unwrap());
+            if let Some(tail) = original_tail {
+                let Value::Pair(p) = &items else { unreachable!() };
+                assert!(identical(&tail, &p.borrow().1));
+            }
+        }
+    }
+
+    #[test]
+    fn len_bridge_declines_rebound_transitive_helpers() {
+        if !enabled() { return }
+        for helper in ["len", "no", "cdr", "compose", "reduce", "inc", "+", "apply", "or", "list", "idfn"] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let public = source(&e);
+            let globe = e.globals["globe"].clone();
+            let call = [public, list([list([symbol("a")])]), Value::Nil, globe];
+            assert!(!matches!(e.fast_library(&call).unwrap(), Value::Nil));
+            evaluate(&mut e, &format!("(xdr (get '{helper} globe id) nil)"));
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "helper {helper}");
+        }
+    }
+
+    #[test]
+    fn len_bridge_declines_mutated_source_and_improper_inputs() {
+        if !enabled() { return }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let public = source(&e);
+        let globe = e.globals["globe"].clone();
+        assert!(matches!(e.fast_library(&[public.clone(), list([symbol("tail")]), Value::Nil, globe.clone()]).unwrap(), Value::Nil));
+        evaluate(&mut e, "(xdr len nil)");
+        assert!(matches!(e.fast_library(&[public, list([Value::Nil]), Value::Nil, globe]).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    fn len_empty_and_alias_reuse_the_actual_public_zero_in_one_evaluator() {
+        if !enabled() { return }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let public = source(&e);
+        let fields = proper_list(public.clone()).unwrap();
+        let body = proper_list(fields[4].clone()).unwrap();
+        let zero = body[2].clone();
+        evaluate(&mut e, "(set len-trial-alias len)");
+        let actual = evaluate(&mut e, "(len nil)");
+        let alias = evaluate(&mut e, "(len-trial-alias nil)");
+        assert!(identical(&actual, &zero), "replayed zero must be the public body's literal");
+        assert!(identical(&alias, &zero), "alias must return the same public zero");
+        let Value::Pair(pair) = &public else { unreachable!() };
+        e.library.targets.remove(&Rc::as_ptr(pair));
+        let reference = evaluate(&mut e, "(len nil)");
+        assert!(identical(&actual, &reference));
+        assert!(identical(&reference, &zero));
+    }
+
+    #[test]
+    fn len_nonzero_result_freshness_matches_reference_in_one_evaluator() {
+        if !enabled() { return }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let public = source(&e);
+        let first = evaluate(&mut e, "(len '(a b c))");
+        let second = evaluate(&mut e, "(len '(a b c))");
+        let candidate_shared = identical(&first, &second);
+        let Value::Pair(pair) = &public else { unreachable!() };
+        e.library.targets.remove(&Rc::as_ptr(pair));
+        let reference_first = evaluate(&mut e, "(len '(a b c))");
+        let reference_second = evaluate(&mut e, "(len '(a b c))");
+        assert_eq!(candidate_shared, identical(&reference_first, &reference_second));
+        assert!(e.values_equal(first, reference_first).unwrap());
+    }
+
+    #[test]
+    fn len_public_errors_dynamic_and_lexical_helpers_keep_their_behavior() {
+        for text in [
+            "(dyn compose (fn fs (fn args 'shadow)) (len '(a)))",
+            "(dyn len (fn (xs) 'shadow) (len '(a)))",
+            "(let len (fn (xs) 'shadow) (len '(a)))",
+        ] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            crate::assert_value(&evaluate(&mut e, text), "shadow");
+        }
+    }
+
+    #[test]
+    fn len_queued_thread_mutation_precedes_parameter_binding() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = crate::Reader::new(concat!(
+            "(let args (list '(before)) ",
+            " (let worker (fu (s r m) ",
+            "   (let changed (xar args '(after after)) (mev s r m))) ",
+            "  (let other (list (list (list worker) nil)) ",
+            "   (= (applylit (cdr (get 'len globe id)) args nil nil nil (list other globe)) ",
+            "      (len '(after after))))))",
+        )).read_one().unwrap();
+        let result = e.runtime_form(form).unwrap();
+        crate::assert_value(&result, "t");
+    }
+
+    #[test]
+    fn len_does_not_traverse_a_cyclic_element_in_a_finite_spine() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let result = evaluate(&mut e, concat!(
+            "(let payload (list 'cycle) ",
+            " (let changed (xdr payload payload) ",
+            "  (let count (len (list payload)) ",
+            "   (let restored (xdr payload nil) (= count (len '(item)))))))",
+        ));
+        crate::assert_value(&result, "t");
+    }
+
+
+    #[test]
+    fn len_improper_error_payload_matches_reference_with_nonlocal_handler() {
+        if !enabled() { return }
+        for argument in ["'(a . tail)", "'tail"] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let public = source(&e);
+            let text = format!("(ccc (fn (escape) (dyn lock t (dyn err (fn (message) (escape (list 'caught message))) (len {argument})))))");
+            let candidate = evaluate(&mut e, &text);
+            let Value::Pair(pair) = &public else { unreachable!() };
+            e.library.targets.remove(&Rc::as_ptr(pair));
+            let reference = evaluate(&mut e, &text);
+            let fields = proper_list(candidate.clone()).unwrap();
+            crate::assert_value(&fields[0], "caught");
+            assert!(e.values_equal(candidate, reference).unwrap());
+        }
+    }
+
+    #[test]
+    fn len_cyclic_spine_can_be_broken_by_queued_worker_before_binding() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = crate::Reader::new(concat!(
+            "(let xs (list 'item) ",
+            " (let made-cycle (xdr xs xs) ",
+            "  (let args (list xs) ",
+            "   (let worker (fu (s r m) ",
+            "     (let changed (xdr xs nil) (mev s r m))) ",
+            "    (let other (list (list (list worker) nil)) ",
+            "     (= (applylit (cdr (get 'len globe id)) args nil nil nil (list other globe)) ",
+            "        (len '(item))))))))",
+        )).read_one().unwrap();
+        let result = e.runtime_form(form).unwrap();
+        crate::assert_value(&result, "t");
     }
 
 }
