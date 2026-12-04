@@ -29,6 +29,11 @@ enum ControlForm {
 
 const TEMPLATE_CALL_LIMIT: usize = 64;
 
+#[cfg(all(test, rbel_startup_images))]
+std::thread_local! {
+    static FIXED_QUASIQUOTE_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 struct TemplateCall {
     source: Value,
     callable: Value,
@@ -596,6 +601,8 @@ impl Evaluator {
             image_let: None,
             #[cfg(rbel_startup_images)]
             short_circuit: None,
+            #[cfg(rbel_startup_images)]
+            fixed_quasiquote: None,
             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
@@ -913,6 +920,13 @@ impl Evaluator {
             }
             let callable = self.lookup_symbol(&machine.scope, name)?;
             #[cfg(rbel_startup_images)]
+            if name.as_ref() == "quasiquote" && pair.restored && pair.compiled_syntax.get() {
+                if let Some(value) = self.lower_fixed_quasiquote(&callable, &operands, machine) {
+                    machine.recycle_operands(operands);
+                    return Ok(Step::Done(value));
+                }
+            }
+            #[cfg(rbel_startup_images)]
             if name.as_ref() == "let" && pair.restored {
                 if let [Value::Symbol(binding), initializer, body @ Value::Pair(body_pair)] = operands.as_slice() {
                     if self.image_let_eligible(&callable, body_pair, machine) {
@@ -961,6 +975,32 @@ impl Evaluator {
                 syntax: pair, operands, operand_revision: self.expansion_revision,
             },
         ))
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn lower_fixed_quasiquote(&self, callable: &Value, operands: &[Value], machine: &Machine) -> Option<Value> {
+        let plan = self.fixed_quasiquote.as_ref()?;
+        if machine.depth >= 1800 || !self.trusted_bundled_dependencies_current()
+            || !identical(callable, &plan.operator)
+            || machine.scope.get("quote").is_some_and(|local| !identical(local, &plan.quote))
+        { return None; }
+        let [Value::Pair(template)] = operands else { return None };
+        let template = template.borrow();
+        let (literal @ Value::Symbol(name), Value::Pair(tail)) = &*template else { return None };
+        if name.as_ref() == "unquote" { return None; }
+        let tail = tail.borrow();
+        let (Value::Pair(substitution), Value::Nil) = &*tail else { return None };
+        let substitution = substitution.borrow();
+        let (Value::Symbol(operator), Value::Pair(input)) = &*substitution else { return None };
+        if operator.as_ref() != "unquote" { return None; }
+        let input = input.borrow();
+        let (Value::Symbol(variable), Value::Nil) = &*input else { return None };
+        let value = machine.scope.get(variable)?.clone();
+        #[cfg(test)]
+        FIXED_QUASIQUOTE_HITS.with(|hits| hits.set(hits.get() + 1));
+        // An interned literal and a bound symbol have no intervening effects.
+        // Keep their identities and allocate both output cells on every call.
+        Some(list([literal.clone(), value]))
     }
 
     #[cfg(rbel_startup_images)]
@@ -1657,6 +1697,83 @@ fn computed_macro_operator_mutation_does_not_cache_captured_operands() {
             assert!(pair.host_expansion.borrow().is_some());
         }
         crate::assert_value(&evaluator.runtime_form(syntax).unwrap(), "new");
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod fixed_quasiquote_tests {
+    use super::*;
+
+    fn read(source: &str) -> Value { crate::Reader::new(source).read_one().unwrap() }
+    fn native() -> bool {
+        aot::has_generated_native_entries() && std::env::var_os("RBEL_AOT_DISABLE").is_none()
+    }
+    fn hits() -> usize { FIXED_QUASIQUOTE_HITS.with(|hits| hits.replace(0)) }
+
+    fn restored_probe(mut seed: Evaluator) -> (Evaluator, Value) {
+        seed.globals.insert("private-quasiquote-probe".into(),
+            read("(quasiquote (prefix (unquote item)))"));
+        let image = seed.encode_startup(&Value::Nil).unwrap();
+        let mut evaluator = Evaluator::restore_library(Document::stdin().unwrap(), &image).unwrap();
+        evaluator.seal_trusted_bundled_dependencies();
+        let probe = evaluator.globals["private-quasiquote-probe"].clone();
+        (evaluator, probe)
+    }
+
+    #[test]
+    fn fixed_quasiquote_uses_live_capture_and_makes_two_fresh_spines() {
+        let (mut evaluator, probe) = restored_probe(Evaluator::for_stdin_document().unwrap());
+        assert_eq!(evaluator.fixed_quasiquote.is_some(), native());
+        let input = read("(held value)");
+        let mut scope = Scope::default();
+        scope.insert("item".into(), input.clone());
+        hits();
+        let first = evaluator.eval(probe.clone(), &scope, 0).unwrap();
+        let second = evaluator.eval(probe.clone(), &scope, 0).unwrap();
+        assert_eq!(hits(), usize::from(native()) * 2);
+        let first_tail = pair_field(&first, false).unwrap();
+        let second_tail = pair_field(&second, false).unwrap();
+        assert!(!identical(&first, &second));
+        assert!(!identical(&first_tail, &second_tail));
+        assert!(identical(&pair_field(&first_tail, true).unwrap(), &input));
+        assert!(identical(&pair_field(&second_tail, true).unwrap(), &input));
+        Primitive::Xar.call(&mut evaluator, &[first_tail, read("'changed")]).unwrap();
+        crate::assert_value(&second, "(prefix (held value))");
+        scope.insert("item".into(), read("other-capture"));
+        crate::assert_value(&evaluator.eval(probe, &scope, 0).unwrap(), "(prefix other-capture)");
+        assert_eq!(hits(), usize::from(native()));
+    }
+
+    #[test]
+    fn fixed_quasiquote_preserves_changed_lexical_quote_and_source() {
+        let (mut evaluator, probe) = restored_probe(Evaluator::for_stdin_document().unwrap());
+        let mut scope = Scope::default();
+        scope.insert("item".into(), read("held"));
+        let quote = evaluator.runtime_form(read(
+            "(rbel-closure (form) '(cdr (lit . changed)))")).unwrap();
+        let mut shadowed = scope.clone();
+        shadowed.insert("quote".into(), list([symbol("lit"), symbol("mac"), quote]));
+        hits();
+        crate::assert_value(&evaluator.eval(probe.clone(), &shadowed, 0).unwrap(), "(changed held . changed)");
+        assert_eq!(hits(), 0);
+        let template = proper_list(probe.clone()).unwrap()[1].clone();
+        Primitive::Xar.call(&mut evaluator, &[template, symbol("new-prefix")]).unwrap();
+        crate::assert_value(&evaluator.eval(probe, &scope, 0).unwrap(), "(new-prefix held)");
+        assert_eq!(hits(), 0);
+    }
+
+    #[test]
+    fn fixed_quasiquote_needs_the_original_registry_target_on_restore() {
+        let mut seed = Evaluator::for_stdin_document().unwrap();
+        let changed = seed.runtime_form(read("(rbel-closure (template) '(quote alternate))")).unwrap();
+        let registry = seed.globals["bootstrap-primitives"].clone();
+        let amended = Value::pair(entry(symbol("bootstrap-expand-quasiquote"), changed), registry);
+        seed.globals.insert("bootstrap-primitives".into(), amended);
+        let (mut evaluator, probe) = restored_probe(seed);
+        assert!(evaluator.fixed_quasiquote.is_none());
+        hits();
+        crate::assert_value(&evaluator.runtime_form(probe).unwrap(), "alternate");
+        assert_eq!(hits(), 0);
     }
 }
 

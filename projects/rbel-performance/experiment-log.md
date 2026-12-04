@@ -2928,6 +2928,16 @@ On merged `d694d9f`, the prepared pair-classification primary measured 87 → 64
 
 All 249 native and 22 focused WASI tests passed, including the focused WASI tests with AOT disabled. The wider five pairs passed 830 expectations and introduced no new target miss. The prepared Bel reader was the sole initial timing flag (+14.2%). Its five-pair recheck measured −7.5% with the original ten-call batch and −2.5% over 1,000 calls. [Full fixed-symbol evidence](results/dungeon-moves/fixed-primitive-symbols/README.md)
 
+## Trial M. Guarded two-cell private quasiquote
+
+Start from merged `e7ebbe5`. Optimize a private quasiquote containing one literal symbol and one lexical substitution, with fresh output cells on each invocation. Certify the live descriptor and helpers, preserve rebinding and mutation, and leave the original transformer in charge of all declined calls. The stock prepared predicate is the primary and the original source and transcripts are required on both moves.
+
+The prepared predicate improved from 11.407 to 3.672 µs for a matching descriptor and from 10.379 to 2.687 µs for a second-field mismatch. A separate observer confirmed 1,492 and 1,602 native lowerings on the two moves, plus 142,340 during adventure load.
+
+The excluded prime and five warm alternating pairs matched the archived provider-free fixture exactly. Bell improved 137 → 126 ms, with 11 ms median paired savings. Exit improved 150 → 136 ms, with 12 ms median paired savings. Adventure load fell 11.715 → 10.534 s. The direct-binary initial prompt remained 19 ms. The true cached launcher measured 0.889 → 0.892 s.
+
+**Retained for review.** All 252 native tests and 24 focused WASI tests in each AOT mode passed. The wider five pairs passed 830 expectations and introduced no target misses. The checked-reader, first association-list hit, catch/throw and bracket shorthand flags cleared in matched repeats. The initial 10,000-call apply-or check showed +11.8%, and the final matched repeat showed +1.1% at 10,000 calls and −1.0% over 100,000. Both Dungeon moves remain above 20 ms. [Paired samples, guardrails, and observer](results/dungeon-moves/fixed-private-quasiquote/README.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

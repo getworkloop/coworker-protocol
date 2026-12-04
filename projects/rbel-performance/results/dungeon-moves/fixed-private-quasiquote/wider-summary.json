@@ -1,0 +1,1662 @@
+{
+  "bootstrap-closure-calls": {
+    "tier": "0-nano",
+    "baseline": [
+      2.09e-07,
+      2.19e-07,
+      2.22e-07,
+      2.11e-07,
+      2.23e-07
+    ],
+    "main89-fixed-quasiquote": [
+      2.23e-07,
+      2.13e-07,
+      2.28e-07,
+      2.18e-07,
+      2.13e-07
+    ],
+    "regression_percent": -0.45662100456620813,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-captured-fixed-one": {
+    "tier": "0-nano",
+    "baseline": [
+      9.8e-08,
+      1.05e-07,
+      1.04e-07,
+      9.9e-08,
+      1.05e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1.06e-07,
+      1.03e-07,
+      1.27e-07,
+      9.9e-08,
+      1.03e-07
+    ],
+    "regression_percent": -0.9615384615384701,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-uncaptured-fixed-one": {
+    "tier": "0-nano",
+    "baseline": [
+      1.02e-07,
+      1e-07,
+      1.03e-07,
+      1e-07,
+      1.07e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1.07e-07,
+      9.9e-08,
+      1.06e-07,
+      1.02e-07,
+      1.04e-07
+    ],
+    "regression_percent": 1.9607843137254948,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-captured-fixed-two": {
+    "tier": "0-nano",
+    "baseline": [
+      1.65e-07,
+      1.54e-07,
+      1.58e-07,
+      1.59e-07,
+      1.71e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1.6e-07,
+      1.63e-07,
+      1.64e-07,
+      1.6e-07,
+      1.57e-07
+    ],
+    "regression_percent": 0.6289308176100602,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-uncaptured-fixed-two": {
+    "tier": "0-nano",
+    "baseline": [
+      1.15e-07,
+      1.13e-07,
+      1.15e-07,
+      1.11e-07,
+      1.22e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1.17e-07,
+      1.21e-07,
+      1.2e-07,
+      1.13e-07,
+      1.12e-07
+    ],
+    "regression_percent": 1.7391304347826129,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-captured-rest-two": {
+    "tier": "0-nano",
+    "baseline": [
+      1.81e-07,
+      1.8e-07,
+      1.85e-07,
+      1.79e-07,
+      1.91e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1.83e-07,
+      1.84e-07,
+      1.97e-07,
+      1.82e-07,
+      1.78e-07
+    ],
+    "regression_percent": 1.1049723756906176,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-uncaptured-rest-two": {
+    "tier": "0-nano",
+    "baseline": [
+      1.37e-07,
+      1.37e-07,
+      1.44e-07,
+      1.35e-07,
+      1.47e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1.36e-07,
+      1.41e-07,
+      1.4e-07,
+      1.33e-07,
+      1.36e-07
+    ],
+    "regression_percent": -0.729927007299267,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-captured-rest-three": {
+    "tier": "0-nano",
+    "baseline": [
+      2.13e-07,
+      2.05e-07,
+      2.18e-07,
+      2.08e-07,
+      2.25e-07
+    ],
+    "main89-fixed-quasiquote": [
+      2.13e-07,
+      2.2e-07,
+      2.3e-07,
+      2.17e-07,
+      2.15e-07
+    ],
+    "regression_percent": 1.877934272300474,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "vm-uncaptured-rest-three": {
+    "tier": "0-nano",
+    "baseline": [
+      1.69e-07,
+      1.67e-07,
+      1.79e-07,
+      1.61e-07,
+      1.95e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1.71e-07,
+      1.71e-07,
+      1.8e-07,
+      1.7e-07,
+      1.71e-07
+    ],
+    "regression_percent": 1.1834319526627326,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-two-parameter-call": {
+    "tier": "0-nano",
+    "baseline": [
+      8.42e-07,
+      7.67e-07,
+      8.08e-07,
+      7.5e-07,
+      1.333e-06
+    ],
+    "main89-fixed-quasiquote": [
+      7.54e-07,
+      8.71e-07,
+      8.08e-07,
+      7.79e-07,
+      7.75e-07
+    ],
+    "regression_percent": -3.5891089108910967,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-list-allocation": {
+    "tier": "0-nano",
+    "baseline": [
+      1.625e-06,
+      1.525e-06,
+      1.625e-06,
+      1.525e-06,
+      1.875e-06
+    ],
+    "main89-fixed-quasiquote": [
+      1.983e-06,
+      1.725e-06,
+      1.6e-06,
+      2e-06,
+      1.608e-06
+    ],
+    "regression_percent": 6.1538461538461595,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bootstrap-some-no-one": {
+    "tier": "0-nano",
+    "baseline": [
+      8.7e-07,
+      8.62e-07,
+      9.73e-07,
+      1.015e-06,
+      1.013e-06
+    ],
+    "main89-fixed-quasiquote": [
+      1.008e-06,
+      1.037e-06,
+      9.69e-07,
+      8.83e-07,
+      9.39e-07
+    ],
+    "regression_percent": -0.41109969167524035,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bootstrap-reduce-join-two": {
+    "tier": "0-nano",
+    "baseline": [
+      4.42e-07,
+      4.41e-07,
+      4.59e-07,
+      4.99e-07,
+      4.83e-07
+    ],
+    "main89-fixed-quasiquote": [
+      4.17e-07,
+      4.53e-07,
+      4.7e-07,
+      4.12e-07,
+      4.13e-07
+    ],
+    "regression_percent": -9.150326797385627,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "runtime-append-eight": {
+    "tier": "0-nano",
+    "baseline": [
+      8.92e-07,
+      8.93e-07,
+      9.41e-07,
+      9.51e-07,
+      1.071e-06
+    ],
+    "main89-fixed-quasiquote": [
+      9.36e-07,
+      9.42e-07,
+      1.216e-06,
+      8.93e-07,
+      8.77e-07
+    ],
+    "regression_percent": -0.5313496280552553,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "public-get-first-id": {
+    "tier": "0-nano",
+    "baseline": [
+      6.67e-07,
+      7.5e-07,
+      7.5e-07,
+      7.5e-07,
+      7.5e-07
+    ],
+    "main89-fixed-quasiquote": [
+      7.08e-07,
+      1e-06,
+      8.33e-07,
+      7.08e-07,
+      8.34e-07
+    ],
+    "regression_percent": 11.066666666666665,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "launch-apply-or": {
+    "tier": "0-nano",
+    "baseline": [
+      1.17e-07,
+      1.25e-07,
+      1.21e-07,
+      1.21e-07,
+      1.33e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1.21e-07,
+      1.79e-07,
+      1.46e-07,
+      1.21e-07,
+      1.62e-07
+    ],
+    "regression_percent": 20.661157024793386,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-continuation-dynamic-abort": {
+    "tier": "0-nano",
+    "baseline": [
+      1.67e-07,
+      1.25e-07,
+      1.67e-07,
+      1.67e-07,
+      1.66e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1.25e-07,
+      2.08e-07,
+      1.66e-07,
+      1.25e-07,
+      1.25e-07
+    ],
+    "regression_percent": -25.149700598802397,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-catch-throw": {
+    "tier": "0-nano",
+    "baseline": [
+      1.25e-07,
+      1.67e-07,
+      1.67e-07,
+      1.25e-07,
+      1.25e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1.67e-07,
+      2.08e-07,
+      1.66e-07,
+      1.25e-07,
+      1.25e-07
+    ],
+    "regression_percent": 32.80000000000001,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bootstrap-nested-arguments": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000109799,
+      0.00010372,
+      0.00010733,
+      0.000106734,
+      0.000105235
+    ],
+    "main89-fixed-quasiquote": [
+      0.000109362,
+      0.00010814,
+      0.000110419,
+      0.000108432,
+      0.000108128
+    ],
+    "regression_percent": 1.5908707628309595,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "private-and-transformer-two": {
+    "tier": "0-micro",
+    "baseline": [
+      3.05e-07,
+      2.76e-07,
+      2.45e-07,
+      2.59e-07,
+      2.48e-07
+    ],
+    "main89-fixed-quasiquote": [
+      2.52e-07,
+      2.98e-07,
+      2.4e-07,
+      2.93e-07,
+      2.4e-07
+    ],
+    "regression_percent": -2.7027027027027017,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-list-traversal-8": {
+    "tier": "0-micro",
+    "baseline": [
+      6.25e-06,
+      4.583e-06,
+      4.986e-06,
+      4.597e-06,
+      6.278e-06
+    ],
+    "main89-fixed-quasiquote": [
+      4.611e-06,
+      4.597e-06,
+      4.639e-06,
+      4.542e-06,
+      4.5e-06
+    ],
+    "regression_percent": -7.801845166466104,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-list-traversal-16": {
+    "tier": "0-micro",
+    "baseline": [
+      8.139e-06,
+      8.125e-06,
+      8.111e-06,
+      8.264e-06,
+      8.306e-06
+    ],
+    "main89-fixed-quasiquote": [
+      8.389e-06,
+      1.0611e-05,
+      8.083e-06,
+      8.5e-06,
+      8.153e-06
+    ],
+    "regression_percent": 3.0716304214277064,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-list-traversal-32": {
+    "tier": "0-micro",
+    "baseline": [
+      1.5514e-05,
+      1.5625e-05,
+      1.7375e-05,
+      1.8167e-05,
+      2.2333e-05
+    ],
+    "main89-fixed-quasiquote": [
+      1.5889e-05,
+      2.3222e-05,
+      1.5528e-05,
+      1.5583e-05,
+      2.1153e-05
+    ],
+    "regression_percent": -8.552517985611505,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bootstrap-map-car-two": {
+    "tier": "0-micro",
+    "baseline": [
+      4.732e-06,
+      4.829e-06,
+      4.826e-06,
+      4.949e-06,
+      4.863e-06
+    ],
+    "main89-fixed-quasiquote": [
+      5.022e-06,
+      4.674e-06,
+      4.837e-06,
+      4.746e-06,
+      4.965e-06
+    ],
+    "regression_percent": 0.16566576931041116,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-append-eight": {
+    "tier": "0-micro",
+    "baseline": [
+      1.458e-06,
+      1.5e-06,
+      1.333e-06,
+      1.375e-06,
+      1.325e-05
+    ],
+    "main89-fixed-quasiquote": [
+      1.333e-06,
+      1.333e-06,
+      1.667e-06,
+      1.375e-06,
+      1.5e-06
+    ],
+    "regression_percent": -5.692729766803846,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "append-prefix-512": {
+    "tier": "0-micro",
+    "baseline": [
+      4.9806e-05,
+      3.7222e-05,
+      4.3486e-05,
+      4.1555e-05,
+      3.7389e-05
+    ],
+    "main89-fixed-quasiquote": [
+      4.1056e-05,
+      3.6111e-05,
+      3.5611e-05,
+      3.7125e-05,
+      4.0472e-05
+    ],
+    "regression_percent": -10.66057032848032,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-string-concatenation-5": {
+    "tier": "0-micro",
+    "baseline": [
+      1.3833e-05,
+      1.2667e-05,
+      1.2833e-05,
+      1.475e-05,
+      1.275e-05
+    ],
+    "main89-fixed-quasiquote": [
+      1.7667e-05,
+      1.2833e-05,
+      1.2792e-05,
+      1.3333e-05,
+      1.3292e-05
+    ],
+    "regression_percent": 3.576716278344893,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-string-concatenation-25": {
+    "tier": "0-micro",
+    "baseline": [
+      4.8958e-05,
+      4.8875e-05,
+      5.3916e-05,
+      6.6834e-05,
+      4.8666e-05
+    ],
+    "main89-fixed-quasiquote": [
+      5.9291e-05,
+      5.0666e-05,
+      5.4917e-05,
+      4.9083e-05,
+      5.1917e-05
+    ],
+    "regression_percent": 6.043956043956037,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "launch-cons-list": {
+    "tier": "0-micro",
+    "baseline": [
+      9.58e-07,
+      9.83e-07,
+      1.013e-06,
+      9.87e-07,
+      9.79e-07
+    ],
+    "main89-fixed-quasiquote": [
+      9.63e-07,
+      9.67e-07,
+      9.54e-07,
+      9.63e-07,
+      1.2e-06
+    ],
+    "regression_percent": -2.0345879959308264,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "launch-destructure": {
+    "tier": "0-micro",
+    "baseline": [
+      3.517e-06,
+      3.067e-06,
+      3.046e-06,
+      3.529e-06,
+      4.254e-06
+    ],
+    "main89-fixed-quasiquote": [
+      3.038e-06,
+      3.025e-06,
+      3.054e-06,
+      3.008e-06,
+      3.146e-06
+    ],
+    "regression_percent": -13.619562126812625,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-reader-checked-example": {
+    "tier": "0-micro",
+    "baseline": [
+      6.395e-05,
+      6.0437e-05,
+      6.8779e-05,
+      5.9442e-05,
+      6.0017e-05
+    ],
+    "main89-fixed-quasiquote": [
+      5.9683e-05,
+      6.3025e-05,
+      5.9263e-05,
+      6.2308e-05,
+      6.2658e-05
+    ],
+    "regression_percent": 3.095785694193959,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "public-get-last-id": {
+    "tier": "0-micro",
+    "baseline": [
+      1.291e-06,
+      1.042e-06,
+      9.59e-07,
+      1e-06,
+      9.58e-07
+    ],
+    "main89-fixed-quasiquote": [
+      1e-06,
+      1.042e-06,
+      9.58e-07,
+      9.58e-07,
+      1.291e-06
+    ],
+    "regression_percent": 0.0,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "public-get-last-default": {
+    "tier": "0-micro",
+    "baseline": [
+      9.16e-07,
+      7.91e-07,
+      7.91e-07,
+      9.17e-07,
+      7.92e-07
+    ],
+    "main89-fixed-quasiquote": [
+      7.5e-07,
+      7.91e-07,
+      7.5e-07,
+      8.33e-07,
+      7.92e-07
+    ],
+    "regression_percent": -0.12626262626262238,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-map-two-lists": {
+    "tier": "0-micro",
+    "baseline": [
+      1.2791e-05,
+      1.275e-05,
+      1.2917e-05,
+      1.3042e-05,
+      1.2959e-05
+    ],
+    "main89-fixed-quasiquote": [
+      1.3375e-05,
+      1.2959e-05,
+      1.3e-05,
+      1.7916e-05,
+      2.0709e-05
+    ],
+    "regression_percent": 3.5457149492916287,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-find-closure-predicate": {
+    "tier": "0-micro",
+    "baseline": [
+      3e-06,
+      2.959e-06,
+      2.958e-06,
+      3.042e-06,
+      3.042e-06
+    ],
+    "main89-fixed-quasiquote": [
+      2.916e-06,
+      3e-06,
+      2.917e-06,
+      3.584e-06,
+      7.042e-06
+    ],
+    "regression_percent": 0.0,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-set-generalized-place": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000306458,
+      0.0002745,
+      0.0002735,
+      0.000304375,
+      0.000268167
+    ],
+    "main89-fixed-quasiquote": [
+      0.000270125,
+      0.000278333,
+      0.000281583,
+      0.000299833,
+      0.000266042
+    ],
+    "regression_percent": 1.396357012750461,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-compare-integers": {
+    "tier": "0-micro",
+    "baseline": [
+      1.541e-06,
+      1.583e-06,
+      1.625e-06,
+      1.625e-06,
+      1.541e-06
+    ],
+    "main89-fixed-quasiquote": [
+      1.5e-06,
+      1.584e-06,
+      1.542e-06,
+      1.5e-06,
+      1.542e-06
+    ],
+    "regression_percent": -2.5900189513581746,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-compare-ratios": {
+    "tier": "0-micro",
+    "baseline": [
+      2.125e-06,
+      2.791e-06,
+      2.833e-06,
+      2.333e-06,
+      3.292e-06
+    ],
+    "main89-fixed-quasiquote": [
+      2.042e-06,
+      2.083e-06,
+      2e-06,
+      2.041e-06,
+      2.084e-06
+    ],
+    "regression_percent": -26.836259405231097,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "dungeon-record-version-lte-checkpoint": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000302129,
+      0.000340952,
+      0.000306633,
+      0.000313796,
+      0.000304071
+    ],
+    "main89-fixed-quasiquote": [
+      0.000271708,
+      0.000259627,
+      0.000272183,
+      0.000280592,
+      0.000270915
+    ],
+    "regression_percent": -11.389837362580021,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "dungeon-checkpoint-range": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000378517,
+      0.000347385,
+      0.000360746,
+      0.000370615,
+      0.000360073
+    ],
+    "main89-fixed-quasiquote": [
+      0.000327881,
+      0.000327796,
+      0.000318992,
+      0.000324331,
+      0.000320402
+    ],
+    "regression_percent": -10.094360020623924,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "bel-add-integers": {
+    "tier": "0-micro",
+    "baseline": [
+      4.292e-06,
+      4.167e-06,
+      4.208e-06,
+      4.417e-06,
+      4.417e-06
+    ],
+    "main89-fixed-quasiquote": [
+      4.167e-06,
+      4.291e-06,
+      4.417e-06,
+      4.375e-06,
+      4.416e-06
+    ],
+    "regression_percent": 1.9338303821062415,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-add-fractions": {
+    "tier": "0-micro",
+    "baseline": [
+      6.2708e-05,
+      6.0917e-05,
+      6.1958e-05,
+      6.2208e-05,
+      6.1375e-05
+    ],
+    "main89-fixed-quasiquote": [
+      6.2041e-05,
+      6.4375e-05,
+      6.4875e-05,
+      7.1625e-05,
+      6.9916e-05
+    ],
+    "regression_percent": 4.708028018980598,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-sort-integers": {
+    "tier": "0-micro",
+    "baseline": [
+      2.334e-06,
+      2.458e-06,
+      2.166e-06,
+      2.167e-06,
+      2.417e-06
+    ],
+    "main89-fixed-quasiquote": [
+      2.167e-06,
+      2.125e-06,
+      2.167e-06,
+      2.458e-06,
+      2.125e-06
+    ],
+    "regression_percent": -7.155098543273344,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-sort-by-length": {
+    "tier": "0-micro",
+    "baseline": [
+      2.209e-06,
+      2.833e-06,
+      2.75e-06,
+      1.917e-06,
+      2.042e-06
+    ],
+    "main89-fixed-quasiquote": [
+      1.833e-06,
+      1.958e-06,
+      1.917e-06,
+      2.583e-06,
+      1.959e-06
+    ],
+    "regression_percent": -11.362607514712531,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-dedup-characters": {
+    "tier": "0-micro",
+    "baseline": [
+      8.5542e-05,
+      8.5875e-05,
+      8.2209e-05,
+      8.2458e-05,
+      8.25e-05
+    ],
+    "main89-fixed-quasiquote": [
+      6.6708e-05,
+      7.9833e-05,
+      6.6833e-05,
+      8.3333e-05,
+      6.9917e-05
+    ],
+    "regression_percent": -15.252121212121208,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-tokenize-words": {
+    "tier": "0-micro",
+    "baseline": [
+      8.5e-05,
+      8.475e-05,
+      8.1917e-05,
+      8.2916e-05,
+      8.2166e-05
+    ],
+    "main89-fixed-quasiquote": [
+      6.6292e-05,
+      7.0584e-05,
+      6.65e-05,
+      9.3333e-05,
+      7.3875e-05
+    ],
+    "regression_percent": -14.872883400067542,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-read-bracket-shorthand": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000121583,
+      0.000142,
+      0.000139375,
+      0.000117125,
+      0.000116917
+    ],
+    "main89-fixed-quasiquote": [
+      0.000134166,
+      0.000142625,
+      0.000141625,
+      0.000145834,
+      0.000122417
+    ],
+    "regression_percent": 16.48421243101419,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-nof-rand-ten": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000103334,
+      0.000102958,
+      0.00010425,
+      0.000100416,
+      0.000106375
+    ],
+    "main89-fixed-quasiquote": [
+      0.0001055,
+      0.000104792,
+      0.000107291,
+      0.00011075,
+      0.000104583
+    ],
+    "regression_percent": 2.0961155089322063,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-pcase-number": {
+    "tier": "0-micro",
+    "baseline": [
+      3.361e-06,
+      7.889e-06,
+      3.444e-06,
+      3.389e-06,
+      3.333e-06
+    ],
+    "main89-fixed-quasiquote": [
+      3.403e-06,
+      3.431e-06,
+      3.375e-06,
+      3.375e-06,
+      4.069e-06
+    ],
+    "regression_percent": 0.41310120979639364,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-format-integer": {
+    "tier": "0-micro",
+    "baseline": [
+      1.7042e-05,
+      1.6542e-05,
+      1.6417e-05,
+      1.5875e-05,
+      1.625e-05
+    ],
+    "main89-fixed-quasiquote": [
+      1.6333e-05,
+      1.6792e-05,
+      1.7e-05,
+      1.6458e-05,
+      2.3084e-05
+    ],
+    "regression_percent": 2.284217579338505,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-format-fraction": {
+    "tier": "0-micro",
+    "baseline": [
+      1.6792e-05,
+      1.7042e-05,
+      1.7791e-05,
+      1.5833e-05,
+      1.6125e-05
+    ],
+    "main89-fixed-quasiquote": [
+      1.5958e-05,
+      1.6625e-05,
+      1.6834e-05,
+      1.6625e-05,
+      2.1958e-05
+    ],
+    "regression_percent": -0.9945212005717023,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-read-decimal": {
+    "tier": "0-micro",
+    "baseline": [
+      3.3959e-05,
+      4.725e-05,
+      3.7167e-05,
+      3.8833e-05,
+      3.3875e-05
+    ],
+    "main89-fixed-quasiquote": [
+      4.25e-05,
+      3.3667e-05,
+      3.4417e-05,
+      3.475e-05,
+      5.1459e-05
+    ],
+    "regression_percent": -6.503080689859286,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-format-multiline-narration": {
+    "tier": "0-micro",
+    "baseline": [
+      5.125e-05,
+      4.8791e-05,
+      5.225e-05,
+      4.7666e-05,
+      4.8292e-05
+    ],
+    "main89-fixed-quasiquote": [
+      5.3e-05,
+      4.7916e-05,
+      4.7833e-05,
+      4.8e-05,
+      6.1792e-05
+    ],
+    "regression_percent": -1.621200631263962,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-prs-roller-request-id": {
+    "tier": "0-micro",
+    "baseline": [
+      0.00023025,
+      0.000249125,
+      0.0002215,
+      0.000273541,
+      0.0002235
+    ],
+    "main89-fixed-quasiquote": [
+      0.000231791,
+      0.0002085,
+      0.000211125,
+      0.000212209,
+      0.000230583
+    ],
+    "regression_percent": -7.8353963083604885,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-put-eight": {
+    "tier": "0-micro",
+    "baseline": [
+      0.001138888,
+      0.001148421,
+      0.001178396,
+      0.001172092,
+      0.0011315
+    ],
+    "main89-fixed-quasiquote": [
+      0.0009861,
+      0.001036325,
+      0.001063129,
+      0.001017108,
+      0.001074258
+    ],
+    "regression_percent": -9.760880374009174,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "bel-put-eight-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.001280029,
+      0.001295746,
+      0.001273167,
+      0.001338825,
+      0.001258542
+    ],
+    "main89-fixed-quasiquote": [
+      0.00115995,
+      0.001152688,
+      0.001116267,
+      0.001178096,
+      0.001203008
+    ],
+    "regression_percent": -9.380959337640002,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "bel-put-comparator-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000227317,
+      0.000270975,
+      0.000275121,
+      0.000227367,
+      0.000225675
+    ],
+    "main89-fixed-quasiquote": [
+      0.000201342,
+      0.000198454,
+      0.000196458,
+      0.000203471,
+      0.0002006
+    ],
+    "regression_percent": -11.77259672687769,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "bel-keep-rem-predicate-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000324138,
+      0.000291875,
+      0.000300623,
+      0.000319346,
+      0.000293406
+    ],
+    "main89-fixed-quasiquote": [
+      0.000250035,
+      0.000266385,
+      0.000262713,
+      0.000244638,
+      0.00025446
+    ],
+    "regression_percent": -15.355777834696614,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "len-eight-symbols-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.006284062,
+      0.006441962,
+      0.006393204,
+      0.006386483,
+      0.006378904
+    ],
+    "main89-fixed-quasiquote": [
+      0.0063899,
+      0.006505617,
+      0.006372838,
+      0.006364867,
+      0.00644535
+    ],
+    "regression_percent": 0.05350362633079087,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "increment-seven-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000968215,
+      0.000973796,
+      0.000979255,
+      0.000967785,
+      0.000973093
+    ],
+    "main89-fixed-quasiquote": [
+      0.001008587,
+      0.000960513,
+      0.000948376,
+      0.000950456,
+      0.000956115
+    ],
+    "regression_percent": -1.744745877321074,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "increment-thirty-one-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000982929,
+      0.001019282,
+      0.000981267,
+      0.001002005,
+      0.000990285
+    ],
+    "main89-fixed-quasiquote": [
+      0.00105952,
+      0.000945318,
+      0.000980266,
+      0.000963528,
+      0.000973305
+    ],
+    "regression_percent": -1.7146579015131997,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "pure-loaded-withs-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.002070085,
+      0.002095399,
+      0.002042872,
+      0.002091418,
+      0.002106056
+    ],
+    "main89-fixed-quasiquote": [
+      0.001809116,
+      0.001818293,
+      0.001864478,
+      0.001780264,
+      0.001793952
+    ],
+    "regression_percent": -13.498114676262704,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "loaded-sequential-writes": {
+    "tier": "0-micro",
+    "baseline": [
+      0.002528492,
+      0.002536267,
+      0.002566254,
+      0.002579425,
+      0.002563892
+    ],
+    "main89-fixed-quasiquote": [
+      0.002297679,
+      0.002282167,
+      0.002302325,
+      0.002219387,
+      0.002255237
+    ],
+    "regression_percent": -10.988177349123912,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "loaded-writer-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000670784,
+      0.000695551,
+      0.000702879,
+      0.000684253,
+      0.000686943
+    ],
+    "main89-fixed-quasiquote": [
+      0.000612512,
+      0.000621176,
+      0.000626914,
+      0.00061569,
+      0.000611247
+    ],
+    "regression_percent": -10.372476318995894,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "loaded-two-writes-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.002104943,
+      0.002159432,
+      0.002150295,
+      0.002130695,
+      0.002087206
+    ],
+    "main89-fixed-quasiquote": [
+      0.001924955,
+      0.001822522,
+      0.001841857,
+      0.001852378,
+      0.001837978
+    ],
+    "regression_percent": -13.556046266593775,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "loaded-two-writes-withs-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.003468363,
+      0.003398508,
+      0.003357639,
+      0.003290287,
+      0.003417468
+    ],
+    "main89-fixed-quasiquote": [
+      0.003022986,
+      0.002975195,
+      0.002955082,
+      0.002972281,
+      0.002959895
+    ],
+    "regression_percent": -12.541591780863849,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "dungeon-find-record": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000321344,
+      0.000344838,
+      0.00032054,
+      0.000369565,
+      0.000315317
+    ],
+    "main89-fixed-quasiquote": [
+      0.000298877,
+      0.000301538,
+      0.000291944,
+      0.000289637,
+      0.000316798
+    ],
+    "regression_percent": -6.99157289384584,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-find-record-dynamic-err": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000444015,
+      0.000443592,
+      0.000432775,
+      0.000480227,
+      0.000471002
+    ],
+    "main89-fixed-quasiquote": [
+      0.000377958,
+      0.000400481,
+      0.000359056,
+      0.000379127,
+      0.00038831
+    ],
+    "regression_percent": -14.613920700877228,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "dungeon-session-binding-dynamic": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000342308,
+      0.000354085,
+      0.000369844,
+      0.0003998,
+      0.000335375
+    ],
+    "main89-fixed-quasiquote": [
+      0.000286706,
+      0.000304012,
+      0.000283002,
+      0.000279987,
+      0.0003145
+    ],
+    "regression_percent": -19.029046697826793,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "dungeon-find-record-lock-err": {
+    "tier": "0-micro",
+    "baseline": [
+      0.000470192,
+      0.000481927,
+      0.000439506,
+      0.000528152,
+      0.000469756
+    ],
+    "main89-fixed-quasiquote": [
+      0.000412573,
+      0.000383204,
+      0.000396608,
+      0.000398773,
+      0.000397148
+    ],
+    "regression_percent": -15.5349304114064,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "dungeon-demo-read-lock-err": {
+    "tier": "0-micro",
+    "baseline": [
+      0.00049565,
+      0.00050351,
+      0.000478167,
+      0.000565192,
+      0.000474073
+    ],
+    "main89-fixed-quasiquote": [
+      0.000426875,
+      0.000431925,
+      0.000420815,
+      0.000424871,
+      0.000459715
+    ],
+    "regression_percent": -13.875718753152432,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "repl-example-paste": {
+    "tier": "1ms",
+    "baseline": [
+      0.000702704,
+      0.000706842,
+      0.000692704,
+      0.000713567,
+      0.000693404
+    ],
+    "main89-fixed-quasiquote": [
+      0.000676275,
+      0.000710904,
+      0.000666867,
+      0.000701379,
+      0.000688542
+    ],
+    "regression_percent": -2.015357817800947,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "repl-checked-submission": {
+    "tier": "1ms",
+    "baseline": [
+      0.024110875,
+      0.023504458,
+      0.02304375,
+      0.024193875,
+      0.023353209
+    ],
+    "main89-fixed-quasiquote": [
+      0.024131958,
+      0.023324417,
+      0.023913167,
+      0.023285458,
+      0.023302833
+    ],
+    "regression_percent": -0.7659866056047702,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "repl-checked-single": {
+    "tier": "1ms",
+    "baseline": [
+      0.0005575,
+      0.0005135,
+      0.000533542,
+      0.000574958,
+      0.000590209
+    ],
+    "main89-fixed-quasiquote": [
+      0.000553792,
+      0.000555458,
+      0.000503625,
+      0.000585125,
+      0.00054925
+    ],
+    "regression_percent": -0.6651121076233278,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "dungeon-read-resource-lock-err": {
+    "tier": "1ms",
+    "baseline": [
+      0.00355004,
+      0.003690006,
+      0.003465335,
+      0.003593956,
+      0.003600985
+    ],
+    "main89-fixed-quasiquote": [
+      0.003173996,
+      0.003172958,
+      0.003122337,
+      0.003139248,
+      0.003150823
+    ],
+    "regression_percent": -12.329950617091585,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "authorize-gm-read-resource-lock-err": {
+    "tier": "1ms",
+    "baseline": [
+      0.001629187,
+      0.001720019,
+      0.001593446,
+      0.001648912,
+      0.001661546
+    ],
+    "main89-fixed-quasiquote": [
+      0.001460371,
+      0.001408079,
+      0.001429137,
+      0.001389567,
+      0.001416571
+    ],
+    "regression_percent": -14.090563959750433,
+    "new_target_miss": false,
+    "overlapping_ranges": false
+  },
+  "cold-startup": {
+    "tier": "20ms",
+    "baseline": [
+      0.014678375,
+      0.013076083,
+      0.013012291,
+      0.013713792,
+      0.013212958
+    ],
+    "main89-fixed-quasiquote": [
+      0.014276,
+      0.013293958,
+      0.013419958,
+      0.013329,
+      0.013294709
+    ],
+    "regression_percent": 0.8782439178267291,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-stdin-rdc": {
+    "tier": "20ms",
+    "baseline": [
+      0.015399166,
+      0.014320708,
+      0.014529833,
+      0.014799458,
+      0.01444975
+    ],
+    "main89-fixed-quasiquote": [
+      0.014705125,
+      0.014418417,
+      0.014610958,
+      0.013952834,
+      0.014274084
+    ],
+    "regression_percent": -0.7668085379921527,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-stdin-peek": {
+    "tier": "20ms",
+    "baseline": [
+      0.0152945,
+      0.014641708,
+      0.014747459,
+      0.015937291,
+      0.014744458
+    ],
+    "main89-fixed-quasiquote": [
+      0.014451584,
+      0.014425209,
+      0.014519084,
+      0.0152,
+      0.014935583
+    ],
+    "regression_percent": -1.5485718590572073,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "bel-stdin-read": {
+    "tier": "20ms",
+    "baseline": [
+      0.015163959,
+      0.015713834,
+      0.015409458,
+      0.016011292,
+      0.0149825
+    ],
+    "main89-fixed-quasiquote": [
+      0.01552525,
+      0.014536666,
+      0.015938125,
+      0.014772375,
+      0.01476525
+    ],
+    "regression_percent": -4.134363453925494,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "cold-print-integer": {
+    "tier": "20ms",
+    "baseline": [
+      0.013660583,
+      0.014718875,
+      0.013379834,
+      0.014245833,
+      0.013366875
+    ],
+    "main89-fixed-quasiquote": [
+      0.013401959,
+      0.013100208,
+      0.013546417,
+      0.013442417,
+      0.012788083
+    ],
+    "regression_percent": -1.8932134887654553,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "cold-add-and-print": {
+    "tier": "20ms",
+    "baseline": [
+      0.013161708,
+      0.014457292,
+      0.0132815,
+      0.015989208,
+      0.0136205
+    ],
+    "main89-fixed-quasiquote": [
+      0.013840041,
+      0.013235542,
+      0.013192959,
+      0.014321125,
+      0.013789083
+    ],
+    "regression_percent": 1.2377152086927787,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  },
+  "cold-read-and-print-decimal": {
+    "tier": "20ms",
+    "baseline": [
+      0.012858167,
+      0.015393875,
+      0.013225417,
+      0.014323084,
+      0.013338041
+    ],
+    "main89-fixed-quasiquote": [
+      0.01325875,
+      0.012709,
+      0.013128125,
+      0.012879833,
+      0.012987208
+    ],
+    "regression_percent": -2.6303188001896234,
+    "new_target_miss": false,
+    "overlapping_ranges": true
+  }
+}

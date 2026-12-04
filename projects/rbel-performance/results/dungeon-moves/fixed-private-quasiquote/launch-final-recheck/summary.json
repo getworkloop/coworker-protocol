@@ -1,0 +1,574 @@
+{
+  "bootstrap-closure-calls": {
+    "base": {
+      "samples_ns": [
+        215,
+        214,
+        208,
+        211,
+        212
+      ],
+      "median_ns": 212,
+      "min_ns": 208,
+      "max_ns": 215
+    },
+    "variant": {
+      "samples_ns": [
+        208,
+        210,
+        212,
+        211,
+        221
+      ],
+      "median_ns": 211,
+      "min_ns": 208,
+      "max_ns": 221
+    }
+  },
+  "vm-captured-fixed-one": {
+    "base": {
+      "samples_ns": [
+        103,
+        102,
+        103,
+        104,
+        101
+      ],
+      "median_ns": 103,
+      "min_ns": 101,
+      "max_ns": 104
+    },
+    "variant": {
+      "samples_ns": [
+        100,
+        99,
+        102,
+        104,
+        97
+      ],
+      "median_ns": 100,
+      "min_ns": 97,
+      "max_ns": 104
+    }
+  },
+  "vm-uncaptured-fixed-one": {
+    "base": {
+      "samples_ns": [
+        98,
+        97,
+        103,
+        100,
+        101
+      ],
+      "median_ns": 100,
+      "min_ns": 97,
+      "max_ns": 103
+    },
+    "variant": {
+      "samples_ns": [
+        99,
+        105,
+        104,
+        96,
+        101
+      ],
+      "median_ns": 101,
+      "min_ns": 96,
+      "max_ns": 105
+    }
+  },
+  "vm-captured-fixed-two": {
+    "base": {
+      "samples_ns": [
+        160,
+        153,
+        154,
+        161,
+        153
+      ],
+      "median_ns": 154,
+      "min_ns": 153,
+      "max_ns": 161
+    },
+    "variant": {
+      "samples_ns": [
+        153,
+        159,
+        159,
+        158,
+        161
+      ],
+      "median_ns": 159,
+      "min_ns": 153,
+      "max_ns": 161
+    }
+  },
+  "vm-uncaptured-fixed-two": {
+    "base": {
+      "samples_ns": [
+        111,
+        113,
+        111,
+        113,
+        112
+      ],
+      "median_ns": 112,
+      "min_ns": 111,
+      "max_ns": 113
+    },
+    "variant": {
+      "samples_ns": [
+        111,
+        116,
+        115,
+        119,
+        116
+      ],
+      "median_ns": 116,
+      "min_ns": 111,
+      "max_ns": 119
+    }
+  },
+  "vm-captured-rest-two": {
+    "base": {
+      "samples_ns": [
+        182,
+        180,
+        178,
+        179,
+        178
+      ],
+      "median_ns": 179,
+      "min_ns": 178,
+      "max_ns": 182
+    },
+    "variant": {
+      "samples_ns": [
+        182,
+        185,
+        184,
+        179,
+        185
+      ],
+      "median_ns": 184,
+      "min_ns": 179,
+      "max_ns": 185
+    }
+  },
+  "vm-uncaptured-rest-two": {
+    "base": {
+      "samples_ns": [
+        137,
+        136,
+        134,
+        139,
+        132
+      ],
+      "median_ns": 136,
+      "min_ns": 132,
+      "max_ns": 139
+    },
+    "variant": {
+      "samples_ns": [
+        136,
+        140,
+        137,
+        136,
+        140
+      ],
+      "median_ns": 137,
+      "min_ns": 136,
+      "max_ns": 140
+    }
+  },
+  "vm-captured-rest-three": {
+    "base": {
+      "samples_ns": [
+        207,
+        210,
+        206,
+        204,
+        205
+      ],
+      "median_ns": 206,
+      "min_ns": 204,
+      "max_ns": 210
+    },
+    "variant": {
+      "samples_ns": [
+        233,
+        213,
+        217,
+        216,
+        222
+      ],
+      "median_ns": 217,
+      "min_ns": 213,
+      "max_ns": 233
+    }
+  },
+  "vm-uncaptured-rest-three": {
+    "base": {
+      "samples_ns": [
+        163,
+        166,
+        165,
+        165,
+        164
+      ],
+      "median_ns": 165,
+      "min_ns": 163,
+      "max_ns": 166
+    },
+    "variant": {
+      "samples_ns": [
+        162,
+        173,
+        171,
+        168,
+        171
+      ],
+      "median_ns": 171,
+      "min_ns": 162,
+      "max_ns": 173
+    }
+  },
+  "bel-two-parameter-call": {
+    "base": {
+      "samples_ns": [
+        1171,
+        792,
+        754,
+        767,
+        1062
+      ],
+      "median_ns": 792,
+      "min_ns": 754,
+      "max_ns": 1171
+    },
+    "variant": {
+      "samples_ns": [
+        767,
+        779,
+        779,
+        775,
+        787
+      ],
+      "median_ns": 779,
+      "min_ns": 767,
+      "max_ns": 787
+    }
+  },
+  "bel-list-allocation": {
+    "base": {
+      "samples_ns": [
+        1575,
+        1533,
+        1550,
+        1533,
+        2158
+      ],
+      "median_ns": 1550,
+      "min_ns": 1533,
+      "max_ns": 2158
+    },
+    "variant": {
+      "samples_ns": [
+        1633,
+        1633,
+        1525,
+        1533,
+        1533
+      ],
+      "median_ns": 1533,
+      "min_ns": 1525,
+      "max_ns": 1633
+    }
+  },
+  "bootstrap-some-no-one": {
+    "base": {
+      "samples_ns": [
+        948,
+        927,
+        911,
+        985,
+        895
+      ],
+      "median_ns": 927,
+      "min_ns": 895,
+      "max_ns": 985
+    },
+    "variant": {
+      "samples_ns": [
+        950,
+        870,
+        917,
+        979,
+        863
+      ],
+      "median_ns": 917,
+      "min_ns": 863,
+      "max_ns": 979
+    }
+  },
+  "bootstrap-reduce-join-two": {
+    "base": {
+      "samples_ns": [
+        417,
+        466,
+        471,
+        423,
+        426
+      ],
+      "median_ns": 426,
+      "min_ns": 417,
+      "max_ns": 471
+    },
+    "variant": {
+      "samples_ns": [
+        419,
+        420,
+        449,
+        424,
+        442
+      ],
+      "median_ns": 424,
+      "min_ns": 419,
+      "max_ns": 449
+    }
+  },
+  "runtime-append-eight": {
+    "base": {
+      "samples_ns": [
+        998,
+        951,
+        988,
+        933,
+        965
+      ],
+      "median_ns": 965,
+      "min_ns": 933,
+      "max_ns": 998
+    },
+    "variant": {
+      "samples_ns": [
+        923,
+        882,
+        995,
+        906,
+        897
+      ],
+      "median_ns": 906,
+      "min_ns": 882,
+      "max_ns": 995
+    }
+  },
+  "public-get-first-id": {
+    "base": {
+      "samples_ns": [
+        750,
+        750,
+        750,
+        709,
+        667
+      ],
+      "median_ns": 750,
+      "min_ns": 667,
+      "max_ns": 750
+    },
+    "variant": {
+      "samples_ns": [
+        709,
+        709,
+        708,
+        709,
+        708
+      ],
+      "median_ns": 709,
+      "min_ns": 708,
+      "max_ns": 709
+    }
+  },
+  "public-get-first-id-long": {
+    "base": {
+      "samples_ns": [
+        508,
+        503,
+        477,
+        474,
+        514
+      ],
+      "median_ns": 503,
+      "min_ns": 474,
+      "max_ns": 514
+    },
+    "variant": {
+      "samples_ns": [
+        483,
+        505,
+        486,
+        488,
+        513
+      ],
+      "median_ns": 488,
+      "min_ns": 483,
+      "max_ns": 513
+    }
+  },
+  "launch-apply-or": {
+    "base": {
+      "samples_ns": [
+        129,
+        125,
+        117,
+        121,
+        125
+      ],
+      "median_ns": 125,
+      "min_ns": 117,
+      "max_ns": 129
+    },
+    "variant": {
+      "samples_ns": [
+        125,
+        117,
+        121,
+        117,
+        117
+      ],
+      "median_ns": 117,
+      "min_ns": 117,
+      "max_ns": 125
+    }
+  },
+  "launch-apply-or-long": {
+    "base": {
+      "samples_ns": [
+        94,
+        93,
+        93,
+        92,
+        103
+      ],
+      "median_ns": 93,
+      "min_ns": 92,
+      "max_ns": 103
+    },
+    "variant": {
+      "samples_ns": [
+        102,
+        93,
+        92,
+        95,
+        94
+      ],
+      "median_ns": 94,
+      "min_ns": 92,
+      "max_ns": 102
+    }
+  },
+  "launch-apply-or-100k": {
+    "base": {
+      "samples_ns": [
+        98,
+        96,
+        99,
+        97,
+        94
+      ],
+      "median_ns": 97,
+      "min_ns": 94,
+      "max_ns": 99
+    },
+    "variant": {
+      "samples_ns": [
+        96,
+        93,
+        96,
+        96,
+        98
+      ],
+      "median_ns": 96,
+      "min_ns": 93,
+      "max_ns": 98
+    }
+  },
+  "bel-continuation-dynamic-abort": {
+    "base": {
+      "samples_ns": [
+        167,
+        167,
+        166,
+        167,
+        167
+      ],
+      "median_ns": 167,
+      "min_ns": 166,
+      "max_ns": 167
+    },
+    "variant": {
+      "samples_ns": [
+        167,
+        167,
+        292,
+        167,
+        125
+      ],
+      "median_ns": 167,
+      "min_ns": 125,
+      "max_ns": 292
+    }
+  },
+  "bel-catch-throw": {
+    "base": {
+      "samples_ns": [
+        167,
+        167,
+        167,
+        125,
+        208
+      ],
+      "median_ns": 167,
+      "min_ns": 125,
+      "max_ns": 208
+    },
+    "variant": {
+      "samples_ns": [
+        125,
+        166,
+        125,
+        125,
+        125
+      ],
+      "median_ns": 125,
+      "min_ns": 125,
+      "max_ns": 166
+    }
+  },
+  "bel-catch-throw-long": {
+    "base": {
+      "samples_ns": [
+        92,
+        92,
+        96,
+        92,
+        93
+      ],
+      "median_ns": 92,
+      "min_ns": 92,
+      "max_ns": 96
+    },
+    "variant": {
+      "samples_ns": [
+        97,
+        97,
+        99,
+        95,
+        94
+      ],
+      "median_ns": 97,
+      "min_ns": 94,
+      "max_ns": 99
+    }
+  }
+}

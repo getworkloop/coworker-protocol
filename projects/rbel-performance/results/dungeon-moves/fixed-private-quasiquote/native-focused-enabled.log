@@ -1,0 +1,7 @@
+
+running 3 tests
+test eval::base::fixed_quasiquote_tests::fixed_quasiquote_needs_the_original_registry_target_on_restore ... ok
+test eval::base::fixed_quasiquote_tests::fixed_quasiquote_preserves_changed_lexical_quote_and_source ... ok
+test eval::base::fixed_quasiquote_tests::fixed_quasiquote_uses_live_capture_and_makes_two_fresh_spines ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 249 filtered out; finished in 0.09s

@@ -72,7 +72,8 @@ fn canonical_private_if_and_quote(evaluator: &Evaluator) -> bool {
         && Reader::new(source).read_one().is_ok_and(|body| same_syntax(&body, &quote.body))
         && protected_syntax(&evaluator.globals["quote"])
         && protected_closure_source(&quote)
-        && protected_macro_registry(evaluator.globals["bootstrap-primitives"].clone())
+        && protected_macro_registry(evaluator.globals["bootstrap-primitives"].clone(),
+            &["bootstrap-expand-if", "bootstrap-expand-quote", "cdr"])
 }
 
 // Call only after matching a finite descriptor or closure source. Image aliases
@@ -87,10 +88,10 @@ fn protected_closure_source(closure: &super::Closure) -> bool {
     protected_syntax(&closure.parameters) && protected_syntax(&closure.body)
 }
 
-fn protected_macro_registry(mut entries: Value) -> bool {
+fn protected_macro_registry(mut entries: Value, names: &[&str]) -> bool {
     // Lookup takes the first matching key. A change to any earlier link or
     // key can redirect it. The quoted expansion itself calls (lit prim cdr).
-    let mut required = std::collections::HashSet::from(["bootstrap-expand-if", "bootstrap-expand-quote", "cdr"]);
+    let mut required: std::collections::HashSet<_> = names.iter().copied().collect();
     while let Value::Pair(link) = entries {
         if !link.compiled_syntax.get() { return false; }
         let (entry, tail) = link.borrow().clone();
@@ -104,6 +105,55 @@ fn protected_macro_registry(mut entries: Value) -> bool {
         entries = tail;
     }
     false
+}
+
+#[cfg(rbel_startup_images)]
+pub(in super::super) struct FixedQuasiquote {
+    pub(super) operator: Value,
+    pub(super) quote: Value,
+}
+
+#[cfg(rbel_startup_images)]
+impl FixedQuasiquote {
+    pub(in super::super) fn certify(evaluator: &Evaluator) -> Option<Self> {
+        // The ordinary transformer uses if and quote, calls itself through
+        // the private global, and emits the registered join and cdr primitives.
+        if !canonical_private_if_and_quote(evaluator) { return None; }
+        let read = |source| crate::Reader::new(source).read_one().ok();
+        let operator = evaluator.globals.get("quasiquote")?;
+        let descriptor = read("(lit mac (lit prim bootstrap-expand-quasiquote))")?;
+        if !same_syntax(&descriptor, operator) || !protected_syntax(operator) { return None; }
+        let registry = evaluator.globals.get("bootstrap-primitives")?.clone();
+        if !protected_macro_registry(registry.clone(), &["bootstrap-expand-quasiquote", "join"]) {
+            return None;
+        }
+        let name = super::symbol("bootstrap-expand-quasiquote");
+        let registered = super::super::value_for(&name, registry)?;
+        let Value::Closure(expander) = &registered else { return None };
+        if !evaluator.globals.get("bootstrap-expand-quasiquote")
+            .is_some_and(|current| identical(current, &registered))
+        { return None; }
+        let body = read(r#"
+            (if (id (type template) 'pair)
+                (if (id (car template) 'unquote)
+                    (if (id (type (cdr template)) 'pair)
+                        (if (id (cdr (cdr template)) nil)
+                            (car (cdr template))
+                            (err 'invalid-unquote))
+                        (err 'invalid-unquote))
+                    (join '(lit prim join)
+                          (join (bootstrap-expand-quasiquote (car template))
+                                (join (bootstrap-expand-quasiquote (cdr template)) nil))))
+                (join 'quote (join template nil)))
+        "#)?;
+        if !same_syntax(&read("(template)")?, &expander.parameters)
+            || !same_syntax(&body, &expander.body)
+            || expander.lexical.local_pair.iter().any(Option::is_some)
+            || !expander.lexical.other_locals.is_empty()
+            || !protected_closure_source(expander)
+        { return None; }
+        Some(Self { operator: operator.clone(), quote: evaluator.globals.get("quote")?.clone() })
+    }
 }
 
 type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, &'static [(usize, &'static str)], Option<NativeCondition>);

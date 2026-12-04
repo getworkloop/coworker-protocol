@@ -1,0 +1,52 @@
+{
+  "runtime_revision": "e7ebbe518036832a882f4b9695ebca7f7abc16d7",
+  "transcript_parity": true,
+  "provider_free_fixture": true,
+  "scope": "Counts only, taken after selecting the live named quasiquote callable. The dynamic guards are an upper bound for a production plan that also certifies the expander, quote, and registry targets. Replay elapsed fields are diagnostic only.",
+  "counts": {
+    "startup": {
+      "named_operator": 0,
+      "selected_current_global": 0,
+      "fixed_shape": 0,
+      "bound_lexically": 0,
+      "restored_and_protected": 0,
+      "current_seal": 0,
+      "depth_below_1800": 0,
+      "quote_matches_global": 0,
+      "combined": 0
+    },
+    "load_prepared_adventure": {
+      "named_operator": 143432,
+      "selected_current_global": 143432,
+      "fixed_shape": 142340,
+      "bound_lexically": 142340,
+      "restored_and_protected": 143432,
+      "current_seal": 143432,
+      "depth_below_1800": 143432,
+      "quote_matches_global": 143432,
+      "combined": 142340
+    },
+    "examine_bell": {
+      "named_operator": 1547,
+      "selected_current_global": 1547,
+      "fixed_shape": 1492,
+      "bound_lexically": 1492,
+      "restored_and_protected": 1547,
+      "current_seal": 1547,
+      "depth_below_1800": 1547,
+      "quote_matches_global": 1547,
+      "combined": 1492
+    },
+    "leave_crypt": {
+      "named_operator": 1652,
+      "selected_current_global": 1652,
+      "fixed_shape": 1602,
+      "bound_lexically": 1602,
+      "restored_and_protected": 1652,
+      "current_seal": 1652,
+      "depth_below_1800": 1652,
+      "quote_matches_global": 1652,
+      "combined": 1602
+    }
+  }
+}

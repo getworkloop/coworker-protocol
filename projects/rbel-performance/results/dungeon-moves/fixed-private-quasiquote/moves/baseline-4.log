@@ -1,0 +1,5 @@
+startup 0.02 seconds
+load_prepared_adventure 11.7 seconds
+examine_bell 0.136 seconds
+leave_crypt 0.149 seconds
+Saved /private/tmp/rbel-vm-calls.D8DSocyR/quasiquote-two-cell/fixed-trial/moves/baseline-4.json
