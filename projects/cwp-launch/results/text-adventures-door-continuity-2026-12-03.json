@@ -1,0 +1,45 @@
+{
+  "completed": true,
+  "live_turns_requested": 2,
+  "phases": [
+    {
+      "phase": "startup",
+      "elapsed_seconds": 0.059,
+      "submission": null,
+      "output": "```rbel example\nrbel example> "
+    },
+    {
+      "phase": "load_both_play_guides",
+      "elapsed_seconds": 56.897,
+      "submission": "```\n```rbel code\n(load \"areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md\")\n(load \"areas/cwp/text-adventuring/play-pocket-monsters.rbel.md\")\n```\n```rbel example\n(map car (std/field (car dungeon-crawler/graph) 'bindings))\n(map car (std/field (car pocket-monster/graph) 'bindings))\n",
+      "output": "rbel example> ```\n```rbel code\n(load \"areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md\")\n(load \"areas/cwp/text-adventuring/play-pocket-monsters.rbel.md\")\n```\n```rbel example\n(map car (std/field (car dungeon-crawler/graph) 'bindings))\n(map car (std/field (car pocket-monster/graph) 'bindings))\n```\n```rbel code\n(load \"areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md\")\n(load \"areas/cwp/text-adventuring/play-pocket-monsters.rbel.md\")\n```\n```rbel example\n(map car (std/field (car dungeon-crawler/graph) 'bindings))\n(map car (std/field (car pocket-monster/graph) 'bindings))\n\nnil\nnil\n=> (you gm roller)\n=> (you gm roller monsterGM)\nrbel example> "
+    },
+    {
+      "phase": "dungeon_live_opening",
+      "elapsed_seconds": 30.303,
+      "submission": "(dungeon-crawler/move \"Let's play. I am Mira, and I carry a torch and a rope.\")\n",
+      "output": "rbel example> (dungeon-crawler/move \"Let's play. I am Mira, and I carry a torch and a rope.\")\nI am working through what happens next.\nI\u2019m working through what happens next.\n(dungeon-crawler/move \"Let's play. I am Mira, and I carry a torch and a rope.\")\n\n=> \"Mira, worn stone steps descend beneath the abandoned chapel to a sealed stone door. Your torchlight flickers across its weathered surface and iron ring. Beyond it, water drips at slow, uneven intervals. Your rope hangs at your side.\n\nWhat do you do?\"\nrbel example> "
+    },
+    {
+      "phase": "define_rule_turn",
+      "elapsed_seconds": 0.016,
+      "submission": "```\n```rbel code\n(def dogfood/rule-turn (play target integration text)\n  (let (session conversation counter) play\n    (withs (post (cwr/send-message session conversation\n                   (list '(send_id \"dogfood-rule\") (list 'text text)) '(you-invocation-grant))\n            invocation (cwr/request-invocation session target 'respond_to--message\n                         (list '(request_id \"dogfood-rule-response\")\n                               (list 'source_message_ref (std/field post 'message_ref))\n                               (list 'required_execution_integration_ref integration))\n                         '(you-request-response-grant))\n            outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)\n                                                'latest '(you-read-grant)) 'data)\n            reply (std/field (cwr/read-resource session\n                              (std/field (std/field outcome 'result) 'reply_message_ref)\n                              'latest '(you-read-grant)) 'data)\n            roll (std/field (cwr/read-resource session (car (std/field reply 'evidence_refs))\n                                              'latest '(you-read-grant)) 'data))\n      (list (list 'author (std/field reply 'author_ref))\n            (list 'text (std/field reply 'text))\n            (list 'roll (std/field (std/field roll 'result) 'value))\n            (list 'reply_to (std/field reply 'reply_to_message_ref))))))\n```\n```rbel example\n",
+      "output": "rbel example> ```\n```rbel code\n(def dogfood/rule-turn (play target integration text)\n  (let (session conversation counter) play\n    (withs (post (cwr/send-message session conversation\n                   (list '(send_id \"dogfood-rule\") (list 'text text)) '(you-invocation-grant))\n            invocation (cwr/request-invocation session target 'respond_to--message\n                         (list '(request_id \"dogfood-rule-response\")\n                               (list 'source_message_ref (std/field post 'message_ref))\n                               (list 'required_execution_integration_ref integration))\n                         '(you-request-response-grant))\n            outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)\n                                                'latest '(you-read-grant)) 'data)\n            reply (std/field (cwr/read-resource session\n                              (std/field (std/field outcome 'result) 'reply_message_ref)\n                              'latest '(you-read-grant)) 'data)\n            roll (std/field (cwr/read-resource session (car (std/field reply 'evidence_refs))\n                                              'latest '(you-read-grant)) 'data))\n      (list (list 'author (std/field reply 'author_ref))\n            (list 'text (std/field reply 'text))\n            (list 'roll (std/field (std/field roll 'result) 'value))\n            (list 'reply_to (std/field reply 'reply_to_message_ref))))))\n```\n```rbel example\n```\n```rbel code\n(def dogfood/rule-turn (play target integration text)\n  (let (session conversation counter) play\n    (withs (post (cwr/send-message session conversation\n                   (list '(send_id \"dogfood-rule\") (list 'text text)) '(you-invocation-grant))\n            invocation (cwr/request-invocation session target 'respond_to--message\n                         (list '(request_id \"dogfood-rule-response\")\n                               (list 'source_message_ref (std/field post 'message_ref))\n                               (list 'required_execution_integration_ref integration))\n                         '(you-request-response-grant))\n            outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)\n                                                'latest '(you-read-grant)) 'data)\n            reply (std/field (cwr/read-resource session\n                              (std/field (std/field outcome 'result) 'reply_message_ref)\n                              'latest '(you-read-grant)) 'data)\n            roll (std/field (cwr/read-resource session (car (std/field reply 'evidence_refs))\n                                              'latest '(you-read-grant)) 'data))\n      (list (list 'author (std/field reply 'author_ref))\n            (list 'text (std/field reply 'text))\n            (list 'roll (std/field (std/field roll 'result) 'value))\n            (list 'reply_to (std/field reply 'reply_to_message_ref))))))\n```\n```rbel example\n\nrbel example> "
+    },
+    {
+      "phase": "dungeon_stock_software_door",
+      "elapsed_seconds": 60.092,
+      "submission": "(dogfood/rule-turn dungeon-crawler/play 'gm 'gm-software-integration \"I push the stone door open.\")\n",
+      "output": "rbel example> (dogfood/rule-turn dungeon-crawler/play 'gm 'gm-software-integration \"I push the stone door open.\")\n(dogfood/rule-turn dungeon-crawler/play 'gm 'gm-software-integration \"I push the stone door open.\")\n\n=> ((author gm)\n (text\n  \"The stone door scrapes open. Your torch reveals a narrow stairway descending\ninto the crypt. A bronze bell hangs beside the first step. What do you do?\n\")\n (roll 8)\n (reply_to (dungeon-crawler message 5)))\nrbel example> "
+    },
+    {
+      "phase": "dungeon_live_after_open_door",
+      "elapsed_seconds": 124.449,
+      "submission": "(dungeon-crawler/move \"I hold my torch through the open doorway. What do I see beyond it?\")\n",
+      "output": "rbel example> (dungeon-crawler/move \"I hold my torch through the open doorway. What do I see beyond it?\")\nI am working through what happens next.\nI\u2019m working through what happens next.\n(dungeon-crawler/move \"I hold my torch through the open doorway. What do I see beyond it?\")\n\n=> \"Your torch reveals wet stone steps descending to a shallow pool. Water drips from the ceiling, sending ripples across the reflection of an arched passage at the bottom. Beside the first step hangs the bronze bell, its clapper attached to a frayed cord within reach.\n\nWhat do you do?\"\nrbel example> "
+    }
+  ],
+  "head": "ac08b001b453636fb71207d5b767ca1b9268328c",
+  "dirty": true,
+  "elapsed_seconds": 271.821
+}

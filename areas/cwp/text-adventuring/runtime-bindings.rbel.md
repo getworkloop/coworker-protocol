@@ -6,19 +6,18 @@ need no handler. The Codex registration retains the prepared/live demo adapter;
 assembly does not start Codex or inspect account credentials.
 
 ```rbel code=local-adventure-adapters
+(load "../../cwr/adapters/software.rbel.md")
 (load "coworker-gm-software.rbel.md")
 (load "coworker-gm-codex.rbel.md")
 (load "coworker-roller-software.rbel.md")
 
-(set text-adventuring/local-adapters
+(if (no (get 'text-adventuring/local-adapters globe id))
+  (set text-adventuring/local-adapters
   (list '(rbel-session session nil)
-        (list 'gm-software 'response
-          (fn (session invocation source conversation)
-            (text-adventuring/gm-software-respond session invocation conversation
-              'roller 'gm-roll-grant 'gm-read-grant 'gm-fulfill-grant)))
+        (list 'gm-software 'response text-adventuring/gm-software-respond)
         (list 'gm-codex 'response
           (fn (session invocation source conversation)
             (text-adventuring/gm-codex-respond session invocation source conversation
               'gm-read-grant 'gm-fulfill-grant)))
-        (list 'roller-software 'action text-adventuring/roll-action)))
+        (list 'cwr/adapters/software 'action cwr/adapters/software))))
 ```

@@ -512,7 +512,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (result ((activity responding))))
 ```
 
-## The software-backed @gm turn
+## The private @monsterGM software turn
 
 ### @you offers the creature a berry
 
@@ -530,18 +530,18 @@ pocket-monster/@gm/opening-reply-invocation-ref
   (std/field pocket-monster/@you/berry-post-receipt 'message_ref))
 ```
 
-### @you requests a response from @gm’s software integration
+### @you requests a response from @monsterGM
 
 ```rbel code=request-software-response
 (set pocket-monster/@you/berry-response-ref
   (cwr/request-invocation
     pocket-monster/@you/session
-    pocket-monster/@gm/ref
+    pocket-monster/software-gm-ref
     'respond_to--message
     (list
       (list 'request_id "pocket-monsters-berry-response-1")
       (list 'source_message_ref pocket-monster/berry-message-ref)
-      (list 'required_execution_integration_ref pocket-monster/@gm/software-integration-ref))
+      (list 'required_execution_integration_ref pocket-monster/software-gm-integration-ref))
     (list pocket-monster/@you/request-response-grant-ref)))
 
 (set pocket-monster/@you/berry-response-outcome-ref
@@ -581,11 +581,11 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel example=inspect-software-response
 (= (std/field pocket-monster/@you/berry-response 'execution_integration_ref)
-   pocket-monster/@gm/software-integration-ref)
+   pocket-monster/software-gm-integration-ref)
 => t
 
 (std/field pocket-monster/@you/berry-reply 'author_ref)
-=> gm
+=> monsterGM
 
 (= (std/field pocket-monster/@you/berry-reply 'reply_to_message_ref)
    pocket-monster/berry-message-ref)
@@ -623,10 +623,10 @@ pocket-monster/@gm/opening-reply-invocation-ref
 => roll--die
 
 (std/field pocket-monster/@you/berry-roll-invocation 'caller_ref)
-=> gm
+=> monsterGM
 
 (std/field pocket-monster/@you/berry-roll-invocation 'executor_ref)
-=> roller
+=> roller/coworker
 
 (std/field pocket-monster/@you/berry-roll-invocation 'input)
 => ((sides 20) (seed 7))
@@ -723,9 +723,9 @@ pocket-monster/@gm/opening-reply-invocation-ref
 => t
 
 (let text (std/field pocket-monster/@you/trail-reply 'text)
-  (if (get 'pocket-monster/codex-live-text globe id)
+  (if (get 'text-adventuring/codex-live-text globe id)
       (and text (string text))
-      (= text text-adventuring/gm-codex-prepared-text)))
+      (= text (std/field text-adventuring/pocket-monsters/scenario 'prepared_reply))))
 => t
 ```
 
@@ -748,7 +748,7 @@ send a message.
 (def send-next-message (text)
   (if (and text (string text))
       (do
-        (if (no (get 'pocket-monster/codex-live-text globe id))
+        (if (no (get 'text-adventuring/codex-live-text globe id))
             (load "codex-live-hook.rbel.md"))
         (let number
              (set pocket-monster/next-turn-number
@@ -813,6 +813,6 @@ as Lisp so loading the walkthrough does not send an extra turn.
 
 Call the function again with your next move; the counter supplies new IDs even
 when you repeat the same text. Keep the existing session and counter while
-playing. Each call uses `pocket-monster/codex-live-text`; an existing custom
+playing. Each call uses `text-adventuring/codex-live-text`; an existing custom
 hook is preserved. The walkthrough’s opening remains prepared, so loading it
 does not start Codex. Calling `send-next-message` starts live play.

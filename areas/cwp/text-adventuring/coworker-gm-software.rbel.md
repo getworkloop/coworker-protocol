@@ -1,43 +1,41 @@
-# Software-backed @gm
+# Software game-master rule interpreter
 
-In the [person-backed turn](./invocation-pocket-monster.rbel.md), a person
-supplies @gm's reply through the REPL. This file supplies the reply logic for
-@gm's software integration. Both turns use the same coworker and response action.
+The stock @gm can execute a rule supplied by the scenario. Custom coworkers
+can reuse this interpreter with their own grants. Other moves receive a scope
+explanation without rolling again.
 
-For the berry offer, the software uses the die value and outcome ref returned
-by Roller. The [Roller action](./coworker-roller-software.rbel.md) supplies the
-demonstration roll. A roll of 8 or higher means the creature accepts the
-berry. The reply proposal carries the roll outcome ref as evidence.
+```rbel code=software-gm-response
+(def text-adventuring/submit-reply (session invocation conversation text evidence grants)
+  (cwr/request-invocation session conversation 'reply_to--message
+    (list (list 'request_id (prs invocation))
+          (list 'fulfills_invocation_ref invocation)
+          (list 'reply (list (list 'text text)))
+          (list 'evidence_refs evidence))
+    grants))
 
-```rbel code=gm-software-berry-reply
-(def text-adventuring/gm-software-berry-reply (roll roll-outcome-ref)
-  (let text
-       (if (<= 8 roll)
-           "The creature takes the berry and settles beside you. It seems willing to follow. Beyond the meadow, a narrow trail leads toward a ruined watchtower."
-           "The creature sniffs the berry, then retreats into the grass. You can wait quietly or follow the trail toward the ruined watchtower.")
-    (list (list 'reply (list (list 'text text)))
-          (list 'evidence_refs (list roll-outcome-ref)))))
-```
+(def text-adventuring/scenario (session grants)
+  (let (actor graph) (cwr/demo-session session)
+    (std/field (cwr/read-resource session (cwr/graph-resource-ref graph 'scenario)
+                                'latest grants) 'data)))
 
-```rbel example=gm-software-berry-reply
-(text-adventuring/gm-software-berry-reply 8 'roll-outcome)
-=> ((reply ((text "The creature takes the berry and settles beside you. It seems willing to follow. Beyond the meadow, a narrow trail leads toward a ruined watchtower.")))
-    (evidence_refs (roll-outcome)))
+(def text-adventuring/gm-software-respond (session invocation source conversation)
+  (text-adventuring/rule-response session invocation source conversation
+    '(gm-read-grant) '(gm-fulfill-grant) '(gm-roll-grant)))
 
-(text-adventuring/gm-software-berry-reply 7 'roll-outcome)
-=> ((reply ((text "The creature sniffs the berry, then retreats into the grass. You can wait quietly or follow the trail toward the ruined watchtower.")))
-    (evidence_refs (roll-outcome)))
-```
-
-```rbel code=gm-software-respond
-(def text-adventuring/gm-software-respond (session invocation conversation roller roll-grant read-grant reply-grant)
-  (let outcome-ref (cwr/demo-request-roll session roller invocation 20 7 (list roll-grant))
-    (let outcome (std/field (cwr/read-resource session outcome-ref 'latest (list read-grant)) 'data)
-      (let reply (text-adventuring/gm-software-berry-reply
-                   (std/field (std/field outcome 'result) 'value) outcome-ref)
-        (cwr/request-invocation session conversation 'reply_to--message
-          (append (list (list 'request_id (prs invocation))
-                        (list 'fulfills_invocation_ref invocation))
-                  reply)
-          (list reply-grant))))))
+(def text-adventuring/rule-response (session invocation source conversation read-grants reply-grants roll-grants)
+  (withs (scenario (text-adventuring/scenario session read-grants)
+          rule (std/field scenario 'software_rule)
+          message (std/field (cwr/read-resource session source 'latest read-grants) 'data))
+    (if (= (std/field message 'text) (std/field rule 'move))
+        (withs (outcome-ref (cwr/demo-request-roll session 'roller/coworker invocation
+                             (std/field rule 'sides) (std/field rule 'seed) roll-grants)
+                outcome (std/field (cwr/read-resource session outcome-ref 'latest read-grants) 'data)
+                value (std/field (std/field outcome 'result) 'value))
+          (text-adventuring/submit-reply session invocation conversation
+            (std/field rule (if (<= (std/field rule 'threshold) value) 'success 'failure))
+            (list outcome-ref) reply-grants))
+        (text-adventuring/submit-reply session invocation conversation
+          (append "My software rule handles this move: " (std/field rule 'move)
+                  " Ask @gm to continue other actions.")
+          nil reply-grants))))
 ```

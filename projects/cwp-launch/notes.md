@@ -4,9 +4,9 @@ The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.
 
 ## Current state
 
-The runnable [Pocket Monsters walkthrough](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) opens with a person as @gm, then requires @gm’s software integration for the berry turn. @gm’s reply links to the player’s offer and Roller’s stored result of 8. Both turns run with an in-memory graph.
+The runnable [Pocket Monsters walkthrough](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) opens with a person as @gm, then asks the custom @monsterGM coworker for the berry turn. @monsterGM’s reply links to the player’s offer and Roller’s stored result of 8. Both turns run with an in-memory graph.
 
-The [live Pocket Monsters demo](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) opens a fresh watchtower conversation in the RBel REPL. Each player move uses the same Codex thread. Continuing directly from the prepared transcript into live play remains part of the walkthrough plan. Single-pack assembly is implemented; nested pack imports and saved adventures remain planned. RBel’s standard library supplies `std/field`, which the walkthrough uses to read protocol records. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
+The [live Pocket Monsters demo](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) opens a fresh watchtower conversation in the RBel REPL. Each player move uses the same Codex thread. Continuing directly from the prepared transcript into live play remains part of the walkthrough plan. In-memory pack inclusion is implemented: Text Adventuring includes Roller. Saved adventures remain planned. RBel’s standard library supplies `std/field`, which the walkthrough uses to read protocol records. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
 
 The [Roller lifecycle](../../areas/cwp/text-adventuring/invocation-roller.rbel.md)
 traces one software action through the shared [in-memory runtime](../../areas/cwr/runtime.rbel.md).
@@ -71,3 +71,11 @@ In a separate test, the AI submits a well-formed patch targeting `other-meeting.
 2. Run both cases end to end. Use RBel where an executable rule and its examples help pin down the expected behavior.
 3. Have a reviewer reconstruct why the edit was allowed, confirm the diff matches the request, and verify why the second attempt was denied.
 4. In a second walkthrough, let the AI delegate to the editor. Check that the AI’s grant explicitly permits delegation and that the editor’s grant stays within the original scope.
+
+## Stock and custom coworkers
+
+Dungeon Crawler uses the stock @you, @gm, and Roller. Pocket Monsters creates
+that same stock graph, then its owner adds @monsterGM using `cwr/extend-graph`.
+The pack does not name either adventure or choose coworkers from scenario data.
+Extension validates the full configuration before replacing checkpoint zero;
+a graph that has started play cannot be extended by this setup operation.

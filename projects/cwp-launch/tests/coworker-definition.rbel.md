@@ -1,0 +1,36 @@
+# Coworker constructor checks
+
+Roller carries its dice contract, software integration, default route, and
+handler binding. Invalid contracts or connections are rejected before execution.
+
+```rbel code=coworker-definition-checks
+(load "../../../areas/cwp/roller/pack.rbel.md")
+(if (no (id roller/coworker (cwp/define-coworker roller/coworker)))
+    (err 'coworker-constructor-replaced-value))
+(def coworker-check/reject (declaration)
+  (if (safe (list (cwp/define-coworker declaration)))
+      (err 'invalid-coworker-accepted)))
+(coworker-check/reject nil)
+(coworker-check/reject (join '(ref duplicate) roller/coworker))
+(coworker-check/reject (put 'default_integration '(missing) roller/coworker))
+(coworker-check/reject (put 'integrations '(((software adapter invalid-mode))) roller/coworker))
+(coworker-check/reject (put 'integrations '(((software adapter action) (software adapter action))) roller/coworker))
+(coworker-check/reject
+  (put 'actions '(((roll--die ((capability roll--die) (input_valid invalid) (output_valid invalid)))))
+    roller/coworker))
+(coworker-check/reject
+  (put 'action_bindings '(((missing roll--die))) roller/coworker))
+(coworker-check/reject
+  (put 'action_bindings '(((coworker/integration/software missing))) roller/coworker))
+(coworker-check/reject
+  (put 'action_bindings '(((coworker/integration/software roll--die invalid))) roller/coworker))
+(coworker-check/reject
+  (put 'action_bindings
+    (list (list (car (std/field roller/coworker 'action_bindings))
+                (car (std/field roller/coworker 'action_bindings)))) roller/coworker))
+(set coworker-check/minimal-pack
+  (cwp/define-pack (list '(ref minimal-roller) (list 'coworkers (list roller/coworker)))))
+(if (no (mem 'roll--die (std/field (cwp/compose-pack coworker-check/minimal-pack) 'capabilities)))
+    (err 'coworker-capability-not-derived))
+'coworker-definition-checks-passed
+```

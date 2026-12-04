@@ -9,11 +9,11 @@ receives. They run in memory with no external provider.
 
 (set pending-check/request '((request_id "another-roll") (input ((sides 20) (seed 7)))))
 (set pending-check/invocation
-  (cwr/request-invocation person-example/caller 'roller 'roll--die
+  (cwr/request-invocation person-example/caller 'roller/coworker 'roll--die
     pending-check/request '(you-roll)))
 (set pending-check/checkpoint (car (cwr/demo-state person-example/graph)))
 (if (no (= pending-check/invocation
-  (cwr/request-invocation person-example/caller 'roller 'roll--die
+  (cwr/request-invocation person-example/caller 'roller/coworker 'roll--die
     pending-check/request '(you-roll)))) (err 'pending-request-duplicated))
 (if (safe (list (cwr/submit-result person-example/caller pending-check/invocation
   '((submission_id "caller-answer") (result ((value 8)))) '(you-complete))))
@@ -38,10 +38,10 @@ its session is valid, but it is not this invocation's selected executor route.
 (set pending-check/configuration
   (xar person-example/graph
     (put 'software_responses
-      (list (list (list '(roller other-repl) (fn args nil))))
+      (list (list (list '(roller/coworker other-repl) (fn args nil))))
       (car person-example/graph))))
 (set pending-check/other-session
-  (cwr/open-session 'local-runtime person-example/graph 'roller 'other-repl))
+  (cwr/open-session 'local-runtime person-example/graph 'roller/coworker 'other-repl))
 (if (safe (list (cwr/receive-invocation pending-check/other-session
                   pending-check/invocation '(roller-work))))
     (err 'wrong-integration-received-work))

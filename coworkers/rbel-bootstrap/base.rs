@@ -398,11 +398,21 @@ impl Primitive {
                 return Err("Codex subprocesses are unavailable on WASI".into());
                 #[cfg(not(target_os = "wasi"))]
                 {
-                    let prompt = super::super::document_repl::bel_text(first.clone())?;
+                    let (key, prompt) = match super::super::document_repl::bel_text(first.clone()) {
+                        Ok(prompt) => ("default".to_owned(), prompt),
+                        Err(_) => {
+                            let values = super::proper_list(first.clone())?;
+                            if values.len() != 2 {
+                                return Err("expected Codex prompt or (conversation-key prompt)".into());
+                            }
+                            (super::super::document_repl::bel_text(values[0].clone())?,
+                             super::super::document_repl::bel_text(values[1].clone())?)
+                        }
+                    };
                     if evaluator.codex.is_none() {
                         evaluator.codex = Some(super::super::codex_adapter::CodexAdapter::start()?);
                     }
-                    evaluator.codex.as_mut().unwrap().turn(&prompt).map(|text| super::text_value(&text))
+                    evaluator.codex.as_mut().unwrap().turn(&key, &prompt).map(|text| super::text_value(&text))
                 }
             },
             Self::Rdb => evaluator.streams.read_bit(first),

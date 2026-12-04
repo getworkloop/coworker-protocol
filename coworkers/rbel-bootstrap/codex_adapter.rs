@@ -27,12 +27,20 @@ impl CodexAdapter {
         })
     }
 
-    pub(super) fn turn(&mut self, prompt: &str) -> Result<String, String> {
+    pub(super) fn turn(&mut self, key: &str, prompt: &str) -> Result<String, String> {
         let exchange = (|| -> std::io::Result<(u8, Option<String>)> {
+            adapter_frame::write(self.input.as_mut().unwrap(), key)?;
             adapter_frame::write(self.input.as_mut().unwrap(), prompt)?;
-            let mut status = [0];
-            self.output.read_exact(&mut status)?;
-            Ok((status[0], adapter_frame::read(&mut self.output)?))
+            loop {
+                let mut status = [0];
+                self.output.read_exact(&mut status)?;
+                let text = adapter_frame::read(&mut self.output)?;
+                if status[0] == 2 {
+                    if let Some(text) = text { eprintln!("{text}"); }
+                } else {
+                    return Ok((status[0], text));
+                }
+            }
         })();
         match exchange {
             Ok((0, Some(text))) => Ok(text),
