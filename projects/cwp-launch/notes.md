@@ -67,7 +67,7 @@ In a separate test, the AI submits a well-formed patch targeting `other-meeting.
 
 ## Document-edit order of work
 
-1. Use the written traces to fill the relevant gaps in the CWP draft, starting with Policy Grant, Invocation, and Outcome. [CWP core definitions](../../areas/cwp/cwp.rbel.md#cwp-core-definitions)
+1. Use the written traces to fill the relevant gaps in the CWP draft, starting with Policy Grant, Invocation, and Outcome. [Supporting CWP definitions](../../areas/cwp/proposals.rbel.md#supporting-definitions-and-executable-packs)
 2. Run both cases end to end. Use RBel where an executable rule and its examples help pin down the expected behavior.
 3. Have a reviewer reconstruct why the edit was allowed, confirm the diff matches the request, and verify why the second attempt was denied.
 4. In a second walkthrough, let the AI delegate to the editor. Check that the AI’s grant explicitly permits delegation and that the editor’s grant stays within the original scope.

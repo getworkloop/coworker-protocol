@@ -16,7 +16,7 @@ The [software implementation](coworker-roller-software.rbel.md) checks the input
 and result and supplies the handler that performs the roll.
 
 ```rbel code=load-roller-action
-(load "../cwp.rbel.md")
+(load "../proposals.rbel.md")
 (load "coworker-roller-software.rbel.md")
 ```
 
