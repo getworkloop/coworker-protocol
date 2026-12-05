@@ -415,14 +415,7 @@ impl Primitive {
         let first = args.first().unwrap_or(&Value::Nil);
         let second = args.get(1).unwrap_or(&Value::Nil);
         match self {
-            Self::Id => Ok(if identical(first, second) {
-                thread_local! {
-                    static TRUE: Rc<str> = Rc::from("t");
-                }
-                Value::Symbol(TRUE.with(Rc::clone))
-            } else {
-                Value::Nil
-            }),
+            Self::Id => Ok(Value::truth(identical(first, second))),
             Self::Type => Ok(first.type_symbol()),
             Self::Car | Self::Cdr => pair_field(first, self == Self::Car),
             Self::Xar | Self::Xdr => {

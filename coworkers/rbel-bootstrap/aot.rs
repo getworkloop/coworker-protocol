@@ -29,7 +29,7 @@ use super::super::super::document_repl::host;
 
 #[allow(dead_code)]
 fn truth(value: bool) -> Value {
-    if value { super::symbol("t") } else { Value::Nil }
+    Value::truth(value)
 }
 
 fn type_value(evaluator: &mut Evaluator, value: Value) -> Result<Value> {
