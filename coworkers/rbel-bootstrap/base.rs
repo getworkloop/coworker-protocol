@@ -232,6 +232,14 @@ impl ControlForm {
 }
 
 impl Program {
+    #[cfg(rbel_startup_images)]
+    fn may_compile(body: &Pair) -> bool {
+        // Computed operators can build a primitive template. Both control
+        // forms also mark source pairs while constructing the closure.
+        !matches!(&body.borrow().0, Value::Symbol(name)
+            if !matches!(name.as_ref(), "rbel-host-call" | "rbel-branch"))
+    }
+
     pub(super) fn compile(body: &Value, revision: u64) -> Option<Self> {
         let Value::Pair(root) = body else { return None };
         let (operator, mut tail) = root.borrow().clone();
@@ -1013,6 +1021,9 @@ impl Evaluator {
             || scope.get("cdr").is_some_and(|value| !matches!(value, Value::Primitive(Primitive::Cdr)))
         { return None; }
         let [names, Value::Symbol(initializer), body] = operands else { return None };
+        // The innermost generated let constructs a closure over this body.
+        // Let the VM perform any observable source marking and run its plan.
+        if matches!(body, Value::Pair(pair) if Program::may_compile(pair)) { return None; }
         let source = scope.get(initializer)?;
         let mut names = names.clone();
         let mut fields = source.clone();
@@ -1071,8 +1082,7 @@ impl Evaluator {
         if !function.is_some_and(|value| identical(value, &macros.function)) { return false; }
         // Program::compile returns None for these body roots. Other roots may
         // mark mutable syntax before the initializer runs and get a saved plan.
-        matches!(&body.borrow().0, Value::Symbol(name)
-            if !matches!(name.as_ref(), "rbel-host-call" | "rbel-branch"))
+        !Program::may_compile(body)
     }
 
     #[cfg(rbel_startup_images)]
@@ -1833,6 +1843,59 @@ mod repl_field_binding_tests {
         let form = protected_form("(rbel/repl-let (one two) source (list one two))");
         crate::assert_value(&restored.eval(form, &scope, 0).unwrap(), "alternate");
         assert_eq!(hits(), 0);
+    }
+
+    #[test]
+    fn compiled_repl_fields_preserve_observable_body_compilation() {
+        let mut seed = evaluator();
+        let form = read("(rbel/repl-let (one two) source
+            (rbel-branch t (rbel/fast-library 'data-cell body-alias) 'unexpected))");
+        let body = proper_list(form.clone()).unwrap()[3].clone();
+        seed.globals.insert("private-field-probe".into(), form);
+        // Restore an executable body shared with the mutable dictionary. The
+        // outer call is protected while this body can still acquire a mark.
+        seed.globals.insert("globe".into(), body);
+        let image = seed.encode_startup(&Value::Nil).unwrap();
+        let (mut restored, _) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
+        restored.activate_bundled_compiler(true);
+        let form = restored.globals["private-field-probe"].clone();
+        let body = proper_list(form.clone()).unwrap()[3].clone();
+        let Value::Pair(root) = &form else { panic!() };
+        let Value::Pair(body_pair) = &body else { panic!() };
+        assert!(identical(&body, &restored.globals["globe"]));
+        assert!(!body_pair.compiled_syntax.get());
+        if native() {
+            assert!(root.compiled_syntax.get() && restored.repl_field_bindings.is_some());
+        }
+        let mut scope = Scope::default();
+        scope.insert("source".into(), read("(left right)"));
+        scope.insert("body-alias".into(), body.clone());
+        hits();
+        let result = restored.eval(form, &scope, 0).unwrap();
+        assert!(matches!(result, Value::Nil), "the compiled body observes its own marked spine");
+        assert!(body_pair.compiled_syntax.get());
+        assert_eq!(hits(), 0);
+    }
+
+    #[test]
+    fn compiled_repl_fields_preserve_body_depth_at_the_cutoff() {
+        let mut evaluator = evaluator();
+        let form = protected_form("(rbel/repl-let (one two) source (list one two))");
+        let mut scope = Scope::default();
+        scope.insert("source".into(), read("(left right)"));
+        for depth in [1799, 1800, 2046, 2047, 2048] {
+            hits();
+            let result = evaluator.eval(form.clone(), &scope, depth);
+            assert_eq!(hits(), usize::from(native() && depth < 1800));
+            let plan = evaluator.repl_field_bindings.take();
+            let ordinary = evaluator.eval(form.clone(), &scope, depth);
+            evaluator.repl_field_bindings = plan;
+            match (result, ordinary) {
+                (Ok(result), Ok(expected)) => assert!(aot::same_syntax(&result, &expected)),
+                (Err(error), Err(expected)) => assert_eq!(error, expected),
+                _ => panic!("different result at depth {depth}"),
+            }
+        }
     }
 }
 
