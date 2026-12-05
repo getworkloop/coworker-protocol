@@ -1,0 +1,18 @@
+
+running 5 tests
+test eval::base::repl_field_binding_tests::compiled_repl_fields_decline_an_alternate_restored_builder ... ok
+test eval::base::repl_field_binding_tests::compiled_repl_fields_observe_shadowing_and_keep_errors_before_the_body ... ok
+test eval::base::repl_field_binding_tests::compiled_repl_fields_preserve_body_depth_at_the_cutoff ... ok
+test eval::base::repl_field_binding_tests::compiled_repl_fields_preserve_observable_body_compilation ... ok
+test eval::base::repl_field_binding_tests::compiled_repl_fields_share_the_input_and_preserve_missing_fields ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 255 filtered out; finished in 11.07s
+
+
+running 3 tests
+test eval::base::aot::tests::compiled_symbol_tree_scan_declines_cycles_and_exhausted_bounds ... ok
+test eval::base::aot::tests::compiled_symbol_tree_scan_observes_live_and_restored_rebinding ... ok
+test eval::base::aot::tests::compiled_symbol_tree_scan_preserves_order_and_falls_back_for_opaque_cells ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 257 filtered out; finished in 0.02s
+

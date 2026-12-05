@@ -1,0 +1,11 @@
+checked-ready-batch 0.013772204
+checked-ready-submit 0.000349896
+quote-evaluate-check 0.000000607
+quote-constant-result 0.000000443
+silent-output-lifecycle 0.000016826
+finish-checked-ready 0.000012590
+run-checked-ready 0.000047355
+rejoin-empty 0.000001221
+rejoin-checked-ready 0.000011611
+rejoin-checked-ready-long 0.000011362
+rejoin-output-interruption 0.000053606

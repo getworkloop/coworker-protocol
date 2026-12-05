@@ -1,0 +1,262 @@
+{
+  "source": {
+    "baseline": {
+      "sha": "f9595a7e00b630c429210bf3ce6a54904750414d",
+      "parents": "5f0b30e58abd090c7e810ed7bef9af8832bf8e5b",
+      "tree": "c93b67f3f74d515dbe7260eab910f3ed95d546e9"
+    },
+    "candidate": {
+      "sha": "120b2a2d3b8aa78bdf7ff3d32c42bd54e8d7f87f",
+      "parents": "0cbac8ad21a8bb1fcb8ad7e2d89debe65bf1abcd",
+      "tree": "b9e14a0a99613a122913285e71089c3149b53e34"
+    },
+    "originating_clone": "/private/tmp/rbel-field-stack.ngqDa9ay/repo",
+    "unchanged_replay_source": true,
+    "corrected_n_generator_output_byte_identical": true,
+    "corrected_o_guard": "Declines final bodies whose ordinary closure construction could compile or mark their source."
+  },
+  "provider_free_fixture": true,
+  "exact_transcripts_matched": 12,
+  "phase_measurements": {
+    "startup": {
+      "candidate": {
+        "samples_ms": [
+          23,
+          23,
+          23,
+          23,
+          23
+        ],
+        "median_ms": 23,
+        "min_ms": 23,
+        "max_ms": 23
+      },
+      "baseline": {
+        "samples_ms": [
+          22,
+          22,
+          25,
+          24,
+          22
+        ],
+        "median_ms": 22,
+        "min_ms": 22,
+        "max_ms": 25
+      },
+      "paired_savings_ms": [
+        -1,
+        -1,
+        2,
+        1,
+        -1
+      ],
+      "median_paired_saving_ms": -1
+    },
+    "load_prepared_adventure": {
+      "candidate": {
+        "samples_ms": [
+          10494,
+          10798,
+          10540,
+          10922,
+          10449
+        ],
+        "median_ms": 10540,
+        "min_ms": 10449,
+        "max_ms": 10922
+      },
+      "baseline": {
+        "samples_ms": [
+          10938,
+          10884,
+          10740,
+          10964,
+          10577
+        ],
+        "median_ms": 10884,
+        "min_ms": 10577,
+        "max_ms": 10964
+      },
+      "paired_savings_ms": [
+        444,
+        86,
+        200,
+        42,
+        128
+      ],
+      "median_paired_saving_ms": 128
+    },
+    "examine_bell": {
+      "candidate": {
+        "samples_ms": [
+          117,
+          118,
+          117,
+          117,
+          114
+        ],
+        "median_ms": 117,
+        "min_ms": 114,
+        "max_ms": 118
+      },
+      "baseline": {
+        "samples_ms": [
+          121,
+          129,
+          122,
+          123,
+          118
+        ],
+        "median_ms": 122,
+        "min_ms": 118,
+        "max_ms": 129
+      },
+      "paired_savings_ms": [
+        4,
+        11,
+        5,
+        6,
+        4
+      ],
+      "median_paired_saving_ms": 5
+    },
+    "leave_crypt": {
+      "candidate": {
+        "samples_ms": [
+          131,
+          130,
+          130,
+          130,
+          130
+        ],
+        "median_ms": 130,
+        "min_ms": 130,
+        "max_ms": 131
+      },
+      "baseline": {
+        "samples_ms": [
+          134,
+          140,
+          134,
+          143,
+          131
+        ],
+        "median_ms": 134,
+        "min_ms": 131,
+        "max_ms": 143
+      },
+      "paired_savings_ms": [
+        3,
+        10,
+        4,
+        13,
+        1
+      ],
+      "median_paired_saving_ms": 4
+    }
+  },
+  "official_submission": {
+    "repl-example-paste": {
+      "base": {
+        "samples_ns": [
+          972629,
+          767925,
+          723217,
+          753887,
+          741904
+        ],
+        "median_ns": 753887,
+        "min_ns": 723217,
+        "max_ns": 972629
+      },
+      "variant": {
+        "samples_ns": [
+          865050,
+          643300,
+          674996,
+          675842,
+          707358
+        ],
+        "median_ns": 675842,
+        "min_ns": 643300,
+        "max_ns": 865050
+      },
+      "paired_savings_ns": [
+        107579,
+        124625,
+        48221,
+        78045,
+        34546
+      ],
+      "median_paired_saving_ns": 78045
+    },
+    "repl-checked-submission": {
+      "base": {
+        "samples_ns": [
+          24066333,
+          24158333,
+          23701584,
+          24379792,
+          24454542
+        ],
+        "median_ns": 24158333,
+        "min_ns": 23701584,
+        "max_ns": 24454542
+      },
+      "variant": {
+        "samples_ns": [
+          14391500,
+          12499083,
+          13680500,
+          13209458,
+          13294834
+        ],
+        "median_ns": 13294834,
+        "min_ns": 12499083,
+        "max_ns": 14391500
+      },
+      "paired_savings_ns": [
+        9674833,
+        11659250,
+        10021084,
+        11170334,
+        11159708
+      ],
+      "median_paired_saving_ns": 11159708
+    },
+    "repl-checked-single": {
+      "base": {
+        "samples_ns": [
+          539042,
+          531792,
+          589500,
+          532958,
+          567833
+        ],
+        "median_ns": 539042,
+        "min_ns": 531792,
+        "max_ns": 589500
+      },
+      "variant": {
+        "samples_ns": [
+          342459,
+          341958,
+          382334,
+          390375,
+          388625
+        ],
+        "median_ns": 382334,
+        "min_ns": 341958,
+        "max_ns": 390375
+      },
+      "paired_savings_ns": [
+        196583,
+        189834,
+        207166,
+        142583,
+        179208
+      ],
+      "median_paired_saving_ns": 189834
+    }
+  }
+}

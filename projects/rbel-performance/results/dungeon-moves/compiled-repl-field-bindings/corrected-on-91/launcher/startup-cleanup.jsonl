@@ -1,0 +1,12 @@
+{"index": 0, "arm": "baseline", "pid": 86015, "returncode": -1}
+{"index": 0, "arm": "candidate", "pid": 86438, "returncode": -1}
+{"index": 1, "arm": "candidate", "pid": 86889, "returncode": -1}
+{"index": 1, "arm": "baseline", "pid": 86917, "returncode": -1}
+{"index": 2, "arm": "baseline", "pid": 86936, "returncode": -1}
+{"index": 2, "arm": "candidate", "pid": 86987, "returncode": -1}
+{"index": 3, "arm": "candidate", "pid": 87154, "returncode": -1}
+{"index": 3, "arm": "baseline", "pid": 87200, "returncode": -1}
+{"index": 4, "arm": "baseline", "pid": 87219, "returncode": -1}
+{"index": 4, "arm": "candidate", "pid": 87240, "returncode": -1}
+{"index": 5, "arm": "candidate", "pid": 87281, "returncode": -1}
+{"index": 5, "arm": "baseline", "pid": 87302, "returncode": -1}
