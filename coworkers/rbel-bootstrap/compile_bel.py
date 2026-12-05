@@ -892,6 +892,24 @@ def lower_binary_equal(params, body):
     ]
 
 
+def lower_some_no_one(params, body):
+    if params != ["f", "xs"] or syntax(body) != "(if (no xs) nil (f (car xs)) xs (some f (cdr xs)))":
+        return None
+    return [
+        "fn try_some_no_one(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    let [callback, items @ Value::Pair(pair)] = args else { return Ok(None); };",
+        "    let fields = pair.borrow();",
+        "    if !matches!(fields.1, Value::Nil) || !evaluator.trusted_bundled_dependencies_current() {",
+        "        return Ok(None);",
+        "    }",
+        '    let Some(predicate) = evaluator.globals.get("no") else { return Ok(None); };',
+        "    if !identical(callback, predicate) { return Ok(None); }",
+        "    let result = if matches!(fields.0, Value::Nil) { items.clone() } else { Value::Nil };",
+        "    Ok(Some(Step::Done(result)))",
+        "}", "",
+    ]
+
+
 def lower_fresh_rest(params, body):
     assert isinstance(params, str) and params not in ("nil", "append")
     assert body == ["append", params, "nil"]
@@ -1118,6 +1136,7 @@ def lower_identity_prefix(params, body):
 
 def render():
     verify_reference()
+    definitions = list(read_defs())
     out, table = lower_optimizer_helper("bootstrap-reduce-join"), []
     optional_table = []
     out += [
@@ -1162,6 +1181,14 @@ def render():
                 metadata = [json.dumps(name), "(3, 3)", json.dumps(syntax(params)), json.dumps(syntax(body)),
                             "Some(try_identity_prefix)", "true", "&[]", "Some(canonical_identity_prefix_context)"]
                 optional_table.append("    (" + ", ".join(metadata) + "),")
+        if name == "some" and ("no", ["x"], ["id", "x", "nil"]) in definitions:
+            lowered = lower_some_no_one(params, body)
+            if lowered:
+                out.extend(lowered)
+                metadata = [json.dumps(name), "(2, 2)", json.dumps(syntax(params)), json.dumps(syntax(body)),
+                            "Some(try_some_no_one)", "true", "&[]",
+                            'Some(|e| canonical_private_if_and_quote(e) && matches!(e.globals.get("no"), Some(Value::Closure(no)) if protected_closure_source(no)))']
+                optional_table.append("    (" + ", ".join(metadata) + "),")
         if name == "=":
             out.extend(lower_binary_equal(params, body))
         if name == "list":
@@ -1189,7 +1216,7 @@ def render():
         "rbel/reader-form": (lower_reader_form, 2, 2),
         "rbel/repl-split-lines": (lower_repl_split_lines, 2, 2),
     }
-    for name, params, body in read_defs():
+    for name, params, body in definitions:
         if name in symbol_tree_scans:
             lowered = lower_symbol_tree_scan(name, params, body)
             if not lowered:
