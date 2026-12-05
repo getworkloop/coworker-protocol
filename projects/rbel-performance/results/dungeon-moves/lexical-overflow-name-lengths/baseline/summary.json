@@ -1,0 +1,58 @@
+{
+  "scope-overflow-miss-prepared": {
+    "base": {
+      "samples_ns": [
+        73,
+        72,
+        71,
+        75,
+        71
+      ],
+      "median_ns": 72,
+      "min_ns": 71,
+      "max_ns": 75
+    }
+  },
+  "scope-overflow-collision-prepared": {
+    "base": {
+      "samples_ns": [
+        73,
+        71,
+        74,
+        70,
+        73
+      ],
+      "median_ns": 73,
+      "min_ns": 70,
+      "max_ns": 74
+    }
+  },
+  "scope-overflow-hit-prepared": {
+    "base": {
+      "samples_ns": [
+        82,
+        83,
+        83,
+        83,
+        83
+      ],
+      "median_ns": 83,
+      "min_ns": 82,
+      "max_ns": 83
+    }
+  },
+  "scope-two-inline-miss-prepared": {
+    "base": {
+      "samples_ns": [
+        60,
+        60,
+        61,
+        59,
+        59
+      ],
+      "median_ns": 60,
+      "min_ns": 59,
+      "max_ns": 61
+    }
+  }
+}
