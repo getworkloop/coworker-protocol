@@ -361,7 +361,7 @@ fn dependencies(
     params: &Value,
     body: &Value,
     captures: &[Rc<str>],
-    bindings: &HashMap<Rc<str>, Value>,
+    binding: impl Fn(&Evaluator, &str) -> Option<Value>,
 ) -> Option<(Vec<(Rc<str>, Value)>, u8)> {
     let mut referenced = captures
         .iter()
@@ -382,7 +382,7 @@ fn dependencies(
                     continue;
                 };
                 referenced |= dynamic_flag(entry.key());
-                let dependency = bindings.get(entry.key()).cloned();
+                let dependency = binding(e, entry.key());
                 let Some(value) = entry.insert(dependency).as_ref() else {
                     continue;
                 };
@@ -435,7 +435,7 @@ fn dependencies(
                     spine = cell.borrow().1.clone();
                 }
                 let private_error = identical(&head, &symbol("err"))
-                    && bindings.get("err").is_some_and(|value| canonical_public_error(e, value));
+                    && binding(e, "err").is_some_and(|value| canonical_public_error(e, &value));
                 if private_error {
                     // Retain the public identity guard even though the private
                     // Error callee does not read the dynamic handler.
@@ -458,8 +458,8 @@ fn dependencies(
                     // structural, including any binding patterns they contain.
                     let expression_arguments = match &head {
                         Value::Symbol(name) if matches!(name.as_ref(), "if" | "and" | "or" | "rbel/source-body") => true,
-                        Value::Symbol(name) => bindings.get(name).is_none_or(|value| {
-                            !matches!(bounded_list(value.clone(), 4).as_deref(),
+                        Value::Symbol(name) => binding(e, name).is_none_or(|value| {
+                            !matches!(bounded_list(value, 4).as_deref(),
                                 Some([Value::Symbol(lit), Value::Symbol(tag), _])
                                     if lit.as_ref() == "lit" && matches!(tag.as_ref(), "mac" | "static-mac"))
                         }),
@@ -472,7 +472,7 @@ fn dependencies(
         }
     }
     if private_error_seen {
-        dependencies.insert(Rc::from("err"), bindings.get("err").cloned());
+        dependencies.insert(Rc::from("err"), binding(e, "err"));
     }
     let dependencies = dependencies.into_iter()
         .filter_map(|(name, value)| value.map(|value| (name, value)))
@@ -637,6 +637,18 @@ impl Evaluator {
         result
     }
 
+    fn has_region_binding_index(&self, globe: &Value) -> bool {
+        self.public_cells.as_ref().is_some_and(|index|
+            index.all_pair_entries && index.revision == self.expansion_revision
+                && identical(&index.root, globe))
+    }
+
+    fn indexed_region_binding(&self, name: &str) -> Option<Value> {
+        let (Value::Pair(cell), _) = self.public_cells.as_ref()?.cells.get(name)? else { return None };
+        let value = cell.borrow().1.clone();
+        Some(value)
+    }
+
     fn prepare_public_region_body(
         &mut self,
         source: &Value,
@@ -696,8 +708,15 @@ impl Evaluator {
         });
 
         if !reusable {
-            let bindings = symbol_bindings(globe.clone())?;
-            let (dependencies, referenced) = dependencies(self, params, body, &names, &bindings)?;
+            // Ordinary lookup also accepts nil rows. Dependency discovery can
+            // reuse only a complete index that accepted the original map shape.
+            let indexed = self.has_region_binding_index(globe);
+            let bindings = if indexed { None } else { Some(symbol_bindings(globe.clone())?) };
+            let binding = |e: &Evaluator, name: &str| match &bindings {
+                Some(values) => values.get(name).cloned(),
+                None => e.indexed_region_binding(name),
+            };
+            let (dependencies, referenced) = dependencies(self, params, body, &names, binding)?;
             let captures = list(names.iter().map(|name| Value::Symbol(name.clone())));
             let compiled =
                 base::aot::make_region(self, params.clone(), body.clone(), captures, globe.clone());
@@ -805,6 +824,40 @@ mod tests {
         e.protect_bundled_compiler();
         e
     }
+    #[test]
+    fn region_binding_index_requires_complete_pair_entries_and_current_shape() {
+        let mut e = evaluator();
+        let name = symbol("region-index-key");
+        let first = list([symbol("first")]);
+        let cell = Value::pair(name.clone(), first.clone());
+        let duplicate = Value::pair(name.clone(), symbol("later"));
+        let globe = list([cell.clone(), duplicate.clone()]);
+        e.globals.insert("globe".into(), globe.clone());
+        assert!(!e.has_region_binding_index(&globe));
+        assert!(identical(&e.public_cell(&name, &globe).unwrap(), &cell));
+        assert!(e.has_region_binding_index(&globe));
+        assert!(identical(&e.indexed_region_binding("region-index-key").unwrap(), &first));
+
+        e.runtime_call("xar", vec![cell, symbol("different")]).unwrap();
+        assert!(!e.has_region_binding_index(&globe));
+        assert!(identical(&e.public_cell(&name, &globe).unwrap(), &duplicate));
+        assert!(matches!(e.indexed_region_binding("region-index-key"), Some(Value::Symbol(name)) if name.as_ref() == "later"));
+
+        let lenient = list([Value::Nil, duplicate.clone()]);
+        e.globals.insert("globe".into(), lenient.clone());
+        assert!(identical(&e.public_cell(&name, &lenient).unwrap(), &duplicate));
+        assert!(!e.has_region_binding_index(&lenient));
+        assert!(symbol_bindings(lenient).is_none());
+
+        let cyc = Value::pair(duplicate, Value::Nil);
+        e.runtime_call("xdr", vec![cyc.clone(), cyc.clone()]).unwrap();
+        e.globals.insert("globe".into(), cyc.clone());
+        assert!(e.public_cell(&name, &cyc).is_none());
+        assert!(!e.has_region_binding_index(&cyc));
+        assert!(symbol_bindings(cyc.clone()).is_none());
+        e.runtime_call("xdr", vec![cyc, Value::Nil]).unwrap();
+    }
+
     #[test]
     fn region_list_constructor_admits_composite_and_keeps_shared_values() {
         let mut e = evaluator();
@@ -1468,6 +1521,9 @@ mod tests {
         let globe = e.globals["globe"].clone();
         let bindings = symbol_bindings(globe.clone()).unwrap();
         assert!(canonical_public_error(&e, &bindings["err"]));
+        let binding = |_: &Evaluator, name: &str| bindings.get(name).cloned();
+        e.public_cell(&symbol("err"), &globe).unwrap();
+        assert!(e.has_region_binding_index(&globe));
         for (text, expected) in [
             ("(err 'failure)", 0),
             ("(if x x (err 'failure))", 0),
@@ -1485,14 +1541,17 @@ mod tests {
             ("(let (quote err) '(a b) (err 'failure))", 1),
         ] {
             let body = crate::Reader::new(text).read_one().unwrap();
-            let (_, flags) = dependencies(&mut e, &Value::Nil, &body, &[], &bindings).unwrap();
+            let (_, flags) = dependencies(&mut e, &Value::Nil, &body, &[], binding).unwrap();
+            let (_, indexed) = dependencies(&mut e, &Value::Nil, &body, &[],
+                Evaluator::indexed_region_binding).unwrap();
             assert_eq!(flags, expected, "{text}");
+            assert_eq!(indexed, expected, "{text}");
         }
         let body = crate::Reader::new("(quote err)").read_one().unwrap();
-        assert_eq!(dependencies(&mut e, &Value::Nil, &body, &[Rc::from("quote")], &bindings).unwrap().1, 1);
+        assert_eq!(dependencies(&mut e, &Value::Nil, &body, &[Rc::from("quote")], binding).unwrap().1, 1);
         let params = crate::Reader::new("(quote err)").read_one().unwrap();
         let body = crate::Reader::new("(err 'failure)").read_one().unwrap();
-        assert_eq!(dependencies(&mut e, &params, &body, &[], &bindings).unwrap().1, 1);
+        assert_eq!(dependencies(&mut e, &params, &body, &[], binding).unwrap().1, 1);
         for text in [
             "(fn () err)",
             "(fn (err) (err 'failure))",

@@ -140,6 +140,7 @@ struct PublicCellIndex {
     root: Value,
     cells: HashMap<Rc<str>, (Value, usize)>,
     extent: usize,
+    all_pair_entries: bool,
 }
 
 pub(super) struct Evaluator {
@@ -595,6 +596,7 @@ impl Evaluator {
             let mut cursor = entries.clone();
             let mut seen = std::collections::HashSet::new();
             let mut extent = 0usize;
+            let mut all_pair_entries = true;
             while let Value::Pair(link) = cursor {
                 if !seen.insert(Rc::as_ptr(&link)) { return None }
                 extent += 1;
@@ -605,7 +607,7 @@ impl Evaluator {
                             cells.entry(name.clone()).or_insert_with(|| (cell.clone(), extent));
                         }
                     }
-                    Value::Nil => {}
+                    Value::Nil => all_pair_entries = false,
                     _ => return None,
                 }
                 cursor = rest;
@@ -613,7 +615,7 @@ impl Evaluator {
             if !matches!(cursor, Value::Nil) { return None }
             self.public_cells = Some(PublicCellIndex {
                 revision: self.expansion_revision, root: entries.clone(),
-                cells, extent,
+                cells, extent, all_pair_entries,
             });
         }
         Some(self.public_cells.as_ref()?.cells.get(key)
