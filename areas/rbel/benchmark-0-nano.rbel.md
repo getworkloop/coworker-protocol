@@ -65,6 +65,17 @@ Callable creation and argument evaluation take place before timing.
 => answer
 ```
 
+## Lookup through a populated lexical scope
+
+Prepare a closure with three captured names. The body reads a global name
+whose length differs from the captured name in the overflow table.
+
+```rbel id=scope-overflow-miss-prepared example timing=closure calls=100000
+(((rbel-closure (first second captured-name) (rbel-closure nil t))
+  (quote left) (quote right) (quote captured)))
+=> t
+```
+
 ## Public Bel closure call
 
 Call a named closure with two ordinary parameters in the loaded evaluator.
