@@ -3240,3 +3240,26 @@ mod planner_decline_tests {
         }
     }
 }
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn compiler_callee_pair_budget_preserves_order_and_opaque_syntax() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let fuel = list(std::iter::repeat_n(Value::Nil, 512));
+    let syntax = parse("((rbel-region-dispatch first context args)
+                         (quote (rbel-region-dispatch hidden context args))
+                         (lit opaque (rbel-region-dispatch hidden-too context args))
+                         (rbel-region-dispatch second context args)
+                         (rbel-region-dispatch first context args))");
+    let result = public_region_callees(&mut evaluator, &[syntax, Value::Nil, fuel.clone()]).unwrap();
+    assert!(same_syntax(&car(&result).unwrap(), &parse("(second first)")));
+    for count in [511, 512, 513] {
+        let spine = list(std::iter::repeat_n(super::symbol("ordinary"), count));
+        let result = public_region_callees(&mut evaluator, &[spine, Value::Nil, fuel.clone()]).unwrap();
+        assert_eq!(matches!(result, Value::Nil), count > 512);
+        if count == 512 {
+            assert!(matches!(cdr(&result).unwrap(), Value::Nil));
+        }
+    }
+}

@@ -303,11 +303,11 @@
       (and fuel (pair pattern))
       (public-region-proper-parameters (cdr pattern) (cdr fuel))))
 
-; Collect dispatcher operand names in the generated form, with opaque
-; literals and one shared work budget. An incomplete walk declines admission.
+; Collect dispatcher operand names in the generated form. Charge the shared
+; budget once per pair and keep quoted data opaque. An incomplete walk declines.
 (def public-region-callees (form names fuel)
-  (if (no fuel) nil
-      (atom form) (join names (cdr fuel))
+  (if (atom form) (join names fuel)
+      (no fuel) nil
       (in (car form) 'quote 'lit) (join names (cdr fuel))
       (let names (if (and (id (car form) 'rbel-region-dispatch)
                          (id (type (cadr form)) 'symbol)
