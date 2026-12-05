@@ -1,0 +1,27 @@
+{
+  "base": {
+    "commit": "f9595a7e00b630c429210bf3ce6a54904750414d",
+    "tree": "c93b67f3f74d515dbe7260eab910f3ed95d546e9",
+    "release_sha256": "56f957052f3775d4e418c16d3de462e9943fec995a9fe7d09440aed3234a9647"
+  },
+  "candidate": {
+    "patch_sha256": "9f8a669f4a8dee5f2ca8e15990179064778362ad7fce3c6b04cab89c3d09aab6",
+    "release_sha256": "f9ae702823f86988c3d12f74e4dcf04a44af6f6cb9f77d2a3df691f1bcc3350f",
+    "runtime_paths": [
+      "coworkers/rbel-bootstrap/aot.rs",
+      "coworkers/rbel-bootstrap/compile_bel.py"
+    ]
+  },
+  "frozen_transcript_source": "projects/rbel-performance/results/dungeon-moves/merged-main-4a4f8b3/warm-runs/run-0.json",
+  "sample_order": [
+    "excluded base and candidate prime",
+    "candidate then base",
+    "base then candidate",
+    "candidate then base",
+    "base then candidate",
+    "candidate then base"
+  ],
+  "boundary": "Real PTY submission through next prompt",
+  "provider_free": "Fixture declaration",
+  "timing_instrumentation": "None. The admissions observer is a separate build."
+}

@@ -1,0 +1,54 @@
+{
+  "dungeon-format-multiline-narration": {
+    "base": {
+      "samples_ns": [
+        47750,
+        61416,
+        51166,
+        51209,
+        57708
+      ],
+      "median_ns": 51209,
+      "min_ns": 47750,
+      "max_ns": 61416
+    },
+    "variant": {
+      "samples_ns": [
+        56750,
+        48959,
+        49916,
+        54625,
+        49125
+      ],
+      "median_ns": 49916,
+      "min_ns": 48959,
+      "max_ns": 56750
+    }
+  },
+  "dungeon-format-multiline-narration-500": {
+    "base": {
+      "samples_ns": [
+        51286,
+        51621,
+        50705,
+        51392,
+        53286
+      ],
+      "median_ns": 51392,
+      "min_ns": 50705,
+      "max_ns": 53286
+    },
+    "variant": {
+      "samples_ns": [
+        58425,
+        51536,
+        51678,
+        51492,
+        51840
+      ],
+      "median_ns": 51678,
+      "min_ns": 51492,
+      "max_ns": 58425
+    }
+  }
+}

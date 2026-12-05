@@ -1,0 +1,104 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -109,6 +109,17 @@
+     Eval(Value),
+     Call(Value, Vec<Value>),
+     Template(Rc<TemplateCall>, u64),
++}
++
++#[derive(Default)]
++struct PrefixAdmissions {
++    begins: Option<std::rc::Weak<Closure>>,
++    // Calls, explicit identity, admitted, true admissions, false admissions.
++    totals: [usize; 5],
++}
++
++std::thread_local! {
++    static PREFIX_ADMISSIONS: std::cell::RefCell<PrefixAdmissions> = Default::default();
+ }
+
+ enum Argument {
+@@ -656,6 +667,19 @@
+         Some(callable)
+     }
+
++    pub(crate) fn begin_prefix_admissions(&self) {
++        let Some(Value::Closure(closure)) = self.globals.get("begins") else { return };
++        PREFIX_ADMISSIONS.with_borrow_mut(|state| state.begins = Some(Rc::downgrade(closure)));
++    }
++
++    pub(crate) fn write_prefix_admissions() -> std::io::Result<()> {
++        use std::io::Write;
++        let Some(path) = std::env::var_os("RBEL_PREFIX_ADMISSIONS") else { return Ok(()); };
++        let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
++        let totals = PREFIX_ADMISSIONS.with_borrow_mut(|state| std::mem::take(&mut state.totals));
++        writeln!(file, "{totals:?}")
++    }
++
+     fn lookup_symbol(&self, scope: &Scope, name: &Rc<str>) -> Result<Value> {
+         scope.get(name).cloned()
+             .or_else(|| self.globals.lookup(name))
+@@ -1244,12 +1268,26 @@
+                     }
+                 }
+                 Step::Call(Value::Closure(closure), mut arguments) => {
++                    PREFIX_ADMISSIONS.with_borrow_mut(|state| {
++                        if state.begins.as_ref().is_some_and(|target| target.as_ptr() == Rc::as_ptr(&closure)) {
++                            state.totals[0] += 1;
++                            state.totals[1] += usize::from(matches!(arguments.as_slice(),
++                                [_, _, Value::Primitive(Primitive::Id)]));
++                        }
++                    });
+                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                     if let Some(plan) = closure.aot.get() {
+                         if plan.dependencies == self.compiler_dependencies()
+                             && (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
+                         {
+                             if let Some(result) = (plan.code)(self, &arguments)? {
++                                if std::ptr::fn_addr_eq(plan.code, aot::try_identity_prefix as aot::Native) {
++                                    PREFIX_ADMISSIONS.with_borrow_mut(|state| {
++                                        state.totals[2] += 1;
++                                        let matched = matches!(result, Step::Done(ref value) if !matches!(value, Value::Nil));
++                                        state.totals[if matched { 3 } else { 4 }] += 1;
++                                    });
++                                }
+                                 machine.recycle_operands(arguments);
+                                 step = result;
+                                 continue;
+--- a/coworkers/rbel-bootstrap/compile_bel.py
++++ b/coworkers/rbel-bootstrap/compile_bel.py
+@@ -1093,7 +1093,7 @@
+     if params != ["xs", "pat", ".", "options"] or body != expected:
+         return []
+     return [
+-        "fn try_identity_prefix(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
++        "pub(super) fn try_identity_prefix(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+         "    let [xs, pattern, Value::Primitive(Primitive::Id)] = args else { return Ok(None); };",
+         "    if !identity_prefix_context_current(evaluator) { return Ok(None); }",
+         "    let (mut xs, mut pattern) = (xs.clone(), pattern.clone());",
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -368,6 +368,7 @@
+     let mut queued = None;
+     write!(output, "{startup}")?;
+     let (mut prompt, mut editing) = view(evaluator, state.clone())?;
++    Evaluator::write_prefix_admissions()?;
+     draw(output, &prompt, &editing, &mut previous)?;
+     loop {
+         let (event, data) = match key(input, &mut queued)? {
+@@ -384,6 +385,7 @@
+             Key::Enter => ("enter", Value::Nil),
+         };
+         let displayed_input = event == "enter" && prompt != "rbel command> ";
++        if event == "enter" { evaluator.begin_prefix_admissions(); }
+         if displayed_input {
+             draw(output, "", &editing, &mut previous)?;
+             writeln!(output)?;
+@@ -445,6 +447,7 @@
+             writeln!(output, "{}", visible(fragments(line).map_err(io::Error::other)?.as_bytes()))?;
+         }
+         (prompt, editing) = view(evaluator, state.clone())?;
++        if event == "enter" { Evaluator::write_prefix_admissions()?; }
+         draw(output, &prompt, &editing, &mut previous)?;
+     }
+ }
