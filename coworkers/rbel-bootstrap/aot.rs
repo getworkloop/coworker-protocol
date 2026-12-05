@@ -144,6 +144,12 @@ fn protected_macro_registry(mut entries: Value, names: &[&str]) -> bool {
     false
 }
 
+#[cfg(rbel_startup_images)]
+pub(super) fn protected_macro_binding(evaluator: &Evaluator, descriptor: &Value, name: &str) -> bool {
+    protected_syntax(descriptor) && evaluator.globals.get("bootstrap-primitives")
+        .is_some_and(|entries| protected_macro_registry(entries.clone(), &[name]))
+}
+
 fn canonical_identity_prefix_context(evaluator: &Evaluator) -> bool {
     use super::super::super::Reader;
 
@@ -220,6 +226,15 @@ impl FixedQuasiquote {
 type Entry = (&'static str, (usize, usize), &'static str, &'static str, Option<Native>, bool, &'static [(usize, &'static str)], Option<NativeCondition>);
 
 include!(concat!(env!("RBEL_STARTUP_IMAGES"), "/compiled.rs"));
+
+#[cfg(rbel_startup_images)]
+pub(super) fn certified_simple_fn_plan(plan: Option<Plan>) -> bool {
+    if !CANONICAL_SIMPLE_FN_SOURCE { return false; }
+    let Some(plan) = plan else { return false; };
+    NATIVE.iter().find(|entry| entry.0 == "host-expand-pattern-fn")
+        .and_then(|entry| entry.4)
+        .is_some_and(|expected| std::ptr::fn_addr_eq(plan.code, expected))
+}
 
 #[cfg(all(test, rbel_startup_images))]
 pub(super) fn has_generated_native_entries() -> bool { !NATIVE.is_empty() }
