@@ -1,0 +1,16 @@
+[0mdirenv: loading ~/.codex/worktrees/rbel-vm-calls/coworker-protocol/.envrc
+[0mdirenv: using flake
+/Users/randallb/.config/direnv/lib/hm-nix-direnv.sh:104: /Users/randallb/.codex/worktrees/rbel-vm-calls/coworker-protocol/.direnv/bin/nix-direnv-reload: Operation not permitted
+chmod: changing permissions of '/Users/randallb/.codex/worktrees/rbel-vm-calls/coworker-protocol/.direnv/bin/nix-direnv-reload': Operation not permitted
+[0mdirenv: nix-direnv: Using cached dev shell
+sample 1 baseline: 83 expectations passed
+sample 1 p-main92-variant: 83 expectations passed
+sample 2 p-main92-variant: 83 expectations passed
+sample 2 baseline: 83 expectations passed
+sample 3 baseline: 83 expectations passed
+sample 3 p-main92-variant: 83 expectations passed
+sample 4 p-main92-variant: 83 expectations passed
+sample 4 baseline: 83 expectations passed
+sample 5 baseline: 83 expectations passed
+sample 5 p-main92-variant: 83 expectations passed
+{}

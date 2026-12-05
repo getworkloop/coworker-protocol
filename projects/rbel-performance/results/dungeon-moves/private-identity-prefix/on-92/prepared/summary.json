@@ -1,0 +1,184 @@
+{
+  "begins-identity-match": {
+    "base": {
+      "samples_ns": [
+        3983,
+        3469,
+        3465,
+        3488,
+        3452
+      ],
+      "median_ns": 3469,
+      "min_ns": 3452,
+      "max_ns": 3983
+    },
+    "variant": {
+      "samples_ns": [
+        129,
+        95,
+        105,
+        105,
+        98
+      ],
+      "median_ns": 105,
+      "min_ns": 95,
+      "max_ns": 129
+    }
+  },
+  "begins-identity-second-mismatch": {
+    "base": {
+      "samples_ns": [
+        2562,
+        2477,
+        2430,
+        2505,
+        2449
+      ],
+      "median_ns": 2477,
+      "min_ns": 2430,
+      "max_ns": 2562
+    },
+    "variant": {
+      "samples_ns": [
+        105,
+        85,
+        85,
+        84,
+        83
+      ],
+      "median_ns": 85,
+      "min_ns": 83,
+      "max_ns": 105
+    }
+  },
+  "begins-identity-first-mismatch": {
+    "base": {
+      "samples_ns": [
+        1204,
+        1171,
+        1153,
+        1208,
+        1175
+      ],
+      "median_ns": 1175,
+      "min_ns": 1153,
+      "max_ns": 1208
+    },
+    "variant": {
+      "samples_ns": [
+        96,
+        73,
+        87,
+        79,
+        76
+      ],
+      "median_ns": 79,
+      "min_ns": 73,
+      "max_ns": 96
+    }
+  },
+  "begins-identity-short": {
+    "base": {
+      "samples_ns": [
+        2313,
+        2283,
+        2264,
+        2302,
+        2290
+      ],
+      "median_ns": 2290,
+      "min_ns": 2264,
+      "max_ns": 2313
+    },
+    "variant": {
+      "samples_ns": [
+        104,
+        75,
+        80,
+        81,
+        87
+      ],
+      "median_ns": 81,
+      "min_ns": 75,
+      "max_ns": 104
+    }
+  },
+  "begins-identity-atom": {
+    "base": {
+      "samples_ns": [
+        1058,
+        1056,
+        1030,
+        1057,
+        1057
+      ],
+      "median_ns": 1057,
+      "min_ns": 1030,
+      "max_ns": 1058
+    },
+    "variant": {
+      "samples_ns": [
+        104,
+        76,
+        97,
+        81,
+        80
+      ],
+      "median_ns": 81,
+      "min_ns": 76,
+      "max_ns": 104
+    }
+  },
+  "begins-custom-comparator": {
+    "base": {
+      "samples_ns": [
+        3880,
+        3829,
+        3831,
+        3824,
+        3862
+      ],
+      "median_ns": 3831,
+      "min_ns": 3824,
+      "max_ns": 3880
+    },
+    "variant": {
+      "samples_ns": [
+        4300,
+        3887,
+        4022,
+        3913,
+        3920
+      ],
+      "median_ns": 3920,
+      "min_ns": 3887,
+      "max_ns": 4300
+    }
+  },
+  "begins-default-comparator": {
+    "base": {
+      "samples_ns": [
+        3630,
+        3810,
+        3716,
+        3709,
+        3699
+      ],
+      "median_ns": 3709,
+      "min_ns": 3630,
+      "max_ns": 3810
+    },
+    "variant": {
+      "samples_ns": [
+        3721,
+        3781,
+        3677,
+        3732,
+        3734
+      ],
+      "median_ns": 3732,
+      "min_ns": 3677,
+      "max_ns": 3781
+    }
+  }
+}

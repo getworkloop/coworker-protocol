@@ -1,5 +1,9 @@
 # Bounded private identity prefix comparisons
 
+On merged field bindings, the incremental change saved a median 3.5 ms on bell and 4.5 ms on exit across ten pairs in two independent cohorts. [Full #92 comparison](on-92/README.md)
+
+## Original standalone comparison on #91
+
 Trial P compares merged main `f9595a7e00b630c429210bf3ce6a54904750414d` with the guarded prefix compiler rule. The rule matches the private reference closure’s parameters and body, requires the explicit identity primitive and current certified image dependencies, and compares the existing cells in source order. The reference closure handles other comparators, opaque fields, invalidation and inputs that exhaust the bound. The authored language source is unchanged.
 
 ## Prepared comparison

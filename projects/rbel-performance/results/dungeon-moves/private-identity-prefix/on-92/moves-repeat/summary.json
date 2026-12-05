@@ -1,0 +1,106 @@
+{
+  "startup": {
+    "baseline": {
+      "samples_ms": [
+        21,
+        21,
+        21,
+        22,
+        22
+      ],
+      "median_ms": 21,
+      "min_ms": 21,
+      "max_ms": 22
+    },
+    "candidate": {
+      "samples_ms": [
+        21,
+        22,
+        25,
+        22,
+        23
+      ],
+      "median_ms": 22,
+      "min_ms": 21,
+      "max_ms": 25
+    }
+  },
+  "load_prepared_adventure": {
+    "baseline": {
+      "samples_ms": [
+        10746,
+        10517,
+        10769,
+        10667,
+        10672
+      ],
+      "median_ms": 10672,
+      "min_ms": 10517,
+      "max_ms": 10769
+    },
+    "candidate": {
+      "samples_ms": [
+        10201,
+        10042,
+        10173,
+        10089,
+        10064
+      ],
+      "median_ms": 10089,
+      "min_ms": 10042,
+      "max_ms": 10201
+    }
+  },
+  "examine_bell": {
+    "baseline": {
+      "samples_ms": [
+        127,
+        122,
+        119,
+        117,
+        117
+      ],
+      "median_ms": 119,
+      "min_ms": 117,
+      "max_ms": 127
+    },
+    "candidate": {
+      "samples_ms": [
+        111,
+        110,
+        116,
+        113,
+        114
+      ],
+      "median_ms": 113,
+      "min_ms": 110,
+      "max_ms": 116
+    }
+  },
+  "leave_crypt": {
+    "baseline": {
+      "samples_ms": [
+        135,
+        133,
+        134,
+        128,
+        130
+      ],
+      "median_ms": 133,
+      "min_ms": 128,
+      "max_ms": 135
+    },
+    "candidate": {
+      "samples_ms": [
+        126,
+        124,
+        126,
+        124,
+        125
+      ],
+      "median_ms": 125,
+      "min_ms": 124,
+      "max_ms": 126
+    }
+  }
+}

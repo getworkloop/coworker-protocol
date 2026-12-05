@@ -1,0 +1,17 @@
+
+running 2 tests
+test eval::base::aot::tests::compiled_identity_prefix_declines_changed_private_quote ... ok
+test eval::base::aot::tests::compiled_identity_prefix_uses_identity_and_preserves_fallbacks ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 260 filtered out; finished in 0.06s
+
+
+running 5 tests
+test eval::base::repl_field_binding_tests::compiled_repl_fields_decline_an_alternate_restored_builder ... ok
+test eval::base::repl_field_binding_tests::compiled_repl_fields_observe_shadowing_and_keep_errors_before_the_body ... ok
+test eval::base::repl_field_binding_tests::compiled_repl_fields_preserve_body_depth_at_the_cutoff ... ok
+test eval::base::repl_field_binding_tests::compiled_repl_fields_preserve_observable_body_compilation ... ok
+test eval::base::repl_field_binding_tests::compiled_repl_fields_share_the_input_and_preserve_missing_fields ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 257 filtered out; finished in 11.77s
+

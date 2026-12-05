@@ -1,0 +1,7 @@
+begins-identity-match 0.000000129
+begins-identity-second-mismatch 0.000000105
+begins-identity-first-mismatch 0.000000096
+begins-identity-short 0.000000104
+begins-identity-atom 0.000000104
+begins-custom-comparator 0.000004300
+begins-default-comparator 0.000003721
