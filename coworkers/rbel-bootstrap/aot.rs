@@ -36,6 +36,28 @@ fn type_value(evaluator: &mut Evaluator, value: Value) -> Result<Value> {
     Primitive::Type.call(evaluator, &[value])
 }
 
+const PRIVATE_AND_BODY: &str = "(if (id args nil) 't (id (cdr args) nil) (car args) (join 'if (join (car args) (join (join 'and (cdr args)) nil))))";
+
+fn canonical_empty_repl_output_context(evaluator: &Evaluator) -> bool {
+    if !canonical_private_if_and_quote(evaluator) {
+        return false;
+    }
+    let Some(descriptor) = evaluator.globals.get("and") else { return false; };
+    let Some(transformer) = ordinary_macro_transformer(descriptor) else { return false; };
+    let Ok(expected) = super::super::super::Reader::new(PRIVATE_AND_BODY).read_one() else { return false; };
+    matches!(&transformer.parameters, Value::Symbol(name) if name.as_ref() == "args")
+        && transformer.lexical.local_pair.iter().all(Option::is_none)
+        && transformer.lexical.other_locals.is_empty()
+        && same_syntax(&expected, &transformer.body)
+        && protected_syntax(descriptor)
+        && protected_closure_source(&transformer)
+}
+
+fn try_empty_repl_output(_: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    let [Value::Nil, output] = args else { return Ok(None); };
+    Ok(Some(Step::Done(output.clone())))
+}
+
 fn try_repl_fold(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     if matches!(args[2], Value::Nil) { return Ok(Some(Step::Done(args[1].clone()))); }
     if !matches!(args[0], Value::Closure(_)) { return Ok(None); }
@@ -349,7 +371,7 @@ impl ShortCircuitMacros {
     pub(in super::super) fn certify(evaluator: &Evaluator) -> Option<Self> {
         // Another registered closure can already have a native plan of the same
         // arity. Verify the actual callable source and captures in this image.
-        let and_body = "(if (id args nil) 't (id (cdr args) nil) (car args) (join 'if (join (car args) (join (join 'and (cdr args)) nil))))";
+        let and_body = PRIVATE_AND_BODY;
         let if_body = "(rbel-branch (id clauses nil) nil (rbel-branch (id (cdr clauses) nil) (car clauses) (join (cdr (lit . rbel-branch)) (join (car clauses) (join (car (cdr clauses)) (join (rbel-host-call bootstrap-expand-if (cdr (cdr clauses))) nil))))))";
         if !evaluator.library.canonical_host_if(&evaluator.globals) { return None; }
         let conjunction = evaluator.globals.get("and")?;
@@ -3238,5 +3260,54 @@ mod planner_decline_tests {
             crate::assert_value(&cdr(&hits).unwrap(), "(invalid-bootstrap-parameters ordinary-user-error)");
             assert!(!e.formatting);
         }
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod empty_repl_output_tests {
+    use super::*;
+    use crate::Reader;
+    use crate::eval::symbol;
+
+    fn parse(text: &str) -> Value {
+        Reader::new(text).read_one().unwrap()
+    }
+
+    #[test]
+    fn empty_repl_output_keeps_the_original_value_and_declines_text() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.load_repl().unwrap();
+        let output = parse("((first))");
+        let Value::Closure(closure) = evaluator.globals["rbel/repl-output-lines"].clone()
+            else { panic!("expected output line helper") };
+        let enabled = !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none();
+        assert_eq!(closure.aot.get().is_some(), enabled);
+        if let Some(plan) = closure.aot.get() {
+            let code = plan.code;
+            assert!(matches!(code(&mut evaluator, &[Value::Nil, output.clone()]).unwrap(),
+                Some(Step::Done(value)) if identical(&value, &output)));
+            assert!(code(&mut evaluator, &[parse("(\\a \\lf)"), output.clone()]).unwrap().is_none());
+        }
+        let same = evaluator.runtime_call("rbel/repl-output-lines", vec![Value::Nil, output.clone()]).unwrap();
+        assert!(identical(&same, &output));
+        let text = evaluator.runtime_call("rbel/repl-output-lines", vec![parse("(\\a \\lf)"), output]).unwrap();
+        crate::assert_value(&text, "((\"a\") (first))");
+    }
+
+    #[test]
+    fn empty_repl_output_declines_a_restored_alternate_and() {
+        let mut seed = Evaluator::for_stdin_document().unwrap();
+        seed.load_repl().unwrap();
+        let transformer = seed.runtime_form(parse("(rbel-closure args (cdr (lit . t)))")).unwrap();
+        seed.globals.insert("and".into(), list([symbol("lit"), symbol("mac"), transformer]));
+        let input = seed.encode_startup(&Value::Nil).unwrap();
+        let mut changed = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &input).unwrap();
+        changed.activate_bundled_compiler(true);
+        let Value::Closure(closure) = &changed.globals["rbel/repl-output-lines"]
+            else { panic!("expected output line helper"); };
+        assert!(closure.aot.get().is_none());
+        let returned = changed.runtime_call("rbel/repl-output-lines",
+            vec![Value::Nil, parse("((first))")]).unwrap();
+        crate::assert_value(&returned, "((nil) (first))");
     }
 }

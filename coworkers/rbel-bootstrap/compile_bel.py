@@ -1144,6 +1144,12 @@ def render():
             json.dumps(name), "(0, 0)", json.dumps(expected_params), json.dumps(expected_body),
             "None", str(bootstrap).lower(), "&[]", "None",
         ]) + "),")
+    # Attachment compares the live helper with this exact source before enabling the shortcut.
+    output_body = "(if (and text (no (rbel/repl-host 'output-live))) (join (list (repl-reverse (cdr (repl-reverse text)))) output) output)"
+    optional_table.append("    (" + ", ".join([
+        json.dumps("rbel/repl-output-lines"), "(2, 2)", json.dumps("(text output)"), json.dumps(output_body),
+        "Some(try_empty_repl_output)", "false", "&[]", "Some(canonical_empty_repl_output_context)",
+    ]) + "),")
     for name in sorted(region_helpers):
         out.extend(lower_optimizer_helper(name, "public-regions.bel"))
     for name in sorted(public_helpers):
