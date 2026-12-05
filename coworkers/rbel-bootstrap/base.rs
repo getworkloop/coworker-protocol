@@ -132,12 +132,14 @@ impl ImageLetMacros {
     pub(super) fn certify(evaluator: &mut Evaluator) -> Option<Self> {
         // These exact two native expanders run before the source initializer.
         // Attaching a native plan already validates its source and empty capture.
-        // The host pattern-fn generator separately audits the one-symbol expansion.
+        // Both shortcuts rely on the compiled helper emitting a plain rbel-closure.
         if !evaluator.library.canonical_host_if(&evaluator.globals) { return None; }
         let read = |text| crate::Reader::new(text).read_one().ok();
         let macro_target = |e: &mut Evaluator, name, descriptor, target| {
             let binding = e.globals.get(name)?.clone();
-            if !matches_syntax(&binding, &read(descriptor)?, &mut 16) { return None; }
+            if !matches_syntax(&binding, &read(descriptor)?, &mut 16)
+                || !aot::protected_macro_binding(e, &binding, target)
+            { return None; }
             let registered = e.resolve_primitive(&symbol(target))?;
             let Value::Closure(closure) = &registered else { return None };
             if !identical(&registered, e.globals.get(target)?)
@@ -150,9 +152,9 @@ impl ImageLetMacros {
             &read("(join (join 'fn (join (join pattern nil) (join body nil))) (join value nil))")?,
             &mut 64) || !matches_syntax(&expander.parameters, &read("(pattern value body)")?, &mut 8)
         { return None; }
-        let (function, _) = macro_target(evaluator, "fn",
+        let (function, target) = macro_target(evaluator, "fn",
             "(lit static-mac (lit prim host-expand-pattern-fn))", "host-expand-pattern-fn")?;
-        Some(Self { binding, function })
+        aot::certified_simple_fn_plan(target.aot.get()).then_some(Self { binding, function })
     }
 }
 
@@ -2575,4 +2577,69 @@ fn direct_let_reuses_only_unaliased_scope_and_retains_values() {
     Evaluator::enter_let_body(&mut weak_only, name.clone(), renamed.clone(), body);
     assert!(old_scope.upgrade().is_none());
     assert!(identical(weak_only.scope.get(&name).unwrap(), &renamed));
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn image_let_preserves_live_transformer_on_aliased_image() {
+    let read = |s| crate::Reader::new(s).read_one().unwrap();
+    for registry_alias in [false, true] {
+        let mut seed = Evaluator::for_stdin_document().unwrap();
+        if registry_alias {
+            let entry = Value::pair(symbol("host-expand-pattern-fn"), seed.globals["host-expand-pattern-fn"].clone());
+            let registry = Value::pair(entry, seed.globals["bootstrap-primitives"].clone());
+            seed.globals.insert("bootstrap-primitives".into(), registry.clone());
+            seed.globals.insert("globe".into(), registry);
+        } else {
+            let descriptor = read("(lit static-mac (lit prim host-expand-pattern-fn))");
+            let transformer_cell = pair_field(&pair_field(&descriptor, false).unwrap(), false).unwrap();
+            seed.globals.insert("fn".into(), descriptor);
+            seed.globals.insert("globe".into(), transformer_cell);
+        }
+
+        seed.globals.insert("review/restored-let".into(), read("(let x 'a 'authored)"));
+        let image = seed.encode_startup(&Value::Nil).unwrap();
+        let mut e = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &image).unwrap();
+        e.seal_trusted_bundled_dependencies();
+        let mutable = e.globals["globe"].clone();
+        let Value::Pair(ref pair) = mutable else { panic!() };
+        assert!(!pair.compiled_syntax.get());
+        let macro_result = read("(rbel-closure (p b) (quote (rbel-closure args (quote swapped))))");
+        let transformer = e.runtime_form(macro_result).unwrap();
+        let updated = if registry_alias {
+            Value::pair(symbol("host-expand-pattern-fn"), transformer)
+        } else { transformer };
+        let epoch = e.compiler_dependencies();
+        Primitive::Xar.call(&mut e, &[mutable, updated]).unwrap();
+        assert_eq!(epoch, e.compiler_dependencies());
+
+        let source = "((fn (x y) (quote authored)) 'a 'b)";
+        let shared = read(source);
+        let original = e.runtime_form(shared.clone()).unwrap();
+        crate::assert_value(&original, "swapped");
+        let exclusive = e.runtime_form(read(source)).unwrap();
+        crate::assert_value(&exclusive, "swapped");
+
+        // The direct-let rule also bypasses expansion of its generated fn.
+        let restored = e.globals["review/restored-let"].clone();
+        let actual = e.runtime_form(restored).unwrap();
+        crate::assert_value(&actual, "swapped");
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn image_let_tracks_the_compiled_function_expander() {
+    let mut seed = Evaluator::for_stdin_document().unwrap();
+    let form = crate::Reader::new("(let trial-first 'a (quote authored))").read_one().unwrap();
+    seed.globals.insert("review/restored-let".into(), form);
+    let image = seed.encode_startup(&Value::Nil).unwrap();
+    let mut e = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &image).unwrap();
+    e.seal_trusted_bundled_dependencies();
+    let form = e.globals["review/restored-let"].clone();
+    let plan = e.image_let.take();
+    let ordinary = e.runtime_form(form.clone()).unwrap();
+    e.image_let = plan;
+    let direct = e.runtime_form(form).unwrap();
+    assert!(identical(&direct, &ordinary), "restored let must preserve compiled expansion");
 }

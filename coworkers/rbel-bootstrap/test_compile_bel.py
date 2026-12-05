@@ -33,5 +33,20 @@ class SomePredicateTests(unittest.TestCase):
         self.assertIn('("no", (1, 1), "(x)", "x"', emitted)
         self.assertNotIn("try_some_no_one", emitted)
 
+
+class FreshSimpleFnProofTests(unittest.TestCase):
+    def test_direct_shape_requires_the_resolved_optimizer_body(self):
+        self.assertIn("const CANONICAL_SIMPLE_FN_SOURCE: bool = true;", compile_bel.render())
+        read = compile_bel.read_optimizer_helper
+
+        def altered(name, file="bootstrap-optimizer.bel"):
+            parameters, body = read(name, file)
+            return (parameters, "nil") if name == "bootstrap-simple-fn-expansion" else (parameters, body)
+
+        with patch.object(compile_bel, "read_optimizer_helper", side_effect=altered):
+            compiled = compile_bel.render()
+        self.assertIn("const CANONICAL_SIMPLE_FN_SOURCE: bool = false;", compiled)
+
+
 if __name__ == "__main__":
     unittest.main()

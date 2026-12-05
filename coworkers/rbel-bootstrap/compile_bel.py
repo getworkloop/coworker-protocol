@@ -1134,11 +1134,24 @@ def lower_identity_prefix(params, body):
     ]
 
 
+def canonical_simple_fn_source():
+    parameters, body = read_optimizer_helper("bootstrap-simple-fn-expansion")
+    expected = (
+        "(if (id (type remaining) 'symbol) "
+        "(join 'rbel-closure (join parameters (join body nil))) "
+        "(and fuel (id (type remaining) 'pair)) "
+        "(let head (car remaining) (if (and head (id (type head) 'symbol)) "
+        "(bootstrap-simple-fn-expansion (cdr remaining) parameters body (cdr fuel)))))"
+    )
+    return parameters == ["remaining", "parameters", "body", "fuel"] and syntax(body) == expected
+
+
 def render():
     verify_reference()
     definitions = list(read_defs())
     out, table = lower_optimizer_helper("bootstrap-reduce-join"), []
     optional_table = []
+    out.append(f"const CANONICAL_SIMPLE_FN_SOURCE: bool = {str(canonical_simple_fn_source()).lower()};")
     out += [
         "thread_local! { static REDUCE_JOIN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 4)); }",
         "fn try_reduce_join(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
@@ -1310,7 +1323,7 @@ if __name__ == "__main__":
     try:
         text = render()
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
-        text = ("const LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\nconst OPTIONAL_NATIVE: &[Entry] = &[];\nconst MACRO_NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
+        text = ("const CANONICAL_SIMPLE_FN_SOURCE: bool = false;\nconst LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\nconst OPTIONAL_NATIVE: &[Entry] = &[];\nconst MACRO_NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
                 "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_LIBRARY: &[&str] = &[];\n")
