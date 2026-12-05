@@ -1,0 +1,41 @@
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -31,0 +32,4 @@
++std::thread_local! {
++    static OBSERVED_FIELD_BINDINGS: std::cell::Cell<[usize; 7]> = const { std::cell::Cell::new([0; 7]) };
++}
++
+@@ -1030,0 +1035,5 @@
++        OBSERVED_FIELD_BINDINGS.with(|counts| {
++            let mut entries = counts.get();
++            entries[pending.len()] += 1;
++            counts.set(entries);
++        });
+@@ -1034,0 +1044,4 @@
++    }
++
++    pub(crate) fn clear_direct_field_counts() {
++        OBSERVED_FIELD_BINDINGS.with(|counts| counts.set([0; 7]));
+@@ -1036,0 +1050,7 @@
++    pub(crate) fn write_direct_field_counts(kind: &str, examples: usize) -> std::io::Result<()> {
++        use std::io::Write;
++        let Some(path) = std::env::var_os("RBEL_DIRECT_FIELD_COUNTS") else { return Ok(()) };
++        let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
++        writeln!(file, "{kind} {examples} {:?}", OBSERVED_FIELD_BINDINGS.with(|counts| counts.replace([0; 7])))
++    }
++
+--- a/coworkers/rbel-bootstrap/benchmark.rs
++++ b/coworkers/rbel-bootstrap/benchmark.rs
+@@ -66,0 +67 @@
++        Evaluator::clear_direct_field_counts();
+@@ -71 +72,3 @@
+-        return Ok(start.elapsed().as_secs_f64() / f64::from(calls));
++        let seconds = start.elapsed().as_secs_f64() / f64::from(calls);
++        Evaluator::write_direct_field_counts("submission", repeats).map_err(|error| error.to_string())?;
++        return Ok(seconds);
+--- a/coworkers/rbel-bootstrap/document_repl.rs
++++ b/coworkers/rbel-bootstrap/document_repl.rs
+@@ -370,0 +371 @@
++    Evaluator::write_direct_field_counts("terminal", 0)?;
+@@ -447,0 +449 @@
++        if event == "enter" { Evaluator::write_direct_field_counts("terminal", 0)?; }

@@ -1,0 +1,288 @@
+{
+  "checked-ready-batch": {
+    "base": {
+      "samples_ns": [
+        23956137,
+        30807721,
+        24615354,
+        23654554,
+        23477800
+      ],
+      "median_ns": 23956137,
+      "min_ns": 23477800,
+      "max_ns": 30807721
+    },
+    "variant": {
+      "samples_ns": [
+        13417479,
+        13596592,
+        13197325,
+        12886750,
+        13099933
+      ],
+      "median_ns": 13197325,
+      "min_ns": 12886750,
+      "max_ns": 13596592
+    }
+  },
+  "checked-ready-submit": {
+    "base": {
+      "samples_ns": [
+        501471,
+        566842,
+        541563,
+        490029,
+        527296
+      ],
+      "median_ns": 527296,
+      "min_ns": 490029,
+      "max_ns": 566842
+    },
+    "variant": {
+      "samples_ns": [
+        344221,
+        334812,
+        353988,
+        336904,
+        331525
+      ],
+      "median_ns": 336904,
+      "min_ns": 331525,
+      "max_ns": 353988
+    }
+  },
+  "quote-evaluate-check": {
+    "base": {
+      "samples_ns": [
+        473,
+        495,
+        474,
+        472,
+        429
+      ],
+      "median_ns": 473,
+      "min_ns": 429,
+      "max_ns": 495
+    },
+    "variant": {
+      "samples_ns": [
+        428,
+        564,
+        485,
+        425,
+        467
+      ],
+      "median_ns": 467,
+      "min_ns": 425,
+      "max_ns": 564
+    }
+  },
+  "quote-constant-result": {
+    "base": {
+      "samples_ns": [
+        550,
+        487,
+        426,
+        462,
+        427
+      ],
+      "median_ns": 462,
+      "min_ns": 426,
+      "max_ns": 550
+    },
+    "variant": {
+      "samples_ns": [
+        429,
+        453,
+        591,
+        446,
+        429
+      ],
+      "median_ns": 446,
+      "min_ns": 429,
+      "max_ns": 591
+    }
+  },
+  "silent-output-lifecycle": {
+    "base": {
+      "samples_ns": [
+        19082,
+        17635,
+        16378,
+        17215,
+        16891
+      ],
+      "median_ns": 17215,
+      "min_ns": 16378,
+      "max_ns": 19082
+    },
+    "variant": {
+      "samples_ns": [
+        16053,
+        17840,
+        15609,
+        15300,
+        15967
+      ],
+      "median_ns": 15967,
+      "min_ns": 15300,
+      "max_ns": 17840
+    }
+  },
+  "finish-checked-ready": {
+    "base": {
+      "samples_ns": [
+        35070,
+        35917,
+        34300,
+        32945,
+        35763
+      ],
+      "median_ns": 35070,
+      "min_ns": 32945,
+      "max_ns": 35917
+    },
+    "variant": {
+      "samples_ns": [
+        12295,
+        12280,
+        12252,
+        11998,
+        11810
+      ],
+      "median_ns": 12252,
+      "min_ns": 11810,
+      "max_ns": 12295
+    }
+  },
+  "run-checked-ready": {
+    "base": {
+      "samples_ns": [
+        84183,
+        94088,
+        86943,
+        92718,
+        89132
+      ],
+      "median_ns": 89132,
+      "min_ns": 84183,
+      "max_ns": 94088
+    },
+    "variant": {
+      "samples_ns": [
+        46454,
+        49587,
+        47481,
+        48498,
+        43234
+      ],
+      "median_ns": 47481,
+      "min_ns": 43234,
+      "max_ns": 49587
+    }
+  },
+  "rejoin-empty": {
+    "base": {
+      "samples_ns": [
+        1317,
+        1304,
+        1541,
+        1200,
+        1513
+      ],
+      "median_ns": 1317,
+      "min_ns": 1200,
+      "max_ns": 1541
+    },
+    "variant": {
+      "samples_ns": [
+        1478,
+        1434,
+        1177,
+        1171,
+        1448
+      ],
+      "median_ns": 1434,
+      "min_ns": 1171,
+      "max_ns": 1478
+    }
+  },
+  "rejoin-checked-ready": {
+    "base": {
+      "samples_ns": [
+        11590,
+        11238,
+        10563,
+        10376,
+        10520
+      ],
+      "median_ns": 10563,
+      "min_ns": 10376,
+      "max_ns": 11590
+    },
+    "variant": {
+      "samples_ns": [
+        10449,
+        12012,
+        10311,
+        11003,
+        11383
+      ],
+      "median_ns": 11003,
+      "min_ns": 10311,
+      "max_ns": 12012
+    }
+  },
+  "rejoin-checked-ready-long": {
+    "base": {
+      "samples_ns": [
+        11690,
+        11951,
+        10999,
+        11284,
+        10902
+      ],
+      "median_ns": 11284,
+      "min_ns": 10902,
+      "max_ns": 11951
+    },
+    "variant": {
+      "samples_ns": [
+        11005,
+        11095,
+        10853,
+        10849,
+        10884
+      ],
+      "median_ns": 10884,
+      "min_ns": 10849,
+      "max_ns": 11095
+    }
+  },
+  "rejoin-output-interruption": {
+    "base": {
+      "samples_ns": [
+        82256,
+        78240,
+        73321,
+        71884,
+        76489
+      ],
+      "median_ns": 76489,
+      "min_ns": 71884,
+      "max_ns": 82256
+    },
+    "variant": {
+      "samples_ns": [
+        53024,
+        52144,
+        53703,
+        51854,
+        51783
+      ],
+      "median_ns": 52144,
+      "min_ns": 51783,
+      "max_ns": 53703
+    }
+  }
+}

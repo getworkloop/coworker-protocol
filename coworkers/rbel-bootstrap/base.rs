@@ -31,6 +31,11 @@ const TEMPLATE_CALL_LIMIT: usize = 64;
 
 #[cfg(all(test, rbel_startup_images))]
 std::thread_local! {
+    static REPL_FIELD_BINDING_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(all(test, rbel_startup_images))]
+std::thread_local! {
     static FIXED_QUASIQUOTE_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -603,6 +608,8 @@ impl Evaluator {
             short_circuit: None,
             #[cfg(rbel_startup_images)]
             fixed_quasiquote: None,
+            #[cfg(rbel_startup_images)]
+            repl_field_bindings: None,
             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
@@ -920,6 +927,20 @@ impl Evaluator {
             }
             let callable = self.lookup_symbol(&machine.scope, name)?;
             #[cfg(rbel_startup_images)]
+            if name.as_ref() == "rbel/repl-let" && pair.compiled_syntax.get() {
+                if let Some((scope, body)) = self.lower_repl_field_bindings(&callable, &operands, machine) {
+                    #[cfg(test)]
+                    REPL_FIELD_BINDING_HITS.with(|hits| hits.set(hits.get() + 1));
+                    machine.recycle_operands(operands);
+                    if let Some(current) = Rc::get_mut(&mut machine.scope) {
+                        *current = scope;
+                    } else {
+                        machine.scope = Rc::new(scope);
+                    }
+                    return Ok(Step::Eval(body));
+                }
+            }
+            #[cfg(rbel_startup_images)]
             if name.as_ref() == "quasiquote" && pair.restored && pair.compiled_syntax.get() {
                 if let Some(value) = self.lower_fixed_quasiquote(&callable, &operands, machine) {
                     machine.recycle_operands(operands);
@@ -975,6 +996,42 @@ impl Evaluator {
                 syntax: pair, operands, operand_revision: self.expansion_revision,
             },
         ))
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn lower_repl_field_bindings(
+        &self, callable: &Value, operands: &[Value], machine: &Machine,
+    ) -> Option<(Scope, Value)> {
+        let plan = self.repl_field_bindings.as_ref()?;
+        if machine.depth >= 1800 || !identical(callable, &plan.operator)
+            || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
+        { return None; }
+        let scope = &machine.scope;
+        if scope.get("let").is_some_and(|value| !identical(value, &plan.binding.binding))
+            || scope.get("fn").is_some_and(|value| !identical(value, &plan.binding.function))
+            || scope.get("car").is_some_and(|value| !matches!(value, Value::Primitive(Primitive::Car)))
+            || scope.get("cdr").is_some_and(|value| !matches!(value, Value::Primitive(Primitive::Cdr)))
+        { return None; }
+        let [names, Value::Symbol(initializer), body] = operands else { return None };
+        let source = scope.get(initializer)?;
+        let mut names = names.clone();
+        let mut fields = source.clone();
+        let mut pending = Vec::new();
+        while let Value::Pair(pair) = names {
+            if pending.len() == 6 { return None; }
+            let (Value::Symbol(name), next) = pair.borrow().clone() else { return None };
+            if matches!(name.as_ref(), "repl-fields" | "let" | "fn" | "car" | "cdr")
+                || pending.iter().any(|(bound, _)| bound == &name)
+            { return None; }
+            pending.push((name, pair_field(&fields, true).ok()?));
+            if !matches!(next, Value::Nil) { fields = pair_field(&fields, false).ok()?; }
+            names = next;
+        }
+        if pending.len() < 2 || !matches!(names, Value::Nil) { return None; }
+        let mut scope = (**scope).clone();
+        scope.insert(plan.hidden.clone(), source.clone());
+        for (name, value) in pending { scope.insert(name, value); }
+        Some((scope, body.clone()))
     }
 
     #[cfg(rbel_startup_images)]
@@ -1697,6 +1754,85 @@ fn computed_macro_operator_mutation_does_not_cache_captured_operands() {
             assert!(pair.host_expansion.borrow().is_some());
         }
         crate::assert_value(&evaluator.runtime_form(syntax).unwrap(), "new");
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod repl_field_binding_tests {
+    use super::*;
+
+    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+    fn native() -> bool {
+        aot::has_generated_native_entries() && std::env::var_os("RBEL_AOT_DISABLE").is_none()
+    }
+    fn evaluator() -> Evaluator {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.load_repl().unwrap();
+        assert_eq!(evaluator.repl_field_bindings.is_some(), native());
+        evaluator
+    }
+    fn hits() -> usize { REPL_FIELD_BINDING_HITS.with(|hits| hits.replace(0)) }
+    fn protected_form(text: &str) -> Value {
+        let form = read(text);
+        let Value::Pair(root) = &form else { panic!("expected form") };
+        root.compiled_syntax.set(true);
+        form
+    }
+
+    #[test]
+    fn compiled_repl_fields_share_the_input_and_preserve_missing_fields() {
+        let mut evaluator = evaluator();
+        let input = read("((held) right)");
+        let mut scope = Scope::default();
+        scope.insert("source".into(), input.clone());
+        let form = protected_form(
+            "(rbel/repl-let (one two three) source (list repl-fields one two three))");
+        hits();
+        let output = evaluator.eval(form, &scope, 0).unwrap();
+        assert_eq!(hits(), usize::from(native()));
+        let values = proper_list(output.clone()).unwrap();
+        assert!(identical(&values[0], &input));
+        assert!(identical(&values[1], &pair_field(&input, true).unwrap()));
+        crate::assert_value(&output, "(((held) right) (held) right nil)");
+    }
+
+    #[test]
+    fn compiled_repl_fields_observe_shadowing_and_keep_errors_before_the_body() {
+        let mut evaluator = evaluator();
+        let mut scope = Scope::default();
+        scope.insert("source".into(), read("(left right)"));
+        let changed = evaluator.runtime_form(read("(rbel-closure (value) 'changed)")).unwrap();
+        let mut shadow = scope.clone();
+        shadow.insert("car".into(), changed);
+        hits();
+        let form = protected_form("(rbel/repl-let (one two) source (list one two))");
+        crate::assert_value(&evaluator.eval(form, &shadow, 0).unwrap(), "(changed changed)");
+        assert_eq!(hits(), 0);
+
+        let touched = read("(before)");
+        scope.insert("touched".into(), touched.clone());
+        scope.insert("source".into(), read("(left . improper)"));
+        let form = protected_form("(rbel/repl-let (one two) source (xar touched 'ran))");
+        assert!(evaluator.eval(form, &scope, 0).is_err());
+        assert_eq!(hits(), 0);
+        crate::assert_value(&touched, "(before)");
+    }
+
+    #[test]
+    fn compiled_repl_fields_decline_an_alternate_restored_builder() {
+        let mut seed = evaluator();
+        let replacement = seed.runtime_form(read("(rbel-closure (names fields body) '(quote alternate))")).unwrap();
+        seed.globals.insert("rbel/repl-bind-fields".into(), replacement);
+        let image = seed.encode_startup(&Value::Nil).unwrap();
+        let (mut restored, _) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
+        restored.activate_bundled_compiler(true);
+        assert!(restored.repl_field_bindings.is_none());
+        let mut scope = Scope::default();
+        scope.insert("source".into(), read("(left right)"));
+        hits();
+        let form = protected_form("(rbel/repl-let (one two) source (list one two))");
+        crate::assert_value(&restored.eval(form, &scope, 0).unwrap(), "alternate");
+        assert_eq!(hits(), 0);
     }
 }
 

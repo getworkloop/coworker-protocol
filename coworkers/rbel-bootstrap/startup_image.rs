@@ -409,6 +409,8 @@ impl Evaluator {
             short_circuit: None,
             #[cfg(rbel_startup_images)]
             fixed_quasiquote: None,
+            #[cfg(rbel_startup_images)]
+            repl_field_bindings: None,
             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
             expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
