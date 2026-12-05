@@ -1,0 +1,150 @@
+{
+  "startup": {
+    "candidate": {
+      "samples_ms": [
+        22,
+        21,
+        23,
+        22,
+        22
+      ],
+      "median_ms": 22,
+      "min_ms": 21,
+      "max_ms": 23
+    },
+    "baseline": {
+      "samples_ms": [
+        22,
+        22,
+        23,
+        21,
+        22
+      ],
+      "median_ms": 22,
+      "min_ms": 21,
+      "max_ms": 23
+    },
+    "paired_savings": {
+      "median_ms": 0,
+      "samples_ms": [
+        0,
+        1,
+        0,
+        -1,
+        0
+      ],
+      "improved_pairs": 1
+    }
+  },
+  "load_prepared_adventure": {
+    "candidate": {
+      "samples_ms": [
+        9991,
+        9928,
+        9921,
+        9930,
+        9919
+      ],
+      "median_ms": 9928,
+      "min_ms": 9919,
+      "max_ms": 9991
+    },
+    "baseline": {
+      "samples_ms": [
+        10481,
+        10215,
+        10418,
+        10371,
+        10346
+      ],
+      "median_ms": 10371,
+      "min_ms": 10215,
+      "max_ms": 10481
+    },
+    "paired_savings": {
+      "median_ms": 441,
+      "samples_ms": [
+        490,
+        287,
+        497,
+        441,
+        427
+      ],
+      "improved_pairs": 5
+    }
+  },
+  "examine_bell": {
+    "candidate": {
+      "samples_ms": [
+        113,
+        111,
+        112,
+        115,
+        116
+      ],
+      "median_ms": 113,
+      "min_ms": 111,
+      "max_ms": 116
+    },
+    "baseline": {
+      "samples_ms": [
+        115,
+        113,
+        118,
+        114,
+        116
+      ],
+      "median_ms": 115,
+      "min_ms": 113,
+      "max_ms": 118
+    },
+    "paired_savings": {
+      "median_ms": 2,
+      "samples_ms": [
+        2,
+        2,
+        6,
+        -1,
+        0
+      ],
+      "improved_pairs": 3
+    }
+  },
+  "leave_crypt": {
+    "candidate": {
+      "samples_ms": [
+        124,
+        123,
+        123,
+        128,
+        133
+      ],
+      "median_ms": 124,
+      "min_ms": 123,
+      "max_ms": 133
+    },
+    "baseline": {
+      "samples_ms": [
+        130,
+        125,
+        127,
+        127,
+        129
+      ],
+      "median_ms": 127,
+      "min_ms": 125,
+      "max_ms": 130
+    },
+    "paired_savings": {
+      "median_ms": 2,
+      "samples_ms": [
+        6,
+        2,
+        4,
+        -1,
+        -4
+      ],
+      "improved_pairs": 3
+    }
+  }
+}

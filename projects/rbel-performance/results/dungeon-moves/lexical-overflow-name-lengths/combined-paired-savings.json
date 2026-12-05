@@ -1,0 +1,70 @@
+{
+  "startup": {
+    "median_paired_saving_ms": 0.0,
+    "faster": 2,
+    "tied": 6,
+    "samples_ms": [
+      0,
+      1,
+      0,
+      -1,
+      0,
+      -1,
+      0,
+      7,
+      0,
+      0
+    ]
+  },
+  "load_prepared_adventure": {
+    "median_paired_saving_ms": 393.0,
+    "faster": 10,
+    "tied": 0,
+    "samples_ms": [
+      490,
+      287,
+      497,
+      441,
+      427,
+      361,
+      398,
+      293,
+      341,
+      388
+    ]
+  },
+  "examine_bell": {
+    "median_paired_saving_ms": 2.0,
+    "faster": 7,
+    "tied": 1,
+    "samples_ms": [
+      2,
+      2,
+      6,
+      -1,
+      0,
+      4,
+      20,
+      -1,
+      1,
+      5
+    ]
+  },
+  "leave_crypt": {
+    "median_paired_saving_ms": 2.5,
+    "faster": 7,
+    "tied": 1,
+    "samples_ms": [
+      6,
+      2,
+      4,
+      -1,
+      -4,
+      4,
+      11,
+      0,
+      2,
+      3
+    ]
+  }
+}

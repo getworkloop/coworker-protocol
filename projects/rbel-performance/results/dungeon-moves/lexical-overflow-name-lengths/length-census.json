@@ -1,0 +1,70 @@
+{
+  "startup": {
+    "scope": {
+      "inline_hit": 152,
+      "empty_overflow_miss": 348,
+      "overflow_hit": 6,
+      "length_collision_miss": 4,
+      "length_excludable_miss": 12
+    },
+    "global_categories": [
+      333,
+      26,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "load_prepared_adventure": {
+    "scope": {
+      "inline_hit": 20296647,
+      "empty_overflow_miss": 28632720,
+      "overflow_hit": 10970507,
+      "length_collision_miss": 3892746,
+      "length_excludable_miss": 27370021
+    },
+    "global_categories": [
+      57185855,
+      204,
+      0,
+      4,
+      135606,
+      0
+    ]
+  },
+  "examine_bell": {
+    "scope": {
+      "inline_hit": 194578,
+      "empty_overflow_miss": 266237,
+      "overflow_hit": 113281,
+      "length_collision_miss": 47000,
+      "length_excludable_miss": 289778
+    },
+    "global_categories": [
+      572808,
+      0,
+      0,
+      0,
+      1971,
+      0
+    ]
+  },
+  "leave_crypt": {
+    "scope": {
+      "inline_hit": 233620,
+      "empty_overflow_miss": 323722,
+      "overflow_hit": 123332,
+      "length_collision_miss": 51938,
+      "length_excludable_miss": 319198
+    },
+    "global_categories": [
+      662739,
+      0,
+      0,
+      0,
+      2212,
+      0
+    ]
+  }
+}

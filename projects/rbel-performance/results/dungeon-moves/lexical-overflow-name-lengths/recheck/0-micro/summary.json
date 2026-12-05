@@ -1,0 +1,1406 @@
+{
+  "bootstrap-nested-arguments": {
+    "variant": {
+      "samples_ns": [
+        109815,
+        110652,
+        112341,
+        110762,
+        112782
+      ],
+      "median_ns": 110762,
+      "min_ns": 109815,
+      "max_ns": 112782
+    },
+    "base": {
+      "samples_ns": [
+        110406,
+        109787,
+        150430,
+        113212,
+        112595
+      ],
+      "median_ns": 112595,
+      "min_ns": 109787,
+      "max_ns": 150430
+    }
+  },
+  "private-and-transformer-two": {
+    "variant": {
+      "samples_ns": [
+        259,
+        283,
+        243,
+        246,
+        250
+      ],
+      "median_ns": 250,
+      "min_ns": 243,
+      "max_ns": 283
+    },
+    "base": {
+      "samples_ns": [
+        264,
+        252,
+        265,
+        258,
+        248
+      ],
+      "median_ns": 258,
+      "min_ns": 248,
+      "max_ns": 265
+    }
+  },
+  "bel-list-traversal-8": {
+    "variant": {
+      "samples_ns": [
+        5028,
+        4667,
+        5000,
+        5056,
+        4556
+      ],
+      "median_ns": 5000,
+      "min_ns": 4556,
+      "max_ns": 5056
+    },
+    "base": {
+      "samples_ns": [
+        5042,
+        4514,
+        5180,
+        4667,
+        4958
+      ],
+      "median_ns": 4958,
+      "min_ns": 4514,
+      "max_ns": 5180
+    }
+  },
+  "bel-list-traversal-16": {
+    "variant": {
+      "samples_ns": [
+        9333,
+        8167,
+        9639,
+        8958,
+        8861
+      ],
+      "median_ns": 8958,
+      "min_ns": 8167,
+      "max_ns": 9639
+    },
+    "base": {
+      "samples_ns": [
+        10403,
+        8931,
+        16333,
+        8222,
+        8903
+      ],
+      "median_ns": 8931,
+      "min_ns": 8222,
+      "max_ns": 16333
+    }
+  },
+  "bel-list-traversal-32": {
+    "variant": {
+      "samples_ns": [
+        15708,
+        16597,
+        16931,
+        17167,
+        15569
+      ],
+      "median_ns": 16597,
+      "min_ns": 15569,
+      "max_ns": 17167
+    },
+    "base": {
+      "samples_ns": [
+        17306,
+        17056,
+        17778,
+        15722,
+        17125
+      ],
+      "median_ns": 17125,
+      "min_ns": 15722,
+      "max_ns": 17778
+    }
+  },
+  "bootstrap-map-car-two": {
+    "variant": {
+      "samples_ns": [
+        4962,
+        4944,
+        5121,
+        4990,
+        5005
+      ],
+      "median_ns": 4990,
+      "min_ns": 4944,
+      "max_ns": 5121
+    },
+    "base": {
+      "samples_ns": [
+        5122,
+        5030,
+        5170,
+        5178,
+        5184
+      ],
+      "median_ns": 5170,
+      "min_ns": 5030,
+      "max_ns": 5184
+    }
+  },
+  "bel-append-eight": {
+    "variant": {
+      "samples_ns": [
+        1583,
+        1542,
+        1459,
+        1541,
+        1500
+      ],
+      "median_ns": 1541,
+      "min_ns": 1459,
+      "max_ns": 1583
+    },
+    "base": {
+      "samples_ns": [
+        1500,
+        1250,
+        1625,
+        1709,
+        1375
+      ],
+      "median_ns": 1500,
+      "min_ns": 1250,
+      "max_ns": 1709
+    }
+  },
+  "append-prefix-512": {
+    "variant": {
+      "samples_ns": [
+        41347,
+        43611,
+        54736,
+        47320,
+        47611
+      ],
+      "median_ns": 47320,
+      "min_ns": 41347,
+      "max_ns": 54736
+    },
+    "base": {
+      "samples_ns": [
+        41028,
+        39417,
+        44139,
+        41486,
+        40250
+      ],
+      "median_ns": 41028,
+      "min_ns": 39417,
+      "max_ns": 44139
+    }
+  },
+  "bel-string-concatenation-5": {
+    "variant": {
+      "samples_ns": [
+        13917,
+        16916,
+        14750,
+        15917,
+        14250
+      ],
+      "median_ns": 14750,
+      "min_ns": 13917,
+      "max_ns": 16916
+    },
+    "base": {
+      "samples_ns": [
+        14333,
+        13542,
+        15000,
+        12958,
+        13875
+      ],
+      "median_ns": 13875,
+      "min_ns": 12958,
+      "max_ns": 15000
+    }
+  },
+  "bel-string-concatenation-25": {
+    "variant": {
+      "samples_ns": [
+        53292,
+        48708,
+        55875,
+        55041,
+        57833
+      ],
+      "median_ns": 55041,
+      "min_ns": 48708,
+      "max_ns": 57833
+    },
+    "base": {
+      "samples_ns": [
+        57583,
+        52334,
+        58625,
+        59167,
+        53750
+      ],
+      "median_ns": 57583,
+      "min_ns": 52334,
+      "max_ns": 59167
+    }
+  },
+  "launch-cons-list": {
+    "variant": {
+      "samples_ns": [
+        1062,
+        958,
+        1104,
+        1013,
+        1087
+      ],
+      "median_ns": 1062,
+      "min_ns": 958,
+      "max_ns": 1104
+    },
+    "base": {
+      "samples_ns": [
+        1054,
+        1046,
+        1033,
+        967,
+        1033
+      ],
+      "median_ns": 1033,
+      "min_ns": 967,
+      "max_ns": 1054
+    }
+  },
+  "launch-destructure": {
+    "variant": {
+      "samples_ns": [
+        3246,
+        3208,
+        3012,
+        3642,
+        3371
+      ],
+      "median_ns": 3246,
+      "min_ns": 3012,
+      "max_ns": 3642
+    },
+    "base": {
+      "samples_ns": [
+        3371,
+        3313,
+        3479,
+        3729,
+        3725
+      ],
+      "median_ns": 3479,
+      "min_ns": 3313,
+      "max_ns": 3729
+    }
+  },
+  "bel-reader-checked-example": {
+    "variant": {
+      "samples_ns": [
+        76596,
+        71883,
+        62854,
+        60146,
+        65742
+      ],
+      "median_ns": 65742,
+      "min_ns": 60146,
+      "max_ns": 76596
+    },
+    "base": {
+      "samples_ns": [
+        69992,
+        61767,
+        147221,
+        67725,
+        67533
+      ],
+      "median_ns": 67725,
+      "min_ns": 61767,
+      "max_ns": 147221
+    }
+  },
+  "public-get-last-id": {
+    "variant": {
+      "samples_ns": [
+        1125,
+        1084,
+        1209,
+        1000,
+        1125
+      ],
+      "median_ns": 1125,
+      "min_ns": 1000,
+      "max_ns": 1209
+    },
+    "base": {
+      "samples_ns": [
+        1125,
+        1000,
+        1333,
+        1083,
+        1000
+      ],
+      "median_ns": 1083,
+      "min_ns": 1000,
+      "max_ns": 1333
+    }
+  },
+  "public-get-last-default": {
+    "variant": {
+      "samples_ns": [
+        1042,
+        875,
+        917,
+        791,
+        916
+      ],
+      "median_ns": 916,
+      "min_ns": 791,
+      "max_ns": 1042
+    },
+    "base": {
+      "samples_ns": [
+        834,
+        875,
+        1208,
+        834,
+        1000
+      ],
+      "median_ns": 875,
+      "min_ns": 834,
+      "max_ns": 1208
+    }
+  },
+  "bel-map-two-lists": {
+    "variant": {
+      "samples_ns": [
+        13250,
+        14125,
+        12959,
+        12625,
+        13916
+      ],
+      "median_ns": 13250,
+      "min_ns": 12625,
+      "max_ns": 14125
+    },
+    "base": {
+      "samples_ns": [
+        12708,
+        14417,
+        14542,
+        18041,
+        14459
+      ],
+      "median_ns": 14459,
+      "min_ns": 12708,
+      "max_ns": 18041
+    }
+  },
+  "bel-find-closure-predicate": {
+    "variant": {
+      "samples_ns": [
+        12375,
+        4041,
+        3042,
+        3000,
+        3166
+      ],
+      "median_ns": 3166,
+      "min_ns": 3000,
+      "max_ns": 12375
+    },
+    "base": {
+      "samples_ns": [
+        3083,
+        3125,
+        9000,
+        3500,
+        3333
+      ],
+      "median_ns": 3333,
+      "min_ns": 3083,
+      "max_ns": 9000
+    }
+  },
+  "bel-set-generalized-place": {
+    "variant": {
+      "samples_ns": [
+        350333,
+        338500,
+        274417,
+        306500,
+        291250
+      ],
+      "median_ns": 306500,
+      "min_ns": 274417,
+      "max_ns": 350333
+    },
+    "base": {
+      "samples_ns": [
+        273625,
+        358625,
+        855292,
+        328625,
+        289625
+      ],
+      "median_ns": 328625,
+      "min_ns": 273625,
+      "max_ns": 855292
+    }
+  },
+  "bel-compare-integers": {
+    "variant": {
+      "samples_ns": [
+        1958,
+        1583,
+        1541,
+        2167,
+        1583
+      ],
+      "median_ns": 1583,
+      "min_ns": 1541,
+      "max_ns": 2167
+    },
+    "base": {
+      "samples_ns": [
+        2375,
+        1625,
+        5167,
+        1500,
+        1959
+      ],
+      "median_ns": 1959,
+      "min_ns": 1500,
+      "max_ns": 5167
+    }
+  },
+  "bel-compare-ratios": {
+    "variant": {
+      "samples_ns": [
+        2125,
+        2875,
+        2083,
+        2083,
+        6416
+      ],
+      "median_ns": 2125,
+      "min_ns": 2083,
+      "max_ns": 6416
+    },
+    "base": {
+      "samples_ns": [
+        2375,
+        2084,
+        6084,
+        2083,
+        2458
+      ],
+      "median_ns": 2375,
+      "min_ns": 2083,
+      "max_ns": 6084
+    }
+  },
+  "dungeon-record-version-lte-checkpoint": {
+    "variant": {
+      "samples_ns": [
+        257117,
+        271069,
+        287262,
+        266138,
+        272454
+      ],
+      "median_ns": 271069,
+      "min_ns": 257117,
+      "max_ns": 287262
+    },
+    "base": {
+      "samples_ns": [
+        283929,
+        270163,
+        796565,
+        274435,
+        268813
+      ],
+      "median_ns": 274435,
+      "min_ns": 268813,
+      "max_ns": 796565
+    }
+  },
+  "dungeon-checkpoint-range": {
+    "variant": {
+      "samples_ns": [
+        335346,
+        303667,
+        327019,
+        331598,
+        344094
+      ],
+      "median_ns": 331598,
+      "min_ns": 303667,
+      "max_ns": 344094
+    },
+    "base": {
+      "samples_ns": [
+        337773,
+        337573,
+        949931,
+        311175,
+        330694
+      ],
+      "median_ns": 337573,
+      "min_ns": 311175,
+      "max_ns": 949931
+    }
+  },
+  "bel-add-integers": {
+    "variant": {
+      "samples_ns": [
+        5125,
+        4625,
+        4459,
+        4875,
+        5792
+      ],
+      "median_ns": 4875,
+      "min_ns": 4459,
+      "max_ns": 5792
+    },
+    "base": {
+      "samples_ns": [
+        4167,
+        5291,
+        5084,
+        4291,
+        5208
+      ],
+      "median_ns": 5084,
+      "min_ns": 4167,
+      "max_ns": 5291
+    }
+  },
+  "bel-add-fractions": {
+    "variant": {
+      "samples_ns": [
+        68875,
+        67875,
+        62792,
+        67584,
+        73083
+      ],
+      "median_ns": 67875,
+      "min_ns": 62792,
+      "max_ns": 73083
+    },
+    "base": {
+      "samples_ns": [
+        62875,
+        65875,
+        73417,
+        63500,
+        66625
+      ],
+      "median_ns": 65875,
+      "min_ns": 62875,
+      "max_ns": 73417
+    }
+  },
+  "bel-sort-integers": {
+    "variant": {
+      "samples_ns": [
+        2541,
+        2500,
+        2208,
+        2375,
+        2542
+      ],
+      "median_ns": 2500,
+      "min_ns": 2208,
+      "max_ns": 2542
+    },
+    "base": {
+      "samples_ns": [
+        2125,
+        2375,
+        2584,
+        2292,
+        2333
+      ],
+      "median_ns": 2333,
+      "min_ns": 2125,
+      "max_ns": 2584
+    }
+  },
+  "bel-sort-by-length": {
+    "variant": {
+      "samples_ns": [
+        2375,
+        2042,
+        1875,
+        2166,
+        2292
+      ],
+      "median_ns": 2166,
+      "min_ns": 1875,
+      "max_ns": 2375
+    },
+    "base": {
+      "samples_ns": [
+        2000,
+        2791,
+        2208,
+        2292,
+        2125
+      ],
+      "median_ns": 2208,
+      "min_ns": 2000,
+      "max_ns": 2791
+    }
+  },
+  "bel-dedup-characters": {
+    "variant": {
+      "samples_ns": [
+        81917,
+        66542,
+        61625,
+        65959,
+        75667
+      ],
+      "median_ns": 66542,
+      "min_ns": 61625,
+      "max_ns": 81917
+    },
+    "base": {
+      "samples_ns": [
+        72292,
+        72875,
+        86458,
+        71458,
+        66792
+      ],
+      "median_ns": 72292,
+      "min_ns": 66792,
+      "max_ns": 86458
+    }
+  },
+  "bel-tokenize-words": {
+    "variant": {
+      "samples_ns": [
+        65667,
+        63958,
+        59584,
+        73459,
+        68750
+      ],
+      "median_ns": 65667,
+      "min_ns": 59584,
+      "max_ns": 73459
+    },
+    "base": {
+      "samples_ns": [
+        67250,
+        75333,
+        331083,
+        69833,
+        72625
+      ],
+      "median_ns": 72625,
+      "min_ns": 67250,
+      "max_ns": 331083
+    }
+  },
+  "bel-read-bracket-shorthand": {
+    "variant": {
+      "samples_ns": [
+        140500,
+        129042,
+        117500,
+        253500,
+        133291
+      ],
+      "median_ns": 133291,
+      "min_ns": 117500,
+      "max_ns": 253500
+    },
+    "base": {
+      "samples_ns": [
+        142709,
+        136625,
+        378167,
+        151958,
+        153458
+      ],
+      "median_ns": 151958,
+      "min_ns": 136625,
+      "max_ns": 378167
+    }
+  },
+  "bel-nof-rand-ten": {
+    "variant": {
+      "samples_ns": [
+        149792,
+        101209,
+        113708,
+        122625,
+        112667
+      ],
+      "median_ns": 113708,
+      "min_ns": 101209,
+      "max_ns": 149792
+    },
+    "base": {
+      "samples_ns": [
+        116250,
+        122750,
+        313250,
+        109250,
+        110917
+      ],
+      "median_ns": 116250,
+      "min_ns": 109250,
+      "max_ns": 313250
+    }
+  },
+  "bel-pcase-number": {
+    "variant": {
+      "samples_ns": [
+        3458,
+        3458,
+        3750,
+        3389,
+        3792
+      ],
+      "median_ns": 3458,
+      "min_ns": 3389,
+      "max_ns": 3792
+    },
+    "base": {
+      "samples_ns": [
+        3764,
+        3875,
+        9208,
+        3347,
+        3389
+      ],
+      "median_ns": 3764,
+      "min_ns": 3347,
+      "max_ns": 9208
+    }
+  },
+  "bel-format-integer": {
+    "variant": {
+      "samples_ns": [
+        18791,
+        16625,
+        18958,
+        16500,
+        17833
+      ],
+      "median_ns": 17833,
+      "min_ns": 16500,
+      "max_ns": 18958
+    },
+    "base": {
+      "samples_ns": [
+        17958,
+        18334,
+        50208,
+        16292,
+        15958
+      ],
+      "median_ns": 17958,
+      "min_ns": 15958,
+      "max_ns": 50208
+    }
+  },
+  "bel-format-fraction": {
+    "variant": {
+      "samples_ns": [
+        16334,
+        16250,
+        18833,
+        16542,
+        17875
+      ],
+      "median_ns": 16542,
+      "min_ns": 16250,
+      "max_ns": 18833
+    },
+    "base": {
+      "samples_ns": [
+        19250,
+        17709,
+        49541,
+        15666,
+        18125
+      ],
+      "median_ns": 18125,
+      "min_ns": 15666,
+      "max_ns": 49541
+    }
+  },
+  "bel-read-decimal": {
+    "variant": {
+      "samples_ns": [
+        39833,
+        32375,
+        37500,
+        32500,
+        36917
+      ],
+      "median_ns": 36917,
+      "min_ns": 32375,
+      "max_ns": 39833
+    },
+    "base": {
+      "samples_ns": [
+        37750,
+        36208,
+        40125,
+        41958,
+        33250
+      ],
+      "median_ns": 37750,
+      "min_ns": 33250,
+      "max_ns": 41958
+    }
+  },
+  "dungeon-format-multiline-narration": {
+    "variant": {
+      "samples_ns": [
+        54541,
+        49208,
+        53125,
+        48292,
+        54541
+      ],
+      "median_ns": 53125,
+      "min_ns": 48292,
+      "max_ns": 54541
+    },
+    "base": {
+      "samples_ns": [
+        51250,
+        56125,
+        150083,
+        59833,
+        50458
+      ],
+      "median_ns": 56125,
+      "min_ns": 50458,
+      "max_ns": 150083
+    }
+  },
+  "dungeon-prs-roller-request-id": {
+    "variant": {
+      "samples_ns": [
+        221375,
+        213958,
+        212375,
+        197750,
+        222250
+      ],
+      "median_ns": 213958,
+      "min_ns": 197750,
+      "max_ns": 222250
+    },
+    "base": {
+      "samples_ns": [
+        204791,
+        228709,
+        705542,
+        219292,
+        264541
+      ],
+      "median_ns": 228709,
+      "min_ns": 204791,
+      "max_ns": 705542
+    }
+  },
+  "bel-put-eight": {
+    "variant": {
+      "samples_ns": [
+        1057592,
+        1023604,
+        1044233,
+        1012454,
+        1082312
+      ],
+      "median_ns": 1044233,
+      "min_ns": 1012454,
+      "max_ns": 1082312
+    },
+    "base": {
+      "samples_ns": [
+        1089521,
+        1071929,
+        1652571,
+        1109875,
+        1045125
+      ],
+      "median_ns": 1089521,
+      "min_ns": 1045125,
+      "max_ns": 1652571
+    }
+  },
+  "bel-put-eight-dynamic": {
+    "variant": {
+      "samples_ns": [
+        1188246,
+        1148642,
+        1129346,
+        1130167,
+        1200129
+      ],
+      "median_ns": 1148642,
+      "min_ns": 1129346,
+      "max_ns": 1200129
+    },
+    "base": {
+      "samples_ns": [
+        1197842,
+        1155642,
+        1173912,
+        1118892,
+        1190637
+      ],
+      "median_ns": 1173912,
+      "min_ns": 1118892,
+      "max_ns": 1197842
+    }
+  },
+  "bel-put-comparator-dynamic": {
+    "variant": {
+      "samples_ns": [
+        196075,
+        190638,
+        185979,
+        200129,
+        195975
+      ],
+      "median_ns": 195975,
+      "min_ns": 185979,
+      "max_ns": 200129
+    },
+    "base": {
+      "samples_ns": [
+        191067,
+        228779,
+        188112,
+        191433,
+        191337
+      ],
+      "median_ns": 191337,
+      "min_ns": 188112,
+      "max_ns": 228779
+    }
+  },
+  "bel-keep-rem-predicate-dynamic": {
+    "variant": {
+      "samples_ns": [
+        267477,
+        240627,
+        245067,
+        261550,
+        277208
+      ],
+      "median_ns": 261550,
+      "min_ns": 240627,
+      "max_ns": 277208
+    },
+    "base": {
+      "samples_ns": [
+        275469,
+        259856,
+        255183,
+        269200,
+        274740
+      ],
+      "median_ns": 269200,
+      "min_ns": 255183,
+      "max_ns": 275469
+    }
+  },
+  "len-eight-symbols-dynamic": {
+    "variant": {
+      "samples_ns": [
+        6619871,
+        6640537,
+        6472479,
+        6464625,
+        6582533
+      ],
+      "median_ns": 6582533,
+      "min_ns": 6464625,
+      "max_ns": 6640537
+    },
+    "base": {
+      "samples_ns": [
+        6843229,
+        6923583,
+        6957188,
+        6882658,
+        6873058
+      ],
+      "median_ns": 6882658,
+      "min_ns": 6843229,
+      "max_ns": 6957188
+    }
+  },
+  "increment-seven-dynamic": {
+    "variant": {
+      "samples_ns": [
+        979864,
+        966478,
+        968740,
+        957137,
+        982113
+      ],
+      "median_ns": 968740,
+      "min_ns": 957137,
+      "max_ns": 982113
+    },
+    "base": {
+      "samples_ns": [
+        996677,
+        1005283,
+        1021671,
+        1011530,
+        995384
+      ],
+      "median_ns": 1005283,
+      "min_ns": 995384,
+      "max_ns": 1021671
+    }
+  },
+  "increment-thirty-one-dynamic": {
+    "variant": {
+      "samples_ns": [
+        1007757,
+        987439,
+        1060995,
+        966315,
+        1026329
+      ],
+      "median_ns": 1007757,
+      "min_ns": 966315,
+      "max_ns": 1060995
+    },
+    "base": {
+      "samples_ns": [
+        1007354,
+        1007186,
+        1030548,
+        1040324,
+        1009253
+      ],
+      "median_ns": 1009253,
+      "min_ns": 1007186,
+      "max_ns": 1040324
+    }
+  },
+  "pure-loaded-withs-dynamic": {
+    "variant": {
+      "samples_ns": [
+        1791014,
+        1724718,
+        1773574,
+        1737060,
+        1844775
+      ],
+      "median_ns": 1773574,
+      "min_ns": 1724718,
+      "max_ns": 1844775
+    },
+    "base": {
+      "samples_ns": [
+        1768065,
+        1832874,
+        1781480,
+        1782999,
+        1794235
+      ],
+      "median_ns": 1782999,
+      "min_ns": 1768065,
+      "max_ns": 1832874
+    }
+  },
+  "loaded-sequential-writes": {
+    "variant": {
+      "samples_ns": [
+        2351879,
+        2253583,
+        2275692,
+        2218171,
+        2301442
+      ],
+      "median_ns": 2275692,
+      "min_ns": 2218171,
+      "max_ns": 2351879
+    },
+    "base": {
+      "samples_ns": [
+        2252133,
+        2298379,
+        2250754,
+        2290358,
+        2315354
+      ],
+      "median_ns": 2290358,
+      "min_ns": 2250754,
+      "max_ns": 2315354
+    }
+  },
+  "loaded-writer-dynamic": {
+    "variant": {
+      "samples_ns": [
+        641992,
+        618029,
+        633727,
+        613067,
+        625753
+      ],
+      "median_ns": 625753,
+      "min_ns": 613067,
+      "max_ns": 641992
+    },
+    "base": {
+      "samples_ns": [
+        626538,
+        628020,
+        625521,
+        616990,
+        614978
+      ],
+      "median_ns": 625521,
+      "min_ns": 614978,
+      "max_ns": 628020
+    }
+  },
+  "loaded-two-writes-dynamic": {
+    "variant": {
+      "samples_ns": [
+        1908580,
+        1792493,
+        1833720,
+        1809068,
+        1837931
+      ],
+      "median_ns": 1833720,
+      "min_ns": 1792493,
+      "max_ns": 1908580
+    },
+    "base": {
+      "samples_ns": [
+        1845920,
+        1839920,
+        1872720,
+        1840046,
+        1869279
+      ],
+      "median_ns": 1845920,
+      "min_ns": 1839920,
+      "max_ns": 1872720
+    }
+  },
+  "loaded-two-writes-withs-dynamic": {
+    "variant": {
+      "samples_ns": [
+        3094884,
+        3020705,
+        3041222,
+        2896010,
+        2971195
+      ],
+      "median_ns": 3020705,
+      "min_ns": 2896010,
+      "max_ns": 3094884
+    },
+    "base": {
+      "samples_ns": [
+        2948177,
+        2981889,
+        2997035,
+        3144164,
+        2993749
+      ],
+      "median_ns": 2993749,
+      "min_ns": 2948177,
+      "max_ns": 3144164
+    }
+  },
+  "private-and-transformer-two-long": {
+    "variant": {
+      "samples_ns": [
+        257,
+        251,
+        259,
+        303,
+        268
+      ],
+      "median_ns": 259,
+      "min_ns": 251,
+      "max_ns": 303
+    },
+    "base": {
+      "samples_ns": [
+        252,
+        258,
+        308,
+        312,
+        325
+      ],
+      "median_ns": 308,
+      "min_ns": 252,
+      "max_ns": 325
+    }
+  },
+  "append-prefix-512-long": {
+    "variant": {
+      "samples_ns": [
+        40996,
+        39968,
+        41902,
+        39560,
+        42888
+      ],
+      "median_ns": 40996,
+      "min_ns": 39560,
+      "max_ns": 42888
+    },
+    "base": {
+      "samples_ns": [
+        39083,
+        39219,
+        39785,
+        40050,
+        38663
+      ],
+      "median_ns": 39219,
+      "min_ns": 38663,
+      "max_ns": 40050
+    }
+  },
+  "launch-destructure-long": {
+    "variant": {
+      "samples_ns": [
+        3164,
+        3135,
+        3164,
+        3124,
+        3422
+      ],
+      "median_ns": 3164,
+      "min_ns": 3124,
+      "max_ns": 3422
+    },
+    "base": {
+      "samples_ns": [
+        3157,
+        3181,
+        3114,
+        3165,
+        3215
+      ],
+      "median_ns": 3165,
+      "min_ns": 3114,
+      "max_ns": 3215
+    }
+  },
+  "bel-add-fractions-long": {
+    "variant": {
+      "samples_ns": [
+        69517,
+        67515,
+        68579,
+        67594,
+        72076
+      ],
+      "median_ns": 68579,
+      "min_ns": 67515,
+      "max_ns": 72076
+    },
+    "base": {
+      "samples_ns": [
+        67572,
+        70096,
+        67727,
+        68463,
+        67706
+      ],
+      "median_ns": 67727,
+      "min_ns": 67572,
+      "max_ns": 70096
+    }
+  },
+  "bel-format-integer-long": {
+    "variant": {
+      "samples_ns": [
+        17069,
+        16332,
+        18529,
+        16971,
+        17433
+      ],
+      "median_ns": 17069,
+      "min_ns": 16332,
+      "max_ns": 18529
+    },
+    "base": {
+      "samples_ns": [
+        16429,
+        16396,
+        16258,
+        16507,
+        16502
+      ],
+      "median_ns": 16429,
+      "min_ns": 16258,
+      "max_ns": 16507
+    }
+  },
+  "bel-format-fraction-long": {
+    "variant": {
+      "samples_ns": [
+        19417,
+        16991,
+        18590,
+        17397,
+        17356
+      ],
+      "median_ns": 17397,
+      "min_ns": 16991,
+      "max_ns": 19417
+    },
+    "base": {
+      "samples_ns": [
+        16533,
+        16748,
+        16750,
+        16874,
+        17097
+      ],
+      "median_ns": 16750,
+      "min_ns": 16533,
+      "max_ns": 17097
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "scope-overflow-miss-prepared": {
+    "base": {
+      "samples_ns": [
+        70,
+        71,
+        73,
+        69,
+        74
+      ],
+      "median_ns": 71,
+      "min_ns": 69,
+      "max_ns": 74
+    },
+    "variant": {
+      "samples_ns": [
+        84,
+        63,
+        64,
+        61,
+        57
+      ],
+      "median_ns": 63,
+      "min_ns": 57,
+      "max_ns": 84
+    }
+  },
+  "scope-overflow-collision-prepared": {
+    "base": {
+      "samples_ns": [
+        73,
+        73,
+        78,
+        74,
+        76
+      ],
+      "median_ns": 74,
+      "min_ns": 73,
+      "max_ns": 78
+    },
+    "variant": {
+      "samples_ns": [
+        96,
+        76,
+        78,
+        80,
+        74
+      ],
+      "median_ns": 78,
+      "min_ns": 74,
+      "max_ns": 96
+    }
+  },
+  "scope-overflow-hit-prepared": {
+    "base": {
+      "samples_ns": [
+        86,
+        83,
+        81,
+        84,
+        82
+      ],
+      "median_ns": 83,
+      "min_ns": 81,
+      "max_ns": 86
+    },
+    "variant": {
+      "samples_ns": [
+        100,
+        80,
+        86,
+        86,
+        84
+      ],
+      "median_ns": 86,
+      "min_ns": 80,
+      "max_ns": 100
+    }
+  },
+  "scope-two-inline-miss-prepared": {
+    "base": {
+      "samples_ns": [
+        59,
+        57,
+        60,
+        62,
+        61
+      ],
+      "median_ns": 60,
+      "min_ns": 57,
+      "max_ns": 62
+    },
+    "variant": {
+      "samples_ns": [
+        68,
+        61,
+        61,
+        61,
+        59
+      ],
+      "median_ns": 61,
+      "min_ns": 59,
+      "max_ns": 68
+    }
+  }
+}
