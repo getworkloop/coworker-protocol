@@ -1,4 +1,7 @@
 import unittest
+from unittest.mock import patch
+
+import compile_bel
 
 from compile_bel import lower_symbol_tree_scan, parse, tokens
 
@@ -17,6 +20,18 @@ class SymbolTreeScanTests(unittest.TestCase):
                 code = lower_symbol_tree_scan(helper, [needle, tree], body)
                 self.assertEqual(bool(code), "quote" not in (needle, tree))
 
+
+class SomePredicateTests(unittest.TestCase):
+    def test_alternate_effective_no_has_no_optional_some_entry(self):
+        definitions = [
+            (name, params, "x" if name == "no" else body)
+            for name, params, body in compile_bel.read_defs()
+        ]
+        self.assertIn(("no", ["x"], "x"), definitions)
+        with patch.object(compile_bel, "read_defs", return_value=iter(definitions)):
+            emitted = compile_bel.render()
+        self.assertIn('("no", (1, 1), "(x)", "x"', emitted)
+        self.assertNotIn("try_some_no_one", emitted)
 
 if __name__ == "__main__":
     unittest.main()

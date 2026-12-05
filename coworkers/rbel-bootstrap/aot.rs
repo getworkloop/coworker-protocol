@@ -3433,3 +3433,124 @@ fn compact_region_pattern_declines_changed_quote_on_restore() {
         &super::Scope::default(), 0).unwrap();
     crate::assert_value(&returned, "two");
 }
+
+#[cfg(all(test, rbel_startup_images))]
+mod some_no_one_tests {
+    use super::*;
+    use crate::Reader;
+
+    fn parse(text: &str) -> Value {
+        Reader::new(text).read_one().unwrap()
+    }
+
+    #[test]
+    fn some_no_one_admits_only_its_shape_and_returns_the_live_spine() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(some) = e.globals["some"].clone() else { panic!("private closure") };
+        let no = e.globals["no"].clone();
+        let atom = e.globals["atom"].clone();
+        let use_aot = !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none();
+        let plan = some.aot.get();
+        assert_eq!(plan.is_some(), use_aot);
+
+        for (text, matches_head) in [("(nil)", true), ("((a))", false)] {
+            let input = parse(text);
+            let args = [no.clone(), input.clone()];
+            let expected = if matches_head { &input } else { &Value::Nil };
+            if let Some(plan) = plan {
+                let result = (plan.code)(&mut e, &args).unwrap();
+                assert!(matches!(result, Some(Step::Done(value)) if identical(&value, expected)));
+            }
+            let actual = e.runtime_call("some", args.to_vec()).unwrap();
+            assert!(identical(&actual, expected));
+        }
+
+        let hit = parse("(nil)");
+        let longer = parse("(first tail)");
+        let actual = e.runtime_call("some", vec![atom.clone(), longer]).unwrap();
+        crate::assert_value(&actual, "(first tail)");
+        let fallback = parse("((pair) tail)");
+        let expected_tail = cdr(&fallback).unwrap();
+        let actual = e.runtime_call("some", vec![atom.clone(), fallback]).unwrap();
+        assert!(identical(&actual, &expected_tail));
+
+        if let Some(plan) = plan {
+            let cyclic = Value::pair(Value::Nil, Value::Nil);
+            let Value::Pair(link) = &cyclic else { unreachable!() };
+            link.borrow_mut().1 = cyclic.clone();
+            for args in [
+                vec![no.clone(), Value::Nil], vec![no.clone(), parse("(a b)")],
+                vec![no.clone(), parse("(a . b)")], vec![no.clone(), cyclic.clone()],
+                vec![no.clone(), atom.clone()], vec![atom, hit], vec![no],
+            ] {
+                assert!((plan.code)(&mut e, &args).unwrap().is_none());
+            }
+            link.borrow_mut().1 = Value::Nil;
+        }
+    }
+
+    #[test]
+    fn some_no_one_preserves_effects_rebindings_and_source_edits() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let original_no = e.globals["no"].clone();
+        let factory = e.runtime_form(parse(
+            "(rbel-closure (trail) (rbel-closure (x) (xdr trail (join x (cdr trail)))))",
+        )).unwrap();
+        let trail = parse("(before)");
+        let callback = e.call(factory, vec![trail.clone()], &crate::eval::Scope::default(), 0).unwrap();
+        let input = parse("(changed unused)");
+        let result = e.runtime_call("some", vec![callback, input.clone()]).unwrap();
+        assert!(identical(&result, &input));
+        crate::assert_value(&trail, "(before changed)");
+
+        e.runtime_form(parse("(rbel-bind 'no (rbel-closure (x) x))")).unwrap();
+        let result = e.runtime_call("some", vec![original_no.clone(), parse("(nil)")]).unwrap();
+        assert!(matches!(result, Value::Nil));
+
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(some) = e.globals["some"].clone() else { panic!("private closure") };
+        let original_no = e.globals["no"].clone();
+        let arm_tail = cdr(&cdr(&cdr(&cdr(&some.body).unwrap()).unwrap()).unwrap()).unwrap();
+        Primitive::Xar.call(&mut e, &[arm_tail, parse("(cdr (lit . edited))")]).unwrap();
+        let result = e.runtime_call("some", vec![original_no, parse("(nil)")]).unwrap();
+        crate::assert_value(&result, "edited");
+    }
+
+    #[test]
+    fn some_no_one_declines_alternate_installed_predicate() {
+        let mut seed = Evaluator::for_stdin_document().unwrap();
+        let replacement = seed.runtime_form(parse("(rbel-closure (x) x)")).unwrap();
+        seed.globals.insert("no".into(), replacement);
+        let image = seed.encode_startup(&Value::Nil).unwrap();
+        let mut alternate = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &image).unwrap();
+        alternate.seal_trusted_bundled_dependencies();
+        let Value::Closure(some) = &alternate.globals["some"] else { panic!("private closure") };
+        assert!(some.aot.get().is_none());
+        let replacement = alternate.globals["no"].clone();
+        let result = alternate.runtime_call("some", vec![replacement, parse("(nil)")]).unwrap();
+        assert!(matches!(result, Value::Nil));
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn some_no_one_declines_unprotected_predicate_parameter_source() {
+    let mut seed = Evaluator::for_stdin_document().unwrap();
+    let Value::Closure(no) = seed.globals["no"].clone() else { panic!("private predicate") };
+    let Value::Pair(parameters) = &no.parameters else { panic!("parameter spine") };
+    parameters.compiled_syntax.set(false);
+    // The live public globe is excluded from the compiler protection walk.
+    seed.globals.insert("globe".into(), no.parameters.clone());
+    let image = seed.encode_startup(&Value::Nil).unwrap();
+    let mut alternate = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &image).unwrap();
+    alternate.seal_trusted_bundled_dependencies();
+    let Value::Closure(no) = &alternate.globals["no"] else { panic!("restored predicate") };
+    assert!(protected_body(&alternate, "no"));
+    assert!(!protected_closure_source(no));
+    assert!(identical(&no.parameters, &alternate.globals["globe"]));
+    if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+        assert!(no.aot.get().is_some(), "the rest of the regular compiler still attaches");
+    }
+    let Value::Closure(some) = &alternate.globals["some"] else { panic!("restored private closure") };
+    assert!(some.aot.get().is_none(), "private some must decline an unprotected predicate");
+}
