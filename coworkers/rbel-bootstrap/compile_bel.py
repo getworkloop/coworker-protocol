@@ -1045,7 +1045,8 @@ def lower_symbol_tree_scan(name, params, body):
     if not isinstance(params, list) or len(params) != 2 or not all(isinstance(item, str) for item in params):
         return []
     needle, tree = params
-    operations = {"if", "id", "type", "car", "cdr", "t", "nil", name}
+    # Reader shorthand 'pair still calls the lexically resolved quote operator.
+    operations = {"if", "id", "type", "car", "cdr", "quote", "t", "nil", name}
     if needle == tree or needle in operations or tree in operations:
         return []
     # A match must precede the type test, and each left branch precedes its right.

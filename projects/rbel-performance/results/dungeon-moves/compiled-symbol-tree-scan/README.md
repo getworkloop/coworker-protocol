@@ -7,7 +7,7 @@ The baseline is merged #90 at `3234b19bb0a7ddf651c0def386fa06aa36d054b0`. The or
 | Examine bell | 124 ms | 113 ms | 11 ms |
 | Leave crypt | 135 ms | 126 ms | 10 ms |
 | Load adventure | 10.430 s | 10.231 s | 215 ms |
-| Direct-binary initial prompt | 19 ms | 19 ms | 0 ms |
+| Direct-binary initial prompt | 19 ms | 19 ms | −1 ms |
 
 Bell saved 12, 7, 16, 2 and 11 ms within the five pairs. Exit saved 11, 6, 15, 1 and 10 ms. Both moves remain above the 20 ms goal. [Raw transcripts and pair measurements](moves/paired-savings.json) · [Release executable identities](executables.sha256)
 
@@ -17,7 +17,7 @@ A separate #90 observer found one repeated 211-value miss shape in 59 bell roots
 
 All 255 native tests passed. All 27 focused WASI tests passed in each ahead-of-time compilation mode. [Native suite](native-full.log) · [WASI enabled](wasi-focused.log) · [WASI disabled](wasi-focused-disabled.log)
 
-The five wider pairs passed 830 expectations with zero new target misses and no regression above 10%. Both arms met 73 of 83 targets. The checked 256-example submission improved 23.754 → 23.185 ms. [Wider timings](wider-summary.json)
+The five wider pairs passed 830 expectations with zero new target misses and no regression above 10%. Both arms met 73 of 83 targets. The record finder with dynamic `err` slowed in all five pairs, from a median of 375.444 to 397.712 µs (+5.93%, within the 10% guardrail). The checked 256-example submission improved 23.754 → 23.185 ms. [Wider timings](wider-summary.json)
 
 The official cached Nix launcher reached the same prompt in 0.920 → 0.933 s. Both arms met the 1 s target. [Launcher pairs](launcher/startup-samples.json)
 
