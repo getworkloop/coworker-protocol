@@ -218,6 +218,23 @@ impl Machine {
 }
 
 impl ControlForm {
+    fn decode_branch(operands: &Value) -> Option<Self> {
+        let Value::Pair(test) = operands else { return None };
+        let test = test.borrow();
+        let Value::Pair(yes) = &test.1 else { return None };
+        let yes = yes.borrow();
+        let Value::Pair(no) = &yes.1 else { return None };
+        let no = no.borrow();
+        if !matches!(no.1, Value::Nil) {
+            return None;
+        }
+        Some(Self::Branch {
+            test: test.0.clone(),
+            yes: yes.0.clone(),
+            no: no.0.clone(),
+        })
+    }
+
     fn start(self, machine: &mut Machine) -> Step {
         match self {
             Self::HostCall { function, arguments } => machine.await_step(
@@ -900,6 +917,11 @@ impl Evaluator {
         }
         let (operator, operands) = parts.clone();
         drop(parts);
+        if matches!(&operator, Value::Symbol(name) if name.as_ref() == "rbel-branch") {
+            if let Some(branch) = ControlForm::decode_branch(&operands) {
+                return self.start_control(branch, machine);
+            }
+        }
         let operands = machine.read_operands(operands)?;
         if matches!(operator, Value::Character(_)) && operands.iter().all(|v| matches!(v, Value::Character(_))) {
             return Ok(Step::Done(Value::Pair(pair)));
@@ -912,9 +934,6 @@ impl Evaluator {
                 ("rbel-host-call", [function, arguments]) => return Ok(ControlForm::HostCall {
                     function: function.clone(), arguments: arguments.clone(),
                 }.start(machine)),
-                ("rbel-branch", [test, yes, no]) => return self.start_control(ControlForm::Branch {
-                    test: test.clone(), yes: yes.clone(), no: no.clone(),
-                }, machine),
                 ("rbel-closure", [parameters, body]) => {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
                         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
