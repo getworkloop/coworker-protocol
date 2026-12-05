@@ -94,6 +94,13 @@ impl Value {
         TYPE_NAMES[self.value_type() as usize]
     }
 
+    fn truth(value: bool) -> Self {
+        thread_local! {
+            static TRUE: Rc<str> = Rc::from("t");
+        }
+        if value { Self::Symbol(TRUE.with(Rc::clone)) } else { Self::Nil }
+    }
+
     fn type_symbol(&self) -> Self {
         thread_local! {
             static TYPES: [Rc<str>; TYPE_NAMES.len()] = TYPE_NAMES.map(Rc::<str>::from);
