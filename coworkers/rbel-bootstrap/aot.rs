@@ -55,11 +55,17 @@ fn canonical_private_if(evaluator: &Evaluator) -> bool {
 }
 
 fn canonical_private_if_and_quote(evaluator: &Evaluator) -> bool {
-    use super::super::super::Reader;
-
     if !canonical_private_if(evaluator) { return false; }
     let Some(Value::Closure(branch)) = evaluator.globals.get("bootstrap-expand-if") else { return false };
-    if !protected_closure_source(branch) || !protected_syntax(&evaluator.globals["if"]) { return false; }
+    protected_closure_source(branch) && protected_syntax(&evaluator.globals["if"])
+        && canonical_private_quote_source(evaluator)
+        && protected_macro_registry(evaluator.globals["bootstrap-primitives"].clone(),
+            &["bootstrap-expand-if", "bootstrap-expand-quote", "cdr"])
+}
+
+fn canonical_private_quote_source(evaluator: &Evaluator) -> bool {
+    use super::super::super::Reader;
+
     let Some(Value::Closure(quote)) = super::super::library::Library::private_static_macro_target(
         &evaluator.globals, "quote", "bootstrap-expand-quote",
     ) else { return false };
@@ -72,8 +78,39 @@ fn canonical_private_if_and_quote(evaluator: &Evaluator) -> bool {
         && Reader::new(source).read_one().is_ok_and(|body| same_syntax(&body, &quote.body))
         && protected_syntax(&evaluator.globals["quote"])
         && protected_closure_source(&quote)
-        && protected_macro_registry(evaluator.globals["bootstrap-primitives"].clone(),
-            &["bootstrap-expand-if", "bootstrap-expand-quote", "cdr"])
+}
+
+fn region_prefix_helper(evaluator: &mut Evaluator, captures: &Value) -> Value {
+    if !matches!(evaluator.globals.get("err"), Some(Value::Primitive(Primitive::Error)))
+        || !matches!(evaluator.globals.get("join"), Some(Value::Primitive(Primitive::Join)))
+        || !matches!(evaluator.globals.get("car"), Some(Value::Primitive(Primitive::Car)))
+        || !canonical_private_quote_source(evaluator)
+        || !protected_macro_registry(evaluator.globals["bootstrap-primitives"].clone(),
+            &["bootstrap-expand-quote", "car", "cdr", "id", "type"])
+        || !matches!(public_plan_member(evaluator, &[super::symbol("quote"), captures.clone()]), Ok(Value::Nil))
+    {
+        return Value::Nil;
+    }
+    let canonical = [("car", Primitive::Car), ("cdr", Primitive::Cdr),
+        ("id", Primitive::Id), ("type", Primitive::Type)];
+    if canonical.into_iter().all(|(name, primitive)| {
+        matches!(evaluator.resolve_primitive(&super::symbol(name)),
+            Some(Value::Primitive(current)) if current == primitive)
+    }) {
+        Value::Primitive(Primitive::RegionBindPrefix)
+    } else {
+        Value::Nil
+    }
+}
+
+fn region_prefix_scope(factory: Value, helper: Value) -> Value {
+    if matches!(helper, Value::Nil) { return factory; }
+    list([
+        list([
+            super::symbol("rbel-closure"), list([super::symbol("rbel-region-bind-prefix")]), factory,
+        ]),
+        helper,
+    ])
 }
 
 // Call only after matching a finite descriptor or closure source. Image aliases
@@ -230,6 +267,7 @@ pub(in super::super) fn make_region(
     globe: Value,
 ) -> Option<(Value, Value, Value)> {
     let bridges = evaluator.public_region_bridges()?;
+    let prefix_helper = region_prefix_helper(evaluator, &captures);
     let environment = list([
         globe,
         evaluator.globals.get("forms")?.clone(),
@@ -237,6 +275,7 @@ pub(in super::super) fn make_region(
         PUBLIC_LOOKUP_FUEL.with(Clone::clone),
         super::symbol("t"),
         bridges.clone(),
+        prefix_helper.clone(),
     ]);
     let fuel = list(std::iter::repeat_n(Value::Nil, 512));
     let prepared = PUBLIC_REGION?(
@@ -265,7 +304,7 @@ pub(in super::super) fn make_region(
     } else {
         factory
     };
-    evaluator.runtime_form(factory).ok().map(|factory| {
+    evaluator.runtime_form(region_prefix_scope(factory, prefix_helper)).ok().map(|factory| {
         (factory, callees, if dispatched { bridges } else { Value::Nil })
     })
 }
@@ -3262,4 +3301,135 @@ fn compiler_callee_pair_budget_preserves_order_and_opaque_syntax() {
             assert!(matches!(cdr(&result).unwrap(), Value::Nil));
         }
     }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn compact_region_pattern_preserves_optional_handoff_and_rest_identity() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let scope = super::Scope::default();
+    let target = super::symbol("rbel-compiled-target");
+    let helper = Value::Primitive(Primitive::RegionBindPrefix);
+    let fuel = list(std::iter::repeat_n(Value::Nil, 512));
+    let make = |evaluator: &mut Evaluator, pattern: Value, body: Value| {
+        let compact = public_region_compact_bind(evaluator, &[pattern.clone(), body.clone(), fuel.clone(), helper.clone()]).unwrap();
+        assert!(matches!(compact, Value::Pair(_)), "the compact prefix must be emitted");
+        let ordinary = public_region_bind(evaluator, &[pattern, target.clone(), body, fuel.clone()]).unwrap();
+        [ordinary, compact].map(|prepared| {
+            let factory = list([super::symbol("rbel-closure"), target.clone(), car(&prepared).unwrap()]);
+            evaluator.runtime_form(region_prefix_scope(factory, helper.clone())).unwrap()
+        })
+    };
+
+    let optional = make(&mut evaluator, parse("(first second (o third first))"), super::symbol("third"));
+    for (arguments, expected) in [
+        (vec![super::symbol("one"), super::symbol("two")], "one"),
+        (vec![super::symbol("one"), super::symbol("two"), super::symbol("three")], "three"),
+    ] {
+        for callable in &optional {
+            crate::assert_value(&evaluator.call(callable.clone(), arguments.clone(), &scope, 0).unwrap(), expected);
+        }
+    }
+    let log = list([Value::Nil]);
+    evaluator.globals.insert("probe-prefix-formatter".into(), log.clone());
+    let formatter = evaluator.runtime_form(parse(
+        "(rbel-closure (message)
+           ((rbel-closure (ignored) '(\\p)) (xar probe-prefix-formatter message)))",
+    )).unwrap();
+    evaluator.globals.insert("rbel/print-text".into(), formatter);
+    for callable in optional {
+        for (arguments, expected) in [
+            (vec![super::symbol("one")], "underargs"),
+            (vec![Value::Nil, Value::Nil, Value::Nil, Value::Nil], "overargs"),
+        ] {
+            assert_eq!(evaluator.call(callable.clone(), arguments, &scope, 0).err().unwrap(), "p");
+            crate::assert_value(&car(&log).unwrap(), expected);
+        }
+    }
+
+    let rest = make(&mut evaluator, parse("((first second . tail))"), super::symbol("tail"));
+    let shared = parse("(shared tail)");
+    let row = Value::pair(super::symbol("one"), Value::pair(super::symbol("two"), shared.clone()));
+    for callable in rest {
+        let returned = evaluator.call(callable, vec![row.clone()], &scope, 0).unwrap();
+        assert!(identical(&returned, &shared));
+    }
+
+    let ordinary_and_compact = make(&mut evaluator, parse("((first second))"), super::symbol("first"));
+    let closure = evaluator.runtime_form(parse("(rbel-closure nil nil)")).unwrap();
+    evaluator.runtime_call("xar", vec![log.clone(), Value::Nil]).unwrap();
+    for value in [closure, Value::Primitive(Primitive::Id)] {
+        for callable in &ordinary_and_compact {
+            let error = evaluator.call(callable.clone(), vec![value.clone()], &scope, 0).err().unwrap();
+            assert_eq!(error, "expected a pair");
+            assert!(matches!(car(&log).unwrap(), Value::Nil));
+        }
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn compact_region_pattern_leaves_fast_library_two_argument_fallback_alone() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let read = |source| crate::Reader::new(source).read_one().unwrap();
+    for plan in ["(region-binding-prefix (bind t))", "(region-binding-prefix (unknown))"] {
+        crate::assert_value(&evaluator.runtime_call("rbel/fast-library", vec![read(plan), read("(one two)")]).unwrap(), "nil");
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn compact_region_pattern_retains_payload_dispatch_order() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let read = |source| crate::Reader::new(source).read_one().unwrap();
+    let pattern = read("(first second)");
+    let payload = read("((rbel-region-dispatch first context args)
+                          (quote (rbel-region-dispatch hidden context args))
+                          (rbel-region-dispatch second context args)
+                          (rbel-region-dispatch first context args))");
+    let fuel = list(std::iter::repeat_n(Value::Nil, 512));
+    let prepared = public_region_compact_bind(&mut evaluator, &[
+        pattern.clone(), payload.clone(), fuel.clone(), Value::Primitive(Primitive::RegionBindPrefix),
+    ]).unwrap();
+    let result = public_region_callees(&mut evaluator, &[car(&prepared).unwrap(), Value::Nil, fuel.clone()]).unwrap();
+    assert!(same_syntax(&car(&result).unwrap(), &read("(second first)")));
+    crate::assert_value(&public_region_compact_bind(&mut evaluator, &[
+        pattern, payload, fuel, Value::Nil,
+    ]).unwrap(), "nil");
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn compact_region_pattern_declines_changed_quote_on_restore() {
+    if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let read = |source| crate::Reader::new(source).read_one().unwrap();
+    assert!(matches!(region_prefix_helper(&mut evaluator, &Value::Nil), Value::Primitive(Primitive::RegionBindPrefix)));
+    assert!(matches!(region_prefix_helper(&mut evaluator, &read("(quote)")), Value::Nil));
+    let source = evaluator.evaluate_bel(read("(fn (row) (let (first second) row second))")).unwrap();
+    let globe = evaluator.globals["globe"].clone();
+    let invocation = [source, list([read("(one two)")]), Value::Nil, globe];
+    crate::assert_value(&evaluator.fast_library(&invocation).unwrap(), "(two)");
+    crate::assert_value(&evaluator.fast_library(&invocation).unwrap(), "(two)");
+    let changed = evaluator.runtime_form(read("(rbel-closure (value) (cdr (lit . replaced)))")).unwrap();
+    let _ = evaluator.runtime_call("rbel-bind", vec![super::symbol("quote"), changed]).unwrap();
+    assert!(matches!(region_prefix_helper(&mut evaluator, &Value::Nil), Value::Nil));
+    crate::assert_value(&evaluator.fast_library(&invocation).unwrap(), "nil");
+    let image = evaluator.encode_startup(&Value::Nil).unwrap();
+    let mut restored = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &image).unwrap();
+    restored.seal_trusted_bundled_dependencies();
+    assert!(matches!(region_prefix_helper(&mut restored, &Value::Nil), Value::Nil));
+
+    let prepared = public_region_compact_bind(&mut restored, &[
+        read("(first second)"), super::symbol("second"), list(std::iter::repeat_n(Value::Nil, 512)),
+        Value::Primitive(Primitive::RegionBindPrefix),
+    ]).unwrap();
+    let factory = list([
+        super::symbol("rbel-closure"), super::symbol("rbel-compiled-target"), car(&prepared).unwrap(),
+    ]);
+    let callable = restored.runtime_form(region_prefix_scope(factory, Value::Primitive(Primitive::RegionBindPrefix))).unwrap();
+    let returned = restored.call(callable, vec![super::symbol("one"), super::symbol("two")],
+        &super::Scope::default(), 0).unwrap();
+    crate::assert_value(&returned, "two");
 }

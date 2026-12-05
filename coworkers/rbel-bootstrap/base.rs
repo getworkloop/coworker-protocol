@@ -326,6 +326,42 @@ fn binding_before_cycle(key: &Value, mut entries: Value) -> Value {
     Value::Nil
 }
 
+fn region_prefix_arguments(evaluator: &mut Evaluator, mut plan: Value, subject: &Value) -> Result<Value> {
+    let mut arguments = Vec::new();
+    for _ in 0..=48 {
+        let Value::Pair(cell) = plan else {
+            return if matches!(plan, Value::Nil) { Ok(list(arguments)) }
+                else { Err("invalid compiled binding plan".into()) };
+        };
+        let (step, rest) = cell.borrow().clone();
+        let Value::Pair(step) = step else { return Err("invalid compiled binding step".into()); };
+        let (operation, mut path) = step.borrow().clone();
+        let Value::Symbol(operation) = operation else { return Err("invalid compiled binding operation".into()); };
+        let mut directions = [false; 24];
+        let mut length = 0;
+        while let Value::Pair(link) = path {
+            let (direction, tail) = link.borrow().clone();
+            *directions.get_mut(length).ok_or("compiled binding projection too deep")? = !matches!(direction, Value::Nil);
+            length += 1;
+            path = tail;
+        }
+        if !matches!(path, Value::Nil) { return Err("invalid compiled binding projection".into()); }
+        let mut value = subject.clone();
+        for &first in directions[..length].iter().rev() {
+            value = pair_field(&value, first)?;
+        }
+        match operation.as_ref() {
+            "pair" if value.type_name() != "pair" => return Primitive::Error.call(evaluator, &[symbol("underargs")]),
+            "empty" if !matches!(value, Value::Nil) => return Primitive::Error.call(evaluator, &[symbol("overargs")]),
+            "pair" | "empty" => {}
+            "bind" => arguments.push(value),
+            _ => return Err("invalid compiled binding operation".into()),
+        }
+        plan = rest;
+    }
+    Err("compiled binding plan too long".into())
+}
+
 impl Primitive {
     fn is_effect_free(self) -> bool {
         matches!(self, Self::Id | Self::Type | Self::Car | Self::Cdr | Self::Join)
@@ -406,7 +442,7 @@ impl Primitive {
         let arity = match self {
             Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::CodexTurn => 1,
             Self::Coin => 0,
-            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText => 2,
+            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
         };
         if args.len() > arity {
@@ -464,6 +500,16 @@ impl Primitive {
                 evaluator.streams.write_text(&text, second)?;
                 evaluator.repl_output(false)?;
                 Ok(Value::Nil)
+            }
+            Self::RegionBindPrefix => {
+                let [Value::Pair(plan), subject] = args else {
+                    return Err("compiled binding expects a literal plan and subject".into());
+                };
+                let (literal, steps) = plan.borrow().clone();
+                if !matches!(literal, Value::Symbol(name) if name.as_ref() == "lit") {
+                    return Err("invalid compiled binding literal".into());
+                }
+                region_prefix_arguments(evaluator, steps, subject)
             }
             Self::ReadLine => evaluator.streams.read_line(first),
             Self::CodexTurn => {

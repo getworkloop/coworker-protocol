@@ -126,6 +126,7 @@ pub(super) enum Primitive {
     ReplHost,
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine, CodexTurn,
+    RegionBindPrefix,
 }
 
 struct BundledCompiler {
