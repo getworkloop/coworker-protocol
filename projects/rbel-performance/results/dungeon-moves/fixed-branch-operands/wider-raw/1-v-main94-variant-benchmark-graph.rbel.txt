@@ -1,0 +1,2 @@
+dungeon-read-resource-lock-err 0.002845500
+authorize-gm-read-resource-lock-err 0.001256760

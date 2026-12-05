@@ -1,0 +1,58 @@
+{
+  "startup": {
+    "fresh": {
+      "ordinary_decodes": 14,
+      "ordinary_operand_cells": 19,
+      "decode_errors": 0,
+      "direct_branches": 20
+    },
+    "restored": {
+      "ordinary_decodes": 124,
+      "ordinary_operand_cells": 248,
+      "decode_errors": 0,
+      "direct_branches": 10
+    }
+  },
+  "load_prepared_adventure": {
+    "fresh": {
+      "ordinary_decodes": 6675411,
+      "ordinary_operand_cells": 12885707,
+      "decode_errors": 0,
+      "direct_branches": 7399694
+    },
+    "restored": {
+      "ordinary_decodes": 20234050,
+      "ordinary_operand_cells": 40973315,
+      "decode_errors": 0,
+      "direct_branches": 15
+    }
+  },
+  "examine_bell": {
+    "fresh": {
+      "ordinary_decodes": 74581,
+      "ordinary_operand_cells": 138448,
+      "decode_errors": 0,
+      "direct_branches": 71393
+    },
+    "restored": {
+      "ordinary_decodes": 202002,
+      "ordinary_operand_cells": 414476,
+      "decode_errors": 0,
+      "direct_branches": 0
+    }
+  },
+  "leave_crypt": {
+    "fresh": {
+      "ordinary_decodes": 83424,
+      "ordinary_operand_cells": 154045,
+      "decode_errors": 0,
+      "direct_branches": 85890
+    },
+    "restored": {
+      "ordinary_decodes": 233262,
+      "ordinary_operand_cells": 468523,
+      "decode_errors": 0,
+      "direct_branches": 0
+    }
+  }
+}

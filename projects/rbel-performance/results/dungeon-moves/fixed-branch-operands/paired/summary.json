@@ -1,0 +1,106 @@
+{
+  "private-branch-operands-true": {
+    "main94": {
+      "samples_ns": [
+        286,
+        292,
+        282,
+        280,
+        284
+      ],
+      "median_ns": 284,
+      "min_ns": 280,
+      "max_ns": 292
+    },
+    "variant": {
+      "samples_ns": [
+        299,
+        264,
+        267,
+        257,
+        256
+      ],
+      "median_ns": 264,
+      "min_ns": 256,
+      "max_ns": 299
+    }
+  },
+  "private-branch-operands-false": {
+    "main94": {
+      "samples_ns": [
+        279,
+        284,
+        282,
+        278,
+        281
+      ],
+      "median_ns": 281,
+      "min_ns": 278,
+      "max_ns": 284
+    },
+    "variant": {
+      "samples_ns": [
+        257,
+        254,
+        242,
+        255,
+        250
+      ],
+      "median_ns": 254,
+      "min_ns": 242,
+      "max_ns": 257
+    }
+  },
+  "private-branch-operands-control": {
+    "main94": {
+      "samples_ns": [
+        164,
+        168,
+        165,
+        170,
+        173
+      ],
+      "median_ns": 168,
+      "min_ns": 164,
+      "max_ns": 173
+    },
+    "variant": {
+      "samples_ns": [
+        165,
+        165,
+        164,
+        167,
+        165
+      ],
+      "median_ns": 165,
+      "min_ns": 164,
+      "max_ns": 167
+    }
+  },
+  "private-branch-operands-compiled": {
+    "main94": {
+      "samples_ns": [
+        82,
+        81,
+        81,
+        82,
+        82
+      ],
+      "median_ns": 82,
+      "min_ns": 81,
+      "max_ns": 82
+    },
+    "variant": {
+      "samples_ns": [
+        76,
+        80,
+        79,
+        80,
+        82
+      ],
+      "median_ns": 80,
+      "min_ns": 76,
+      "max_ns": 82
+    }
+  }
+}
