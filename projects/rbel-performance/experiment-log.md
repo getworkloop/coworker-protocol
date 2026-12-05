@@ -2958,6 +2958,8 @@ Five prepared pairs took the checked-example runner from 87.831 to 46.852 µs. T
 
 All 255 native tests and 27 focused WASI tests in each AOT mode passed. The wider comparison passed 830 expectations with no new target misses. Repeated rejoin, append and fraction-add timings cleared the 10% guard. The final original and long append batches were at most 5.7% slower. The cached launcher met 1 s in both arms, with a median of 0.906 → 0.913 s. [Prepared and real samples, counts and guardrails](results/dungeon-moves/compiled-repl-field-bindings/README.md)
 
+**Corrected comparison on merged #91.** The body-marking fix preserved all 776 checked-batch admissions and all 148 bell and 119 exit admissions. Across five alternating pairs the checked batch fell from 24.158 to 13.295 ms, bell from 122 to 117 ms and exit from 134 to 130 ms. All 260 native tests, 32 focused Wasm tests per compiler mode and 830 workload expectations passed. [Corrected evidence and slower controls](results/dungeon-moves/compiled-repl-field-bindings/corrected-on-91/report.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

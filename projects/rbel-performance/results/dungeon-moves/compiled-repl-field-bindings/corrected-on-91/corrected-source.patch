@@ -1,0 +1,373 @@
+diff --git a/coworkers/rbel-bootstrap/aot.rs b/coworkers/rbel-bootstrap/aot.rs
+index 5b251f3..7da1d37 100644
+--- a/coworkers/rbel-bootstrap/aot.rs
++++ b/coworkers/rbel-bootstrap/aot.rs
+@@ -358,6 +358,66 @@ fn ordinary_macro_transformer(descriptor: &Value) -> Option<Rc<super::Closure>>
+     Some(closure.clone())
+ }
+ 
++#[cfg(rbel_startup_images)]
++pub(in super::super) struct ReplFieldBindings {
++    pub(super) operator: Value,
++    pub(super) binding: super::ImageLetMacros,
++    pub(super) hidden: Rc<str>,
++}
++
++#[cfg(rbel_startup_images)]
++impl ReplFieldBindings {
++    pub(in super::super) fn certify(evaluator: &mut Evaluator) -> Option<Self> {
++        fn matches_closure(closure: &super::Closure, parameters: &str, body: &str, locals: &[&str]) -> bool {
++            let read = |source| crate::Reader::new(source).read_one().ok();
++            let scope = &closure.lexical;
++            let captures = scope.local_pair.iter().flatten().count() + scope.other_locals.len();
++            captures == locals.len() && locals.iter().all(|name| scope.get(name).is_some())
++                && read(parameters).is_some_and(|source| same_syntax(&source, &closure.parameters))
++                && read(body).is_some_and(|source| same_syntax(&source, &closure.body))
++                && protected_closure_source(closure)
++        }
++        if !canonical_private_if_and_quote(evaluator) { return None; }
++        let binding = super::ImageLetMacros::certify(evaluator)?;
++        if !protected_syntax(&binding.binding) || !protected_syntax(&binding.function)
++            || !protected_macro_registry(evaluator.globals.get("bootstrap-primitives")?.clone(),
++                &["join", "bootstrap-expand-let", "host-expand-pattern-fn"])
++        { return None; }
++        for name in ["bootstrap-expand-let", "host-expand-pattern-fn",
++                     "bootstrap-expand-fn", "bootstrap-parameter-list-p"] {
++            let Value::Closure(closure) = evaluator.globals.get(name)? else { return None };
++            if !protected_closure_source(closure) { return None; }
++        }
++        let operator = evaluator.globals.get("rbel/repl-let")?;
++        let expander = ordinary_macro_transformer(operator)?;
++        let Value::Closure(fields) = evaluator.globals.get("rbel/repl-bind-fields")? else { return None };
++        let Value::Closure(bind_field) = fields.lexical.get("bind-field")? else { return None };
++        let Value::Closure(next_fields) = fields.lexical.get("next-fields")? else { return None };
++        let Value::Closure(next_in_binder) = bind_field.lexical.get("next-fields")? else { return None };
++
++        // These are the closures produced by the authored bootstrap templates.
++        if !protected_syntax(operator) || !Rc::ptr_eq(next_fields, next_in_binder)
++            || !matches_closure(&expander, "(names value body)", r#"
++                ((lit prim join) (quote let)
++                  ((lit prim join) (quote repl-fields)
++                    ((lit prim join) value
++                      ((lit prim join) (rbel/repl-bind-fields names (quote repl-fields) body) (quote nil)))))
++            "#, &[])
++            || !matches_closure(fields, "(names fields body)",
++                "(if names (bind-field names fields body) body)", &["bind-field", "next-fields"])
++            || !matches_closure(bind_field, "(names fields body)", r#"
++                ((lit prim join) (quote let)
++                  ((lit prim join) (car names)
++                    ((lit prim join) ((lit prim join) (quote car) ((lit prim join) fields (quote nil)))
++                      ((lit prim join) (rbel/repl-bind-fields (cdr names) (next-fields fields) body) (quote nil)))))
++            "#, &["next-fields"])
++            || !matches_closure(next_fields, "(fields)",
++                "((lit prim join) (quote cdr) ((lit prim join) fields (quote nil)))", &[])
++        { return None; }
++        Some(Self { operator: operator.clone(), binding, hidden: Rc::from("repl-fields") })
++    }
++}
++
+ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) -> bool {
+     use super::super::super::Reader;
+ 
+diff --git a/coworkers/rbel-bootstrap/base.rs b/coworkers/rbel-bootstrap/base.rs
+index 1047a2c..36b8a25 100644
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -29,6 +29,11 @@ enum ControlForm {
+ 
+ const TEMPLATE_CALL_LIMIT: usize = 64;
+ 
++#[cfg(all(test, rbel_startup_images))]
++std::thread_local! {
++    static REPL_FIELD_BINDING_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
++}
++
+ #[cfg(all(test, rbel_startup_images))]
+ std::thread_local! {
+     static FIXED_QUASIQUOTE_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+@@ -227,6 +232,14 @@ impl ControlForm {
+ }
+ 
+ impl Program {
++    #[cfg(rbel_startup_images)]
++    fn may_compile(body: &Pair) -> bool {
++        // Computed operators can build a primitive template. Both control
++        // forms also mark source pairs while constructing the closure.
++        !matches!(&body.borrow().0, Value::Symbol(name)
++            if !matches!(name.as_ref(), "rbel-host-call" | "rbel-branch"))
++    }
++
+     pub(super) fn compile(body: &Value, revision: u64) -> Option<Self> {
+         let Value::Pair(root) = body else { return None };
+         let (operator, mut tail) = root.borrow().clone();
+@@ -603,6 +616,8 @@ impl Evaluator {
+             short_circuit: None,
+             #[cfg(rbel_startup_images)]
+             fixed_quasiquote: None,
++            #[cfg(rbel_startup_images)]
++            repl_field_bindings: None,
+             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+             compiled_literals: Vec::new(),
+@@ -920,6 +935,20 @@ impl Evaluator {
+             }
+             let callable = self.lookup_symbol(&machine.scope, name)?;
+             #[cfg(rbel_startup_images)]
++            if name.as_ref() == "rbel/repl-let" && pair.compiled_syntax.get() {
++                if let Some((scope, body)) = self.lower_repl_field_bindings(&callable, &operands, machine) {
++                    #[cfg(test)]
++                    REPL_FIELD_BINDING_HITS.with(|hits| hits.set(hits.get() + 1));
++                    machine.recycle_operands(operands);
++                    if let Some(current) = Rc::get_mut(&mut machine.scope) {
++                        *current = scope;
++                    } else {
++                        machine.scope = Rc::new(scope);
++                    }
++                    return Ok(Step::Eval(body));
++                }
++            }
++            #[cfg(rbel_startup_images)]
+             if name.as_ref() == "quasiquote" && pair.restored && pair.compiled_syntax.get() {
+                 if let Some(value) = self.lower_fixed_quasiquote(&callable, &operands, machine) {
+                     machine.recycle_operands(operands);
+@@ -977,6 +1006,45 @@ impl Evaluator {
+         ))
+     }
+ 
++    #[cfg(rbel_startup_images)]
++    fn lower_repl_field_bindings(
++        &self, callable: &Value, operands: &[Value], machine: &Machine,
++    ) -> Option<(Scope, Value)> {
++        let plan = self.repl_field_bindings.as_ref()?;
++        if machine.depth >= 1800 || !identical(callable, &plan.operator)
++            || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
++        { return None; }
++        let scope = &machine.scope;
++        if scope.get("let").is_some_and(|value| !identical(value, &plan.binding.binding))
++            || scope.get("fn").is_some_and(|value| !identical(value, &plan.binding.function))
++            || scope.get("car").is_some_and(|value| !matches!(value, Value::Primitive(Primitive::Car)))
++            || scope.get("cdr").is_some_and(|value| !matches!(value, Value::Primitive(Primitive::Cdr)))
++        { return None; }
++        let [names, Value::Symbol(initializer), body] = operands else { return None };
++        // The innermost generated let constructs a closure over this body.
++        // Let the VM perform any observable source marking and run its plan.
++        if matches!(body, Value::Pair(pair) if Program::may_compile(pair)) { return None; }
++        let source = scope.get(initializer)?;
++        let mut names = names.clone();
++        let mut fields = source.clone();
++        let mut pending = Vec::new();
++        while let Value::Pair(pair) = names {
++            if pending.len() == 6 { return None; }
++            let (Value::Symbol(name), next) = pair.borrow().clone() else { return None };
++            if matches!(name.as_ref(), "repl-fields" | "let" | "fn" | "car" | "cdr")
++                || pending.iter().any(|(bound, _)| bound == &name)
++            { return None; }
++            pending.push((name, pair_field(&fields, true).ok()?));
++            if !matches!(next, Value::Nil) { fields = pair_field(&fields, false).ok()?; }
++            names = next;
++        }
++        if pending.len() < 2 || !matches!(names, Value::Nil) { return None; }
++        let mut scope = (**scope).clone();
++        scope.insert(plan.hidden.clone(), source.clone());
++        for (name, value) in pending { scope.insert(name, value); }
++        Some((scope, body.clone()))
++    }
++
+     #[cfg(rbel_startup_images)]
+     fn lower_fixed_quasiquote(&self, callable: &Value, operands: &[Value], machine: &Machine) -> Option<Value> {
+         let plan = self.fixed_quasiquote.as_ref()?;
+@@ -1014,8 +1082,7 @@ impl Evaluator {
+         if !function.is_some_and(|value| identical(value, &macros.function)) { return false; }
+         // Program::compile returns None for these body roots. Other roots may
+         // mark mutable syntax before the initializer runs and get a saved plan.
+-        matches!(&body.borrow().0, Value::Symbol(name)
+-            if !matches!(name.as_ref(), "rbel-host-call" | "rbel-branch"))
++        !Program::may_compile(body)
+     }
+ 
+     #[cfg(rbel_startup_images)]
+@@ -1700,6 +1767,138 @@ fn computed_macro_operator_mutation_does_not_cache_captured_operands() {
+     }
+ }
+ 
++#[cfg(all(test, rbel_startup_images))]
++mod repl_field_binding_tests {
++    use super::*;
++
++    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
++    fn native() -> bool {
++        aot::has_generated_native_entries() && std::env::var_os("RBEL_AOT_DISABLE").is_none()
++    }
++    fn evaluator() -> Evaluator {
++        let mut evaluator = Evaluator::for_stdin_document().unwrap();
++        evaluator.load_repl().unwrap();
++        assert_eq!(evaluator.repl_field_bindings.is_some(), native());
++        evaluator
++    }
++    fn hits() -> usize { REPL_FIELD_BINDING_HITS.with(|hits| hits.replace(0)) }
++    fn protected_form(text: &str) -> Value {
++        let form = read(text);
++        let Value::Pair(root) = &form else { panic!("expected form") };
++        root.compiled_syntax.set(true);
++        form
++    }
++
++    #[test]
++    fn compiled_repl_fields_share_the_input_and_preserve_missing_fields() {
++        let mut evaluator = evaluator();
++        let input = read("((held) right)");
++        let mut scope = Scope::default();
++        scope.insert("source".into(), input.clone());
++        let form = protected_form(
++            "(rbel/repl-let (one two three) source (list repl-fields one two three))");
++        hits();
++        let output = evaluator.eval(form, &scope, 0).unwrap();
++        assert_eq!(hits(), usize::from(native()));
++        let values = proper_list(output.clone()).unwrap();
++        assert!(identical(&values[0], &input));
++        assert!(identical(&values[1], &pair_field(&input, true).unwrap()));
++        crate::assert_value(&output, "(((held) right) (held) right nil)");
++    }
++
++    #[test]
++    fn compiled_repl_fields_observe_shadowing_and_keep_errors_before_the_body() {
++        let mut evaluator = evaluator();
++        let mut scope = Scope::default();
++        scope.insert("source".into(), read("(left right)"));
++        let changed = evaluator.runtime_form(read("(rbel-closure (value) 'changed)")).unwrap();
++        let mut shadow = scope.clone();
++        shadow.insert("car".into(), changed);
++        hits();
++        let form = protected_form("(rbel/repl-let (one two) source (list one two))");
++        crate::assert_value(&evaluator.eval(form, &shadow, 0).unwrap(), "(changed changed)");
++        assert_eq!(hits(), 0);
++
++        let touched = read("(before)");
++        scope.insert("touched".into(), touched.clone());
++        scope.insert("source".into(), read("(left . improper)"));
++        let form = protected_form("(rbel/repl-let (one two) source (xar touched 'ran))");
++        assert!(evaluator.eval(form, &scope, 0).is_err());
++        assert_eq!(hits(), 0);
++        crate::assert_value(&touched, "(before)");
++    }
++
++    #[test]
++    fn compiled_repl_fields_decline_an_alternate_restored_builder() {
++        let mut seed = evaluator();
++        let replacement = seed.runtime_form(read("(rbel-closure (names fields body) '(quote alternate))")).unwrap();
++        seed.globals.insert("rbel/repl-bind-fields".into(), replacement);
++        let image = seed.encode_startup(&Value::Nil).unwrap();
++        let (mut restored, _) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
++        restored.activate_bundled_compiler(true);
++        assert!(restored.repl_field_bindings.is_none());
++        let mut scope = Scope::default();
++        scope.insert("source".into(), read("(left right)"));
++        hits();
++        let form = protected_form("(rbel/repl-let (one two) source (list one two))");
++        crate::assert_value(&restored.eval(form, &scope, 0).unwrap(), "alternate");
++        assert_eq!(hits(), 0);
++    }
++
++    #[test]
++    fn compiled_repl_fields_preserve_observable_body_compilation() {
++        let mut seed = evaluator();
++        let form = read("(rbel/repl-let (one two) source
++            (rbel-branch t (rbel/fast-library 'data-cell body-alias) 'unexpected))");
++        let body = proper_list(form.clone()).unwrap()[3].clone();
++        seed.globals.insert("private-field-probe".into(), form);
++        // Restore an executable body shared with the mutable dictionary. The
++        // outer call is protected while this body can still acquire a mark.
++        seed.globals.insert("globe".into(), body);
++        let image = seed.encode_startup(&Value::Nil).unwrap();
++        let (mut restored, _) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
++        restored.activate_bundled_compiler(true);
++        let form = restored.globals["private-field-probe"].clone();
++        let body = proper_list(form.clone()).unwrap()[3].clone();
++        let Value::Pair(root) = &form else { panic!() };
++        let Value::Pair(body_pair) = &body else { panic!() };
++        assert!(identical(&body, &restored.globals["globe"]));
++        assert!(!body_pair.compiled_syntax.get());
++        if native() {
++            assert!(root.compiled_syntax.get() && restored.repl_field_bindings.is_some());
++        }
++        let mut scope = Scope::default();
++        scope.insert("source".into(), read("(left right)"));
++        scope.insert("body-alias".into(), body.clone());
++        hits();
++        let result = restored.eval(form, &scope, 0).unwrap();
++        assert!(matches!(result, Value::Nil), "the compiled body observes its own marked spine");
++        assert!(body_pair.compiled_syntax.get());
++        assert_eq!(hits(), 0);
++    }
++
++    #[test]
++    fn compiled_repl_fields_preserve_body_depth_at_the_cutoff() {
++        let mut evaluator = evaluator();
++        let form = protected_form("(rbel/repl-let (one two) source (list one two))");
++        let mut scope = Scope::default();
++        scope.insert("source".into(), read("(left right)"));
++        for depth in [1799, 1800, 2046, 2047, 2048] {
++            hits();
++            let result = evaluator.eval(form.clone(), &scope, depth);
++            assert_eq!(hits(), usize::from(native() && depth < 1800));
++            let plan = evaluator.repl_field_bindings.take();
++            let ordinary = evaluator.eval(form.clone(), &scope, depth);
++            evaluator.repl_field_bindings = plan;
++            match (result, ordinary) {
++                (Ok(result), Ok(expected)) => assert!(aot::same_syntax(&result, &expected)),
++                (Err(error), Err(expected)) => assert_eq!(error, expected),
++                _ => panic!("different result at depth {depth}"),
++            }
++        }
++    }
++}
++
+ #[cfg(all(test, rbel_startup_images))]
+ mod fixed_quasiquote_tests {
+     use super::*;
+diff --git a/coworkers/rbel-bootstrap/eval.rs b/coworkers/rbel-bootstrap/eval.rs
+index d22beb6..488e475 100644
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -150,6 +150,8 @@ pub(super) struct Evaluator {
+     short_circuit: Option<base::aot::ShortCircuitMacros>,
+     #[cfg(rbel_startup_images)]
+     fixed_quasiquote: Option<base::aot::FixedQuasiquote>,
++    #[cfg(rbel_startup_images)]
++    repl_field_bindings: Option<base::aot::ReplFieldBindings>,
+     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+     compiled_literals: Vec<Value>,
+     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+@@ -470,6 +472,8 @@ impl Evaluator {
+     }
+ 
+     pub(super) fn activate_bundled_compiler(&mut self, _include_repl: bool) {
++        #[cfg(rbel_startup_images)]
++        { self.repl_field_bindings = None; }
+         self.bundled_compiler = Some(BundledCompiler {
+             repl: false,
+             expansion: self.expansion_revision,
+@@ -483,6 +487,10 @@ impl Evaluator {
+             self.library = library::Library::prepare(&self.globals);
+             let dependencies = self.compiler_dependencies();
+             self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
++            #[cfg(rbel_startup_images)]
++            if full && _include_repl {
++                self.repl_field_bindings = base::aot::ReplFieldBindings::certify(self);
++            }
+         }
+     }
+ 
+diff --git a/coworkers/rbel-bootstrap/startup_image.rs b/coworkers/rbel-bootstrap/startup_image.rs
+index f449ddd..c9ee195 100644
+--- a/coworkers/rbel-bootstrap/startup_image.rs
++++ b/coworkers/rbel-bootstrap/startup_image.rs
+@@ -409,6 +409,8 @@ impl Evaluator {
+             short_circuit: None,
+             #[cfg(rbel_startup_images)]
+             fixed_quasiquote: None,
++            #[cfg(rbel_startup_images)]
++            repl_field_bindings: None,
+             streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
+             expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None,
+             #[cfg(any(rbel_startup_images, rbel_compile_builder))]

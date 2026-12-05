@@ -1,5 +1,9 @@
 # Compiled private REPL field binding
 
+The corrected change was verified on merged #91. All five Dungeon pairs improved on both moves. The 256-example checked submission fell from 24.158 to 13.295 ms. [Corrected comparison, raw replays and tradeoffs](corrected-on-91/report.md)
+
+### Original standalone comparison on #90
+
 The official 256-example checked submission fell from 24.685 to 13.005 ms in five alternating pairs on merged #90 (`3234b19bb0a7ddf651c0def386fa06aa36d054b0`). The candidate passed the original example checks. The single checked submission fell from 0.581 to 0.330 ms, and reader-only paste took 0.712 → 0.679 ms. [Official submission samples](submission/summary.json)
 
 The prepared checked-example runner fell from 87.831 to 46.852 µs. The finish helper fell from 33.662 to 11.949 µs. The separate instrumentation counted 776 direct bindings in the 256-example submission, including 256 two-field and 516 three-field bindings. The baseline observer saw these calls under a current compiler dependency check after the REPL source loaded. [Prepared components](prepared/summary.json) · [Runtime admissions](admission-summary.json)

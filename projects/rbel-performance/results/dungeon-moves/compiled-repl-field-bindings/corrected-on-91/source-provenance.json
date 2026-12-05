@@ -1,0 +1,16 @@
+{
+  "baseline": {
+    "sha": "f9595a7e00b630c429210bf3ce6a54904750414d",
+    "parents": "5f0b30e58abd090c7e810ed7bef9af8832bf8e5b",
+    "tree": "c93b67f3f74d515dbe7260eab910f3ed95d546e9"
+  },
+  "candidate": {
+    "sha": "120b2a2d3b8aa78bdf7ff3d32c42bd54e8d7f87f",
+    "parents": "0cbac8ad21a8bb1fcb8ad7e2d89debe65bf1abcd",
+    "tree": "b9e14a0a99613a122913285e71089c3149b53e34"
+  },
+  "originating_clone": "/private/tmp/rbel-field-stack.ngqDa9ay/repo",
+  "unchanged_replay_source": true,
+  "corrected_n_generator_output_byte_identical": true,
+  "corrected_o_guard": "Declines final bodies whose ordinary closure construction could compile or mark their source."
+}
