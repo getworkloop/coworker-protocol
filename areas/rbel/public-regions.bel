@@ -106,6 +106,60 @@
                                 (list (list 'quote err) (list 'quote 'underargs)))
                               (cdr bound))))))))))
 
+; Walk the required prefix in evaluation order. The projections describe
+; repeated reads from the original subject, with the last field first.
+(def public-region-binding-prefix (pending steps names fuel limit)
+  (if (no pending) (list steps names nil fuel)
+      (or (no fuel) (no limit)) nil
+      (let task (car pending)
+        (let pattern (car task)
+          (let path (cdr task)
+            (if (no pattern)
+                  (public-region-binding-prefix (cdr pending)
+                    (join (join 'empty path) steps) names (cdr fuel) (cdr limit))
+                (atom pattern)
+                  (public-region-binding-prefix (cdr pending)
+                    (join (join 'bind path) steps) (join pattern names) (cdr fuel) (cdr limit))
+                (let head (car pattern)
+                  (if (and (pair head) (id (car head) 'o))
+                        (list steps names pending fuel)
+                      (let tail (join (join (cdr pattern) (join nil path)) (cdr pending))
+                        (let checked (join (join 'pair path) steps)
+                          (if (and head (atom head))
+                                (public-region-binding-prefix tail
+                                  (join (join 'bind (join t path)) checked) (join head names)
+                                  (cdr fuel) (cdr limit))
+                              (public-region-binding-prefix (join (join head (join t path)) tail)
+                                checked names (cdr fuel) (cdr limit)))))))))))))
+
+(def public-region-subject (path)
+  (if path
+        (list (if (car path) (list 'lit 'prim 'car) (list 'lit 'prim 'cdr))
+              (public-region-subject (cdr path)))
+      'rbel-compiled-target))
+
+(def public-region-residual (pending body fuel)
+  (if (no pending) (join body fuel)
+      (let rest (public-region-residual (cdr pending) body fuel)
+        (if rest
+              (public-region-bind (car (car pending)) (public-region-subject (cdr (car pending)))
+                (car rest) (cdr rest))))))
+
+(def public-region-compact-bind (pattern body fuel helper)
+  (if (and helper (pair pattern))
+        (let prefix (public-region-binding-prefix (list (join pattern nil)) nil nil fuel
+                              (list t t t t t t t t t t t t t t t t t t t t t t t t))
+          (if (and prefix (cadr prefix) (cdr (cadr prefix)))
+                (let residual (public-region-residual (car (cddr prefix)) body (cadr (cddr prefix)))
+                  (if residual
+                        (join
+                          (list 'rbel-host-call
+                                (list 'rbel-closure (bootstrap-reverse-onto (cadr prefix) nil) (car residual))
+                                (list 'rbel-region-bind-prefix
+                                      (join 'lit (bootstrap-reverse-onto (car prefix) nil))
+                                      'rbel-compiled-target))
+                          (cdr residual))))))))
+
 (def public-region-function (pattern body captures owners environment fuel)
   (let names (if (public-region-proper-parameters pattern fuel) (public-region-names pattern nil fuel))
     (if names
@@ -118,11 +172,11 @@
                                   (join
                                     (list 'rbel-closure (car pattern) (car prepared))
                                     (cdr prepared))
-                                (let bound (public-region-bind
-                                    (car pattern)
-                                    'rbel-compiled-target
-                                    (car prepared)
-                                    (cdr prepared))
+                                (let bound (or
+                                    (public-region-compact-bind (car pattern) (car prepared) (cdr prepared)
+                                      (car (cddr (cddr (cddr environment)))))
+                                    (public-region-bind (car pattern) 'rbel-compiled-target
+                                      (car prepared) (cdr prepared)))
                                   (if bound
                                         (join
                                           (list 'rbel-closure 'rbel-compiled-target (car bound))
