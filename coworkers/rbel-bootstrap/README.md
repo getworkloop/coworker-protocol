@@ -19,6 +19,21 @@ executable and regenerates it when the build inputs change. [Maintaining the com
 Pass `--target wasm32-wasip1` after the output path to build for Wasm. The
 image generator runs on the build host.
 
+### Build a profile-guided native executable
+
+From the repository root, run the following command with your desired output path.
+
+```sh
+nix develop .#pgo --command sh coworkers/rbel-bootstrap/build.sh /path/to/rbel --native-pgo
+```
+
+This builds for the Rust compiler's host. The repository supplies the PGO shell on
+Apple Silicon macOS and x86-64 Linux. It includes the LLVM profile tool matching
+the pinned Rust compiler. The build generates the startup images once, runs each
+of the two frozen training documents three times, then compiles the final executable
+with the merged profile. Rebuild to retrain after changing the VM or its Bel sources.
+Use the standard build command for `--test`, additional Rust flags, and cross targets.
+
 ## Read a Bel form
 
 From the repository development shell, pass one Bel form to the launcher.

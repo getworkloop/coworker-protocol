@@ -24,6 +24,12 @@
         default = pkgs.mkShell {
           packages = [ rust pkgs.wasmtime pkgs.python3 ];
         };
+        pgo = pkgs.mkShell {
+          packages = [
+            (pkgs.rust-bin.stable.latest.minimal.override { extensions = [ "llvm-tools-preview" ]; })
+            pkgs.python3
+          ];
+        };
       }
     );
   };
