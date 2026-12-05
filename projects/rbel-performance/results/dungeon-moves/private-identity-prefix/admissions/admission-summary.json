@@ -1,0 +1,30 @@
+{
+  "startup": {
+    "calls": 0,
+    "explicit_identity": 0,
+    "admitted": 0,
+    "true": 0,
+    "false": 0
+  },
+  "load_prepared_adventure": {
+    "calls": 408553,
+    "explicit_identity": 152805,
+    "admitted": 152805,
+    "true": 8764,
+    "false": 144041
+  },
+  "examine_bell": {
+    "calls": 4226,
+    "explicit_identity": 1551,
+    "admitted": 1551,
+    "true": 440,
+    "false": 1111
+  },
+  "leave_crypt": {
+    "calls": 4498,
+    "explicit_identity": 1627,
+    "admitted": 1627,
+    "true": 476,
+    "false": 1151
+  }
+}

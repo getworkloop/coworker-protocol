@@ -1085,6 +1085,37 @@ def lower_symbol_tree_scan(name, params, body):
     ]
 
 
+def lower_identity_prefix(params, body):
+    expected = ["let", "f", ["if", "options", ["car", "options"], "="],
+                ["if", ["no", "pat"], "t", ["atom", "xs"], "nil",
+                 ["f", ["car", "xs"], ["car", "pat"]],
+                 ["begins", ["cdr", "xs"], ["cdr", "pat"], "f"], "nil"]]
+    if params != ["xs", "pat", ".", "options"] or body != expected:
+        return []
+    return [
+        "fn try_identity_prefix(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    let [xs, pattern, Value::Primitive(Primitive::Id)] = args else { return Ok(None); };",
+        "    if !identity_prefix_context_current(evaluator) { return Ok(None); }",
+        "    let (mut xs, mut pattern) = (xs.clone(), pattern.clone());",
+        "    for _ in 0..=8 {",
+        '        if matches!(pattern, Value::Nil) { return Ok(Some(Step::Done(evaluator.globals["t"].clone()))); }',
+        "        let Value::Pair(input) = xs else {",
+        "            // Opaque callables report pair type to Bel and cannot supply a car.",
+        "            return Ok(if matches!(xs, Value::Closure(_) | Value::Primitive(_)) { None }",
+        "                else { Some(Step::Done(Value::Nil)) });",
+        "        };",
+        "        let Value::Pair(prefix) = pattern else { return Ok(None); };",
+        "        let input = input.borrow();",
+        "        let prefix = prefix.borrow();",
+        "        if !identical(&input.0, &prefix.0) { return Ok(Some(Step::Done(Value::Nil))); }",
+        "        xs = input.1.clone();",
+        "        pattern = prefix.1.clone();",
+        "    }",
+        "    Ok(None)",
+        "}", "",
+    ]
+
+
 def render():
     verify_reference()
     out, table = lower_optimizer_helper("bootstrap-reduce-join"), []
@@ -1124,6 +1155,13 @@ def render():
         out.extend(Lower(specialized, remaining).render(specialized_body))
     for name in sorted(guarded_helpers):
         params, body = read_active_reference(name)
+        if name == "begins":
+            lowered = lower_identity_prefix(params, body)
+            if lowered:
+                out.extend(lowered)
+                metadata = [json.dumps(name), "(3, 3)", json.dumps(syntax(params)), json.dumps(syntax(body)),
+                            "Some(try_identity_prefix)", "true", "&[]", "Some(canonical_identity_prefix_context)"]
+                optional_table.append("    (" + ", ".join(metadata) + "),")
         if name == "=":
             out.extend(lower_binary_equal(params, body))
         if name == "list":

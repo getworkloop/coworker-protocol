@@ -107,6 +107,30 @@ fn protected_macro_registry(mut entries: Value, names: &[&str]) -> bool {
     false
 }
 
+fn canonical_identity_prefix_context(evaluator: &Evaluator) -> bool {
+    use super::super::super::Reader;
+
+    canonical_private_if_and_quote(evaluator)
+        && protected_macro_registry(evaluator.globals["bootstrap-primitives"].clone(),
+            &["bootstrap-expand-let", "host-expand-pattern-fn"])
+        && [("let", "(lit mac (lit prim bootstrap-expand-let))"),
+            ("fn", "(lit static-mac (lit prim host-expand-pattern-fn))")].iter().all(|(name, source)|
+            evaluator.globals.get(*name).is_some_and(|descriptor|
+                Reader::new(source).read_one().is_ok_and(|expected| same_syntax(&expected, descriptor))
+                    && protected_syntax(descriptor)))
+        && ["no", "atom", "bootstrap-expand-let", "host-expand-pattern-fn",
+            "bootstrap-parameter-list-p", "bootstrap-expand-fn"].iter().all(|name|
+            matches!(evaluator.globals.get(*name), Some(Value::Closure(closure))
+                if protected_closure_source(closure)))
+}
+
+fn identity_prefix_context_current(evaluator: &Evaluator) -> bool {
+    #[cfg(rbel_startup_images)]
+    { evaluator.image_let.is_some() && evaluator.trusted_bundled_dependencies_current() }
+    #[cfg(not(rbel_startup_images))]
+    { let _ = evaluator; false }
+}
+
 #[cfg(rbel_startup_images)]
 pub(in super::super) struct FixedQuasiquote {
     pub(super) operator: Value,
@@ -514,6 +538,74 @@ mod tests {
 
     fn eval_example(evaluator: &mut Evaluator, form: Value, expectation: Value) -> Value {
         evaluator.runtime_call("rbel/evaluate-form", vec![symbol("example"), form, expectation]).unwrap()
+    }
+
+    #[test]
+    fn compiled_identity_prefix_uses_identity_and_preserves_fallbacks() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(begins) = evaluator.globals["begins"].clone() else { unreachable!() };
+        let enabled = !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none();
+        assert_eq!(begins.aot.get().is_some(), enabled);
+        let id = Value::Primitive(Primitive::Id);
+        let item = Value::pair(symbol("a"), Value::Nil);
+        for (input, prefix, expected) in [
+            (list([item.clone(), symbol("b")]), list([item.clone(), symbol("b")]), "t"),
+            (list([item.clone(), symbol("b")]), list([item, symbol("c")]), "nil"),
+            (Reader::new("((a))").read_one().unwrap(), Reader::new("((a))").read_one().unwrap(), "nil"),
+            (id.clone(), Value::Nil, "t"),
+            (Value::Nil, list([symbol("a")]), "nil"),
+            (symbol("atom"), symbol("improper"), "nil"),
+        ] {
+            let args = [input, prefix, id.clone()];
+            if let Some(plan) = begins.aot.get() {
+                assert!(matches!((plan.code)(&mut evaluator, &args).unwrap(), Some(Step::Done(_))));
+            }
+            crate::assert_value(&evaluator.runtime_call("begins", args.to_vec()).unwrap(), expected);
+        }
+        let input = list([symbol("a")]);
+        for args in [
+            [id.clone(), input.clone(), id.clone()],
+            [input.clone(), symbol("improper"), id.clone()],
+            [list(std::iter::repeat_n(symbol("a"), 10)),
+             list(std::iter::repeat_n(symbol("a"), 10)), id.clone()],
+            [input.clone(), input, evaluator.globals["="].clone()],
+        ] {
+            if let Some(plan) = begins.aot.get() {
+                assert!((plan.code)(&mut evaluator, &args).unwrap().is_none());
+            }
+        }
+        let args = [id.clone(), list([symbol("a")]), id];
+        assert!(evaluator.runtime_call("begins", args.to_vec()).is_err());
+        let replacement = evaluator.eval(
+            Reader::new("(rbel-closure (value) t)").read_one().unwrap(), &super::super::Scope::default(), 0,
+        ).unwrap();
+        evaluator.globals.insert(Rc::from("no"), replacement);
+        let args = vec![list([symbol("a")]), list([symbol("b")]), Value::Primitive(Primitive::Id)];
+        crate::assert_value(&evaluator.runtime_call("begins", args).unwrap(), "t");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn compiled_identity_prefix_declines_changed_private_quote() {
+        let mut seed = Evaluator::for_stdin_document().unwrap();
+        let quote = seed.runtime_form(
+            Reader::new("(rbel-closure (unused) (cdr (lit . changed)))").read_one().unwrap(),
+        ).unwrap();
+        seed.globals.insert("quote".into(), quote);
+        let image = seed.encode_startup(&Value::Nil).unwrap();
+        let restore = || Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &image).unwrap();
+        let mut tested = restore();
+        tested.seal_trusted_bundled_dependencies();
+        let Value::Closure(begins) = &tested.globals["begins"] else { unreachable!() };
+        assert!(begins.aot.get().is_none());
+        let args = vec![list([symbol("a")]), list([symbol("a")]), Value::Primitive(Primitive::Id)];
+        let expected = restore().runtime_call("begins", args.clone());
+        let actual = tested.runtime_call("begins", args);
+        match (expected, actual) {
+            (Ok(expected), Ok(actual)) => assert!(same_syntax(&expected, &actual)),
+            (Err(expected), Err(actual)) => assert_eq!(expected, actual),
+            _ => panic!("alternate image changed prefix evaluation"),
+        }
     }
 
     #[test]
