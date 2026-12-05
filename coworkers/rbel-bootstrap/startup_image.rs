@@ -321,7 +321,10 @@ impl<'a> Decoder<'a> {
         for (slot, binding) in local_pair.iter_mut().zip(stored.local_pair) {
             *slot = binding.map(|binding| self.binding(binding)).transpose()?;
         }
-        let scope = Rc::new(Scope { local_pair, other_locals: self.bindings(&stored.other_locals)? });
+        let other_locals = self.bindings(&stored.other_locals)?;
+        let overflow_name_lengths = other_locals.keys()
+            .fold(0, |bits, name| bits | Scope::name_length_bit(name));
+        let scope = Rc::new(Scope { local_pair, other_locals, overflow_name_lengths });
         self.lexical[index] = Some(scope.clone());
         Ok(scope)
     }

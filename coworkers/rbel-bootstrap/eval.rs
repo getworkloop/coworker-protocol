@@ -71,14 +71,24 @@ impl GlobalBindings {
 pub(super) struct Scope {
     local_pair: [Option<(Rc<str>, Value)>; 2],
     other_locals: Bindings,
+    overflow_name_lengths: u64,
 }
 
 impl Scope {
+    fn name_length_bit(name: &str) -> u64 {
+        1 << (name.len() % u64::BITS as usize)
+    }
+
     fn get(&self, name: &str) -> Option<&Value> {
         self.local_pair.iter().flatten()
             .find(|(key, _)| key.as_ref() == name)
             .map(|(_, value)| value)
-            .or_else(|| self.other_locals.get(name))
+            .or_else(|| {
+                if self.overflow_name_lengths & Self::name_length_bit(name) == 0 {
+                    return None;
+                }
+                self.other_locals.get(name)
+            })
     }
 
     fn insert(&mut self, name: Rc<str>, value: Value) {
@@ -88,6 +98,7 @@ impl Scope {
                 return;
             }
         }
+        self.overflow_name_lengths |= Self::name_length_bit(&name);
         self.other_locals.insert(name, value);
     }
 }
