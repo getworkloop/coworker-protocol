@@ -2427,3 +2427,65 @@ mod image_let_tests {
         }
     }
 }
+
+#[cfg(all(test, rbel_startup_images))]
+mod fixed_branch_operands_tests {
+    use super::*;
+    use crate::Reader;
+
+    fn read(source: &str) -> Value {
+        Reader::new(source).read_one().unwrap()
+    }
+
+    #[test]
+    fn fixed_branch_operands_keep_the_original_arm_until_the_next_evaluation() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let source = read("(rbel-branch (choose) selected missing)");
+        let selected = read("(original arm)");
+        let replacement = read("(nil missing replacement-result)");
+        let after = read("(current arm)");
+        let then = e.runtime_form(read("(rbel-closure (effect value) value)")).unwrap();
+        let mut scope = Scope::default();
+        for (name, value) in [
+            ("source", source.clone()),
+            ("replacement", replacement.clone()),
+            ("selected", selected.clone()),
+            ("replacement-result", after.clone()),
+            ("then", then),
+        ] {
+            scope.insert(name.into(), value);
+        }
+        let choose = e.eval(
+            read("(rbel-closure nil (then (xdr source replacement) t))"),
+            &scope,
+            0,
+        ).unwrap();
+        scope.insert("choose".into(), choose);
+
+        let first = e.eval(source.clone(), &scope, 0).unwrap();
+        assert!(identical(&first, &selected));
+        assert!(identical(&pair_field(&source, false).unwrap(), &replacement));
+        let second = e.eval(source, &scope, 0).unwrap();
+        assert!(identical(&second, &after));
+    }
+
+    #[test]
+    fn fixed_branch_operands_preserve_nonintrinsic_arity_and_improper_errors() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let ordinary = e.runtime_form(read("(rbel-closure (first second . rest) second)")).unwrap();
+        let mut scope = Scope::default();
+        scope.insert("rbel-branch".into(), ordinary);
+        for syntax in [
+            "(rbel-branch t (quote original))",
+            "(rbel-branch t (quote original) nil nil)",
+        ] {
+            crate::assert_value(&e.eval(read(syntax), &scope, 0).unwrap(), "original");
+        }
+        for syntax in [
+            "(rbel-branch . tail)",
+            "(rbel-branch t (quote original) nil . tail)",
+        ] {
+            assert_eq!(e.eval(read(syntax), &scope, 0).err().unwrap(), "expected a proper list");
+        }
+    }
+}
