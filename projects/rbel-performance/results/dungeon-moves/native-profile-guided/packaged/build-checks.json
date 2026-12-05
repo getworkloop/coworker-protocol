@@ -1,0 +1,44 @@
+{
+  "source_commit": "d67366b94eebf021e04d69525f98940ee8ba9428",
+  "runtime_revision": "5210e5e1a2683cdb2063be7a95fceefaa3f33841",
+  "native_host": "aarch64-apple-darwin",
+  "rustc": "1.100.0",
+  "llvm": "23.1.5",
+  "packaged_executable_sha256": "38d1304d71541322575154f542daa26707ebabb8f2f4350f2fa85c0f3c9aa46e",
+  "stock_executable_sha256": "a1f599d4f305b05b45d0b57176d24725aeceb1bbfeaf71836e11e6df53bd4410",
+  "pgo_training_inputs_checked": 2,
+  "native_profile_hash_mismatch_diagnostics": 0,
+  "missing_profile_diagnostics": 4,
+  "missing_profile_positive_discard_bounds": [],
+  "build_command": "nix develop .#pgo --command sh coworkers/rbel-bootstrap/build.sh 'OUTPUT DIRECTORY/rbel' --native-pgo",
+  "output_directory_test": "space and literal %p",
+  "cleanup": "only the requested executable remained in the destination directory",
+  "ordinary_launcher_cold_build_stdout": "(launcher ready)",
+  "wasm_build_arguments": [
+    "--target",
+    "wasm32-wasip1",
+    "--test"
+  ],
+  "wasi_test_filter": "fixed_branch_operands",
+  "wasi_modes": {
+    "default": 2,
+    "RBEL_AOT_DISABLE=1": 2
+  },
+  "linux_status": "The x86_64-linux flake attributes evaluated. Runtime and training were measured on Apple Silicon.",
+  "native_disabled_focused": {
+    "binary": "guided native test harness from the first cohort",
+    "filter": "fixed_branch_operands",
+    "passed": 2
+  },
+  "native_disabled_exact_release": {
+    "arguments": [
+      "--eval",
+      "'ok",
+      "(if t 'left 'right)",
+      "(car '(first second))"
+    ],
+    "timeout_seconds": 180,
+    "stock": "timed out",
+    "packaged_guided": "timed out"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "startup": {
+    "stock_ms": [
+      19,
+      19,
+      18,
+      20,
+      19
+    ],
+    "guided_ms": [
+      18,
+      17,
+      16,
+      18,
+      17
+    ],
+    "paired_savings_ms": [
+      1,
+      2,
+      2,
+      2,
+      2
+    ],
+    "stock_median_ms": 19,
+    "guided_median_ms": 17,
+    "paired_median_saving_ms": 2
+  },
+  "load_prepared_adventure": {
+    "stock_ms": [
+      9489,
+      9711,
+      9470,
+      9512,
+      9765
+    ],
+    "guided_ms": [
+      7880,
+      8086,
+      8055,
+      7991,
+      8088
+    ],
+    "paired_savings_ms": [
+      1609,
+      1625,
+      1415,
+      1521,
+      1677
+    ],
+    "stock_median_ms": 9512,
+    "guided_median_ms": 8055,
+    "paired_median_saving_ms": 1609
+  },
+  "examine_bell": {
+    "stock_ms": [
+      111,
+      113,
+      105,
+      107,
+      104
+    ],
+    "guided_ms": [
+      87,
+      86,
+      86,
+      89,
+      87
+    ],
+    "paired_savings_ms": [
+      24,
+      27,
+      19,
+      18,
+      17
+    ],
+    "stock_median_ms": 107,
+    "guided_median_ms": 87,
+    "paired_median_saving_ms": 19
+  },
+  "leave_crypt": {
+    "stock_ms": [
+      122,
+      122,
+      118,
+      119,
+      118
+    ],
+    "guided_ms": [
+      97,
+      95,
+      93,
+      97,
+      98
+    ],
+    "paired_savings_ms": [
+      25,
+      27,
+      25,
+      22,
+      20
+    ],
+    "stock_median_ms": 119,
+    "guided_median_ms": 97,
+    "paired_median_saving_ms": 25
+  }
+}

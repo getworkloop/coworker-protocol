@@ -1,0 +1,68 @@
+[
+  {
+    "aot_disabled": false,
+    "case": "read",
+    "arguments": [
+      "--read",
+      "(join 'left '(right))"
+    ],
+    "exit_code": 0,
+    "stdout": "(join (quote left) (quote (right)))\n",
+    "stderr": ""
+  },
+  {
+    "aot_disabled": false,
+    "case": "branch and capture",
+    "arguments": [
+      "--eval",
+      "(let x 'outer (if nil 'bad (let y x (join y nil))))"
+    ],
+    "exit_code": 0,
+    "stdout": "(outer)\n",
+    "stderr": ""
+  },
+  {
+    "aot_disabled": false,
+    "case": "short circuit",
+    "arguments": [
+      "--eval",
+      "(and 'go (or nil 'right))"
+    ],
+    "exit_code": 0,
+    "stdout": "right\n",
+    "stderr": ""
+  },
+  {
+    "aot_disabled": false,
+    "case": "map",
+    "arguments": [
+      "--eval",
+      "(map car '((a b) (c d)))"
+    ],
+    "exit_code": 0,
+    "stdout": "(a c)\n",
+    "stderr": ""
+  },
+  {
+    "aot_disabled": false,
+    "case": "mutation",
+    "arguments": [
+      "--eval",
+      "(let x (list 'old) (do (xar x 'new) (car x)))"
+    ],
+    "exit_code": 0,
+    "stdout": "new\n",
+    "stderr": ""
+  },
+  {
+    "aot_disabled": false,
+    "case": "error",
+    "arguments": [
+      "--read",
+      "(unterminated"
+    ],
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "rbel: unterminated list\n"
+  }
+]
