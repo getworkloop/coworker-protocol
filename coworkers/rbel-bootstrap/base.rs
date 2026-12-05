@@ -1145,9 +1145,7 @@ impl Evaluator {
 
     #[cfg(rbel_startup_images)]
     fn enter_let_body(machine: &mut Machine, name: Rc<str>, value: Value, body: Value) -> Step {
-        let mut scope = (*machine.scope).clone();
-        scope.insert(name, value);
-        machine.scope = Rc::new(scope);
+        Rc::make_mut(&mut machine.scope).insert(name, value);
         Step::Eval(body)
     }
 
@@ -2527,4 +2525,54 @@ mod fixed_branch_operands_tests {
             assert_eq!(e.eval(read(syntax), &scope, 0).err().unwrap(), "expected a proper list");
         }
     }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn direct_let_reuses_only_unaliased_scope_and_retains_values() {
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let name: Rc<str> = Rc::from("scope-entry-x");
+    let original = Value::pair(symbol("old"), Value::Nil);
+    let renamed = Value::pair(symbol("new"), Value::Nil);
+    let body = Value::pair(symbol("branch-body"), Value::Nil);
+    let mut outer = Scope::default();
+    outer.insert(name.clone(), original.clone());
+    outer.insert(Rc::from("first-other"), symbol("one"));
+    outer.insert(Rc::from("map-entry"), symbol("two"));
+    let machine = |scope| Machine { frames: Vec::new(), operand_buffers: None, scope, depth: 1 };
+
+    let mut unique = machine(Rc::new(outer.clone()));
+    let unique_address = Rc::as_ptr(&unique.scope);
+    let selected = Evaluator::enter_let_body(&mut unique, name.clone(), renamed.clone(), body.clone());
+    assert!(matches!(selected, Step::Eval(value) if identical(&value, &body)));
+    assert_eq!(Rc::as_ptr(&unique.scope), unique_address);
+    assert!(identical(unique.scope.get(&name).unwrap(), &renamed));
+    crate::assert_value(unique.scope.get("map-entry").unwrap(), "two");
+
+    let mut shared = machine(Rc::new(outer.clone()));
+    let capture = Value::Closure(Rc::new(Closure {
+        aot: std::cell::Cell::new(None),
+        parameters: Value::Nil,
+        body: Value::Symbol(name.clone()),
+        program: std::cell::OnceCell::new(),
+        lexical: shared.scope.clone(),
+    }));
+    let shared_address = Rc::as_ptr(&shared.scope);
+    Evaluator::enter_let_body(&mut shared, name.clone(), renamed.clone(), body.clone());
+    assert_ne!(Rc::as_ptr(&shared.scope), shared_address);
+    let returned = evaluator.call(capture.clone(), vec![], &Scope::default(), 0).unwrap();
+    assert!(identical(&returned, &original));
+    assert!(identical(shared.scope.get(&name).unwrap(), &renamed));
+    let next_address = Rc::as_ptr(&shared.scope);
+    Evaluator::enter_let_body(&mut shared, name.clone(), symbol("nested"), body.clone());
+    assert_eq!(Rc::as_ptr(&shared.scope), next_address);
+    crate::assert_value(shared.scope.get(&name).unwrap(), "nested");
+    let returned = evaluator.call(capture, vec![], &Scope::default(), 0).unwrap();
+    assert!(identical(&returned, &original));
+
+    let mut weak_only = machine(Rc::new(outer));
+    let old_scope = Rc::downgrade(&weak_only.scope);
+    Evaluator::enter_let_body(&mut weak_only, name.clone(), renamed.clone(), body);
+    assert!(old_scope.upgrade().is_none());
+    assert!(identical(weak_only.scope.get(&name).unwrap(), &renamed));
 }
