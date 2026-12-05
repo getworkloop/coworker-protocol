@@ -1,0 +1,76 @@
+{
+  "true": {
+    "whole_prepared_branch_saving_ns": [
+      -13,
+      28,
+      15,
+      23,
+      28
+    ],
+    "ordinary_prepared_saving_ns": [
+      -1,
+      3,
+      1,
+      3,
+      8
+    ],
+    "additional_branch_work_baseline_ns": 117,
+    "additional_branch_work_saving_ns": [
+      -12,
+      25,
+      14,
+      20,
+      20
+    ],
+    "additional_branch_work_percent_saved": 17.094017094017094
+  },
+  "false": {
+    "whole_prepared_branch_saving_ns": [
+      22,
+      30,
+      40,
+      23,
+      31
+    ],
+    "ordinary_prepared_saving_ns": [
+      -1,
+      3,
+      1,
+      3,
+      8
+    ],
+    "additional_branch_work_baseline_ns": 115,
+    "additional_branch_work_saving_ns": [
+      23,
+      27,
+      39,
+      20,
+      23
+    ],
+    "additional_branch_work_percent_saved": 20.0
+  },
+  "bell": {
+    "conservative_mix_projection_pairs_ms": [
+      -1.204692,
+      2.828753,
+      1.347478,
+      2.471788,
+      4.211668
+    ],
+    "median_savings_ms": 2.471788,
+    "reference_ms": 111,
+    "percent_of_reference": 2.2268360360360364
+  },
+  "exit": {
+    "conservative_mix_projection_pairs_ms": [
+      -1.433256,
+      3.354978,
+      1.605036,
+      2.925528,
+      4.938408
+    ],
+    "median_savings_ms": 2.925528,
+    "reference_ms": 124,
+    "percent_of_reference": 2.3592967741935484
+  }
+}

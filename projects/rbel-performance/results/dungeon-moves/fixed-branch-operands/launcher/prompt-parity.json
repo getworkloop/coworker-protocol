@@ -1,0 +1,15 @@
+{
+  "prompts": {
+    "startup-1-baseline.pty": "a9f31539d4ff9e010fa7fd2d5d35a66eba0b68ec54044aee2979b7a12be69c1a",
+    "startup-1-candidate.pty": "a9f31539d4ff9e010fa7fd2d5d35a66eba0b68ec54044aee2979b7a12be69c1a",
+    "startup-2-baseline.pty": "a9f31539d4ff9e010fa7fd2d5d35a66eba0b68ec54044aee2979b7a12be69c1a",
+    "startup-2-candidate.pty": "a9f31539d4ff9e010fa7fd2d5d35a66eba0b68ec54044aee2979b7a12be69c1a",
+    "startup-3-baseline.pty": "a9f31539d4ff9e010fa7fd2d5d35a66eba0b68ec54044aee2979b7a12be69c1a",
+    "startup-3-candidate.pty": "a9f31539d4ff9e010fa7fd2d5d35a66eba0b68ec54044aee2979b7a12be69c1a",
+    "startup-4-baseline.pty": "a9f31539d4ff9e010fa7fd2d5d35a66eba0b68ec54044aee2979b7a12be69c1a",
+    "startup-4-candidate.pty": "a9f31539d4ff9e010fa7fd2d5d35a66eba0b68ec54044aee2979b7a12be69c1a",
+    "startup-5-baseline.pty": "a9f31539d4ff9e010fa7fd2d5d35a66eba0b68ec54044aee2979b7a12be69c1a",
+    "startup-5-candidate.pty": "a9f31539d4ff9e010fa7fd2d5d35a66eba0b68ec54044aee2979b7a12be69c1a"
+  },
+  "common_capture_hex": "1b5b3f32303034681b5b3e343b326d6060607262656c206578616d706c650d0a0d1b5b4a7262656c206578616d706c653e20"
+}

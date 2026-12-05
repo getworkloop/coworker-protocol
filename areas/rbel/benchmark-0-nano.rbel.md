@@ -76,6 +76,15 @@ whose length differs from the captured name in the overflow table.
 => t
 ```
 
+## Fixed branch through the ordinary evaluator
+
+Prepare a private closure whose nested branch uses ordinary operand decoding.
+
+```rbel id=private-branch-operands-true example timing=closure calls=100000
+((rbel-closure nil (id (rbel-branch t t nil) t)))
+=> t
+```
+
 ## Public Bel closure call
 
 Call a named closure with two ordinary parameters in the loaded evaluator.

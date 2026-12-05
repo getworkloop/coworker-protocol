@@ -1,0 +1,18 @@
+
+running 2 tests
+test eval::base::fixed_branch_operands_tests::fixed_branch_operands_keep_the_original_arm_until_the_next_evaluation ... ok
+test eval::base::fixed_branch_operands_tests::fixed_branch_operands_preserve_nonintrinsic_arity_and_improper_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 262 filtered out; finished in 0.02s
+
+
+running 1 test
+test eval::base::branch_test_preserves_live_macro_and_runs_only_selected_branch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.01s
+
+
+running 1 test
+test eval::base::symbol_operator_preserves_lexical_lookup_and_error_order ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.01s

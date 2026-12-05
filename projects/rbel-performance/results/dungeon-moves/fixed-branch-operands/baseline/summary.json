@@ -1,0 +1,58 @@
+{
+  "private-branch-operands-true": {
+    "main94": {
+      "samples_ns": [
+        290,
+        293,
+        290,
+        292,
+        309
+      ],
+      "median_ns": 292,
+      "min_ns": 290,
+      "max_ns": 309
+    }
+  },
+  "private-branch-operands-false": {
+    "main94": {
+      "samples_ns": [
+        288,
+        279,
+        300,
+        292,
+        303
+      ],
+      "median_ns": 292,
+      "min_ns": 279,
+      "max_ns": 303
+    }
+  },
+  "private-branch-operands-control": {
+    "main94": {
+      "samples_ns": [
+        176,
+        170,
+        168,
+        168,
+        177
+      ],
+      "median_ns": 170,
+      "min_ns": 168,
+      "max_ns": 177
+    }
+  },
+  "private-branch-operands-compiled": {
+    "main94": {
+      "samples_ns": [
+        81,
+        80,
+        79,
+        82,
+        86
+      ],
+      "median_ns": 81,
+      "min_ns": 79,
+      "max_ns": 86
+    }
+  }
+}
