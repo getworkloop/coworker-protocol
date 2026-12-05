@@ -358,6 +358,66 @@ fn ordinary_macro_transformer(descriptor: &Value) -> Option<Rc<super::Closure>> 
     Some(closure.clone())
 }
 
+#[cfg(rbel_startup_images)]
+pub(in super::super) struct ReplFieldBindings {
+    pub(super) operator: Value,
+    pub(super) binding: super::ImageLetMacros,
+    pub(super) hidden: Rc<str>,
+}
+
+#[cfg(rbel_startup_images)]
+impl ReplFieldBindings {
+    pub(in super::super) fn certify(evaluator: &mut Evaluator) -> Option<Self> {
+        fn matches_closure(closure: &super::Closure, parameters: &str, body: &str, locals: &[&str]) -> bool {
+            let read = |source| crate::Reader::new(source).read_one().ok();
+            let scope = &closure.lexical;
+            let captures = scope.local_pair.iter().flatten().count() + scope.other_locals.len();
+            captures == locals.len() && locals.iter().all(|name| scope.get(name).is_some())
+                && read(parameters).is_some_and(|source| same_syntax(&source, &closure.parameters))
+                && read(body).is_some_and(|source| same_syntax(&source, &closure.body))
+                && protected_closure_source(closure)
+        }
+        if !canonical_private_if_and_quote(evaluator) { return None; }
+        let binding = super::ImageLetMacros::certify(evaluator)?;
+        if !protected_syntax(&binding.binding) || !protected_syntax(&binding.function)
+            || !protected_macro_registry(evaluator.globals.get("bootstrap-primitives")?.clone(),
+                &["join", "bootstrap-expand-let", "host-expand-pattern-fn"])
+        { return None; }
+        for name in ["bootstrap-expand-let", "host-expand-pattern-fn",
+                     "bootstrap-expand-fn", "bootstrap-parameter-list-p"] {
+            let Value::Closure(closure) = evaluator.globals.get(name)? else { return None };
+            if !protected_closure_source(closure) { return None; }
+        }
+        let operator = evaluator.globals.get("rbel/repl-let")?;
+        let expander = ordinary_macro_transformer(operator)?;
+        let Value::Closure(fields) = evaluator.globals.get("rbel/repl-bind-fields")? else { return None };
+        let Value::Closure(bind_field) = fields.lexical.get("bind-field")? else { return None };
+        let Value::Closure(next_fields) = fields.lexical.get("next-fields")? else { return None };
+        let Value::Closure(next_in_binder) = bind_field.lexical.get("next-fields")? else { return None };
+
+        // These are the closures produced by the authored bootstrap templates.
+        if !protected_syntax(operator) || !Rc::ptr_eq(next_fields, next_in_binder)
+            || !matches_closure(&expander, "(names value body)", r#"
+                ((lit prim join) (quote let)
+                  ((lit prim join) (quote repl-fields)
+                    ((lit prim join) value
+                      ((lit prim join) (rbel/repl-bind-fields names (quote repl-fields) body) (quote nil)))))
+            "#, &[])
+            || !matches_closure(fields, "(names fields body)",
+                "(if names (bind-field names fields body) body)", &["bind-field", "next-fields"])
+            || !matches_closure(bind_field, "(names fields body)", r#"
+                ((lit prim join) (quote let)
+                  ((lit prim join) (car names)
+                    ((lit prim join) ((lit prim join) (quote car) ((lit prim join) fields (quote nil)))
+                      ((lit prim join) (rbel/repl-bind-fields (cdr names) (next-fields fields) body) (quote nil)))))
+            "#, &["next-fields"])
+            || !matches_closure(next_fields, "(fields)",
+                "((lit prim join) (quote cdr) ((lit prim join) fields (quote nil)))", &[])
+        { return None; }
+        Some(Self { operator: operator.clone(), binding, hidden: Rc::from("repl-fields") })
+    }
+}
+
 pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) -> bool {
     use super::super::super::Reader;
 

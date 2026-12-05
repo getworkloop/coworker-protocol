@@ -150,6 +150,8 @@ pub(super) struct Evaluator {
     short_circuit: Option<base::aot::ShortCircuitMacros>,
     #[cfg(rbel_startup_images)]
     fixed_quasiquote: Option<base::aot::FixedQuasiquote>,
+    #[cfg(rbel_startup_images)]
+    repl_field_bindings: Option<base::aot::ReplFieldBindings>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     compiled_literals: Vec<Value>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -470,6 +472,8 @@ impl Evaluator {
     }
 
     pub(super) fn activate_bundled_compiler(&mut self, _include_repl: bool) {
+        #[cfg(rbel_startup_images)]
+        { self.repl_field_bindings = None; }
         self.bundled_compiler = Some(BundledCompiler {
             repl: false,
             expansion: self.expansion_revision,
@@ -483,6 +487,10 @@ impl Evaluator {
             self.library = library::Library::prepare(&self.globals);
             let dependencies = self.compiler_dependencies();
             self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
+            #[cfg(rbel_startup_images)]
+            if full && _include_repl {
+                self.repl_field_bindings = base::aot::ReplFieldBindings::certify(self);
+            }
         }
     }
 

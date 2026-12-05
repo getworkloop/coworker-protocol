@@ -2948,6 +2948,16 @@ Five prepared pairs took the observed miss from 137.753 to 1.371 µs. A separate
 
 All 255 native tests and 27 focused WASI tests in each AOT mode passed. The wider sweep passed 830 expectations with zero new misses. The three small costs carried over from #90 were retested. A one-shot map flag cleared in the full-document repeat and the long map and rest batches stayed within 1%. The final emitter rejects duplicate and shadowing parameter names and leaves the timed generated Rust byte-identical. [Trial N evidence](results/dungeon-moves/compiled-symbol-tree-scan/README.md)
 
+## Trial O. Compile private REPL field bindings with a lexical initializer
+
+The #90 observer showed that the standard checked submission runs two- and three-field binds under current protected compiler dependencies after loading the REPL. Those sites are fresh, so a restored-only rule would miss them. The protected compiler entry binds the same fields in order and retains the authored hidden input binding. The actual operator, template builder, bootstrap helpers and local environment must all pass before entering. All declined calls keep the original evaluator.
+
+Five prepared pairs took the checked-example runner from 87.831 to 46.852 µs. The official checked batch moved 24.685 → 13.005 ms, with a median paired saving of 11.798 ms. The single checked submission moved 0.581 → 0.330 ms. The separate observer recorded 776 compiled field bindings in the checked batch and 148 bell and 119 exit bindings with exact terminal parity.
+
+**Retained for review.** On #90 all 12 uninstrumented Dungeon transcripts matched. Warm bell went 126 → 123 ms and exit 137 → 135 ms. Median paired savings were 3 ms each. Both moves remain above 20 ms and the checked batch still exceeds 1 ms.
+
+All 255 native tests and 27 focused WASI tests in each AOT mode passed. The wider comparison passed 830 expectations with no new target misses. Repeated rejoin, append and fraction-add timings cleared the 10% guard. The final original and long append batches were at most 5.7% slower. The cached launcher met 1 s in both arms, with a median of 0.906 → 0.913 s. [Prepared and real samples, counts and guardrails](results/dungeon-moves/compiled-repl-field-bindings/README.md)
+
 ## Trial entry template
 
 Copy this template for each new trial. Start the entry before editing and update it before switching candidates.

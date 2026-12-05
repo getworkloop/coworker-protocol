@@ -1,0 +1,262 @@
+{
+  "checked-ready-batch": {
+    "base": {
+      "samples_ns": [
+        25614712,
+        23450058,
+        25510917,
+        24884358,
+        24353075
+      ],
+      "median_ns": 24884358,
+      "min_ns": 23450058,
+      "max_ns": 25614712
+    },
+    "variant": {
+      "samples_ns": [
+        12953708,
+        13064187,
+        13075167,
+        12841258,
+        13070642
+      ],
+      "median_ns": 13064187,
+      "min_ns": 12841258,
+      "max_ns": 13075167
+    }
+  },
+  "checked-ready-submit": {
+    "base": {
+      "samples_ns": [
+        556329,
+        506533,
+        540854,
+        539729,
+        559621
+      ],
+      "median_ns": 540854,
+      "min_ns": 506533,
+      "max_ns": 559621
+    },
+    "variant": {
+      "samples_ns": [
+        319475,
+        344704,
+        342871,
+        363775,
+        353246
+      ],
+      "median_ns": 344704,
+      "min_ns": 319475,
+      "max_ns": 363775
+    }
+  },
+  "quote-evaluate-check": {
+    "base": {
+      "samples_ns": [
+        481,
+        429,
+        640,
+        448,
+        514
+      ],
+      "median_ns": 481,
+      "min_ns": 429,
+      "max_ns": 640
+    },
+    "variant": {
+      "samples_ns": [
+        458,
+        425,
+        445,
+        425,
+        429
+      ],
+      "median_ns": 429,
+      "min_ns": 425,
+      "max_ns": 458
+    }
+  },
+  "quote-constant-result": {
+    "base": {
+      "samples_ns": [
+        486,
+        429,
+        447,
+        448,
+        429
+      ],
+      "median_ns": 447,
+      "min_ns": 429,
+      "max_ns": 486
+    },
+    "variant": {
+      "samples_ns": [
+        431,
+        423,
+        449,
+        421,
+        427
+      ],
+      "median_ns": 427,
+      "min_ns": 421,
+      "max_ns": 449
+    }
+  },
+  "silent-output-lifecycle": {
+    "base": {
+      "samples_ns": [
+        17526,
+        15460,
+        16936,
+        17201,
+        17429
+      ],
+      "median_ns": 17201,
+      "min_ns": 15460,
+      "max_ns": 17526
+    },
+    "variant": {
+      "samples_ns": [
+        16141,
+        17257,
+        16414,
+        16610,
+        15729
+      ],
+      "median_ns": 16414,
+      "min_ns": 15729,
+      "max_ns": 17257
+    }
+  },
+  "finish-checked-ready": {
+    "base": {
+      "samples_ns": [
+        35823,
+        33097,
+        35214,
+        32138,
+        33662
+      ],
+      "median_ns": 33662,
+      "min_ns": 32138,
+      "max_ns": 35823
+    },
+    "variant": {
+      "samples_ns": [
+        12735,
+        11949,
+        12818,
+        11898,
+        11738
+      ],
+      "median_ns": 11949,
+      "min_ns": 11738,
+      "max_ns": 12818
+    }
+  },
+  "run-checked-ready": {
+    "base": {
+      "samples_ns": [
+        93058,
+        88869,
+        87831,
+        84258,
+        85734
+      ],
+      "median_ns": 87831,
+      "min_ns": 84258,
+      "max_ns": 93058
+    },
+    "variant": {
+      "samples_ns": [
+        49065,
+        46089,
+        47002,
+        46852,
+        45449
+      ],
+      "median_ns": 46852,
+      "min_ns": 45449,
+      "max_ns": 49065
+    }
+  },
+  "rejoin-empty": {
+    "base": {
+      "samples_ns": [
+        1363,
+        1222,
+        1202,
+        1220,
+        1247
+      ],
+      "median_ns": 1222,
+      "min_ns": 1202,
+      "max_ns": 1363
+    },
+    "variant": {
+      "samples_ns": [
+        1299,
+        1563,
+        1290,
+        1225,
+        1213
+      ],
+      "median_ns": 1290,
+      "min_ns": 1213,
+      "max_ns": 1563
+    }
+  },
+  "rejoin-checked-ready": {
+    "base": {
+      "samples_ns": [
+        12303,
+        10403,
+        10375,
+        10729,
+        11195
+      ],
+      "median_ns": 10729,
+      "min_ns": 10375,
+      "max_ns": 12303
+    },
+    "variant": {
+      "samples_ns": [
+        11955,
+        10868,
+        10460,
+        11996,
+        12226
+      ],
+      "median_ns": 11955,
+      "min_ns": 10460,
+      "max_ns": 12226
+    }
+  },
+  "rejoin-output-interruption": {
+    "base": {
+      "samples_ns": [
+        95110,
+        72789,
+        73054,
+        71024,
+        76429
+      ],
+      "median_ns": 73054,
+      "min_ns": 71024,
+      "max_ns": 95110
+    },
+    "variant": {
+      "samples_ns": [
+        50902,
+        50932,
+        53081,
+        52154,
+        48918
+      ],
+      "median_ns": 50932,
+      "min_ns": 48918,
+      "max_ns": 53081
+    }
+  }
+}

@@ -1,0 +1,51 @@
+
+running 3 tests
+test eval::base::repl_field_binding_tests::compiled_repl_fields_decline_an_alternate_restored_builder ... ok
+test eval::base::repl_field_binding_tests::compiled_repl_fields_observe_shadowing_and_keep_errors_before_the_body ... ok
+test eval::base::repl_field_binding_tests::compiled_repl_fields_share_the_input_and_preserve_missing_fields ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 252 filtered out; finished in 12.59s
+
+
+running 3 tests
+test eval::base::fixed_quasiquote_tests::fixed_quasiquote_needs_the_original_registry_target_on_restore ... ok
+test eval::base::fixed_quasiquote_tests::fixed_quasiquote_preserves_changed_lexical_quote_and_source ... ok
+test eval::base::fixed_quasiquote_tests::fixed_quasiquote_uses_live_capture_and_makes_two_fresh_spines ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 252 filtered out; finished in 0.13s
+
+
+running 9 tests
+test eval::base::short_circuit_tests::short_circuit_arity_truth_identity_and_errors ... ok
+test eval::base::short_circuit_tests::short_circuit_cannot_admit_a_compiled_or_as_and ... ok
+test eval::base::short_circuit_tests::short_circuit_changed_registry_cell_preserves_descriptor_identity ... ok
+test eval::base::short_circuit_tests::short_circuit_depth_and_effect_order ... ok
+test eval::base::short_circuit_tests::short_circuit_entry_guards_and_exposed_expansion ... ok
+test eval::base::short_circuit_tests::short_circuit_live_suffix_after_predicate ... ok
+test eval::base::short_circuit_tests::short_circuit_observes_changed_private_quote_after_restore ... ok
+test eval::base::short_circuit_tests::short_circuit_rejects_another_registered_expander_after_restore ... ok
+test eval::base::short_circuit_tests::short_circuit_snapshots_slots_but_shares_expression_identity ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 246 filtered out; finished in 0.45s
+
+
+running 7 tests
+test eval::base::aot::tests::compiled_ordinary_or_builds_the_suffix_thunk_after_the_first_operand ... ok
+test eval::base::aot::tests::compiled_ordinary_or_keeps_unsealed_and_near_depth_limit_calls_interpreted ... ok
+test eval::base::aot::tests::compiled_ordinary_or_preserves_source_mutation_and_caller_effects ... ok
+test eval::base::aot::tests::compiled_ordinary_or_requires_tracked_macro_dependencies ... ok
+test eval::base::aot::tests::compiled_ordinary_or_retains_raw_operands_for_a_rebound_macro_builder ... ok
+test eval::base::aot::tests::compiled_ordinary_or_tail_calls_live_builder_for_each_fresh_expansion ... ok
+test eval::base::aot::tests::compiled_ordinary_or_uses_changed_private_quote_after_image_restore ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 248 filtered out; finished in 3.20s
+
+
+running 5 tests
+test eval::base::aot::tests::compiled_fresh_rest_declines_an_alternate_image_append ... ok
+test eval::base::aot::tests::compiled_fresh_rest_declines_unprotected_source_spines ... ok
+test eval::base::aot::tests::compiled_fresh_rest_preserves_element_identity_and_fresh_spines ... ok
+test eval::base::aot::tests::compiled_fresh_rest_respects_append_changes_and_lexical_capture ... ok
+test eval::base::aot::tests::compiled_fresh_rest_respects_constructor_source_edits ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 250 filtered out; finished in 0.17s
