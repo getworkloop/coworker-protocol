@@ -1,0 +1,30 @@
+{
+  "startup": {
+    "pairs": 10,
+    "stock_median_ms": 19.0,
+    "guided_median_ms": 17.0,
+    "median_paired_savings_ms": 2.0,
+    "guided_faster_pairs": 9
+  },
+  "load_prepared_adventure": {
+    "pairs": 10,
+    "stock_median_ms": 9554.5,
+    "guided_median_ms": 7996.0,
+    "median_paired_savings_ms": 1617.0,
+    "guided_faster_pairs": 10
+  },
+  "examine_bell": {
+    "pairs": 10,
+    "stock_median_ms": 106.5,
+    "guided_median_ms": 86.5,
+    "median_paired_savings_ms": 19.5,
+    "guided_faster_pairs": 10
+  },
+  "leave_crypt": {
+    "pairs": 10,
+    "stock_median_ms": 119.0,
+    "guided_median_ms": 96.0,
+    "median_paired_savings_ms": 24.5,
+    "guided_faster_pairs": 10
+  }
+}

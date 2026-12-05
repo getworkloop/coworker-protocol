@@ -1,0 +1,8 @@
+{
+  "programs": [
+    "stock",
+    "guided",
+    "cached launcher"
+  ],
+  "exact_bytes": "\u001b[?2004h\u001b[>4;2m```rbel example\r\n\r\u001b[Jrbel example> "
+}

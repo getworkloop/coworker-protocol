@@ -1,0 +1,124 @@
+{
+  "source_commit": "5210e5e1a2683cdb2063be7a95fceefaa3f33841",
+  "source_tree": "13187d2fa2e9c59c8ba84b84eb8d79abbb80787e",
+  "platform": "aarch64-apple-darwin",
+  "compiler": [
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: aarch64-apple-darwin",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5"
+  ],
+  "profile_summary": [
+    "Instrumentation level: IR  entry_first = 0  instrument_loop_entries = 0",
+    "Total functions: 1502",
+    "Maximum function count: 135496011",
+    "Maximum internal block count: 361539945",
+    "Total number of blocks: 64437",
+    "Total count: 7386401681"
+  ],
+  "release_rust_flags": [
+    "--edition=2021",
+    "-O",
+    "--cfg",
+    "rbel_startup_images"
+  ],
+  "instrumented_variant": "-Cprofile-generate=<raw-profile-directory>",
+  "guided_variant": [
+    "-Cprofile-use=<merged-profile>",
+    "-Cllvm-args=-pgo-warn-missing-function"
+  ],
+  "hashes": {
+    "binaries_and_profile": {
+      "stock": "a1f599d4f305b05b45d0b57176d24725aeceb1bbfeaf71836e11e6df53bd4410",
+      "instrumented": "31dfccb8ad1807b028740d2d531b1cf2840ddcfd9df9badeac0a1c42c9667fd7",
+      "guided": "ff7f9dc6303d30868ec78c124b747e718f38361eb760020ee645242e15f17909",
+      "merged.profdata": "6b6b15ca76fa7d5a0ea07ea54b1bae51a619cab0a524fb7f7ca990ab53e5785d"
+    },
+    "shared_images_and_generated_rust": {
+      "eval.rbs": "64d90240ce60e70271a33bee79a4244183914d685ad55252ce4afb3cf42adb82",
+      "library.rbs": "6d8a96a5b572d392b825168510988bbe1a5b2b1bd99bb9a0e3a7b1908634ae92",
+      "repl.rbs": "b3e8a56b89038ef04e11b6c0c539633f122fad63a8472f2336ad0949f5b1ab12",
+      "router.rbs": "7119c14304718fafae1f0027c8a4255d2a903b4df2d4bdb9b26705028e77972a",
+      "compiled.rs": "20c81a697e53629015f2abcb3350a7310249644af08dd5a22aedf3c24f219ff5"
+    },
+    "training_inputs_and_flake_lock": {
+      "training.rbel.md": "8ca89424ea404b84176936b5a456e8d238c0977a90463e4d3e5bfd6e75e7a0ea",
+      "training-zero-nano.rbel.md": "5cefe70a9fd789f87567c814ea084bebe2d4e905c5dd765072e7d51e5793e353",
+      "flake.lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf"
+    }
+  },
+  "build_times_seconds": {
+    "generate_rust": {
+      "real": 0.18,
+      "user": 0.17,
+      "sys": 0.01
+    },
+    "compile_image_builder": {
+      "real": 11.35,
+      "user": 19.97,
+      "sys": 0.59
+    },
+    "generate_images": {
+      "real": 16.09,
+      "user": 15.65,
+      "sys": 0.3
+    },
+    "compile_stock": {
+      "real": 11.38,
+      "user": 20.73,
+      "sys": 0.59
+    },
+    "compile_instrumented": {
+      "real": 15.5,
+      "user": 24.57,
+      "sys": 0.74
+    },
+    "collect_six_training_runs": {
+      "real": 10.21,
+      "user": 9.82,
+      "sys": 0.23
+    },
+    "merge_profiles": {
+      "real": 0.02,
+      "user": 0.02,
+      "sys": 0.0
+    },
+    "compile_guided": {
+      "real": 13.98,
+      "user": 24.86,
+      "sys": 0.63
+    }
+  },
+  "frozen_replay": {
+    "repository_path": "projects/rbel-performance/results/dungeon-moves/merged-main-4a4f8b3/warm-runs/run-0.json",
+    "sha256": "1c4ec2d1886878bb83c9a699b76ee58b2be4752e57962554b04cafc9ca1b62e0"
+  },
+  "guided_release_profile_diagnostics": {
+    "missing_profile_entries": 4,
+    "control_flow_hash_mismatches": 0,
+    "entries_with_positive_discard_bound": 0,
+    "largest_discard_bound": 0
+  },
+  "guided_test_profile_diagnostics": {
+    "missing_profile_entries": 0,
+    "control_flow_hash_mismatches": 93,
+    "entries_with_positive_discard_bound": 44,
+    "largest_discard_bound": 88327971
+  },
+  "native_test_harness": {
+    "flags": [
+      "--test",
+      "-O",
+      "--cfg",
+      "rbel_startup_images",
+      "-Cprofile-use=<merged-profile>"
+    ],
+    "aot_mode": "default",
+    "result": "test result: ok. 264 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 109.70s",
+    "stdout_sha256": "e610bb49f4f8329c42fc56defb4bc8f723c27b713f371826e32ced70220037b2",
+    "test_binary_sha256": "aff436f7cb6e866860fd837d1508b8baaeeec83af86b7509568aa52f42cb8be8"
+  }
+}
