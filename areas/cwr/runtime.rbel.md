@@ -549,39 +549,6 @@ same invocation; changed inputs under an existing ID are conflicts.
 (def cwr/action-contract (graph target action)
   (std/field (std/field (car graph) 'actions) (list target action)))
 
-(def cwr/resolve-tool (session)
-  (let (actor graph integration) (cwr/demo-session-binding session)
-    (let (ref version readers coworker)
-         (cwr/demo-read graph actor actor (car (cwr/demo-state graph)))
-      (let selection (std/field (std/field coworker 'native_tools) integration)
-        (with (target (std/field selection 'target)
-               action (std/field selection 'action)
-               binding (std/field selection 'integration))
-          (let contract (cwr/action-contract graph target action)
-            (if (and contract (std/field contract 'input)
-                     (std/field (std/field (car graph) 'action_handlers) (list target binding action)))
-                (put 'input (list (std/field contract 'input)) selection)
-                (err 'unavailable-tool-action))))))))
-
-(def cwr/request-tool (session parent name call-id arguments grants)
-  (let (actor graph integration) (cwr/demo-session-binding session)
-    (let (ref version readers response)
-         (cwr/demo-read graph actor parent (car (cwr/demo-state graph)))
-      (if (no (and (id actor (std/field response 'executor_ref))
-                   (id integration (std/field response 'execution_integration_ref))
-                   (id 'respond_to--message (std/field response 'action))
-                   (id 'pending (std/field response 'state))))
-          (err 'tool-parent-unavailable))))
-  (let tool (cwr/resolve-tool session)
-    (if (no (= name (append "cwp." (std/field tool 'name))))
-        (err 'unavailable-tool-action))
-    (cwr/request-invocation session (std/field tool 'target) (std/field tool 'action)
-      (list (list 'request_id (prs (list parent call-id)))
-            (list 'parent_invocation_ref parent)
-            (list 'input arguments)
-            (list 'required_execution_integration_ref (std/field tool 'integration)))
-      grants)))
-
 (def cwr/admit-action (graph actor target action request grants key)
   (let (latest records requests) (cwr/demo-state graph)
     (let checkpoint (+ latest 1)
@@ -651,6 +618,74 @@ same invocation; changed inputs under an existing ID are conflicts.
   (if (mem action '(reply_to--message respond_to--message))
       (cwr/demo-request-message-invocation session target action request grants)
       (cwr/request-action session target action request grants)))
+```
+
+## Request a declared tool
+
+CWR reads the tool selected for the session’s coworker and integration. The
+selection supplies the target, action, and software binding. The action
+contract supplies the input fields. A model calls the tool by name.
+
+The session must own a pending `respond_to--message` invocation before it
+can request the tool. CWR checks the name against the session’s declaration,
+then uses ordinary action admission to validate arguments and check grants.
+The parent invocation and call ID identify repeated delivery of the same call.
+
+```rbel code=request-declared-tool
+(def cwr/resolve-tool (session)
+  (let (actor graph integration) (cwr/demo-session-binding session)
+    (let (ref version readers coworker)
+         (cwr/demo-read graph actor actor (car (cwr/demo-state graph)))
+      (let selection (std/field (std/field coworker 'native_tools) integration)
+        (with (target (std/field selection 'target)
+               action (std/field selection 'action)
+               binding (std/field selection 'integration))
+          (let contract (cwr/action-contract graph target action)
+            (if (and contract (std/field contract 'input)
+                     (std/field (std/field (car graph) 'action_handlers) (list target binding action)))
+                (put 'input (list (std/field contract 'input)) selection)
+                (err 'unavailable-tool-action))))))))
+
+(def cwr/request-tool (session parent name call-id arguments grants)
+  (let (actor graph integration) (cwr/demo-session-binding session)
+    (let (ref version readers response)
+         (cwr/demo-read graph actor parent (car (cwr/demo-state graph)))
+      (if (no (and (id actor (std/field response 'executor_ref))
+                   (id integration (std/field response 'execution_integration_ref))
+                   (id 'respond_to--message (std/field response 'action))
+                   (id 'pending (std/field response 'state))))
+          (err 'tool-parent-unavailable))))
+  (let tool (cwr/resolve-tool session)
+    (if (no (= name (append "cwp." (std/field tool 'name))))
+        (err 'unavailable-tool-action))
+    (cwr/request-invocation session (std/field tool 'target) (std/field tool 'action)
+      (list (list 'request_id (prs (list parent call-id)))
+            (list 'parent_invocation_ref parent)
+            (list 'input arguments)
+            (list 'required_execution_integration_ref (std/field tool 'integration)))
+      grants)))
+```
+
+Here, the game master owns a pending response but has no declared tool. CWR
+rejects the request before creating an invocation, leaving checkpoint zero
+unchanged.
+
+```rbel example=reject-undeclared-tool
+(let graph (cwr/initialize-graph
+             '((runtime_ref demo-runtime)
+               (bindings ((gm codex)))
+               (resources
+                 ((gm ((ref gm)) (gm))
+                  (response ((action respond_to--message)
+                             (state pending)
+                             (executor_ref gm)
+                             (execution_integration_ref codex)) (gm))))))
+  (let session (cwr/open-session 'demo-runtime graph 'gm 'codex)
+    (list (if (safe (cwr/request-tool session 'response "cwp.roller--roll--die"
+                     "call-1" '((sides 6)) nil))
+              'admitted 'rejected)
+          (car (cwr/demo-state graph)))))
+=> (rejected 0)
 ```
 
 ## Receive pending work
