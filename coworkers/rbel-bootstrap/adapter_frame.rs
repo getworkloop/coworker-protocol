@@ -1,6 +1,8 @@
 //! Length-prefixed UTF-8 messages between the evaluator and its native adapter.
 use std::io::{self, Read, Write};
 
+pub const TOOL_TURN: &str = "\x01rbel-tool-turn";
+
 const MAX_FRAME: usize = 1024 * 1024;
 
 pub fn read(input: &mut impl Read) -> io::Result<Option<String>> {

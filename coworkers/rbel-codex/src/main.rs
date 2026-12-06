@@ -49,7 +49,8 @@ impl Server {
         server.call(
             "initialize",
             json!({
-                "clientInfo": {"name": "rbel_codex", "title": "RBel", "version": "0.1.0"}
+                "clientInfo": {"name": "rbel_codex", "title": "RBel", "version": "0.1.0"},
+                "capabilities": {"experimentalApi": true}
             }),
         )?;
         server.send(json!({"method": "initialized"}))?;
@@ -94,7 +95,7 @@ impl Server {
         }
     }
 
-    fn open_thread(&mut self, cwd: &std::path::Path) -> Result<String> {
+    fn open_thread(&mut self, cwd: &std::path::Path, tools: &Value) -> Result<String> {
         let models = self.call("model/list", json!({}))?;
         let model = models["data"]
             .as_array()
@@ -105,7 +106,7 @@ impl Server {
             .ok_or("Codex did not advertise a default model")?;
         let result = self.call("thread/start", json!({
             "cwd": cwd, "model": model, "ephemeral": true,
-            "approvalPolicy": "never", "sandbox": "read-only",
+            "approvalPolicy": "never", "sandbox": "read-only", "dynamicTools": tools,
             "config": {"features.shell_tool": false, "features.unified_exec": false, "web_search": "disabled"}
         }))?;
         Ok(result["thread"]["id"]
@@ -114,7 +115,7 @@ impl Server {
             .to_owned())
     }
 
-    fn turn(&mut self, thread: &str, prompt: &str, output: &mut impl Write) -> Result<String> {
+    fn turn(&mut self, thread: &str, prompt: &str, tools: &Value, input: &mut impl io::Read, output: &mut impl Write) -> Result<String> {
         let id = self.request(
             "turn/start",
             json!({
@@ -160,6 +161,36 @@ impl Server {
                 continue;
             }
             match message["method"].as_str() {
+                Some("item/tool/call") => {
+                    let call_id = params["callId"].as_str().ok_or("missing tool call ID")?;
+                    let tool = params["tool"].as_str().ok_or("missing tool name")?;
+                    let namespace = params["namespace"].as_str();
+                    let name = namespace.map_or_else(|| tool.to_owned(), |ns| format!("{ns}.{tool}"));
+                    let declared = tools.as_array().into_iter().flatten().any(|spec| {
+                        match namespace {
+                            Some(ns) => spec["type"] == "namespace" && spec["name"] == ns
+                                && spec["tools"].as_array().into_iter().flatten().any(|entry| entry["name"] == tool),
+                            None => spec["type"] == "function" && spec["name"] == tool,
+                        }
+                    });
+                    let (success, text) = if declared {
+                        output.write_all(&[3])?;
+                        adapter_frame::write(output, &name)?;
+                        adapter_frame::write(output, call_id)?;
+                        adapter_frame::write(output, &serde_json::to_string(&params["arguments"])?)?;
+                        let mut status = [0];
+                        input.read_exact(&mut status)?;
+                        if status[0] > 1 {
+                            return Err("invalid tool result status".into());
+                        }
+                        (status[0] == 0, adapter_frame::read(input)?.ok_or("missing tool result")?)
+                    } else {
+                        (false, "Tool is unavailable for this turn".into())
+                    };
+                    self.send(json!({"id": message["id"], "result": {
+                        "success": success, "contentItems": [{"type": "inputText", "text": text}]
+                    }}))?;
+                }
                 Some("item/completed") => {
                     let item = &params["item"];
                     if item["type"] == "agentMessage" && item["phase"] == "commentary" {
@@ -221,10 +252,22 @@ struct Adventure {
 fn serve(input: &mut impl io::Read, output: &mut impl Write) -> Result<()> {
     let mut session = None;
     let mut threads = std::collections::HashMap::new();
-    while let Some(key) = adapter_frame::read(input)? {
+    while let Some(mut key) = adapter_frame::read(input)? {
+        let tools = if key == adapter_frame::TOOL_TURN {
+            let tools = adapter_frame::read(input)?.ok_or("missing tool declarations")?;
+            key = adapter_frame::read(input)?.ok_or("missing conversation key")?;
+            let tools: Value = serde_json::from_str(&tools)?;
+            if !tools.is_array() {
+                return Err("tool declarations must be an array".into());
+            }
+            tools
+        } else {
+            json!([])
+        };
         let prompt = adapter_frame::read(input)?.ok_or("missing Codex prompt frame")?;
         let reply = (|| -> Result<String> {
-            if !threads.contains_key(&key) {
+            let thread_key = (key, tools.to_string());
+            if !threads.contains_key(&thread_key) {
                 progress(output, "I’m working through what happens next.")?;
             }
             if session.is_none() {
@@ -233,11 +276,11 @@ fn serve(input: &mut impl io::Read, output: &mut impl Write) -> Result<()> {
                 session = Some((server, cwd));
             }
             let (server, cwd) = session.as_mut().unwrap();
-            let thread = match threads.entry(key) {
+            let thread = match threads.entry(thread_key) {
                 std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
                 std::collections::hash_map::Entry::Vacant(entry) => {
                     entry.insert(Adventure {
-                        thread: server.open_thread(cwd.path())?,
+                        thread: server.open_thread(cwd.path(), &tools)?,
                         directory: tempfile::tempdir()?,
                     })
                 }
@@ -249,7 +292,7 @@ fn serve(input: &mut impl io::Read, output: &mut impl Write) -> Result<()> {
                 Err(error) => return Err(error.into()),
             };
             let prompt = format!("{prompt}\nPrivate gm-notes.rbel.md (brief summary of earlier play):\n{notes}\nContinue this same adventure. Give brief player-facing commentary promptly when needed, without revealing private notes. Return JSON with reply (player-facing narration) and notes (the complete updated private gm-notes.rbel.md document as a string). Use Markdown prose and, when convenient, RBel data structures in fenced rbel code blocks (for example, a quoted association list assigned with set). Keep brief campaign notes for major changes that will matter in future scenes. Summarize the lasting consequence, without recording each action or roll. Update or replace outdated notes. When nothing significant changed, return the existing notes unchanged. Retain important secrets. Notes summarize earlier play. Later events in the supplied conversation, including replies from person or software GMs, advance that state and take precedence when they conflict. Use those events directly without requiring another notes entry. Do not undo a completed event merely because the previous notes predate it. Never include private notes in reply.");
-            let result = server.turn(&thread.thread, &prompt, output)?;
+            let result = server.turn(&thread.thread, &prompt, &tools, input, output)?;
             let result: Value = serde_json::from_str(&result)?;
             let reply = result["reply"].as_str().filter(|text| !text.trim().is_empty())
                 .ok_or("Codex returned no player reply")?;

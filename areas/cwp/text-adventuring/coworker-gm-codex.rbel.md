@@ -27,8 +27,11 @@ evaluate the notes. Defining the adapter starts no provider.
               (list \lf) "Conversation: " (prs history)))))
 
 (def text-adventuring/gm-codex-respond (session invocation source conversation read-grant reply-grant)
-  (let live (cdr (get 'text-adventuring/codex-live-text globe id))
-    (let text (if live
+  (with (live (cdr (get 'text-adventuring/codex-live-text globe id))
+         tool-turn (cdr (get 'text-adventuring/codex-tool-turn globe id)))
+    (let text (if tool-turn
+                  (tool-turn session invocation source conversation)
+                  live
                   (let (actor graph) (cwr/demo-session session)
                     (live (prs (list (std/field (car graph) 'runtime_ref) conversation))
                           (text-adventuring/gm-prompt session conversation (list read-grant))))
