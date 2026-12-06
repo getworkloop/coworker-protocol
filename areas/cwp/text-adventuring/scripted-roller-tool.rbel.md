@@ -25,11 +25,11 @@ fixture uses the adventure's existing grants and Roller software binding.
         (list invocation (cwr/await-outcome scripted-roller/gm invocation)))))
 
 (set scripted-roller/first
-  (scripted-roller/call "cwp.roller--roll--die" "1" '((sides 6) (seed 3))))
+  (scripted-roller/call "cwp.roller--roll--die" "1" '((sides 6))))
 (set scripted-roller/completed-checkpoint
   (car (cwr/demo-state pocket-monster/graph)))
 (set scripted-roller/repeated
-  (scripted-roller/call "cwp.roller--roll--die" "1" '((sides 6) (seed 3))))
+  (scripted-roller/call "cwp.roller--roll--die" "1" '((sides 6))))
 (set scripted-roller/invocation
   (std/field (cwr/read-resource scripted-roller/gm (car scripted-roller/first)
                 'latest '(gm-read-grant)) 'data))
@@ -40,7 +40,7 @@ fixture uses the adventure's existing grants and Roller software binding.
          (= scripted-roller/completed-checkpoint (car (cwr/demo-state pocket-monster/graph)))
          (id 'gm (std/field scripted-roller/invocation 'caller_ref))
          (= 200 (std/field scripted-roller/outcome 'status_code))
-         (= 4 (std/field (std/field scripted-roller/outcome 'result) 'value)))
-    "Verified one @gm Roller invocation and a recorded result of 4"
+         (<= 1 (std/field (std/field scripted-roller/outcome 'result) 'value) 6))
+    "Verified one @gm Roller invocation and one recorded unseeded result"
     (err 'unexpected-scripted-tool-outcome))
 ```

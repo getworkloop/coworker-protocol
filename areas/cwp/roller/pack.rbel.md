@@ -1,8 +1,8 @@
 # Roller pack
 
 Roller supplies one coworker with a repeatable `roll--die` action. A caller
-provides the number of sides and a seed; Roller returns a die value. The same
-inputs produce the same result, so examples can check the outcome.
+provides the number of sides and can provide a seed for a repeatable result.
+Without a seed, Roller chooses a random die value.
 
 Use this pack wherever a coworker needs a repeatable dice roll. The host
 installs `cwr/adapters/software` to execute the handler selected by Roller's
@@ -11,7 +11,8 @@ for requesting rolls and executing them.
 
 ## Dice contract and software handler
 
-Roller computes `1 + (seed modulo sides)`. A 20-sided die with seed 7 returns 8.
+For seeded rolls, Roller computes `1 + (seed modulo sides)`. A 20-sided die
+with seed 7 returns 8.
 The [software implementation](coworker-roller-software.rbel.md) checks the inputs
 and result and supplies the handler that performs the roll.
 

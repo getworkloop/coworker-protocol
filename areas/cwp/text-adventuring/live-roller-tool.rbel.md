@@ -9,14 +9,14 @@ nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/live-roller-tool.
 
 The example exposes Roller through the adapter's opt-in tool turn. The Bel
 callback receives the logical tool name, provider call ID, and JSON arguments.
-This check fixes the roll inputs at six sides and seed three, and compares the
+The model requests a six-sided roll without a seed. The check compares its
 reply with the outcome recorded by CWR.
 
 ```rbel code=live-roller-tool
 (load "play-pocket-monsters.rbel.md")
 
 (set roller-demo/tools
-  "[{\"type\":\"namespace\",\"name\":\"cwp\",\"description\":\"Coworker Protocol actions\",\"tools\":[{\"type\":\"function\",\"name\":\"roller--roll--die\",\"description\":\"Roll a die using Roller\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"sides\":{\"type\":\"integer\",\"enum\":[6]},\"seed\":{\"type\":\"integer\",\"enum\":[3]}},\"required\":[\"sides\",\"seed\"],\"additionalProperties\":false}}]}]")
+  "[{\"type\":\"namespace\",\"name\":\"cwp\",\"description\":\"Coworker Protocol actions\",\"tools\":[{\"type\":\"function\",\"name\":\"roller--roll--die\",\"description\":\"Roll a die using Roller\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"sides\":{\"type\":\"integer\",\"enum\":[6]}},\"required\":[\"sides\"],\"additionalProperties\":false}}]}]")
 (set roller-demo/invocation nil)
 (set roller-demo/value nil)
 (set roller-demo/call-id nil)
@@ -28,11 +28,11 @@ reply with the outcome recorded by CWR.
     (rbel/codex-turn
       (list (prs (list pocket-monster/runtime conversation))
             (append (std/field message 'text)
-                    " Call Roller with sides 6 and seed 3. Reply with exactly the returned die value as digits.")
+                    " Call Roller with sides 6. Reply with exactly the returned die value as digits.")
             roller-demo/tools
             (fn (name call-id arguments)
               (if (no (and (= name "cwp.roller--roll--die")
-                           (= arguments "{\"seed\":3,\"sides\":6}")))
+                           (= arguments "{\"sides\":6}")))
                   (err 'unexpected-roller-tool-call))
               (if (and roller-demo/call-id (no (= roller-demo/call-id call-id)))
                   (err 'multiple-roller-calls))
@@ -41,7 +41,7 @@ reply with the outcome recorded by CWR.
                    (cwr/request-invocation session 'roller/coworker 'roll--die
                      (list (list 'request_id (prs (list parent call-id)))
                            (list 'parent_invocation_ref parent)
-                           '(input ((sides 6) (seed 3)))
+                           '(input ((sides 6)))
                            '(required_execution_integration_ref roller/coworker/integration/software))
                      '(gm-roll-grant))
                 (let record
