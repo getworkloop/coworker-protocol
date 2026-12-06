@@ -123,7 +123,7 @@ def main():
             '(text-adventuring/codex-live-text "monster" "first move")',
             '(set first-codex-process (car codex/server))',
             '(load "areas/cwr/adapters/codex.rbel.md")',
-            '(set codex/request-id "53556")',
+            '(do (set codex/request-id "53556") nil)',
             '(text-adventuring/codex-live-text "dungeon" "first move")',
             '(text-adventuring/codex-live-text "monster" "slow move")',
             '(text-adventuring/codex-live-text "dungeon" "second move")',

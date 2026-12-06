@@ -193,7 +193,7 @@ resends the previous result for a repeated delivery of the same call.
             (if (= (car known) (list name arguments))
                 (cadr known)
                 '(nil "Tool call ID was reused with different input"))
-            (let result (callback name call-id arguments)
+            (let result (codex/invoke-callback callback (list name call-id arguments))
               (set calls (cons (list call-id (list (list name arguments) result)) calls))
               result))))))
 
