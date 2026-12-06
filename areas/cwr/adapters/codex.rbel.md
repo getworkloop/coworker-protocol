@@ -21,9 +21,10 @@ The child inherits stderr so diagnostics can drain independently of the RPC stre
 (if (no (get 'codex/server globe id))
     (do (set codex/server nil)
         (set codex/healthy nil)
+        (set codex/in-callback nil)
         (set codex/cwd nil)
         (set codex/threads nil)
-        (set codex/request-id 0)))
+        (set codex/request-id nil)))
 
 (def codex/field (object key)
   (if (and (pair object) (id (car object) 'object))
@@ -32,11 +33,18 @@ The child inherits stderr so diagnostics can drain independently of the RPC stre
 (def codex/send (message)
   (rbel/write-text (append (json/encode message) (list \lf)) (caddr codex/server)))
 
+; Store the least significant digit first for carry without unary arithmetic.
+(def codex/next-id (digits)
+  (if (no digits) "1"
+      (id (car digits) \9) (cons \0 (codex/next-id (cdr digits)))
+      (cons (cadr (mem (car digits) "0123456789")) (cdr digits))))
+
 (def codex/request (method params)
-  (set codex/request-id (+ codex/request-id 1))
-  (codex/send (list 'object (list "id" codex/request-id)
-                    (list "method" method) (list "params" params)))
-  codex/request-id)
+  (set codex/request-id (codex/next-id codex/request-id))
+  (let request (append "rbel-" (rev codex/request-id))
+    (codex/send (list 'object (list "id" request)
+                      (list "method" method) (list "params" params)))
+    request))
 
 (def codex/receive ((o deadline))
   (let line (subprocess/read-line (cadr codex/server) deadline)
@@ -61,6 +69,7 @@ The child inherits stderr so diagnostics can drain independently of the RPC stre
     (codex/result message)))
 
 (def codex/shutdown ()
+  (if codex/in-callback (err 'codex-callback-cannot-stop-server))
   (if codex/server
       (let (process read-output write-input errors) codex/server
         (set codex/server nil)
@@ -87,7 +96,7 @@ The child inherits stderr so diagnostics can drain independently of the RPC stre
         (set codex/server (subprocess/start nil nil 'inherit
                             (or (rbel/getenv "RBEL_CODEX") "codex")
                             "app-server" "--listen" "stdio://"))
-        (set codex/request-id 0)
+        (set codex/request-id nil)
         (codex/call "initialize"
           '(object
              ("clientInfo" (object ("name" "rbel_codex") ("title" "RBel") ("version" "0.1.0")))
@@ -134,6 +143,9 @@ tool request for a different turn receives an unsuccessful result. The adapter
 resends the previous result for a repeated delivery of the same call.
 
 ```rbel code=codex-turn-events
+(def codex/invoke-callback (callback arguments)
+  (dyn codex/in-callback t (apply callback arguments)))
+
 (def codex/progress (text)
   (rbel/write-text (append text (list \lf)) rbel/stderr))
 
@@ -195,7 +207,7 @@ resends the previous result for a repeated delivery of the same call.
                (codex/receive (or progress-deadline (if (no turn) acknowledgement))))
         (if (id message 'timeout)
               (if progress-deadline
-                  (do (progress "I’m working through what happens next.")
+                  (do (codex/invoke-callback progress '("I’m working through what happens next."))
                       (set progress-deadline nil))
                   (codex/fail 'codex-turn-acknowledgement-timed-out))
             (and (no turn) (codex/response-p message request))
@@ -215,7 +227,7 @@ resends the previous result for a repeated delivery of the same call.
                     (withs (item (codex/field params "item") text (codex/field item "text"))
                       (if (and (= "agentMessage" (codex/field item "type")) (codex/text-p text))
                           (if (= "commentary" (codex/field item "phase"))
-                              (do (progress text) (set progress-deadline nil))
+                              (do (codex/invoke-callback progress (list text)) (set progress-deadline nil))
                               (set reply text))))
                   (and turn same-thread (= method "turn/completed")
                        (= turn (codex/field completed "id")))
@@ -226,15 +238,16 @@ resends the previous result for a repeated delivery of the same call.
 
 (def codex/turn (conversation-key prompt (o declarations) (o callback)
                  (o output-schema) (o progress codex/progress))
+  (if codex/in-callback (err 'codex-turn-already-running))
   (let cold (no (codex/healthy-p))
-    (if cold (progress "I’m working through what happens next."))
+    (if cold (codex/invoke-callback progress '("I’m working through what happens next.")))
     (codex/ensure-server)
     (set codex/healthy nil)
     (withs (tools (or declarations '(array))
             key (list conversation-key tools)
             existing (std/field codex/threads key)
             thread (or existing
-                     (do (if (no cold) (progress "I’m working through what happens next."))
+                     (do (if (no cold) (codex/invoke-callback progress '("I’m working through what happens next.")))
                          (let opened (codex/start-thread tools)
                            (set codex/threads (cons (list key opened) codex/threads))
                            opened)))

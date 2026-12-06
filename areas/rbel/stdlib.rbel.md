@@ -37,7 +37,7 @@ Loading the library defines functions without opening any OS resources.
 
 ## JSON values
 
-JSON objects are `(object (key value) ...)` with string keys. Arrays are
+JSON objects decode to `(object (key value) ...)` with string keys in sorted order. Arrays are
 `(array value ...)`. Strings are Bel character lists, including `nil` for
 the empty string. The symbols `t`, `false`, and `null` represent the JSON
 literals. Integers within the bridge's unary representation limit decode

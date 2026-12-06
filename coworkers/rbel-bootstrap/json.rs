@@ -76,32 +76,42 @@ impl Parser<'_> {
 
     fn collection(&mut self, tag: &str, end: char, depth: usize) -> Result<Value, String> {
         self.0.next();
-        let mut values = vec![symbol(tag)];
-        if self.peek() == Some(end) {
-            self.0.next();
-            return Ok(list(values));
-        }
-        loop {
-            if end == '}' {
-                let key = text_value(&self.string()?);
-                if self.peek() != Some(':') {
-                    return Err("expected ':' after JSON object key".into());
+        let object = end == '}';
+        let mut entries = Vec::new();
+        if self.peek() != Some(end) {
+            loop {
+                let key = if object {
+                    let key = self.string()?;
+                    if self.peek() != Some(':') {
+                        return Err("expected ':' after JSON object key".into());
+                    }
+                    self.0.next();
+                    key
+                } else {
+                    String::new()
+                };
+                entries.push((key, self.value(depth + 1)?));
+                match self.peek() {
+                    Some(ch) if ch == end => break,
+                    Some(',') => {
+                        self.0.next();
+                        self.peek();
+                    }
+                    _ => return Err("expected ',' or closing JSON delimiter".into()),
                 }
-                self.0.next();
-                values.push(list([key, self.value(depth + 1)?]));
-            } else {
-                values.push(self.value(depth + 1)?);
-            }
-            let delimiter = self.peek();
-            self.0.next();
-            match delimiter {
-                Some(ch) if ch == end => return Ok(list(values)),
-                Some(',') => {
-                    self.peek();
-                }
-                _ => return Err("expected ',' or closing JSON delimiter".into()),
             }
         }
+        self.0.next();
+        if object {
+            // JSON object member order carries no meaning. Keep duplicate keys
+            // so a contract can reject them, with their order preserved.
+            entries.sort_by(|left, right| left.0.cmp(&right.0));
+        }
+        Ok(list(std::iter::once(symbol(tag)).chain(
+            entries.into_iter().map(|(key, value)| {
+                if object { list([text_value(&key), value]) } else { value }
+            }),
+        )))
     }
 
     fn string(&mut self) -> Result<String, String> {
@@ -300,7 +310,7 @@ mod tests {
         let value = decode(source).unwrap();
         let mut output = String::new();
         encode(&value, &mut output, 0).unwrap();
-        assert_eq!(output, source.replace("\\ud83d\\udc7e", "👾"));
+        assert_eq!(output, r#"{"array":[],"empty":"","flags":[true,false,null],"message":"👾\n\u0000","numbers":[0,-3,12,1e10,4503599627370496],"obj":{}}"#);
     }
 
     #[test]

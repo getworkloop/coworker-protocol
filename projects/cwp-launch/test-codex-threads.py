@@ -25,6 +25,9 @@ for line in sys.stdin:
     if method == 'initialize':
         result = {}
     elif method == 'model/list':
+        assert isinstance(request['id'], str)
+        if len(threads) == 1:
+            assert request['id'] == 'rbel-65536', request
         result = {'data': [{'isDefault': True, 'model': 'fake'}]}
     elif method == 'thread/start':
         assert isinstance(params['dynamicTools'], list), params
@@ -54,14 +57,16 @@ for line in sys.stdin:
             tools = tool_sets[thread]
             assert tools[0]['name'] == 'cwp'
             assert tools[0]['tools'][0]['name'] == 'roller--roll--die'
-            for call_id, turn_id, namespace in [
-                ('stale', 'previous-turn', 'cwp'), ('undeclared', turn, 'other'),
-                ('current', turn, 'cwp'), ('current', turn, 'cwp'),
+            for call_id, turn_id, namespace, arguments in [
+                ('stale', 'previous-turn', 'cwp', {'sides': 6}),
+                ('undeclared', turn, 'other', {'sides': 6}),
+                ('current', turn, 'cwp', {'sides': 6, 'seed': 3}),
+                ('current', turn, 'cwp', {'seed': 3, 'sides': 6}),
             ]:
                 send({'id': request['id'] if call_id == 'current' else call_id,
                       'method': 'item/tool/call', 'params': {
                     'threadId': thread, 'turnId': turn_id, 'callId': call_id,
-                    'namespace': namespace, 'tool': 'roller--roll--die', 'arguments': {'sides': 6}}})
+                    'namespace': namespace, 'tool': 'roller--roll--die', 'arguments': arguments}})
             send({'id': request['id'], 'result': result})
             for call_id, success in [
                 ('stale', False), ('undeclared', False), (request['id'], True), (request['id'], True),
@@ -118,6 +123,7 @@ def main():
             '(text-adventuring/codex-live-text "monster" "first move")',
             '(set first-codex-process (car codex/server))',
             '(load "areas/cwr/adapters/codex.rbel.md")',
+            '(set codex/request-id "53556")',
             '(text-adventuring/codex-live-text "dungeon" "first move")',
             '(text-adventuring/codex-live-text "monster" "slow move")',
             '(text-adventuring/codex-live-text "dungeon" "second move")',
@@ -126,6 +132,9 @@ def main():
                  '(array (object ("type" "namespace") ("name" "cwp")
                    ("tools" (array (object ("type" "function") ("name" "roller--roll--die"))))))
                  (fn (name call-id arguments)
+                   (if (or (safe (list (codex/turn "nested" "Unexpected nested turn.")))
+                           (safe (list (codex/shutdown))))
+                       (err 'codex-callback-replaced-server))
                    (set test-calls (cons call-id test-calls))
                    (list t "4")))""",
             'test-calls',

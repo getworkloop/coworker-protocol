@@ -173,15 +173,24 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     files.write("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md"));
     files.write("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md"));
     files.write("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md"));
+    files.write("subprocess.rbel.md", include_str!("../../areas/rbel/subprocess.rbel.md"));
     let path = files.document("caller.rbel.md", "(load \"rbel.rbel.md\")");
     let mut evaluator = run_with_recorded_warnings(&path);
     super::assert_value(&value(&mut evaluator, "(std/field '((name useful)) 'name)").unwrap(), "useful");
-    // Bel is reused. Explicitly loading a local stdlib still records its
-    // assignment over the bundled standard library installed at startup.
-    let events = assignment_events(&mut evaluator);
-    assert_eq!(events.len(), 1);
-    let event = super::eval::proper_list(events[0].clone()).unwrap();
-    super::assert_value(&event[0], "std/field");
+    // Bel is reused. Explicit local library definitions still record their
+    // assignments over the bundled standard library installed at startup.
+    let mut affected_field = false;
+    for event in assignment_events(&mut evaluator) {
+        let event = super::eval::proper_list(event).unwrap();
+        let writer = super::eval::proper_list(event[2].clone()).unwrap();
+        let path = super::document_repl::bel_text(writer[0].clone()).unwrap();
+        assert!(matches!(
+            Path::new(&path).file_name().and_then(|name| name.to_str()),
+            Some("stdlib.rbel.md" | "subprocess.rbel.md")
+        ), "unexpected assignment from {path}");
+        affected_field |= matches!(&event[0], super::Value::Symbol(name) if name.as_ref() == "std/field");
+    }
+    assert!(affected_field);
 }
 
 #[test]
