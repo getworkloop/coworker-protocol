@@ -40,20 +40,29 @@ An unseeded d6 request is valid. A seed of zero is valid too. An explicit
 
 ## What makes a result valid?
 
-The output declaration requires one integer `value` of at least 1. The
-validator also checks the original request. The value must be at most
+The result must fit the original request. Its value must be at most
 `sides` and, with a seed, equal `1 + (seed modulo sides)`.
+
+```rbel code=roller-result-check
+(def roller/valid-roll-for-request (input result)
+  (with (value (std/field result 'value)
+         sides (std/field input 'sides)
+         seed (std/field input 'seed))
+    (and (<= value sides)
+         (or (no seed) (= value (+ 1 (mod seed sides)))))))
+```
+
+The output declaration requires one integer `value` of at least 1 and
+attaches the request-dependent check. The shared validator runs the check
+after validating the fields.
 
 ```rbel code=roller-output
 (set roller/roll-output
-  '((value (integer) (required) (minimum 1))))
+  (list '(fields ((value (integer) (required) (minimum 1))))
+        (list 'check roller/valid-roll-for-request)))
 
 (def roller/roll-output-valid (input result)
-  (and (json-schema/integer-record-valid roller/roll-output result)
-       (let value (std/field result 'value)
-         (with (sides (std/field input 'sides) seed (std/field input 'seed))
-           (and (<= value sides)
-                (or (no seed) (= value (+ 1 (mod seed sides)))))))))
+  (json-schema/integer-record-output-valid roller/roll-output input result))
 ```
 
 With seed 7 and 20 sides, 8 is valid and 9 fails the seeded check. An

@@ -51,6 +51,30 @@ A d6 request can omit its seed. Zero sides fails the minimum.
 => nil
 ```
 
+## Check a result against its request
+
+An output declaration can pair the field rules with a Bel function. The
+validator checks the result record first, then passes the original input
+and the result to that function. Only the field rules describe the JSON
+Schema shape.
+
+```rbel code=validate-integer-record-output
+(def json-schema/integer-record-output-valid (output input result)
+  (and (json-schema/integer-record-valid (std/field output 'fields) result)
+       ((std/field output 'check) input result)))
+```
+
+A result can have the right shape and still exceed the request’s limit.
+
+```rbel example=validate-integer-record-output
+(json-schema/integer-record-output-valid
+  (list '(fields ((value (integer) (required) (minimum 1))))
+        (list 'check (fn (input result)
+                       (<= (std/field result 'value) (std/field input 'limit)))))
+  '((limit 6)) '((value 7)))
+=> nil
+```
+
 ## Describe fields to the adapter
 
 The property function returns each field's name, minimum, and presence rule as
