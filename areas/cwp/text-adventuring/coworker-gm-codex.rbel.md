@@ -7,9 +7,9 @@ this document defines the responder without starting a provider.
 ## Build the text-only prompt
 
 The text-only hook gets the scenario, opening game state, and conversation
-history. The host also supplies private `gm-notes.rbel.md` for each
-conversation’s Codex thread. Those notes summarize major changes and
-important secrets. They can include prose and RBel data. The host replaces
+history. The live game master supplies private `gm-notes.rbel.md` for each
+conversation. Those notes summarize major changes and
+important secrets. They can include prose and RBel data. The game master replaces
 the notes after a completed turn without evaluating them. Recent conversation
 events take precedence over outdated notes.
 
@@ -23,7 +23,7 @@ events take precedence over outdated notes.
             history (map (fn (ref)
                            (std/field (cwr/read-resource session ref 'latest grants) 'data))
                          (std/field thread 'message_refs)))
-      (append "You are @gm. Run this adventure using its scenario and conversation. Describe consequences without choosing the player's actions. Reply with brief narration and a question. The opening game state below is scenario setup only; private GM notes supplied by the host summarize major changes from earlier play. Later conversation events take precedence over outdated notes. Do not use tools."
+      (append "You are @gm. Run this adventure using its scenario and conversation. Describe consequences without choosing the player's actions. Reply with brief narration and a question. The opening game state below is scenario setup only; private GM notes supplied by the game master summarize major changes from earlier play. Later conversation events take precedence over outdated notes. Do not use tools."
               (list \lf) "Scenario: " (std/field scenario 'text)
               (list \lf) "Opening game state: " (prs state)
               (list \lf) "Conversation: " (prs history)))))

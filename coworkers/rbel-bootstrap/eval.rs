@@ -125,8 +125,8 @@ pub(super) enum Primitive {
     BindHost,
     ReplHost,
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
-    SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine, CodexTurn,
-    RegionBindPrefix,
+    SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
+    RegionBindPrefix, Subprocess, Json,
 }
 
 struct BundledCompiler {
@@ -147,8 +147,6 @@ struct PublicCellIndex {
 pub(super) struct Evaluator {
     globals: GlobalBindings,
     pub(super) streams: super::streams::Streams,
-    #[cfg(not(target_os = "wasi"))]
-    codex: Option<super::codex_adapter::CodexAdapter>,
     document: Document,
     origin: Option<Rc<Source>>,
     pub(super) block_kind: Option<&'static str>,
@@ -228,6 +226,8 @@ pub(super) fn identical(left: &Value, right: &Value) -> bool {
         (Value::Nil, Value::Nil) => true,
         (Value::Symbol(a), Value::Symbol(b)) => a == b,
         (Value::Stream(a), Value::Stream(b)) => a == b,
+        (Value::Process(a), Value::Process(b)) => Rc::ptr_eq(a, b),
+        (Value::Deadline(a), Value::Deadline(b)) => a == b,
         (Value::Character(a), Value::Character(b)) => a == b,
         (Value::Pair(a), Value::Pair(b)) => Rc::ptr_eq(a, b),
         (Value::Closure(a), Value::Closure(b)) => Rc::ptr_eq(a, b),
@@ -353,7 +353,7 @@ impl Evaluator {
             compiler.repl && compiler.dependencies == Some(self.compiler_dependencies()));
         let trusted_setup = source.matches_bundle("rbel.rbel.md", &contents)
             && self.has_bundled_compiler()
-            && ["bel.rbel.md", "stdlib.rbel.md"].iter().all(|name|
+            && ["bel.rbel.md", "stdlib.rbel.md", "subprocess.rbel.md"].iter().all(|name|
                 self.document.resolve(name, Some(&source)).is_ok_and(|child|
                     child.read().is_ok_and(|contents| child.matches_bundle(name, &contents))));
         let mut output = Vec::new();
@@ -648,6 +648,38 @@ impl Evaluator {
         }
         Ok(structurally_equal(&actual, &expected))
     }
+}
+
+pub(super) fn unsigned_value(n: u32) -> Value {
+    integer_value(i64::from(n))
+}
+
+pub(super) fn integer_value(n: i64) -> Value {
+    let truth = Value::truth(true);
+    let numerator = Value::list((0..n.unsigned_abs()).map(|_| truth.clone()), Value::Nil);
+    let denominator = list([truth]);
+    list([symbol("lit"), symbol("num"),
+        list([symbol(if n < 0 { "-" } else { "+" }), numerator, denominator.clone()]),
+        list([symbol("+"), Value::Nil, denominator])])
+}
+
+pub(super) fn integer(value: &Value) -> Option<i64> {
+    let fields = proper_list(value.clone()).ok()?;
+    let [Value::Symbol(lit), Value::Symbol(num), real, imaginary] = fields.as_slice() else { return None };
+    if lit.as_ref() != "lit" || num.as_ref() != "num" { return None; }
+    fn component(value: &Value) -> Option<i64> {
+        let fields = proper_list(value.clone()).ok()?;
+        let [Value::Symbol(sign), numerator, denominator] = fields.as_slice() else { return None };
+        let unit = |value: &Value| matches!(value, Value::Symbol(digit) if digit.as_ref() == "t");
+        let denominator = proper_list(denominator.clone()).ok()?;
+        if denominator.len() != 1 || !unit(&denominator[0]) { return None; }
+        let digits = proper_list(numerator.clone()).ok()?;
+        if !digits.iter().all(unit) { return None; }
+        let magnitude = i64::try_from(digits.len()).ok()?;
+        match sign.as_ref() { "+" => Some(magnitude), "-" => Some(-magnitude), _ => None }
+    }
+    if component(imaginary)? != 0 { return None; }
+    component(real)
 }
 
 pub(super) fn text_value(text: &str) -> Value {

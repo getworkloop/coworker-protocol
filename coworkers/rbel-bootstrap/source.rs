@@ -3,9 +3,10 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-const BUNDLED: [(&str, &str); 11] = [
+const BUNDLED: [(&str, &str); 12] = [
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),
     ("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md")),
+    ("subprocess.rbel.md", include_str!("../../areas/rbel/subprocess.rbel.md")),
     ("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md")),
     ("base.bel", include_str!("../../areas/rbel/base.bel")),
     ("bootstrap-assignment.bel", include_str!("../../areas/rbel/bootstrap-assignment.bel")),

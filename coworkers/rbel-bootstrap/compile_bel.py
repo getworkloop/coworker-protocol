@@ -758,7 +758,7 @@ def lower_symbol_span(params, form):
 
 # The lowering rules use these macro and fallback semantics.
 REFERENCE_SOURCES = {
-    'bel.rbel.md': 'e0e2cd50f5a2ede8fea7017776fea6e6eac0f580ae151774cf5e58a41db8647d',
+    'bel.rbel.md': '3a27aa3872cdee58785e0efa7bcb5fabbd6e819a8112adbb017dfa88c0437788',
     'bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
     'bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
     'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',

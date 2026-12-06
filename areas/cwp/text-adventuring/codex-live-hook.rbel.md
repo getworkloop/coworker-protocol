@@ -1,10 +1,41 @@
 # Live Codex game master
 
-The shared hook accepts a conversation key and a prompt assembled from that
-graph's scenario, state, and messages. The native adapter keeps one Codex thread
-per key. Defining this hook starts no provider.
+The shared hook keeps private notes for each adventure conversation. The Codex
+adapter receives the prompt and the output schema. The hook retains the notes
+and gives CWR only the player-facing reply.
 
 ```rbel code=codex-live-hook
-(def text-adventuring/codex-live-text (conversation-key prompt)
-  (rbel/codex-turn (list conversation-key prompt)))
+(load "../../cwr/adapters/codex.rbel.md")
+
+(if (no (get 'text-adventuring/private-gm-notes globe id))
+    (set text-adventuring/private-gm-notes nil))
+
+(set text-adventuring/gm-output-schema
+  '(object ("type" "object") ("additionalProperties" false)
+     ("properties" (object ("reply" (object ("type" "string")))
+                           ("notes" (object ("type" "string")))))
+     ("required" (array "reply" "notes"))))
+
+(def text-adventuring/codex-live-text (conversation-key prompt (o tools) (o callback))
+  (withs (key (list conversation-key tools)
+          notes (std/field text-adventuring/private-gm-notes key "")
+          result (json/decode
+                   (codex/turn conversation-key
+                     (append prompt
+                       (list \lf) "Private gm-notes.rbel.md (brief summary of earlier play):" (list \lf)
+                       notes
+                       (list \lf) "Continue this same adventure. Give brief player-facing commentary promptly when needed, without revealing private notes. "
+                       "Return JSON with reply (player-facing narration) and notes (the complete updated private gm-notes.rbel.md document as a string). "
+                       "Use Markdown prose and, when convenient, RBel data structures in fenced rbel code blocks. Summarize lasting consequences and retain important secrets. "
+                       "Update or replace outdated notes. When nothing significant changed, return the existing notes unchanged. "
+                       "Later events in the supplied conversation, including replies from person or software GMs, take precedence when they conflict. "
+                       "Use those events directly without requiring another notes entry. Never include private notes in reply or commentary.")
+                     tools callback text-adventuring/gm-output-schema))
+          reply (std/field (cdr result) "reply")
+          updated (std/field (cdr result) "notes"))
+    (if (no (and (id 'object (car result)) (codex/text-p reply) (string updated)))
+        (err 'invalid-game-master-output))
+    (set text-adventuring/private-gm-notes
+      (put key (list updated) text-adventuring/private-gm-notes))
+    reply))
 ```

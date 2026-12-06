@@ -16,6 +16,8 @@ enum Key {
     Symbol(Rc<str>),
     Character(char),
     Stream(u32),
+    Process(*const super::super::subprocess::Process),
+    Deadline(std::time::Instant),
     Primitive(u8),
     Nil,
 }
@@ -38,6 +40,8 @@ impl Encoder {
             Value::Closure(closure) => Key::Closure(Rc::as_ptr(closure)),
             Value::Symbol(symbol) => Key::Symbol(symbol.clone()),
             Value::Stream(id) => Key::Stream(*id),
+            Value::Process(process) => Key::Process(Rc::as_ptr(process)),
+            Value::Deadline(deadline) => Key::Deadline(*deadline),
             Value::Character(character) => Key::Character(*character),
             Value::Primitive(primitive) => Key::Primitive(*primitive as u8),
             Value::Nil => Key::Nil,
@@ -84,6 +88,8 @@ impl Encoder {
     fn value(&mut self, bytes: &mut Vec<u8>, value: Value) -> Result<()> {
         match value {
             Value::Nil => bytes.push(0),
+            Value::Process(_) => return Err("startup image contains a subprocess handle".into()),
+            Value::Deadline(_) => return Err("startup image contains a deadline".into()),
             Value::Stream(id) => {
                 if id > super::super::streams::STDERR { return Err("startup image contains an open file handle".into()) }
                 bytes.push(6);
@@ -211,8 +217,8 @@ impl<'a> Input<'a> {
                     Primitive::Xdr, Primitive::BindHost, Primitive::ReplHost,
                     Primitive::Xar, Primitive::Sym, Primitive::Nom, Primitive::Wrb, Primitive::Rdb,
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
-                    Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine, Primitive::CodexTurn,
-                    Primitive::RegionBindPrefix];
+                    Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine,
+                    Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
@@ -405,8 +411,6 @@ impl Evaluator {
         let state = decoder.value(state)?;
         let globals = GlobalBindings { values: decoder.bindings(&bindings)?, ..GlobalBindings::default() };
         let evaluator = Self {
-            #[cfg(not(target_os = "wasi"))]
-            codex: None,
             #[cfg(rbel_startup_images)]
             image_let: None,
             #[cfg(rbel_startup_images)]

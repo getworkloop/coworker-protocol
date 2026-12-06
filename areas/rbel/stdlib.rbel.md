@@ -27,3 +27,27 @@
 (std/field (std/field '((result ((message_ref "message-123")))) 'result) 'message_ref)
 => "message-123"
 ```
+
+The child-process library supplies the `subprocess/` functions at startup.
+Loading the library defines functions without opening any OS resources.
+
+```rbel code
+(load "subprocess.rbel.md")
+```
+
+## JSON values
+
+JSON objects are `(object (key value) ...)` with string keys. Arrays are
+`(array value ...)`. Strings are Bel character lists, including `nil` for
+the empty string. The symbols `t`, `false`, and `null` represent the JSON
+literals. Integers within the bridge's unary representation limit decode
+to Bel integers. Larger integers and decimal or exponent numbers retain
+their spelling as `(number text)`.
+
+```rbel code
+(def json/decode (text)
+  (rbel/json (list 'decode text)))
+
+(def json/encode (value)
+  (rbel/json (list 'encode value)))
+```

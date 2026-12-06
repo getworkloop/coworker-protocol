@@ -4,103 +4,63 @@ Ask a live Codex-backed `@gm` to roll dice through CWR. You’ll see how the
 pack supplies the tool and how the walkthrough checks each reply against
 Roller’s recorded result.
 
-Build and select the native adapter as in [Play Pocket Monsters with Codex](play-pocket-monsters.rbel.md),
-then run this document from the repository root.
+Run this document from the repository root with a signed-in Codex CLI on PATH.
 
 ```sh
 nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/live-roller-tool.rbel.md
 ```
 
-## Resolve the declared tool
+## Declare the tool for the model
 
-Load Pocket Monsters to assemble the graph and open a conversation. The
-tool-description helper takes a resolved tool and prepares the name and field
-rules the adapter uses to register it with Codex.
+CWR resolves the action for the game master's session. The same field
+declaration describes what Codex can send and validates what CWR admits.
 
 ```rbel code=roller-tool-description
 (load "play-pocket-monsters.rbel.md")
+(load "../../cwr/adapters/tools.rbel.md")
 
-(def roller-demo/tool-description (tool)
-  (cons (std/field tool 'name)
-    (apply append (json-schema/integer-record-properties (std/field tool 'input)))))
-```
+(if codex/server (err 'roller-expected-stopped-app-server))
 
-This example opens a game-master session and resolves the tool from its Codex
-binding. It checks the description without starting a model turn.
-
-```rbel example=resolve-roller-tool
-(let session (cwr/open-session pocket-monster/runtime pocket-monster/graph
-                'gm 'gm-codex-integration)
-  (roller-demo/tool-description (cwr/resolve-tool session)))
-=> ("roller--roll--die" "sides" "1" "required" "seed" "0" "optional")
-```
-
-## Request a roll
-
-The adapter supplies the tool name, call ID, and a Bel argument record. The
-walkthrough accepts one distinct call per response. CWR requests the roll
-under `@gm`’s grant and links it to the active response. The walkthrough
-checks both identities in the invocation record.
-
-```rbel code=request-roller-call
 (set roller-demo/invocation nil)
 (set roller-demo/call-id nil)
-
-(def roller-demo/request (session parent tool called-name call-id arguments)
-  (if (no (= called-name (append "cwp." (std/field tool 'name))))
-      (err 'unexpected-roller-tool-call))
-  (if (and roller-demo/call-id (no (= roller-demo/call-id call-id)))
-      (err 'multiple-roller-calls))
-  (set roller-demo/call-id call-id)
-  (let invocation
-       (cwr/request-tool session parent called-name call-id arguments '(gm-roll-grant))
-    (let record
-         (std/field (cwr/read-resource session invocation 'latest '(gm-read-grant)) 'data)
-      (if (no (and (id 'gm (std/field record 'caller_ref))
-                   (= parent (std/field record 'parent_invocation_ref))))
-          (err 'roller-invocation-context-mismatch)))
-    (set roller-demo/invocation invocation)
-    invocation))
-```
-
-## Run the roll and read its outcome
-
-Roller’s executor runs the requested invocation. The game-master session reads
-the recorded outcome and returns the die value as text to Codex.
-
-```rbel code=run-roller-call
 (set roller-demo/value nil)
 
-(def roller-demo/result (session executor invocation)
-  (cwr/run-invocation executor invocation '(roller-execute-grant))
-  (let outcome
-       (std/field (cwr/read-resource session (cwr/await-outcome session invocation)
-                     'latest '(gm-read-grant)) 'data)
-    (if (no (= 200 (std/field outcome 'status_code))) (err 'roller-failed))
-    (set roller-demo/value (std/field (std/field outcome 'result) 'value))
-    (prs roller-demo/value)))
-```
+(def roller-demo/trace (event)
+  (pr "CWR tool call " (prs event) (list \lf))
+  (if (id 'resolved (car event)) (set roller-demo/invocation (last event))))
 
-## Give Codex the tool for a turn
+(def roller-demo/request (session parent name call-id arguments)
+  (if (and roller-demo/call-id (no (= roller-demo/call-id call-id)))
+      (list nil "Only one roll is available for this response.")
+      (do
+        (set roller-demo/call-id call-id)
+        (let outcome (safe (cwr/run-model-tool session parent name call-id arguments
+                             '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant)
+                             roller-demo/trace))
+          (if (and outcome (= 200 (std/field outcome 'status_code)))
+              (do (set roller-demo/value (std/field (std/field outcome 'result) 'value))
+                  (list t (prs roller-demo/value)))
+              (list nil "CWR rejected the roll."))))))
 
-The turn passes the incoming message to Codex along with the tool description
-and the callback. Codex decides when to ask Roller for a result.
-
-```rbel code=codex-turn-with-roller
 (def text-adventuring/codex-tool-turn (session parent source conversation)
   (withs (tool (cwr/resolve-tool session)
           message (std/field (cwr/read-resource session source 'latest '(gm-read-grant)) 'data)
-          executor (cwr/open-session pocket-monster/runtime pocket-monster/graph
-                     (std/field tool 'target) (std/field tool 'integration)))
-    (rbel/codex-turn
-      (list (prs (list pocket-monster/runtime conversation))
-            (append (std/field message 'text)
-                    " Use Roller. Reply with exactly the returned die value as digits.")
-            (roller-demo/tool-description tool)
-            (fn (called-name call-id arguments)
-              (roller-demo/result session executor
-                (roller-demo/request session parent tool called-name call-id arguments)))
-            globe))))
+          schema (json-schema/integer-record-schema (std/field tool 'input))
+          declaration (list 'object '("type" "function")
+                        (list "name" (std/field tool 'name))
+                        '("description" "Roll a die with an optional seed.")
+                        (list "inputSchema" schema))
+          tools (list 'array
+                  (list 'object '("type" "namespace") '("name" "cwp")
+                    '("description" "Coworker Protocol tools")
+                    (list "tools" (list 'array declaration)))))
+    (text-adventuring/codex-live-text
+      (prs (list pocket-monster/runtime conversation))
+      (append (std/field message 'text)
+              " Use Roller. Reply with exactly the returned die value as digits.")
+      tools
+      (fn (name call-id arguments)
+        (roller-demo/request session parent name call-id arguments)))))
 ```
 
 ## Check the recorded reply
@@ -129,5 +89,13 @@ seed 7 on a d20 and returns 8.
 
 ```rbel code=roll-d6-and-d20
 (roller-demo/check "Roll a d6 without a seed." '((sides 6)))
-(roller-demo/check "Roll a d20 with seed 7." '((sides 20) (seed 7)))
+(let child (car codex/server)
+  (pr "Initialized Codex app-server." (list \lf))
+  (roller-demo/check "Roll a d20 with seed 7." '((sides 20) (seed 7)))
+  (if (no (id child (car codex/server))) (err 'roller-app-server-not-reused))
+  (pr "Reused Codex app-server." (list \lf))
+  (codex/shutdown)
+  (if (or codex/server (id 'running (subprocess/status child)))
+      (err 'roller-app-server-still-running))
+  "Verified Codex app-server shut down")
 ```

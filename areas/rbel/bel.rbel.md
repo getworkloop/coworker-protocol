@@ -2853,7 +2853,7 @@ to itself,
 ```rbel code bootstrap
 (def literal (e)
   (or (in e t nil o 'apply)
-      (in (type e) 'char 'stream)
+      (in (type e) 'char 'stream 'subprocess 'deadline)
       (caris e 'lit)
       (string e)))
 ```
@@ -6583,6 +6583,8 @@ readable representation.
     symbol (prsymbol x s)
     char   (do (prc \\ s) (prc x s))
     stream (map [prc _ s] "<stream>")
+    [id (type _) 'subprocess] (map [prc _ s] "<subprocess>")
+    [id (type _) 'deadline] (map [prc _ s] "<deadline>")
     number (prnum (numr x) (numi x) s)
            (err 'cannot-print)))
 ```
