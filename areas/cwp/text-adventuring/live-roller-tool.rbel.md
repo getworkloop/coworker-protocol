@@ -14,10 +14,10 @@ nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/live-roller-tool.
 ## Resolve the declared tool
 
 Load Pocket Monsters to assemble the graph and open a conversation. The
-`@gm` session resolves the tool selected for its Codex binding. The adapter
-uses the tool name and field rules to register it with Codex.
+tool-description helper takes a resolved tool and prepares the name and field
+rules the adapter uses to register it with Codex.
 
-```rbel code=resolve-roller-tool
+```rbel code=roller-tool-description
 (load "play-pocket-monsters.rbel.md")
 
 (def roller-demo/tool-description (tool)
@@ -25,19 +25,28 @@ uses the tool name and field rules to register it with Codex.
     (apply append (json-schema/integer-record-properties (std/field tool 'input)))))
 ```
 
-## Run a requested roll
+This example opens a game-master session and resolves the tool from its Codex
+binding. It checks the description without starting a model turn.
+
+```rbel example=resolve-roller-tool
+(let session (cwr/open-session pocket-monster/runtime pocket-monster/graph
+                'gm 'gm-codex-integration)
+  (roller-demo/tool-description (cwr/resolve-tool session)))
+=> ("roller--roll--die" "sides" "1" "required" "seed" "0" "optional")
+```
+
+## Request a roll
 
 The adapter supplies the tool name, call ID, and a Bel argument record. The
 walkthrough accepts one distinct call per response. CWR requests the roll
-under `@gm`’s grant and links it to the response invocation. Roller’s executor
-runs the action, and the callback returns the recorded die value to Codex.
+under `@gm`’s grant and links it to the active response. The walkthrough
+checks both identities in the invocation record.
 
-```rbel code=run-roller-call
+```rbel code=request-roller-call
 (set roller-demo/invocation nil)
-(set roller-demo/value nil)
 (set roller-demo/call-id nil)
 
-(def roller-demo/call (session parent tool executor called-name call-id arguments)
+(def roller-demo/request (session parent tool called-name call-id arguments)
   (if (no (= called-name (append "cwp." (std/field tool 'name))))
       (err 'unexpected-roller-tool-call))
   (if (and roller-demo/call-id (no (= roller-demo/call-id call-id)))
@@ -51,13 +60,25 @@ runs the action, and the callback returns the recorded die value to Codex.
                    (= parent (std/field record 'parent_invocation_ref))))
           (err 'roller-invocation-context-mismatch)))
     (set roller-demo/invocation invocation)
-    (cwr/run-invocation executor invocation '(roller-execute-grant))
-    (let outcome
-         (std/field (cwr/read-resource session (cwr/await-outcome session invocation)
-                       'latest '(gm-read-grant)) 'data)
-      (if (no (= 200 (std/field outcome 'status_code))) (err 'roller-failed))
-      (set roller-demo/value (std/field (std/field outcome 'result) 'value))
-      (prs roller-demo/value))))
+    invocation))
+```
+
+## Run the roll and read its outcome
+
+Roller’s executor runs the requested invocation. The game-master session reads
+the recorded outcome and returns the die value as text to Codex.
+
+```rbel code=run-roller-call
+(set roller-demo/value nil)
+
+(def roller-demo/result (session executor invocation)
+  (cwr/run-invocation executor invocation '(roller-execute-grant))
+  (let outcome
+       (std/field (cwr/read-resource session (cwr/await-outcome session invocation)
+                     'latest '(gm-read-grant)) 'data)
+    (if (no (= 200 (std/field outcome 'status_code))) (err 'roller-failed))
+    (set roller-demo/value (std/field (std/field outcome 'result) 'value))
+    (prs roller-demo/value)))
 ```
 
 ## Give Codex the tool for a turn
@@ -77,7 +98,8 @@ and the callback. Codex decides when to ask Roller for a result.
                     " Use Roller. Reply with exactly the returned die value as digits.")
             (roller-demo/tool-description tool)
             (fn (called-name call-id arguments)
-              (roller-demo/call session parent tool executor called-name call-id arguments))
+              (roller-demo/result session executor
+                (roller-demo/request session parent tool called-name call-id arguments)))
             globe))))
 ```
 
