@@ -519,21 +519,59 @@ impl Primitive {
                 return Err("Codex subprocesses are unavailable on WASI".into());
                 #[cfg(not(target_os = "wasi"))]
                 {
-                    let (key, prompt) = match super::super::document_repl::bel_text(first.clone()) {
-                        Ok(prompt) => ("default".to_owned(), prompt),
+                    let (key, prompt, tools, callback) = match super::super::document_repl::bel_text(first.clone()) {
+                        Ok(prompt) => ("default".to_owned(), prompt, None, None),
                         Err(_) => {
                             let values = super::proper_list(first.clone())?;
-                            if values.len() != 2 {
-                                return Err("expected Codex prompt or (conversation-key prompt)".into());
+                            let text = |value: &Value| super::super::document_repl::bel_text(value.clone());
+                            match values.as_slice() {
+                                [key, prompt] => (text(key)?, text(prompt)?, None, None),
+                                [key, prompt, tools, callback, globe] =>
+                                    {
+                                        let fields = super::proper_list(tools.clone())?
+                                            .iter().map(text).collect::<Result<Vec<_>>>()?;
+                                        (text(key)?, text(prompt)?, Some(fields), Some((callback.clone(), globe.clone())))
+                                    },
+                                _ => return Err("expected Codex prompt or (conversation-key prompt [tools callback globe])".into()),
                             }
-                            (super::super::document_repl::bel_text(values[0].clone())?,
-                             super::super::document_repl::bel_text(values[1].clone())?)
                         }
                     };
-                    if evaluator.codex.is_none() {
-                        evaluator.codex = Some(super::super::codex_adapter::CodexAdapter::start()?);
+                    let mut adapter = match evaluator.codex.take() {
+                        Some(adapter) => adapter,
+                        None => super::super::codex_adapter::CodexAdapter::start()?,
+                    };
+                    let result = adapter.turn(&key, &prompt, tools.as_deref(), |name, call_id, arguments| {
+                        let (callback, globe) = callback.clone().ok_or("Codex tool callback unavailable")?;
+                        let quote = |value| Value::list(IntoIterator::into_iter([symbol("quote"), value]), Value::Nil);
+                        let mut fields = Vec::new();
+                        if arguments.len() % 2 != 0 {
+                            return Err("invalid tool argument fields".into());
+                        }
+                        for entry in arguments.chunks_exact(2) {
+                            let integer = entry[1].strip_prefix('-').unwrap_or(&entry[1]);
+                            if integer.is_empty() || !integer.bytes().all(|byte| byte.is_ascii_digit()) {
+                                return Err("invalid tool argument integer".into());
+                            }
+                            let read = Value::list(IntoIterator::into_iter([
+                                symbol("read"),
+                                quote(Value::list(std::iter::once(super::text_value(&entry[1])), Value::Nil)),
+                            ]), Value::Nil);
+                            let value = evaluator.runtime_call("bel", vec![read, globe.clone()])?;
+                            fields.push(Value::list(IntoIterator::into_iter([symbol(&entry[0]), value]), Value::Nil));
+                        }
+                        let form = Value::list(IntoIterator::into_iter([
+                            quote(callback),
+                            quote(super::text_value(name)),
+                            quote(super::text_value(call_id)),
+                            quote(Value::list(fields.into_iter(), Value::Nil)),
+                        ]), Value::Nil);
+                        let value = evaluator.runtime_call("bel", vec![form, globe])?;
+                        super::super::document_repl::bel_text(value)
+                    });
+                    if result.is_ok() {
+                        evaluator.codex = Some(adapter);
                     }
-                    evaluator.codex.as_mut().unwrap().turn(&key, &prompt).map(|text| super::text_value(&text))
+                    result.map(|text| super::text_value(&text))
                 }
             },
             Self::Rdb => evaluator.streams.read_bit(first),

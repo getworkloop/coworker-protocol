@@ -1,11 +1,9 @@
 # Text Adventuring
 
-Packs are how you create graphs of Coworker Protocol resources. Each pack can be made up of a variety of resources, including other packs. We intend for this to be a simplistic introduction to packs that should be simple to follow for anyone, especially anyone who's never used Coworker Protocol (CWP) before.
-
-## Prelude
-
-This pack supplies you, a game master, and a software coworker dedicated to dice rolling for text adventures. The goal is for this to be the simplest pack we can describe and use. You will play as the coworker named "@you" and your actions will drive the story forward. The coworker named @gm will use dice rolls to decide the outcome of your actions, and tell you the setting and implications of your actions. We'll start with a person backing the @gm, then introduce software, and finally AI. People, software, and AI use @gm. An adventure can add its own coworkers
-after the stock pack is instantiated.
+The Text Adventuring pack brings together the player `@you`, the game
+master `@gm`, and Roller for dice rolls. The player’s choices advance the
+story. The game master describes what happens, and can ask Roller to help
+decide the outcome. Adventures can add their own coworkers after setup.
 
 Load the supporting pack definitions, which also load the core coworker declaration.
 
@@ -16,7 +14,8 @@ Load the supporting pack definitions, which also load the core coworker declarat
 
 ## Actions
 
-There's a few actions we have to define for each coworker... the first is the most basic: `respond_to--message`. This action is the building block of coworker protocol... it's the action that any coworker that can reply to a chat message can respond to.
+The game master’s `respond_to--message` action takes a source message
+reference and returns a reply message reference.
 
 ```rbel code=respond-to-message-action
 (set text-adventuring/respond-to-message-action
@@ -25,16 +24,9 @@ There's a few actions we have to define for each coworker... the first is the mo
         (list 'output_valid (fn (input output) (std/field output 'reply_message_ref)))))
 ```
 
-
-## Roles
-
 ## Coworkers
 
-All coworkers are treated equally, and only vary in their integrations with adapters.
-
-### Graph owner (@you)
-
-You get to play. Pick your character and scenario.
+Use these references to address the player, game master, and Roller.
 
 ```rbel code=you-coworker
 (set text-adventuring/@you/coworker 'you)
@@ -42,17 +34,15 @@ You get to play. Pick your character and scenario.
 (set text-adventuring/roller/coworker 'roller/coworker)
 ```
 
-
-### Team members
-
-Our coworker @gm runs the game. A person will back the @gm first, followed by a software script, and then AI through OpenAI's Codex app server.
-
-Our coworker Rolly is our dice roller who can roll various dice to fulfill needs. For this scenario, we're going to have a seed that we can rely on to produce deterministic dice rolls. They will be a software script
-
 ## Integrations
 
-Each coworker declares its actions, integrations, and default route. The host
-supplies the adapter implementations named by those integrations.
+The player uses an RBel session. The game master can respond through a
+person, software, or Codex. Each coworker declares its integrations and
+default route, and the host supplies the adapters they name.
+
+Roller supports random rolls and repeatable rolls with a seed. The
+`native_tools` entry selects Roller’s `roll--die` action for `@gm`’s Codex
+integration. CWR checks `@gm`’s grant when the model calls the tool.
 
 ```rbel code=adventure-coworkers
 (set text-adventuring/you-definition
@@ -62,6 +52,10 @@ supplies the adapter implementations named by those integrations.
 (set text-adventuring/gm-definition
   (cwp/define-coworker
     (list '(ref gm)
+          '(native_tools
+            ((gm-codex-integration
+              ((name "roller--roll--die") (target roller/coworker)
+               (action roll--die) (integration roller/coworker/integration/software)))))
           (list 'actions
             (list (list 'respond_to--message text-adventuring/respond-to-message-action)))
           '(integrations ((gm-person-integration rbel-session session)
@@ -130,7 +124,20 @@ entry points; their migration to the generic executor remains separate work.
           (list 'required_grants text-adventuring/required-grants))))
 ```
 
+## Inspect the composed pack
 
-## What's next
+Compose the pack to inspect the tool declared for the game master’s Codex
+integration. The result names the tool, the Roller coworker, and its action.
 
-Look at [runtime-demo.rbel.md](./runtime-demo.rbel.md) for how a runtime works with a host, and how it takes the pack definition and makes it real.
+```rbel example=adventure-codex-tool
+(let pack (cwp/compose-pack text-adventuring/pack)
+  (let gm (std/field (std/field pack 'coworker_resources) 'gm)
+    (let tool (std/field (std/field gm 'native_tools) 'gm-codex-integration)
+      (list (std/field tool 'name) (std/field tool 'target)
+            (std/field tool 'action)))))
+=> ("roller--roll--die" roller/coworker roll--die)
+```
+
+See [Assembling an adventure graph](runtime-demo.rbel.md) for how the host
+uses the pack, or follow the [live Roller walkthrough](live-roller-tool.rbel.md)
+to see Codex call the tool.

@@ -44,6 +44,22 @@ for line in sys.stdin:
         threads[thread] += 1
         turn = f'{thread}-turn-{threads[thread]}'
         result = {'turn': {'id': turn}}
+        if prompt.startswith('check tool turn'):
+            for call_id, turn_id in [('stale', 'previous-turn'), ('current', turn)]:
+                send({'id': request['id'] if call_id == 'current' else call_id,
+                      'method': 'item/tool/call', 'params': {
+                    'threadId': thread, 'turnId': turn_id, 'callId': call_id,
+                    'namespace': 'cwp', 'tool': 'roller--roll--die', 'arguments': {'sides': 6}}})
+            send({'id': request['id'], 'result': result})
+            for call_id, success in [('stale', False), (request['id'], True)]:
+                response = json.loads(sys.stdin.readline())
+                assert response['id'] == call_id and response['result']['success'] is success, response
+            send({'method': 'item/completed', 'params': {
+                'threadId': thread, 'turnId': turn,
+                'item': {'type': 'agentMessage', 'text': json.dumps({'reply': '4', 'notes': ''})}}})
+            send({'method': 'turn/completed', 'params': {
+                'threadId': thread, 'turn': {'id': turn, 'status': 'completed'}}})
+            continue
         if prompt.startswith('slow move'):
             time.sleep(8.2)
         else:
@@ -100,7 +116,14 @@ def main():
             capture_output=True, text=True, env=env, check=True, timeout=120)
         assert result.stdout.splitlines() == ['"thread-1-turn-1"', '"thread-2-turn-1"',
                                                '"thread-1-turn-2"'], (result.stdout, result.stderr)
-    print('Codex thread continuity, private notes continuity/isolation, and progress framing passed (fake local server).')
+        result = subprocess.run([str(ROOT / 'coworkers/bin/rbel'), '--eval',
+            '(set test-calls nil)',
+            '(rbel/codex-turn (list "roller" "check tool turn" '
+            '\'("roller--roll--die" "sides" "1" "required") '
+            '(fn (name call-id arguments) (set test-calls (cons call-id test-calls)) "4") globe))',
+            'test-calls'], capture_output=True, text=True, env=env, check=True, timeout=30)
+        assert result.stdout.splitlines()[-2:] == ['"4"', '("current")'], (result.stdout, result.stderr)
+    print('Codex thread continuity, private notes continuity/isolation, progress framing, and active-turn tool dispatch passed (fake local server).')
 
 if __name__ == '__main__':
     main()
