@@ -173,19 +173,32 @@ impl Server {
                             None => spec["type"] == "function" && spec["name"] == tool,
                         }
                     });
-                    let (success, text) = if declared {
-                        output.write_all(&[3])?;
-                        adapter_frame::write(output, &name)?;
-                        adapter_frame::write(output, call_id)?;
-                        adapter_frame::write(output, &serde_json::to_string(&params["arguments"])?)?;
-                        let mut status = [0];
-                        input.read_exact(&mut status)?;
-                        if status[0] > 1 {
-                            return Err("invalid tool result status".into());
+                    let fields = params["arguments"].as_object().and_then(|arguments| {
+                        let mut fields = Vec::with_capacity(arguments.len() * 2);
+                        for (name, value) in arguments {
+                            if !value.is_i64() && !value.is_u64() {
+                                return None;
+                            }
+                            fields.push(name.clone());
+                            fields.push(value.to_string());
                         }
-                        (status[0] == 0, adapter_frame::read(input)?.ok_or("missing tool result")?)
-                    } else {
-                        (false, "Tool is unavailable for this turn".into())
+                        Some(fields)
+                    });
+                    let (success, text) = match (declared, fields) {
+                        (true, Some(fields)) => {
+                            output.write_all(&[3])?;
+                            adapter_frame::write(output, &name)?;
+                            adapter_frame::write(output, call_id)?;
+                            adapter_frame::write_fields(output, &fields)?;
+                            let mut status = [0];
+                            input.read_exact(&mut status)?;
+                            if status[0] > 1 {
+                                return Err("invalid tool result status".into());
+                            }
+                            (status[0] == 0, adapter_frame::required(input)?)
+                        }
+                        (true, None) => (false, "Expected an object with integer arguments".into()),
+                        (false, _) => (false, "Tool is unavailable for this turn".into()),
                     };
                     self.send(json!({"id": message["id"], "result": {
                         "success": success, "contentItems": [{"type": "inputText", "text": text}]
@@ -254,13 +267,30 @@ fn serve(input: &mut impl io::Read, output: &mut impl Write) -> Result<()> {
     let mut threads = std::collections::HashMap::new();
     while let Some(mut key) = adapter_frame::read(input)? {
         let tools = if key == adapter_frame::TOOL_TURN {
-            let tools = adapter_frame::read(input)?.ok_or("missing tool declarations")?;
-            key = adapter_frame::read(input)?.ok_or("missing conversation key")?;
-            let tools: Value = serde_json::from_str(&tools)?;
-            if !tools.is_array() {
-                return Err("tool declarations must be an array".into());
+            let fields = adapter_frame::read_fields(input)?;
+            key = adapter_frame::required(input)?;
+            let [name, properties @ ..] = fields.as_slice() else {
+                return Err("missing tool name".into());
+            };
+            if properties.len() % 3 != 0 {
+                return Err("invalid tool properties".into());
             }
-            tools
+            let mut schema = serde_json::Map::new();
+            let mut required = Vec::new();
+            for field in properties.chunks_exact(3) {
+                let minimum = field[1].parse::<i64>()?;
+                match field[2].as_str() {
+                    "required" => required.push(&field[0]),
+                    "optional" => {}
+                    _ => return Err("invalid property presence".into()),
+                }
+                if schema.insert(field[0].clone(), json!({"type": "integer", "minimum": minimum})).is_some() {
+                    return Err("duplicate tool property".into());
+                }
+            }
+            json!([{"type": "namespace", "name": "cwp", "description": "Coworker Protocol actions",
+                "tools": [{"type": "function", "name": name, "description": "Run the declared coworker action",
+                    "inputSchema": {"type": "object", "properties": schema, "required": required, "additionalProperties": false}}]}])
         } else {
             json!([])
         };

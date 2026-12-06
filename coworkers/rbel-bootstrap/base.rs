@@ -479,7 +479,11 @@ impl Primitive {
                             match values.as_slice() {
                                 [key, prompt] => (text(key)?, text(prompt)?, None, None),
                                 [key, prompt, tools, callback, globe] =>
-                                    (text(key)?, text(prompt)?, Some(text(tools)?), Some((callback.clone(), globe.clone()))),
+                                    {
+                                        let fields = super::proper_list(tools.clone())?
+                                            .iter().map(text).collect::<Result<Vec<_>>>()?;
+                                        (text(key)?, text(prompt)?, Some(fields), Some((callback.clone(), globe.clone())))
+                                    },
                                 _ => return Err("expected Codex prompt or (conversation-key prompt [tools callback globe])".into()),
                             }
                         }
@@ -491,11 +495,27 @@ impl Primitive {
                     let result = adapter.turn(&key, &prompt, tools.as_deref(), |name, call_id, arguments| {
                         let (callback, globe) = callback.clone().ok_or("Codex tool callback unavailable")?;
                         let quote = |value| Value::list(IntoIterator::into_iter([symbol("quote"), value]), Value::Nil);
+                        let mut fields = Vec::new();
+                        if arguments.len() % 2 != 0 {
+                            return Err("invalid tool argument fields".into());
+                        }
+                        for entry in arguments.chunks_exact(2) {
+                            let integer = entry[1].strip_prefix('-').unwrap_or(&entry[1]);
+                            if integer.is_empty() || !integer.bytes().all(|byte| byte.is_ascii_digit()) {
+                                return Err("invalid tool argument integer".into());
+                            }
+                            let read = Value::list(IntoIterator::into_iter([
+                                symbol("read"),
+                                quote(Value::list(std::iter::once(super::text_value(&entry[1])), Value::Nil)),
+                            ]), Value::Nil);
+                            let value = evaluator.runtime_call("bel", vec![read, globe.clone()])?;
+                            fields.push(Value::list(IntoIterator::into_iter([symbol(&entry[0]), value]), Value::Nil));
+                        }
                         let form = Value::list(IntoIterator::into_iter([
                             quote(callback),
                             quote(super::text_value(name)),
                             quote(super::text_value(call_id)),
-                            quote(super::text_value(arguments)),
+                            quote(Value::list(fields.into_iter(), Value::Nil)),
                         ]), Value::Nil);
                         let value = evaluator.runtime_call("bel", vec![form, globe])?;
                         super::super::document_repl::bel_text(value)

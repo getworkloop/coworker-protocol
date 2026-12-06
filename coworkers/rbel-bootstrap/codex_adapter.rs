@@ -28,8 +28,8 @@ impl CodexAdapter {
     }
 
     pub(super) fn turn(
-        &mut self, key: &str, prompt: &str, tools: Option<&str>,
-        mut tool_call: impl FnMut(&str, &str, &str) -> Result<String, String>,
+        &mut self, key: &str, prompt: &str, tools: Option<&[String]>,
+        mut tool_call: impl FnMut(&str, &str, &[String]) -> Result<String, String>,
     ) -> Result<String, String> {
         if key == adapter_frame::TOOL_TURN {
             return Err("reserved Codex conversation key".into());
@@ -37,7 +37,7 @@ impl CodexAdapter {
         let exchange = (|| -> std::io::Result<(u8, Option<String>)> {
             if let Some(tools) = tools {
                 adapter_frame::write(self.input.as_mut().unwrap(), adapter_frame::TOOL_TURN)?;
-                adapter_frame::write(self.input.as_mut().unwrap(), tools)?;
+                adapter_frame::write_fields(self.input.as_mut().unwrap(), tools)?;
             }
             adapter_frame::write(self.input.as_mut().unwrap(), key)?;
             adapter_frame::write(self.input.as_mut().unwrap(), prompt)?;
@@ -51,7 +51,7 @@ impl CodexAdapter {
                     let required = |frame: Option<String>| frame.ok_or_else(|| std::io::Error::from(std::io::ErrorKind::UnexpectedEof));
                     let name = required(text)?;
                     let call_id = required(adapter_frame::read(&mut self.output)?)?;
-                    let arguments = required(adapter_frame::read(&mut self.output)?)?;
+                    let arguments = adapter_frame::read_fields(&mut self.output)?;
                     let (status, result) = match tool_call(&name, &call_id, &arguments) {
                         Ok(result) => (0, result),
                         Err(error) => (1, error),

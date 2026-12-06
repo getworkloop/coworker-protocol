@@ -7,24 +7,14 @@ value uniformly from 1 through the number of sides. The input declaration
 defines the fields used by both the validator and the live tool schema.
 
 ```rbel code=roller-action
+(load "../../rbel/json-schema.rbel.md")
+
 (set roller/roll-input
   '((sides (integer) (required) (minimum 1))
     (seed  (integer)            (minimum 0))))
 
 (def roller/roll-input-valid (input)
-  (and (proper input)
-       (all (fn (entry)
-              (and (proper entry) (= 2 (len entry))
-                   (get (car entry) roller/roll-input)))
-            input)
-       (no (dups (map car input)))
-       (all (fn ((name . rules))
-              (let entry (get name input)
-                (if entry
-                    (let value (cadr entry)
-                      (and (int value) (<= (std/field rules 'minimum) value)))
-                    (no (get 'required rules)))))
-            roller/roll-input)))
+  (json-schema/integer-record-valid roller/roll-input input))
 
 (def roller/roll-output-valid (input result)
   (and (proper result) (= 1 (len result))
