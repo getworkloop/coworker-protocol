@@ -144,7 +144,10 @@ resends the previous result for a repeated delivery of the same call.
 
 ```rbel code=codex-turn-events
 (def codex/invoke-callback (callback arguments)
-  (dyn codex/in-callback t (apply callback arguments)))
+  (set codex/in-callback t)
+  (eif result (apply callback arguments)
+    (do (set codex/in-callback nil) (err result))
+    (do (set codex/in-callback nil) result)))
 
 (def codex/progress (text)
   (rbel/write-text (append text (list \lf)) rbel/stderr))

@@ -120,6 +120,9 @@ def main():
         result = subprocess.run([str(ROOT / 'coworkers/bin/rbel'), '--eval',
             '(load "areas/cwp/text-adventuring/codex-live-hook.rbel.md")',
             '(if codex/server (err (quote eager-codex-process)))',
+            """(if (or (safe (list (codex/invoke-callback (fn () (err 'failed-callback)) nil)))
+                       codex/in-callback)
+                   (err 'codex-callback-guard-not-cleared))""",
             '(text-adventuring/codex-live-text "monster" "first move")',
             '(set first-codex-process (car codex/server))',
             '(load "areas/cwr/adapters/codex.rbel.md")',
