@@ -40,21 +40,24 @@ An unseeded d6 request is valid. A seed of zero is valid too. An explicit
 
 ## What makes a result valid?
 
-The result contains one integer `value` from 1 through `sides`. With a seed,
-the value must also equal `1 + (seed modulo sides)`.
+The output declaration requires one integer `value` of at least 1. The
+validator also checks the original request. The value must be at most
+`sides` and, with a seed, equal `1 + (seed modulo sides)`.
 
 ```rbel code=roller-output
+(set roller/roll-output
+  '((value (integer) (required) (minimum 1))))
+
 (def roller/roll-output-valid (input result)
-  (and (proper result) (= 1 (len result))
-       (proper (car result)) (= 2 (len (car result)))
-       (int (std/field result 'value))
-       (<= 1 (std/field result 'value) (std/field input 'sides))
-       (or (no (std/field input 'seed))
-           (= (std/field result 'value)
-              (+ 1 (mod (std/field input 'seed) (std/field input 'sides)))))))
+  (and (json-schema/integer-record-valid roller/roll-output result)
+       (let value (std/field result 'value)
+         (with (sides (std/field input 'sides) seed (std/field input 'seed))
+           (and (<= value sides)
+                (or (no seed) (= value (+ 1 (mod seed sides)))))))))
 ```
 
-With seed 7 and 20 sides, 8 is valid and 9 fails the seeded check.
+With seed 7 and 20 sides, 8 is valid and 9 fails the seeded check. An
+unseeded d6 still rejects a missing value or a value above 6.
 
 ```rbel example=roller-output
 (roller/roll-output-valid '((sides 20) (seed 7)) '((value 8)))
@@ -62,15 +65,22 @@ With seed 7 and 20 sides, 8 is valid and 9 fails the seeded check.
 
 (roller/roll-output-valid '((sides 20) (seed 7)) '((value 9)))
 => nil
+
+(roller/roll-output-valid '((sides 6)) nil)
+=> nil
+
+(roller/roll-output-valid '((sides 6)) '((value 7)))
+=> nil
 ```
 
 The action contract gives CWR the `roll--die` capability, input declaration,
-and both validators.
+output declaration, and both validators.
 
 ```rbel code=roller-contract
 (set roller/roll-contract
   (list '(capability roll--die)
         (list 'input roller/roll-input)
+        (list 'output roller/roll-output)
         (list 'input_valid roller/roll-input-valid)
         (list 'output_valid roller/roll-output-valid)))
 ```
