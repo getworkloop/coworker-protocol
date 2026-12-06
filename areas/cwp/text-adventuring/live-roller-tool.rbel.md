@@ -44,7 +44,7 @@ runs the action, and the callback returns the recorded die value to Codex.
       (err 'multiple-roller-calls))
   (set roller-demo/call-id call-id)
   (let invocation
-       (cwr/request-tool session parent tool call-id arguments '(gm-roll-grant))
+       (cwr/request-tool session parent called-name call-id arguments '(gm-roll-grant))
     (let record
          (std/field (cwr/read-resource session invocation 'latest '(gm-read-grant)) 'data)
       (if (no (and (id 'gm (std/field record 'caller_ref))

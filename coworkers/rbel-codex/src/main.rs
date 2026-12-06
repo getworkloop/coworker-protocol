@@ -133,9 +133,13 @@ impl Server {
         let mut turn = None;
         let mut finished = None;
         let mut replies = std::collections::HashMap::new();
-        // A completion notification can arrive before the turn/start response.
-        while turn.is_none() || finished.is_none() {
-            let message = if announced {
+        let mut early_tool_calls = std::collections::VecDeque::new();
+        // Notifications and tool requests can arrive before the turn/start response.
+        while turn.is_none() || finished.is_none() || !early_tool_calls.is_empty() {
+            let queued = if turn.is_some() { early_tool_calls.pop_front() } else { None };
+            let message = if let Some(message) = queued {
+                message
+            } else if announced {
                 self.events.recv().map_err(|_| "Codex app-server closed stdout")??
             } else {
                 match self.events.recv_timeout(first_response.saturating_duration_since(Instant::now())) {
@@ -148,7 +152,7 @@ impl Server {
                     Err(mpsc::RecvTimeoutError::Disconnected) => return Err("Codex app-server closed stdout".into()),
                 }
             };
-            if message["id"].as_u64() == Some(id) {
+            if message.get("method").is_none() && message["id"].as_u64() == Some(id) {
                 turn = Some(
                     rpc_result(&message)?["turn"]["id"]
                         .as_str()
@@ -162,6 +166,18 @@ impl Server {
             }
             match message["method"].as_str() {
                 Some("item/tool/call") => {
+                    let Some(active_turn) = turn.as_deref() else {
+                        early_tool_calls.push_back(message);
+                        continue;
+                    };
+                    if params["turnId"].as_str() != Some(active_turn) {
+                        self.send(json!({"id": message["id"], "result": {
+                            "success": false, "contentItems": [
+                                {"type": "inputText", "text": "Tool call does not belong to the active turn"}
+                            ]
+                        }}))?;
+                        continue;
+                    }
                     let call_id = params["callId"].as_str().ok_or("missing tool call ID")?;
                     let tool = params["tool"].as_str().ok_or("missing tool name")?;
                     let namespace = params["namespace"].as_str();

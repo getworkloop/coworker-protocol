@@ -1,46 +1,71 @@
 # Scripted Roller tool call
 
-A scripted model adapter sends the Pocket Monsters game master’s Roller tool
-call twice. Both deliveries recover the same invocation and outcome. The
-fixture uses the adventure's existing grants and Roller software binding.
+This walkthrough substitutes a scripted turn for the model. Inside a real
+Pocket Monsters response invocation, it delivers the same declared Roller
+call twice and checks that CWR returns the original invocation and outcome.
 
-```rbel code=scripted-roller-tool
-(load "instance-pocket-monster.rbel.md")
+```rbel code=scripted-roller-setup
+(load "play-pocket-monsters.rbel.md")
 
-(set scripted-roller/gm
-  (cwr/open-session pocket-monster/runtime pocket-monster/graph
-    'gm 'gm-codex-integration))
-(set scripted-roller/executor
-  (cwr/open-session pocket-monster/runtime pocket-monster/graph
-    'roller/coworker 'roller/coworker/integration/software))
+(set scripted-roller/parent nil)
 
-(def scripted-roller/call (name call-id input)
-  (if (no (= name "cwp.roller--roll--die")) (err 'unknown-tool)
-      (let invocation
-           (cwr/request-invocation scripted-roller/gm 'roller/coworker 'roll--die
-             (list (list 'request_id call-id) (list 'input input)
-                   '(required_execution_integration_ref roller/coworker/integration/software))
-             '(gm-roll-grant))
-        (cwr/run-invocation scripted-roller/executor invocation '(roller-execute-grant))
-        (list invocation (cwr/await-outcome scripted-roller/gm invocation)))))
+(def scripted-roller/call (session parent executor name call-id input)
+  (let invocation (cwr/request-tool session parent name call-id input '(gm-roll-grant))
+    (cwr/run-invocation executor invocation '(roller-execute-grant))
+    (list invocation (cwr/await-outcome session invocation))))
+```
 
-(set scripted-roller/first
-  (scripted-roller/call "cwp.roller--roll--die" "1" '((sides 6))))
-(set scripted-roller/completed-checkpoint
-  (car (cwr/demo-state pocket-monster/graph)))
-(set scripted-roller/repeated
-  (scripted-roller/call "cwp.roller--roll--die" "1" '((sides 6))))
-(set scripted-roller/invocation
-  (std/field (cwr/read-resource scripted-roller/gm (car scripted-roller/first)
-                'latest '(gm-read-grant)) 'data))
-(set scripted-roller/outcome
-  (std/field (cwr/read-resource scripted-roller/gm (cadr scripted-roller/first)
-                'latest '(gm-read-grant)) 'data))
-(if (and (= scripted-roller/first scripted-roller/repeated)
-         (= scripted-roller/completed-checkpoint (car (cwr/demo-state pocket-monster/graph)))
-         (id 'gm (std/field scripted-roller/invocation 'caller_ref))
-         (= 200 (std/field scripted-roller/outcome 'status_code))
-         (<= 1 (std/field (std/field scripted-roller/outcome 'result) 'value) 6))
-    "Verified one @gm Roller invocation and one recorded unseeded result"
-    (err 'unexpected-scripted-tool-outcome))
+First, try an undeclared tool name and verify that CWR rejects it before
+admission. Then compare the two deliveries and verify that the second leaves
+the runtime checkpoint unchanged.
+
+```rbel code=scripted-roller-turn
+(def text-adventuring/codex-tool-turn (session parent source conversation)
+  (set scripted-roller/parent parent)
+  (withs (tool (cwr/resolve-tool session)
+          name (append "cwp." (std/field tool 'name))
+          executor (cwr/open-session pocket-monster/runtime pocket-monster/graph
+                     (std/field tool 'target) (std/field tool 'integration))
+          before (car (cwr/demo-state pocket-monster/graph)))
+    (if (or (safe (cwr/request-tool session parent "cwp.undeclared--roll--die"
+                    "unknown" '((sides 6)) '(gm-roll-grant)))
+            (no (= before (car (cwr/demo-state pocket-monster/graph)))))
+        (err 'undeclared-tool-admitted))
+    (withs (first (scripted-roller/call session parent executor name "1" '((sides 6)))
+            checkpoint (car (cwr/demo-state pocket-monster/graph))
+            repeated (scripted-roller/call session parent executor name "1" '((sides 6)))
+            invocation (std/field (cwr/read-resource session (car first) 'latest '(gm-read-grant)) 'data)
+            outcome (std/field (cwr/read-resource session (cadr first) 'latest '(gm-read-grant)) 'data))
+      (if (and (= first repeated)
+               (= checkpoint (car (cwr/demo-state pocket-monster/graph)))
+               (id 'gm (std/field invocation 'caller_ref))
+               (= parent (std/field invocation 'parent_invocation_ref))
+               (= 200 (std/field outcome 'status_code))
+               (<= 1 (std/field (std/field outcome 'result) 'value) 6))
+          "Verified one @gm Roller invocation and one recorded unseeded result"
+          (err 'unexpected-scripted-tool-outcome)))))
+```
+
+Drive the scripted turn through the same response entry point as the live
+walkthrough.
+
+```rbel code=check-scripted-roller
+(if (= (pocket-monster/move "Roll a d6.")
+       "Verified one @gm Roller invocation and one recorded unseeded result")
+    "Verified duplicate tool delivery"
+    (err 'scripted-roll-reply-mismatch))
+```
+
+After the response completes, the same session cannot use it to start another
+roll.
+
+```rbel code=reject-closed-tool-parent
+(let session (cwr/open-session pocket-monster/runtime pocket-monster/graph
+                'gm 'gm-codex-integration)
+  (let before (car (cwr/demo-state pocket-monster/graph))
+    (if (or (safe (cwr/request-tool session scripted-roller/parent "cwp.roller--roll--die"
+                    "late" '((sides 6)) '(gm-roll-grant)))
+            (no (= before (car (cwr/demo-state pocket-monster/graph)))))
+        (err 'closed-tool-parent-admitted)
+        "Verified completed responses cannot start tool calls")))
 ```
