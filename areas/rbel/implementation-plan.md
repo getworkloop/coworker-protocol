@@ -41,6 +41,10 @@ The shared scanner recognizes output blocks explicitly. Document checking and pa
 
 Key decoding, redraw sequence construction, and file-save orchestration still run in Rust. They can move into `repl.rbel.md` as working definitions with executable examples when that helps the REPL. Rust retains byte I/O, flushing, terminal settings, input timeouts, terminal-size queries when needed, and reliable restoration of terminal settings.
 
+## Adapter transport follow-up
+
+The Rust framing in the [live Roller tool-call prototype](https://github.com/getworkloop/coworker-protocol/pull/101) is sufficient for that milestone. Revisit [`adapter_frame.rs`](../../coworkers/rbel-bootstrap/adapter_frame.rs) when the adapter transport next needs work. Prefer Bel for framing when the host can expose the needed stream operations cleanly. Keep subprocess lifecycle and raw I/O in Rust. Treat the current wire format as a prototype detail.
+
 ## Cross-file global assignments
 
 The [global assignment warnings intent](../../projects/rbel-global-assignment-warnings/INTENT.md) covers source ownership, `rbel/warn`, and `unsafeset`.
