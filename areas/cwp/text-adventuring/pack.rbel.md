@@ -59,6 +59,9 @@ supplies the adapter implementations named by those integrations.
   (cwp/define-coworker
     '((ref you) (integrations ((you-rbel-session rbel-session session)))
       (default_integration you-rbel-session))))
+(set text-adventuring/gm-codex-tool
+  '((name "roller--roll--die") (target roller/coworker)
+    (action roll--die) (integration roller/coworker/integration/software)))
 (set text-adventuring/gm-definition
   (cwp/define-coworker
     (list '(ref gm)
