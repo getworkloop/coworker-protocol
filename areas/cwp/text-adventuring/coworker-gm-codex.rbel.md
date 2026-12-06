@@ -1,17 +1,19 @@
 # Shared person/AI game master
 
-The same @gm adapter serves both adventures. It reads the graph's scenario,
-game state, and conversation. Prepared runs use the scenario's prepared reply.
-Live runs pass a conversation key and context to the native hook, which retains
-one Codex thread per conversation and private `gm-notes.rbel.md` notes.
-The notes briefly summarize major changes that matter to future scenes and
-important secrets. They can mix prose with RBel data structures. Routine actions
-and rolls need no entry; unchanged notes are returned as-is. Later conversation
-events advance the state and take precedence over outdated notes. The host
-supplies and replaces the document after each completed turn; it does not
-evaluate the notes. Defining the adapter starts no provider.
+Both adventures use the same game master to answer a player’s message.
+CWR submits the reply under `@gm` in the original conversation. Loading
+this document defines the responder without starting a provider.
 
-```rbel code=gm-codex-respond
+## Build the text-only prompt
+
+The text-only hook gets the scenario, opening game state, and conversation
+history. The host also supplies private `gm-notes.rbel.md` for each
+conversation’s Codex thread. Those notes summarize major changes and
+important secrets. They can include prose and RBel data. The host replaces
+the notes after a completed turn without evaluating them. Recent conversation
+events take precedence over outdated notes.
+
+```rbel code=gm-prompt
 (def text-adventuring/gm-prompt (session conversation grants)
   (let (actor graph) (cwr/demo-session session)
     (withs (scenario (text-adventuring/scenario session grants)
@@ -25,7 +27,18 @@ evaluate the notes. Defining the adapter starts no provider.
               (list \lf) "Scenario: " (std/field scenario 'text)
               (list \lf) "Opening game state: " (prs state)
               (list \lf) "Conversation: " (prs history)))))
+```
 
+## Choose a response path
+
+The responder first uses the installed tool-enabled hook. That hook gets
+the invocation and source message directly, as shown in the
+[live Roller walkthrough](live-roller-tool.rbel.md). If only the text-only
+hook is installed, the responder passes it the prompt above and a
+conversation key. If neither hook is installed, it uses the scenario’s
+prepared reply. Each path must return nonempty text before CWR submits it.
+
+```rbel code=gm-codex-respond
 (def text-adventuring/gm-codex-respond (session invocation source conversation read-grant reply-grant)
   (with (live (cdr (get 'text-adventuring/codex-live-text globe id))
          tool-turn (cdr (get 'text-adventuring/codex-tool-turn globe id)))
@@ -39,4 +52,20 @@ evaluate the notes. Defining the adapter starts no provider.
       (if (and text (string text))
           (text-adventuring/submit-reply session invocation conversation text nil (list reply-grant))
           (err 'missing-codex-reply)))))
+```
+
+## Try the prepared reply offline
+
+In a fresh evaluator, load the Pocket Monsters graph and the shared play
+functions. These loads leave both Codex hooks unset. A player’s first move
+then gets the prepared reply from the scenario.
+
+```rbel example=prepared-gm-reply
+(do
+  (load "instance-pocket-monster.rbel.md")
+  (load "play-session.rbel.md")
+  (= (text-adventuring/move (text-adventuring/open-play pocket-monster/graph)
+                            "Let’s play.")
+     text-adventuring/pocket-monsters/prepared))
+=> t
 ```
