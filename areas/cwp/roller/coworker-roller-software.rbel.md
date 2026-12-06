@@ -1,12 +1,16 @@
 # Software-backed Roller
 
-Roller's `roll--die` action requires a positive integer number of sides and
-accepts an optional nonnegative integer seed. A seeded roll returns
-`1 + (seed modulo sides)`. An unseeded roll uses Bel's `rand` to choose a
-value uniformly from 1 through the number of sides. The input declaration
-defines the fields used by both the validator and the live tool schema.
+Roller provides a `roll--die` action for coworkers that need a random die
+roll or a repeatable result for an example. A caller supplies the number of
+sides and can add a seed to reproduce a roll.
 
-```rbel code=roller-action
+## What can a caller ask for?
+
+The input declaration requires at least one side. An optional seed must be a
+nonnegative integer. The validator and the model-facing tool schema use the
+same declaration.
+
+```rbel code=roller-input
 (load "../../rbel/json-schema.rbel.md")
 
 (set roller/roll-input
@@ -15,7 +19,31 @@ defines the fields used by both the validator and the live tool schema.
 
 (def roller/roll-input-valid (input)
   (json-schema/integer-record-valid roller/roll-input input))
+```
 
+An unseeded d6 request is valid. A seed of zero is valid too. An explicit
+`nil` seed fails the integer check, and a die with zero sides fails the minimum.
+
+```rbel example=roller-input
+(roller/roll-input-valid '((sides 6)))
+=> t
+
+(roller/roll-input-valid '((sides 6) (seed 0)))
+=> t
+
+(roller/roll-input-valid '((sides 6) (seed nil)))
+=> nil
+
+(roller/roll-input-valid '((sides 0) (seed 7)))
+=> nil
+```
+
+## What makes a result valid?
+
+The result contains one integer `value` from 1 through `sides`. With a seed,
+the value must also equal `1 + (seed modulo sides)`.
+
+```rbel code=roller-output
 (def roller/roll-output-valid (input result)
   (and (proper result) (= 1 (len result))
        (proper (car result)) (= 2 (len (car result)))
@@ -24,17 +52,44 @@ defines the fields used by both the validator and the live tool schema.
        (or (no (std/field input 'seed))
            (= (std/field result 'value)
               (+ 1 (mod (std/field input 'seed) (std/field input 'sides)))))))
+```
 
+With seed 7 and 20 sides, 8 is valid and 9 fails the seeded check.
+
+```rbel example=roller-output
+(roller/roll-output-valid '((sides 20) (seed 7)) '((value 8)))
+=> t
+
+(roller/roll-output-valid '((sides 20) (seed 7)) '((value 9)))
+=> nil
+```
+
+The action contract gives CWR the `roll--die` capability, input declaration,
+and both validators.
+
+```rbel code=roller-contract
 (set roller/roll-contract
   (list '(capability roll--die)
         (list 'input roller/roll-input)
         (list 'input_valid roller/roll-input-valid)
         (list 'output_valid roller/roll-output-valid)))
+```
 
+## How does Roller produce the value?
+
+Roller computes the repeatable value when the caller supplies a seed.
+Otherwise, Bel's `rand` draws uniformly below the number of sides, and
+Roller adds 1 to put the result in the die's range.
+
+```rbel code=roller-action
 (def roller/roll-action (session invocation input)
   (with (sides (std/field input 'sides) seed (std/field input 'seed))
     (list (list 'value (+ 1 (if seed (mod seed sides) (rand sides)))))))
 ```
+
+A seeded d20 returns 8 with seed 7. A one-sided die always returns 1, so it
+gives a repeatable example of the unseeded path. An unseeded d6 can return
+any value accepted by the output validator.
 
 ```rbel example=roller-action
 (roller/roll-action nil nil '((sides 20) (seed 7)))
@@ -42,20 +97,6 @@ defines the fields used by both the validator and the live tool schema.
 
 (roller/roll-action nil nil '((sides 6) (seed 11)))
 => ((value 6))
-
-(roller/roll-input-valid '((sides 0) (seed 7)))
-=> nil
-```
-
-```rbel example=unseeded-roll
-(roller/roll-input-valid '((sides 6)))
-=> t
-
-(roller/roll-input-valid '((sides 6) (seed nil)))
-=> nil
-
-(roller/roll-input-valid '((sides 6) (seed 0)))
-=> t
 
 (roller/roll-action nil nil '((sides 1)))
 => ((value 1))
