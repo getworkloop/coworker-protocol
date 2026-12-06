@@ -43,7 +43,11 @@ Key decoding, redraw sequence construction, and file-save orchestration still ru
 
 ## Adapter transport follow-up
 
-The Rust framing in the [live Roller tool-call prototype](https://github.com/getworkloop/coworker-protocol/pull/101) is sufficient for that milestone. Revisit [`adapter_frame.rs`](../../coworkers/rbel-bootstrap/adapter_frame.rs) when the adapter transport next needs work. Prefer Bel for framing when the host can expose the needed stream operations cleanly. Keep subprocess lifecycle and raw I/O in Rust. Treat the current wire format as a prototype detail.
+The [live Roller tool-call prototype](https://github.com/getworkloop/coworker-protocol/pull/101) uses a private wire format. Revisit both ends together: [frame encoding](../../coworkers/rbel-bootstrap/adapter_frame.rs), [host exchange](../../coworkers/rbel-bootstrap/codex_adapter.rs), [the Bel callback bridge](../../coworkers/rbel-bootstrap/base.rs), and [the Codex adapter executable](../../coworkers/rbel-codex/src/main.rs).
+
+Prefer Bel for request and reply framing, tool-call dispatch, and tool results wherever the host can expose the needed stream operations cleanly. Pass Bel-declared schemas and tool arguments through as structured data. Remove the prototype's reserved turn marker, status-byte conventions, and integer-only field conversion as part of that exchange.
+
+Keep subprocess lifecycle and raw I/O in Rust. Keep Codex app-server translation at the provider boundary, including receiving `item/tool/call` and returning the tool result to Codex. Verify the live Roller round trip and preserve plain Codex turns and conversation continuity.
 
 ## Cross-file global assignments
 
