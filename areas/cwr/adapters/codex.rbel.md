@@ -1,5 +1,6 @@
 # Codex adapter
 
+The Codex execution adapter runs turns through the app-server.
 `codex/turn` takes a conversation key and a prompt. It starts the app-server
 on demand and reuses one healthy child. A conversation keeps its Codex thread
 while its tool declarations stay the same. Threads belong to the child that

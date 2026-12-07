@@ -1,5 +1,29 @@
 # The Coworker Protocol
 
+## CWP Adapter
+
+An adapter connects a coworker to the system that carries its messages or
+performs its actions. The host resolves the named adapter to an implementation.
+
+- A **communication adapter** carries messages between CWR and a surface such
+  as Slack or Gmail.
+- An **execution adapter** performs an action CWR assigned to a coworker.
+  It can hand the work to a person, software, or an AI provider.
+
+For example, a Slack adapter can deliver a player's message to CWR. CWR can
+select Codex to run the game master's response action, then deliver the reply
+through Slack. The game master keeps the same identity throughout.
+
+## CWP Integration
+
+An integration is a configured connection between a coworker and an adapter.
+It identifies the coworker, names the adapter, and describes how the
+connection is used. The host associates the coworker with the authenticated
+identity for that connection. Grants govern what the coworker may do.
+
+See [how CWR assembles an execution integration](../cwr/runtime.rbel.md#wire-an-execution-adapter)
+for the pack declaration, host registration, and graph setup.
+
 ## CWP Coworker
 
 A coworker is a person, AI, or deterministic software participant that can

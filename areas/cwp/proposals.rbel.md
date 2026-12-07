@@ -219,18 +219,6 @@ new submission ID. A final result closes the invocation to new submissions;
 repeating an identical recorded submission recovers its receipt.
 See the [result submission implementation](../cwr/runtime.rbel.md#submit-a-result).
 
-## CWP Adapter
-
-An adapter connects a coworker to a system that delivers messages, receives
-replies, or executes actions. A coworker declaration can name an adapter
-binding. The host resolves that binding to an implementation and associates the coworker
-with its authenticated identity. Grants govern what the coworker may do.
-
-## CWP Integration
-
-An integration describes an individual connection between an adapter and a coworker in the graph.
-For example, a coworker could run actions through a Codex integration, receive and respond to work through a cwr-tui integration, or exchange messages through Gmail or Slack.
-
 ## CWP Pack
 
 A pack bundles reusable declarations and resource templates. Runtime setup
