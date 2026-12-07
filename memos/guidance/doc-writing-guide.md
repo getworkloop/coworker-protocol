@@ -62,12 +62,6 @@ the tone dimension indicate more considerate wording.
 In a decision memo, put the decision where readers first look for it. Give
 them the immediate consequence, then explain what led to the decision.
 
-- `+3` [Decision and next action](./samples/release-delay.rbel.md#decision-and-next-action).
-  The first sentence gives the new release date. The second tells testers what
-  to do with the extra time.
-- `−3` [Meeting history first](./samples/release-delay.rbel.md#meeting-history-first).
-  The decision and its consequence come after a recap of the team’s discussion.
-
 ---
 
 
