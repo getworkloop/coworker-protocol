@@ -25,6 +25,7 @@ defines those operations without contacting a model.
 ```rbel code=load-runtime
 (load "../../areas/cwr/runtime.rbel.md")
 (load "../../areas/cwr/adapters/codex.rbel.md")
+(load "../../experiments/apple-model-host/apple.rbel.md")
 ```
 
 ## What the coworker proposes
@@ -71,7 +72,10 @@ to the same conversation, fulfilling the invocation. A missing reply fails
 the turn.
 
 ```rbel code=respond-to-transcript
-(def abracadabra/respond (session invocation source conversation)
+(def abracadabra/codex-turn (key prompt instructions)
+  (codex/turn key prompt nil nil nil codex/progress instructions))
+
+(def abracadabra/respond (model-turn session-id session invocation source conversation)
   (abracadabra/trace-stage "response_start")
   (withs (thread (std/field (cwr/read-resource session conversation 'latest '(proposal-read)) 'data)
           history (map (fn (ref)
@@ -80,11 +84,11 @@ the turn.
           traced (abracadabra/trace-stage "history_ready")
           history-text (prs history)
           history-serialized (abracadabra/trace-stage "history_serialized")
-          key (prs (list 'abracadabra abracadabra/session-id conversation))
+          key (prs (list 'abracadabra session-id conversation))
           key-ready (abracadabra/trace-stage "key_ready")
           prompt (append abracadabra/prompt (list \lf) "Conversation: " history-text)
           prompt-ready (abracadabra/trace-stage "prompt_ready")
-          text (codex/turn key prompt nil nil nil codex/progress abracadabra/prompt))
+          text (model-turn key prompt abracadabra/prompt))
     (abracadabra/trace-stage "model_returned")
     (if (no (and text (string text))) (err 'missing-proposal-response))
     (cwr/request-invocation session conversation 'reply_to--message
@@ -158,8 +162,7 @@ binds its response integration to `abracadabra/respond`.
              (proposal-read proposer (read-resource))
              (proposal-reply proposer (reply_to--message))))))
 (set abracadabra/session-id 'local)
-(set abracadabra/adapters
-  (list '(rbel-session session nil) (list 'codex-response 'response abracadabra/respond)))
+
 ```
 
 ## Create the graph and open a conversation
@@ -169,8 +172,12 @@ creates a conversation. It returns the session, conversation reference, and
 a counter for request IDs. A host keeps that value for later messages.
 
 ```rbel code=open-conversation
-(def abracadabra/open ()
-  (withs (graph (cwr/create-graph abracadabra/pack abracadabra/setup abracadabra/adapters)
+(def abracadabra/open ((o model-turn abracadabra/codex-turn) (o session-id abracadabra/session-id))
+  (withs (adapters (list '(rbel-session session nil)
+                    (list 'codex-response 'response
+                      (fn (session invocation source conversation)
+                        (abracadabra/respond model-turn session-id session invocation source conversation))))
+          graph (cwr/create-graph abracadabra/pack abracadabra/setup adapters)
           session (cwr/open-session 'abracadabra-runtime graph 'caller 'caller-session)
           creation (cwr/invoke session (cwr/graph-resource-ref graph 'conversations)
                                'create--conversation nil '(caller-invoke))

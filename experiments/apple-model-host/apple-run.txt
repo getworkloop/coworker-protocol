@@ -1,0 +1,12 @@
+nil
+FIRST_BEGIN
+nil
+[{"title": "Change demo heading", "category": "code", "timestamp": "00:00:03", "speaker": "me", "quote": "Please change the demo heading to Abracadabra Live.", "detail": "Update the demo heading to reflect 'Abracadabra Live'.", "confidence": 0.9}]nil
+
+SECOND_BEGIN
+nil
+[{"title": "Change demo heading color", "category": "code", "timestamp": "00:00:08", "speaker": "me", "quote": "Also make that heading blue.", "detail": "Change the demo heading to blue color.", "confidence": 0.75}]nil
+
+DONE
+nil
+nil

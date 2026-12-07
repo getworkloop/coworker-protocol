@@ -1,0 +1,18 @@
+# Apple proposal probe
+
+```rbel code=probe
+(load "proposal.rbel.md")
+(set abracadabra/session-id "apple-probe")
+(set probe/conversation (abracadabra/open apple/turn "apple-probe"))
+(rbel/write-text "FIRST_BEGIN
+" rbel/stdout)
+(rbel/write-text (abracadabra/propose probe/conversation "00:00:03 me: Please change the demo heading to Abracadabra Live.") rbel/stdout)
+(rbel/write-text "
+SECOND_BEGIN
+" rbel/stdout)
+(rbel/write-text (abracadabra/propose probe/conversation "00:00:08 me: Also make that heading blue.") rbel/stdout)
+(rbel/write-text "
+DONE
+" rbel/stdout)
+(apple/shutdown)
+```

@@ -1,0 +1,48 @@
+# Apple model adapter prototype
+
+The host keeps a model session for each conversation key. Requests and replies
+are JSON lines. The caller supplies instructions and prompt text.
+
+```rbel code=apple-adapter
+(set apple/server nil)
+(set apple/request-number nil)
+(set apple/timeout-seconds 120)
+
+(def apple/shutdown ()
+  (if apple/server
+      (let (process output input errors) apple/server
+        (set apple/server nil)
+        (subprocess/kill process t)
+        (cls input)
+        (subprocess/wait process)
+        (cls output)))
+  nil)
+
+(def apple/field (object key)
+  (if (and (pair object) (id (car object) 'object))
+      (std/field (cdr object) key)))
+
+(def apple/turn (key prompt instructions)
+  (eif result (apple/run-turn key prompt instructions)
+    (do (apple/shutdown) (err result))
+    result))
+
+(def apple/run-turn (key prompt instructions)
+  (if (no apple/server)
+      (set apple/server (subprocess/start nil nil 'inherit
+                          (or (rbel/getenv "RBEL_APPLE_HOST") (err 'missing-apple-host)))))
+  (set apple/request-number (codex/next-id apple/request-number))
+  (let request-id (append "apple-" (rev apple/request-number))
+    (let request (list 'object (list "id" request-id) (list "key" key)
+                       (list "instructions" instructions) (list "prompt" prompt))
+      (rbel/write-text (append (json/encode request) (list \lf)) (caddr apple/server)))
+    (let line (subprocess/read-line (cadr apple/server) (rbel/deadline apple/timeout-seconds))
+      (if (id line 'timeout) (err 'apple-timeout))
+      (if (no line) (err 'apple-host-closed))
+      (let response (json/decode line)
+        (if (no (= request-id (apple/field response "id"))) (err 'apple-response-id-mismatch))
+        (if (apple/field response "error") (err (apple/field response "error")))
+        (let text (apple/field response "text")
+          (if (no (string text)) (err 'apple-missing-text))
+          text)))))
+```
