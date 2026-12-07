@@ -150,7 +150,7 @@ declarations selected for its conversation and runs with read-only access,
 approvals disabled, and shell execution and web search disabled.
 
 ```rbel code=codex-threads
-(def codex/start-thread (tools)
+(def codex/start-thread (tools instructions)
   (withs (models (codex/field (codex/call "model/list" '(object)) "data")
           default (find (fn (model) (id t (codex/field model "isDefault"))) (cdr models))
           model (or (codex/field default "model") (codex/fail 'codex-no-default-model))
@@ -161,7 +161,8 @@ approvals disabled, and shell execution and web search disabled.
                                         ("features.unified_exec" false)
                                         ("web_search" "disabled"))))
                            (list (list "cwd" codex/cwd) (list "model" model)
-                                 (list "dynamicTools" tools)))))
+                                 (list "dynamicTools" tools))
+                           (if instructions (list (list "developerInstructions" instructions))))))
     (or (codex/field (codex/field result "thread") "id") (codex/fail 'codex-missing-thread-id))))
 
 (def codex/start-turn (thread prompt schema)
@@ -299,26 +300,30 @@ identifies the active turn. It then matches replies and calls to that turn.
 
 ## Run a turn
 
-A conversation and its tool declarations identify a thread. Once a turn
+A conversation, its tool declarations, and its standing instructions identify a thread.
+A caller can supply text or build the input once the adapter knows the thread ID
+and whether it just opened that thread. Once a turn
 returns a reply, the adapter marks the child healthy for reuse.
 
 ```rbel code=codex-turn
 (def codex/turn (conversation-key prompt (o declarations) (o callback)
-                 (o output-schema) (o progress codex/progress))
+                 (o output-schema) (o progress codex/progress) (o instructions))
   (if codex/in-callback (err 'codex-turn-already-running))
   (let cold (no (codex/healthy-p))
     (if cold (codex/invoke-callback progress '("I’m working through what happens next.")))
     (codex/ensure-server)
     (set codex/healthy nil)
     (withs (tools (or declarations '(array))
-            key (list conversation-key tools)
+            key (list conversation-key tools instructions)
             existing (std/field codex/threads key)
             thread (or existing
                      (do (if (no cold) (codex/invoke-callback progress '("I’m working through what happens next.")))
-                         (let opened (codex/start-thread tools)
+                         (let opened (codex/start-thread tools instructions)
                            (set codex/threads (cons (list key opened) codex/threads))
                            opened)))
-            request (codex/start-turn thread prompt output-schema)
+            input (if (string prompt) prompt
+                      (codex/invoke-callback prompt (list thread (no existing))))
+            request (codex/start-turn thread input output-schema)
             reply (codex/receive-turn thread request tools
                     (if (and callback (cdr tools)) (codex/tool-deliveries callback))
                     progress (no existing)))

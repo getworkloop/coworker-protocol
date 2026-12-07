@@ -40,16 +40,17 @@ The game master looks up notes by conversation and tool declarations. After
 checking the reply and notes, it saves the notes and returns the reply to CWR.
 
 ```rbel code=gm-live-turn
-(def text-adventuring/codex-live-text (conversation-key prompt (o tools) (o callback))
+(def text-adventuring/codex-live-text (conversation-key prompt (o tools) (o callback) (o instructions))
   (withs (key (list conversation-key tools)
           notes (std/field text-adventuring/private-gm-notes key "")
           result (json/decode
                    (codex/turn conversation-key
-                     (append prompt
-                       (list \lf) "Private gm-notes.rbel.md (brief summary of earlier play):" (list \lf)
-                       notes
-                       (list \lf) text-adventuring/gm-notes-instructions)
-                     tools callback text-adventuring/gm-output-schema))
+                     (fn (thread fresh)
+                       (append (if (string prompt) prompt (prompt thread fresh))
+                         (list \lf) "Private gm-notes.rbel.md (brief summary of earlier play):" (list \lf)
+                         notes))
+                     tools callback text-adventuring/gm-output-schema codex/progress
+                     (append instructions (list \lf) text-adventuring/gm-notes-instructions)))
           reply (std/field (cdr result) "reply")
           updated (std/field (cdr result) "notes"))
     (if (no (and (id 'object (car result)) (codex/text-p reply) (string updated)))

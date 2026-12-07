@@ -12,6 +12,8 @@ threads = {}
 tool_sets = {}
 with open(os.environ['RBEL_TEST_CODEX_STARTS'], 'a') as starts:
     starts.write(f'{os.getpid()}\n')
+adventure = os.environ.get('RBEL_TEST_ADVENTURE')
+started = len(open(os.environ['RBEL_TEST_CODEX_STARTS']).read().splitlines())
 
 def notes(thread, count):
     return f'# Private GM notes\n\n```rbel code=gm-state\n(set gm/state (quote ((secret "PRIVATE {thread} notes {count}") (turn {count}))))\n```\n'
@@ -30,6 +32,10 @@ for line in sys.stdin:
             assert request['id'] == 'rbel-65536', request
         result = {'data': [{'isDefault': True, 'model': 'fake'}]}
     elif method == 'thread/start':
+        assert 'RBel data structures' in params['developerInstructions'], params
+        if adventure:
+            assert 'You are @gm.' in params['developerInstructions'], params
+            assert 'Opening game state:' not in params['developerInstructions'], params
         assert isinstance(params['dynamicTools'], list), params
         assert params['sandbox'] == 'read-only' and params['ephemeral'] is True, params
         thread = f'thread-{len(threads) + 1}'
@@ -40,15 +46,25 @@ for line in sys.stdin:
         thread = params['threadId']
         prompt = params['input'][0]['text']
         count = threads[thread]
-        if count:
+        if adventure:
+            assert 'You are @gm.' not in prompt, prompt
+            if started == 1 and count == 0:
+                assert 'Opening game state:' in prompt and 'first marker' in prompt, prompt
+            elif started == 1:
+                assert 'Opening game state:' not in prompt and 'second marker' in prompt, prompt
+                assert 'first marker' not in prompt and 'thread-1-turn-1' not in prompt, prompt
+            else:
+                assert 'Opening game state:' in prompt, prompt
+                assert all(marker in prompt for marker in ('first marker', 'second marker', 'third marker')), prompt
+        if count and not adventure:
             assert notes(thread, count) in prompt, prompt
             assert f'PRIVATE {thread} notes {count + 1}' not in prompt, prompt
-        else:
+        elif not adventure:
             assert 'PRIVATE thread-' not in prompt, prompt
         for other in threads:
             if other != thread:
                 assert f'PRIVATE {other} notes' not in prompt, prompt
-        assert 'gm-notes.rbel.md' in prompt and 'RBel data structures' in prompt, prompt
+        assert 'gm-notes.rbel.md' in prompt and 'RBel data structures' not in prompt, prompt
         assert params['outputSchema']['required'] == ['reply', 'notes']
         threads[thread] += 1
         turn = f'{thread}-turn-{threads[thread]}'
@@ -158,6 +174,18 @@ def main():
         assert 'You approach the door.' in result.stderr, result.stderr
         assert result.stderr.count('I’m working through what happens next.') == 4, result.stderr
         assert len(starts.read_text().splitlines()) == 1, starts.read_text()
+        starts.unlink()
+        adventure = subprocess.run([str(ROOT / 'coworkers/bin/rbel'), '--eval',
+            '(load "areas/cwp/text-adventuring/play-pocket-monsters.rbel.md")',
+            '(pocket-monster/move "first marker")',
+            '(pocket-monster/move "second marker")',
+            '(codex/shutdown)',
+            '(pocket-monster/move "third marker")',
+            '(codex/shutdown)'], cwd=ROOT, capture_output=True, text=True,
+            env=dict(env, RBEL_TEST_ADVENTURE='1'), timeout=240)
+        assert adventure.returncode == 0, (adventure.stdout, adventure.stderr)
+        assert len(starts.read_text().splitlines()) == 2, starts.read_text()
+    print('Adventure instructions, incremental messages, and replay after restart passed.')
     print('Codex lazy startup, process reuse and shutdown, thread and notes isolation, progress, and tool deduplication passed.')
 
 if __name__ == '__main__':

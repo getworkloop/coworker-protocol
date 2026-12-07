@@ -4,14 +4,11 @@ Both adventures use the same game master to answer a player’s message.
 CWR submits the reply under `@gm` in the original conversation. Loading
 this document defines the responder without starting a provider.
 
-## Build the text-only prompt
+## Give the game master standing instructions
 
-The text-only hook gets the scenario, opening game state, and conversation
-history. The live game master supplies private `gm-notes.rbel.md` for each
-conversation. Those notes summarize major changes and
-important secrets. They can include prose and RBel data. The game master replaces
-the notes after a completed turn without evaluating them. Recent conversation
-events take precedence over outdated notes.
+The text-only game master gets its role and response rules when Codex opens a
+thread. The first turn carries the scenario and opening state. Later turns
+carry conversation messages that arrived since the previous turn.
 
 ```rbel string bind=text-adventuring/gm-text-instructions
 You are @gm. Run this adventure using its scenario and conversation. Describe consequences without choosing the player's actions.
@@ -21,20 +18,53 @@ The opening game state below is scenario setup only; private GM notes supplied b
 Later conversation events take precedence over outdated notes. Do not use tools.
 ```
 
+## Build a turn from CWR messages
+
+CWR keeps the conversation. The game master remembers the last message it
+sent to each Codex thread and skips the reply Codex generated itself. If the
+adapter opens a new thread, the game master sends the opening context and
+replays the recorded conversation, including replies from other game masters.
+
 ```rbel code=gm-prompt
-(def text-adventuring/gm-prompt (session conversation grants)
+(if (no (get 'text-adventuring/gm-seen globe id))
+    (set text-adventuring/gm-seen nil))
+
+(def text-adventuring/gm-opening (session graph grants)
+  (let state (std/field (cwr/read-resource session (cwr/graph-resource-ref graph 'game-state)
+                            'latest grants) 'data)
+    (append "Scenario: " (std/field (text-adventuring/scenario session grants) 'text)
+            (list \lf) "Opening game state: " (prs state) (list \lf))))
+
+(def text-adventuring/gm-events (session refs previous-response grants)
+  (apply append
+    (map (fn (ref)
+           (let message (std/field (cwr/read-resource session ref 'latest grants) 'data)
+             (if (or (no previous-response)
+                     (no (= previous-response (std/field message 'fulfilled_invocation_ref))))
+                 (append "@" (prs (std/field message 'author_ref)) ": "
+                         (std/field message 'text) (list \lf)))))
+         refs)))
+
+(def text-adventuring/gm-live-reply (live session invocation conversation grants)
   (let (actor graph) (cwr/demo-session session)
-    (withs (scenario (text-adventuring/scenario session grants)
-            state (std/field (cwr/read-resource session (cwr/graph-resource-ref graph 'game-state)
-                                              'latest grants) 'data)
-            thread (std/field (cwr/read-resource session conversation 'latest grants) 'data)
-            history (map (fn (ref)
-                           (std/field (cwr/read-resource session ref 'latest grants) 'data))
-                         (std/field thread 'message_refs)))
-      (append text-adventuring/gm-text-instructions
-              "Scenario: " (std/field scenario 'text)
-              (list \lf) "Opening game state: " (prs state)
-              (list \lf) "Conversation: " (prs history)))))
+    (withs (key (prs (list (std/field (car graph) 'runtime_ref) conversation))
+            record (std/field (cwr/read-resource session conversation 'latest grants) 'data)
+            refs (std/field record 'message_refs)
+            seen (std/field text-adventuring/gm-seen key)
+            used-thread nil
+            reply (live key
+                    (fn (thread fresh)
+                      (set used-thread thread)
+                      (let known (and (no fresh) (= thread (car seen))
+                                      (mem (cadr seen) refs))
+                        (append (if (no known) (text-adventuring/gm-opening session graph grants))
+                                "Conversation:" (list \lf)
+                                (text-adventuring/gm-events session (if known (cdr known) refs)
+                                  (if known (caddr seen)) grants))))
+                    nil nil text-adventuring/gm-text-instructions))
+      (set text-adventuring/gm-seen
+        (put key (list (list used-thread (last refs) invocation)) text-adventuring/gm-seen))
+      reply)))
 ```
 
 ## Choose a response path
@@ -42,8 +72,7 @@ Later conversation events take precedence over outdated notes. Do not use tools.
 The responder first uses the installed tool-enabled hook. That hook gets
 the invocation and source message directly, as shown in the
 [live Roller walkthrough](live-roller-tool.rbel.md). If only the text-only
-hook is installed, the responder passes it the prompt above and a
-conversation key. If neither hook is installed, it uses the scenario’s
+hook is installed, the responder builds its input for the active Codex thread. If neither hook is installed, it uses the scenario’s
 prepared reply. Each path must return nonempty text before CWR submits it.
 
 ```rbel code=gm-codex-respond
@@ -53,9 +82,7 @@ prepared reply. Each path must return nonempty text before CWR submits it.
     (let text (if tool-turn
                   (tool-turn session invocation source conversation)
                   live
-                  (let (actor graph) (cwr/demo-session session)
-                    (live (prs (list (std/field (car graph) 'runtime_ref) conversation))
-                          (text-adventuring/gm-prompt session conversation (list read-grant))))
+                  (text-adventuring/gm-live-reply live session invocation conversation (list read-grant))
                   (std/field (text-adventuring/scenario session (list read-grant)) 'prepared_reply))
       (if (and text (string text))
           (text-adventuring/submit-reply session invocation conversation text nil (list reply-grant))
