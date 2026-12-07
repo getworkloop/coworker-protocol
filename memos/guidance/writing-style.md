@@ -6,35 +6,8 @@ Use the [CWP reader persona](../cwp-reader-persona.md) when writing an introduct
 
 ## Tone and voice
 
-Write as a capable coworker helping someone understand, decide, or act. Be direct, welcoming, concrete, and candid. Give readers the context they need and trust them to use it.
-
-### Candid and accountable
-
-State what happened, what you know, and what remains uncertain. Explain a limitation when it affects the reader's decision, and name the next useful action. This is the alternative to **defensive** writing: qualifications, justifications, or preemptive rebuttals that protect the writer's position without helping the reader.
-
-- Encourage: “The example checks one document edit. We still need to check edits across multiple documents.”
-- Avoid: “This was only ever intended as a limited example, so it should not be judged as a complete implementation.”
-
-### Welcoming and self-contained
-
-Give enough context for a reader who did not attend the meeting or follow the earlier conversation. Introduce names, decisions, and references where they matter. This is the alternative to **insidery** writing: shorthand, allusions, or assumed shared history that make readers depend on membership in the group to understand the point.
-
-- Encourage: “The runtime checks the grant before sending the edit to the document editor.”
-- Avoid: “We use the approach from last week's discussion, with the usual checks.”
-
-### Focused on the work
-
-Describe the behavior, decision, or consequence the reader came to understand. Discuss the document or writing process when that process is itself relevant to their task. This is the alternative to **meta** commentary: talking about the explanation, discussion, or framing instead of explaining the subject.
-
-- Encourage: “The grant permits edits to Room 3's document.”
-- Avoid: “This section aims to provide clarity around how we frame the scope of the grant.”
-
-### Plain and precise
-
-Use familiar words and name specific actors, actions, and outcomes. Keep technical terms when they carry a useful distinction, define them near their first use, and use them consistently. This is the alternative to **jargon**: specialized or inflated language that adds decoding work without adding meaning for the intended reader.
-
-- Encourage: “The runtime checks whether the grant permits the requested edit.”
-- Avoid: “The orchestration layer operationalizes authorization alignment for the mutation workflow.”
+See [Writing in TeamWorkloop’s voice](voice.md) for examples of writing that is
+focused on the work, self-contained, precise, and candid.
 
 ## Active voice and sentence order
 
