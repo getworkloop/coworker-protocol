@@ -1,0 +1,36 @@
+{
+  "method": "Single subprocess --eval wall intervals, including launch and CLI formatting; exploratory, not warm medians. Completed serially before the graph capture and five-sample benchmark.",
+  "binary_sha256": "1b850386bb303f5d57a5af5bd2668f33c2b0d3fa0051ea5dc484dc923314db4d",
+  "cases": [
+    {
+      "id": "prs-root-string-64",
+      "payload_characters": 64,
+      "seconds": 0.49502366700107814,
+      "exit_code": 0
+    },
+    {
+      "id": "prs-nested-string-64",
+      "payload_characters": 64,
+      "seconds": 0.46169895799903315,
+      "exit_code": 0
+    },
+    {
+      "id": "prs-nested-string-256",
+      "payload_characters": 256,
+      "seconds": 1.6570265000009385,
+      "exit_code": 0
+    },
+    {
+      "id": "prs-nested-string-1024",
+      "payload_characters": 1024,
+      "seconds": 80.47126879200005,
+      "exit_code": 0
+    },
+    {
+      "id": "prs-thread-key",
+      "payload_characters": null,
+      "seconds": 2.4178926250024233,
+      "exit_code": 0
+    }
+  ]
+}

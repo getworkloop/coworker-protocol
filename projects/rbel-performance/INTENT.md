@@ -8,7 +8,7 @@ Make RBel fast enough to use interactively and to run small protocol rules repea
 
 Follow the current workload assignments and timing boundaries in the [benchmark tier documentation](../../areas/rbel/benchmark.rbel.md):
 
-- **1 ms target (+1 ms buffer):** REPL submissions and large pastes, plus graph authorization and authorized resource reads.
+- **1 ms target (+1 ms buffer):** REPL submissions and large pastes, graph authorization and authorized resource reads, and prepared public text serialization.
 - **20 ms target (+5 ms buffer):** Fresh native CLI invocations and two complete Dungeon moves.
 - **1 s target** for real REPL startup and **1 minute target** for adventure load.
 - The nanosecond and microsecond buckets share a strict target below 1 ms and report in their respective units. They cover small evaluator, reader, printer, and prepared graph lookup workloads.
@@ -82,3 +82,4 @@ Use this intent for RBel startup, warm evaluation, and checked REPL performance.
 - [Language correctness examples](../../areas/rbel/tests.rbel.md)
 - [CLI bootstrap and dispatch](../../coworkers/rbel-bootstrap/bootstrap.rs)
 - [Bel evaluator](../../areas/rbel/bel.rbel.md)
+- [Proposal text serialization coverage and evidence](results/proposal-printing/README.md)

@@ -1,0 +1,14 @@
+[
+  {
+    "history_seconds": 4.042945146560669,
+    "key_seconds": 2.57492995262146,
+    "adapter_including_model_seconds": 6.958437919616699,
+    "batch_seconds": 13.666751146316528
+  },
+  {
+    "history_seconds": 20.190764904022217,
+    "key_seconds": 2.576145887374878,
+    "adapter_including_model_seconds": 4.289452075958252,
+    "batch_seconds": 27.13835597038269
+  }
+]
