@@ -47,5 +47,5 @@ This intent is active. Use this intent when defining CWP resources, actions, aut
 
 - [Parent coworkerprotocol.org intent](../../INTENT.md)
 - [Coworker Protocol draft](./cwp.rbel.md)
-- [Writing style](../../memos/policies/writing-style.md)
+- [Writing style](../../memos/guidance/writing-style.md)
 - [RBel style guide](../rbel/style-guide.rbel.md)

@@ -1,6 +1,6 @@
 # INTENT.md style guide
 
-An intent gives coworkers the purpose, outcome, and boundaries they need to act. Follow the [intent policy](intent.md), [template](../../resources/templates/INTENT.md), and [shared writing style](writing-style.md).
+An intent gives coworkers the purpose, outcome, and boundaries they need to act. Follow the [intent policy](intent.md), [template](../../resources/templates/INTENT.md), and [shared writing style](../guidance/writing-style.md).
 
 ## Put each statement where it belongs
 

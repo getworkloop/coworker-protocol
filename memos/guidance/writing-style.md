@@ -68,7 +68,7 @@ Keep the sequence of requests, grants, checks, and outcomes in the trace when th
 
 ## Workspace examples
 
-- [INTENT.md style guide](intent-style.md)
+- [INTENT.md style guide](../policies/intent-style.md)
 
 - [CWP style guide](../../areas/cwp/style-guide.md)
 
