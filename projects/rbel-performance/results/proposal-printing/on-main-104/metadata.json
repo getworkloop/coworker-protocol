@@ -1,0 +1,7 @@
+{
+  "revision": "fcfaf4b1ad83e2fce32041e12862d9961b582840",
+  "binary_sha256": "f8a0d47a0159fd65247ef9e70a333195dc34310a0a1d6f3f516a3becbd704aa3",
+  "document_sha256": "c4dcc7626be7c09f2db147b0f1e08cfae571206e2acbffd6ec978673bf1adff9",
+  "sample_count": 1,
+  "timing": "native --benchmark seconds/op; setup and exact-result check excluded"
+}

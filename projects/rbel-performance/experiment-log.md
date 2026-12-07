@@ -2,6 +2,16 @@
 
 Record trials as they happen, including failed, inconclusive, and time-limited attempts. Keep raw results or durable links alongside the decision. Use the [experiment protocol](experiment-protocol.md) to decide when to keep a candidate and how to confirm it.
 
+## December 7 proposal text serialization coverage
+
+**Status:** Diagnostic investigation and benchmark coverage. No runtime candidate or model call.
+
+The supplied post-#104 Abracadabra trace attributes 20.191 s to second-batch history serialization and 2.576 s to its thread key, before a 4.289 s adapter/model interval. The small existing printing cases missed public `prs` on records containing strings. A provider-free graph capture with a fixed synthetic reply reproduces the shapes on main `ab90658`.
+
+Seven new cases in [benchmark-text.rbel.md](../../areas/rbel/benchmark-text.rbel.md) join the `1ms` bucket. They check full literal outputs for a root string, nested-string growth, the thread key, and one/three-message histories, with a standalone formatter control. [Method, source mechanism, and reproduction](results/proposal-printing/README.md) · [Five-sample evidence](results/proposal-printing/stock/summary.json)
+
+**Decision:** Keep these guardrails and investigate the public printer path before general VM changes for this workload. The fast tree helper declines nested strings; fallback character output repeatedly appends to a queue. CPU/allocation attribution and any candidate speedup remain unmeasured. Full-history retransmission is a separate application scaling concern.
+
 ## November 30 unattended pass
 
 **Confirmed on the native reference machine.** The retained changes run the 32-element list walk 4.20× faster and cold evaluation 8.13× faster. Five optimized correctness runs passed. The warm operations, cold launch, and full interactive submission still exceed their project checkpoints. The reader-only paste remains under its 1 ms median budget.

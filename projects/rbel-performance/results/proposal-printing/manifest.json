@@ -1,0 +1,19 @@
+{
+  "revision": "ab9065894e20b4eb1cd6985b652fbe68f046edcd",
+  "binary_sha256": "1b850386bb303f5d57a5af5bd2668f33c2b0d3fa0051ea5dc484dc923314db4d",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "source_snapshot_revision": "fcfaf4b1ad83e2fce32041e12862d9961b582840",
+  "source_readme_sha256": "3255a955d1dba15eec3d5d606f6575a89db8fb73f7e97cf1a93b53c0bab76d0b",
+  "source_trace_sha256": "acb09623375952759d19e40a3ffbcdb372f1820ef7648195a452c7c7bf313725",
+  "synthetic_reply": "[{\"title\":\"Change the demo heading to Abracadabra Live\",\"timestamp\":\"00:00:03\",\"speaker\":\"me\",\"quote\":\"Please change the demo heading to Abracadabra Live.\",\"detail\":\"[ui_morph] Set the demo heading text to \\\"Abracadabra Live\\\".\",\"category\":\"ui_morph\",\"confidence\":1.0}]",
+  "input_characters": [
+    72,
+    49
+  ],
+  "serialized_characters": {
+    "history_one": 162,
+    "history_three": 807,
+    "thread_key": 86
+  },
+  "fixture_note": "Current runtime graph with a fixed synthetic model reply and normalized session path; preserves conversation-ref sharing. Not a replay of the original model completion."
+}

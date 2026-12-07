@@ -1,0 +1,26 @@
+nil
+"[{\"title\":\"Change the demo heading to Abracadabra Live\",\"timestamp\":\"00:00:03\",\"speaker\":\"me\",\"quote\":\"Please change the demo heading to Abracadabra Live.\",\"detail\":\"[ui_morph] Set the demo heading text to \\\"Abracadabra Live\\\".\",\"category\":\"ui_morph\",\"confidence\":1.0}]"
+
+HISTORY_1_BEGIN
+nil
+(((author_ref caller) (conversation_ref (abracadabra-instance conversation 1)) (text "**[00:00:03] me:** Please change the demo heading to Abracadabra Live. 
+")))nil
+
+HISTORY_1_END
+nil
+"[{\"title\":\"Change the demo heading to Abracadabra Live\",\"timestamp\":\"00:00:03\",\"speaker\":\"me\",\"quote\":\"Please change the demo heading to Abracadabra Live.\",\"detail\":\"[ui_morph] Set the demo heading text to \\\"Abracadabra Live\\\".\",\"category\":\"ui_morph\",\"confidence\":1.0}]"
+
+HISTORY_2_BEGIN
+nil
+(((author_ref caller) (conversation_ref (abracadabra-instance conversation 1)) (text "**[00:00:03] me:** Please change the demo heading to Abracadabra Live. 
+")) ((author_ref proposer) (conversation_ref (abracadabra-instance conversation 1)) (reply_to_message_ref (abracadabra-instance message 2)) (fulfilled_invocation_ref (abracadabra-instance response 3)) (text "[{\"title\":\"Change the demo heading to Abracadabra Live\",\"timestamp\":\"00:00:03\",\"speaker\":\"me\",\"quote\":\"Please change the demo heading to Abracadabra Live.\",\"detail\":\"[ui_morph] Set the demo heading text to \\\"Abracadabra Live\\\".\",\"category\":\"ui_morph\",\"confidence\":1.0}]")) ((author_ref caller) (conversation_ref (abracadabra-instance conversation 1)) (text "**[00:00:08] me:** Also make that heading blue. 
+")))nil
+
+HISTORY_2_END
+nil
+KEY_BEGIN
+nil
+(abracadabra "/tmp/abracadabra-latency-fixture" (abracadabra-instance conversation 1))nil
+
+KEY_END
+nil

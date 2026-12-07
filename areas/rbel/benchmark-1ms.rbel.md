@@ -1,6 +1,6 @@
 # RBel benchmarks with a 1 ms target
 
-These cases exercise an entire REPL or authorization path. The [authorized graph cases](benchmark-graph.rbel.md) share the 1 ms target and its 1 ms reporting buffer.
+These cases exercise an entire REPL or authorization path. The [authorized graph cases](benchmark-graph.rbel.md) and [public text serialization cases](benchmark-text.rbel.md) share the 1 ms target and its 1 ms reporting buffer.
 
 Run `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 1ms` from the repository root.
 

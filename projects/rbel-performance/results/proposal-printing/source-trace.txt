@@ -1,0 +1,29 @@
+ABRACADABRA_TRACE unix=1796676790.033473 stage=worker_ready elapsed_ms=34972.133
+ABRACADABRA_TRACE unix=1796676790.034139 stage=batch_start elapsed_ms=0.006
+ABRACADABRA_TRACE unix=1796676790.048686 stage=propose_start
+ABRACADABRA_TRACE unix=1796676790.063817 stage=transcript_saved
+ABRACADABRA_TRACE unix=1796676790.090096 stage=response_start
+ABRACADABRA_TRACE unix=1796676790.094040 stage=history_ready
+ABRACADABRA_TRACE unix=1796676794.136985 stage=history_serialized
+ABRACADABRA_TRACE unix=1796676796.711915 stage=key_ready
+ABRACADABRA_TRACE unix=1796676796.713372 stage=prompt_ready
+ABRACADABRA_TRACE unix=1796676803.671810 stage=model_returned
+ABRACADABRA_TRACE unix=1796676803.696633 stage=invocation_returned
+ABRACADABRA_TRACE unix=1796676803.700355 stage=graph_response_ready elapsed_ms=13666.120
+ABRACADABRA_TRACE unix=1796676803.700890 stage=batch_return elapsed_ms=13666.654
+ABRACADABRA_TRACE unix=1796676803.701019 stage=parse_proposals elapsed_ms=0.106
+ABRACADABRA_TRACE unix=1796676803.701665 stage=save_proposals elapsed_ms=0.636 count=1
+ABRACADABRA_TRACE unix=1796676803.911976 stage=batch_start elapsed_ms=0.022
+ABRACADABRA_TRACE unix=1796676803.915489 stage=propose_start
+ABRACADABRA_TRACE unix=1796676803.931411 stage=transcript_saved
+ABRACADABRA_TRACE unix=1796676803.959927 stage=response_start
+ABRACADABRA_TRACE unix=1796676803.966823 stage=history_ready
+ABRACADABRA_TRACE unix=1796676824.157588 stage=history_serialized
+ABRACADABRA_TRACE unix=1796676826.733734 stage=key_ready
+ABRACADABRA_TRACE unix=1796676826.735406 stage=prompt_ready
+ABRACADABRA_TRACE unix=1796676831.024858 stage=model_returned
+ABRACADABRA_TRACE unix=1796676831.047040 stage=invocation_returned
+ABRACADABRA_TRACE unix=1796676831.049998 stage=graph_response_ready elapsed_ms=27137.823
+ABRACADABRA_TRACE unix=1796676831.050332 stage=batch_return elapsed_ms=27138.155
+ABRACADABRA_TRACE unix=1796676831.050367 stage=parse_proposals elapsed_ms=0.024
+ABRACADABRA_TRACE unix=1796676831.051008 stage=save_proposals elapsed_ms=0.620 count=1

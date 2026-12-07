@@ -1,0 +1,58 @@
+{
+  "prs-string-64": {
+    "seconds": [
+      0.335487417
+    ],
+    "median_ms": 335.487417,
+    "min_ms": 335.487417,
+    "max_ms": 335.487417
+  },
+  "prs-nested-string-64": {
+    "seconds": [
+      0.453397375
+    ],
+    "median_ms": 453.397375,
+    "min_ms": 453.397375,
+    "max_ms": 453.397375
+  },
+  "prs-nested-string-256": {
+    "seconds": [
+      1.754375
+    ],
+    "median_ms": 1754.375,
+    "min_ms": 1754.375,
+    "max_ms": 1754.375
+  },
+  "format-string-256": {
+    "seconds": [
+      6.0542e-05
+    ],
+    "median_ms": 0.060542,
+    "min_ms": 0.060542,
+    "max_ms": 0.060542
+  },
+  "prs-proposal-thread-key": {
+    "seconds": [
+      2.532190166
+    ],
+    "median_ms": 2532.190166,
+    "min_ms": 2532.190166,
+    "max_ms": 2532.190166
+  },
+  "prs-proposal-history-one": {
+    "seconds": [
+      4.516315083
+    ],
+    "median_ms": 4516.315083,
+    "min_ms": 4516.315083,
+    "max_ms": 4516.315083
+  },
+  "prs-proposal-history-three": {
+    "seconds": [
+      21.463933042
+    ],
+    "median_ms": 21463.933042,
+    "min_ms": 21463.933042,
+    "max_ms": 21463.933042
+  }
+}
