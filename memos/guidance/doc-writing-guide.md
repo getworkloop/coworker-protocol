@@ -23,17 +23,29 @@ An example illustrates a concept. A sample is a passage you can use to
 calibrate a judgment about a specific dimension of the work. A grader
 evaluates that dimension in context and gives it a dimension score.
 
-Give each grader a linkable heading. Put each sample in its own RBel
-`string` block with a stable `id` and a named `bind`. Put an explicit Markdown
-anchor with the same ID next to the block so fragment links keep working
-when you edit the heading or sample text.
-Beside each sample link, give the score and explain what earned it. The same
-passage can earn different scores under different graders.
-
 Use `+1` when the sample meets the criterion, `+2` for strong execution, and
 `+3` for exemplary execution. Use `0` when the criterion doesn’t apply.
 Use `−1` for a minor miss, `−2` for a substantial miss, and `−3` when the sample
 demonstrates what the criterion is meant to prevent.
+
+### Add a sample
+
+1. **Choose what to show.** Pick a short passage that helps a reader recognize
+   a score for a specific grader. Give enough context to explain what the
+   writer was trying to do. Cite the source of a real excerpt or label a
+   fictional one.
+2. **Save the passage.** Use a topic file under `samples/` with the
+   `.rbel.md` extension. Give each passage a heading with an explicit ID,
+   such as `## Blunt reply {#blunt-reply}`. Keep the ID stable when the
+   heading changes. Put the passage in its own RBel `string` block with a
+   named binding, such as `bind=draft-deadline-blunt-reply`.
+3. **Link and score it.** Under the grader, link to the passage using the
+   relative path and fragment, such as
+   `./samples/draft-deadline.rbel.md#blunt-reply`. Put the dimension score
+   beside the link and explain what earned it. Reuse the link under another
+   grader when the same passage shows something worth scoring there.
+4. **Check the reference.** Confirm the link's path and fragment match the
+   intended passage and that the rationale explains the score in context.
 
 ### Concise and curt
 
