@@ -134,7 +134,7 @@ def main():
         starts = Path(directory) / 'starts'
         env = dict(os.environ, RBEL_CODEX=str(fake), RBEL_TEST_CODEX_STARTS=str(starts))
         result = subprocess.run([str(ROOT / 'coworkers/bin/rbel'), '--eval',
-            '(load "areas/cwp/text-adventuring/codex-live-hook.rbel.md")',
+            '(load "areas/cwp/text-adventuring/private-gm-notes.rbel.md")',
             '(if codex/server (err (quote eager-codex-process)))',
             """(if (or (safe (list (codex/invoke-callback (fn () (err 'failed-callback)) nil)))
                        codex/in-callback)

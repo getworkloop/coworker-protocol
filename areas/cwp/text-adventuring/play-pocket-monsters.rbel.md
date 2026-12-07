@@ -14,7 +14,7 @@ loaded in the same REPL; each conversation retains its own thread. Call `(codex/
 ```rbel code=play-pocket-monsters
 (load "instance-pocket-monster.rbel.md")
 (load "play-session.rbel.md")
-(load "codex-live-hook.rbel.md")
+(load "private-gm-notes.rbel.md")
 (set pocket-monster/play (text-adventuring/open-play pocket-monster/graph))
 (def pocket-monster/move (text)
   (text-adventuring/move pocket-monster/play text))
