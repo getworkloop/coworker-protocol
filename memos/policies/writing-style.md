@@ -48,6 +48,16 @@ Try the inverted pyramid when readers may skim or need an answer quickly. Start 
 
 An edit-scope explanation could start with “An edit is in scope when its editor, operation, and resolved target match the grant.” The meeting-room example can then show why that rule matters and how to check it.
 
+## Three-act structure
+
+Try three acts when the reader needs to follow what happens over time. Give each act as much space as the events require.
+
+1. **Setup.** A person asks an AI coworker to change Room 3 to Room 4 and grants the editor permission to patch one document.
+2. **Decision.** The AI submits the patch. The runtime resolves the target and checks the grant.
+3. **Outcome.** The runtime dispatches the matching edit and records the diff. In a second attempt, it denies the edit to a different document before dispatch.
+
+A walkthrough can give the outcome in its opening paragraph and use the three acts to explain how it happened.
+
 ## Prose and executable examples
 
 Introduce a definition close to the code. Explain why it exists, what assumptions it makes, and how to interpret its result. The Bel guide's examples for `atom` state the rule once and use several inputs to show its boundaries.
@@ -58,7 +68,7 @@ Keep the sequence of requests, grants, checks, and outcomes in the trace when th
 
 ## Workspace examples
 
-- [INTENT.md style guide](../policies/intent-style.md)
+- [INTENT.md style guide](intent-style.md)
 
 - [CWP style guide](../../areas/cwp/style-guide.md)
 

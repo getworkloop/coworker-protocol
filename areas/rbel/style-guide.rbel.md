@@ -83,5 +83,5 @@ block, preserve the order of definitions and the directives that control when
 they run. Keep setup close to its first use and put examples after the
 definitions they exercise.
 
-See the [CWP and RBel writing style](../../memos/guidance/writing-style.md)
+See the [CWP and RBel writing style](../../memos/policies/writing-style.md)
 for guidance on prose, walkthroughs, and worked examples.
