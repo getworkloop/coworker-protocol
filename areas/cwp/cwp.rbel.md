@@ -21,7 +21,7 @@ It identifies the coworker, names the adapter, and describes how the
 connection is used. The host associates the coworker with the authenticated
 identity for that connection. Grants govern what the coworker may do.
 
-See [how CWR assembles an execution integration](../cwr/runtime.rbel.md#wire-an-execution-adapter)
+See [the Codex wiring walkthrough](text-adventuring/live-roller-tool.rbel.md#wire-an-execution-adapter)
 for the pack declaration, host registration, and graph setup.
 
 ## CWP Coworker

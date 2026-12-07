@@ -10,6 +10,22 @@ Run this document from the repository root with a signed-in Codex CLI on PATH.
 nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/live-roller-tool.rbel.md
 ```
 
+## Wire an execution adapter
+
+Pocket Monsters connects its game master to Codex through a pack declaration,
+a host registration, and graph setup.
+
+1. The [pack declares the GM's Codex integration](pack.rbel.md)
+   with the name `gm-codex-integration`, the adapter name `gm-codex`, and the
+   mode `response`.
+2. The [host registers the matching adapter](runtime-bindings.rbel.md)
+   as `(gm-codex response handler)`. Its handler receives the session,
+   invocation, source message, and conversation.
+3. The [instance calls `cwr/create-graph`](instance-pocket-monster.rbel.md)
+   with the pack, setup, and registered adapters. CWR checks that the
+   registration matches the declared mode. Selecting that integration for a
+   response invokes the registered handler.
+
 ## Open the adventure
 
 Load Pocket Monsters and CWR's tool adapter. The game opens its conversation

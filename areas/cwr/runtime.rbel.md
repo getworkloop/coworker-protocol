@@ -881,24 +881,8 @@ registration and callable shape, never execute a handler or contact a provider.
 Pack inclusion combines in-memory declarations before parameter expansion and
 validation. Grants use fixture allowlists, and refs use native symbols.
 
-### Wire an execution adapter
-
-Pocket Monsters connects its game master to Codex through a pack declaration,
-a host registration, and graph setup.
-
-1. The [pack declares the GM's Codex integration](../cwp/text-adventuring/pack.rbel.md)
-   with the name `gm-codex-integration`, the adapter name `gm-codex`, and the
-   mode `response`.
-2. The [host registers the matching adapter](../cwp/text-adventuring/runtime-bindings.rbel.md)
-   as `(gm-codex response handler)`. Its handler receives the session,
-   invocation, source message, and conversation.
-3. The [instance calls `cwr/create-graph`](../cwp/text-adventuring/instance-pocket-monster.rbel.md)
-   with the pack, setup, and registered adapters. CWR checks that the
-   registration matches the declared mode. Selecting that integration for a
-   response invokes the registered handler.
-
-The [live Roller walkthrough](../cwp/text-adventuring/live-roller-tool.rbel.md)
-runs a response through this setup.
+See the [Codex wiring walkthrough](../cwp/text-adventuring/live-roller-tool.rbel.md#wire-an-execution-adapter)
+for an example of a pack and host registration assembled together.
 
 ```rbel code=assembly-values
 (def cwr/assembly-record-p (record)
