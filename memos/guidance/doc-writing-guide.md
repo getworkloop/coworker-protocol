@@ -23,7 +23,10 @@ An example illustrates a concept. A sample is a passage you can use to
 calibrate a judgment about a specific dimension of the work. A grader
 evaluates that dimension in context and gives it a dimension score.
 
-Give each grader and sample passage a heading so readers can link to it.
+Give each grader a linkable heading. Put each sample in its own RBel
+`string` block with a stable `id` and a named `bind`. Put an explicit Markdown
+anchor with the same ID next to the block so fragment links keep working
+when you edit the heading or sample text.
 Beside each sample link, give the score and explain what earned it. The same
 passage can earn different scores under different graders.
 
