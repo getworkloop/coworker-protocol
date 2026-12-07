@@ -64,7 +64,7 @@ for line in sys.stdin:
         for other in threads:
             if other != thread:
                 assert f'PRIVATE {other} notes' not in prompt, prompt
-        assert 'gm-notes.rbel.md' in prompt and 'RBel data structures' not in prompt, prompt
+        assert 'Private GM notes from earlier turns:' in prompt and 'RBel data structures' not in prompt, prompt
         assert params['outputSchema']['required'] == ['reply', 'notes']
         threads[thread] += 1
         turn = f'{thread}-turn-{threads[thread]}'
