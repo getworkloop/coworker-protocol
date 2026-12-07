@@ -1,0 +1,233 @@
+{
+  "character": {
+    "medianMs": 23.250249999999994,
+    "pairs": 13247,
+    "runs": [
+      {
+        "operation": "character",
+        "ms": 24.102165999999954,
+        "pairs": 13247
+      },
+      {
+        "operation": "character",
+        "ms": 23.250249999999994,
+        "pairs": 13247
+      },
+      {
+        "operation": "character",
+        "ms": 23.216000000000008,
+        "pairs": 13247
+      }
+    ]
+  },
+  "number-call": {
+    "medianMs": 21.671749999999975,
+    "pairs": 12884,
+    "runs": [
+      {
+        "operation": "number-call",
+        "ms": 21.571124999999995,
+        "pairs": 12884
+      },
+      {
+        "operation": "number-call",
+        "ms": 21.671749999999975,
+        "pairs": 12884
+      },
+      {
+        "operation": "number-call",
+        "ms": 22.542291999999975,
+        "pairs": 12884
+      }
+    ]
+  },
+  "nth": {
+    "medianMs": 21.417791000000022,
+    "pairs": 12651,
+    "runs": [
+      {
+        "operation": "nth",
+        "ms": 21.417791000000022,
+        "pairs": 12651
+      },
+      {
+        "operation": "nth",
+        "ms": 21.51183400000002,
+        "pairs": 12651
+      },
+      {
+        "operation": "nth",
+        "ms": 21.195625000000007,
+        "pairs": 12651
+      }
+    ]
+  },
+  "nth-1": {
+    "medianMs": 4.655875000000037,
+    "pairs": 506,
+    "runs": [
+      {
+        "operation": "nth-1",
+        "ms": 4.64058399999999,
+        "pairs": 506
+      },
+      {
+        "operation": "nth-1",
+        "ms": 5.2542909999999665,
+        "pairs": 506
+      },
+      {
+        "operation": "nth-1",
+        "ms": 4.655875000000037,
+        "pairs": 506
+      }
+    ]
+  },
+  "nth-8": {
+    "medianMs": 6.414709000000016,
+    "pairs": 1958,
+    "runs": [
+      {
+        "operation": "nth-8",
+        "ms": 6.414709000000016,
+        "pairs": 1958
+      },
+      {
+        "operation": "nth-8",
+        "ms": 6.438791999999978,
+        "pairs": 1958
+      },
+      {
+        "operation": "nth-8",
+        "ms": 6.393250000000023,
+        "pairs": 1958
+      }
+    ]
+  },
+  "nth-32": {
+    "medianMs": 9.838874999999973,
+    "pairs": 5384,
+    "runs": [
+      {
+        "operation": "nth-32",
+        "ms": 9.838874999999973,
+        "pairs": 5384
+      },
+      {
+        "operation": "nth-32",
+        "ms": 9.753083000000004,
+        "pairs": 5384
+      },
+      {
+        "operation": "nth-32",
+        "ms": 10.447000000000003,
+        "pairs": 5384
+      }
+    ]
+  },
+  "add": {
+    "medianMs": 4.775832999999977,
+    "pairs": 536,
+    "runs": [
+      {
+        "operation": "add",
+        "ms": 4.732209000000012,
+        "pairs": 536
+      },
+      {
+        "operation": "add",
+        "ms": 4.775832999999977,
+        "pairs": 536
+      },
+      {
+        "operation": "add",
+        "ms": 4.868792000000042,
+        "pairs": 536
+      }
+    ]
+  },
+  "subtract": {
+    "medianMs": 5.331125000000043,
+    "pairs": 535,
+    "runs": [
+      {
+        "operation": "subtract",
+        "ms": 5.26483300000001,
+        "pairs": 535
+      },
+      {
+        "operation": "subtract",
+        "ms": 5.484666000000004,
+        "pairs": 535
+      },
+      {
+        "operation": "subtract",
+        "ms": 5.331125000000043,
+        "pairs": 535
+      }
+    ]
+  },
+  "predicate": {
+    "medianMs": 4.267417000000023,
+    "pairs": 387,
+    "runs": [
+      {
+        "operation": "predicate",
+        "ms": 4.2239999999999895,
+        "pairs": 387
+      },
+      {
+        "operation": "predicate",
+        "ms": 4.267417000000023,
+        "pairs": 387
+      },
+      {
+        "operation": "predicate",
+        "ms": 4.394790999999998,
+        "pairs": 387
+      }
+    ]
+  },
+  "equality": {
+    "medianMs": 1.7521249999999782,
+    "pairs": 271,
+    "runs": [
+      {
+        "operation": "equality",
+        "ms": 1.7930409999999597,
+        "pairs": 271
+      },
+      {
+        "operation": "equality",
+        "ms": 1.7521249999999782,
+        "pairs": 271
+      },
+      {
+        "operation": "equality",
+        "ms": 1.7134159999999952,
+        "pairs": 271
+      }
+    ]
+  },
+  "head": {
+    "medianMs": 0.15770800000001373,
+    "pairs": 288,
+    "runs": [
+      {
+        "operation": "head",
+        "ms": 0.158457999999996,
+        "pairs": 288
+      },
+      {
+        "operation": "head",
+        "ms": 0.15375000000000227,
+        "pairs": 288
+      },
+      {
+        "operation": "head",
+        "ms": 0.15770800000001373,
+        "pairs": 288
+      }
+    ]
+  }
+}

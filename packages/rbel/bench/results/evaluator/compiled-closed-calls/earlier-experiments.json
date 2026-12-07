@@ -1,0 +1,52 @@
+{
+  "direct": {
+    "checkpoint": {
+      "character": 0.588374999999985,
+      "digits": 16.962771000000004
+    },
+    "candidate": {
+      "character": 0.5864789999999971,
+      "digits": 18.00743749999998
+    }
+  },
+  "slots": {
+    "checkpoint": {
+      "character": 0.565103999999991,
+      "digits": 17.07295800000003
+    },
+    "candidate": {
+      "character": 0.5733749999999702,
+      "digits": 18.394499999999994
+    }
+  },
+  "both": {
+    "checkpoint": {
+      "character": 0.563437499999992,
+      "digits": 17.155750000000012
+    },
+    "candidate": {
+      "character": 0.5796244999999942,
+      "digits": 19.55135450000003
+    }
+  },
+  "inlined": {
+    "checkpoint": {
+      "character": 0.581979500000017,
+      "digits": 16.893374999999992
+    },
+    "candidate": {
+      "character": 0.5801874999999939,
+      "digits": 15.668896000000018
+    }
+  },
+  "expanded": {
+    "checkpoint": {
+      "character": 0.5624169999999538,
+      "digits": 17.121396000000004
+    },
+    "candidate": {
+      "character": 0.5644580000000019,
+      "digits": 16.54479200000003
+    }
+  }
+}

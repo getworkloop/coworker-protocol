@@ -1,0 +1,44 @@
+--- a/build.py
++++ b/build.py
+@@ -15,7 +15,8 @@
+ from reference import generate as generate_reference
+ 
+ HERE = Path(__file__).resolve().parent
+-PACKAGE = HERE.parent.parent
++from closed_driver import compile_closed_calls
++PACKAGE = Path(json.loads((HERE / "closed-settings.json").read_text())["package"])
+ 
+ 
+ def tool(name, override=None, directory=None):
+@@ -45,6 +46,7 @@
+ 
+ 
+ def compile_runtime(reader, work, wabt, compiler, sources):
++    compile_closed_calls(reader, work)
+     generate_reference(work / "reference.inc")
+     definitions = generate_library(compiler, sources, work / "library.inc")
+     generate(json.loads(reader), work / "bodies.inc")
+--- a/compiled-values.h
++++ b/compiled-values.h
+@@ -695,7 +695,10 @@
+ }
+ static int ge_has_protection;
+ static Gen ge_value_epoch(void) { return rworldgen() + watched_writes; }
++#include "partial.h"
+ static V ge_memoexec(V fn, V args, V env) {
++  V folded;
++  if(pe_call(fn,args,&folded))return folded;
+   if (private_dynamic || !dynamic_id || !ge_has_protection || ge_top >= 48 ||
+       fn < 0 || !ge_tag(fn, sy(CLO)) || !is_global(fn) ||
+       (ge_template && (ge_template < 0 || !is_global(ge_template))))
+--- a/link.py
++++ b/link.py
+@@ -162,7 +162,7 @@
+              "library_hits", "cached", "recorded", "saved_pairs", "starts", "spec_attempt", "spec_hit", "spec_waste", "spec_calls", "spec_pairs", "spec_macro_hit", "spec_macro_saved", "spec_inner_hit", "spec_inner_saved","dynamic_entries", "dynamic_returns",
+              "hot_verify", "hot_verified", "hot_reason", "hot_loops", "hot_iterations",
+              "hot_arith", "hot_virtual", "hot_quotes", "hot_draw", "hot_undo", "hot_local",
+-             "hot_commit", "hot_scope", "hot_lexical", "composed_calls", "temporary_reclaimed", "peak_nesting", "trial_steps"]
++             "hot_commit", "hot_scope", "hot_lexical", "composed_calls", "temporary_reclaimed", "peak_nesting", "trial_steps", "residual_calls", "residual_coins", "residual_pairs", "residual_misses", "residual_dynamic"]
+     helpers["rmetric"] = "(param i32 i32)" + "".join(
+         f"(if (i32.eq (local.get 0)(i32.const {i}))(then "
+         f"(global.set $region-{name} (i32.add (global.get $region-{name})(local.get 1)))(return)))"

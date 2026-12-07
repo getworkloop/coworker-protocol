@@ -1,0 +1,1715 @@
+[
+  {
+    "op": "literal",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": [
+        "item",
+        "item",
+        "item"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "item",
+        "item",
+        "item"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "coins",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": [
+        "t",
+        null,
+        null,
+        "t"
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "t",
+        null,
+        null,
+        "t"
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "sharing",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": [
+        "t",
+        "t",
+        null
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "t",
+        "t",
+        null
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "order",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": [
+        [
+          "t",
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          "t"
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t",
+        null
+      ]
+    },
+    "actual": {
+      "value": [
+        [
+          "t",
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          "t"
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t",
+        null
+      ]
+    }
+  },
+  {
+    "op": "scope",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "location",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": [
+        "t",
+        "t"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "t",
+        "t"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "handler",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": [
+        "caught",
+        "caught",
+        "caught"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "caught",
+        "caught",
+        "caught"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "shadow",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": "shadowed",
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": "shadowed",
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "escape",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": "escaped",
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        null
+      ]
+    },
+    "actual": {
+      "value": "escaped",
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        null
+      ]
+    }
+  },
+  {
+    "op": "save",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": [
+        "first",
+        "second"
+      ],
+      "resumes": [
+        [
+          "first",
+          "second",
+          "again",
+          "second"
+        ],
+        [
+          "first",
+          "second",
+          "again",
+          "second",
+          "again",
+          "second"
+        ]
+      ],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "first",
+        "second"
+      ],
+      "resumes": [
+        [
+          "first",
+          "second",
+          "again",
+          "second"
+        ],
+        [
+          "first",
+          "second",
+          "again",
+          "second",
+          "again",
+          "second"
+        ]
+      ],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "edit-macro",
+    "seed": 0,
+    "equal": true,
+    "expected": {
+      "value": null,
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": null,
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "literal",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": [
+        "item",
+        "item",
+        "item"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "item",
+        "item",
+        "item"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "coins",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": [
+        "t",
+        null,
+        null,
+        null
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        "t",
+        null,
+        "t",
+        null,
+        "t",
+        null,
+        null
+      ]
+    },
+    "actual": {
+      "value": [
+        "t",
+        null,
+        null,
+        null
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        "t",
+        null,
+        "t",
+        null,
+        "t",
+        null,
+        null
+      ]
+    }
+  },
+  {
+    "op": "sharing",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": [
+        "t",
+        "t",
+        null
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "t",
+        "t",
+        null
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "order",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": [
+        [
+          "t",
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          "t"
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        "t",
+        null,
+        "t",
+        null
+      ]
+    },
+    "actual": {
+      "value": [
+        [
+          "t",
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          "t"
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        "t",
+        null,
+        "t",
+        null
+      ]
+    }
+  },
+  {
+    "op": "scope",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "location",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": [
+        "t",
+        "t"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "t",
+        "t"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "handler",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": [
+        "caught",
+        "caught",
+        "caught"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "caught",
+        "caught",
+        "caught"
+      ],
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "shadow",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": "shadowed",
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": "shadowed",
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "escape",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": "escaped",
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t",
+        null
+      ]
+    },
+    "actual": {
+      "value": "escaped",
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t",
+        null
+      ]
+    }
+  },
+  {
+    "op": "save",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": [
+        "first",
+        "second"
+      ],
+      "resumes": [
+        [
+          "first",
+          "second",
+          "again",
+          "second"
+        ],
+        [
+          "first",
+          "second",
+          "again",
+          "second",
+          "again",
+          "second"
+        ]
+      ],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "first",
+        "second"
+      ],
+      "resumes": [
+        [
+          "first",
+          "second",
+          "again",
+          "second"
+        ],
+        [
+          "first",
+          "second",
+          "again",
+          "second",
+          "again",
+          "second"
+        ]
+      ],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "edit-macro",
+    "seed": 42,
+    "equal": true,
+    "expected": {
+      "value": null,
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    },
+    "actual": {
+      "value": null,
+      "resumes": [],
+      "following": [
+        "t",
+        null,
+        null,
+        null,
+        null,
+        "t",
+        null,
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "literal",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": [
+        "item",
+        "item",
+        "item"
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "item",
+        "item",
+        "item"
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "coins",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": [
+        null,
+        null,
+        "t",
+        null
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        "t",
+        "t",
+        "t",
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        null,
+        null,
+        "t",
+        null
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        "t",
+        "t",
+        "t",
+        "t",
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "sharing",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": [
+        "t",
+        "t",
+        null
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "t",
+        "t",
+        null
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "order",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": [
+        [
+          null,
+          null,
+          "t"
+        ],
+        [
+          "t",
+          null,
+          null
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        null,
+        "t",
+        "t",
+        "t",
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        [
+          null,
+          null,
+          "t"
+        ],
+        [
+          "t",
+          null,
+          null
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        null,
+        "t",
+        "t",
+        "t",
+        "t",
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "scope",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "location",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": [
+        "t",
+        "t"
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "t",
+        "t"
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "handler",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": [
+        "caught",
+        "caught",
+        "caught"
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "caught",
+        "caught",
+        "caught"
+      ],
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "shadow",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": "shadowed",
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": "shadowed",
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "escape",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": "escaped",
+      "resumes": [],
+      "following": [
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": "escaped",
+      "resumes": [],
+      "following": [
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t",
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "save",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": [
+        "first",
+        "second"
+      ],
+      "resumes": [
+        [
+          "first",
+          "second",
+          "again",
+          "second"
+        ],
+        [
+          "first",
+          "second",
+          "again",
+          "second",
+          "again",
+          "second"
+        ]
+      ],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": [
+        "first",
+        "second"
+      ],
+      "resumes": [
+        [
+          "first",
+          "second",
+          "again",
+          "second"
+        ],
+        [
+          "first",
+          "second",
+          "again",
+          "second",
+          "again",
+          "second"
+        ]
+      ],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    }
+  },
+  {
+    "op": "edit-macro",
+    "seed": 99,
+    "equal": true,
+    "expected": {
+      "value": null,
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    },
+    "actual": {
+      "value": null,
+      "resumes": [],
+      "following": [
+        null,
+        null,
+        "t",
+        null,
+        null,
+        null,
+        "t",
+        "t"
+      ]
+    }
+  }
+]

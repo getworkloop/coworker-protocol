@@ -1,0 +1,134 @@
+{
+  "measuredAt": "2026-11-22T17:46:17.839Z",
+  "host": {
+    "platform": "darwin",
+    "release": "27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4 Max",
+    "node": "v26.12.0",
+    "v8": "14.6.202.34-node.39"
+  },
+  "compilerSha256": "34d08931076ca7825bbe34007ea4f8cfd85f0eda33f094640b5e808c7f555295",
+  "assemblerSha256": "03a9d82d25f372d735eb8c8a27373012d3e7a072a4258f3f5a3a4bd004e4a703",
+  "chapterSha256": "109aeebbfca167f0e35494bf9c0294013dc3fb88a6a9e0bbfcf700a4068dd3e2",
+  "pairCells": 4194304,
+  "benchmarks": [
+    {
+      "name": "rev-direct",
+      "source": "bench-rev.rbel",
+      "watSha256": "4f4a3ccae2401bcad736f6afffb57c2bedc0793e88d2e4919bd89a2cd719aae6",
+      "trials": 5,
+      "warmups": 4,
+      "batches": 5,
+      "callsPerBatch": 32,
+      "median": {
+        "emitMs": 8129.340208000001,
+        "assembleMs": 862.3475829999952,
+        "firstResultMs": 2662.8207919999986,
+        "callMs": 3.408298156249998,
+        "pairsPerCall": 34440
+      },
+      "samples": [
+        {
+          "emitMs": 10035.057042,
+          "assembleMs": 959.3216670000002,
+          "firstResultMs": 2955.812334,
+          "callMs": 3.688588531249991,
+          "pairsPerCall": 34440
+        },
+        {
+          "emitMs": 7786.7044160000005,
+          "assembleMs": 779.461292,
+          "firstResultMs": 2662.8207919999986,
+          "callMs": 3.408298156249998,
+          "pairsPerCall": 34440
+        },
+        {
+          "emitMs": 7825.124417000003,
+          "assembleMs": 862.3475829999952,
+          "firstResultMs": 2076.2831250000017,
+          "callMs": 2.920994781249874,
+          "pairsPerCall": 34440
+        },
+        {
+          "emitMs": 8129.340208000001,
+          "assembleMs": 856.9327909999993,
+          "firstResultMs": 2170.745541000004,
+          "callMs": 3.2442044062499917,
+          "pairsPerCall": 34440
+        },
+        {
+          "emitMs": 8264.522666999997,
+          "assembleMs": 1303.3521669999973,
+          "firstResultMs": 2920.8171250000014,
+          "callMs": 3.562664062500062,
+          "pairsPerCall": 34440
+        }
+      ]
+    },
+    {
+      "name": "rev-pg-evaluator",
+      "source": "bel-evaluator.rbel",
+      "watSha256": "5b04dfe6ee71d8b641f4a9bb1db4b15f0cb65700f83a2881d74c472a964c0564",
+      "trials": 3,
+      "warmups": 0,
+      "batches": 1,
+      "callsPerBatch": 1,
+      "median": {
+        "emitMs": 7251.503583000012,
+        "assembleMs": 739.1772920000076,
+        "firstResultMs": 12320.914791999996,
+        "callMs": 13338.564000000013,
+        "pairsPerCall": 147438242
+      },
+      "samples": [
+        {
+          "emitMs": 8868.386250000003,
+          "assembleMs": 877.8015000000014,
+          "firstResultMs": 14441.295167000004,
+          "callMs": 15385.665083999993,
+          "pairsPerCall": 147438242
+        },
+        {
+          "emitMs": 7251.503583000012,
+          "assembleMs": 739.1772920000076,
+          "firstResultMs": 12320.914791999996,
+          "callMs": 9783.900041999994,
+          "pairsPerCall": 147438242
+        },
+        {
+          "emitMs": 6221.536541000009,
+          "assembleMs": 614.0451250000042,
+          "firstResultMs": 12235.470791,
+          "callMs": 13338.564000000013,
+          "pairsPerCall": 147438242
+        }
+      ]
+    },
+    {
+      "name": "file-load",
+      "source": "bench-file-load.rbel",
+      "watSha256": "807cfb444b95f53858bf0124a839bc84ea8f010c278a4dfae9e2362498c70a88",
+      "trials": 1,
+      "warmups": 0,
+      "batches": 1,
+      "callsPerBatch": 1,
+      "median": {
+        "emitMs": 8392.528417000023,
+        "assembleMs": 979.2277499999909,
+        "firstResultMs": 18152.948542,
+        "callMs": 432510.61795900005,
+        "pairsPerCall": 6081032178
+      },
+      "samples": [
+        {
+          "emitMs": 8392.528417000023,
+          "assembleMs": 979.2277499999909,
+          "firstResultMs": 18152.948542,
+          "callMs": 432510.61795900005,
+          "pairsPerCall": 6081032178
+        }
+      ]
+    }
+  ]
+}

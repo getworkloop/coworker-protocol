@@ -1,0 +1,24 @@
+(import "literate/bel.rbel.md")
+
+(def run (op)
+  (if (id op 'character) (nchar 65)
+      (id op 'digits) (trial-collect 10 (fn () (trial-random 10)))
+      (id op 'ten-literals) (trial-collect 10 (fn () 'x))
+      (id op 'ten-coins) (trial-collect 10 (fn () (coin)))
+      (id op 'read-four) (read (list "0101") 2)
+      (id op 'coin) (coin) nil))
+
+(def trial-collect-step (index limit reversed next)
+  (if (<= index limit)
+      (let value (next)
+        (trial-collect-step (+ index 1) limit (cons value reversed) next))
+      (rev reversed)))
+
+(def trial-collect (limit next) (trial-collect-step 1 limit nil next))
+(def trial-random-bits (n)
+  (read (list (trial-collect n (fn () (if (coin) \0 \1)))) 2))
+(def trial-accept (n value)
+  (if (< value n) value (trial-accept n (trial-random-bits (clog2 n)))))
+(def trial-random ((t n pint))
+  (trial-accept n (trial-random-bits (clog2 n))))
+

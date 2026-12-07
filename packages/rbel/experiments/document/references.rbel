@@ -1,0 +1,36 @@
+(def document-blocks blocks blocks)
+(def section (name heading . children)
+  (join 'section (join name (join heading children))))
+(def paragraph (text) (join 'paragraph (join text nil)))
+(def code-block fields (join 'code-block fields))
+(def example (name expression expected)
+  (join 'example (join name (join expression (join expected nil)))))
+(def document-fence (opening block closing) block)
+
+(def find-section (blocks name)
+  (if blocks
+    (let block (car blocks)
+      (if (id (car block) 'section)
+        (if (id (car (cdr block)) name) block
+          (let found (find-section (cdr (cdr (cdr block))) name)
+            (if found found (find-section (cdr blocks) name))))
+        (find-section (cdr blocks) name)))
+    nil))
+
+(def render-prose (s)
+  (doc-paragraphs (cdr (cdr (cdr s))) nil))
+
+(def doc-paragraphs (blocks tail)
+  (if blocks
+    (let block (car blocks)
+      (let rest (doc-paragraphs (cdr blocks) tail)
+        (if (id (car block) 'section)
+              (doc-paragraphs (cdr (cdr (cdr block))) rest)
+            (id (car block) 'paragraph)
+              (doc-text (car (cdr block)) rest)
+            rest)))
+    tail))
+
+(def doc-text (text rest)
+  (if text (join (car text) (doc-text (cdr text) rest))
+    (if rest (join \lf (join \lf rest)) nil)))

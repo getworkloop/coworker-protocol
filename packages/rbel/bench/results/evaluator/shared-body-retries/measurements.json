@@ -1,0 +1,1422 @@
+{
+  "checkpoint": "37054f59b3947baf06a43c73e588f062e123667a",
+  "date": "2026-11-24",
+  "host": {
+    "platform": "darwin",
+    "release": "27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4 Max",
+    "node": "v26.12.0",
+    "v8": "14.6.202.34-node.39"
+  },
+  "pairCells": 4194304,
+  "seed": "0",
+  "wasm": {
+    "nested": {
+      "checkpoint": "28fb1c86aeeb007db315f1bbe86699df67264e719804a5cc26fc6c4f27e9dd6c",
+      "candidate": "75b464f1df8667bbe78599bbfd2b6aa1ef6595cba1f6995aaaf3cb6540069a46"
+    },
+    "guide": {
+      "checkpoint": "c40baf554b94a294e177c0013d12c73d27dbb1e87636a98c2683dd9996a4ba4e",
+      "candidate": "6a94f1f9bffeae7e30a526fc4ccdcd41fc28ed5ef6dedf98e30ffc8e4ce35973"
+    },
+    "closureFixture": {
+      "checkpoint": "3bff6b6dc9a524d44461f2e2a1765f480edbe9d6d35a838a10befddc0658ea3c",
+      "candidate": "f08eb7c6ab7bdb99d623427662e83db5b327c299b31144d0c192b977c4c04e9b"
+    }
+  },
+  "crossClosureTrace": {
+    "bodyAddress": {
+      "groups": 6143,
+      "groupsAcrossClosures": 28,
+      "failuresInCrossClosureGroups": 3804,
+      "wasteInCrossClosureGroups": 21828188
+    },
+    "bodyContents": {
+      "groups": 98,
+      "groupsAcrossClosures": 49,
+      "failuresInCrossClosureGroups": 9870,
+      "wasteInCrossClosureGroups": 57397476
+    },
+    "largestContentGroup": {
+      "distinctClosures": 1262,
+      "distinctBodyAddresses": 1262,
+      "discardedSteps": 7093415,
+      "expensiveSuccessfulTrials": 0
+    },
+    "groupsByDiscardedSteps": [
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 1262,
+        "discardedSteps": 7093415,
+        "closures": 1262,
+        "bodyAddresses": 1262,
+        "expensiveSuccesses": 0,
+        "fingerprint": "965f5024-d5f5ca12",
+        "nodes": 139,
+        "representativeBody": "(if ((nil)) (let it ((nil)) (mev s (cons e r) m)) (iflet it (variable e) (vref e a s r m) (no (proper e)) (sigerr (quote malformed) s r m) (get (car e) forms id) ((cdr it) (cdr e) a s r m) (evcall e a s r m)))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 1211,
+        "discardedSteps": 6973013,
+        "closures": 1211,
+        "bodyAddresses": 1211,
+        "expensiveSuccesses": 0,
+        "fingerprint": "bf4c16fa-b2217c4a",
+        "nodes": 117,
+        "representativeBody": "(if ((nil)) (let it ((nil)) (vref e a s r m)) (iflet it (no (proper e)) (sigerr (quote malformed) s r m) (get (car e) forms id) ((cdr it) (cdr e) a s r m) (evcall e a s r m)))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 822,
+        "discardedSteps": 5094300,
+        "closures": 822,
+        "bodyAddresses": 822,
+        "expensiveSuccesses": 0,
+        "fingerprint": "2faff05c-398c0bf8",
+        "nodes": 63,
+        "representativeBody": "(if ((nil)) (let it ((nil)) ((cdr it) (cdr e) a s r m)) (iflet it (evcall e a s r m)))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 823,
+        "discardedSteps": 5074790,
+        "closures": 823,
+        "bodyAddresses": 823,
+        "expensiveSuccesses": 0,
+        "fingerprint": "4585946d-6af27775",
+        "nodes": 93,
+        "representativeBody": "(if ((nil)) (let it ((nil)) (sigerr (quote malformed) s r m)) (iflet it (get (car e) forms id) ((cdr it) (cdr e) a s r m) (evcall e a s r m)))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 587,
+        "discardedSteps": 3553588,
+        "closures": 587,
+        "bodyAddresses": 587,
+        "expensiveSuccesses": 0,
+        "fingerprint": "2fbf8c5c-a5799f00",
+        "nodes": 143,
+        "representativeBody": "(if (= ((nil)) (quote fut)) ((cadr e) s r m) (case ((nil)) bind (mev s r m) loc (sigerr (quote unfindable) s r m) prot (mev (cons (list (cadr e) a) (fu (s r m) (mev s (cdr r) m)) s) r m) (sigerr (quote unknown-mark) s r m)))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 587,
+        "discardedSteps": 3544526,
+        "closures": 587,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "604d30d9-9879086b",
+        "nodes": 21,
+        "representativeBody": "((cdr it) (cdr e) a s r m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 460,
+        "discardedSteps": 2450063,
+        "closures": 230,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "4ce87eb2-23286bd2",
+        "nodes": 17,
+        "representativeBody": "(evcall2 (cdr e) a s r m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 386,
+        "discardedSteps": 1933201,
+        "closures": 386,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "3dc2d965-65fa13c1",
+        "nodes": 181,
+        "representativeBody": "(if (inwhere s) (aif (or (lookup v a s g) (and (car (inwhere s)) (let cell (cons v nil) (xdr g (cons cell (cdr g))) cell))) (mev (cdr s) (cons (list it (quote d)) r) m) (sigerr (quote unbound) s r m)) (aif (lookup v a s g) (mev s (cons (cdr it) r) m) (sigerr (list (quote unboundb) v) s r m)))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 386,
+        "discardedSteps": 1932647,
+        "closures": 386,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "8327a56d-e9470311",
+        "nodes": 13,
+        "representativeBody": "(vref e a s r m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 385,
+        "discardedSteps": 1866465,
+        "closures": 385,
+        "bodyAddresses": 385,
+        "expensiveSuccesses": 0,
+        "fingerprint": "1e94f941-82651da3",
+        "nodes": 69,
+        "representativeBody": "(if ((nil)) (let it ((nil)) (mev s (cons (cdr it) r) m)) (iflet it (sigerr (list (quote unboundb) v) s r m)))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 385,
+        "discardedSteps": 1798409,
+        "closures": 385,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "ddd6808c-e6353414",
+        "nodes": 19,
+        "representativeBody": "(mev s (cons (cdr it) r) m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 235,
+        "discardedSteps": 1336210,
+        "closures": 235,
+        "bodyAddresses": 235,
+        "expensiveSuccesses": 0,
+        "fingerprint": "c41b8aff-711b68a7",
+        "nodes": 55,
+        "representativeBody": "(if ((nil)) ((nil)) (or (get e g id) (case e scope (cons e a) globe (cons e g))))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 235,
+        "discardedSteps": 1324110,
+        "closures": 235,
+        "bodyAddresses": 235,
+        "expensiveSuccesses": 0,
+        "fingerprint": "ba185c41-941bea8d",
+        "nodes": 65,
+        "representativeBody": "(if ((nil)) ((nil)) (or (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g))))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 210,
+        "discardedSteps": 1300684,
+        "closures": 210,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "3378b077-d58acc95",
+        "nodes": 155,
+        "representativeBody": "(if (no pat) (if arg (sigerr (quote overargs) s r m) (ret env)) (literal pat) (sigerr (quote literal-parm) s r m) (variable pat) (ret (cons (cons pat arg) env)) (caris pat t) (typecheck (cdr pat) arg env s r m) (caris pat o) (pass (cadr pat) arg env s r m) (destructure pat arg env s r m))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 160,
+        "discardedSteps": 1168628,
+        "closures": 80,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "69151c75-38fb17b3",
+        "nodes": 37,
+        "representativeBody": "(let (args r2) (snap es r) (applyf op (rev args) a s r2 m))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 153,
+        "discardedSteps": 942370,
+        "closures": 153,
+        "bodyAddresses": 153,
+        "expensiveSuccesses": 0,
+        "fingerprint": "22fb8496-6a27dde8",
+        "nodes": 77,
+        "representativeBody": "(if (caris ((nil)) ((nil)) id) (let v (cdr ((nil))) (sigerr v s r m)) (let v ((nil)) (mev s (cons v r) m)))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 139,
+        "discardedSteps": 865126,
+        "closures": 139,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "8ae45f47-ae9bfa05",
+        "nodes": 15,
+        "representativeBody": "(mev s (cons v r) m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 136,
+        "discardedSteps": 833100,
+        "closures": 68,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "431ee21f-da335b79",
+        "nodes": 19,
+        "representativeBody": "(pass p (car arg) env s r m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 138,
+        "discardedSteps": 799972,
+        "closures": 138,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "926fe53f-e70cb8dd",
+        "nodes": 15,
+        "representativeBody": "(mev s (cons _ r) m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 128,
+        "discardedSteps": 710064,
+        "closures": 64,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "e905ed3f-f8a0632b",
+        "nodes": 27,
+        "representativeBody": "(pass ps (cdr arg) (car r) s (cdr r) m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 104,
+        "discardedSteps": 682978,
+        "closures": 52,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "f52ce95d-e7ad04c5",
+        "nodes": 29,
+        "representativeBody": "(mev (cons (list body (car r)) s) (cdr r) m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 78,
+        "discardedSteps": 585103,
+        "closures": 78,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "aae47bc1-8d81399d",
+        "nodes": 53,
+        "representativeBody": "(if (and (okenv env) (okparms parms)) (applyclo parms args env body s r m) (sigerr (quote bad-clo) s r m))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 78,
+        "discardedSteps": 583981,
+        "closures": 78,
+        "bodyAddresses": 78,
+        "expensiveSuccesses": 0,
+        "fingerprint": "448c8972-ded3f632",
+        "nodes": 317,
+        "representativeBody": "(if (= ((nil)) (quote clo)) (let ((o env) . ((o parms) . ((o body) . extra))) rest (if (and (okenv env) (okparms parms)) (applyclo parms args env body s r m) (sigerr (quote bad-clo) s r m))) (case ((nil)) mac (applym f (map (fn (_) (list (quote quote) _)) args) a s r m) cont (let ((o s2) . ((o r2) . extra)) rest (if (and (okstack s2) (proper r2)) (applycont s2 r2 args s r m) (sigerr (quote bad-cont) s r m))) (aif (get tag virfns) (let e ((cdr it) f (map (fn (_) (list (quote quote) _)) args)) (mev (cons (list e a) s) r m)) (sigerr (quote unapplyable) s r m))))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 80,
+        "discardedSteps": 583338,
+        "closures": 80,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "82e2d3a7-cfb35db1",
+        "nodes": 19,
+        "representativeBody": "(applyf op (rev args) a s r2 m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 81,
+        "discardedSteps": 582429,
+        "closures": 81,
+        "bodyAddresses": 81,
+        "expensiveSuccesses": 0,
+        "fingerprint": "e4e13886-22b73d02",
+        "nodes": 377,
+        "representativeBody": "(if ((nil)) (let it ((nil)) ((cadr it) f args a s r m)) (iflet it (let (tag . rest) (cdr f) (case tag prim (applyprim (car rest) args s r m) clo (let ((o env) . ((o parms) . ((o body) . extra))) rest (if (and (okenv env) (okparms parms)) (applyclo parms args env body s r m) (sigerr (quote bad-clo) s r m))) mac (applym f (map (fn (_) (list (quote quote) _)) args) a s r m) cont (let ((o s2) . ((o r2) . extra)) rest (if (and (okstack s2) (proper r2)) (applycont s2 r2 args s r m) (sigerr (quote bad-cont) s r m))) (aif (get tag virfns) (let e ((cdr it) f (map (fn (_) (list (quote quote) _)) args)) (mev (cons (list e a) s) r m)) (sigerr (quote unapplyable) s r m))))))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 78,
+        "discardedSteps": 581822,
+        "closures": 78,
+        "bodyAddresses": 78,
+        "expensiveSuccesses": 0,
+        "fingerprint": "fd75a326-14d70794",
+        "nodes": 337,
+        "representativeBody": "(if (= ((nil)) (quote prim)) (applyprim (car rest) args s r m) (case ((nil)) clo (let ((o env) . ((o parms) . ((o body) . extra))) rest (if (and (okenv env) (okparms parms)) (applyclo parms args env body s r m) (sigerr (quote bad-clo) s r m))) mac (applym f (map (fn (_) (list (quote quote) _)) args) a s r m) cont (let ((o s2) . ((o r2) . extra)) rest (if (and (okstack s2) (proper r2)) (applycont s2 r2 args s r m) (sigerr (quote bad-cont) s r m))) (aif (get tag virfns) (let e ((cdr it) f (map (fn (_) (list (quote quote) _)) args)) (mev (cons (list e a) s) r m)) (sigerr (quote unapplyable) s r m))))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 79,
+        "discardedSteps": 580960,
+        "closures": 79,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "8856a2ec-9c4f4da6",
+        "nodes": 315,
+        "representativeBody": "(case tag prim (applyprim (car rest) args s r m) clo (let ((o env) . ((o parms) . ((o body) . extra))) rest (if (and (okenv env) (okparms parms)) (applyclo parms args env body s r m) (sigerr (quote bad-clo) s r m))) mac (applym f (map (fn (_) (list (quote quote) _)) args) a s r m) cont (let ((o s2) . ((o r2) . extra)) rest (if (and (okstack s2) (proper r2)) (applycont s2 r2 args s r m) (sigerr (quote bad-cont) s r m))) (aif (get tag virfns) (let e ((cdr it) f (map (fn (_) (list (quote quote) _)) args)) (mev (cons (list e a) s) r m)) (sigerr (quote unapplyable) s r m)))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 78,
+        "discardedSteps": 528529,
+        "closures": 78,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "bdcbedfc-d2914f80",
+        "nodes": 15,
+        "representativeBody": "(pass parms args env s r m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 56,
+        "discardedSteps": 400954,
+        "closures": 56,
+        "bodyAddresses": 56,
+        "expensiveSuccesses": 0,
+        "fingerprint": "a4a7979f-18d8c275",
+        "nodes": 215,
+        "representativeBody": "(if (caris ((nil)) ((nil)) id) (let ((nil)) (cdr ((nil))) (apply sigerr (quote bad-form) (cddr ((nil))))) (let ((nil)) ((nil)) (let (es) ((nil)) (let (a s r m) (cdr ((nil))) (if (no es) (mev s (cons nil r) m) (mev (cons (list (car es) a) (if (cdr es) (cons (fu (s r m) (if2 (cdr es) a s r m)) s) s)) r m))))))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 56,
+        "discardedSteps": 376610,
+        "closures": 56,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "144ac43e-553de1a2",
+        "nodes": 97,
+        "representativeBody": "(if (no es) (mev s (cons nil r) m) (mev (cons (list (car es) a) (if (cdr es) (cons (fu (s r m) (if2 (cdr es) a s r m)) s) s)) r m))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 56,
+        "discardedSteps": 375900,
+        "closures": 56,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "59ed555a-19425a84",
+        "nodes": 121,
+        "representativeBody": "(let (a s r m) (cdr ((nil))) (if (no es) (mev s (cons nil r) m) (mev (cons (list (car es) a) (if (cdr es) (cons (fu (s r m) (if2 (cdr es) a s r m)) s) s)) r m)))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 56,
+        "discardedSteps": 375076,
+        "closures": 56,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "7b391f38-7d767354",
+        "nodes": 135,
+        "representativeBody": "(let (es) ((nil)) (let (a s r m) (cdr ((nil))) (if (no es) (mev s (cons nil r) m) (mev (cons (list (car es) a) (if (cdr es) (cons (fu (s r m) (if2 (cdr es) a s r m)) s) s)) r m))))"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 30,
+        "discardedSteps": 216495,
+        "closures": 15,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "badfde62-f0c0f162",
+        "nodes": 17,
+        "representativeBody": "(if2 (cdr es) a s r m)"
+      },
+      {
+        "generation": 1139,
+        "identity": "tree",
+        "expensiveFailures": 48,
+        "discardedSteps": 135746,
+        "closures": 48,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "0e392ebf-d335c55d",
+        "nodes": 15,
+        "representativeBody": "(mev s (cons e r) m)"
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 14,
+        "discardedSteps": 39259,
+        "closures": 14,
+        "bodyAddresses": 14,
+        "expensiveSuccesses": 0,
+        "fingerprint": "965f5024-d5f5ca12",
+        "nodes": 139
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 10,
+        "discardedSteps": 30837,
+        "closures": 10,
+        "bodyAddresses": 10,
+        "expensiveSuccesses": 0,
+        "fingerprint": "4585946d-6af27775",
+        "nodes": 93
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 13,
+        "discardedSteps": 28648,
+        "closures": 13,
+        "bodyAddresses": 13,
+        "expensiveSuccesses": 0,
+        "fingerprint": "bf4c16fa-b2217c4a",
+        "nodes": 117
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 10,
+        "discardedSteps": 23951,
+        "closures": 10,
+        "bodyAddresses": 10,
+        "expensiveSuccesses": 0,
+        "fingerprint": "2faff05c-398c0bf8",
+        "nodes": 63
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 3,
+        "discardedSteps": 15433,
+        "closures": 3,
+        "bodyAddresses": 3,
+        "expensiveSuccesses": 0,
+        "fingerprint": "1e94f941-82651da3",
+        "nodes": 69
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 6,
+        "discardedSteps": 15061,
+        "closures": 6,
+        "bodyAddresses": 6,
+        "expensiveSuccesses": 0,
+        "fingerprint": "2fbf8c5c-a5799f00",
+        "nodes": 143
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 6,
+        "discardedSteps": 12544,
+        "closures": 6,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "604d30d9-9879086b",
+        "nodes": 21,
+        "representativeBody": "((cdr it) (cdr e) a s r m)"
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 4,
+        "discardedSteps": 8874,
+        "closures": 2,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "4ce87eb2-23286bd2",
+        "nodes": 17,
+        "representativeBody": "(evcall2 (cdr e) a s r m)"
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 3,
+        "discardedSteps": 7106,
+        "closures": 3,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "ddd6808c-e6353414",
+        "nodes": 19,
+        "representativeBody": "(mev s (cons (cdr it) r) m)"
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 3,
+        "discardedSteps": 6340,
+        "closures": 3,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "3dc2d965-65fa13c1",
+        "nodes": 181,
+        "representativeBody": "(if (inwhere s) (aif (or (lookup v a s g) (and (car (inwhere s)) (let cell (cons v nil) (xdr g (cons cell (cdr g))) cell))) (mev (cdr s) (cons (list it (quote d)) r) m) (sigerr (quote unbound) s r m)) (aif (lookup v a s g) (mev s (cons (cdr it) r) m) (sigerr (list (quote unboundb) v) s r m)))"
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 3,
+        "discardedSteps": 6330,
+        "closures": 3,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "8327a56d-e9470311",
+        "nodes": 13,
+        "representativeBody": "(vref e a s r m)"
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 3,
+        "discardedSteps": 5993,
+        "closures": 3,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "3378b077-d58acc95",
+        "nodes": 155,
+        "representativeBody": "(if (no pat) (if arg (sigerr (quote overargs) s r m) (ret env)) (literal pat) (sigerr (quote literal-parm) s r m) (variable pat) (ret (cons (cons pat arg) env)) (caris pat t) (typecheck (cdr pat) arg env s r m) (caris pat o) (pass (cadr pat) arg env s r m) (destructure pat arg env s r m))"
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 2,
+        "discardedSteps": 4364,
+        "closures": 2,
+        "bodyAddresses": 2,
+        "expensiveSuccesses": 0,
+        "fingerprint": "c41b8aff-711b68a7",
+        "nodes": 55
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 2,
+        "discardedSteps": 4288,
+        "closures": 2,
+        "bodyAddresses": 2,
+        "expensiveSuccesses": 0,
+        "fingerprint": "ba185c41-941bea8d",
+        "nodes": 65
+      },
+      {
+        "generation": 1138,
+        "identity": "tree",
+        "expensiveFailures": 2,
+        "discardedSteps": 3846,
+        "closures": 2,
+        "bodyAddresses": 1,
+        "expensiveSuccesses": 0,
+        "fingerprint": "926fe53f-e70cb8dd",
+        "nodes": 15,
+        "representativeBody": "(mev s (cons _ r) m)"
+      }
+    ]
+  },
+  "nested": {
+    "pairsMs": [
+      [
+        2555.859084,
+        1472.838833
+      ],
+      [
+        2511.518791,
+        1502.273
+      ],
+      [
+        2523.432084,
+        1471.904375
+      ],
+      [
+        2530.143541,
+        1470.746083
+      ]
+    ],
+    "checkpoint": {
+      "medianMs": 2526.787813,
+      "allocations": 2865735,
+      "region_enters": 160181,
+      "region_returns": 61134,
+      "region_calls": 124842,
+      "region_spec_attempt": 84818,
+      "region_spec_hit": 70854,
+      "region_spec_waste": 60413205,
+      "region_trial_steps": 62983531,
+      "region_world_scans": 2,
+      "region_residual_calls": 0
+    },
+    "candidate": {
+      "medianMs": 1472.371604,
+      "allocations": 2865735,
+      "region_enters": 160181,
+      "region_returns": 61134,
+      "region_calls": 139287,
+      "region_spec_attempt": 84818,
+      "region_spec_hit": 70854,
+      "region_spec_waste": 31935291,
+      "region_trial_steps": 34720557,
+      "region_world_scans": 2,
+      "region_residual_calls": 0
+    }
+  },
+  "swap": {
+    "first": {
+      "checkpointMedianMs": 15.403876,
+      "candidateMedianMs": 15.463938,
+      "pairedMedianRatio": 1.002341,
+      "pairedRatio95Pct": [
+        0.98763,
+        1.01739
+      ],
+      "pairs": [
+        [
+          15.838917,
+          15.412459
+        ],
+        [
+          15.749708,
+          14.891083
+        ],
+        [
+          15.703459,
+          16.179792
+        ],
+        [
+          15.2545,
+          14.862583
+        ],
+        [
+          15.926917,
+          15.426125
+        ],
+        [
+          15.181291,
+          15.082209
+        ],
+        [
+          15.286084,
+          16.175334
+        ],
+        [
+          15.727541,
+          15.577834
+        ],
+        [
+          15.195958,
+          15.460209
+        ],
+        [
+          15.263333,
+          15.0845
+        ],
+        [
+          15.321292,
+          15.446958
+        ],
+        [
+          15.295125,
+          15.590125
+        ],
+        [
+          15.486459,
+          15.539667
+        ],
+        [
+          14.887084,
+          15.844459
+        ],
+        [
+          15.2085,
+          15.517333
+        ],
+        [
+          14.77125,
+          15.420875
+        ],
+        [
+          15.995292,
+          15.467667
+        ],
+        [
+          15.610791,
+          15.708625
+        ],
+        [
+          15.834541,
+          16.049583
+        ],
+        [
+          15.502708,
+          15.522042
+        ],
+        [
+          16.449834,
+          15.498375
+        ],
+        [
+          14.999084,
+          15.417959
+        ],
+        [
+          15.274584,
+          15.289125
+        ],
+        [
+          16.325041,
+          15.263291
+        ]
+      ]
+    },
+    "warm": {
+      "checkpointMedianMs": 2.39923,
+      "candidateMedianMs": 2.363626,
+      "pairedMedianRatio": 0.98946,
+      "pairedRatio95Pct": [
+        0.964607,
+        1.00841
+      ],
+      "pairs": [
+        [
+          2.356333,
+          2.513166
+        ],
+        [
+          2.466208,
+          2.36675
+        ],
+        [
+          2.311333,
+          2.447625
+        ],
+        [
+          2.566375,
+          2.363584
+        ],
+        [
+          2.375792,
+          2.313417
+        ],
+        [
+          2.34525,
+          2.303667
+        ],
+        [
+          2.315208,
+          2.418334
+        ],
+        [
+          2.49,
+          2.530833
+        ],
+        [
+          2.459458,
+          2.332375
+        ],
+        [
+          2.534791,
+          2.432208
+        ],
+        [
+          2.323875,
+          2.426708
+        ],
+        [
+          2.364208,
+          2.34125
+        ],
+        [
+          2.295667,
+          2.281125
+        ],
+        [
+          2.42675,
+          2.320583
+        ],
+        [
+          2.428875,
+          2.4305
+        ],
+        [
+          2.293875,
+          2.313166
+        ],
+        [
+          2.368584,
+          2.521541
+        ],
+        [
+          2.445167,
+          2.358625
+        ],
+        [
+          3.176,
+          2.278166
+        ],
+        [
+          2.481417,
+          2.363667
+        ],
+        [
+          2.547084,
+          2.53375
+        ],
+        [
+          2.261,
+          2.2875
+        ],
+        [
+          2.341875,
+          2.31525
+        ],
+        [
+          2.422667,
+          2.385834
+        ]
+      ]
+    },
+    "warmups": 24,
+    "callsPerWarmMedian": 21,
+    "bothBuilds": {
+      "allocations": 173,
+      "region_spec_attempt": 4,
+      "region_spec_hit": 4,
+      "region_spec_waste": 0,
+      "region_trial_steps": 108901
+    }
+  },
+  "decisionCounts": {
+    "bel": {
+      "shortTrials": 7981,
+      "differentClosure": 7981,
+      "newFailureEntries": 3322,
+      "fullSuccessCleared": 12,
+      "region_spec_attempt": 84818,
+      "region_spec_hit": 70854,
+      "region_spec_waste": 31935291,
+      "region_trial_steps": 34720557
+    },
+    "swap": {
+      "shortTrials": 0,
+      "differentClosure": 0,
+      "newFailureEntries": 0,
+      "fullSuccessCleared": 0,
+      "region_spec_attempt": 4,
+      "region_spec_hit": 4,
+      "region_spec_waste": 0,
+      "region_trial_steps": 108901
+    },
+    "nested-captures": {
+      "shortTrials": 41788,
+      "differentClosure": 41788,
+      "newFailureEntries": 16622,
+      "fullSuccessCleared": 76,
+      "region_spec_attempt": 437668,
+      "region_spec_hit": 365607,
+      "region_spec_waste": 174360242,
+      "region_trial_steps": 191481783
+    },
+    "captures": {
+      "shortTrials": 0,
+      "differentClosure": 0,
+      "newFailureEntries": 0,
+      "fullSuccessCleared": 0,
+      "region_spec_attempt": 33,
+      "region_spec_hit": 25,
+      "region_spec_waste": 942,
+      "region_trial_steps": 1445
+    },
+    "edit": {
+      "shortTrials": 0,
+      "differentClosure": 0,
+      "newFailureEntries": 0,
+      "fullSuccessCleared": 0,
+      "region_spec_attempt": 66,
+      "region_spec_hit": 56,
+      "region_spec_waste": 1967,
+      "region_trial_steps": 6777
+    }
+  },
+  "general": {
+    "rev-direct": {
+      "checkpoint": {
+        "callMs": 0.118633,
+        "pairsPerCall": 101,
+        "trials": 5
+      },
+      "candidate": {
+        "callMs": 0.116579,
+        "pairsPerCall": 101,
+        "trials": 5
+      }
+    },
+    "rev-pg-evaluator": {
+      "checkpoint": {
+        "callMs": 2539.198208,
+        "pairsPerCall": 2865735,
+        "trials": 3
+      },
+      "candidate": {
+        "callMs": 1502.762833,
+        "pairsPerCall": 2865735,
+        "trials": 3
+      }
+    },
+    "file-load": {
+      "checkpoint": {
+        "callMs": 124497.906833,
+        "pairsPerCall": 116529304,
+        "trials": 1
+      },
+      "candidate": {
+        "callMs": 74840.793459,
+        "pairsPerCall": 116381403,
+        "trials": 1
+      }
+    }
+  },
+  "otherPairedWorkloads": {
+    "character": {
+      "checkpoint": {
+        "count": 10,
+        "under1ms": 10,
+        "medianMs": 0.196208,
+        "p90Ms": 0.216042,
+        "maxMs": 0.264375
+      },
+      "candidate": {
+        "count": 10,
+        "under1ms": 10,
+        "medianMs": 0.214688,
+        "p90Ms": 0.2685,
+        "maxMs": 0.311875
+      }
+    },
+    "collector": {
+      "checkpoint": {
+        "count": 10,
+        "under1ms": 0,
+        "medianMs": 1.18127,
+        "p90Ms": 1.2765,
+        "maxMs": 1.321417
+      },
+      "candidate": {
+        "count": 10,
+        "under1ms": 0,
+        "medianMs": 1.20523,
+        "p90Ms": 1.338125,
+        "maxMs": 1.368875
+      }
+    },
+    "digits": {
+      "checkpoint": {
+        "count": 35,
+        "under1ms": 35,
+        "medianMs": 0.610375,
+        "p90Ms": 0.640625,
+        "maxMs": 0.728375
+      },
+      "candidate": {
+        "count": 35,
+        "under1ms": 35,
+        "medianMs": 0.60625,
+        "p90Ms": 0.665791,
+        "maxMs": 0.6995
+      }
+    },
+    "independentRecursiveDigits": {
+      "checkpoint": {
+        "count": 14,
+        "under1ms": 0,
+        "medianMs": 16.463021,
+        "p90Ms": 17.597958,
+        "maxMs": 17.688042
+      },
+      "candidate": {
+        "count": 14,
+        "under1ms": 0,
+        "medianMs": 16.533146,
+        "p90Ms": 17.359042,
+        "maxMs": 17.552
+      }
+    }
+  },
+  "pairedGuideExamples": {
+    "bel-optimization-checks.rbel.md:245": {
+      "expression": "(let key (list 'key)\n  (let first (join key 'first)\n    (let second (join key 'second)\n      (let frame (list (list smark 'bind first) nil)\n        (let stack (list frame (list (list smark 'bind second) nil))\n          (list (id (binding key stack) first) (binding (list 'key) stack)\n                (dyn caddr (fn (_) second) (id (binding key stack) second))\n                (try (binding key (list frame 'bad)) (catch problem problem))))))))",
+      "ms": {
+        "checkpoint": [
+          5.955959,
+          5.880125,
+          5.923792,
+          6.020209
+        ],
+        "candidate": [
+          6.321833,
+          5.837666,
+          6.129834,
+          5.957291
+        ]
+      },
+      "allocations": {
+        "checkpoint": 1171,
+        "candidate": 1171
+      }
+    },
+    "bel.rbel.md:1006": {
+      "expression": "`(a b ,@y e f)",
+      "ms": {
+        "checkpoint": [
+          2.556,
+          2.867125,
+          2.575833,
+          2.647542
+        ],
+        "candidate": [
+          2.989041,
+          2.778959,
+          2.77075,
+          2.66375
+        ]
+      },
+      "allocations": {
+        "checkpoint": 1575,
+        "candidate": 2012
+      }
+    },
+    "bel.rbel.md:4897": {
+      "expression": "(+ .05 (/ 19 20))",
+      "ms": {
+        "checkpoint": [
+          60.395875,
+          61.11775,
+          60.465042,
+          60.027959
+        ],
+        "candidate": [
+          59.081708,
+          60.27875,
+          60.5035,
+          60.001041
+        ]
+      },
+      "allocations": {
+        "checkpoint": 57690,
+        "candidate": 57690
+      }
+    },
+    "bel.rbel.md:4941": {
+      "expression": "(map charn \"abc\")",
+      "ms": {
+        "checkpoint": [
+          10.591875,
+          9.324,
+          9.712459,
+          9.576417
+        ],
+        "candidate": [
+          9.428375,
+          9.548291,
+          9.146166,
+          9.415917
+        ]
+      },
+      "allocations": {
+        "checkpoint": 53088,
+        "candidate": 53088
+      }
+    },
+    "bel.rbel.md:5007": {
+      "expression": "(< 'apple 'apply)",
+      "ms": {
+        "checkpoint": [
+          25.173042,
+          24.71475,
+          23.794459,
+          25.1645
+        ],
+        "candidate": [
+          21.916291,
+          21.969459,
+          23.560333,
+          22.537625
+        ]
+      },
+      "allocations": {
+        "checkpoint": 178023,
+        "candidate": 178023
+      }
+    },
+    "bel.rbel.md:6825": {
+      "expression": "(nchar 65)",
+      "ms": {
+        "checkpoint": [
+          2.225667,
+          2.213583,
+          2.211709,
+          2.180875
+        ],
+        "candidate": [
+          2.051792,
+          2.278,
+          2.022125,
+          2.263208
+        ]
+      },
+      "allocations": {
+        "checkpoint": 157,
+        "candidate": 157
+      }
+    },
+    "bel.rbel.md:7214": {
+      "expression": "(nof 10 (rand 10))",
+      "ms": {
+        "checkpoint": [
+          37.108833,
+          37.793875,
+          36.000333,
+          36.6595
+        ],
+        "candidate": [
+          25.736,
+          25.657584,
+          25.80975,
+          26.595084
+        ]
+      },
+      "allocations": {
+        "checkpoint": 18113,
+        "candidate": 18113
+      }
+    },
+    "bel.rbel.md:7236": {
+      "expression": "(let x '(a b c d e)\n    (drain (pop x)))",
+      "ms": {
+        "checkpoint": [
+          1.481291,
+          1.49625,
+          1.498542,
+          1.4225
+        ],
+        "candidate": [
+          1.357042,
+          1.399792,
+          1.396167,
+          1.503541
+        ]
+      },
+      "allocations": {
+        "checkpoint": 171,
+        "candidate": 171
+      }
+    },
+    "bel.rbel.md:7368": {
+      "expression": "(let (x y z) '(a b c)\n    (swap x y z)\n    (list x y z))",
+      "ms": {
+        "checkpoint": [
+          3.884917,
+          4.123583,
+          3.796041,
+          3.796291
+        ],
+        "candidate": [
+          3.809458,
+          3.686792,
+          3.923083,
+          4.035583
+        ]
+      },
+      "allocations": {
+        "checkpoint": 173,
+        "candidate": 173
+      }
+    },
+    "bel.rbel.md:7379": {
+      "expression": "(let x '(a b c d e)\n    (swap 2.x 4.x) \n    x)",
+      "ms": {
+        "checkpoint": [
+          4.809,
+          4.512833,
+          4.714208,
+          4.547
+        ],
+        "candidate": [
+          4.686958,
+          4.632042,
+          4.633292,
+          4.816833
+        ]
+      },
+      "allocations": {
+        "checkpoint": 4058,
+        "candidate": 4058
+      }
+    }
+  },
+  "policyComparison": {
+    "checkpoint": {
+      "nestedMs": 2564.858,
+      "mapCharnMs": 9.338416,
+      "mapCharnPairs": 53088
+    },
+    "oneFailure": {
+      "nestedMs": 1467.854459,
+      "mapCharnMs": 10.68525,
+      "mapCharnPairs": 73850
+    },
+    "confirmed": {
+      "nestedMs": 1773.610271,
+      "mapCharnMs": 9.461604,
+      "mapCharnPairs": 53088
+    },
+    "sixProcessOrders": [
+      [
+        "checkpoint",
+        "oneFailure",
+        "confirmed"
+      ],
+      [
+        "checkpoint",
+        "confirmed",
+        "oneFailure"
+      ],
+      [
+        "oneFailure",
+        "checkpoint",
+        "confirmed"
+      ],
+      [
+        "oneFailure",
+        "confirmed",
+        "checkpoint"
+      ],
+      [
+        "confirmed",
+        "checkpoint",
+        "oneFailure"
+      ],
+      [
+        "confirmed",
+        "oneFailure",
+        "checkpoint"
+      ]
+    ],
+    "crossClosureTransfer": {
+      "nestedMs": 1472.371604,
+      "mapCharnMs": 9.422146,
+      "mapCharnPairs": 53088
+    }
+  },
+  "exampleTimes": {
+    "all": {
+      "checkpoint": {
+        "count": 462,
+        "under1ms": 394,
+        "medianMs": 0.501542,
+        "p90Ms": 1.265084,
+        "maxMs": 3845.778
+      },
+      "candidate": {
+        "count": 462,
+        "under1ms": 399,
+        "medianMs": 0.478562,
+        "p90Ms": 1.233583,
+        "maxMs": 1267.205291
+      }
+    },
+    "bel.rbel.md": {
+      "checkpoint": {
+        "count": 230,
+        "under1ms": 182,
+        "medianMs": 0.684458,
+        "p90Ms": 1.604917,
+        "maxMs": 53.358584
+      },
+      "candidate": {
+        "count": 230,
+        "under1ms": 185,
+        "medianMs": 0.665562,
+        "p90Ms": 1.611542,
+        "maxMs": 52.956458
+      }
+    }
+  },
+  "verification": {
+    "normalCheck": {
+      "bel.rbel.md": {
+        "seconds": 61.57693212496815,
+        "assertions": 217,
+        "displays": 13
+      },
+      "bel-optimization-checks.rbel.md": {
+        "seconds": 72.27309008303564,
+        "assertions": 253,
+        "displays": 13
+      }
+    },
+    "timedExamples": {
+      "documents": 15,
+      "assertions": 449,
+      "showResults": 13
+    },
+    "transcripts": {
+      "matched": 344,
+      "total": 350,
+      "attempted": 350
+    },
+    "knownSourceDifferences": 6,
+    "newTranscriptDifferences": 0,
+    "publishedEvaluatorPassed": true,
+    "effectRollbackComparisons": 24,
+    "identityComparisons": 32,
+    "editsAfterCollection": 2,
+    "resourceLimits": {
+      "successes": 18,
+      "failures": 126,
+      "differences": []
+    },
+    "sharedBodyFixture": [
+      "captures",
+      "nested-captures",
+      "edit",
+      "captures",
+      "swap",
+      "reverse"
+    ],
+    "rebuiltFromCheckout": {
+      "bel": {
+        "sha256": "75b464f1df8667bbe78599bbfd2b6aa1ef6595cba1f6995aaaf3cb6540069a46",
+        "benchmarkSha256": "75b464f1df8667bbe78599bbfd2b6aa1ef6595cba1f6995aaaf3cb6540069a46"
+      },
+      "behavior": {
+        "sha256": "f08eb7c6ab7bdb99d623427662e83db5b327c299b31144d0c192b977c4c04e9b",
+        "benchmarkSha256": "f08eb7c6ab7bdb99d623427662e83db5b327c299b31144d0c192b977c4c04e9b"
+      },
+      "named": {
+        "sha256": "e080a8f24df3edc88088c180dafcecacdce00b73aea8e4ca9a73d60a8aeaf39e",
+        "benchmarkSha256": "e080a8f24df3edc88088c180dafcecacdce00b73aea8e4ca9a73d60a8aeaf39e"
+      },
+      "guide": {
+        "sha256": "6a94f1f9bffeae7e30a526fc4ccdcd41fc28ed5ef6dedf98e30ffc8e4ce35973",
+        "benchmarkSha256": "6a94f1f9bffeae7e30a526fc4ccdcd41fc28ed5ef6dedf98e30ffc8e4ce35973"
+      },
+      "checkoutRelativeFixture": {
+        "sha256": "fa83daf39c1fbc6da7ae8b722d6cc83359de60d360d82ea782f0e34e81efcf1a",
+        "passed": true
+      }
+    }
+  }
+}

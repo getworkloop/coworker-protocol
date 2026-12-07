@@ -1,0 +1,555 @@
+{
+  "measurement": "Single observations on separate initialized VMs with seed 0. Each checked its value and the following coin. Use first-calls.json for the paired baseline comparison.",
+  "trials": {
+    "base": {
+      "character": {
+        "ms": 26.130791999999985,
+        "pairs": 16972,
+        "region_spec_attempt": 869,
+        "region_spec_hit": 823,
+        "region_spec_waste": 135712
+      },
+      "digits": {
+        "ms": 118.92066699999998,
+        "pairs": 599218,
+        "region_spec_attempt": 5424,
+        "region_spec_hit": 4644,
+        "region_spec_waste": 998151
+      }
+    },
+    "mid": {
+      "character": {
+        "ms": 23.73070899999999,
+        "pairs": 8629,
+        "region_spec_attempt": 426,
+        "region_spec_hit": 403,
+        "region_spec_waste": 184136
+      },
+      "digits": {
+        "ms": 148.81683299999997,
+        "pairs": 582315,
+        "region_spec_attempt": 4827,
+        "region_spec_hit": 4127,
+        "region_spec_waste": 2168330
+      }
+    },
+    "wide": {
+      "character": {
+        "ms": 29.652458000000024,
+        "pairs": 8603,
+        "region_spec_attempt": 419,
+        "region_spec_hit": 398,
+        "region_spec_waste": 587706
+      },
+      "digits": {
+        "ms": 141.71729200000004,
+        "pairs": 526264,
+        "region_spec_attempt": 2811,
+        "region_spec_hit": 2298,
+        "region_spec_waste": 1790194
+      }
+    },
+    "tall": {
+      "character": {
+        "ms": 26.14575000000002,
+        "pairs": 15836,
+        "region_spec_attempt": 662,
+        "region_spec_hit": 621,
+        "region_spec_waste": 163434
+      },
+      "digits": {
+        "ms": 116.76649999999995,
+        "pairs": 565804,
+        "region_spec_attempt": 4349,
+        "region_spec_hit": 3697,
+        "region_spec_waste": 1028091
+      }
+    },
+    "coin": {
+      "character": {
+        "ms": 25.445832999999993,
+        "pairs": 16972,
+        "region_spec_attempt": 869,
+        "region_spec_hit": 823,
+        "region_spec_waste": 135712,
+        "region_hot_draw": 0,
+        "region_hot_draw_undo": 0
+      },
+      "digits": {
+        "ms": 114.93545899999998,
+        "pairs": 599218,
+        "region_spec_attempt": 5424,
+        "region_spec_hit": 4644,
+        "region_spec_waste": 1008911,
+        "region_hot_draw": 180,
+        "region_hot_draw_undo": 180
+      }
+    },
+    "widecoin": {
+      "character": {
+        "ms": 28.507416000000035,
+        "pairs": 8603,
+        "region_spec_attempt": 419,
+        "region_spec_hit": 398,
+        "region_spec_waste": 587706,
+        "region_hot_draw": 0,
+        "region_hot_draw_undo": 0
+      },
+      "digits": {
+        "ms": 138.48174999999998,
+        "pairs": 526264,
+        "region_spec_attempt": 2811,
+        "region_spec_hit": 2298,
+        "region_spec_waste": 1806060,
+        "region_hot_draw": 269,
+        "region_hot_draw_undo": 269
+      }
+    },
+    "private": {
+      "character": {
+        "ms": 24.346000000000004,
+        "pairs": 16972,
+        "region_spec_attempt": 869,
+        "region_spec_hit": 823,
+        "region_spec_waste": 135712,
+        "region_hot_draw": 0,
+        "region_hot_draw_undo": 0,
+        "region_hot_private_writes": 0,
+        "region_hot_dynamic": 0,
+        "region_hot_where": 0,
+        "region_hot_export_writes": 0,
+        "region_hot_real_store": 0
+      },
+      "digits": {
+        "ms": 153.50737500000002,
+        "pairs": 599218,
+        "region_spec_attempt": 5424,
+        "region_spec_hit": 4644,
+        "region_spec_waste": 3197790,
+        "region_hot_draw": 180,
+        "region_hot_draw_undo": 180,
+        "region_hot_private_writes": 0,
+        "region_hot_dynamic": 385,
+        "region_hot_where": 298,
+        "region_hot_export_writes": 0,
+        "region_hot_real_store": 0
+      }
+    },
+    "direct": {
+      "character": {
+        "ms": 23.692957999999976,
+        "pairs": 16928,
+        "region_spec_attempt": 859,
+        "region_spec_hit": 816,
+        "region_spec_waste": 139467
+      },
+      "digits": {
+        "ms": 112.36120799999998,
+        "pairs": 597332,
+        "region_spec_attempt": 5366,
+        "region_spec_hit": 4592,
+        "region_spec_waste": 1009549
+      }
+    },
+    "slots": {
+      "character": {
+        "ms": 24.73570799999999,
+        "pairs": 14896,
+        "region_spec_attempt": 753,
+        "region_spec_hit": 709,
+        "region_spec_waste": 121351,
+        "region_hot_slots": 35257,
+        "region_hot_spills": 12034,
+        "region_hot_let": 0
+      },
+      "digits": {
+        "ms": 113.046334,
+        "pairs": 596854,
+        "region_spec_attempt": 5359,
+        "region_spec_hit": 4590,
+        "region_spec_waste": 842095,
+        "region_hot_slots": 66582,
+        "region_hot_spills": 31159,
+        "region_hot_let": 0
+      }
+    },
+    "locallet": {
+      "character": {
+        "ms": 25.019624999999962,
+        "pairs": 14865,
+        "region_spec_attempt": 747,
+        "region_spec_hit": 705,
+        "region_spec_waste": 141772,
+        "region_hot_slots": 35594,
+        "region_hot_spills": 13043,
+        "region_hot_let": 2510
+      },
+      "digits": {
+        "ms": 112.55433299999999,
+        "pairs": 594664,
+        "region_spec_attempt": 5288,
+        "region_spec_hit": 4531,
+        "region_spec_waste": 857400,
+        "region_hot_slots": 63369,
+        "region_hot_spills": 33180,
+        "region_hot_let": 6701
+      }
+    },
+    "source-safe": {
+      "character": {
+        "ms": 23.778250000000014,
+        "pairs": 15176,
+        "region_spec_attempt": 756,
+        "region_spec_hit": 713,
+        "region_spec_waste": 57021,
+        "region_hot_source_calls": 40018,
+        "region_hot_source_checked": 64,
+        "region_hot_source_linked": 45
+      },
+      "digits": {
+        "ms": 111.53929199999999,
+        "pairs": 595307,
+        "region_spec_attempt": 5274,
+        "region_spec_hit": 4502,
+        "region_spec_waste": 607027,
+        "region_hot_source_calls": 91873,
+        "region_hot_source_checked": 110,
+        "region_hot_source_linked": 66
+      }
+    },
+    "source-full": {
+      "character": {
+        "ms": 22.84412500000002,
+        "pairs": 13841,
+        "region_spec_attempt": 536,
+        "region_spec_hit": 501,
+        "region_spec_waste": 139214,
+        "region_hot_source_calls": 90011,
+        "region_hot_source_checked": 63,
+        "region_hot_source_linked": 44
+      },
+      "digits": {
+        "ms": 109.652375,
+        "pairs": 596276,
+        "region_spec_attempt": 5358,
+        "region_spec_hit": 4587,
+        "region_spec_waste": 643336,
+        "region_hot_source_calls": 124903,
+        "region_hot_source_checked": 110,
+        "region_hot_source_linked": 66
+      }
+    },
+    "source-vir": {
+      "character": {
+        "ms": 22.78054199999997,
+        "pairs": 13841,
+        "region_spec_attempt": 536,
+        "region_spec_hit": 501,
+        "region_spec_waste": 139214,
+        "region_hot_source_calls": 90011,
+        "region_hot_source_checked": 63,
+        "region_hot_source_linked": 44
+      },
+      "digits": {
+        "ms": 108.305542,
+        "pairs": 596276,
+        "region_spec_attempt": 5358,
+        "region_spec_hit": 4587,
+        "region_spec_waste": 643336,
+        "region_hot_source_calls": 124903,
+        "region_hot_source_checked": 110,
+        "region_hot_source_linked": 66
+      }
+    },
+    "tail": {
+      "character": {
+        "ms": 30.40341699999999,
+        "pairs": 13841,
+        "region_spec_attempt": 536,
+        "region_spec_hit": 501,
+        "region_spec_waste": 200362,
+        "region_hot_source_calls": 108321,
+        "region_hot_source_checked": 63,
+        "region_hot_source_linked": 44,
+        "region_hot_compactions": 4405,
+        "region_hot_freed": 558155
+      },
+      "digits": {
+        "ms": 106.96866699999998,
+        "pairs": 587095,
+        "region_spec_attempt": 5042,
+        "region_spec_hit": 4300,
+        "region_spec_waste": 593745,
+        "region_hot_source_calls": 121209,
+        "region_hot_source_checked": 110,
+        "region_hot_source_linked": 66,
+        "region_hot_compactions": 737,
+        "region_hot_freed": 118916
+      }
+    },
+    "returns": {
+      "character": {
+        "ms": 23.17283299999997,
+        "pairs": 13775,
+        "region_spec_attempt": 511,
+        "region_spec_hit": 479,
+        "region_spec_waste": 157492,
+        "region_hot_source_calls": 97740,
+        "region_hot_source_checked": 63,
+        "region_hot_source_linked": 44,
+        "region_hot_compactions": 898,
+        "region_hot_freed": 203321
+      },
+      "digits": {
+        "ms": 107.69204199999996,
+        "pairs": 586326,
+        "region_spec_attempt": 4999,
+        "region_spec_hit": 4265,
+        "region_spec_waste": 574832,
+        "region_hot_source_calls": 120226,
+        "region_hot_source_checked": 110,
+        "region_hot_source_linked": 66,
+        "region_hot_compactions": 898,
+        "region_hot_freed": 260155
+      }
+    },
+    "both": {
+      "character": {
+        "ms": 36.872749999999996,
+        "pairs": 13659,
+        "region_spec_attempt": 506,
+        "region_spec_hit": 475,
+        "region_spec_waste": 389174,
+        "region_hot_source_calls": 183436,
+        "region_hot_source_checked": 66,
+        "region_hot_source_linked": 45,
+        "region_hot_compactions": 7136,
+        "region_hot_freed": 951833
+      },
+      "digits": {
+        "ms": 120.59054199999997,
+        "pairs": 567608,
+        "region_spec_attempt": 4300,
+        "region_spec_hit": 3618,
+        "region_spec_waste": 995821,
+        "region_hot_source_calls": 251937,
+        "region_hot_source_checked": 113,
+        "region_hot_source_linked": 67,
+        "region_hot_compactions": 1714,
+        "region_hot_freed": 398142
+      }
+    },
+    "dynamic": {
+      "character": {
+        "ms": 23.971584000000007,
+        "pairs": 16928,
+        "region_spec_attempt": 859,
+        "region_spec_hit": 816,
+        "region_spec_waste": 139467,
+        "region_hot_dynamic_entries": 0,
+        "region_hot_dynamic_done": 0
+      },
+      "digits": {
+        "ms": 213.208959,
+        "pairs": 293673,
+        "region_spec_attempt": 6646,
+        "region_spec_hit": 5475,
+        "region_spec_waste": 2484276,
+        "region_hot_dynamic_entries": 5452,
+        "region_hot_dynamic_done": 2474
+      }
+    },
+    "effects": {
+      "character": {
+        "ms": 23.614082999999994,
+        "pairs": 16928,
+        "region_spec_attempt": 859,
+        "region_spec_hit": 816,
+        "region_spec_waste": 139467,
+        "region_hot_dynamic_entries": 0,
+        "region_hot_dynamic_done": 0,
+        "region_hot_effect_done": 0
+      },
+      "digits": {
+        "ms": 212.48250000000002,
+        "pairs": 292543,
+        "region_spec_attempt": 6643,
+        "region_spec_hit": 5470,
+        "region_spec_waste": 2485042,
+        "region_hot_dynamic_entries": 5452,
+        "region_hot_dynamic_done": 2474,
+        "region_hot_effect_done": 226
+      }
+    },
+    "dyn-chain": {
+      "character": {
+        "ms": 25.102874999999983,
+        "pairs": 16928,
+        "region_spec_attempt": 859,
+        "region_spec_hit": 816,
+        "region_spec_waste": 139467,
+        "region_hot_dynamic_entries": 0,
+        "region_hot_dynamic_done": 0,
+        "region_hot_effect_done": 0
+      },
+      "digits": {
+        "ms": 79.16891600000002,
+        "pairs": 281619,
+        "region_spec_attempt": 7698,
+        "region_spec_hit": 6612,
+        "region_spec_waste": 1160650,
+        "region_hot_dynamic_entries": 4504,
+        "region_hot_dynamic_done": 1826,
+        "region_hot_effect_done": 226
+      }
+    },
+    "dyn-cache": {
+      "character": {
+        "ms": 22.99762499999997,
+        "pairs": 16928,
+        "region_spec_attempt": 859,
+        "region_spec_hit": 816,
+        "region_spec_waste": 139467,
+        "region_hot_dynamic_entries": 0,
+        "region_hot_dynamic_done": 0,
+        "region_hot_effect_done": 0
+      },
+      "digits": {
+        "ms": 71.985208,
+        "pairs": 281817,
+        "region_spec_attempt": 7716,
+        "region_spec_hit": 6625,
+        "region_spec_waste": 1104814,
+        "region_hot_dynamic_entries": 4504,
+        "region_hot_dynamic_done": 1826,
+        "region_hot_effect_done": 226
+      }
+    },
+    "literal-leaf": {
+      "character": {
+        "ms": 27.57662499999998,
+        "pairs": 16928,
+        "region_spec_attempt": 859,
+        "region_spec_hit": 816,
+        "region_spec_waste": 132542,
+        "region_hot_dynamic_entries": 0,
+        "region_hot_dynamic_done": 0,
+        "region_hot_effect_done": 0
+      },
+      "digits": {
+        "ms": 72.75429100000002,
+        "pairs": 281817,
+        "region_spec_attempt": 7716,
+        "region_spec_hit": 6625,
+        "region_spec_waste": 1104814,
+        "region_hot_dynamic_entries": 4504,
+        "region_hot_dynamic_done": 1826,
+        "region_hot_effect_done": 226
+      }
+    },
+    "proof": {
+      "character": {
+        "ms": 24.630749999999978,
+        "pairs": 13247,
+        "region_spec_attempt": 494,
+        "region_spec_hit": 462,
+        "region_spec_waste": 71968,
+        "region_hot_dynamic_entries": 0,
+        "region_hot_dynamic_done": 0,
+        "region_hot_effect_done": 0
+      },
+      "digits": {
+        "ms": 57.02270900000002,
+        "pairs": 265772,
+        "region_spec_attempt": 7213,
+        "region_spec_hit": 6197,
+        "region_spec_waste": 588485,
+        "region_hot_dynamic_entries": 4504,
+        "region_hot_dynamic_done": 1826,
+        "region_hot_effect_done": 226
+      }
+    },
+    "guarded": {
+      "character": {
+        "ms": 23.82620800000001,
+        "pairs": 13247,
+        "region_spec_attempt": 494,
+        "region_spec_hit": 462,
+        "region_spec_waste": 71968,
+        "region_dynamic_entries": 0,
+        "region_dynamic_returns": 0
+      },
+      "digits": {
+        "ms": 59.32816700000001,
+        "pairs": 266902,
+        "region_spec_attempt": 7215,
+        "region_spec_hit": 6197,
+        "region_spec_waste": 588774,
+        "region_dynamic_entries": 4504,
+        "region_dynamic_returns": 1826
+      }
+    }
+  },
+  "discardReasons": {
+    "character": {
+      "region_hot_count_other": 0,
+      "region_hot_count_arena": 31,
+      "region_hot_count_steps": 0,
+      "region_hot_count_depth": 15,
+      "region_hot_count_where": 0,
+      "region_hot_count_control": 0,
+      "region_hot_count_coin": 0,
+      "region_hot_count_write": 0,
+      "region_hot_count_prims": 0,
+      "region_hot_count_set": 0,
+      "region_hot_count_unbound": 0,
+      "region_hot_count_virtual": 0,
+      "region_hot_count_bind": 0,
+      "region_hot_count_values": 0,
+      "region_hot_waste_other": 0,
+      "region_hot_waste_arena": 116771,
+      "region_hot_waste_steps": 0,
+      "region_hot_waste_depth": 18941,
+      "region_hot_waste_where": 0,
+      "region_hot_waste_control": 0,
+      "region_hot_waste_coin": 0,
+      "region_hot_waste_write": 0,
+      "region_hot_waste_prims": 0,
+      "region_hot_waste_set": 0,
+      "region_hot_waste_unbound": 0,
+      "region_hot_waste_virtual": 0,
+      "region_hot_waste_bind": 0,
+      "region_hot_waste_values": 0
+    },
+    "digits": {
+      "region_hot_count_other": 0,
+      "region_hot_count_arena": 90,
+      "region_hot_count_steps": 0,
+      "region_hot_count_depth": 304,
+      "region_hot_count_where": 0,
+      "region_hot_count_control": 206,
+      "region_hot_count_coin": 180,
+      "region_hot_count_write": 0,
+      "region_hot_count_prims": 0,
+      "region_hot_count_set": 0,
+      "region_hot_count_unbound": 0,
+      "region_hot_count_virtual": 0,
+      "region_hot_count_bind": 0,
+      "region_hot_count_values": 0,
+      "region_hot_waste_other": 0,
+      "region_hot_waste_arena": 403859,
+      "region_hot_waste_steps": 0,
+      "region_hot_waste_depth": 549197,
+      "region_hot_waste_where": 0,
+      "region_hot_waste_control": 31205,
+      "region_hot_waste_coin": 13890,
+      "region_hot_waste_write": 0,
+      "region_hot_waste_prims": 0,
+      "region_hot_waste_set": 0,
+      "region_hot_waste_unbound": 0,
+      "region_hot_waste_virtual": 0,
+      "region_hot_waste_bind": 0,
+      "region_hot_waste_values": 0
+    }
+  }
+}

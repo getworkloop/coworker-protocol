@@ -1,0 +1,148 @@
+name: Build RBel for macOS
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/build-rbel-macos.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: blacksmith-6vcpu-macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Keep the public preview paired with the walkthrough source in README.md.
+          ref: 9490e3459f549682ba50de9b13bf793f2c9934bc
+          persist-credentials: false
+
+      - uses: DeterminateSystems/nix-installer-action@ab6bcb2d5af0e904d04aea750e2089e9dc4cbfdd # v13
+
+      - name: Build and verify the Apple Silicon binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_dir="$RUNNER_TEMP/rbel-build"
+          mkdir -p "$build_dir"
+          nix develop --command ./coworkers/rbel-bootstrap/build.sh "$build_dir/rbel" --target aarch64-apple-darwin
+          git rev-parse HEAD > "$build_dir/SOURCE_REVISION"
+          cd "$build_dir"
+          test "$(lipo -archs rbel)" = arm64
+          codesign --force --sign - rbel
+          dependencies="$(otool -L rbel)"
+          printf '%s\n' "$dependencies"
+          if grep -q '/nix/store/' <<< "$dependencies"; then
+            echo "The binary links to the Nix store." >&2
+            exit 1
+          fi
+          cat > quickstart.rbel.md <<'RBEL'
+          # Add a bonus
+
+          ```rbel code=score
+          (def score (points)
+            (+ points 2))
+          ```
+          RBEL
+          result="$(./rbel --eval-with quickstart.rbel.md '(score 5)')"
+          test "$result" = 7
+          ditto -c -k --norsrc rbel rbel-macos-arm64.zip
+          shasum -a 256 rbel-macos-arm64.zip > rbel-macos-arm64.zip.sha256
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rbel-macos-arm64
+          path: |
+            ${{ runner.temp }}/rbel-build/rbel-macos-arm64.zip
+            ${{ runner.temp }}/rbel-build/rbel-macos-arm64.zip.sha256
+            ${{ runner.temp }}/rbel-build/SOURCE_REVISION
+          if-no-files-found: error
+
+  sign:
+    name: Sign and notarize RBel
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: blacksmith-6vcpu-macos-15
+    environment: desktop-release
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: rbel-macos-arm64
+          path: ${{ runner.temp }}/rbel-unsigned
+
+      - name: Sign the verified Apple Silicon executable
+        shell: bash
+        env:
+          WORKLOOP_MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.WORKLOOP_MACOS_CERTIFICATE_P12_BASE64 }}
+          WORKLOOP_MACOS_CERTIFICATE_PASSWORD: ${{ secrets.WORKLOOP_MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/rbel-unsigned"
+          shasum -a 256 -c rbel-macos-arm64.zip.sha256
+          mkdir "$RUNNER_TEMP/rbel-signed"
+          unzip -p rbel-macos-arm64.zip rbel > "$RUNNER_TEMP/rbel-signed/rbel"
+          cp SOURCE_REVISION "$RUNNER_TEMP/rbel-signed/"
+          cd "$RUNNER_TEMP/rbel-signed"
+          chmod 755 rbel
+
+          signing_dir="$(mktemp -d "$RUNNER_TEMP/rbel-signing.XXXXXXXX")"
+          keychain="$signing_dir/signing.keychain-db"
+          certificate="$signing_dir/developer-id.p12"
+          cleanup() {
+            security delete-keychain "$keychain" >/dev/null 2>&1 || true
+            rm -f -- "$certificate"
+            rmdir "$signing_dir"
+          }
+          trap cleanup EXIT
+          keychain_password="$(uuidgen)"
+          printf '%s' "${WORKLOOP_MACOS_CERTIFICATE_P12_BASE64:?Missing signing certificate}" |
+            base64 --decode > "$certificate"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$certificate" -k "$keychain" \
+            -P "${WORKLOOP_MACOS_CERTIFICATE_PASSWORD:?Missing certificate password}" \
+            -T /usr/bin/codesign
+          echo "Configure access to the imported private key."
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          security set-key-partition-list -S apple-tool:,apple: -t private -s \
+            -k "$keychain_password" "$keychain" >/dev/null
+          identity="$(security find-identity -v -p codesigning "$keychain" |
+            awk '/Developer ID Application:/ && !found { print $2; found=1 }')"
+          [[ "$identity" =~ ^[0-9A-F]{40}$ ]]
+          echo "Sign the Apple Silicon executable with Developer ID."
+          codesign --force --options runtime --timestamp --keychain "$keychain" --sign "$identity" rbel
+          codesign --verify --strict --all-architectures rbel
+          ditto -c -k --norsrc rbel rbel-macos-arm64.zip
+
+      - name: Notarize the signed ZIP
+        shell: bash
+        env:
+          WORKLOOP_APPLE_APP_PASSWORD: ${{ secrets.WORKLOOP_APPLE_APP_PASSWORD }}
+          WORKLOOP_APPLE_ID: ${{ secrets.WORKLOOP_APPLE_ID }}
+          WORKLOOP_APPLE_TEAM_ID: ${{ secrets.WORKLOOP_APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rbel-signed"
+          xcrun notarytool submit rbel-macos-arm64.zip \
+            --apple-id "${WORKLOOP_APPLE_ID:?Missing Apple ID}" \
+            --team-id "${WORKLOOP_APPLE_TEAM_ID:?Missing Apple team ID}" \
+            --password "${WORKLOOP_APPLE_APP_PASSWORD:?Missing Apple app password}" \
+            --wait --output-format json > notarization.json
+          jq -e '.status == "Accepted"' notarization.json
+          codesign --verify --strict --all-architectures --check-notarization rbel
+          shasum -a 256 rbel-macos-arm64.zip > rbel-macos-arm64.zip.sha256
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rbel-macos-arm64-notarized
+          path: |
+            ${{ runner.temp }}/rbel-signed/rbel-macos-arm64.zip
+            ${{ runner.temp }}/rbel-signed/rbel-macos-arm64.zip.sha256
+            ${{ runner.temp }}/rbel-signed/SOURCE_REVISION
+            ${{ runner.temp }}/rbel-signed/notarization.json
+          if-no-files-found: error

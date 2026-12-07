@@ -1,0 +1,265 @@
+{
+  "rows": [
+    {
+      "build": "costs",
+      "op": "empty",
+      "seed": "0",
+      "ms": 0.16512499999998909,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "018cd5b7881f91fba52f59a487d9a8b42eab1da0670dd0dd5d325af55437aed0"
+    },
+    {
+      "build": "costs",
+      "op": "empty",
+      "seed": "0",
+      "ms": 0.17349999999999,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "018cd5b7881f91fba52f59a487d9a8b42eab1da0670dd0dd5d325af55437aed0"
+    },
+    {
+      "build": "costs",
+      "op": "empty",
+      "seed": "0",
+      "ms": 0.17662499999994452,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "018cd5b7881f91fba52f59a487d9a8b42eab1da0670dd0dd5d325af55437aed0"
+    },
+    {
+      "build": "costs",
+      "op": "empty",
+      "seed": "0",
+      "ms": 0.1731659999999806,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "018cd5b7881f91fba52f59a487d9a8b42eab1da0670dd0dd5d325af55437aed0"
+    },
+    {
+      "build": "costs",
+      "op": "single",
+      "seed": "0",
+      "ms": 1.2092079999999896,
+      "hits": 1,
+      "fallbacks": 0,
+      "digest": "1f2e991038d12b8478e367b3ea0e62c697278e47fcbe6b5d7264be5e1aab785b"
+    },
+    {
+      "build": "costs",
+      "op": "single",
+      "seed": "0",
+      "ms": 1.1998329999999555,
+      "hits": 1,
+      "fallbacks": 0,
+      "digest": "1f2e991038d12b8478e367b3ea0e62c697278e47fcbe6b5d7264be5e1aab785b"
+    },
+    {
+      "build": "costs",
+      "op": "single",
+      "seed": "0",
+      "ms": 1.2755829999999833,
+      "hits": 1,
+      "fallbacks": 0,
+      "digest": "1f2e991038d12b8478e367b3ea0e62c697278e47fcbe6b5d7264be5e1aab785b"
+    },
+    {
+      "build": "costs",
+      "op": "single",
+      "seed": "0",
+      "ms": 1.2425830000000246,
+      "hits": 1,
+      "fallbacks": 0,
+      "digest": "1f2e991038d12b8478e367b3ea0e62c697278e47fcbe6b5d7264be5e1aab785b"
+    },
+    {
+      "build": "costs",
+      "op": "constants",
+      "seed": "0",
+      "ms": 6.030582999999979,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "deefaf76fc844b8b95ddd8808568a7806045cf1d96a7d785f24bfb32052a316c"
+    },
+    {
+      "build": "costs",
+      "op": "constants",
+      "seed": "0",
+      "ms": 6.1835419999999885,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "deefaf76fc844b8b95ddd8808568a7806045cf1d96a7d785f24bfb32052a316c"
+    },
+    {
+      "build": "costs",
+      "op": "constants",
+      "seed": "0",
+      "ms": 6.257749999999987,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "deefaf76fc844b8b95ddd8808568a7806045cf1d96a7d785f24bfb32052a316c"
+    },
+    {
+      "build": "costs",
+      "op": "constants",
+      "seed": "0",
+      "ms": 5.8110000000000355,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "deefaf76fc844b8b95ddd8808568a7806045cf1d96a7d785f24bfb32052a316c"
+    },
+    {
+      "build": "costs",
+      "op": "coins",
+      "seed": "0",
+      "ms": 5.871708000000012,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "943233f18201177f56b1cd5dcba1b7d7d324604c9e99fa3076883fa61c19d8d3"
+    },
+    {
+      "build": "costs",
+      "op": "coins",
+      "seed": "0",
+      "ms": 5.836250000000064,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "943233f18201177f56b1cd5dcba1b7d7d324604c9e99fa3076883fa61c19d8d3"
+    },
+    {
+      "build": "costs",
+      "op": "coins",
+      "seed": "0",
+      "ms": 5.648374999999987,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "943233f18201177f56b1cd5dcba1b7d7d324604c9e99fa3076883fa61c19d8d3"
+    },
+    {
+      "build": "costs",
+      "op": "coins",
+      "seed": "0",
+      "ms": 5.567750000000046,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "943233f18201177f56b1cd5dcba1b7d7d324604c9e99fa3076883fa61c19d8d3"
+    },
+    {
+      "build": "costs",
+      "op": "digits",
+      "seed": "0",
+      "ms": 5.530625000000043,
+      "hits": 10,
+      "fallbacks": 0,
+      "digest": "c3b607baea1e94739dc883d414251f2b45dc08597c75e5522fdafc8b4a178bef"
+    },
+    {
+      "build": "costs",
+      "op": "digits",
+      "seed": "0",
+      "ms": 6.9172080000000165,
+      "hits": 10,
+      "fallbacks": 0,
+      "digest": "c3b607baea1e94739dc883d414251f2b45dc08597c75e5522fdafc8b4a178bef"
+    },
+    {
+      "build": "costs",
+      "op": "digits",
+      "seed": "0",
+      "ms": 5.4691250000000196,
+      "hits": 10,
+      "fallbacks": 0,
+      "digest": "c3b607baea1e94739dc883d414251f2b45dc08597c75e5522fdafc8b4a178bef"
+    },
+    {
+      "build": "costs",
+      "op": "digits",
+      "seed": "0",
+      "ms": 5.487791000000016,
+      "hits": 10,
+      "fallbacks": 0,
+      "digest": "c3b607baea1e94739dc883d414251f2b45dc08597c75e5522fdafc8b4a178bef"
+    },
+    {
+      "build": "previous",
+      "op": "collect",
+      "seed": "0",
+      "ms": 15.24170799999996,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "90236bc82c6d608c229c5655a7149200e0eec210534fbea61d3c46f472d4c197"
+    },
+    {
+      "build": "candidate",
+      "op": "collect",
+      "seed": "0",
+      "ms": 1.8779589999999757,
+      "hits": 8,
+      "fallbacks": 0,
+      "digest": "90236bc82c6d608c229c5655a7149200e0eec210534fbea61d3c46f472d4c197"
+    },
+    {
+      "build": "candidate",
+      "op": "collect",
+      "seed": "0",
+      "ms": 1.8768330000000333,
+      "hits": 8,
+      "fallbacks": 0,
+      "digest": "90236bc82c6d608c229c5655a7149200e0eec210534fbea61d3c46f472d4c197"
+    },
+    {
+      "build": "previous",
+      "op": "collect",
+      "seed": "0",
+      "ms": 15.389875000000018,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "90236bc82c6d608c229c5655a7149200e0eec210534fbea61d3c46f472d4c197"
+    },
+    {
+      "build": "candidate",
+      "op": "collect",
+      "seed": "0",
+      "ms": 1.9044170000000236,
+      "hits": 8,
+      "fallbacks": 0,
+      "digest": "90236bc82c6d608c229c5655a7149200e0eec210534fbea61d3c46f472d4c197"
+    },
+    {
+      "build": "previous",
+      "op": "collect",
+      "seed": "0",
+      "ms": 15.18145800000002,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "90236bc82c6d608c229c5655a7149200e0eec210534fbea61d3c46f472d4c197"
+    },
+    {
+      "build": "previous",
+      "op": "collect",
+      "seed": "0",
+      "ms": 15.307416999999987,
+      "hits": 0,
+      "fallbacks": 0,
+      "digest": "90236bc82c6d608c229c5655a7149200e0eec210534fbea61d3c46f472d4c197"
+    },
+    {
+      "build": "candidate",
+      "op": "collect",
+      "seed": "0",
+      "ms": 1.897625000000005,
+      "hits": 8,
+      "fallbacks": 0,
+      "digest": "90236bc82c6d608c229c5655a7149200e0eec210534fbea61d3c46f472d4c197"
+    }
+  ],
+  "medianMs": {
+    "costs/empty": 0.1733329999999853,
+    "costs/single": 1.2258955000000071,
+    "costs/constants": 6.107062499999984,
+    "costs/coins": 5.7423125000000255,
+    "costs/digits": 5.509208000000029,
+    "previous/collect": 15.274562499999973,
+    "candidate/collect": 1.8877919999999904
+  }
+}

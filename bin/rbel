@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+repository_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+rbel_root="$repository_root/packages/rbel"
+executable="$rbel_root/target/rbel-command/bin/rbel"
+lock="$rbel_root/target/rbel-launcher.lock"
+
+needs_build() {
+  if [ ! -x "$executable" ]; then
+    return 0
+  fi
+  newer=$(find "$rbel_root/literate" "$rbel_root/implementation/native" \
+    -type f ! -path '*/__pycache__/*' -newer "$executable" -print -quit)
+  [ -n "$newer" ]
+}
+
+if needs_build; then
+  mkdir -p "$rbel_root/target"
+  exec 9> "$lock"
+  perl -e 'flock(STDIN, 2) or die "could not lock rbel build: $!\n"' <&9
+  if needs_build; then
+    python3 "$rbel_root/implementation/native/wasm/command/build-command.py"
+  fi
+  exec 9>&-
+fi
+
+exec "$executable" "$@"

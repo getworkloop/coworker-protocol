@@ -1,0 +1,26 @@
+{
+  "upstream": {
+    "repository": "getworkloop/wlp-mono",
+    "revision": "2aabe143b8a1ed65f4adc1b452ad7074581b5091",
+    "upstream_path": "experiments/bel-rust-repl",
+    "published_name": "bel-wasm",
+    "source_files_unchanged": true
+  },
+  "foundation": {
+    "path": "implementation/native/examples/bootstrap/00-foundation.rbel.md",
+    "sha256": "e0cf70f73230a87694e9ee68512c0c700c867ce29b2eca433261ffb59b5f3ccd"
+  },
+  "bootstrap": {
+    "sha256": "bb00bc772b28eb0feb5f9c2db318ad2b28d09abe2574a80fb5e172f2885d4169",
+    "fragments": 31
+  },
+  "guide": {
+    "filename": "belang.txt",
+    "sha256": "a32355711fe412c5819cd4b95ed930a1e46278629db854291268c7737df61f2f",
+    "normalized_sha256": "10eb54d781e2fc53ea8d5afd86b4597932813abb52465713c6b401f7f407f8b8"
+  },
+  "examples": {
+    "filename": "belexamples.txt",
+    "sha256": "c3a49a613901e81a1157cba11950b3750aee5ea144b7592d90d843447a80924b"
+  }
+}

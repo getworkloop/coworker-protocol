@@ -1,0 +1,7 @@
+(import "bel.rbel.md")
+(def run (step)
+  (if (id step 'prepare)
+      (to "example.bel" (print '(def foo (x) (cons 'a x))))
+      (id step 'load)
+      (load "example.bel")
+      (foo 'b)))

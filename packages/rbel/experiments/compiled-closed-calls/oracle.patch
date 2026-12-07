@@ -1,0 +1,176 @@
+--- a/build.py
++++ b/build.py
+@@ -55,7 +55,7 @@
+     subprocess.run([wasm_linker(), "--no-entry", "--allow-undefined", "--export=region_run",
+                     "--export=notify_write", "--export=local_write", "--export=note_new",
+                     "--export=num_public", "--export=num_write", "--export=num_reset",
+-                    "--export=note_effect", "--export=on_task", "-z", "stack-size=524288",
++                    "--export=stage_expand", "--export=stage_edge","--export=stage_eval","--export=stage_fact","--export=note_effect", "--export=on_task", "-z", "stack-size=524288",
+                     obj, "-o", native], check=True)
+     subprocess.run([tool("wasm2wat", "WASM2WAT", wabt), "--generate-names", native, "-o", native_wat],
+                    check=True)
+--- a/compiled-values.h
++++ b/compiled-values.h
+@@ -4,6 +4,10 @@
+  * handles. A miss discards the arena before any guest operation can observe it.
+  */
+ static V ge_template;
++static Gen stage_epoch;
++static V stage_raw;
++static int stage_external;
++static int stage_active,stage_bits,stage_count,stage_pos,stage_unknown;
+ static int ge_proved, ge_compiled_count, ge_reused_count;
+ static V ge_native(int, V, V);
+ static V ge_form(V, V);
+@@ -84,6 +88,13 @@
+   if (key < 0)
+     return 0;
+   V row = lookup_cell(key, 0);
++  if(stage_active && row>0) {
++    int id=ref_symbol(key);
++    if(id<0 || ref_cells[id]!=row || key==symbols[N_GLOBE]){
++      stage_external=1;
++      return lk_missing();
++    }
++  }
+   return row < 0 ? lk_missing() : row;
+ }
+ static int ge_variable(V v) {
+@@ -97,8 +108,10 @@
+     return lk_tail(r);
+   if (key == symbols[N_SCOPE])
+     return env;
+-  if (key == symbols[N_GLOBE])
++  if (key == symbols[N_GLOBE]) {
++    if(stage_active){stage_external=1;return lk_missing();}
+     return globe;
++  }
+   return lk_missing();
+ }
+ static V ge_prepend(V prefix, V tail) {
+@@ -278,7 +291,7 @@
+     return built;
+   V old = ge_template, origin = at(context, 3), proc = ge_at(mac, 2);
+   Expansion *e = 0;
+-  Gen epoch = rdata(), effects = effect_clock;
++  Gen epoch = rdata() ^ (stage_active ? stage_epoch << 32 : 0), effects = effect_clock;
+   if (!private_dynamic && dynamic_id && mac >= 0 && forms >= 0 && old >= 0 &&
+       ge_tag(proc, sy(CLO))) {
+     unsigned h = (((unsigned)mac >> 3) * 1789u + ((unsigned)forms >> 3) * 71u +
+@@ -436,6 +449,11 @@
+          name == ref_symbols[SR_XAR]) &&
+         rnumroom()) {
+       if (name == ref_symbols[SR_COIN] && !args && rready()) {
++        if (stage_active) {
++          effect_clock++;
++          if(stage_pos==stage_count){stage_unknown=1;return lk_missing();}
++          return (stage_bits>>stage_pos++)&1;
++        }
+         if (!trial_drew) {
+           trial_random_state = rstate();
+           trial_drew = 1;
+@@ -694,7 +712,7 @@
+     dst->data[i] = src->data[i];
+ }
+ static int ge_has_protection;
+-static Gen ge_value_epoch(void) { return rworldgen() + watched_writes; }
++static Gen ge_value_epoch(void) { return (rworldgen() + watched_writes) ^ (stage_active ? stage_epoch << 32 : 0); }
+ static V ge_memoexec(V fn, V args, V env) {
+   if (private_dynamic || !dynamic_id || !ge_has_protection || ge_top >= 48 ||
+       fn < 0 || !ge_tag(fn, sy(CLO)) || !is_global(fn) ||
+--- a/library-support.h
++++ b/library-support.h
+@@ -50,7 +50,7 @@
+   unsigned scope_mask;
+   unsigned char binding, scope, written;
+ } LocalPair;
+-enum { LOCAL_CAPACITY = 4096 };
++enum { LOCAL_CAPACITY = 16384 };
+ static LocalPair lk_pairs[LOCAL_CAPACITY];
+ #include "local-compaction.h"
+ static V lk_missing(void) {
+--- a/runtime.c
++++ b/runtime.c
+@@ -1584,3 +1584,69 @@
+     rmetric(34, region_writes);
+   return result;
+ }
++
++/* Build-time evaluator. A missing coin takes both possible branches in the
++ * driver. An unsupported operation leaves the call to ordinary execution. */
++static V stage_run(V fn, V argv, V ctx, int bits, int count, V mac, int locked) {
++  context=ctx;
++  marker=rmarker(ctx);
++  if(marker<0 || !rp(rh(ctx))) return -1;
++  globe=rd(rh(ctx)); world_version=rworldgen();
++  available=rroom();
++  if(!rnumroom() || !rready())return -1;
++  read_dynamic=0;read_dynamic_bindings(at(ctx,2));
++  if(dynamic_bindings||at(ctx,4))return -1;
++  version=world_version+mutations;
++  ticks=depth=frame_count=broken=callcount=0;
++  ref_prepare(ctx);if(ref_state!=1)return -1;
++  names(ctx);
++  if(!ge_tag(fn,sy(CLO)))return -1;
++  ge_compiled_count=ge_reused_count=0;
++  lk_failed=lk_used=lk_work=ge_level=ge_steps=ge_calls=0;
++  ge_has_protection=ensure_protection(ctx);ge_top=0;
++  if(!ge_has_protection)return -1;
++  ge_proved=certified();ge_template=0;
++  if (mac) {
++    RefSeen *registered = ref_seen(mac, 0);
++    if (!registered || registered->expected < 0 || !ge_tag(mac, sy(MAC)))
++      return -1;
++    V row = find(rh(at(ctx, 3)), mac, 2048);
++    if (row < 0)
++      return -1;
++    ge_template = row ? rd(row) : 0;
++  }
++  ge_allowance(1);ge_step_limit=ge_step_ceiling=2400000;
++  trial_drew=region_drew=region_draws=region_writes=0;
++  region_caches=(CacheSnapshot){0};trial_caches=(CacheSnapshot){0};
++  local_start=0;private_dynamic=0;private_writes=0;effect_fence=0;
++  if (locked)
++    private_dynamic = lk_extend(ref_symbols[SR_LOCK], 1, 0);
++  stage_epoch++;stage_external=0;stage_raw=0;queue=rjoin(0,0);
++  stage_bits=bits;stage_count=count;stage_pos=stage_unknown=0;stage_active=1;
++  V v=ge_apply(fn,argv,0);
++  stage_active=0;
++  restore_caches(&trial_caches);
++  if(stage_external)return -1;
++  if(stage_unknown)return -2;
++  if(lk_failed||broken||!local_exportable(v))return -1;
++  stage_raw=v;return 1;
++}
++V stage_eval(V fn, V argv, V ctx, int bits, int count) {
++  return stage_run(fn, argv, ctx, bits, count, 0, 0);
++}
++/* Expand in the template captured by the macro when the library defined it. */
++V stage_expand(V mac, V argv, V ctx, int locked) {
++  return rp(mac) ? stage_run(at(mac, 2), argv, ctx, 0, 0, mac, locked) : -1;
++}
++V stage_edge(int index,int tail){return index<0 ? stage_raw : (index<lk_used ? (tail ? lk_pairs[index].d : lk_pairs[index].a):0);}
++V stage_fact(int id) {
++  if(id==0)return stage_pos;
++  if(id==1)return private_writes;
++  if(id==2)return ge_steps;
++  if(id>=4) {
++    int pos=id-4;
++    return pos>=lk_used || lk_pairs[pos].binding || lk_pairs[pos].scope;
++  }
++  return ref_state;
++}
++
+--- a/link.py
++++ b/link.py
+@@ -157,6 +157,10 @@
+ def link(source, native, definitions):
+     ids = symbols(source)
+     runtime, imports = runtime_fields(native, ids)
++    world = globals_in(source, "bw-instance", r"global.get \$(literal-[^ )]*_u-bw-instance)")[0]
++    runtime += '(func (export "stage_context")(result i32)(i32.load(i32.load(global.get $' + world + '))))'
++    runtime += '(export "stage_expand"(func $reg-stage_expand))(export "stage_edge"(func $reg-stage_edge))(export "stage_eval"(func $reg-stage_eval))(export "stage_fact"(func $reg-stage_fact))'
++
+     helpers = functions_for_runtime(source, ids)
+     stats = ["enters", "calls", "returns", "edges", "frames", "world_scans", "local_writes",
+              "library_hits", "cached", "recorded", "saved_pairs", "starts", "spec_attempt", "spec_hit", "spec_waste", "spec_calls", "spec_pairs", "spec_macro_hit", "spec_macro_saved", "spec_inner_hit", "spec_inner_saved","dynamic_entries", "dynamic_returns",

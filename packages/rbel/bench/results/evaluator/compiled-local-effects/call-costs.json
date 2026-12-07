@@ -1,0 +1,166 @@
+{
+  "medianMs": {
+    "ten-literals": {
+      "checkpoint": 11.50591700000001,
+      "candidate": 7.684166000000005
+    },
+    "ten-coins": {
+      "checkpoint": 11.544791999999973,
+      "candidate": 7.821624999999983
+    },
+    "read-four": {
+      "checkpoint": 9.924374999999998,
+      "candidate": 9.583624999999984
+    },
+    "one-rand": {
+      "checkpoint": 13.430999999999983,
+      "candidate": 14.201208000000008
+    }
+  },
+  "runs": {
+    "ten-literals": {
+      "checkpoint": [
+        {
+          "operation": "ten-literals",
+          "ms": 11.50591700000001,
+          "pairs": 17284
+        },
+        {
+          "operation": "ten-literals",
+          "ms": 11.753708000000017,
+          "pairs": 17284
+        },
+        {
+          "operation": "ten-literals",
+          "ms": 11.494374999999991,
+          "pairs": 17284
+        }
+      ],
+      "candidate": [
+        {
+          "operation": "ten-literals",
+          "ms": 7.684166000000005,
+          "pairs": 16281
+        },
+        {
+          "operation": "ten-literals",
+          "ms": 7.7166670000000295,
+          "pairs": 16281
+        },
+        {
+          "operation": "ten-literals",
+          "ms": 7.609332999999992,
+          "pairs": 16281
+        }
+      ]
+    },
+    "ten-coins": {
+      "checkpoint": [
+        {
+          "operation": "ten-coins",
+          "ms": 11.342916000000002,
+          "pairs": 17692
+        },
+        {
+          "operation": "ten-coins",
+          "ms": 11.610750000000053,
+          "pairs": 17692
+        },
+        {
+          "operation": "ten-coins",
+          "ms": 11.544791999999973,
+          "pairs": 17692
+        }
+      ],
+      "candidate": [
+        {
+          "operation": "ten-coins",
+          "ms": 7.854166000000021,
+          "pairs": 16689
+        },
+        {
+          "operation": "ten-coins",
+          "ms": 7.821624999999983,
+          "pairs": 16689
+        },
+        {
+          "operation": "ten-coins",
+          "ms": 7.777917000000002,
+          "pairs": 16689
+        }
+      ]
+    },
+    "read-four": {
+      "checkpoint": [
+        {
+          "operation": "read-four",
+          "ms": 9.708541999999966,
+          "pairs": 4770
+        },
+        {
+          "operation": "read-four",
+          "ms": 10.307334000000026,
+          "pairs": 4770
+        },
+        {
+          "operation": "read-four",
+          "ms": 9.924374999999998,
+          "pairs": 4770
+        }
+      ],
+      "candidate": [
+        {
+          "operation": "read-four",
+          "ms": 9.528208000000006,
+          "pairs": 4770
+        },
+        {
+          "operation": "read-four",
+          "ms": 9.595792000000017,
+          "pairs": 4770
+        },
+        {
+          "operation": "read-four",
+          "ms": 9.583624999999984,
+          "pairs": 4770
+        }
+      ]
+    },
+    "one-rand": {
+      "checkpoint": [
+        {
+          "operation": "one-rand",
+          "ms": 13.760582999999997,
+          "pairs": 12515
+        },
+        {
+          "operation": "one-rand",
+          "ms": 13.275959,
+          "pairs": 12515
+        },
+        {
+          "operation": "one-rand",
+          "ms": 13.430999999999983,
+          "pairs": 12515
+        }
+      ],
+      "candidate": [
+        {
+          "operation": "one-rand",
+          "ms": 14.201208000000008,
+          "pairs": 6576
+        },
+        {
+          "operation": "one-rand",
+          "ms": 14.194250000000011,
+          "pairs": 6576
+        },
+        {
+          "operation": "one-rand",
+          "ms": 14.312874999999963,
+          "pairs": 6576
+        }
+      ]
+    }
+  }
+}

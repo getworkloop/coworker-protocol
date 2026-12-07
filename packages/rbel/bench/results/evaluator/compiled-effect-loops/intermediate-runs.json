@@ -1,0 +1,52 @@
+{
+  "Compile the collector": {
+    "checkpoint": {
+      "character": 0.9679590000000076,
+      "digits": 5.745146500000004
+    },
+    "candidate": {
+      "character": 0.9796455000000321,
+      "digits": 2.4167084999999986
+    }
+  },
+  "Resolve loop bookkeeping at build time": {
+    "checkpoint": {
+      "character": 0.9589789999999994,
+      "digits": 5.896354500000001
+    },
+    "candidate": {
+      "character": 0.9715625000000045,
+      "digits": 1.2091455000000053
+    }
+  },
+  "Skip certified library subgraphs": {
+    "checkpoint": {
+      "character": 1.0106875000000173,
+      "digits": 1.1968545000000006
+    },
+    "candidate": {
+      "character": 0.9653124999999818,
+      "digits": 0.8907294999999635
+    }
+  },
+  "Track every extra global at certification": {
+    "checkpoint": {
+      "character": 0.981229500000012,
+      "digits": 5.754021000000023
+    },
+    "candidate": {
+      "character": 0.29614600000002156,
+      "digits": 0.8802090000000078
+    }
+  },
+  "Match a closed callback once": {
+    "checkpoint": {
+      "character": 0.9432705000000112,
+      "digits": 5.679479500000014
+    },
+    "candidate": {
+      "character": 0.2679580000000499,
+      "digits": 0.8606045000000222
+    }
+  }
+}

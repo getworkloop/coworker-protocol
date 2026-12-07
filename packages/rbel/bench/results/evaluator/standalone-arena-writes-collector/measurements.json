@@ -1,0 +1,5178 @@
+{
+  "run": {
+    "date": "2026-11-24",
+    "checkpoint": "fa58eeabc4ea31935e31828e33fe45348364939c",
+    "host": {
+      "platform": "darwin",
+      "release": "27.2.0",
+      "arch": "arm64",
+      "cpu": "Apple M4 Max",
+      "node": "v26.12.0",
+      "v8": "14.6.202.34-node.39"
+    },
+    "seed": 0,
+    "initialGuestPairCells": 4194304,
+    "firstCall": "First timed choose on an initialized VM. Host encoding and output checks run outside the timer.",
+    "warm": "Median of 5 calls after 1 measured and 4 additional calls for arena and writes. Collector uses 9 warm calls after 5 warmups and an intervening check of 8 coin flips.",
+    "pairs": "Guest live-cell delta plus reclaimed cells during first invocation, before output decoding.",
+    "pairedStatistics": "Round-matched percent difference, reported as the median, observed range, and 5,000-resample percentile bootstrap interval. Small samples. Warm statistics first take the median within each process.",
+    "wasmSha256": {
+      "cap16384/diag-rational.wasm": "0afd99a28c8f030f23b08a5a7c90263d2c81a876c08bc7a9e5284f74aa617f87",
+      "cap16384/diag-symbols.wasm": "c3b1ec456d83efeb5dbf3d238fcf2a7653de6e41dd138c1be4d5d4c64c6eb15f",
+      "cap16384/diag-user.wasm": "30b01ca579e70d185249ae67d4f2ecd4c35b097dc20d2aaab2bad07b4c4c5ffa",
+      "cap16384/digits.wasm": "3263e8e9e73bdbd2d2a4226809d133d99660bb67f62d7524c2074dccf3e80a53",
+      "cap16384/rational.wasm": "d0f8e33ad08dd12855a1f99725ae9a8305f88853096f7f2939d51256246f6ffd",
+      "cap16384/swap.wasm": "859559be80bfbc918aa02d1d6160b624801b674b68722506b008024210b3050f",
+      "cap16384/symbols.wasm": "9b6b050ae784cadf11ebde9e91b003f722d15fe05dee9692c6f6f57533e407e8",
+      "cap16384/user.wasm": "51fcab8fbf72b158238fe4e3d7b1a8ba6fe6c4fb1e8de9d660c1ee3547523ff7",
+      "cap4096/diag-rational.wasm": "46b7e004673c44e0025a5cfa385f7f8ba15886067fdc00531a2cd9fadf359f25",
+      "cap4096/diag-symbols.wasm": "edcbaa8fcf0de64b8314c21a12e49ecf805c4bc8aa5c396c384542d832b72930",
+      "cap4096/diag-user.wasm": "7ea1832845923c78b6eada903415668677f9cbac6600eb481aaba735ea156c14",
+      "cap4096/digits.wasm": "225145e7f294f69c345fd4fc941881dfbca9442b649e3715f71b71b006533f63",
+      "cap4096/rational.wasm": "61568924106f14c4eabe623917fe4c30e5a93bb772051e4b26f96fa0afd06504",
+      "cap4096/swap.wasm": "a5e088552dac3abf68a526ce5b4dff38aa3d3db33e11caa7d8c26d2a19943676",
+      "cap4096/symbols.wasm": "ec8c51e39f416dac2e63fa1a83e0961e1bc217a3d66faadfb0f47f7d2a096340",
+      "cap4096/user.wasm": "2ca8006c4241bfc73bd3b75d9874762b0195c22af64fae4006d59254a16b0208",
+      "cap8192/diag-rational.wasm": "0e8efdc9a4469ed31224c011c77493412ccd5274a189bd4ea75e79a575f9766e",
+      "cap8192/diag-symbols.wasm": "eb24b981ac0f9c73199ea4adc002796ffd684ff386090a076cd6df5099c3c24a",
+      "cap8192/diag-user.wasm": "095c9654c23c6123df3b82e14742a7129aba25e227e9d383ba672f6f96f65b52",
+      "cap8192/digits.wasm": "c2a145bf8f34db66f25aa740c7c680fb9504a71f0616ccfe423a44570812b254",
+      "cap8192/rational.wasm": "ba1fc5068a55f9b810670d8dbccee5480836691dd7cf99302351671142155351",
+      "cap8192/swap.wasm": "0cadcdb520d4b07bd52e803d7226bf01b49cacca058502278a97fbaa185b56f1",
+      "cap8192/symbols.wasm": "e78d858314e5ca7c8c00fa14957ac9a8bb3c831e87ffdcb3d247518e6b1f6a4e",
+      "cap8192/user.wasm": "fc6c03b3bb5951b4a697367ef2a68bdd396833a07ee6a9e5c673d00e3a779526",
+      "write/digits.wasm": "00ddbfd9ce51b9c7103cc9db19d9cc0f8633abbdeb810e63c4472065659baec1",
+      "write/plain-user.wasm": "4378c3771d956144ee9fe0a99fe935f96a665b868b46ec7dd07d741493cb5469",
+      "write/prs.wasm": "1d1a88d8cf3692bcf051bc67d71071d5170b5e92ec57adec8b4a353b37caf5f6",
+      "write/record.wasm": "3e692a7003063728773375865f9b6e988e97c420132878c5f60ee7e87c3f3273",
+      "write/swap.wasm": "9c00e3a1970e8f90b6a2c0f13c7569308f567be33128718b1715a8cbe6a1562f",
+      "write/user.wasm": "33f3e62a3a58122af51d2422da7cbc8b7d5badd61f38d79b8f5d8de840f9e894",
+      "clean/digits.wasm": "910a926fd70dd6f0f84eb3ac8cff1dcb44a063057d8eb9316ff242151c94d097",
+      "clean/prs.wasm": "52a3e523e70472ae13ac5b19d90fa0ccf828ceb2914adbfc34e1156515574479",
+      "clean/record.wasm": "f44599722fbe77886e1eaa46a772931e319917040d3795ac57987332b4c9387e",
+      "clean/swap.wasm": "51d8654d73bd752dd271ab946c2d44356cce4767e1111e1226c7f4430a29060e",
+      "clean/user.wasm": "5912f624427f363cb5caa48b8d5c2d48b903974cdd06e237e1053ace676a495e",
+      "collector/plain.wasm": "5327ef0f032f3ea6dfaf2968d3d79c43bd390926f60de5a4001306487d5c67ef",
+      "collector/split.wasm": "6f5412c1a11af564b444b844110c0f7b3d464a2a07e5c732813ebab49430e814",
+      "collector/timed.wasm": "080d112d4f53badfbde30987ea040dcdf296af16a736f028d751a9d9b83c6e53",
+      "depth/rational.wasm": "bddf18996ae1c66d0272118541803fa30fcc73096a77bc4d7d200edeb48d4440",
+      "depth/symbols.wasm": "dea19fd4cf753180a447e587482cd87a817865b21c415b21f3e476e57e68dbdd",
+      "reference/record.wasm": "976a314620043563854799b50464c9df35f0b82b991c2da0c583f01b95d46c27",
+      "reference/prs.wasm": "b34ae658bf584c4c2a4467074e9e38a8ac1727dd44deeefe532fe217ffe07404",
+      "reference/digits.wasm": "225145e7f294f69c345fd4fc941881dfbca9442b649e3715f71b71b006533f63"
+    },
+    "replayArchiveSha256": "16b3bf84d8a3b9436d040ab0ab85ac86623f47a1fae75ef9f9a87a025f15457b"
+  },
+  "arena": {
+    "timings": {
+      "rational": {
+        "4096": {
+          "firstMs": {
+            "median": 57.59279,
+            "range": [
+              56.68296,
+              86.60379
+            ],
+            "byRound": [
+              57.42846,
+              58.26421,
+              86.60379,
+              56.68296,
+              57.124,
+              57.75712
+            ]
+          },
+          "warmMs": {
+            "median": 50.37277,
+            "range": [
+              49.56908,
+              51.387
+            ],
+            "byRound": [
+              50.47812,
+              50.97262,
+              49.56908,
+              50.26742,
+              50.11867,
+              51.387
+            ]
+          },
+          "firstGuestPairs": 54009,
+          "firstCounters": {
+            "region_spec_attempt": 1019,
+            "region_spec_hit": 976,
+            "region_trial_steps": 694475,
+            "region_spec_waste": 537923,
+            "region_temporary_reclaimed": 273634,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "peakSlots": 4096,
+          "stops": [
+            {
+              "site": "library-support.h:65",
+              "reason": "temporary pair capacity",
+              "count": 43,
+              "steps": 537923
+            }
+          ]
+        },
+        "8192": {
+          "firstMs": {
+            "median": 72.64292,
+            "range": [
+              71.95567,
+              75.99017
+            ],
+            "byRound": [
+              74.95771,
+              71.95567,
+              72.37854,
+              72.24679,
+              75.99017,
+              72.90729
+            ]
+          },
+          "warmMs": {
+            "median": 65.03356,
+            "range": [
+              64.23587,
+              68.255
+            ],
+            "byRound": [
+              64.23587,
+              64.80954,
+              65.25758,
+              64.7335,
+              68.255,
+              65.39471
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 26.84426,
+            "rangePct": [
+              -16.42567,
+              33.02669
+            ],
+            "bootstrap95Pct": [
+              3.53663,
+              31.77516
+            ],
+            "fasterRounds": 1
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 28.01875,
+            "rangePct": [
+              27.14578,
+              36.18679
+            ],
+            "bootstrap95Pct": [
+              27.20033,
+              33.91828
+            ],
+            "fasterRounds": 0
+          },
+          "firstGuestPairs": 54009,
+          "firstCounters": {
+            "region_spec_attempt": 1019,
+            "region_spec_hit": 976,
+            "region_trial_steps": 934885,
+            "region_spec_waste": 781217,
+            "region_temporary_reclaimed": 283449,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "peakSlots": 8192,
+          "stops": [
+            {
+              "site": "library-support.h:65",
+              "reason": "temporary pair capacity",
+              "count": 43,
+              "steps": 781217
+            }
+          ]
+        },
+        "16384": {
+          "firstMs": {
+            "median": 59.46421,
+            "range": [
+              58.94229,
+              59.64279
+            ],
+            "byRound": [
+              59.64279,
+              58.97829,
+              59.53117,
+              58.94229,
+              59.39725,
+              59.55629
+            ]
+          },
+          "warmMs": {
+            "median": 51.56983,
+            "range": [
+              51.12838,
+              53.10879
+            ],
+            "byRound": [
+              51.12838,
+              53.10879,
+              51.37437,
+              51.52912,
+              51.68446,
+              51.61054
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 3.48543,
+            "rangePct": [
+              -31.26032,
+              3.98591
+            ],
+            "bootstrap95Pct": [
+              -15.01736,
+              3.98271
+            ],
+            "fasterRounds": 1
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 2.81708,
+            "rangePct": [
+              0.43502,
+              4.19081
+            ],
+            "bootstrap95Pct": [
+              0.8616,
+              3.91639
+            ],
+            "fasterRounds": 0
+          },
+          "firstGuestPairs": 54014,
+          "firstCounters": {
+            "region_spec_attempt": 1020,
+            "region_spec_hit": 976,
+            "region_trial_steps": 721405,
+            "region_spec_waste": 569385,
+            "region_temporary_reclaimed": 48875,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "peakSlots": 13103,
+          "stops": [
+            {
+              "site": "compiled-values.h:28",
+              "reason": "step allowance",
+              "count": 41,
+              "steps": 506573
+            },
+            {
+              "site": "call depth 256",
+              "reason": "call depth 256",
+              "count": 3,
+              "steps": 62812
+            }
+          ]
+        }
+      },
+      "symbols": {
+        "4096": {
+          "firstMs": {
+            "median": 27.295,
+            "range": [
+              26.8595,
+              28.12029
+            ],
+            "byRound": [
+              27.17721,
+              27.81996,
+              27.09663,
+              27.41279,
+              26.8595,
+              28.12029
+            ]
+          },
+          "warmMs": {
+            "median": 17.9419,
+            "range": [
+              17.30317,
+              18.29638
+            ],
+            "byRound": [
+              17.62237,
+              18.24712,
+              17.30317,
+              17.86517,
+              18.01862,
+              18.29638
+            ]
+          },
+          "firstGuestPairs": 181245,
+          "firstCounters": {
+            "region_spec_attempt": 4882,
+            "region_spec_hit": 4804,
+            "region_trial_steps": 252899,
+            "region_spec_waste": 159015,
+            "region_temporary_reclaimed": 19701,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "peakSlots": 4096,
+          "stops": [
+            {
+              "site": "call depth 256",
+              "reason": "call depth 256",
+              "count": 23,
+              "steps": 76692
+            },
+            {
+              "site": "library-support.h:65",
+              "reason": "temporary pair capacity",
+              "count": 7,
+              "steps": 41276
+            },
+            {
+              "site": "compiled-values.h:28",
+              "reason": "step allowance",
+              "count": 38,
+              "steps": 38950
+            },
+            {
+              "site": "compiled-values.h:486",
+              "reason": "compiled-values.h:486",
+              "count": 10,
+              "steps": 2097
+            }
+          ]
+        },
+        "8192": {
+          "firstMs": {
+            "median": 25.49131,
+            "range": [
+              25.26775,
+              26.11071
+            ],
+            "byRound": [
+              25.26775,
+              25.51837,
+              26.11071,
+              25.83421,
+              25.397,
+              25.46425
+            ]
+          },
+          "warmMs": {
+            "median": 16.39892,
+            "range": [
+              16.19354,
+              17.8515
+            ],
+            "byRound": [
+              16.19354,
+              17.8515,
+              16.34725,
+              16.46017,
+              16.29529,
+              16.45058
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -6.39226,
+            "rangePct": [
+              -9.44529,
+              -3.63852
+            ],
+            "bootstrap95Pct": [
+              -8.85921,
+              -4.54176
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -7.98626,
+            "rangePct": [
+              -10.08829,
+              -2.16815
+            ],
+            "bootstrap95Pct": [
+              -9.82623,
+              -3.84633
+            ],
+            "fasterRounds": 6
+          },
+          "firstGuestPairs": 153937,
+          "firstCounters": {
+            "region_spec_attempt": 4031,
+            "region_spec_hit": 3954,
+            "region_trial_steps": 257832,
+            "region_spec_waste": 162689,
+            "region_temporary_reclaimed": 30093,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "peakSlots": 7256,
+          "stops": [
+            {
+              "site": "call depth 256",
+              "reason": "call depth 256",
+              "count": 29,
+              "steps": 121642
+            },
+            {
+              "site": "compiled-values.h:28",
+              "reason": "step allowance",
+              "count": 38,
+              "steps": 38950
+            },
+            {
+              "site": "compiled-values.h:486",
+              "reason": "compiled-values.h:486",
+              "count": 10,
+              "steps": 2097
+            }
+          ]
+        },
+        "16384": {
+          "firstMs": {
+            "median": 25.3876,
+            "range": [
+              24.83654,
+              26.45442
+            ],
+            "byRound": [
+              25.22171,
+              25.78879,
+              25.5535,
+              24.83654,
+              26.45442,
+              25.19942
+            ]
+          },
+          "warmMs": {
+            "median": 16.49719,
+            "range": [
+              16.17583,
+              18.08508
+            ],
+            "byRound": [
+              16.17583,
+              18.08508,
+              16.46954,
+              16.2695,
+              16.52483,
+              16.87838
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -7.24824,
+            "rangePct": [
+              -10.38707,
+              -1.50816
+            ],
+            "bootstrap95Pct": [
+              -9.89253,
+              -3.60153
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -7.97936,
+            "rangePct": [
+              -8.93172,
+              -0.88804
+            ],
+            "bootstrap95Pct": [
+              -8.61099,
+              -2.8529
+            ],
+            "fasterRounds": 6
+          },
+          "firstGuestPairs": 153937,
+          "firstCounters": {
+            "region_spec_attempt": 4031,
+            "region_spec_hit": 3954,
+            "region_trial_steps": 257832,
+            "region_spec_waste": 162689,
+            "region_temporary_reclaimed": 30093,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "peakSlots": 7256,
+          "stops": [
+            {
+              "site": "call depth 256",
+              "reason": "call depth 256",
+              "count": 29,
+              "steps": 121642
+            },
+            {
+              "site": "compiled-values.h:28",
+              "reason": "step allowance",
+              "count": 38,
+              "steps": 38950
+            },
+            {
+              "site": "compiled-values.h:486",
+              "reason": "compiled-values.h:486",
+              "count": 10,
+              "steps": 2097
+            }
+          ]
+        }
+      },
+      "user": {
+        "4096": {
+          "firstMs": {
+            "median": 59.0091,
+            "range": [
+              58.49658,
+              59.15192
+            ],
+            "byRound": [
+              59.00504,
+              59.01317,
+              58.74633,
+              59.06208,
+              59.15192,
+              58.49658
+            ]
+          },
+          "warmMs": {
+            "median": 50.09371,
+            "range": [
+              49.5215,
+              51.34513
+            ],
+            "byRound": [
+              50.13846,
+              51.34513,
+              49.55854,
+              49.5215,
+              50.07313,
+              50.11429
+            ]
+          },
+          "firstGuestPairs": 57601,
+          "firstCounters": {
+            "region_spec_attempt": 1089,
+            "region_spec_hit": 1043,
+            "region_trial_steps": 722878,
+            "region_spec_waste": 567919,
+            "region_temporary_reclaimed": 277911,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "peakSlots": 4096,
+          "stops": [
+            {
+              "site": "library-support.h:65",
+              "reason": "temporary pair capacity",
+              "count": 46,
+              "steps": 567919
+            }
+          ]
+        },
+        "8192": {
+          "firstMs": {
+            "median": 72.71565,
+            "range": [
+              71.52592,
+              73.17475
+            ],
+            "byRound": [
+              73.13942,
+              73.17475,
+              73.05762,
+              71.52592,
+              72.37367,
+              71.79933
+            ]
+          },
+          "warmMs": {
+            "median": 64.06594,
+            "range": [
+              62.91596,
+              65.21608
+            ],
+            "byRound": [
+              62.91596,
+              65.21608,
+              63.76583,
+              63.27392,
+              64.36604,
+              64.83454
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 23.3478,
+            "rangePct": [
+              21.10294,
+              24.36117
+            ],
+            "bootstrap95Pct": [
+              21.72757,
+              24.17925
+            ],
+            "fasterRounds": 0
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 28.15734,
+            "rangePct": [
+              25.48443,
+              29.37336
+            ],
+            "bootstrap95Pct": [
+              26.24978,
+              29.02053
+            ],
+            "fasterRounds": 0
+          },
+          "firstGuestPairs": 54015,
+          "firstCounters": {
+            "region_spec_attempt": 1020,
+            "region_spec_hit": 976,
+            "region_trial_steps": 953261,
+            "region_spec_waste": 795745,
+            "region_temporary_reclaimed": 291141,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "peakSlots": 8192,
+          "stops": [
+            {
+              "site": "library-support.h:65",
+              "reason": "temporary pair capacity",
+              "count": 44,
+              "steps": 795745
+            }
+          ]
+        },
+        "16384": {
+          "firstMs": {
+            "median": 60.48642,
+            "range": [
+              60.14121,
+              61.05692
+            ],
+            "byRound": [
+              60.17912,
+              61.02633,
+              60.58237,
+              60.39046,
+              60.14121,
+              61.05692
+            ]
+          },
+          "warmMs": {
+            "median": 51.42269,
+            "range": [
+              51.06675,
+              52.52817
+            ],
+            "byRound": [
+              51.06675,
+              52.14483,
+              51.25192,
+              51.41458,
+              51.43079,
+              52.52817
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 2.68724,
+            "rangePct": [
+              1.67246,
+              4.37689
+            ],
+            "bootstrap95Pct": [
+              1.83113,
+              3.89414
+            ],
+            "fasterRounds": 0
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 3.06414,
+            "rangePct": [
+              1.55751,
+              4.81674
+            ],
+            "bootstrap95Pct": [
+              1.70448,
+              4.31974
+            ],
+            "fasterRounds": 0
+          },
+          "firstGuestPairs": 57601,
+          "firstCounters": {
+            "region_spec_attempt": 1089,
+            "region_spec_hit": 1043,
+            "region_trial_steps": 748795,
+            "region_spec_waste": 594042,
+            "region_temporary_reclaimed": 44771,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "peakSlots": 13099,
+          "stops": [
+            {
+              "site": "compiled-values.h:28",
+              "reason": "step allowance",
+              "count": 42,
+              "steps": 519256
+            },
+            {
+              "site": "call depth 256",
+              "reason": "call depth 256",
+              "count": 4,
+              "steps": 74786
+            }
+          ]
+        }
+      },
+      "swap": {
+        "4096": {
+          "firstMs": {
+            "median": 8.43802,
+            "range": [
+              8.2375,
+              8.91925
+            ],
+            "byRound": [
+              8.25292,
+              8.60446,
+              8.64883,
+              8.2375,
+              8.27158,
+              8.91925
+            ]
+          },
+          "warmMs": {
+            "median": 2.60698,
+            "range": [
+              2.45979,
+              2.79121
+            ],
+            "byRound": [
+              2.59604,
+              2.61792,
+              2.65787,
+              2.53642,
+              2.45979,
+              2.79121
+            ]
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 4,
+            "region_spec_hit": 4,
+            "region_trial_steps": 89942,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 68641,
+            "region_residual_calls": 0,
+            "region_hot_local": 12
+          }
+        },
+        "8192": {
+          "firstMs": {
+            "median": 8.4516,
+            "range": [
+              8.36667,
+              8.69271
+            ],
+            "byRound": [
+              8.41633,
+              8.69271,
+              8.56875,
+              8.36667,
+              8.48133,
+              8.42188
+            ]
+          },
+          "warmMs": {
+            "median": 2.54733,
+            "range": [
+              2.43288,
+              2.75204
+            ],
+            "byRound": [
+              2.486,
+              2.492,
+              2.61433,
+              2.75204,
+              2.43288,
+              2.60267
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 1.29683,
+            "rangePct": [
+              -5.57642,
+              2.53579
+            ],
+            "bootstrap95Pct": [
+              -3.25119,
+              2.25795
+            ],
+            "fasterRounds": 2
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -2.93853,
+            "rangePct": [
+              -6.75482,
+              8.50117
+            ],
+            "bootstrap95Pct": [
+              -5.78232,
+              3.70344
+            ],
+            "fasterRounds": 5
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 4,
+            "region_spec_hit": 4,
+            "region_trial_steps": 89942,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 68641,
+            "region_residual_calls": 0,
+            "region_hot_local": 12
+          }
+        },
+        "16384": {
+          "firstMs": {
+            "median": 8.52104,
+            "range": [
+              8.40225,
+              12.48008
+            ],
+            "byRound": [
+              8.44771,
+              12.48008,
+              8.40225,
+              8.55008,
+              8.49433,
+              8.54775
+            ]
+          },
+          "warmMs": {
+            "median": 2.55913,
+            "range": [
+              2.49579,
+              5.47762
+            ],
+            "byRound": [
+              2.55204,
+              5.47762,
+              2.49579,
+              2.56621,
+              2.58783,
+              2.513
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 2.52662,
+            "rangePct": [
+              -4.16515,
+              45.04207
+            ],
+            "bootstrap95Pct": [
+              -3.50811,
+              24.41835
+            ],
+            "fasterRounds": 2
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -0.26018,
+            "rangePct": [
+              -9.9673,
+              109.23601
+            ],
+            "bootstrap95Pct": [
+              -8.03276,
+              57.22068
+            ],
+            "fasterRounds": 3
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 4,
+            "region_spec_hit": 4,
+            "region_trial_steps": 89942,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 68641,
+            "region_residual_calls": 0,
+            "region_hot_local": 12
+          }
+        }
+      },
+      "digits": {
+        "4096": {
+          "firstMs": {
+            "median": 0.61858,
+            "range": [
+              0.58554,
+              0.67308
+            ],
+            "byRound": [
+              0.67308,
+              0.58554,
+              0.61575,
+              0.59888,
+              0.62542,
+              0.62142
+            ]
+          },
+          "warmMs": {
+            "median": 0.13183,
+            "range": [
+              0.12175,
+              0.15108
+            ],
+            "byRound": [
+              0.13746,
+              0.15108,
+              0.12621,
+              0.12304,
+              0.14533,
+              0.12175
+            ]
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 0,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 10,
+            "region_hot_local": 0
+          }
+        },
+        "8192": {
+          "firstMs": {
+            "median": 0.61142,
+            "range": [
+              0.58596,
+              0.71233
+            ],
+            "byRound": [
+              0.6265,
+              0.58596,
+              0.60637,
+              0.58988,
+              0.61646,
+              0.71233
+            ]
+          },
+          "warmMs": {
+            "median": 0.12298,
+            "range": [
+              0.11754,
+              0.13667
+            ],
+            "byRound": [
+              0.12304,
+              0.12292,
+              0.12429,
+              0.12208,
+              0.13667,
+              0.11754
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -1.46765,
+            "rangePct": [
+              -6.92084,
+              14.63062
+            ],
+            "bootstrap95Pct": [
+              -4.22169,
+              7.35083
+            ],
+            "fasterRounds": 4
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -4.70956,
+            "rangePct": [
+              -18.64273,
+              -0.77941
+            ],
+            "bootstrap95Pct": [
+              -14.56515,
+              -1.14877
+            ],
+            "fasterRounds": 6
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 0,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 10,
+            "region_hot_local": 0
+          }
+        },
+        "16384": {
+          "firstMs": {
+            "median": 0.6021,
+            "range": [
+              0.58921,
+              0.68442
+            ],
+            "byRound": [
+              0.59938,
+              0.59913,
+              0.60483,
+              0.58921,
+              0.63737,
+              0.68442
+            ]
+          },
+          "warmMs": {
+            "median": 0.12815,
+            "range": [
+              0.12283,
+              0.14388
+            ],
+            "byRound": [
+              0.12971,
+              0.12592,
+              0.13658,
+              0.12283,
+              0.12658,
+              0.14388
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 0.14899,
+            "rangePct": [
+              -10.9508,
+              10.1383
+            ],
+            "bootstrap95Pct": [
+              -6.36188,
+              6.22901
+            ],
+            "fasterRounds": 3
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -2.90357,
+            "rangePct": [
+              -16.65707,
+              18.17248
+            ],
+            "bootstrap95Pct": [
+              -14.77924,
+              13.19652
+            ],
+            "fasterRounds": 4
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 0,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 10,
+            "region_hot_local": 0
+          }
+        }
+      }
+    },
+    "moduleMemories": {
+      "4096": [
+        {
+          "initialPages": 2,
+          "maxPages": 1024
+        },
+        {
+          "initialPages": 1,
+          "maxPages": null
+        },
+        {
+          "initialPages": 265,
+          "maxPages": null
+        }
+      ],
+      "8192": [
+        {
+          "initialPages": 2,
+          "maxPages": 1024
+        },
+        {
+          "initialPages": 1,
+          "maxPages": null
+        },
+        {
+          "initialPages": 267,
+          "maxPages": null
+        }
+      ],
+      "16384": [
+        {
+          "initialPages": 2,
+          "maxPages": 1024
+        },
+        {
+          "initialPages": 1,
+          "maxPages": null
+        },
+        {
+          "initialPages": 271,
+          "maxPages": null
+        }
+      ]
+    },
+    "oversizedArenaStacks": {
+      "rational": {
+        "steps": {
+          "snapshots": 41,
+          "framesByName": {
+            "evaluate form": 1896,
+            "map": 1475,
+            "=": 934,
+            "apply": 916,
+            "some": 10,
+            "foldr": 8,
+            "private closure": 7,
+            "i*": 6,
+            "fuse": 6,
+            "simplify": 6,
+            "r*": 4,
+            "buildnum": 4,
+            "unlabeled function": 3,
+            "sr*": 3,
+            "sr/": 2,
+            "+": 1,
+            "cons": 1,
+            "reduce": 1
+          },
+          "sampleRunLengths": []
+        },
+        "depth": {
+          "snapshots": 3,
+          "framesByName": {
+            "map": 723,
+            "evaluate form": 8,
+            "apply": 6,
+            "some": 6,
+            "sr/": 3,
+            "sr*": 3,
+            "r*": 3,
+            "i*": 3,
+            "foldr": 3,
+            "private closure": 3,
+            "fuse": 3,
+            "no": 3,
+            "recip": 2,
+            "/": 1,
+            "unlabeled function": 1
+          },
+          "sampleRunLengths": [
+            [
+              "/",
+              1
+            ],
+            [
+              "recip",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "sr/",
+              1
+            ],
+            [
+              "sr*",
+              1
+            ],
+            [
+              "r*",
+              1
+            ],
+            [
+              "i*",
+              1
+            ],
+            [
+              "foldr",
+              1
+            ],
+            [
+              "apply",
+              1
+            ],
+            [
+              "private closure",
+              1
+            ],
+            [
+              "fuse",
+              1
+            ],
+            [
+              "apply",
+              1
+            ],
+            [
+              "map",
+              240
+            ],
+            [
+              "some",
+              2
+            ],
+            [
+              "no",
+              1
+            ]
+          ]
+        }
+      },
+      "symbols": {
+        "steps": {
+          "snapshots": 38,
+          "framesByName": {
+            "evaluate form": 2893,
+            "pos": 808,
+            "apply": 84,
+            "unlabeled function": 67,
+            "bin<": 29,
+            "map": 29,
+            "charn": 29,
+            "private closure": 29,
+            "<": 22,
+            "pairwise": 22,
+            "list<": 19,
+            "caris": 12,
+            "begins": 11,
+            "=": 3,
+            "some": 3,
+            "atom": 2,
+            "find": 1,
+            "all": 1
+          },
+          "sampleRunLengths": []
+        },
+        "depth": {
+          "snapshots": 29,
+          "framesByName": {
+            "evaluate form": 5454,
+            "pos": 1780,
+            "unlabeled function": 44,
+            "apply": 26,
+            "caris": 15,
+            "begins": 15,
+            "no": 15,
+            "charn": 14,
+            "private closure": 14,
+            "map": 12,
+            "srnum/cadr": 12,
+            "=": 10,
+            "some": 10,
+            "bin<": 8,
+            "pairwise": 6,
+            "atom": 6,
+            "<": 5,
+            "list<": 3,
+            "uvar": 2,
+            "list": 2
+          },
+          "sampleRunLengths": [
+            [
+              "list<",
+              1
+            ],
+            [
+              "evaluate form",
+              2
+            ],
+            [
+              "<",
+              1
+            ],
+            [
+              "pairwise",
+              1
+            ],
+            [
+              "evaluate form",
+              7
+            ],
+            [
+              "bin<",
+              1
+            ],
+            [
+              "evaluate form",
+              8
+            ],
+            [
+              "apply",
+              1
+            ],
+            [
+              "unlabeled function",
+              1
+            ],
+            [
+              "map",
+              1
+            ],
+            [
+              "charn",
+              1
+            ],
+            [
+              "private closure",
+              1
+            ],
+            [
+              "apply",
+              1
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "evaluate form",
+              3
+            ],
+            [
+              "pos",
+              1
+            ],
+            [
+              "caris",
+              1
+            ],
+            [
+              "begins",
+              1
+            ],
+            [
+              "=",
+              1
+            ],
+            [
+              "some",
+              1
+            ],
+            [
+              "no",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "writes": {
+    "cleanBuilds": {
+      "record": {
+        "checkpoint": {
+          "firstMs": {
+            "median": 44.5556,
+            "range": [
+              44.18958,
+              45.90958
+            ],
+            "byRound": [
+              44.18958,
+              45.90958,
+              44.38954,
+              44.23708,
+              44.72167,
+              44.34779,
+              45.11529,
+              44.73033
+            ]
+          },
+          "warmMs": {
+            "median": 36.05298,
+            "range": [
+              35.28833,
+              36.661
+            ],
+            "byRound": [
+              36.25571,
+              35.28833,
+              35.40371,
+              36.5495,
+              36.28704,
+              36.661,
+              35.46475,
+              35.85025
+            ]
+          },
+          "firstGuestPairs": 75631,
+          "firstCounters": {
+            "region_spec_attempt": 185,
+            "region_spec_hit": 158,
+            "region_trial_steps": 1178957,
+            "region_spec_waste": 794469,
+            "region_temporary_reclaimed": 691318,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          }
+        },
+        "guard": {
+          "firstMs": {
+            "median": 36.62896,
+            "range": [
+              36.193,
+              37.49625
+            ],
+            "byRound": [
+              37.49625,
+              37.00838,
+              36.47871,
+              36.77921,
+              36.22758,
+              36.29421,
+              36.91429,
+              36.193
+            ]
+          },
+          "warmMs": {
+            "median": 28.29685,
+            "range": [
+              27.88796,
+              29.0505
+            ],
+            "byRound": [
+              28.24312,
+              28.53242,
+              27.89475,
+              28.35058,
+              28.38596,
+              29.0505,
+              27.88796,
+              28.01417
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -18.16896,
+            "rangePct": [
+              -19.38856,
+              -15.14686
+            ],
+            "bootstrap95Pct": [
+              -19.08623,
+              -16.85888
+            ],
+            "fasterRounds": 8
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -21.56907,
+            "rangePct": [
+              -22.43236,
+              -19.1449
+            ],
+            "bootstrap95Pct": [
+              -22.1002,
+              -20.75912
+            ],
+            "fasterRounds": 8
+          },
+          "firstGuestPairs": 75631,
+          "firstCounters": {
+            "region_spec_attempt": 181,
+            "region_spec_hit": 158,
+            "region_trial_steps": 820354,
+            "region_spec_waste": 435866,
+            "region_temporary_reclaimed": 479742,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          }
+        }
+      },
+      "prs": {
+        "checkpoint": {
+          "firstMs": {
+            "median": 44.44531,
+            "range": [
+              44.08217,
+              44.94146
+            ],
+            "byRound": [
+              44.50421,
+              44.08217,
+              44.38642,
+              44.52575,
+              44.94146,
+              44.63767,
+              44.12346,
+              44.1795
+            ]
+          },
+          "warmMs": {
+            "median": 35.45777,
+            "range": [
+              34.82325,
+              35.78671
+            ],
+            "byRound": [
+              35.76112,
+              34.82562,
+              35.526,
+              35.78671,
+              35.38954,
+              35.76692,
+              34.82325,
+              35.10187
+            ]
+          },
+          "firstGuestPairs": 75101,
+          "firstCounters": {
+            "region_spec_attempt": 184,
+            "region_spec_hit": 156,
+            "region_trial_steps": 1179304,
+            "region_spec_waste": 796471,
+            "region_temporary_reclaimed": 691640,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          }
+        },
+        "guard": {
+          "firstMs": {
+            "median": 36.75552,
+            "range": [
+              35.92783,
+              38.29367
+            ],
+            "byRound": [
+              37.86642,
+              36.17954,
+              37.11,
+              36.627,
+              36.88404,
+              38.29367,
+              35.92783,
+              36.12762
+            ]
+          },
+          "warmMs": {
+            "median": 28.38998,
+            "range": [
+              27.81121,
+              28.88279
+            ],
+            "byRound": [
+              28.88279,
+              27.81121,
+              28.07763,
+              28.48033,
+              28.75,
+              28.60717,
+              27.87596,
+              28.29962
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -17.83338,
+            "rangePct": [
+              -18.5743,
+              -14.21221
+            ],
+            "bootstrap95Pct": [
+              -18.22536,
+              -15.30278
+            ],
+            "fasterRounds": 8
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -19.98398,
+            "rangePct": [
+              -20.96598,
+              -18.76131
+            ],
+            "bootstrap95Pct": [
+              -20.41645,
+              -19.23411
+            ],
+            "fasterRounds": 8
+          },
+          "firstGuestPairs": 75101,
+          "firstCounters": {
+            "region_spec_attempt": 180,
+            "region_spec_hit": 156,
+            "region_trial_steps": 820701,
+            "region_spec_waste": 437868,
+            "region_temporary_reclaimed": 480064,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          }
+        }
+      },
+      "external": {
+        "checkpoint": {
+          "firstMs": {
+            "median": 2.926,
+            "range": [
+              2.69058,
+              3.44629
+            ],
+            "byRound": [
+              2.69058,
+              2.79683,
+              2.90125,
+              2.95075,
+              3.44629,
+              2.82992,
+              3.25846,
+              3.14292
+            ]
+          },
+          "warmMs": {
+            "median": 0.36444,
+            "range": [
+              0.34671,
+              0.3935
+            ],
+            "byRound": [
+              0.36404,
+              0.35288,
+              0.37546,
+              0.34671,
+              0.3935,
+              0.35575,
+              0.365,
+              0.36483
+            ]
+          },
+          "firstGuestPairs": 754,
+          "firstCounters": {
+            "region_spec_attempt": 13,
+            "region_spec_hit": 11,
+            "region_trial_steps": 1794,
+            "region_spec_waste": 1614,
+            "region_temporary_reclaimed": 292,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          }
+        },
+        "guard": {
+          "firstMs": {
+            "median": 2.80831,
+            "range": [
+              2.714,
+              3.15046
+            ],
+            "byRound": [
+              2.83683,
+              2.88783,
+              2.77979,
+              2.76387,
+              2.77454,
+              2.714,
+              3.15046,
+              3.06363
+            ]
+          },
+          "warmMs": {
+            "median": 0.35079,
+            "range": [
+              0.3365,
+              0.372
+            ],
+            "byRound": [
+              0.372,
+              0.35858,
+              0.34817,
+              0.34417,
+              0.35367,
+              0.3365,
+              0.35342,
+              0.34767
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -3.70527,
+            "rangePct": [
+              -19.49196,
+              5.43562
+            ],
+            "bootstrap95Pct": [
+              -6.33314,
+              3.25368
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -3.93957,
+            "rangePct": [
+              -10.12274,
+              2.18629
+            ],
+            "bootstrap95Pct": [
+              -7.26872,
+              1.61785
+            ],
+            "fasterRounds": 6
+          },
+          "firstGuestPairs": 754,
+          "firstCounters": {
+            "region_spec_attempt": 13,
+            "region_spec_hit": 11,
+            "region_trial_steps": 1794,
+            "region_spec_waste": 1614,
+            "region_temporary_reclaimed": 292,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          }
+        }
+      },
+      "private": {
+        "checkpoint": {
+          "firstMs": {
+            "median": 1.62102,
+            "range": [
+              1.50446,
+              1.9105
+            ],
+            "byRound": [
+              1.56496,
+              1.68229,
+              1.9105,
+              1.56367,
+              1.83758,
+              1.66083,
+              1.58121,
+              1.50446
+            ]
+          },
+          "warmMs": {
+            "median": 0.16725,
+            "range": [
+              0.155,
+              0.18233
+            ],
+            "byRound": [
+              0.16054,
+              0.15858,
+              0.18233,
+              0.16558,
+              0.17104,
+              0.16892,
+              0.155,
+              0.177
+            ]
+          },
+          "firstGuestPairs": 214,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 56,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 0,
+            "region_hot_local": 1
+          }
+        },
+        "guard": {
+          "firstMs": {
+            "median": 1.67467,
+            "range": [
+              1.535,
+              1.78596
+            ],
+            "byRound": [
+              1.535,
+              1.78596,
+              1.60338,
+              1.67737,
+              1.67737,
+              1.67196,
+              1.74988,
+              1.58337
+            ]
+          },
+          "warmMs": {
+            "median": 0.16271,
+            "range": [
+              0.15567,
+              0.16671
+            ],
+            "byRound": [
+              0.16117,
+              0.15787,
+              0.15708,
+              0.16671,
+              0.15567,
+              0.16438,
+              0.16621,
+              0.16425
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 2.95769,
+            "rangePct": [
+              -16.07563,
+              10.66697
+            ],
+            "bootstrap95Pct": [
+              -8.71846,
+              7.27195
+            ],
+            "fasterRounds": 3
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -1.56767,
+            "rangePct": [
+              -13.84876,
+              7.23097
+            ],
+            "bootstrap95Pct": [
+              -8.98849,
+              0.68002
+            ],
+            "fasterRounds": 5
+          },
+          "firstGuestPairs": 214,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 56,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 0,
+            "region_hot_local": 1
+          }
+        }
+      },
+      "swap": {
+        "checkpoint": {
+          "firstMs": {
+            "median": 8.62954,
+            "range": [
+              8.29437,
+              9.53471
+            ],
+            "byRound": [
+              8.29437,
+              8.64946,
+              8.31129,
+              8.78467,
+              8.75629,
+              8.60962,
+              9.53471,
+              8.59279
+            ]
+          },
+          "warmMs": {
+            "median": 2.60562,
+            "range": [
+              2.44912,
+              2.92442
+            ],
+            "byRound": [
+              2.74842,
+              2.92442,
+              2.44912,
+              2.57575,
+              2.49046,
+              2.59721,
+              2.79642,
+              2.61404
+            ]
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 4,
+            "region_spec_hit": 4,
+            "region_trial_steps": 89942,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 68641,
+            "region_residual_calls": 0,
+            "region_hot_local": 12
+          }
+        },
+        "guard": {
+          "firstMs": {
+            "median": 8.71842,
+            "range": [
+              8.30067,
+              11.19125
+            ],
+            "byRound": [
+              8.64833,
+              11.19125,
+              8.42379,
+              8.7885,
+              9.20258,
+              8.87796,
+              8.37958,
+              8.30067
+            ]
+          },
+          "warmMs": {
+            "median": 2.64683,
+            "range": [
+              2.52179,
+              2.78296
+            ],
+            "byRound": [
+              2.58129,
+              2.62271,
+              2.5635,
+              2.67096,
+              2.71833,
+              2.69033,
+              2.78296,
+              2.52179
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 2.23512,
+            "rangePct": [
+              -12.11495,
+              29.3867
+            ],
+            "bootstrap95Pct": [
+              -3.39965,
+              5.0968
+            ],
+            "fasterRounds": 2
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 1.55216,
+            "rangePct": [
+              -10.31689,
+              9.14988
+            ],
+            "bootstrap95Pct": [
+              -6.08077,
+              4.67004
+            ],
+            "fasterRounds": 4
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 4,
+            "region_spec_hit": 4,
+            "region_trial_steps": 89942,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 68641,
+            "region_residual_calls": 0,
+            "region_hot_local": 12
+          }
+        }
+      },
+      "digits": {
+        "checkpoint": {
+          "firstMs": {
+            "median": 0.61042,
+            "range": [
+              0.57825,
+              0.63075
+            ],
+            "byRound": [
+              0.63075,
+              0.62521,
+              0.57825,
+              0.61779,
+              0.60033,
+              0.58846,
+              0.60304,
+              0.62988
+            ]
+          },
+          "warmMs": {
+            "median": 0.1275,
+            "range": [
+              0.12275,
+              0.13996
+            ],
+            "byRound": [
+              0.12658,
+              0.13117,
+              0.12275,
+              0.13996,
+              0.12492,
+              0.13008,
+              0.12592,
+              0.12842
+            ]
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 0,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 10,
+            "region_hot_local": 0
+          }
+        },
+        "guard": {
+          "firstMs": {
+            "median": 0.61044,
+            "range": [
+              0.582,
+              0.67821
+            ],
+            "byRound": [
+              0.58267,
+              0.67821,
+              0.62846,
+              0.62171,
+              0.582,
+              0.59329,
+              0.59917,
+              0.62342
+            ]
+          },
+          "warmMs": {
+            "median": 0.1225,
+            "range": [
+              0.11817,
+              0.12967
+            ],
+            "byRound": [
+              0.11817,
+              0.12071,
+              0.12287,
+              0.12367,
+              0.12212,
+              0.12067,
+              0.12967,
+              0.12542
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -0.00435,
+            "rangePct": [
+              -7.62331,
+              8.68275
+            ],
+            "bootstrap95Pct": [
+              -3.05381,
+              8.47734
+            ],
+            "fasterRounds": 4
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -4.49236,
+            "rangePct": [
+              -11.64064,
+              2.97815
+            ],
+            "bootstrap95Pct": [
+              -7.97304,
+              0.10183
+            ],
+            "fasterRounds": 6
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 0,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 10,
+            "region_hot_local": 0
+          }
+        }
+      }
+    },
+    "oracleComparison": {
+      "record": {
+        "plain": {
+          "firstMs": {
+            "median": 44.91865,
+            "range": [
+              43.99829,
+              47.92063
+            ],
+            "byRound": [
+              47.92063,
+              44.36808,
+              44.052,
+              45.81554,
+              45.46921,
+              43.99829
+            ]
+          },
+          "warmMs": {
+            "median": 35.5555,
+            "range": [
+              35.03758,
+              36.94275
+            ],
+            "byRound": [
+              36.19512,
+              35.03758,
+              35.58537,
+              35.52562,
+              36.94275,
+              35.10829
+            ]
+          },
+          "firstGuestPairs": 75631,
+          "firstCounters": {
+            "region_spec_attempt": 185,
+            "region_spec_hit": 158,
+            "region_trial_steps": 1178957,
+            "region_spec_waste": 794469,
+            "region_temporary_reclaimed": 691318,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 18,
+            "skips": 0,
+            "externalWriteStops": 18,
+            "matchingArgumentStops": 10,
+            "mismatches": 0,
+            "attemptEntries": 185
+          },
+          "tenCallWriteTrace": [
+            180,
+            0,
+            180,
+            100,
+            0,
+            1850
+          ]
+        },
+        "replay": {
+          "firstMs": {
+            "median": 28.52948,
+            "range": [
+              27.8545,
+              32.19279
+            ],
+            "byRound": [
+              29.12221,
+              28.13712,
+              28.13187,
+              27.8545,
+              32.19279,
+              28.92183
+            ]
+          },
+          "warmMs": {
+            "median": 20.41483,
+            "range": [
+              19.8955,
+              21.31192
+            ],
+            "byRound": [
+              20.94287,
+              19.8955,
+              20.51412,
+              20.31554,
+              21.31192,
+              20.30862
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -36.36095,
+            "rangePct": [
+              -39.22824,
+              -29.1987
+            ],
+            "bootstrap95Pct": [
+              -39.21559,
+              -31.73235
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -42.33167,
+            "rangePct": [
+              -43.21669,
+              -42.13896
+            ],
+            "bootstrap95Pct": [
+              -43.01555,
+              -42.14665
+            ],
+            "fasterRounds": 6
+          },
+          "firstGuestPairs": 75631,
+          "firstCounters": {
+            "region_spec_attempt": 167,
+            "region_spec_hit": 158,
+            "region_trial_steps": 442277,
+            "region_spec_waste": 57789,
+            "region_temporary_reclaimed": 260058,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 180,
+            "skips": 18,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 185
+          },
+          "tenCallWriteTrace": [
+            180,
+            180,
+            0,
+            0,
+            0,
+            1850
+          ]
+        },
+        "guard": {
+          "firstMs": {
+            "median": 36.6689,
+            "range": [
+              36.22204,
+              37.16554
+            ],
+            "byRound": [
+              36.56454,
+              36.22204,
+              36.45837,
+              36.77325,
+              37.10758,
+              37.16554
+            ]
+          },
+          "warmMs": {
+            "median": 28.67692,
+            "range": [
+              27.4605,
+              31.10954
+            ],
+            "byRound": [
+              28.88696,
+              27.4605,
+              28.78717,
+              28.56667,
+              31.10954,
+              28.10429
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -18.37489,
+            "rangePct": [
+              -23.69769,
+              -15.52958
+            ],
+            "bootstrap95Pct": [
+              -21.717,
+              -16.38372
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -19.76913,
+            "rangePct": [
+              -21.62559,
+              -15.78986
+            ],
+            "bootstrap95Pct": [
+              -20.90831,
+              -17.4469
+            ],
+            "fasterRounds": 6
+          },
+          "firstGuestPairs": 75631,
+          "firstCounters": {
+            "region_spec_attempt": 181,
+            "region_spec_hit": 158,
+            "region_trial_steps": 820354,
+            "region_spec_waste": 435866,
+            "region_temporary_reclaimed": 479742,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 10,
+            "externalWriteStops": 14,
+            "matchingArgumentStops": 6,
+            "mismatches": 0,
+            "attemptEntries": 191
+          },
+          "tenCallWriteTrace": [
+            0,
+            100,
+            140,
+            60,
+            0,
+            1910
+          ]
+        }
+      },
+      "prs": {
+        "plain": {
+          "firstMs": {
+            "median": 44.32819,
+            "range": [
+              43.63696,
+              46.58875
+            ],
+            "byRound": [
+              44.72333,
+              43.63696,
+              44.19804,
+              43.68088,
+              46.58875,
+              44.45833
+            ]
+          },
+          "warmMs": {
+            "median": 35.38519,
+            "range": [
+              35.05163,
+              36.96175
+            ],
+            "byRound": [
+              35.75179,
+              35.36987,
+              35.4005,
+              35.05163,
+              36.96175,
+              35.27158
+            ]
+          },
+          "firstGuestPairs": 75101,
+          "firstCounters": {
+            "region_spec_attempt": 184,
+            "region_spec_hit": 156,
+            "region_trial_steps": 1179304,
+            "region_spec_waste": 796471,
+            "region_temporary_reclaimed": 691640,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 18,
+            "skips": 0,
+            "externalWriteStops": 18,
+            "matchingArgumentStops": 10,
+            "mismatches": 0,
+            "attemptEntries": 184
+          },
+          "tenCallWriteTrace": [
+            180,
+            0,
+            180,
+            100,
+            0,
+            1840
+          ]
+        },
+        "replay": {
+          "firstMs": {
+            "median": 28.61456,
+            "range": [
+              27.44096,
+              29.29633
+            ],
+            "byRound": [
+              28.53817,
+              27.44096,
+              28.11992,
+              28.69096,
+              29.29633,
+              28.83325
+            ]
+          },
+          "warmMs": {
+            "median": 20.31258,
+            "range": [
+              19.90846,
+              20.97813
+            ],
+            "byRound": [
+              20.67958,
+              19.90846,
+              20.15479,
+              20.47037,
+              20.97813,
+              20.05488
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -36.2835,
+            "rangePct": [
+              -37.11715,
+              -34.31689
+            ],
+            "bootstrap95Pct": [
+              -37.11624,
+              -34.73117
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -43.10396,
+            "rangePct": [
+              -43.71352,
+              -41.59936
+            ],
+            "bootstrap95Pct": [
+              -43.47861,
+              -41.87863
+            ],
+            "fasterRounds": 6
+          },
+          "firstGuestPairs": 75101,
+          "firstCounters": {
+            "region_spec_attempt": 166,
+            "region_spec_hit": 156,
+            "region_trial_steps": 442624,
+            "region_spec_waste": 59791,
+            "region_temporary_reclaimed": 260380,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 180,
+            "skips": 18,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 184
+          },
+          "tenCallWriteTrace": [
+            180,
+            180,
+            0,
+            0,
+            0,
+            1840
+          ]
+        },
+        "guard": {
+          "firstMs": {
+            "median": 36.69727,
+            "range": [
+              36.13125,
+              38.28167
+            ],
+            "byRound": [
+              37.78104,
+              36.16892,
+              36.99521,
+              36.39933,
+              38.28167,
+              36.13125
+            ]
+          },
+          "warmMs": {
+            "median": 28.17935,
+            "range": [
+              27.82387,
+              30.00704
+            ],
+            "byRound": [
+              28.67608,
+              27.82387,
+              28.38833,
+              27.902,
+              30.00704,
+              27.97038
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -16.89195,
+            "rangePct": [
+              -18.73008,
+              -15.52275
+            ],
+            "bootstrap95Pct": [
+              -18.28037,
+              -15.90974
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -20.10276,
+            "rangePct": [
+              -21.33454,
+              -18.81596
+            ],
+            "bootstrap95Pct": [
+              -21.01726,
+              -19.30358
+            ],
+            "fasterRounds": 6
+          },
+          "firstGuestPairs": 75101,
+          "firstCounters": {
+            "region_spec_attempt": 180,
+            "region_spec_hit": 156,
+            "region_trial_steps": 820701,
+            "region_spec_waste": 437868,
+            "region_temporary_reclaimed": 480064,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 10,
+            "externalWriteStops": 14,
+            "matchingArgumentStops": 6,
+            "mismatches": 0,
+            "attemptEntries": 190
+          },
+          "tenCallWriteTrace": [
+            0,
+            100,
+            140,
+            60,
+            0,
+            1900
+          ]
+        }
+      },
+      "external": {
+        "plain": {
+          "firstMs": {
+            "median": 2.88392,
+            "range": [
+              2.72275,
+              3.11079
+            ],
+            "byRound": [
+              3.11079,
+              2.95063,
+              2.814,
+              2.99996,
+              2.72275,
+              2.81721
+            ]
+          },
+          "warmMs": {
+            "median": 0.35783,
+            "range": [
+              0.34054,
+              0.36625
+            ],
+            "byRound": [
+              0.36021,
+              0.34054,
+              0.35871,
+              0.35696,
+              0.35496,
+              0.36625
+            ]
+          },
+          "firstGuestPairs": 754,
+          "firstCounters": {
+            "region_spec_attempt": 13,
+            "region_spec_hit": 11,
+            "region_trial_steps": 1794,
+            "region_spec_waste": 1614,
+            "region_temporary_reclaimed": 292,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 2,
+            "skips": 0,
+            "externalWriteStops": 2,
+            "matchingArgumentStops": 1,
+            "mismatches": 0,
+            "attemptEntries": 13
+          },
+          "tenCallWriteTrace": [
+            20,
+            0,
+            20,
+            10,
+            0,
+            130
+          ]
+        },
+        "replay": {
+          "firstMs": {
+            "median": 2.89621,
+            "range": [
+              2.71533,
+              3.05717
+            ],
+            "byRound": [
+              3.05717,
+              2.78088,
+              2.83479,
+              2.71533,
+              3.01708,
+              2.95763
+            ]
+          },
+          "warmMs": {
+            "median": 0.39319,
+            "range": [
+              0.37067,
+              0.42504
+            ],
+            "byRound": [
+              0.39688,
+              0.38454,
+              0.3895,
+              0.42146,
+              0.37067,
+              0.42504
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -0.49248,
+            "rangePct": [
+              -9.4876,
+              10.81014
+            ],
+            "bootstrap95Pct": [
+              -7.62031,
+              7.8972
+            ],
+            "fasterRounds": 3
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 11.55015,
+            "rangePct": [
+              4.42559,
+              18.06902
+            ],
+            "bootstrap95Pct": [
+              6.50487,
+              17.06072
+            ],
+            "fasterRounds": 0
+          },
+          "firstGuestPairs": 754,
+          "firstCounters": {
+            "region_spec_attempt": 9,
+            "region_spec_hit": 9,
+            "region_trial_steps": 1722,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 292,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 20,
+            "skips": 2,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 11
+          },
+          "tenCallWriteTrace": [
+            20,
+            20,
+            0,
+            0,
+            0,
+            110
+          ]
+        },
+        "guard": {
+          "firstMs": {
+            "median": 3.02104,
+            "range": [
+              2.8905,
+              3.13233
+            ],
+            "byRound": [
+              2.90963,
+              3.01667,
+              2.8905,
+              3.11004,
+              3.02542,
+              3.13233
+            ]
+          },
+          "warmMs": {
+            "median": 0.36413,
+            "range": [
+              0.33633,
+              0.38346
+            ],
+            "byRound": [
+              0.38346,
+              0.36204,
+              0.36896,
+              0.36621,
+              0.35854,
+              0.33633
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 3.19403,
+            "rangePct": [
+              -6.46675,
+              11.18576
+            ],
+            "bootstrap95Pct": [
+              -2.11425,
+              11.15099
+            ],
+            "fasterRounds": 1
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 2.72441,
+            "rangePct": [
+              -8.16846,
+              6.4546
+            ],
+            "bootstrap95Pct": [
+              -3.57938,
+              6.38419
+            ],
+            "fasterRounds": 1
+          },
+          "firstGuestPairs": 754,
+          "firstCounters": {
+            "region_spec_attempt": 13,
+            "region_spec_hit": 11,
+            "region_trial_steps": 1794,
+            "region_spec_waste": 1614,
+            "region_temporary_reclaimed": 292,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 0,
+            "externalWriteStops": 2,
+            "matchingArgumentStops": 1,
+            "mismatches": 0,
+            "attemptEntries": 13
+          },
+          "tenCallWriteTrace": [
+            0,
+            0,
+            20,
+            10,
+            0,
+            130
+          ]
+        }
+      },
+      "private": {
+        "plain": {
+          "firstMs": {
+            "median": 1.57183,
+            "range": [
+              1.54154,
+              1.65025
+            ],
+            "byRound": [
+              1.62267,
+              1.54167,
+              1.58921,
+              1.55446,
+              1.54154,
+              1.65025
+            ]
+          },
+          "warmMs": {
+            "median": 0.16535,
+            "range": [
+              0.15688,
+              0.19758
+            ],
+            "byRound": [
+              0.16379,
+              0.15688,
+              0.16692,
+              0.18542,
+              0.19758,
+              0.16262
+            ]
+          },
+          "firstGuestPairs": 214,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 56,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 0,
+            "region_hot_local": 1
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 0,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 1
+          },
+          "tenCallWriteTrace": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            10
+          ]
+        },
+        "replay": {
+          "firstMs": {
+            "median": 1.72808,
+            "range": [
+              1.59054,
+              1.83908
+            ],
+            "byRound": [
+              1.83304,
+              1.59317,
+              1.70913,
+              1.59054,
+              1.83908,
+              1.74704
+            ]
+          },
+          "warmMs": {
+            "median": 0.16475,
+            "range": [
+              0.15713,
+              0.19263
+            ],
+            "byRound": [
+              0.16592,
+              0.15713,
+              0.18654,
+              0.19263,
+              0.15975,
+              0.16358
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 6.7055,
+            "rangePct": [
+              2.32126,
+              19.30159
+            ],
+            "bootstrap95Pct": [
+              2.83093,
+              16.13322
+            ],
+            "fasterRounds": 0
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 0.94323,
+            "rangePct": [
+              -19.1479,
+              11.75801
+            ],
+            "bootstrap95Pct": [
+              -9.49427,
+              7.82301
+            ],
+            "fasterRounds": 1
+          },
+          "firstGuestPairs": 214,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 56,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 0,
+            "region_hot_local": 1
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 0,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 1
+          },
+          "tenCallWriteTrace": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            10
+          ]
+        },
+        "guard": {
+          "firstMs": {
+            "median": 1.70883,
+            "range": [
+              1.569,
+              1.83787
+            ],
+            "byRound": [
+              1.79008,
+              1.569,
+              1.63704,
+              1.75979,
+              1.65787,
+              1.83787
+            ]
+          },
+          "warmMs": {
+            "median": 0.16573,
+            "range": [
+              0.15938,
+              0.16946
+            ],
+            "byRound": [
+              0.16563,
+              0.16742,
+              0.16583,
+              0.16946,
+              0.15971,
+              0.15938
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 8.93203,
+            "rangePct": [
+              1.77302,
+              13.2093
+            ],
+            "bootstrap95Pct": [
+              2.39147,
+              12.28939
+            ],
+            "fasterRounds": 0
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -1.32365,
+            "rangePct": [
+              -19.16916,
+              6.72
+            ],
+            "bootstrap95Pct": [
+              -13.88761,
+              3.91955
+            ],
+            "fasterRounds": 4
+          },
+          "firstGuestPairs": 214,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 56,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 0,
+            "region_hot_local": 1
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 0,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 1
+          },
+          "tenCallWriteTrace": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            10
+          ]
+        }
+      },
+      "swap": {
+        "plain": {
+          "firstMs": {
+            "median": 8.73177,
+            "range": [
+              8.60608,
+              9.19792
+            ],
+            "byRound": [
+              8.71162,
+              8.60608,
+              8.79458,
+              8.75192,
+              9.19792,
+              8.68304
+            ]
+          },
+          "warmMs": {
+            "median": 2.57975,
+            "range": [
+              2.44742,
+              2.83754
+            ],
+            "byRound": [
+              2.52979,
+              2.44742,
+              2.69758,
+              2.58758,
+              2.83754,
+              2.57192
+            ]
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 4,
+            "region_spec_hit": 4,
+            "region_trial_steps": 89942,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 68641,
+            "region_residual_calls": 0,
+            "region_hot_local": 12
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 0,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 4
+          },
+          "tenCallWriteTrace": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            40
+          ]
+        },
+        "replay": {
+          "firstMs": {
+            "median": 8.821,
+            "range": [
+              7.99321,
+              9.20071
+            ],
+            "byRound": [
+              9.20071,
+              7.99321,
+              8.63842,
+              8.70117,
+              8.94083,
+              9.10762
+            ]
+          },
+          "warmMs": {
+            "median": 2.59152,
+            "range": [
+              2.41621,
+              2.83617
+            ],
+            "byRound": [
+              2.70387,
+              2.48933,
+              2.41621,
+              2.83617,
+              2.69371,
+              2.44217
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -1.1778,
+            "rangePct": [
+              -7.12143,
+              5.61414
+            ],
+            "bootstrap95Pct": [
+              -4.95823,
+              5.25197
+            ],
+            "fasterRounds": 4
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -1.66611,
+            "rangePct": [
+              -10.43063,
+              9.6068
+            ],
+            "bootstrap95Pct": [
+              -7.7498,
+              8.24406
+            ],
+            "fasterRounds": 3
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 4,
+            "region_spec_hit": 4,
+            "region_trial_steps": 89942,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 68641,
+            "region_residual_calls": 0,
+            "region_hot_local": 12
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 0,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 4
+          },
+          "tenCallWriteTrace": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            40
+          ]
+        },
+        "guard": {
+          "firstMs": {
+            "median": 8.83771,
+            "range": [
+              8.45375,
+              11.61012
+            ],
+            "byRound": [
+              11.61012,
+              8.9115,
+              8.53058,
+              8.76392,
+              9.29196,
+              8.45375
+            ]
+          },
+          "warmMs": {
+            "median": 2.64242,
+            "range": [
+              2.38179,
+              3.16196
+            ],
+            "byRound": [
+              2.58908,
+              2.38179,
+              2.67492,
+              2.8225,
+              3.16196,
+              2.60992
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": 0.57976,
+            "rangePct": [
+              -3.00185,
+              33.27163
+            ],
+            "bootstrap95Pct": [
+              -2.82127,
+              18.41024
+            ],
+            "fasterRounds": 2
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 1.91062,
+            "rangePct": [
+              -2.68144,
+              11.43299
+            ],
+            "bootstrap95Pct": [
+              -1.76085,
+              10.25581
+            ],
+            "fasterRounds": 2
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 4,
+            "region_spec_hit": 4,
+            "region_trial_steps": 89942,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 68641,
+            "region_residual_calls": 0,
+            "region_hot_local": 12
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 0,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 4
+          },
+          "tenCallWriteTrace": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            40
+          ]
+        }
+      },
+      "digits": {
+        "plain": {
+          "firstMs": {
+            "median": 0.64012,
+            "range": [
+              0.63271,
+              0.68675
+            ],
+            "byRound": [
+              0.68675,
+              0.63392,
+              0.63979,
+              0.64046,
+              0.63271,
+              0.64438
+            ]
+          },
+          "warmMs": {
+            "median": 0.12894,
+            "range": [
+              0.12392,
+              0.1385
+            ],
+            "byRound": [
+              0.13325,
+              0.13,
+              0.1385,
+              0.12788,
+              0.12646,
+              0.12392
+            ]
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 0,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 10,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 0,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 1
+          },
+          "tenCallWriteTrace": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            10
+          ]
+        },
+        "replay": {
+          "firstMs": {
+            "median": 0.63248,
+            "range": [
+              0.61533,
+              0.73175
+            ],
+            "byRound": [
+              0.68596,
+              0.61533,
+              0.637,
+              0.62796,
+              0.61838,
+              0.73175
+            ]
+          },
+          "warmMs": {
+            "median": 0.13031,
+            "range": [
+              0.12112,
+              0.14021
+            ],
+            "byRound": [
+              0.14008,
+              0.12112,
+              0.12667,
+              0.12779,
+              0.13283,
+              0.14021
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -1.19398,
+            "rangePct": [
+              -2.93146,
+              13.55965
+            ],
+            "bootstrap95Pct": [
+              -2.59848,
+              6.72216
+            ],
+            "fasterRounds": 5
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 2.48773,
+            "rangePct": [
+              -8.54368,
+              13.14842
+            ],
+            "bootstrap95Pct": [
+              -7.6853,
+              9.13819
+            ],
+            "fasterRounds": 3
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 0,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 10,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 0,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 1
+          },
+          "tenCallWriteTrace": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            10
+          ]
+        },
+        "guard": {
+          "firstMs": {
+            "median": 0.63894,
+            "range": [
+              0.60312,
+              0.68396
+            ],
+            "byRound": [
+              0.64192,
+              0.63596,
+              0.60312,
+              0.60846,
+              0.65954,
+              0.68396
+            ]
+          },
+          "warmMs": {
+            "median": 0.13029,
+            "range": [
+              0.12496,
+              0.15117
+            ],
+            "byRound": [
+              0.15117,
+              0.12838,
+              0.12496,
+              0.13221,
+              0.12604,
+              0.13796
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -2.33715,
+            "rangePct": [
+              -6.52843,
+              6.14301
+            ],
+            "bootstrap95Pct": [
+              -6.12976,
+              5.19191
+            ],
+            "fasterRounds": 3
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 1.52975,
+            "rangePct": [
+              -9.7769,
+              13.44615
+            ],
+            "bootstrap95Pct": [
+              -5.51345,
+              12.38942
+            ],
+            "fasterRounds": 3
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 0,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 10,
+            "region_hot_local": 0
+          },
+          "firstWriteTrace": {
+            "rows": 0,
+            "skips": 0,
+            "externalWriteStops": 0,
+            "matchingArgumentStops": 0,
+            "mismatches": 0,
+            "attemptEntries": 1
+          },
+          "tenCallWriteTrace": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            10
+          ]
+        }
+      }
+    },
+    "mixedHelper": {
+      "plain": [
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        },
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        },
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        },
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        },
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        },
+        {
+          "kind": "private",
+          "skips": 0,
+          "region_spec_attempt": 1,
+          "region_spec_hit": 1,
+          "region_hot_local": 1,
+          "region_spec_waste": 0
+        },
+        {
+          "kind": "private",
+          "skips": 0,
+          "region_spec_attempt": 1,
+          "region_spec_hit": 1,
+          "region_hot_local": 1,
+          "region_spec_waste": 0
+        },
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        }
+      ],
+      "guard": [
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        },
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        },
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        },
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        },
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        },
+        {
+          "kind": "private",
+          "skips": 0,
+          "region_spec_attempt": 1,
+          "region_spec_hit": 1,
+          "region_hot_local": 1,
+          "region_spec_waste": 0
+        },
+        {
+          "kind": "private",
+          "skips": 0,
+          "region_spec_attempt": 1,
+          "region_spec_hit": 1,
+          "region_hot_local": 1,
+          "region_spec_waste": 0
+        },
+        {
+          "kind": "external",
+          "skips": 0,
+          "region_spec_attempt": 13,
+          "region_spec_hit": 11,
+          "region_hot_local": 0,
+          "region_spec_waste": 1614
+        }
+      ]
+    }
+  },
+  "collector": {
+    "timings": {
+      "plain": {
+        "firstMs": {
+          "median": 1.23198,
+          "range": [
+            1.18371,
+            1.52137
+          ],
+          "byRound": [
+            1.26063,
+            1.4505,
+            1.34467,
+            1.22546,
+            1.18371,
+            1.20596,
+            1.24442,
+            1.23821,
+            1.52137,
+            1.22258,
+            1.21042,
+            1.22575
+          ]
+        },
+        "warmMs": {
+          "median": 0.12912,
+          "range": [
+            0.123,
+            0.14042
+          ],
+          "byRound": [
+            0.14042,
+            0.12683,
+            0.13704,
+            0.12492,
+            0.13479,
+            0.13579,
+            0.13071,
+            0.13008,
+            0.123,
+            0.12575,
+            0.12675,
+            0.12817
+          ]
+        }
+      },
+      "inactive": {
+        "firstMs": {
+          "median": 1.23042,
+          "range": [
+            1.14696,
+            1.41862
+          ],
+          "byRound": [
+            1.37671,
+            1.14696,
+            1.29413,
+            1.22196,
+            1.3045,
+            1.23283,
+            1.41862,
+            1.19775,
+            1.18121,
+            1.259,
+            1.18633,
+            1.228
+          ]
+        },
+        "warmMs": {
+          "median": 0.12679,
+          "range": [
+            0.12292,
+            0.14008
+          ],
+          "byRound": [
+            0.12492,
+            0.13208,
+            0.12404,
+            0.12296,
+            0.12887,
+            0.14008,
+            0.12492,
+            0.12683,
+            0.12675,
+            0.13304,
+            0.12292,
+            0.12958
+          ]
+        },
+        "pairedFirstVsBaseline": {
+          "medianPct": -0.05102,
+          "rangePct": [
+            -22.35918,
+            13.99926
+          ],
+          "bootstrap95Pct": [
+            -3.51312,
+            6.09357
+          ],
+          "fasterRounds": 6
+        },
+        "pairedWarmVsBaseline": {
+          "medianPct": -2.03332,
+          "rangePct": [
+            -11.03855,
+            5.79801
+          ],
+          "bootstrap95Pct": [
+            -4.41049,
+            3.10438
+          ],
+          "fasterRounds": 7
+        }
+      },
+      "coarse": {
+        "firstMs": {
+          "median": 1.2726,
+          "range": [
+            1.17137,
+            1.461
+          ],
+          "byRound": [
+            1.28933,
+            1.461,
+            1.34213,
+            1.25275,
+            1.17896,
+            1.17137,
+            1.39596,
+            1.23737,
+            1.28512,
+            1.28042,
+            1.26479,
+            1.25142
+          ]
+        },
+        "warmMs": {
+          "median": 0.13606,
+          "range": [
+            0.12579,
+            0.15025
+          ],
+          "byRound": [
+            0.15025,
+            0.13533,
+            0.12642,
+            0.13133,
+            0.13679,
+            0.13888,
+            0.13517,
+            0.13754,
+            0.12579,
+            0.13825,
+            0.13921,
+            0.13313
+          ]
+        },
+        "pairedFirstVsBaseline": {
+          "medianPct": 1.40894,
+          "rangePct": [
+            -15.52872,
+            12.17776
+          ],
+          "bootstrap95Pct": [
+            -0.29516,
+            3.38477
+          ],
+          "fasterRounds": 5
+        },
+        "pairedWarmVsBaseline": {
+          "medianPct": 4.50271,
+          "rangePct": [
+            -7.75315,
+            9.94036
+          ],
+          "bootstrap95Pct": [
+            2.27015,
+            6.85222
+          ],
+          "fasterRounds": 1
+        },
+        "evaluationMs": {
+          "count": 1,
+          "firstMs": {
+            "median": 0.64071,
+            "range": [
+              0.60583,
+              0.72312
+            ],
+            "byRound": [
+              0.65871,
+              0.72312,
+              0.69829,
+              0.63767,
+              0.61292,
+              0.60583,
+              0.71121,
+              0.64375,
+              0.6125,
+              0.644,
+              0.62267,
+              0.62208
+            ]
+          }
+        },
+        "copyToGuestMs": {
+          "count": 1,
+          "firstMs": {
+            "median": 0.01327,
+            "range": [
+              0.01288,
+              0.01921
+            ],
+            "byRound": [
+              0.01396,
+              0.01921,
+              0.01346,
+              0.01317,
+              0.01288,
+              0.01292,
+              0.01446,
+              0.01308,
+              0.01317,
+              0.01625,
+              0.01337,
+              0.01317
+            ]
+          }
+        },
+        "emptyClockMs": {
+          "count": 1,
+          "firstMs": {
+            "median": 0.00033,
+            "range": [
+              0.00029,
+              0.00038
+            ],
+            "byRound": [
+              0.00038,
+              0.00033,
+              0.00033,
+              0.00029,
+              0.00029,
+              0.00029,
+              0.00038,
+              0.00033,
+              0.00038,
+              0.00038,
+              0.00029,
+              0.00029
+            ]
+          }
+        }
+      },
+      "fine": {
+        "firstMs": {
+          "median": 1.34408,
+          "range": [
+            1.32,
+            1.65821
+          ],
+          "byRound": [
+            1.32354,
+            1.32,
+            1.37583,
+            1.35021,
+            1.36867,
+            1.52,
+            1.65821,
+            1.33612,
+            1.48425,
+            1.33554,
+            1.33796,
+            1.32412
+          ]
+        },
+        "warmMs": {
+          "median": 0.16121,
+          "range": [
+            0.15004,
+            0.17654
+          ],
+          "byRound": [
+            0.16775,
+            0.16104,
+            0.1605,
+            0.15996,
+            0.16138,
+            0.16658,
+            0.15004,
+            0.15529,
+            0.17654,
+            0.15292,
+            0.16304,
+            0.16537
+          ]
+        },
+        "pairedFirstVsBaseline": {
+          "medianPct": 8.63249,
+          "rangePct": [
+            -8.9969,
+            33.25198
+          ],
+          "bootstrap95Pct": [
+            3.65434,
+            13.08117
+          ],
+          "fasterRounds": 2
+        },
+        "pairedWarmVsBaseline": {
+          "medianPct": 22.13915,
+          "rangePct": [
+            14.79175,
+            43.53008
+          ],
+          "bootstrap95Pct": [
+            19.42199,
+            28.34169
+          ],
+          "fasterRounds": 0
+        },
+        "evaluationMs": {
+          "count": 1,
+          "firstMs": {
+            "median": 0.74612,
+            "range": [
+              0.73217,
+              0.89442
+            ],
+            "byRound": [
+              0.74196,
+              0.7375,
+              0.74579,
+              0.75604,
+              0.76025,
+              0.75421,
+              0.89417,
+              0.74396,
+              0.89442,
+              0.74646,
+              0.73404,
+              0.73217
+            ]
+          }
+        },
+        "copyToGuestMs": {
+          "count": 1,
+          "firstMs": {
+            "median": 0.01367,
+            "range": [
+              0.01342,
+              0.01671
+            ],
+            "byRound": [
+              0.01371,
+              0.01363,
+              0.01392,
+              0.01392,
+              0.01358,
+              0.01354,
+              0.01521,
+              0.01413,
+              0.01671,
+              0.01342,
+              0.01354,
+              0.01354
+            ]
+          }
+        },
+        "emptyClockMs": {
+          "count": 136,
+          "firstMs": {
+            "median": 0.01906,
+            "range": [
+              0.01849,
+              0.02425
+            ],
+            "byRound": [
+              0.01942,
+              0.01867,
+              0.01879,
+              0.0185,
+              0.01925,
+              0.01849,
+              0.02167,
+              0.01925,
+              0.02425,
+              0.01887,
+              0.01937,
+              0.0188
+            ]
+          }
+        },
+        "allPairStoreIntervalsMs": {
+          "count": 135,
+          "firstMs": {
+            "median": 0.01462,
+            "range": [
+              0.0142,
+              0.01704
+            ],
+            "byRound": [
+              0.0147,
+              0.0142,
+              0.01441,
+              0.01491,
+              0.01508,
+              0.01704,
+              0.01462,
+              0.01438,
+              0.01445,
+              0.01442,
+              0.01509,
+              0.01462
+            ]
+          }
+        }
+      }
+    },
+    "split": {
+      "setupMs": {
+        "median": 0.07077,
+        "range": [
+          0.06525,
+          0.11358
+        ],
+        "byRound": [
+          0.07446,
+          0.07088,
+          0.06633,
+          0.07067,
+          0.07179,
+          0.06721,
+          0.06962,
+          0.08288,
+          0.0665,
+          0.11358,
+          0.07267,
+          0.06525
+        ]
+      },
+      "evaluationMs": {
+        "median": 0.63019,
+        "range": [
+          0.61892,
+          0.68617
+        ],
+        "byRound": [
+          0.67654,
+          0.67092,
+          0.62058,
+          0.63367,
+          0.67762,
+          0.68617,
+          0.62671,
+          0.61892,
+          0.62546,
+          0.68375,
+          0.62358,
+          0.61946
+        ]
+      },
+      "copyWithCounterMs": {
+        "median": 0.01544,
+        "range": [
+          0.014,
+          0.01979
+        ],
+        "byRound": [
+          0.01979,
+          0.01804,
+          0.01475,
+          0.01433,
+          0.0175,
+          0.01771,
+          0.0155,
+          0.01538,
+          0.0145,
+          0.01742,
+          0.01408,
+          0.014
+        ]
+      }
+    },
+    "firstPublishedPairs": 101,
+    "firstPrivateAllocations": 135,
+    "seededResultAndNextEightCoinsSha256": "90236bc82c6d608c229c5655a7149200e0eec210534fbea61d3c46f472d4c197",
+    "nodeCompilationMode": {
+      "default": {
+        "firstMs": {
+          "median": 1.20406,
+          "range": [
+            1.1415,
+            1.24212
+          ],
+          "byRound": [
+            1.14658,
+            1.20329,
+            1.19467,
+            1.20483,
+            1.21862,
+            1.24212,
+            1.22121,
+            1.1795,
+            1.20758,
+            1.24204,
+            1.1415,
+            1.19271
+          ]
+        },
+        "warmMs": {
+          "median": 0.13033,
+          "range": [
+            0.12617,
+            0.14592
+          ],
+          "byRound": [
+            0.14592,
+            0.12971,
+            0.12692,
+            0.13042,
+            0.13033,
+            0.12621,
+            0.12954,
+            0.13033,
+            0.13317,
+            0.13183,
+            0.13654,
+            0.12617
+          ]
+        },
+        "moduleMs": {
+          "median": 2.5211,
+          "range": [
+            2.35692,
+            3.38504
+          ],
+          "byRound": [
+            2.578,
+            2.50646,
+            2.46133,
+            2.35692,
+            3.38504,
+            2.53575,
+            2.54375,
+            2.54092,
+            2.49908,
+            2.42096,
+            2.39196,
+            2.53817
+          ]
+        },
+        "initMs": {
+          "median": 316.50123,
+          "range": [
+            311.52396,
+            332.79954
+          ],
+          "byRound": [
+            321.93054,
+            317.5585,
+            315.44396,
+            332.79954,
+            317.62,
+            312.42071,
+            311.52396,
+            318.87533,
+            311.61408,
+            315.24254,
+            330.44612,
+            314.28608
+          ]
+        },
+        "throughFirstMs": {
+          "median": 320.60406,
+          "range": [
+            315.74579,
+            336.89712
+          ],
+          "byRound": [
+            326.08567,
+            321.69025,
+            319.51788,
+            336.89712,
+            322.65567,
+            316.64429,
+            315.74579,
+            323.02383,
+            315.76133,
+            319.3345,
+            334.38733,
+            318.43654
+          ]
+        }
+      },
+      "eager": {
+        "firstMs": {
+          "median": 0.23825,
+          "range": [
+            0.22217,
+            0.32096
+          ],
+          "byRound": [
+            0.23679,
+            0.24812,
+            0.23487,
+            0.22217,
+            0.22242,
+            0.29646,
+            0.22612,
+            0.31862,
+            0.235,
+            0.23971,
+            0.32096,
+            0.262
+          ]
+        },
+        "warmMs": {
+          "median": 0.1319,
+          "range": [
+            0.12829,
+            0.14396
+          ],
+          "byRound": [
+            0.13204,
+            0.14396,
+            0.13983,
+            0.12829,
+            0.13867,
+            0.12967,
+            0.13358,
+            0.13175,
+            0.13129,
+            0.13671,
+            0.13071,
+            0.13117
+          ]
+        },
+        "pairedFirstVsBaseline": {
+          "medianPct": -79.8596,
+          "rangePct": [
+            -81.74861,
+            -71.88279
+          ],
+          "bootstrap95Pct": [
+            -81.09195,
+            -77.08309
+          ],
+          "fasterRounds": 12
+        },
+        "pairedWarmVsBaseline": {
+          "medianPct": 2.92969,
+          "rangePct": [
+            -9.50883,
+            10.98536
+          ],
+          "bootstrap95Pct": [
+            -1.51946,
+            5.17911
+          ],
+          "fasterRounds": 4
+        },
+        "moduleMs": {
+          "median": 24.18908,
+          "range": [
+            20.13308,
+            25.91658
+          ],
+          "byRound": [
+            24.78375,
+            25.91658,
+            23.66929,
+            22.29383,
+            24.70888,
+            22.87592,
+            25.48788,
+            25.30254,
+            24.87504,
+            20.13308,
+            21.73129,
+            23.04192
+          ]
+        },
+        "initMs": {
+          "median": 264.44846,
+          "range": [
+            262.43946,
+            268.51167
+          ],
+          "byRound": [
+            263.18321,
+            263.3375,
+            262.93896,
+            263.31067,
+            265.55942,
+            265.97171,
+            265.6725,
+            268.33192,
+            262.81283,
+            262.43946,
+            268.51167,
+            268.42696
+          ]
+        },
+        "throughFirstMs": {
+          "median": 289.76402,
+          "range": [
+            283.22917,
+            294.45496
+          ],
+          "byRound": [
+            288.61233,
+            289.92046,
+            287.27238,
+            286.23142,
+            290.88467,
+            289.60758,
+            291.79267,
+            294.45496,
+            288.32296,
+            283.22917,
+            291.03933,
+            292.19829
+          ]
+        }
+      }
+    },
+    "modeControls": {
+      "digits": {
+        "default": {
+          "firstMs": {
+            "median": 0.5796,
+            "range": [
+              0.5655,
+              0.69479
+            ],
+            "byRound": [
+              0.56683,
+              0.5655,
+              0.57725,
+              0.58196,
+              0.62425,
+              0.69479
+            ]
+          },
+          "warmMs": {
+            "median": 0.1239,
+            "range": [
+              0.11967,
+              0.13958
+            ],
+            "byRound": [
+              0.12387,
+              0.12113,
+              0.13925,
+              0.12392,
+              0.11967,
+              0.13958
+            ]
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 0,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 10,
+            "region_hot_local": 0
+          }
+        },
+        "eager": {
+          "firstMs": {
+            "median": 0.19748,
+            "range": [
+              0.18613,
+              0.25279
+            ],
+            "byRound": [
+              0.18996,
+              0.18613,
+              0.18992,
+              0.205,
+              0.24971,
+              0.25279
+            ]
+          },
+          "warmMs": {
+            "median": 0.12458,
+            "range": [
+              0.12225,
+              0.13962
+            ],
+            "byRound": [
+              0.125,
+              0.12363,
+              0.12417,
+              0.13308,
+              0.13962,
+              0.12225
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -65.63099,
+            "rangePct": [
+              -67.0997,
+              -59.99856
+            ],
+            "bootstrap95Pct": [
+              -67.09317,
+              -61.80736
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 1.48608,
+            "rangePct": [
+              -12.4177,
+              16.67892
+            ],
+            "bootstrap95Pct": [
+              -11.62465,
+              12.0379
+            ],
+            "fasterRounds": 2
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 1,
+            "region_spec_hit": 1,
+            "region_trial_steps": 0,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 0,
+            "region_residual_calls": 10,
+            "region_hot_local": 0
+          }
+        }
+      },
+      "swap": {
+        "default": {
+          "firstMs": {
+            "median": 8.47787,
+            "range": [
+              8.281,
+              11.63554
+            ],
+            "byRound": [
+              8.51362,
+              8.44212,
+              11.63554,
+              8.70808,
+              8.281,
+              8.3875
+            ]
+          },
+          "warmMs": {
+            "median": 2.59565,
+            "range": [
+              2.44813,
+              2.89767
+            ],
+            "byRound": [
+              2.54142,
+              2.62988,
+              2.89767,
+              2.778,
+              2.56142,
+              2.44813
+            ]
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 4,
+            "region_spec_hit": 4,
+            "region_trial_steps": 89942,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 68641,
+            "region_residual_calls": 0,
+            "region_hot_local": 12
+          }
+        },
+        "eager": {
+          "firstMs": {
+            "median": 5.4959,
+            "range": [
+              5.38121,
+              5.624
+            ],
+            "byRound": [
+              5.40767,
+              5.38121,
+              5.57283,
+              5.61946,
+              5.41896,
+              5.624
+            ]
+          },
+          "warmMs": {
+            "median": 2.59667,
+            "range": [
+              2.44542,
+              2.79675
+            ],
+            "byRound": [
+              2.44542,
+              2.73592,
+              2.58675,
+              2.46033,
+              2.60658,
+              2.79675
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -35.86307,
+            "rangePct": [
+              -52.10508,
+              -32.94784
+            ],
+            "bootstrap95Pct": [
+              -44.29364,
+              -33.75469
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -1.00705,
+            "rangePct": [
+              -11.4351,
+              14.24049
+            ],
+            "bootstrap95Pct": [
+              -11.0825,
+              9.13633
+            ],
+            "fasterRounds": 3
+          },
+          "firstGuestPairs": 262,
+          "firstCounters": {
+            "region_spec_attempt": 4,
+            "region_spec_hit": 4,
+            "region_trial_steps": 89942,
+            "region_spec_waste": 0,
+            "region_temporary_reclaimed": 68641,
+            "region_residual_calls": 0,
+            "region_hot_local": 12
+          }
+        }
+      },
+      "rational": {
+        "default": {
+          "firstMs": {
+            "median": 58.00469,
+            "range": [
+              57.37212,
+              58.99571
+            ],
+            "byRound": [
+              57.37212,
+              57.44133,
+              58.03638,
+              57.973,
+              58.99571,
+              58.66358
+            ]
+          },
+          "warmMs": {
+            "median": 50.6409,
+            "range": [
+              49.91821,
+              51.42888
+            ],
+            "byRound": [
+              50.72067,
+              49.91821,
+              50.62358,
+              51.42888,
+              50.65821,
+              50.22829
+            ]
+          },
+          "firstGuestPairs": 54009,
+          "firstCounters": {
+            "region_spec_attempt": 1019,
+            "region_spec_hit": 976,
+            "region_trial_steps": 694475,
+            "region_spec_waste": 537923,
+            "region_temporary_reclaimed": 273634,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          }
+        },
+        "eager": {
+          "firstMs": {
+            "median": 54.35531,
+            "range": [
+              53.93967,
+              54.89017
+            ],
+            "byRound": [
+              54.60767,
+              53.93967,
+              54.89017,
+              54.51933,
+              53.9465,
+              54.19129
+            ]
+          },
+          "warmMs": {
+            "median": 50.87515,
+            "range": [
+              49.73642,
+              51.24717
+            ],
+            "byRound": [
+              49.73642,
+              50.59413,
+              51.24717,
+              51.197,
+              51.1535,
+              50.59679
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -6.02672,
+            "rangePct": [
+              -8.5586,
+              -4.81847
+            ],
+            "bootstrap95Pct": [
+              -8.09111,
+              -5.11978
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": 0.85568,
+            "rangePct": [
+              -1.94053,
+              1.35405
+            ],
+            "bootstrap95Pct": [
+              -1.1957,
+              1.29293
+            ],
+            "fasterRounds": 2
+          },
+          "firstGuestPairs": 54009,
+          "firstCounters": {
+            "region_spec_attempt": 1019,
+            "region_spec_hit": 976,
+            "region_trial_steps": 694475,
+            "region_spec_waste": 537923,
+            "region_temporary_reclaimed": 273634,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          }
+        }
+      },
+      "prs": {
+        "default": {
+          "firstMs": {
+            "median": 44.7244,
+            "range": [
+              44.07171,
+              46.50621
+            ],
+            "byRound": [
+              44.54208,
+              44.07171,
+              44.90671,
+              45.04383,
+              44.19217,
+              46.50621
+            ]
+          },
+          "warmMs": {
+            "median": 35.40279,
+            "range": [
+              34.90525,
+              36.24254
+            ],
+            "byRound": [
+              35.21967,
+              34.90525,
+              36.073,
+              35.58592,
+              35.06604,
+              36.24254
+            ]
+          },
+          "firstGuestPairs": 75101,
+          "firstCounters": {
+            "region_spec_attempt": 184,
+            "region_spec_hit": 156,
+            "region_trial_steps": 1179304,
+            "region_spec_waste": 796471,
+            "region_temporary_reclaimed": 691640,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          }
+        },
+        "eager": {
+          "firstMs": {
+            "median": 40.01692,
+            "range": [
+              39.19542,
+              40.68742
+            ],
+            "byRound": [
+              39.24567,
+              40.15658,
+              39.88067,
+              40.15317,
+              39.19542,
+              40.68742
+            ]
+          },
+          "warmMs": {
+            "median": 35.78821,
+            "range": [
+              35.01196,
+              36.03833
+            ],
+            "byRound": [
+              35.01196,
+              35.79458,
+              35.78183,
+              35.83638,
+              35.21321,
+              36.03833
+            ]
+          },
+          "pairedFirstVsBaseline": {
+            "medianPct": -11.24953,
+            "rangePct": [
+              -12.51186,
+              -8.88353
+            ],
+            "bootstrap95Pct": [
+              -12.20134,
+              -9.87055
+            ],
+            "fasterRounds": 6
+          },
+          "pairedWarmVsBaseline": {
+            "medianPct": -0.07188,
+            "rangePct": [
+              -0.80716,
+              2.54785
+            ],
+            "bootstrap95Pct": [
+              -0.69846,
+              1.62583
+            ],
+            "fasterRounds": 3
+          },
+          "firstGuestPairs": 75101,
+          "firstCounters": {
+            "region_spec_attempt": 184,
+            "region_spec_hit": 156,
+            "region_trial_steps": 1179304,
+            "region_spec_waste": 796471,
+            "region_temporary_reclaimed": 691640,
+            "region_residual_calls": 0,
+            "region_hot_local": 0
+          }
+        }
+      }
+    }
+  }
+}

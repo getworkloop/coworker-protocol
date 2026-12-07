@@ -1,0 +1,1633 @@
+{
+  "0": {
+    "firstCalls": {
+      "character": {
+        "seed": "0",
+        "initialization": {
+          "name": "init",
+          "ms": 249.39075,
+          "pairs": 1217705,
+          "live_aot_hits": 19968,
+          "live_linked_hits": 4260,
+          "live_open_calls": 6020,
+          "live_direct_calls": 443,
+          "live_recompiles": 19,
+          "live_code_cache_hits": 11070,
+          "region_enters": 5,
+          "region_calls": 0,
+          "region_returns": 4,
+          "region_edges": 0,
+          "region_frames": 0,
+          "region_spec_attempt": 0,
+          "region_spec_hit": 0,
+          "region_spec_waste": 0,
+          "region_spec_calls": 0,
+          "region_spec_pairs": 0,
+          "region_spec_macro_hit": 0,
+          "region_spec_macro_saved": 0,
+          "region_spec_inner_hit": 0,
+          "region_spec_inner_saved": 0,
+          "region_dynamic_entries": 0,
+          "region_dynamic_returns": 0,
+          "region_hot_verify": 1,
+          "region_hot_verified": 1,
+          "region_hot_reason": 0,
+          "region_hot_loops": 0,
+          "region_hot_iterations": 0,
+          "region_hot_arith": 0,
+          "region_hot_virtual": 0,
+          "region_hot_quotes": 0,
+          "region_hot_draw": 0,
+          "region_hot_undo": 0,
+          "region_hot_local": 0,
+          "region_hot_commit": 0,
+          "region_hot_scope": 0,
+          "region_hot_lexical": 0,
+          "hostLinkMs": 0.5539570000000111
+        },
+        "samples": [
+          {
+            "name": "character",
+            "ms": 0.6705420000000117,
+            "pairs": 124,
+            "live_aot_hits": 2,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 3,
+            "region_calls": 0,
+            "region_returns": 2,
+            "region_edges": 0,
+            "region_frames": 0,
+            "region_spec_attempt": 0,
+            "region_spec_hit": 0,
+            "region_spec_waste": 0,
+            "region_spec_calls": 0,
+            "region_spec_pairs": 0,
+            "region_spec_macro_hit": 0,
+            "region_spec_macro_saved": 0,
+            "region_spec_inner_hit": 0,
+            "region_spec_inner_saved": 0,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 1,
+            "region_hot_iterations": 66,
+            "region_hot_arith": 1,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 0,
+            "region_hot_draw": 0,
+            "region_hot_undo": 0,
+            "region_hot_local": 0,
+            "region_hot_commit": 0,
+            "region_hot_scope": 0,
+            "region_hot_lexical": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.26549999999997453,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "region_spec_attempt": 0,
+            "region_spec_hit": 0,
+            "region_spec_waste": 0,
+            "region_spec_calls": 0,
+            "region_spec_pairs": 0,
+            "region_spec_macro_hit": 0,
+            "region_spec_macro_saved": 0,
+            "region_spec_inner_hit": 0,
+            "region_spec_inner_saved": 0,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 0,
+            "region_hot_iterations": 0,
+            "region_hot_arith": 0,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 0,
+            "region_hot_draw": 0,
+            "region_hot_undo": 0,
+            "region_hot_local": 0,
+            "region_hot_commit": 0,
+            "region_hot_scope": 0,
+            "region_hot_lexical": 0,
+            "hostLinkMs": 0
+          }
+        ]
+      },
+      "digits": {
+        "seed": "0",
+        "initialization": {
+          "name": "init",
+          "ms": 245.673541,
+          "pairs": 1217705,
+          "live_aot_hits": 19968,
+          "live_linked_hits": 4260,
+          "live_open_calls": 6020,
+          "live_direct_calls": 443,
+          "live_recompiles": 19,
+          "live_code_cache_hits": 11070,
+          "region_enters": 5,
+          "region_calls": 0,
+          "region_returns": 4,
+          "region_edges": 0,
+          "region_frames": 0,
+          "region_spec_attempt": 0,
+          "region_spec_hit": 0,
+          "region_spec_waste": 0,
+          "region_spec_calls": 0,
+          "region_spec_pairs": 0,
+          "region_spec_macro_hit": 0,
+          "region_spec_macro_saved": 0,
+          "region_spec_inner_hit": 0,
+          "region_spec_inner_saved": 0,
+          "region_dynamic_entries": 0,
+          "region_dynamic_returns": 0,
+          "region_hot_verify": 1,
+          "region_hot_verified": 1,
+          "region_hot_reason": 0,
+          "region_hot_loops": 0,
+          "region_hot_iterations": 0,
+          "region_hot_arith": 0,
+          "region_hot_virtual": 0,
+          "region_hot_quotes": 0,
+          "region_hot_draw": 0,
+          "region_hot_undo": 0,
+          "region_hot_local": 0,
+          "region_hot_commit": 0,
+          "region_hot_scope": 0,
+          "region_hot_lexical": 0,
+          "hostLinkMs": 0.5353350000000319
+        },
+        "samples": [
+          {
+            "name": "digits",
+            "ms": 17.626374999999996,
+            "pairs": 535,
+            "live_aot_hits": 3,
+            "live_linked_hits": 0,
+            "live_open_calls": 3,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 18,
+            "region_calls": 23878,
+            "region_returns": 8,
+            "region_edges": 1,
+            "region_frames": 0,
+            "region_spec_attempt": 7,
+            "region_spec_hit": 7,
+            "region_spec_waste": 0,
+            "region_spec_calls": 88551,
+            "region_spec_pairs": 250,
+            "region_spec_macro_hit": 2121,
+            "region_spec_macro_saved": 131,
+            "region_spec_inner_hit": 2548,
+            "region_spec_inner_saved": 2802,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 0,
+            "region_hot_iterations": 0,
+            "region_hot_arith": 221,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 160,
+            "region_hot_draw": 72,
+            "region_hot_undo": 0,
+            "region_hot_local": 154,
+            "region_hot_commit": 154,
+            "region_hot_scope": 154,
+            "region_hot_lexical": 8393,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.17625000000003865,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "region_spec_attempt": 0,
+            "region_spec_hit": 0,
+            "region_spec_waste": 0,
+            "region_spec_calls": 0,
+            "region_spec_pairs": 0,
+            "region_spec_macro_hit": 0,
+            "region_spec_macro_saved": 0,
+            "region_spec_inner_hit": 0,
+            "region_spec_inner_saved": 0,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 0,
+            "region_hot_iterations": 0,
+            "region_hot_arith": 0,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 0,
+            "region_hot_draw": 0,
+            "region_hot_undo": 0,
+            "region_hot_local": 0,
+            "region_hot_commit": 0,
+            "region_hot_scope": 0,
+            "region_hot_lexical": 0,
+            "hostLinkMs": 0
+          }
+        ]
+      }
+    },
+    "digits": {
+      "op": "digits",
+      "ms": 17.94966599999998,
+      "pairs": 535,
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "stats": {
+        "enters": 18,
+        "calls": 23878,
+        "returns": 8,
+        "edges": 1,
+        "frames": 0,
+        "world_scans": 1,
+        "local_writes": 0,
+        "library_hits": 0,
+        "cached": 2548,
+        "recorded": 1,
+        "saved_pairs": 0,
+        "starts": 4,
+        "spec_attempt": 7,
+        "spec_hit": 7,
+        "spec_waste": 0,
+        "spec_calls": 88551,
+        "spec_pairs": 250,
+        "spec_macro_hit": 2121,
+        "spec_macro_saved": 131,
+        "spec_inner_hit": 2548,
+        "spec_inner_saved": 2802,
+        "dynamic_entries": 0,
+        "dynamic_returns": 0,
+        "hot_verify": 0,
+        "hot_verified": 0,
+        "hot_reason": 0,
+        "hot_loops": 0,
+        "hot_iterations": 0,
+        "hot_arith": 221,
+        "hot_virtual": 0,
+        "hot_quotes": 160,
+        "hot_draw": 72,
+        "hot_undo": 0,
+        "hot_local": 154,
+        "hot_commit": 154,
+        "hot_scope": 154,
+        "hot_lexical": 8393,
+        "composed_calls": 0,
+        "temporary_reclaimed": 309819,
+        "peak_nesting": 206,
+        "trial_steps": 408811
+      }
+    }
+  },
+  "42": {
+    "firstCalls": {
+      "character": {
+        "seed": "42",
+        "initialization": {
+          "name": "init",
+          "ms": 250.16304200000002,
+          "pairs": 1217705,
+          "live_aot_hits": 19968,
+          "live_linked_hits": 4260,
+          "live_open_calls": 6020,
+          "live_direct_calls": 443,
+          "live_recompiles": 19,
+          "live_code_cache_hits": 11070,
+          "region_enters": 5,
+          "region_calls": 0,
+          "region_returns": 4,
+          "region_edges": 0,
+          "region_frames": 0,
+          "region_spec_attempt": 0,
+          "region_spec_hit": 0,
+          "region_spec_waste": 0,
+          "region_spec_calls": 0,
+          "region_spec_pairs": 0,
+          "region_spec_macro_hit": 0,
+          "region_spec_macro_saved": 0,
+          "region_spec_inner_hit": 0,
+          "region_spec_inner_saved": 0,
+          "region_dynamic_entries": 0,
+          "region_dynamic_returns": 0,
+          "region_hot_verify": 1,
+          "region_hot_verified": 1,
+          "region_hot_reason": 0,
+          "region_hot_loops": 0,
+          "region_hot_iterations": 0,
+          "region_hot_arith": 0,
+          "region_hot_virtual": 0,
+          "region_hot_quotes": 0,
+          "region_hot_draw": 0,
+          "region_hot_undo": 0,
+          "region_hot_local": 0,
+          "region_hot_commit": 0,
+          "region_hot_scope": 0,
+          "region_hot_lexical": 0,
+          "hostLinkMs": 0.5417919999999867
+        },
+        "samples": [
+          {
+            "name": "character",
+            "ms": 0.6542919999999981,
+            "pairs": 124,
+            "live_aot_hits": 2,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 3,
+            "region_calls": 0,
+            "region_returns": 2,
+            "region_edges": 0,
+            "region_frames": 0,
+            "region_spec_attempt": 0,
+            "region_spec_hit": 0,
+            "region_spec_waste": 0,
+            "region_spec_calls": 0,
+            "region_spec_pairs": 0,
+            "region_spec_macro_hit": 0,
+            "region_spec_macro_saved": 0,
+            "region_spec_inner_hit": 0,
+            "region_spec_inner_saved": 0,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 1,
+            "region_hot_iterations": 66,
+            "region_hot_arith": 1,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 0,
+            "region_hot_draw": 0,
+            "region_hot_undo": 0,
+            "region_hot_local": 0,
+            "region_hot_commit": 0,
+            "region_hot_scope": 0,
+            "region_hot_lexical": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.24995799999999235,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "region_spec_attempt": 0,
+            "region_spec_hit": 0,
+            "region_spec_waste": 0,
+            "region_spec_calls": 0,
+            "region_spec_pairs": 0,
+            "region_spec_macro_hit": 0,
+            "region_spec_macro_saved": 0,
+            "region_spec_inner_hit": 0,
+            "region_spec_inner_saved": 0,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 0,
+            "region_hot_iterations": 0,
+            "region_hot_arith": 0,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 0,
+            "region_hot_draw": 0,
+            "region_hot_undo": 0,
+            "region_hot_local": 0,
+            "region_hot_commit": 0,
+            "region_hot_scope": 0,
+            "region_hot_lexical": 0,
+            "hostLinkMs": 0
+          }
+        ]
+      },
+      "digits": {
+        "seed": "42",
+        "initialization": {
+          "name": "init",
+          "ms": 250.76225,
+          "pairs": 1217705,
+          "live_aot_hits": 19968,
+          "live_linked_hits": 4260,
+          "live_open_calls": 6020,
+          "live_direct_calls": 443,
+          "live_recompiles": 19,
+          "live_code_cache_hits": 11070,
+          "region_enters": 5,
+          "region_calls": 0,
+          "region_returns": 4,
+          "region_edges": 0,
+          "region_frames": 0,
+          "region_spec_attempt": 0,
+          "region_spec_hit": 0,
+          "region_spec_waste": 0,
+          "region_spec_calls": 0,
+          "region_spec_pairs": 0,
+          "region_spec_macro_hit": 0,
+          "region_spec_macro_saved": 0,
+          "region_spec_inner_hit": 0,
+          "region_spec_inner_saved": 0,
+          "region_dynamic_entries": 0,
+          "region_dynamic_returns": 0,
+          "region_hot_verify": 1,
+          "region_hot_verified": 1,
+          "region_hot_reason": 0,
+          "region_hot_loops": 0,
+          "region_hot_iterations": 0,
+          "region_hot_arith": 0,
+          "region_hot_virtual": 0,
+          "region_hot_quotes": 0,
+          "region_hot_draw": 0,
+          "region_hot_undo": 0,
+          "region_hot_local": 0,
+          "region_hot_commit": 0,
+          "region_hot_scope": 0,
+          "region_hot_lexical": 0,
+          "hostLinkMs": 0.6252109999999931
+        },
+        "samples": [
+          {
+            "name": "digits",
+            "ms": 17.432000000000016,
+            "pairs": 531,
+            "live_aot_hits": 3,
+            "live_linked_hits": 0,
+            "live_open_calls": 3,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 18,
+            "region_calls": 23162,
+            "region_returns": 8,
+            "region_edges": 1,
+            "region_frames": 0,
+            "region_spec_attempt": 7,
+            "region_spec_hit": 7,
+            "region_spec_waste": 0,
+            "region_spec_calls": 85884,
+            "region_spec_pairs": 246,
+            "region_spec_macro_hit": 2132,
+            "region_spec_macro_saved": 128,
+            "region_spec_inner_hit": 2588,
+            "region_spec_inner_saved": 2894,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 0,
+            "region_hot_iterations": 0,
+            "region_hot_arith": 201,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 157,
+            "region_hot_draw": 64,
+            "region_hot_undo": 0,
+            "region_hot_local": 138,
+            "region_hot_commit": 138,
+            "region_hot_scope": 138,
+            "region_hot_lexical": 8029,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.19895800000000463,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "region_spec_attempt": 0,
+            "region_spec_hit": 0,
+            "region_spec_waste": 0,
+            "region_spec_calls": 0,
+            "region_spec_pairs": 0,
+            "region_spec_macro_hit": 0,
+            "region_spec_macro_saved": 0,
+            "region_spec_inner_hit": 0,
+            "region_spec_inner_saved": 0,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 0,
+            "region_hot_iterations": 0,
+            "region_hot_arith": 0,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 0,
+            "region_hot_draw": 0,
+            "region_hot_undo": 0,
+            "region_hot_local": 0,
+            "region_hot_commit": 0,
+            "region_hot_scope": 0,
+            "region_hot_lexical": 0,
+            "hostLinkMs": 0
+          }
+        ]
+      }
+    },
+    "digits": {
+      "op": "digits",
+      "ms": 18.586750000000052,
+      "pairs": 531,
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "stats": {
+        "enters": 18,
+        "calls": 23162,
+        "returns": 8,
+        "edges": 1,
+        "frames": 0,
+        "world_scans": 1,
+        "local_writes": 0,
+        "library_hits": 0,
+        "cached": 2588,
+        "recorded": 1,
+        "saved_pairs": 0,
+        "starts": 4,
+        "spec_attempt": 7,
+        "spec_hit": 7,
+        "spec_waste": 0,
+        "spec_calls": 85884,
+        "spec_pairs": 246,
+        "spec_macro_hit": 2132,
+        "spec_macro_saved": 128,
+        "spec_inner_hit": 2588,
+        "spec_inner_saved": 2894,
+        "dynamic_entries": 0,
+        "dynamic_returns": 0,
+        "hot_verify": 0,
+        "hot_verified": 0,
+        "hot_reason": 0,
+        "hot_loops": 0,
+        "hot_iterations": 0,
+        "hot_arith": 201,
+        "hot_virtual": 0,
+        "hot_quotes": 157,
+        "hot_draw": 64,
+        "hot_undo": 0,
+        "hot_local": 138,
+        "hot_commit": 138,
+        "hot_scope": 138,
+        "hot_lexical": 8029,
+        "composed_calls": 0,
+        "temporary_reclaimed": 300462,
+        "peak_nesting": 206,
+        "trial_steps": 394579
+      }
+    }
+  },
+  "99": {
+    "firstCalls": {
+      "character": {
+        "seed": "99",
+        "initialization": {
+          "name": "init",
+          "ms": 248.858708,
+          "pairs": 1217705,
+          "live_aot_hits": 19968,
+          "live_linked_hits": 4260,
+          "live_open_calls": 6020,
+          "live_direct_calls": 443,
+          "live_recompiles": 19,
+          "live_code_cache_hits": 11070,
+          "region_enters": 5,
+          "region_calls": 0,
+          "region_returns": 4,
+          "region_edges": 0,
+          "region_frames": 0,
+          "region_spec_attempt": 0,
+          "region_spec_hit": 0,
+          "region_spec_waste": 0,
+          "region_spec_calls": 0,
+          "region_spec_pairs": 0,
+          "region_spec_macro_hit": 0,
+          "region_spec_macro_saved": 0,
+          "region_spec_inner_hit": 0,
+          "region_spec_inner_saved": 0,
+          "region_dynamic_entries": 0,
+          "region_dynamic_returns": 0,
+          "region_hot_verify": 1,
+          "region_hot_verified": 1,
+          "region_hot_reason": 0,
+          "region_hot_loops": 0,
+          "region_hot_iterations": 0,
+          "region_hot_arith": 0,
+          "region_hot_virtual": 0,
+          "region_hot_quotes": 0,
+          "region_hot_draw": 0,
+          "region_hot_undo": 0,
+          "region_hot_local": 0,
+          "region_hot_commit": 0,
+          "region_hot_scope": 0,
+          "region_hot_lexical": 0,
+          "hostLinkMs": 0.577041999999949
+        },
+        "samples": [
+          {
+            "name": "character",
+            "ms": 0.6223329999999692,
+            "pairs": 124,
+            "live_aot_hits": 2,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 3,
+            "region_calls": 0,
+            "region_returns": 2,
+            "region_edges": 0,
+            "region_frames": 0,
+            "region_spec_attempt": 0,
+            "region_spec_hit": 0,
+            "region_spec_waste": 0,
+            "region_spec_calls": 0,
+            "region_spec_pairs": 0,
+            "region_spec_macro_hit": 0,
+            "region_spec_macro_saved": 0,
+            "region_spec_inner_hit": 0,
+            "region_spec_inner_saved": 0,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 1,
+            "region_hot_iterations": 66,
+            "region_hot_arith": 1,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 0,
+            "region_hot_draw": 0,
+            "region_hot_undo": 0,
+            "region_hot_local": 0,
+            "region_hot_commit": 0,
+            "region_hot_scope": 0,
+            "region_hot_lexical": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.25091699999995853,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "region_spec_attempt": 0,
+            "region_spec_hit": 0,
+            "region_spec_waste": 0,
+            "region_spec_calls": 0,
+            "region_spec_pairs": 0,
+            "region_spec_macro_hit": 0,
+            "region_spec_macro_saved": 0,
+            "region_spec_inner_hit": 0,
+            "region_spec_inner_saved": 0,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 0,
+            "region_hot_iterations": 0,
+            "region_hot_arith": 0,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 0,
+            "region_hot_draw": 0,
+            "region_hot_undo": 0,
+            "region_hot_local": 0,
+            "region_hot_commit": 0,
+            "region_hot_scope": 0,
+            "region_hot_lexical": 0,
+            "hostLinkMs": 0
+          }
+        ]
+      },
+      "digits": {
+        "seed": "99",
+        "initialization": {
+          "name": "init",
+          "ms": 247.548708,
+          "pairs": 1217705,
+          "live_aot_hits": 19968,
+          "live_linked_hits": 4260,
+          "live_open_calls": 6020,
+          "live_direct_calls": 443,
+          "live_recompiles": 19,
+          "live_code_cache_hits": 11070,
+          "region_enters": 5,
+          "region_calls": 0,
+          "region_returns": 4,
+          "region_edges": 0,
+          "region_frames": 0,
+          "region_spec_attempt": 0,
+          "region_spec_hit": 0,
+          "region_spec_waste": 0,
+          "region_spec_calls": 0,
+          "region_spec_pairs": 0,
+          "region_spec_macro_hit": 0,
+          "region_spec_macro_saved": 0,
+          "region_spec_inner_hit": 0,
+          "region_spec_inner_saved": 0,
+          "region_dynamic_entries": 0,
+          "region_dynamic_returns": 0,
+          "region_hot_verify": 1,
+          "region_hot_verified": 1,
+          "region_hot_reason": 0,
+          "region_hot_loops": 0,
+          "region_hot_iterations": 0,
+          "region_hot_arith": 0,
+          "region_hot_virtual": 0,
+          "region_hot_quotes": 0,
+          "region_hot_draw": 0,
+          "region_hot_undo": 0,
+          "region_hot_local": 0,
+          "region_hot_commit": 0,
+          "region_hot_scope": 0,
+          "region_hot_lexical": 0,
+          "hostLinkMs": 0.5843340000000268
+        },
+        "samples": [
+          {
+            "name": "digits",
+            "ms": 18.557416999999987,
+            "pairs": 530,
+            "live_aot_hits": 3,
+            "live_linked_hits": 0,
+            "live_open_calls": 3,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 18,
+            "region_calls": 25263,
+            "region_returns": 8,
+            "region_edges": 1,
+            "region_frames": 0,
+            "region_spec_attempt": 7,
+            "region_spec_hit": 7,
+            "region_spec_waste": 0,
+            "region_spec_calls": 93431,
+            "region_spec_pairs": 245,
+            "region_spec_macro_hit": 2387,
+            "region_spec_macro_saved": 134,
+            "region_spec_inner_hit": 2803,
+            "region_spec_inner_saved": 2982,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 0,
+            "region_hot_iterations": 0,
+            "region_hot_arith": 231,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 161,
+            "region_hot_draw": 76,
+            "region_hot_undo": 0,
+            "region_hot_local": 162,
+            "region_hot_commit": 162,
+            "region_hot_scope": 162,
+            "region_hot_lexical": 9116,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.19145900000000893,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "region_spec_attempt": 0,
+            "region_spec_hit": 0,
+            "region_spec_waste": 0,
+            "region_spec_calls": 0,
+            "region_spec_pairs": 0,
+            "region_spec_macro_hit": 0,
+            "region_spec_macro_saved": 0,
+            "region_spec_inner_hit": 0,
+            "region_spec_inner_saved": 0,
+            "region_dynamic_entries": 0,
+            "region_dynamic_returns": 0,
+            "region_hot_verify": 0,
+            "region_hot_verified": 0,
+            "region_hot_reason": 0,
+            "region_hot_loops": 0,
+            "region_hot_iterations": 0,
+            "region_hot_arith": 0,
+            "region_hot_virtual": 0,
+            "region_hot_quotes": 0,
+            "region_hot_draw": 0,
+            "region_hot_undo": 0,
+            "region_hot_local": 0,
+            "region_hot_commit": 0,
+            "region_hot_scope": 0,
+            "region_hot_lexical": 0,
+            "hostLinkMs": 0
+          }
+        ]
+      }
+    },
+    "digits": {
+      "op": "digits",
+      "ms": 18.393124999999998,
+      "pairs": 530,
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "stats": {
+        "enters": 18,
+        "calls": 25263,
+        "returns": 8,
+        "edges": 1,
+        "frames": 0,
+        "world_scans": 1,
+        "local_writes": 0,
+        "library_hits": 0,
+        "cached": 2803,
+        "recorded": 1,
+        "saved_pairs": 0,
+        "starts": 4,
+        "spec_attempt": 7,
+        "spec_hit": 7,
+        "spec_waste": 0,
+        "spec_calls": 93431,
+        "spec_pairs": 245,
+        "spec_macro_hit": 2387,
+        "spec_macro_saved": 134,
+        "spec_inner_hit": 2803,
+        "spec_inner_saved": 2982,
+        "dynamic_entries": 0,
+        "dynamic_returns": 0,
+        "hot_verify": 0,
+        "hot_verified": 0,
+        "hot_reason": 0,
+        "hot_loops": 0,
+        "hot_iterations": 0,
+        "hot_arith": 231,
+        "hot_virtual": 0,
+        "hot_quotes": 161,
+        "hot_draw": 76,
+        "hot_undo": 0,
+        "hot_local": 162,
+        "hot_commit": 162,
+        "hot_scope": 162,
+        "hot_lexical": 9116,
+        "composed_calls": 0,
+        "temporary_reclaimed": 330187,
+        "peak_nesting": 206,
+        "trial_steps": 433186
+      }
+    }
+  }
+}

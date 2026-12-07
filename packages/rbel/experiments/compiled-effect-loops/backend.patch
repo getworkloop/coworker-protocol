@@ -1,0 +1,465 @@
+--- a/compiled-values.h
++++ b/compiled-values.h
+@@ -319,7 +319,15 @@
+   return data;
+ }
+ #include "bindings.h"
++static int ac_trial(V, V, V, V *);
++static int pe_binding_trial(V, V, V, V *);
+ static V ge_macro(V fn, V forms, V env) {
++  V finished;
++  if (pe_binding_trial(fn, forms, env, &finished) ||
++      (!lk_failed && ac_trial(fn, forms, env, &finished)))
++    return finished;
++  if (lk_failed)
++    return 0;
+   V result;
+   if (bx_macro(fn, forms, env, &result)) {
+     rmetric(36, 1);
+@@ -696,6 +704,9 @@
+ static int ge_has_protection;
+ static Gen ge_value_epoch(void) { return rworldgen() + watched_writes; }
+ #include "partial.h"
++/* The closed operand retains the checked call and its argument correspondence. */
++#include "closed-loop.h"
++#include "local-blocks.h"
+ static V ge_memoexec(V fn, V args, V env) {
+   V folded;
+   if(pe_call(fn,args,&folded))return folded;
+@@ -935,23 +946,30 @@
+   unsigned fail, seen;
+ } GeScore;
+ static GeScore ge_score[4096];
+-static int ge_try(V fn, Args args, Env *env, V *out) {
++#include "trial-budget.h"
++#include "cache-guard.h"
++typedef enum { GE_FUNCTION, GE_COLLECT, GE_BINDING } GeEntry;
++static int ge_attempt(V fn, Args args, Env *env, V *out, GeEntry entry) {
+   if (available < FRAMES * 18 + 128 || !rp(fn))
+     return 0;
+-  unsigned j = (hash(fn) >> 16) & 4095;
++  V identity = entry != GE_FUNCTION ? args.tail : fn;
++  unsigned j = (hash(identity) >> 16) & 4095;
+   GeScore *s = &ge_score[j];
+-  if (s->fn != fn || s->version != world_version)
+-    *s = (GeScore){fn, world_version, 0, 0};
++  if (s->fn != identity || s->version != world_version)
++    *s = (GeScore){identity, world_version, 0, 0};
+   if (s->fail >= 2 && ((++s->seen) & 63))
+     return 0;
+   names(context);
+   ge_compiled_count = ge_reused_count = 0;
+   lk_failed = lk_used = lk_work = ge_level = ge_steps = ge_calls = 0;
+-  ge_has_protection = ensure_protection(context);
++  closed_separate = entry != GE_FUNCTION && ac_separate(context);
++  ge_has_protection = closed_separate || ensure_protection(context);
+   ge_top = 0;
+   ge_proved = !dynamic_bindings && certified();
+   ge_template = at(context, 4);
+   ge_allowance(ref_state == 1 && rnumroom());
++  if (entry == GE_FUNCTION && ge_failure_generation == version)
++    ge_limit_failed_body(fn);
+   V argv = lk_args(args), scope = lk_scope(env);
+   Gen start_draws = draws;
+   trial_drew = 0;
+@@ -959,7 +977,16 @@
+   local_start = lk_used;
+   private_dynamic = 0;
+   private_writes = 0;
+-  V v = ge_apply(fn, argv, scope);
++  V v;
++  if (entry == GE_BINDING) {
++    if (!pe_binding_trial(fn, argv, scope, &v))
++      v = lk_missing();
++  } else if (entry == GE_COLLECT) {
++    if (!ac_trial(fn, argv, scope, &v))
++      v = lk_missing();
++  } else
++    v = ge_apply(fn, argv, scope);
++  closed_separate = 0;
+   compiled_work += ge_steps;
+   rmetric(40, ge_steps);
+   rmetric(12, 1);
+@@ -970,6 +997,8 @@
+       rrestore(trial_random_state);
+       rmetric(32, (int)(draws - start_draws));
+     }
++    if (entry == GE_FUNCTION && ge_steps > GE_RETRY_WORK)
++      ge_body_outcome(fn, 1);
+     s->fail++;
+     rmetric(14, ge_steps);
+     return 0;
+@@ -980,6 +1009,8 @@
+   callcount += ge_compiled_count;
+   if (ge_reused_count)
+     rmetric(8, ge_reused_count);
++  if (entry == GE_FUNCTION && ge_failure_generation == version && ge_steps > GE_RETRY_WORK)
++    ge_body_outcome(fn, 0);
+   s->fail = 0;
+   rmetric(13, 1);
+   rmetric(15, ge_calls);
+@@ -987,4 +1018,26 @@
+   return !broken;
+ }
+ 
++static int ge_try(V fn, Args args, Env *env, V *out) {
++  /* A caller may reach this closure again with a materialized argument list.
++   * In a dynamic scope with no reusable signature, defer the trial while
++   * some evaluated operands are still in the caller's prefix. */
++  if (args.count && dynamic_bindings && !dynamic_id)
++    return 0;
++  return ge_attempt(fn, args, env, out, GE_FUNCTION);
++}
++static int bind_live(V fn, V forms, Env *env, V *out) {
++  if (!PE_BINDINGS || ref_state != 1 || !rp(fn) || dynamic_bindings || at(context, 4) ||
++      effect_fence || !rnumroom() || !rready())
++    return 0;
++  RefSeen *selected = ref_seen(fn, 0);
++  if (!selected || selected->expected < 0 || !pe_has_binding[selected->expected])
++    return 0;
++  return ge_attempt(fn, (Args){0, 0, forms}, env, out, GE_BINDING);
++}
++static int ac_live(V fn, V forms, Env *env, V *out) {
++  if (!ac_matches(fn) || at(context, 4))
++    return 0;
++  return ge_attempt(fn, (Args){0, 0, forms}, env, out, GE_COLLECT);
++}
+ #include "guest.inc"
+--- a/composed-calls.h
++++ b/composed-calls.h
+@@ -137,6 +137,8 @@
+       !rp(fn) || tag(fn) != sy(CLO) || at(context, 4) ||
+       marker != rd(ref_cells[SR_MARK]) || !rnumroom())
+     return 0;
++  if (pe_constant_call(fn, args, out))
++    return 1;
+   V argv[CC_ARGS];
+   int argc = 0;
+   while (args.count || args.tail) {
+--- a/library-support.h
++++ b/library-support.h
+@@ -28,10 +28,12 @@
+ }
+ /* The evaluator clears these two guest cells on a local store. Restore their
+  * actual tails if the enclosing trial or region retries. */
++static int closed_separate;
+ static int clear_symbol_caches(void) {
+   V lookup = rh(rh(context)), origin = at(context, 3);
+-  if (!rp(lookup) || !rp(origin) || lookup == origin || !protect_ok ||
+-      is_global(lookup) || is_global(origin))
++  if (!rp(lookup) || !rp(origin) || lookup == origin ||
++      (!closed_separate &&
++       (!protect_ok || is_global(lookup) || is_global(origin))))
+     return 0;
+   if (region_caches.lookup &&
+       (region_caches.lookup != lookup || region_caches.origin != origin))
+--- a/runtime.c
++++ b/runtime.c
+@@ -694,7 +694,12 @@
+     return result;
+   return eval_new(result, env);
+ }
++static int ac_live(V, V, Env *, V *);
++static int bind_live(V, V, Env *, V *);
+ static int macro_call(V fn, V forms, Env *env) {
++  V completed;
++  if (bind_live(fn, forms, env, &completed) || ac_live(fn, forms, env, &completed))
++    return completed;
+   if (dynamic_bindings || !certified())
+     return expand_live(fn, forms, env);
+   names(context);
+@@ -1534,6 +1539,15 @@
+       return cons(k, cons(ctx, cons(sy(RET), reused)));
+   }
+   if (evaluating) {
++    if (PE_BINDINGS && ref_state == 1 && !dynamic_bindings && !effect_fence &&
++        rp(a) && (rh(a) == ref_symbols[SR_LET] || rh(a) == ref_symbols[SR_WITH] ||
++                  rh(a) == ref_symbols[SR_WITHS]) && !at(ctx, 4) && rnumroom()) {
++      V macro = getval(rh(a), &outer), value;
++      if (bind_live(macro, rd(a), &outer, &value)) {
++        rmetric(RETURNS, 1);
++        return cons(k, cons(ctx, cons(sy(RET), value)));
++      }
++    }
+     int which = shape(a, 0);
+     if (which <= 1)
+       return -1;
+--- a/link.py
++++ b/link.py
+@@ -162,7 +162,7 @@
+              "library_hits", "cached", "recorded", "saved_pairs", "starts", "spec_attempt", "spec_hit", "spec_waste", "spec_calls", "spec_pairs", "spec_macro_hit", "spec_macro_saved", "spec_inner_hit", "spec_inner_saved","dynamic_entries", "dynamic_returns",
+              "hot_verify", "hot_verified", "hot_reason", "hot_loops", "hot_iterations",
+              "hot_arith", "hot_virtual", "hot_quotes", "hot_draw", "hot_undo", "hot_local",
+-             "hot_commit", "hot_scope", "hot_lexical", "composed_calls", "temporary_reclaimed", "peak_nesting", "trial_steps", "residual_calls", "residual_coins", "residual_pairs", "residual_misses", "residual_dynamic"]
++             "hot_commit", "hot_scope", "hot_lexical", "composed_calls", "temporary_reclaimed", "peak_nesting", "trial_steps", "residual_calls", "residual_coins", "residual_pairs", "residual_misses", "residual_dynamic", "compiled_collectors", "compiled_iterations","compiled_constants","binding_plans"]
+     helpers["rmetric"] = "(param i32 i32)" + "".join(
+         f"(if (i32.eq (local.get 0)(i32.const {i}))(then "
+         f"(global.set $region-{name} (i32.add (global.get $region-{name})(local.get 1)))(return)))"
+--- a/emit.py
++++ b/emit.py
+@@ -1,7 +1,8 @@
+ """Emit guarded argument patterns, decision trees and fresh result graphs."""
+ 
++import json
+ 
+-TAGS = {"value": 0, "symbol": 1, "frozen": 2, "input": 3, "new": 4}
++TAGS = {"value": 0, "symbol": 1, "frozen": 2, "input": 3, "new": 4, "source": 5, "project": 6}
+ 
+ 
+ def operand(value):
+@@ -9,13 +10,34 @@
+     return 8 * index + TAGS[kind]
+ 
+ 
++def admitted(case):
++    if case["fn"] is None or not case["leaves"]:
++        return False
++    if case["decisions"]:
++        return True
++    return case["root"] == -1
++
++
+ def generate(plans, destination):
+     inputs, outputs, leaves, cases, branches = [], [], [], [], []
++    constants = set()
++    words = []
++    bindings, projections, checks = [], [], []
+     for case in plans["results"]:
+-        if case["fn"] is None or not case["leaves"] or not case["decisions"]:
++        if not admitted(case):
+             continue
+-        cases.append([case["fn"], operand(case["inputRoot"]), len(inputs),
+-                      len(case["inputNodes"]), len(branches), len(leaves), case["root"]])
++        first = case["leaves"][0]
++        if not (case.get("binding") or case["decisions"] or first["nodes"] or first["clearCaches"]):
++            constants.add(case["fn"])
++        row = [case["fn"], operand(case["inputRoot"]), len(inputs),
++               len(case["inputNodes"]), len(branches), len(leaves), case["root"], len(words)]
++        if case.get("binding"):
++            bindings.append([*row, len(projections), len(case["projections"]), len(checks), len(case["constraints"])])
++            projections.extend([op, operand(src)] for op, src in case["projections"])
++            checks.extend(case["constraints"])
++        else:
++            cases.append(row)
++        words.extend(case.get("sourceWords", []))
+         inputs.extend([operand(a), operand(d)] for a, d in case["inputNodes"])
+         branches.extend(case["decisions"])
+ 
+@@ -42,10 +64,26 @@
+         body = ",".join("{" + ",".join(map(str, row)) + "}" for row in rows)
+         return f"static const {ctype} {name}[]={{" + body + "};"
+ 
++    def indices(rows):
++        return ",".join(f"[{i}]=1" for i in sorted({row[0] for row in rows}))
++
++    def binding_row(row):
++        fields = ",".join(map(str, row[:8]))
++        projections = ",".join(map(str, row[8:]))
++        return "{{" + fields + "}," + projections + "}"
++
+     eligible = ",".join(f"[{target}]=1" for target in dict.fromkeys(c[0] for c in cases))
+     destination.write_text("\n".join([
+         table("PeEdge", "pe_inputs", inputs), table("PeEdge", "pe_outputs", outputs),
+         table("PeLeaf", "pe_leaves", leaves), table("PeEdge", "pe_decisions", branches),
+         table("PeCase", "pe_cases", cases),
++        "static const BindingPlan pe_bindings[]={" + ",".join(map(binding_row, bindings)) + "};",
++        table("PeEdge", "pe_projections", projections),
++        "static const int pe_checks[]={" + ",".join(map(str, checks)) + "};",
++        "static const char pe_has_binding[SR_PAIRS]={" + indices(bindings) + "};",
++        f"#define PE_BINDINGS {len(bindings)}",
++        "static const char *const pe_words[]={" + ",".join(json.dumps(w).replace("?", r"\?") for w in words) + "};",
+         "static const char pe_eligible[SR_PAIRS]={" + eligible + "};",
++        "static const char pe_constants[SR_PAIRS]={" +
++          ",".join(f"[{i}]=1" for i in sorted(constants)) + "};",
+     ]) + "\n")
+--- a/closed_driver.py
++++ b/closed_driver.py
+@@ -6,7 +6,7 @@
+ from pathlib import Path
+ import subprocess
+ 
+-from emit import generate
++from emit import admitted, generate
+ from shapes import Dotted, unpack_pairs
+ from sites import literal_sites
+ 
+@@ -17,8 +17,12 @@
+     settings = json.loads((HERE / "closed-settings.json").read_text())
+     package = Path(settings["package"])
+     reference = HERE / "library-reference.json.gz"
+-    roots = json.loads(gzip.decompress(reference.read_bytes()))["roots"]
+-    sites = literal_sites(reader, roots, unpack_pairs, Dotted)
++    graph = json.loads(gzip.decompress(reference.read_bytes()))
++    roots, pairs, words = graph["roots"], graph["pairs"], graph["symbols"]
++    lit, mac = [1 + 8 * words.index(w) for w in ("lit", "mac")]
++    macros = {name for name, n in roots.items() if n < 0 and pairs[~n][0] == lit
++              and pairs[~n][1] < 0 and pairs[~pairs[~n][1]][0] == mac}
++    sites = literal_sites(reader, roots, unpack_pairs, Dotted, macros)
+     plans = {"results": []}
+     if sites:
+         input_path, plan_path = work / "sites.json", work / "plans.json"
+@@ -36,6 +40,6 @@
+             json.dump({"sites": len(sites), "trials": plans.get("trials", 0),
+                        "compiled": [{"name": r["name"], **r["compile"],
+                                      "branches": len(r["decisions"]), "outputs": len(r["leaves"])}
+-                                    for r in plans["results"] if r["leaves"] and r["decisions"]],
++                                    for r in plans["results"] if admitted(r)],
+                        "skipped": plans.get("skipped", [])}, output, indent=2)
+             output.write("\n")
+--- a/numeric-loop.h
++++ b/numeric-loop.h
+@@ -331,7 +331,13 @@
+  * four runtime bindings affect streams, locking, and error handling. The
+  * admitted arithmetic does no I/O, takes no locks, and succeeds. */
+ static int nl_arithmetic_scope(V templ) {
+-  if (ref_state != 1 || templ || marker != nl_global(SR_MARK) || !rnumroom())
++  if (ref_state != 1 || marker != nl_global(SR_MARK) || !rnumroom())
++    return 0;
++  /* A macro can capture its own bquote binding. Evaluating numeric library
++   * code in that scope is equivalent when the binding selects the same
++   * certified macro as a normal global lookup. */
++  if (templ && (!rp(templ) || rh(templ) != ref_symbols[SR_BQUOTE] ||
++                rd(templ) != nl_global(SR_BQUOTE)))
+     return 0;
+   int count = 0;
+   for (V xs = dynamic_bindings; xs; xs = rd(xs)) {
+@@ -494,21 +500,62 @@
+   rmetric(28, 1);
+   return 1;
+ }
++/* All operands have already been evaluated. A noncanonical value anywhere
++ * sends the complete call through its ordinary live dispatch. */
++static int nl_ordered_chain(int op, Args args, V *out) {
++  if (op != NL_LT && op != NL_LE && op != NL_GT && op != NL_GE)
++    return 0;
++  int previous = 0, count = 0, result = 1;
++  while (args.count || args.tail) {
++    V value;
++    if (count == 32)
++      return 0;
++    if (args.count) {
++      value = *args.prefix++;
++      args.count--;
++    } else {
++      if (!lk_pair(args.tail))
++        return 0;
++      value = lk_head(args.tail);
++      args.tail = lk_tail(args.tail);
++    }
++    int current;
++    if (!nl_uint(value, &current))
++      return 0;
++    if (count) {
++      switch (op) {
++      case NL_LT: result &= previous < current; break;
++      case NL_LE: result &= previous <= current; break;
++      case NL_GT: result &= previous > current; break;
++      case NL_GE: result &= previous >= current; break;
++      }
++    }
++    previous = current;
++    count++;
++  }
++  if (count < 3)
++    return 0;
++  *out = result;
++  rmetric(28, 1);
++  return 1;
++}
+ static int nl_arith(V fn, V args, V *out) {
+   int op = nl_selected(fn);
+-  if (!op || !nl_arithmetic_scope(ge_template) ||
+-      !ge_length(args, op < NL_FIRST_UNARY ? 2 : 1))
+-    return 0;
++  if (!op || private_dynamic || !nl_arithmetic_scope(ge_template))
++    return 0;
++  if (!ge_length(args, op < NL_FIRST_UNARY ? 2 : 1))
++    return nl_ordered_chain(op, (Args){0, 0, args}, out);
+   return nl_calc(op, lk_head(args), ge_at(args, 1), 0, out);
+ }
+ static int nl_live(V fn, Args args, V *out) {
+   int op = nl_selected(fn);
++  Args supplied = args;
+   V first, second = 0;
+   if (!op || !nl_arithmetic_scope(at(context, 4)) || take(&args, &first) != 1)
+     return 0;
+   if (op < NL_FIRST_UNARY && take(&args, &second) != 1)
+     return 0;
+   if (args.count || args.tail)
+-    return 0;
++    return nl_ordered_chain(op, supplied, out);
+   return nl_calc(op, first, second, 1, out);
+ }
+--- a/sites.py
++++ b/sites.py
+@@ -3,13 +3,29 @@
+ import json
+ 
+ 
+-def literal_sites(reader, reference, unpack, dotted):
++def literal_sites(reader, reference, unpack, dotted, macros):
+     definitions = {}
+     for form in unpack(json.loads(reader)):
+         if isinstance(form, list) and len(form) >= 4 and form[0] == "def" and isinstance(form[1], str):
+             definitions.setdefault(form[1], form[3:])
+     found, visited = {}, set()
+     missing = object()
++
++    def exact_ratio(value):
++        if not (isinstance(value, list) and len(value) == 5 and
++                value[:2] == ["lit", "num"] and value[2] in ("+", "-")):
++            return None
++        parts = []
++        for chars in value[3:]:
++            if not isinstance(chars, list) or not all(
++                isinstance(ch, dict) and isinstance(ch.get("char"), str) for ch in chars
++            ):
++                return None
++            digits = "".join(ch["char"] for ch in chars)
++            if len(digits) > 2 or not digits.isascii() or not digits.isdigit():
++                raise ValueError("large numeric argument")
++            parts.append(["t"] * int(digits))
++        return [value[2], *parts]
+ 
+     def datum(value):
+         if isinstance(value, dotted):
+@@ -19,16 +35,13 @@
+             return tail
+         if not isinstance(value, list):
+             return value
+-        if len(value) == 5 and value[:2] == ["lit", "num"] and value[2] in ("+", "-"):
+-            # The PG module constructs its two signed unary ratios in bw-number.
+-            # Keep the compiler input bounded to values the runtime matcher accepts.
+-            def magnitude(chars):
+-                digits = "".join(ch["char"] for ch in chars)
+-                if len(digits) > 2 or not digits.isascii() or not digits.isdigit():
+-                    raise ValueError("large numeric argument")
+-                return ["t"] * int(digits)
+-            return ["lit", "num", [value[2], magnitude(value[3]), magnitude(value[4])],
+-                    ["+", None, ["t"]]]
++        real = exact_ratio(value)
++        if real is not None:
++            return ["lit", "num", real, ["+", None, ["t"]]]
++        if len(value) == 4 and value[:2] == ["lit", "complex"]:
++            real, imag = (exact_ratio(part) for part in value[2:])
++            if real is not None and imag is not None:
++                return ["lit", "num", real, imag]
+         return [datum(child) for child in value]
+ 
+     def literal(expr):
+@@ -54,12 +67,12 @@
+         op, *args = expr
+         if op in ("lit", "quote", "bquote"):
+             return
+-        if isinstance(op, str) and op in reference and len(args) <= 4:
++        if isinstance(op, str) and op in reference and (len(args) <= 4 or op in ("let", "with", "withs")):
+             try:
+-                values = [literal(arg) for arg in args]
++                values = [datum(arg) for arg in args] if op in macros else [literal(arg) for arg in args]
+                 if all(v is not missing for v in values):
+                     key = json.dumps([op, values], separators=(",", ":"))
+-                    found.setdefault(key, {"name": op, "values": values})
++                    found.setdefault(key, {"name": op, "values": values, "syntax": op in macros})
+             except (ValueError, TypeError, KeyError):
+                 pass
+         if isinstance(op, str) and op not in reference:

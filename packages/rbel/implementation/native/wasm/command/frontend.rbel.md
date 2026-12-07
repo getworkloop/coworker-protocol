@@ -1,0 +1,137 @@
+# Reading source for the command
+
+Reading source for display removes module directives and source locations, leaving the program forms.
+
+```rbel code
+(def rbel-core (request)
+  (if (id (car request) 'scan-document) (rb-scan-document (sc-second request))
+    (id (car request) 'scan-unit) (mod-scan-unit (sc-second request))
+    (id (car request) 'read-example-blocks) (mod-read-example-blocks (sc-second request) (sc-third request) nil)
+    (id (car request) 'read-unit) (mod-read-unit (sc-second request))
+    (id (car request) 'read-bundle) (rbel-read-units (sc-third (sc-second request)))
+    (id (car request) 'compile-bundle) (mod-compile-bundle (sc-second request))
+    (id (car request) 'check-bundle) (mod-check-bundle (sc-second request))
+    (id (car request) 'read) (rn-read-all (sc-second request))
+    (id (car request) 'compile) (sc-compile (rn-read-all (sc-second request)))
+    (id (car request) 'check)
+      (sc-compile (rbel-test-module (rn-read-all (sc-second request))
+                                  (rn-read-all (sc-third request))))
+    (err 'unknown-core-request)))
+(def rbel-read-units (units)
+  (if units (n-append (rbel-unlocated (mod-read-unit (car units)))
+    (rbel-read-units (cdr units))) nil))
+(def rbel-unlocated (rows)
+  (if rows
+    (if (if (id (type (car (car rows))) 'pair)
+          (sc-member (car (car (car rows))) '(module import export)) nil)
+      (rbel-unlocated (cdr rows))
+      (join (car (car rows)) (rbel-unlocated (cdr rows)))) nil))
+(def rbel-test-module (forms rows)
+  (let handlers (rbel-test-functions (sc-reverse rows nil) forms "0" nil)
+    (join (sc-l4 'def 'rbel-internal-check '(selector) (rbel-next-test handlers))
+      (join '(def rbel-internal-equal (a b)
+               (if (id a b) t
+                 (if (id (type a) 'pair)
+                   (if (id (type b) 'pair)
+                     (if (rbel-internal-equal (car a) (car b))
+                         (rbel-internal-equal (cdr a) (cdr b)) nil) nil) nil)))
+            (sc-append forms (sc-append handlers (if (rbel-shows rows) (rbel-display-forms) nil)))))))
+; A large guide can contain hundreds of examples. Keep each comparison in its
+; own Wasm function so the host never needs to compile one enormous branch.
+(def rbel-test-functions (rows forms ordinal handlers)
+  (if rows
+    (let name (sym (n-append "rbel-internal-test-" ordinal))
+      (let next (sc-increment ordinal)
+        (if (sc-find name forms)
+          (rbel-test-functions rows forms next handlers)
+          (rbel-test-functions (cdr rows) forms next
+            (join (rbel-test-function name (car rows) handlers) handlers)))))
+    handlers))
+(def rbel-next-test (handlers)
+  (if handlers (sc-l2 (sc-second (car handlers)) 'selector)
+    (sc-l2 'err (sc-l2 'quote 'unknown-example))))
+(def rbel-test-comparison (row)
+  (let equal (sc-l3 'rbel-internal-equal (sc-second row) (sc-l2 'quote (sc-third row)))
+    (if (id (mod-fourth row) 'different) (sc-l4 'if equal nil t) equal)))
+(def rbel-test-function (name row handlers)
+  (if (if (sc-two row) t (sc-three row) t (if (sc-four row) (id (mod-fourth row) 'different) nil))
+    (if (id (type (car row)) 'symbol)
+      (sc-l4 'def name '(selector)
+        (sc-l4 'if (sc-l3 'id 'selector (sc-l2 'quote (car row)))
+          (if (sc-two row)
+            (sc-l2 'rbel-internal-display
+              (sc-l3 'try (sc-l3 'join nil (sc-second row))
+                '(catch rbel-internal-problem (join t rbel-internal-problem))))
+            (rbel-test-comparison row))
+          (rbel-next-test handlers)))
+      (err 'bad-example-name)) (err 'bad-example-shape)))
+(def rbel-test-origins (origins bundle)
+  (join (mod-unknown) (join (mod-unknown) (sc-append origins
+    (sc-append (rbel-example-origins (mod-fifth bundle) (mod-third bundle) nil)
+      (if (rbel-bundle-shows (mod-fifth bundle)) (sc-default-origins (rbel-display-forms)) nil))))))
+(def rbel-example-origins (rows units out)
+  (if rows
+    (let row (car rows)
+      (let owner (mod-info (car row) units)
+        (rbel-example-origins (cdr rows) units
+          (join (mod-origin (mod-second owner) (mod-second row) (mod-third row)) out))))
+    (sc-reverse out nil)))
+; Compile the same value printer into both check runners. The step budget also
+; terminates display of cyclic pairs without changing the value being shown.
+(def rbel-display-forms ()
+  '((def rbel-internal-display (outcome)
+      (let fuel (join (rbel-internal-budget "123456789" nil) nil)
+        (rbel-internal-prefix (if (car outcome) "err " "result ")
+          (try (rbel-internal-write (cdr outcome) nil fuel)
+               (catch problem "#<value exceeds display limit>")))))
+    (def rbel-internal-budget (levels tail)
+      (if levels (rbel-internal-budget (cdr levels) (rbel-internal-budget (cdr levels) tail))
+        (join t tail)))
+    (def rbel-internal-step (fuel)
+      (if (car fuel) (xar fuel (cdr (car fuel))) (err 'display-limit)))
+    (def rbel-internal-prefix (s tail)
+      (if s (join (car s) (rbel-internal-prefix (cdr s) tail)) tail))
+    (def rbel-internal-string (x remaining)
+      (if x (if remaining (if (id (type x) 'pair)
+        (if (id (type (car x)) 'char) (rbel-internal-string (cdr x) (cdr remaining)) nil) nil) nil) t))
+    (def rbel-internal-quoted (s tail)
+      (if s (let c (car s)
+        (let rest (rbel-internal-quoted (cdr s) tail)
+          (if (id c \lf) (rbel-internal-prefix "\\n" rest)
+              (id c \cr) (rbel-internal-prefix "\\r" rest)
+              (id c \tab) (rbel-internal-prefix "\\t" rest)
+              (id c \") (join \\ (join c rest))
+              (id c \\) (join \\ (join c rest))
+              (join c rest)))) (join \" tail)))
+    (def rbel-internal-write (x tail fuel)
+      (rbel-internal-step fuel)
+      (if (id x nil) (rbel-internal-prefix "nil" tail)
+          (id (type x) 'symbol) (rbel-internal-prefix (nom x) tail)
+          (id (type x) 'char)
+            (rbel-internal-prefix (if (id x \sp) "\\sp" (id x \lf) "\\lf"
+              (id x \cr) "\\cr" (id x \tab) "\\tab" (join \\ (join x nil))) tail)
+          (id (type x) 'pair)
+            (if (rbel-internal-string x (car fuel))
+              (join \" (rbel-internal-quoted x tail))
+              (join \( (rbel-internal-items x (join \) tail) fuel)))
+          (rbel-internal-prefix "#<stream>" tail)))
+    (def rbel-internal-items (x tail fuel)
+      (rbel-internal-step fuel)
+      (let d (cdr x)
+        (rbel-internal-write (car x)
+          (if (id d nil) tail
+              (id (type d) 'pair) (join \sp (rbel-internal-items d tail fuel))
+              (rbel-internal-prefix " . " (rbel-internal-write d tail fuel))) fuel)))))
+(def rbel-shows (rows)
+  (if rows (if (sc-two (car rows)) t (rbel-shows (cdr rows))) nil))
+(def rbel-bundle-shows (rows)
+  (if rows (if (id (mod-sixth (car rows)) 'show) t (rbel-bundle-shows (cdr rows))) nil))
+```
+
+This example runs with the other compiler and runtime components loaded.
+
+```rbel example
+(rbel-unlocated '(((import path) 1) ((quote x) 2)))
+=>
+((quote x))
+```

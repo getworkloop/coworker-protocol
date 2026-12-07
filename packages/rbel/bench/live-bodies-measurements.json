@@ -1,0 +1,2316 @@
+{
+  "builds": {
+    "before": {
+      "module": "ff5a292584f0c9aa7b516c5d4d14e4bb07d921b3e4cf83cbfa853f98791647e6",
+      "core": "1bc0fd268e344b9f1455e73bd108671cb216beff03a873482f61ade0db55ab88",
+      "successor": "1bc0fd268e344b9f1455e73bd108671cb216beff03a873482f61ade0db55ab88",
+      "source": "7564798686736fcba45e5041e5f8cca6c48b0219a1d0fc436ec6526e00eee841"
+    },
+    "after": {
+      "module": "aafc21e0a6bad2e5b7a14f0db00b7d9677ddc87efd3480125fd7cfb05547f0d6",
+      "core": "2e417acb8a61f5f03285fc60a24247308353a2bda0762eced27f1a474e41dfb1",
+      "successor": "2e417acb8a61f5f03285fc60a24247308353a2bda0762eced27f1a474e41dfb1",
+      "source": "133aafe4208eda70e8d9d5ae2848c8cd0d7394cc90f818b782f97661cf872282"
+    }
+  },
+  "host": {
+    "platform": "darwin",
+    "release": "27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4 Max",
+    "node": "v26.12.0",
+    "v8": "14.6.202.34-node.39"
+  },
+  "seed": 0,
+  "additional_seed": 99,
+  "order": [
+    "before",
+    "after",
+    "after",
+    "before",
+    "after",
+    "before",
+    "before",
+    "after"
+  ],
+  "first_calls": {
+    "before": {
+      "call": {
+        "ms": {
+          "median": 0.2993749999999977,
+          "min": 0.295833000000016,
+          "max": 0.3082919999999376
+        },
+        "pairs": 244
+      },
+      "character": {
+        "ms": {
+          "median": 417.6304999999999,
+          "min": 414.480584,
+          "max": 437.405
+        },
+        "pairs": 2837402
+      },
+      "digits": {
+        "ms": {
+          "median": 2807.573458,
+          "min": 2783.6594999999998,
+          "max": 2820.4133340000003
+        },
+        "pairs": 17837675
+      },
+      "coin": {
+        "ms": {
+          "median": 0.30339550000007875,
+          "min": 0.30254199999990306,
+          "max": 0.32237499999973807
+        },
+        "pairs": 213
+      },
+      "initialization": {
+        "median": 458.91549999999995,
+        "min": 451.101792,
+        "max": 478.02783300000004
+      }
+    },
+    "after": {
+      "call": {
+        "ms": {
+          "median": 0.28691700000004516,
+          "min": 0.28066599999999653,
+          "max": 0.28958299999999326
+        },
+        "pairs": 190,
+        "live_aot_hits": 5,
+        "live_linked_hits": 1,
+        "live_open_calls": 1,
+        "live_direct_calls": 1,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0
+      },
+      "character": {
+        "ms": {
+          "median": 242.569021,
+          "min": 236.92633300000006,
+          "max": 253.80333299999995
+        },
+        "pairs": 1823321,
+        "live_aot_hits": 84371,
+        "live_linked_hits": 7517,
+        "live_open_calls": 26827,
+        "live_direct_calls": 27755,
+        "live_recompiles": 5,
+        "live_code_cache_hits": 100357
+      },
+      "digits": {
+        "ms": {
+          "median": 2075.1909375,
+          "min": 2042.240625,
+          "max": 2105.3194169999997
+        },
+        "pairs": 13319933,
+        "live_aot_hits": 427554,
+        "live_linked_hits": 44144,
+        "live_open_calls": 203370,
+        "live_direct_calls": 99243,
+        "live_recompiles": 2,
+        "live_code_cache_hits": 442332
+      },
+      "coin": {
+        "ms": {
+          "median": 0.30399999999985994,
+          "min": 0.29633300000023155,
+          "max": 0.30587500000001455
+        },
+        "pairs": 199,
+        "live_aot_hits": 4,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0
+      },
+      "initialization": {
+        "median": 441.700896,
+        "min": 428.747,
+        "max": 447.615625
+      }
+    }
+  },
+  "edits": {
+    "betweenCalls": {
+      "stable": {
+        "ms": {
+          "median": 0.06192479000000002,
+          "min": 0.061142085,
+          "max": 0.06344666499999999
+        },
+        "links_each_trial": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "changed": {
+        "ms": {
+          "median": 0.12358299999999645,
+          "min": 0.109375,
+          "max": 0.30587500000000034
+        },
+        "links_each_trial": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "reused": {
+        "ms": {
+          "median": 0.05305500000000002,
+          "min": 0.05277437499999998,
+          "max": 0.05611270999999998
+        },
+        "links_each_trial": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "callback": {
+        "ms": {
+          "median": 0.058875000000000455,
+          "min": 0.05700000000000216,
+          "max": 0.09616699999999412
+        },
+        "links_each_trial": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "duringOperand": {
+      "stable": {
+        "ms": {
+          "median": 0.05345603999999995,
+          "min": 0.05304895999999999,
+          "max": 0.05498562499999998
+        },
+        "links_each_trial": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "changed": {
+        "ms": {
+          "median": 0.16300000000001091,
+          "min": 0.14954099999999926,
+          "max": 0.19541699999999196
+        },
+        "links_each_trial": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "reused": {
+        "ms": {
+          "median": 0.049630625,
+          "min": 0.049428125000000024,
+          "max": 0.05037583000000005
+        },
+        "links_each_trial": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "callback": {
+        "ms": {
+          "median": 0.05116699999999241,
+          "min": 0.04991699999999355,
+          "max": 0.05299999999999727
+        },
+        "links_each_trial": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "trials": {
+    "before": [
+      {
+        "seed": "0",
+        "initialization": {
+          "name": "init",
+          "ms": 454.60587499999997,
+          "pairs": 1359437
+        },
+        "samples": [
+          {
+            "name": "call",
+            "ms": 0.29674999999997453,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 414.480584,
+            "pairs": 2837402
+          },
+          {
+            "name": "digits",
+            "ms": 2799.878208,
+            "pairs": 17837675
+          },
+          {
+            "name": "coin",
+            "ms": 0.30304100000012113,
+            "pairs": 213
+          },
+          {
+            "name": "call",
+            "ms": 0.2866249999997308,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 401.0694580000004,
+            "pairs": 2837353
+          },
+          {
+            "name": "digits",
+            "ms": 2369.3792089999997,
+            "pairs": 15106306
+          },
+          {
+            "name": "coin",
+            "ms": 0.33012500000040745,
+            "pairs": 213
+          },
+          {
+            "name": "call",
+            "ms": 0.29012499999953434,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 418.1038749999998,
+            "pairs": 2837394
+          },
+          {
+            "name": "digits",
+            "ms": 2844.828625,
+            "pairs": 17855485
+          },
+          {
+            "name": "coin",
+            "ms": 0.3398329999999987,
+            "pairs": 213
+          }
+        ]
+      },
+      {
+        "seed": "0",
+        "initialization": {
+          "name": "init",
+          "ms": 478.02783300000004,
+          "pairs": 1359437
+        },
+        "samples": [
+          {
+            "name": "call",
+            "ms": 0.3082919999999376,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 437.405,
+            "pairs": 2837402
+          },
+          {
+            "name": "digits",
+            "ms": 2815.268708,
+            "pairs": 17837675
+          },
+          {
+            "name": "coin",
+            "ms": 0.32237499999973807,
+            "pairs": 213
+          },
+          {
+            "name": "call",
+            "ms": 0.28712499999983265,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 402.62083299999995,
+            "pairs": 2837353
+          },
+          {
+            "name": "digits",
+            "ms": 2398.957209,
+            "pairs": 15106306
+          },
+          {
+            "name": "coin",
+            "ms": 0.36170899999979156,
+            "pairs": 213
+          },
+          {
+            "name": "call",
+            "ms": 0.31895799999983865,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 420.09579099999974,
+            "pairs": 2837394
+          },
+          {
+            "name": "digits",
+            "ms": 2897.7794170000006,
+            "pairs": 17855485
+          },
+          {
+            "name": "coin",
+            "ms": 0.33045899999888206,
+            "pairs": 213
+          }
+        ]
+      },
+      {
+        "seed": "0",
+        "initialization": {
+          "name": "init",
+          "ms": 451.101792,
+          "pairs": 1359437
+        },
+        "samples": [
+          {
+            "name": "call",
+            "ms": 0.295833000000016,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 414.95062499999995,
+            "pairs": 2837402
+          },
+          {
+            "name": "digits",
+            "ms": 2820.4133340000003,
+            "pairs": 17837675
+          },
+          {
+            "name": "coin",
+            "ms": 0.30254199999990306,
+            "pairs": 213
+          },
+          {
+            "name": "call",
+            "ms": 0.2872090000000753,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 408.15287499999977,
+            "pairs": 2837353
+          },
+          {
+            "name": "digits",
+            "ms": 2377.448958,
+            "pairs": 15106306
+          },
+          {
+            "name": "coin",
+            "ms": 0.31387500000073487,
+            "pairs": 213
+          },
+          {
+            "name": "call",
+            "ms": 0.28804199999922275,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 404.80554200000006,
+            "pairs": 2837394
+          },
+          {
+            "name": "digits",
+            "ms": 2772.7673749999994,
+            "pairs": 17855485
+          },
+          {
+            "name": "coin",
+            "ms": 0.31612499999937427,
+            "pairs": 213
+          }
+        ]
+      },
+      {
+        "seed": "0",
+        "initialization": {
+          "name": "init",
+          "ms": 463.22512499999993,
+          "pairs": 1359437
+        },
+        "samples": [
+          {
+            "name": "call",
+            "ms": 0.3020000000000209,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 420.3103749999999,
+            "pairs": 2837402
+          },
+          {
+            "name": "digits",
+            "ms": 2783.6594999999998,
+            "pairs": 17837675
+          },
+          {
+            "name": "coin",
+            "ms": 0.3037500000000364,
+            "pairs": 213
+          },
+          {
+            "name": "call",
+            "ms": 0.28737500000033833,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 397.11866699999973,
+            "pairs": 2837353
+          },
+          {
+            "name": "digits",
+            "ms": 2370.5098340000004,
+            "pairs": 15106306
+          },
+          {
+            "name": "coin",
+            "ms": 0.3218750000005457,
+            "pairs": 213
+          },
+          {
+            "name": "call",
+            "ms": 0.2907500000001164,
+            "pairs": 244
+          },
+          {
+            "name": "character",
+            "ms": 403.36933300000055,
+            "pairs": 2837394
+          },
+          {
+            "name": "digits",
+            "ms": 2802.731833,
+            "pairs": 17855485
+          },
+          {
+            "name": "coin",
+            "ms": 0.32683300000098825,
+            "pairs": 213
+          }
+        ]
+      }
+    ],
+    "after": [
+      {
+        "seed": "0",
+        "initialization": {
+          "name": "init",
+          "ms": 447.615625,
+          "pairs": 1217726,
+          "live_aot_hits": 19968,
+          "live_linked_hits": 4260,
+          "live_open_calls": 6020,
+          "live_direct_calls": 443,
+          "live_recompiles": 19,
+          "live_code_cache_hits": 11070
+        },
+        "samples": [
+          {
+            "name": "call",
+            "ms": 0.28958299999999326,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 245.31100000000004,
+            "pairs": 1823321,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7517,
+            "live_open_calls": 26827,
+            "live_direct_calls": 27755,
+            "live_recompiles": 5,
+            "live_code_cache_hits": 100357
+          },
+          {
+            "name": "digits",
+            "ms": 2105.3194169999997,
+            "pairs": 13319933,
+            "live_aot_hits": 427554,
+            "live_linked_hits": 44144,
+            "live_open_calls": 203370,
+            "live_direct_calls": 99243,
+            "live_recompiles": 2,
+            "live_code_cache_hits": 442332
+          },
+          {
+            "name": "coin",
+            "ms": 0.29633300000023155,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "call",
+            "ms": 0.2763749999999163,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 234.8789999999999,
+            "pairs": 1823338,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7515,
+            "live_open_calls": 26826,
+            "live_direct_calls": 27755,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 100251
+          },
+          {
+            "name": "digits",
+            "ms": 1735.0100830000006,
+            "pairs": 11288214,
+            "live_aot_hits": 361434,
+            "live_linked_hits": 37412,
+            "live_open_calls": 172528,
+            "live_direct_calls": 83735,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 373844
+          },
+          {
+            "name": "coin",
+            "ms": 0.3314170000003287,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "call",
+            "ms": 0.4446669999997539,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 240.1005409999998,
+            "pairs": 1823321,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7517,
+            "live_open_calls": 26827,
+            "live_direct_calls": 27755,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 100347
+          },
+          {
+            "name": "digits",
+            "ms": 2000.591625,
+            "pairs": 13332301,
+            "live_aot_hits": 428011,
+            "live_linked_hits": 44182,
+            "live_open_calls": 203587,
+            "live_direct_calls": 99389,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 442561
+          },
+          {
+            "name": "coin",
+            "ms": 0.31529200000022684,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          }
+        ]
+      },
+      {
+        "seed": "0",
+        "initialization": {
+          "name": "init",
+          "ms": 437.753334,
+          "pairs": 1217726,
+          "live_aot_hits": 19968,
+          "live_linked_hits": 4260,
+          "live_open_calls": 6020,
+          "live_direct_calls": 443,
+          "live_recompiles": 19,
+          "live_code_cache_hits": 11070
+        },
+        "samples": [
+          {
+            "name": "call",
+            "ms": 0.28770900000000665,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 239.82704199999995,
+            "pairs": 1823321,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7517,
+            "live_open_calls": 26827,
+            "live_direct_calls": 27755,
+            "live_recompiles": 5,
+            "live_code_cache_hits": 100357
+          },
+          {
+            "name": "digits",
+            "ms": 2042.240625,
+            "pairs": 13319933,
+            "live_aot_hits": 427554,
+            "live_linked_hits": 44144,
+            "live_open_calls": 203370,
+            "live_direct_calls": 99243,
+            "live_recompiles": 2,
+            "live_code_cache_hits": 442332
+          },
+          {
+            "name": "coin",
+            "ms": 0.30587500000001455,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "call",
+            "ms": 0.27520899999990434,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 237.16075,
+            "pairs": 1823338,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7515,
+            "live_open_calls": 26826,
+            "live_direct_calls": 27755,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 100251
+          },
+          {
+            "name": "digits",
+            "ms": 1773.0502079999997,
+            "pairs": 11288214,
+            "live_aot_hits": 361434,
+            "live_linked_hits": 37412,
+            "live_open_calls": 172528,
+            "live_direct_calls": 83735,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 373844
+          },
+          {
+            "name": "coin",
+            "ms": 0.31233399999928224,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "call",
+            "ms": 0.28237499999977445,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 239.60120900000038,
+            "pairs": 1823321,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7517,
+            "live_open_calls": 26827,
+            "live_direct_calls": 27755,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 100347
+          },
+          {
+            "name": "digits",
+            "ms": 2085.965625,
+            "pairs": 13332301,
+            "live_aot_hits": 428011,
+            "live_linked_hits": 44182,
+            "live_open_calls": 203587,
+            "live_direct_calls": 99389,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 442561
+          },
+          {
+            "name": "coin",
+            "ms": 0.34008300000004965,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          }
+        ]
+      },
+      {
+        "seed": "0",
+        "initialization": {
+          "name": "init",
+          "ms": 445.648458,
+          "pairs": 1217726,
+          "live_aot_hits": 19968,
+          "live_linked_hits": 4260,
+          "live_open_calls": 6020,
+          "live_direct_calls": 443,
+          "live_recompiles": 19,
+          "live_code_cache_hits": 11070
+        },
+        "samples": [
+          {
+            "name": "call",
+            "ms": 0.2861250000000837,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 253.80333299999995,
+            "pairs": 1823321,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7517,
+            "live_open_calls": 26827,
+            "live_direct_calls": 27755,
+            "live_recompiles": 5,
+            "live_code_cache_hits": 100357
+          },
+          {
+            "name": "digits",
+            "ms": 2099.232833,
+            "pairs": 13319933,
+            "live_aot_hits": 427554,
+            "live_linked_hits": 44144,
+            "live_open_calls": 203370,
+            "live_direct_calls": 99243,
+            "live_recompiles": 2,
+            "live_code_cache_hits": 442332
+          },
+          {
+            "name": "coin",
+            "ms": 0.3052079999997659,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "call",
+            "ms": 0.281666999999743,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 235.45974999999999,
+            "pairs": 1823338,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7515,
+            "live_open_calls": 26826,
+            "live_direct_calls": 27755,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 100251
+          },
+          {
+            "name": "digits",
+            "ms": 1703.319959,
+            "pairs": 11288214,
+            "live_aot_hits": 361434,
+            "live_linked_hits": 37412,
+            "live_open_calls": 172528,
+            "live_direct_calls": 83735,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 373844
+          },
+          {
+            "name": "coin",
+            "ms": 0.3116250000002765,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "call",
+            "ms": 0.27820799999972223,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 231.25824999999986,
+            "pairs": 1823321,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7517,
+            "live_open_calls": 26827,
+            "live_direct_calls": 27755,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 100347
+          },
+          {
+            "name": "digits",
+            "ms": 1992.5595410000005,
+            "pairs": 13332301,
+            "live_aot_hits": 428011,
+            "live_linked_hits": 44182,
+            "live_open_calls": 203587,
+            "live_direct_calls": 99389,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 442561
+          },
+          {
+            "name": "coin",
+            "ms": 0.31375000000025466,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          }
+        ]
+      },
+      {
+        "seed": "0",
+        "initialization": {
+          "name": "init",
+          "ms": 428.747,
+          "pairs": 1217726,
+          "live_aot_hits": 19968,
+          "live_linked_hits": 4260,
+          "live_open_calls": 6020,
+          "live_direct_calls": 443,
+          "live_recompiles": 19,
+          "live_code_cache_hits": 11070
+        },
+        "samples": [
+          {
+            "name": "call",
+            "ms": 0.28066599999999653,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 236.92633300000006,
+            "pairs": 1823321,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7517,
+            "live_open_calls": 26827,
+            "live_direct_calls": 27755,
+            "live_recompiles": 5,
+            "live_code_cache_hits": 100357
+          },
+          {
+            "name": "digits",
+            "ms": 2051.149042,
+            "pairs": 13319933,
+            "live_aot_hits": 427554,
+            "live_linked_hits": 44144,
+            "live_open_calls": 203370,
+            "live_direct_calls": 99243,
+            "live_recompiles": 2,
+            "live_code_cache_hits": 442332
+          },
+          {
+            "name": "coin",
+            "ms": 0.302791999999954,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "call",
+            "ms": 0.2730830000000424,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 238.92329199999995,
+            "pairs": 1823338,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7515,
+            "live_open_calls": 26826,
+            "live_direct_calls": 27755,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 100251
+          },
+          {
+            "name": "digits",
+            "ms": 1750.3169159999998,
+            "pairs": 11288214,
+            "live_aot_hits": 361434,
+            "live_linked_hits": 37412,
+            "live_open_calls": 172528,
+            "live_direct_calls": 83735,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 373844
+          },
+          {
+            "name": "coin",
+            "ms": 0.2851670000000013,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "call",
+            "ms": 0.2627920000004451,
+            "pairs": 190,
+            "live_aot_hits": 5,
+            "live_linked_hits": 1,
+            "live_open_calls": 1,
+            "live_direct_calls": 1,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          },
+          {
+            "name": "character",
+            "ms": 235.9505420000005,
+            "pairs": 1823321,
+            "live_aot_hits": 84371,
+            "live_linked_hits": 7517,
+            "live_open_calls": 26827,
+            "live_direct_calls": 27755,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 100347
+          },
+          {
+            "name": "digits",
+            "ms": 2086.2488329999996,
+            "pairs": 13332301,
+            "live_aot_hits": 428011,
+            "live_linked_hits": 44182,
+            "live_open_calls": 203587,
+            "live_direct_calls": 99389,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 442561
+          },
+          {
+            "name": "coin",
+            "ms": 0.32479199999943376,
+            "pairs": 199,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0
+          }
+        ]
+      }
+    ]
+  },
+  "edit_trials": [
+    {
+      "betweenCalls": {
+        "stable": {
+          "value": {
+            "pair": [
+              [
+                {
+                  "pair": [
+                    "head",
+                    "tail"
+                  ]
+                }
+              ],
+              "tail"
+            ]
+          },
+          "ms": 0.06192479000000002,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 0,
+          "aot": 1400,
+          "linkedCalls": 0
+        },
+        "changed": {
+          "value": "t",
+          "ms": 0.12358299999999645,
+          "calls": 1,
+          "links": 1,
+          "directCalls": 1,
+          "aot": 5,
+          "linkedCalls": 1
+        },
+        "reused": {
+          "value": "t",
+          "ms": 0.05305500000000002,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 200,
+          "aot": 1000,
+          "linkedCalls": 200
+        },
+        "callback": {
+          "value": "tail",
+          "ms": 0.058875000000000455,
+          "calls": 1,
+          "links": 0,
+          "directCalls": 2,
+          "aot": 7,
+          "linkedCalls": 0
+        }
+      },
+      "duringOperand": {
+        "stable": {
+          "value": {
+            "pair": [
+              [
+                {
+                  "pair": [
+                    "head",
+                    "tail"
+                  ]
+                }
+              ],
+              "tail"
+            ]
+          },
+          "ms": 0.05345603999999995,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 0,
+          "aot": 1400,
+          "linkedCalls": 0
+        },
+        "changed": {
+          "value": "t",
+          "ms": 0.16300000000001091,
+          "calls": 1,
+          "links": 1,
+          "directCalls": 0,
+          "aot": 7,
+          "linkedCalls": 2
+        },
+        "reused": {
+          "value": "t",
+          "ms": 0.05023999999999994,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 200,
+          "aot": 1000,
+          "linkedCalls": 200
+        },
+        "callback": {
+          "value": "tail",
+          "ms": 0.05299999999999727,
+          "calls": 1,
+          "links": 0,
+          "directCalls": 2,
+          "aot": 7,
+          "linkedCalls": 0
+        }
+      }
+    },
+    {
+      "betweenCalls": {
+        "stable": {
+          "value": {
+            "pair": [
+              [
+                {
+                  "pair": [
+                    "head",
+                    "tail"
+                  ]
+                }
+              ],
+              "tail"
+            ]
+          },
+          "ms": 0.061504999999999976,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 0,
+          "aot": 1400,
+          "linkedCalls": 0
+        },
+        "changed": {
+          "value": "t",
+          "ms": 0.115791999999999,
+          "calls": 1,
+          "links": 1,
+          "directCalls": 1,
+          "aot": 5,
+          "linkedCalls": 1
+        },
+        "reused": {
+          "value": "t",
+          "ms": 0.05302228999999997,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 200,
+          "aot": 1000,
+          "linkedCalls": 200
+        },
+        "callback": {
+          "value": "tail",
+          "ms": 0.0573750000000004,
+          "calls": 1,
+          "links": 0,
+          "directCalls": 2,
+          "aot": 7,
+          "linkedCalls": 0
+        }
+      },
+      "duringOperand": {
+        "stable": {
+          "value": {
+            "pair": [
+              [
+                {
+                  "pair": [
+                    "head",
+                    "tail"
+                  ]
+                }
+              ],
+              "tail"
+            ]
+          },
+          "ms": 0.05326478999999999,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 0,
+          "aot": 1400,
+          "linkedCalls": 0
+        },
+        "changed": {
+          "value": "t",
+          "ms": 0.1545420000000064,
+          "calls": 1,
+          "links": 1,
+          "directCalls": 0,
+          "aot": 7,
+          "linkedCalls": 2
+        },
+        "reused": {
+          "value": "t",
+          "ms": 0.049428125000000024,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 200,
+          "aot": 1000,
+          "linkedCalls": 200
+        },
+        "callback": {
+          "value": "tail",
+          "ms": 0.0499590000000012,
+          "calls": 1,
+          "links": 0,
+          "directCalls": 2,
+          "aot": 7,
+          "linkedCalls": 0
+        }
+      }
+    },
+    {
+      "betweenCalls": {
+        "stable": {
+          "value": {
+            "pair": [
+              [
+                {
+                  "pair": [
+                    "head",
+                    "tail"
+                  ]
+                }
+              ],
+              "tail"
+            ]
+          },
+          "ms": 0.061142085,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 0,
+          "aot": 1400,
+          "linkedCalls": 0
+        },
+        "changed": {
+          "value": "t",
+          "ms": 0.109375,
+          "calls": 1,
+          "links": 1,
+          "directCalls": 1,
+          "aot": 5,
+          "linkedCalls": 1
+        },
+        "reused": {
+          "value": "t",
+          "ms": 0.05277437499999998,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 200,
+          "aot": 1000,
+          "linkedCalls": 200
+        },
+        "callback": {
+          "value": "tail",
+          "ms": 0.05700000000000216,
+          "calls": 1,
+          "links": 0,
+          "directCalls": 2,
+          "aot": 7,
+          "linkedCalls": 0
+        }
+      },
+      "duringOperand": {
+        "stable": {
+          "value": {
+            "pair": [
+              [
+                {
+                  "pair": [
+                    "head",
+                    "tail"
+                  ]
+                }
+              ],
+              "tail"
+            ]
+          },
+          "ms": 0.05304895999999999,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 0,
+          "aot": 1400,
+          "linkedCalls": 0
+        },
+        "changed": {
+          "value": "t",
+          "ms": 0.14954099999999926,
+          "calls": 1,
+          "links": 1,
+          "directCalls": 0,
+          "aot": 7,
+          "linkedCalls": 2
+        },
+        "reused": {
+          "value": "t",
+          "ms": 0.049458125000000026,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 200,
+          "aot": 1000,
+          "linkedCalls": 200
+        },
+        "callback": {
+          "value": "tail",
+          "ms": 0.04991699999999355,
+          "calls": 1,
+          "links": 0,
+          "directCalls": 2,
+          "aot": 7,
+          "linkedCalls": 0
+        }
+      }
+    },
+    {
+      "betweenCalls": {
+        "stable": {
+          "value": {
+            "pair": [
+              [
+                {
+                  "pair": [
+                    "head",
+                    "tail"
+                  ]
+                }
+              ],
+              "tail"
+            ]
+          },
+          "ms": 0.06259979000000002,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 0,
+          "aot": 1400,
+          "linkedCalls": 0
+        },
+        "changed": {
+          "value": "t",
+          "ms": 0.14566600000000562,
+          "calls": 1,
+          "links": 1,
+          "directCalls": 1,
+          "aot": 5,
+          "linkedCalls": 1
+        },
+        "reused": {
+          "value": "t",
+          "ms": 0.05397478999999997,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 200,
+          "aot": 1000,
+          "linkedCalls": 200
+        },
+        "callback": {
+          "value": "tail",
+          "ms": 0.09616699999999412,
+          "calls": 1,
+          "links": 0,
+          "directCalls": 2,
+          "aot": 7,
+          "linkedCalls": 0
+        }
+      },
+      "duringOperand": {
+        "stable": {
+          "value": {
+            "pair": [
+              [
+                {
+                  "pair": [
+                    "head",
+                    "tail"
+                  ]
+                }
+              ],
+              "tail"
+            ]
+          },
+          "ms": 0.054123540000000005,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 0,
+          "aot": 1400,
+          "linkedCalls": 0
+        },
+        "changed": {
+          "value": "t",
+          "ms": 0.19541699999999196,
+          "calls": 1,
+          "links": 1,
+          "directCalls": 0,
+          "aot": 7,
+          "linkedCalls": 2
+        },
+        "reused": {
+          "value": "t",
+          "ms": 0.05037583000000005,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 200,
+          "aot": 1000,
+          "linkedCalls": 200
+        },
+        "callback": {
+          "value": "tail",
+          "ms": 0.05116699999999241,
+          "calls": 1,
+          "links": 0,
+          "directCalls": 2,
+          "aot": 7,
+          "linkedCalls": 0
+        }
+      }
+    },
+    {
+      "betweenCalls": {
+        "stable": {
+          "value": {
+            "pair": [
+              [
+                {
+                  "pair": [
+                    "head",
+                    "tail"
+                  ]
+                }
+              ],
+              "tail"
+            ]
+          },
+          "ms": 0.06344666499999999,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 0,
+          "aot": 1400,
+          "linkedCalls": 0
+        },
+        "changed": {
+          "value": "t",
+          "ms": 0.30587500000000034,
+          "calls": 1,
+          "links": 1,
+          "directCalls": 1,
+          "aot": 5,
+          "linkedCalls": 1
+        },
+        "reused": {
+          "value": "t",
+          "ms": 0.05611270999999998,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 200,
+          "aot": 1000,
+          "linkedCalls": 200
+        },
+        "callback": {
+          "value": "tail",
+          "ms": 0.06370799999999122,
+          "calls": 1,
+          "links": 0,
+          "directCalls": 2,
+          "aot": 7,
+          "linkedCalls": 0
+        }
+      },
+      "duringOperand": {
+        "stable": {
+          "value": {
+            "pair": [
+              [
+                {
+                  "pair": [
+                    "head",
+                    "tail"
+                  ]
+                }
+              ],
+              "tail"
+            ]
+          },
+          "ms": 0.05498562499999998,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 0,
+          "aot": 1400,
+          "linkedCalls": 0
+        },
+        "changed": {
+          "value": "t",
+          "ms": 0.19200000000000728,
+          "calls": 1,
+          "links": 1,
+          "directCalls": 0,
+          "aot": 7,
+          "linkedCalls": 2
+        },
+        "reused": {
+          "value": "t",
+          "ms": 0.049630625,
+          "calls": 200,
+          "links": 0,
+          "directCalls": 200,
+          "aot": 1000,
+          "linkedCalls": 200
+        },
+        "callback": {
+          "value": "tail",
+          "ms": 0.051625000000001364,
+          "calls": 1,
+          "links": 0,
+          "directCalls": 2,
+          "aot": 7,
+          "linkedCalls": 0
+        }
+      }
+    }
+  ],
+  "additional_seed_result": {
+    "seed": "99",
+    "initialization": {
+      "name": "init",
+      "ms": 438.879875,
+      "pairs": 1217726,
+      "live_aot_hits": 19968,
+      "live_linked_hits": 4260,
+      "live_open_calls": 6020,
+      "live_direct_calls": 443,
+      "live_recompiles": 19,
+      "live_code_cache_hits": 11070
+    },
+    "samples": [
+      {
+        "name": "call",
+        "ms": 0.2929579999999987,
+        "pairs": 190,
+        "live_aot_hits": 5,
+        "live_linked_hits": 1,
+        "live_open_calls": 1,
+        "live_direct_calls": 1,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0
+      },
+      {
+        "name": "character",
+        "ms": 246.23316699999998,
+        "pairs": 1823321,
+        "live_aot_hits": 84371,
+        "live_linked_hits": 7517,
+        "live_open_calls": 26827,
+        "live_direct_calls": 27755,
+        "live_recompiles": 5,
+        "live_code_cache_hits": 100357
+      },
+      {
+        "name": "digits",
+        "ms": 2201.347541,
+        "pairs": 13992799,
+        "live_aot_hits": 449380,
+        "live_linked_hits": 46368,
+        "live_open_calls": 213566,
+        "live_direct_calls": 104331,
+        "live_recompiles": 2,
+        "live_code_cache_hits": 464894
+      },
+      {
+        "name": "coin",
+        "ms": 0.38912500000014916,
+        "pairs": 199,
+        "live_aot_hits": 4,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0
+      },
+      {
+        "name": "call",
+        "ms": 0.34545799999978044,
+        "pairs": 190,
+        "live_aot_hits": 5,
+        "live_linked_hits": 1,
+        "live_open_calls": 1,
+        "live_direct_calls": 1,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0
+      },
+      {
+        "name": "character",
+        "ms": 242.2435419999997,
+        "pairs": 1823321,
+        "live_aot_hits": 84371,
+        "live_linked_hits": 7517,
+        "live_open_calls": 26827,
+        "live_direct_calls": 27755,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 100338
+      },
+      {
+        "name": "digits",
+        "ms": 2439.1739589999997,
+        "pairs": 15364313,
+        "live_aot_hits": 494187,
+        "live_linked_hits": 50917,
+        "live_open_calls": 234430,
+        "live_direct_calls": 114923,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 511162
+      },
+      {
+        "name": "coin",
+        "ms": 0.34720800000013696,
+        "pairs": 199,
+        "live_aot_hits": 4,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0
+      },
+      {
+        "name": "call",
+        "ms": 0.3001669999994192,
+        "pairs": 190,
+        "live_aot_hits": 5,
+        "live_linked_hits": 1,
+        "live_open_calls": 1,
+        "live_direct_calls": 1,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0
+      },
+      {
+        "name": "character",
+        "ms": 243.13058399999954,
+        "pairs": 1823321,
+        "live_aot_hits": 84371,
+        "live_linked_hits": 7517,
+        "live_open_calls": 26827,
+        "live_direct_calls": 27755,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 100349
+      },
+      {
+        "name": "digits",
+        "ms": 1210.3031249999995,
+        "pairs": 7878187,
+        "live_aot_hits": 250231,
+        "live_linked_hits": 26103,
+        "live_open_calls": 120720,
+        "live_direct_calls": 57536,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 258861
+      },
+      {
+        "name": "coin",
+        "ms": 0.3134169999993901,
+        "pairs": 199,
+        "live_aot_hits": 4,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0
+      }
+    ]
+  },
+  "host_link_diagnostic": {
+    "seed": "0",
+    "initialization": {
+      "name": "init",
+      "ms": 429.529,
+      "pairs": 1217726,
+      "live_aot_hits": 19968,
+      "live_linked_hits": 4260,
+      "live_open_calls": 6020,
+      "live_direct_calls": 443,
+      "live_recompiles": 19,
+      "live_code_cache_hits": 11070,
+      "hostLinkMs": 0.6399609999999853
+    },
+    "samples": [
+      {
+        "name": "call",
+        "ms": 0.2685420000000249,
+        "pairs": 190,
+        "live_aot_hits": 5,
+        "live_linked_hits": 1,
+        "live_open_calls": 1,
+        "live_direct_calls": 1,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "character",
+        "ms": 237.79287499999998,
+        "pairs": 1823321,
+        "live_aot_hits": 84371,
+        "live_linked_hits": 7517,
+        "live_open_calls": 26827,
+        "live_direct_calls": 27755,
+        "live_recompiles": 5,
+        "live_code_cache_hits": 100357,
+        "hostLinkMs": 0.15066799999993918
+      },
+      {
+        "name": "digits",
+        "ms": 2034.885542,
+        "pairs": 13319933,
+        "live_aot_hits": 427554,
+        "live_linked_hits": 44144,
+        "live_open_calls": 203370,
+        "live_direct_calls": 99243,
+        "live_recompiles": 2,
+        "live_code_cache_hits": 442332,
+        "hostLinkMs": 0.127207999999996
+      },
+      {
+        "name": "coin",
+        "ms": 0.30666699999983393,
+        "pairs": 199,
+        "live_aot_hits": 4,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "call",
+        "ms": 0.2822080000000824,
+        "pairs": 190,
+        "live_aot_hits": 5,
+        "live_linked_hits": 1,
+        "live_open_calls": 1,
+        "live_direct_calls": 1,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "character",
+        "ms": 233.26425000000017,
+        "pairs": 1823338,
+        "live_aot_hits": 84371,
+        "live_linked_hits": 7515,
+        "live_open_calls": 26826,
+        "live_direct_calls": 27755,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 100251,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "digits",
+        "ms": 1697.8976659999998,
+        "pairs": 11288214,
+        "live_aot_hits": 361434,
+        "live_linked_hits": 37412,
+        "live_open_calls": 172528,
+        "live_direct_calls": 83735,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 373844,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "coin",
+        "ms": 0.32416700000067067,
+        "pairs": 199,
+        "live_aot_hits": 4,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "call",
+        "ms": 0.2808340000001408,
+        "pairs": 190,
+        "live_aot_hits": 5,
+        "live_linked_hits": 1,
+        "live_open_calls": 1,
+        "live_direct_calls": 1,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "character",
+        "ms": 236.00595900000008,
+        "pairs": 1823321,
+        "live_aot_hits": 84371,
+        "live_linked_hits": 7517,
+        "live_open_calls": 26827,
+        "live_direct_calls": 27755,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 100347,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "digits",
+        "ms": 2002.7466670000003,
+        "pairs": 13332301,
+        "live_aot_hits": 428011,
+        "live_linked_hits": 44182,
+        "live_open_calls": 203587,
+        "live_direct_calls": 99389,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 442561,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "coin",
+        "ms": 0.3101249999999709,
+        "pairs": 199,
+        "live_aot_hits": 4,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0,
+        "hostLinkMs": 0
+      }
+    ]
+  },
+  "standard": {
+    "base": {
+      "measuredAt": "2026-11-24T01:51:20.938Z",
+      "host": {
+        "platform": "darwin",
+        "release": "27.2.0",
+        "arch": "arm64",
+        "cpu": "Apple M4 Max",
+        "node": "v26.12.0",
+        "v8": "14.6.202.34-node.39"
+      },
+      "compilerSha256": "1bc0fd268e344b9f1455e73bd108671cb216beff03a873482f61ade0db55ab88",
+      "assemblerSha256": "03a9d82d25f372d735eb8c8a27373012d3e7a072a4258f3f5a3a4bd004e4a703",
+      "chapterSha256": "f56235c25b99b0d8d741c12b3420c5776f87c0c90a391867bdec9bc791123222",
+      "pairCells": 4194304,
+      "benchmarks": [
+        {
+          "name": "rev-direct",
+          "source": "bench-rev.rbel",
+          "watSha256": "5ce832e04879f6f8c11756010df511b365846d9b6ca1842a7ff96db52205554e",
+          "trials": 5,
+          "warmups": 4,
+          "batches": 5,
+          "callsPerBatch": 32,
+          "median": {
+            "emitMs": 2128.5391249999993,
+            "assembleMs": 390.90999999999985,
+            "firstResultMs": 435.34208299999955,
+            "callMs": 0.5656822812499911,
+            "pairsPerCall": 1002
+          },
+          "samples": [
+            {
+              "emitMs": 2206.4359170000002,
+              "assembleMs": 424.316875,
+              "firstResultMs": 490.8273330000002,
+              "callMs": 0.5651106875000096,
+              "pairsPerCall": 1002
+            },
+            {
+              "emitMs": 2071.0427499999996,
+              "assembleMs": 381.86620800000037,
+              "firstResultMs": 427.7390839999998,
+              "callMs": 0.5656822812499911,
+              "pairsPerCall": 1002
+            },
+            {
+              "emitMs": 2102.4013749999995,
+              "assembleMs": 386.1280000000006,
+              "firstResultMs": 432.6761660000011,
+              "callMs": 0.5653398437499959,
+              "pairsPerCall": 1002
+            },
+            {
+              "emitMs": 2128.5391249999993,
+              "assembleMs": 395.0334579999999,
+              "firstResultMs": 441.36062500000116,
+              "callMs": 0.5726341249999791,
+              "pairsPerCall": 1002
+            },
+            {
+              "emitMs": 2148.700916,
+              "assembleMs": 390.90999999999985,
+              "firstResultMs": 435.34208299999955,
+              "callMs": 0.572582031249965,
+              "pairsPerCall": 1002
+            }
+          ]
+        },
+        {
+          "name": "rev-pg-evaluator",
+          "source": "bel-evaluator.rbel",
+          "watSha256": "d3b358b4d5979c3b0588950dc6e0b29514810371a3b5ecb5bfe46e85b407eddf",
+          "trials": 3,
+          "warmups": 0,
+          "batches": 1,
+          "callsPerBatch": 1,
+          "median": {
+            "emitMs": 2120.8176669999993,
+            "assembleMs": 382.2465420000008,
+            "firstResultMs": 2642.711875000001,
+            "callMs": 2228.1157920000005,
+            "pairsPerCall": 17656199
+          },
+          "samples": [
+            {
+              "emitMs": 2120.8176669999993,
+              "assembleMs": 382.2465420000008,
+              "firstResultMs": 2687.401415999997,
+              "callMs": 2228.1157920000005,
+              "pairsPerCall": 17656199
+            },
+            {
+              "emitMs": 2215.835874999997,
+              "assembleMs": 390.7951659999999,
+              "firstResultMs": 2603.328708000001,
+              "callMs": 2233.8777499999997,
+              "pairsPerCall": 17656199
+            },
+            {
+              "emitMs": 2103.1205420000006,
+              "assembleMs": 381.26891700000124,
+              "firstResultMs": 2642.711875000001,
+              "callMs": 2223.6484999999957,
+              "pairsPerCall": 17656199
+            }
+          ]
+        },
+        {
+          "name": "file-load",
+          "source": "bench-file-load.rbel",
+          "watSha256": "914c8220889662898efa70d2acf85fe6085578fa2bd22352c9e97cf0dd46a12b",
+          "trials": 1,
+          "warmups": 0,
+          "batches": 1,
+          "callsPerBatch": 1,
+          "median": {
+            "emitMs": 2216.1445419999945,
+            "assembleMs": 399.7395000000033,
+            "firstResultMs": 932.9717089999976,
+            "callMs": 86952.923458,
+            "pairsPerCall": 716510503
+          },
+          "samples": [
+            {
+              "emitMs": 2216.1445419999945,
+              "assembleMs": 399.7395000000033,
+              "firstResultMs": 932.9717089999976,
+              "callMs": 86952.923458,
+              "pairsPerCall": 716510503
+            }
+          ]
+        }
+      ]
+    },
+    "new": {
+      "measuredAt": "2026-11-24T01:53:29.446Z",
+      "host": {
+        "platform": "darwin",
+        "release": "27.2.0",
+        "arch": "arm64",
+        "cpu": "Apple M4 Max",
+        "node": "v26.12.0",
+        "v8": "14.6.202.34-node.39"
+      },
+      "compilerSha256": "2e417acb8a61f5f03285fc60a24247308353a2bda0762eced27f1a474e41dfb1",
+      "assemblerSha256": "03a9d82d25f372d735eb8c8a27373012d3e7a072a4258f3f5a3a4bd004e4a703",
+      "chapterSha256": "f56235c25b99b0d8d741c12b3420c5776f87c0c90a391867bdec9bc791123222",
+      "pairCells": 4194304,
+      "benchmarks": [
+        {
+          "name": "rev-direct",
+          "source": "bench-rev.rbel",
+          "watSha256": "92d6780bb88239c5da49951fccbdaa673307903fdaeceabab0b7fea48eb36c27",
+          "trials": 5,
+          "warmups": 4,
+          "batches": 5,
+          "callsPerBatch": 32,
+          "median": {
+            "emitMs": 2137.355208000001,
+            "assembleMs": 392.63933299999917,
+            "firstResultMs": 409.78758299999936,
+            "callMs": 0.5587525937500004,
+            "pairsPerCall": 729
+          },
+          "samples": [
+            {
+              "emitMs": 2164.719833,
+              "assembleMs": 392.97233300000016,
+              "firstResultMs": 475.49712499999987,
+              "callMs": 0.5587525937500004,
+              "pairsPerCall": 729
+            },
+            {
+              "emitMs": 2105.1527499999997,
+              "assembleMs": 383.9607909999995,
+              "firstResultMs": 409.4323340000001,
+              "callMs": 0.5379504999999938,
+              "pairsPerCall": 729
+            },
+            {
+              "emitMs": 2137.355208000001,
+              "assembleMs": 392.63933299999917,
+              "firstResultMs": 409.78758299999936,
+              "callMs": 0.5489192812499937,
+              "pairsPerCall": 729
+            },
+            {
+              "emitMs": 2076.837292,
+              "assembleMs": 375.819042000001,
+              "firstResultMs": 409.7232920000006,
+              "callMs": 0.5730546875000186,
+              "pairsPerCall": 729
+            },
+            {
+              "emitMs": 2190.8282500000005,
+              "assembleMs": 396.77837499999987,
+              "firstResultMs": 431.52445799999987,
+              "callMs": 0.5647304687499854,
+              "pairsPerCall": 729
+            }
+          ]
+        },
+        {
+          "name": "rev-pg-evaluator",
+          "source": "bel-evaluator.rbel",
+          "watSha256": "2e6ee71848d109cad39c791b4572533be3323c6ce0da1a297807cbd5afa63bb1",
+          "trials": 3,
+          "warmups": 0,
+          "batches": 1,
+          "callsPerBatch": 1,
+          "median": {
+            "emitMs": 2197.5575830000016,
+            "assembleMs": 397.23133400000006,
+            "firstResultMs": 2047.71875,
+            "callMs": 1619.827417000004,
+            "pairsPerCall": 14798925
+          },
+          "samples": [
+            {
+              "emitMs": 2197.5575830000016,
+              "assembleMs": 399.3217919999988,
+              "firstResultMs": 2146.842916999998,
+              "callMs": 1620.5548329999983,
+              "pairsPerCall": 14798925
+            },
+            {
+              "emitMs": 2212.0205419999984,
+              "assembleMs": 397.23133400000006,
+              "firstResultMs": 2047.71875,
+              "callMs": 1606.0732919999973,
+              "pairsPerCall": 14798925
+            },
+            {
+              "emitMs": 2088.6778330000016,
+              "assembleMs": 383.9735419999997,
+              "firstResultMs": 2019.581542,
+              "callMs": 1619.827417000004,
+              "pairsPerCall": 14798925
+            }
+          ]
+        },
+        {
+          "name": "file-load",
+          "source": "bench-file-load.rbel",
+          "watSha256": "758114db8876703bf5808fa55625e790c7c7c7a291eab1949da2063c63d63762",
+          "trials": 1,
+          "warmups": 0,
+          "batches": 1,
+          "callsPerBatch": 1,
+          "median": {
+            "emitMs": 2101.967000000004,
+            "assembleMs": 377.6768749999974,
+            "firstResultMs": 926.8162079999965,
+            "callMs": 65272.28241700001,
+            "pairsPerCall": 599822598
+          },
+          "samples": [
+            {
+              "emitMs": 2101.967000000004,
+              "assembleMs": 377.6768749999974,
+              "firstResultMs": 926.8162079999965,
+              "callMs": 65272.28241700001,
+              "pairsPerCall": 599822598
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "resource_limits": {
+    "successes": 18,
+    "failures": 126,
+    "differences": []
+  },
+  "transcript_summary": {
+    "guide": {
+      "matched": 308,
+      "total": 313,
+      "attempted": 313
+    },
+    "published_examples": {
+      "matched": 36,
+      "total": 37,
+      "attempted": 37
+    },
+    "transcripts": {
+      "matched": 344,
+      "total": 350,
+      "attempted": 350
+    },
+    "known_source_differences": [
+      {
+        "corpus": "guide",
+        "prompt": "(digit \\a i16)",
+        "guide_value": "t",
+        "source_value": "\"a9876543210\""
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(map literal (list nil \"foo\" car))",
+        "guide_value": "(t t t)",
+        "source_value": "((nil o apply) t t)"
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(dyn x 'a\n    (do (set x 'b) \n        x))",
+        "guide_value": "b",
+        "source_outcome": "recurrence",
+        "reason": "Repeated (append nil nil) under the same dynamic x binding.",
+        "observation": {
+          "outcome": "recurrence",
+          "function": "append",
+          "arguments": [
+            null,
+            null
+          ],
+          "dynamic_binding": [
+            "x",
+            "a"
+          ],
+          "continuation_depths": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        }
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(map ((combine and) car cdr)\n       '((a . nil) (a . b) (nil . b)))",
+        "guide_value": "(nil t nil)",
+        "source_value": "(nil b nil)"
+      },
+      {
+        "corpus": "guide",
+        "line": 6804,
+        "prompt": "(let x '(a b c)\n    (while (pop x)\n      (pr x)))",
+        "guide_value": "(b c)(c)nilnil",
+        "source_value": "(b c)(c)nil",
+        "reason": "pr prints nil as an empty string. The REPL prints the final nil."
+      },
+      {
+        "corpus": "published examples",
+        "line": 43,
+        "prompt": "((fn (f x|f) (cons x 'b)) sym 'a)",
+        "guide_value": "(a . b)",
+        "source_diagnostic": "type-error",
+        "reason": "The predicate calls sym on the symbol a. PG defines sym on lists of characters."
+      }
+    ],
+    "regressions": [],
+    "source_compatible": true
+  }
+}

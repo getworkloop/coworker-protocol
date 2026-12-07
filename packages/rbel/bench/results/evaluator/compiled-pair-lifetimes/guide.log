@@ -1,0 +1,14 @@
+bel.rbel.md:1152: err type-error
+bel.rbel.md:2918: result ((nil o apply) t t)
+bel.rbel.md:3280: err unsupported-place
+bel.rbel.md:3393: err invalid-unary-form
+bel.rbel.md:4107: err missing-or-improper-arguments
+bel.rbel.md:4119: err missing-or-improper-arguments
+bel.rbel.md:4142: err parameter-type
+bel.rbel.md:4366: result (nil b nil)
+bel.rbel.md:5632: result "a9876543210"
+bel.rbel.md:6342: err comma-at-outside-list
+bel.rbel.md:6440: err splice-multiple-cdrs
+bel.rbel.md:6500: err comma-outside-backquote
+bel.rbel.md:7214: result ((lit num (+ (t t t t t t) (t)) (+ nil (t))) (lit num (+ (t t t t t t t t t) (t)) (+ nil (t))) (lit num (+ (t t t t t t t t) (t)) (+ nil (t))) (lit num (+ (t t t t t t t) (t)) (+ nil (t))) (lit num (+ (t) (t)) (+ nil (t))) (lit num (+ (t t t t t) (t)) (+ nil (t))) (lit num (+ (t t t t t t t) (t)) (+ nil (t))) (lit num (+ (t) (t)) (+ nil (t))) (lit num (+ (t t t t t) (t)) (+ nil (t))) (lit num (+ (t t t) (t)) (+ nil (t))))
+checked 217 examples, showed 13 results

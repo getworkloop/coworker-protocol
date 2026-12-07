@@ -52,3 +52,5 @@ examples from your checkout. With flakes enabled, run this from the repo root:
 ```sh
 nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md
 ```
+
+The [Wasm and native compiler toolchain](packages/rbel/README.md) also lives here.

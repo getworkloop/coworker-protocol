@@ -1,0 +1,24 @@
+(import "../../literate/bel.rbel.md")
+
+(def run (op)
+  (if (id op 'collect) (draw-items '(a b c d e f g h))
+      (id op 'alias) (let x (randlen 3)
+                       (let y (randlen 3)
+                         (list x x y (id x y))))
+      (id op 'private-edit) (let x (randlen 3)
+                              (let y (randlen 3)
+                                (do (xar x 'changed) (list x y))))
+      (id op 'interleave) (list (coin) (randlen 3) (coin) (randlen 3))
+      (id op 'escape) (ccc (fn (out) (out (randlen 3))))
+      (id op 'dynamic) (dyn coin (fn () t) (randlen 3))
+      (id op 'replace) (do (set coin (fn () t)) (randlen 3))
+      (id op 'callee) (do (set randlen (fn (_) 'edited)) (randlen 3))
+      (id op 'world) globe
+      (id op 'next) (initial-coin)
+      (id op 'coin) (coin)
+      nil))
+
+(def draw-items (items)
+  (if items (join (randlen 3) (draw-items (cdr items))) nil))
+
+(set initial-coin coin)

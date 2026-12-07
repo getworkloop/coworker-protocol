@@ -1,0 +1,19 @@
+{
+  "cases": [
+    "typed",
+    "flow",
+    "shadow",
+    "shared",
+    "sequence",
+    "cycle",
+    "order",
+    "shadow-list"
+  ],
+  "seeds": [
+    0,
+    42,
+    99
+  ],
+  "followingCoinsPerCase": 12,
+  "comparisons": 24
+}

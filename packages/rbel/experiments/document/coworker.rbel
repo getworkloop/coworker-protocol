@@ -1,0 +1,18 @@
+(def review-prompt (input) (render-prose (review-instructions)))
+(def review-instructions () (find-section (document) 'instructions))
+(def review-guidance () "Explain what the author can do next.")
+
+(import "references.rbel")
+(def document ()
+  (document-blocks
+    (section nil "# Review coworker"
+      (section 'instructions "## How to review"
+        (paragraph "Read the change and its tests.")
+        (paragraph (review-guidance)))
+      (section nil "## Program"
+        (code-block)
+        (example 'named-section '(car (cdr (review-instructions))) 'instructions)
+        (example 'prompt-text '(review-prompt nil) '"Read the change and its tests.
+
+Explain what the author can do next.")))
+  ))

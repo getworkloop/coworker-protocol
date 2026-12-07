@@ -1,0 +1,373 @@
+{
+  "intermediateDepth96": {
+    "counters": {
+      "enters": 235,
+      "calls": 6658,
+      "returns": 100,
+      "edges": 15,
+      "frames": 6,
+      "world_scans": 1,
+      "local_writes": 68,
+      "library_hits": 0,
+      "cached": 664,
+      "recorded": 6,
+      "saved_pairs": 0,
+      "starts": 53,
+      "spec_attempt": 161,
+      "spec_hit": 117,
+      "spec_waste": 639925,
+      "spec_calls": 21861,
+      "spec_pairs": 3187,
+      "spec_macro_hit": 408,
+      "spec_macro_saved": 56,
+      "spec_inner_hit": 4950,
+      "spec_inner_saved": 1943,
+      "dynamic_entries": 0,
+      "dynamic_returns": 0,
+      "hot_verify": 0,
+      "hot_verified": 0,
+      "hot_reason": 0,
+      "hot_loops": 0,
+      "hot_iterations": 0,
+      "hot_arith": 1630,
+      "hot_virtual": 0,
+      "hot_quotes": 115,
+      "hot_draw": 568,
+      "hot_undo": 496,
+      "hot_local": 0,
+      "hot_commit": 154,
+      "hot_scope": 1136,
+      "hot_lexical": 25230,
+      "composed_calls": 10,
+      "compiled_macro_private": 7667,
+      "compiled_macro_live": 12,
+      "temp_store": 1053,
+      "shared_store": 68,
+      "published_cells": 8,
+      "reclaimed_temp": 664667,
+      "failed_memory": 0,
+      "failed_fuel": 0,
+      "failed_other": 639925,
+      "miss_raw": 0
+    },
+    "missSites": [
+      [
+        35,
+        44,
+        639925
+      ]
+    ],
+    "sites": {
+      "1": [
+        "bindings.h",
+        38,
+        "return lk_missing();"
+      ],
+      "2": [
+        "bindings.h",
+        80,
+        "*out = lk_missing();"
+      ],
+      "3": [
+        "bindings.h",
+        104,
+        "*out = lk_missing();"
+      ],
+      "4": [
+        "bindings.h",
+        125,
+        "*out = lk_missing();"
+      ],
+      "5": [
+        "bindings.h",
+        147,
+        "*out = lk_missing();"
+      ],
+      "6": [
+        "compiled-values.h",
+        49,
+        "lk_missing();"
+      ],
+      "7": [
+        "compiled-values.h",
+        78,
+        "return lk_missing();"
+      ],
+      "8": [
+        "compiled-values.h",
+        81,
+        "return lk_missing();"
+      ],
+      "9": [
+        "compiled-values.h",
+        97,
+        "return binding < 0 ? lk_missing() : binding;"
+      ],
+      "10": [
+        "compiled-values.h",
+        108,
+        "return row < 0 ? lk_missing() : row;"
+      ],
+      "11": [
+        "compiled-values.h",
+        123,
+        "return lk_missing();"
+      ],
+      "12": [
+        "compiled-values.h",
+        130,
+        "return lk_missing();"
+      ],
+      "13": [
+        "compiled-values.h",
+        142,
+        "return lk_missing();"
+      ],
+      "14": [
+        "compiled-values.h",
+        154,
+        "return lk_missing();"
+      ],
+      "15": [
+        "compiled-values.h",
+        160,
+        "return lk_missing();"
+      ],
+      "16": [
+        "compiled-values.h",
+        167,
+        "return lk_missing();"
+      ],
+      "17": [
+        "compiled-values.h",
+        170,
+        "return unquote ? ge_eval(arg, env) : lk_missing();"
+      ],
+      "18": [
+        "compiled-values.h",
+        177,
+        "return lk_missing();"
+      ],
+      "19": [
+        "compiled-values.h",
+        187,
+        "return lk_missing();"
+      ],
+      "20": [
+        "compiled-values.h",
+        190,
+        "return lk_missing();"
+      ],
+      "21": [
+        "compiled-values.h",
+        198,
+        "lk_missing();"
+      ],
+      "22": [
+        "compiled-values.h",
+        368,
+        "return lk_missing();"
+      ],
+      "23": [
+        "compiled-values.h",
+        382,
+        "return lk_missing();"
+      ],
+      "24": [
+        "compiled-values.h",
+        430,
+        "return lk_missing();"
+      ],
+      "25": [
+        "compiled-values.h",
+        435,
+        "return lk_missing();"
+      ],
+      "26": [
+        "compiled-values.h",
+        452,
+        "return lk_missing();"
+      ],
+      "27": [
+        "compiled-values.h",
+        488,
+        "return lk_missing();"
+      ],
+      "28": [
+        "compiled-values.h",
+        497,
+        "return lk_missing();"
+      ],
+      "29": [
+        "compiled-values.h",
+        520,
+        "return lk_missing();"
+      ],
+      "30": [
+        "compiled-values.h",
+        531,
+        "return lk_missing();"
+      ],
+      "31": [
+        "compiled-values.h",
+        554,
+        "return lk_missing();"
+      ],
+      "32": [
+        "compiled-values.h",
+        557,
+        "return lk_missing();"
+      ],
+      "33": [
+        "compiled-values.h",
+        560,
+        "return lk_missing();"
+      ],
+      "34": [
+        "compiled-values.h",
+        572,
+        "return lk_missing();"
+      ],
+      "35": [
+        "compiled-values.h",
+        789,
+        "return lk_missing();"
+      ],
+      "36": [
+        "compiled-values.h",
+        806,
+        "return lk_missing();"
+      ],
+      "37": [
+        "compiled-values.h",
+        823,
+        "return ge_length(xs, 1) ? lk_head(xs) : lk_missing();"
+      ],
+      "38": [
+        "compiled-values.h",
+        827,
+        "return lk_missing();"
+      ],
+      "39": [
+        "compiled-values.h",
+        833,
+        "return lk_missing();"
+      ],
+      "40": [
+        "compiled-values.h",
+        859,
+        "return lk_missing();"
+      ],
+      "41": [
+        "compiled-values.h",
+        879,
+        "return lk_missing();"
+      ],
+      "42": [
+        "compiled-values.h",
+        894,
+        "return lk_missing();"
+      ],
+      "43": [
+        "compiled-values.h",
+        906,
+        "return lk_missing();"
+      ],
+      "44": [
+        "compiled-values.h",
+        926,
+        "return lk_missing();"
+      ],
+      "45": [
+        "library-support.h",
+        60,
+        "return lk_missing();"
+      ],
+      "46": [
+        "library-support.h",
+        65,
+        "return x < 0 ? lk_pairs[~x].a : rp(x) ? rh(x) : x ? lk_missing() : 0;"
+      ],
+      "47": [
+        "library-support.h",
+        68,
+        "return x < 0 ? lk_pairs[~x].d : rp(x) ? rd(x) : x ? lk_missing() : 0;"
+      ],
+      "48": [
+        "library-support.h",
+        201,
+        "return row < 0 ? lk_missing() : row;"
+      ],
+      "49": [
+        "library.py",
+        22,
+        "MISS = \"lk_missing()\""
+      ],
+      "50": [
+        "library.py",
+        107,
+        "lines = [self.signature(label) + \"{\", \"again: if(lk_failed || ++lk_work>16000)return lk_missing();\"]"
+      ]
+    }
+  },
+  "seed42BeforeAdaptiveCompaction": {
+    "counters": {
+      "enters": 740,
+      "calls": 9080,
+      "returns": 286,
+      "edges": 31,
+      "frames": 0,
+      "world_scans": 1,
+      "local_writes": 10,
+      "library_hits": 0,
+      "cached": 778,
+      "recorded": 2,
+      "saved_pairs": 0,
+      "starts": 76,
+      "spec_attempt": 410,
+      "spec_hit": 337,
+      "spec_waste": 903969,
+      "spec_calls": 33939,
+      "spec_pairs": 7602,
+      "spec_macro_hit": 3310,
+      "spec_macro_saved": 608,
+      "spec_inner_hit": 5653,
+      "spec_inner_saved": 2962,
+      "dynamic_entries": 400,
+      "dynamic_returns": 170,
+      "hot_verify": 0,
+      "hot_verified": 0,
+      "hot_reason": 0,
+      "hot_loops": 0,
+      "hot_iterations": 0,
+      "hot_arith": 929,
+      "hot_virtual": 0,
+      "hot_quotes": 224,
+      "hot_draw": 320,
+      "hot_undo": 256,
+      "hot_local": 649,
+      "hot_commit": 128,
+      "hot_scope": 691,
+      "hot_lexical": 24307,
+      "composed_calls": 0,
+      "reserved_private": 0,
+      "reserved_live": 0,
+      "temporary_reclaimed": 756394,
+      "peak_nesting": 206,
+      "all_steps": 1076820,
+      "hit_fuel": 0
+    },
+    "missSites": [
+      [
+        27,
+        72,
+        517117
+      ],
+      [
+        45,
+        1,
+        386852
+      ]
+    ]
+  }
+}

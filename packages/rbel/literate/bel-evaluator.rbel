@@ -1,0 +1,2 @@
+(import "bel.rbel.md")
+(def evaluate (expression) (bel expression))

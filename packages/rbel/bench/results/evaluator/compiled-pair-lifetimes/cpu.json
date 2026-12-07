@@ -1,0 +1,1563 @@
+{
+  "intervalMicroseconds": 100,
+  "scope": "First digits after initialization, symbolized module in five fresh Node processes with inspector sampling",
+  "leafWasmSamples": {
+    "reg-ge_apply": 53,
+    "reg-ge_native": 46,
+    "reg-ge_keyval": 44,
+    "reg-ge_row": 43,
+    "pairp": 42,
+    "reg-ge_form": 39,
+    "reg-ge_exec": 30,
+    "reg-ge_binding": 19,
+    "reg-lk_bf_2dfast": 18,
+    "reg-ge_quasi": 18,
+    "reg-ge_tag": 16,
+    "reg-ge_bind": 14,
+    "reg-ge_macro": 13,
+    "reg-ge_small_primitive": 12,
+    "reg-describe": 12,
+    "reg-nl_selected": 11,
+    "reg-lk_mx_2dmember": 11,
+    "reg-ensure_protection": 9,
+    "reg-gb3": 8,
+    "reg-fast_candidate": 8,
+    "reg-nl_try": 8,
+    "reg-ggroup0": 8,
+    "reg-ge_expand": 7,
+    "rmetric": 7,
+    "reg-gb6": 7,
+    "reg-shape": 6,
+    "reg-ge_at": 5,
+    "rfastslot": 5,
+    "reg-ge_eval": 5,
+    "reg-gb5": 5,
+    "reg-entry": 5,
+    "reg-cc_live": 4,
+    "reg-ge_keyeq": 4,
+    "reg-ggroup1": 4,
+    "reg-ge_saveval": 4,
+    "reg-lk_mx_2dcount_2dis": 4,
+    "reg-ge_try": 3,
+    "reg-lk_head": 3,
+    "reg-lk_tail": 3,
+    "reg-ge_loadval": 3,
+    "reg-gb7": 3,
+    "reg-gb178": 2,
+    "reg-region_run": 2,
+    "reg-gb10": 2,
+    "reg-ggroup3": 2,
+    "reg-ggroup12": 2,
+    "reg-lk_bf_2dfast_2dlist": 2,
+    "reg-nl_calc": 2,
+    "reg-lk_bf_2dreturn": 2,
+    "reg-lk_extend": 2,
+    "reg-ggroup2": 2,
+    "reg-names": 2,
+    "reg-named": 2,
+    "reg-ge_prepend": 2,
+    "reg-apply": 2,
+    "reg-bq_node": 2,
+    "reg-ggroup7": 2,
+    "reg-lk_bf_2dfast_2dextra": 2,
+    "reg-lk_bf_2dfast_2dshape": 2,
+    "reg-ggroup11": 2,
+    "reg-gb37": 1,
+    "frame-enter": 1,
+    "reg-gb190": 1,
+    "reg-nl_uint": 1,
+    "reg-lk_bf_2dfast_2dprefix": 1,
+    "reg-gb462": 1,
+    "reg-ggroup19": 1,
+    "reg-lk_bf_2dfast_2dquotient": 1,
+    "validated-cdr": 1,
+    "reg-macro_call": 1,
+    "reg-check_call": 1,
+    "reg-ggroup29": 1,
+    "reg-lk_mx_2dthird": 1,
+    "reg-gb2": 1,
+    "reg-group0": 1,
+    "reg-certified": 1,
+    "reg-finish_call": 1,
+    "reg-compiled": 1,
+    "reg-ggroup15": 1,
+    "reg-gb224": 1,
+    "reg-ggroup13": 1,
+    "reg-gb220": 1,
+    "reg-gb466": 1,
+    "reg-ggroup21": 1,
+    "reg-ge_length": 1,
+    "reg-bx_live": 1,
+    "reg-lk_bf_2dfast_2dscope": 1,
+    "reg-gb257": 1,
+    "read-body-u-mx-assoc": 1,
+    "reg-b7": 1,
+    "reg-nl_live": 1,
+    "reg-gb30": 1,
+    "reg-gb18": 1,
+    "reg-ggroup16": 1,
+    "reg-ggroup14": 1,
+    "reg-ggroup6": 1,
+    "reg-gb219": 1,
+    "reg-ggroup8": 1,
+    "reg-lk_bf_2dfast_2dproper": 1,
+    "reg-gb16": 1,
+    "reg-lk_bf_2dfast_2ddiv": 1,
+    "reg-lk_mx_2dreverse": 1,
+    "reg-bx_expression": 1,
+    "reg-gb258": 1,
+    "reg-ggroup23": 1,
+    "reg-ge_keycopy": 1,
+    "reg-note_new": 1
+  },
+  "runs": [
+    {
+      "seed": "0",
+      "samples": 134,
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "wasm": {
+        "reg-ge_keyval": 12,
+        "reg-ge_form": 11,
+        "reg-ge_native": 9,
+        "reg-ge_apply": 7,
+        "reg-ge_row": 7,
+        "reg-ge_exec": 6,
+        "reg-ge_small_primitive": 6,
+        "reg-ge_binding": 6,
+        "reg-lk_bf_2dfast": 5,
+        "reg-ge_bind": 4,
+        "reg-ge_quasi": 4,
+        "pairp": 4,
+        "reg-describe": 4,
+        "reg-gb3": 3,
+        "reg-nl_selected": 3,
+        "reg-fast_candidate": 3,
+        "reg-lk_mx_2dmember": 3,
+        "reg-ensure_protection": 2,
+        "reg-ge_macro": 2,
+        "reg-nl_try": 2,
+        "reg-ge_at": 2,
+        "reg-ge_try": 1,
+        "reg-gb178": 1,
+        "reg-gb37": 1,
+        "reg-region_run": 1,
+        "frame-enter": 1,
+        "reg-cc_live": 1,
+        "reg-gb190": 1,
+        "reg-nl_uint": 1,
+        "reg-lk_bf_2dfast_2dprefix": 1,
+        "reg-gb462": 1,
+        "reg-lk_head": 1,
+        "reg-gb10": 1,
+        "reg-ggroup3": 1,
+        "reg-ggroup12": 1,
+        "rfastslot": 1,
+        "reg-lk_bf_2dfast_2dlist": 1,
+        "reg-ge_tag": 1,
+        "reg-nl_calc": 1,
+        "reg-ggroup0": 1,
+        "reg-lk_bf_2dreturn": 1,
+        "reg-ggroup19": 1,
+        "reg-ge_expand": 1,
+        "reg-lk_extend": 1,
+        "reg-ggroup2": 1,
+        "reg-lk_bf_2dfast_2dquotient": 1,
+        "reg-ge_keyeq": 1,
+        "reg-ge_eval": 1
+      }
+    },
+    {
+      "seed": "0",
+      "samples": 133,
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "wasm": {
+        "reg-ge_native": 11,
+        "reg-ge_row": 11,
+        "pairp": 9,
+        "reg-ge_apply": 8,
+        "reg-ge_form": 8,
+        "reg-ge_keyval": 8,
+        "reg-ge_tag": 6,
+        "reg-ge_exec": 5,
+        "reg-ge_binding": 5,
+        "reg-lk_bf_2dfast": 4,
+        "reg-ge_quasi": 4,
+        "reg-ge_expand": 3,
+        "reg-lk_mx_2dmember": 3,
+        "reg-fast_candidate": 3,
+        "reg-nl_try": 3,
+        "reg-ggroup0": 3,
+        "reg-ensure_protection": 2,
+        "reg-gb5": 2,
+        "reg-ggroup1": 2,
+        "reg-ge_small_primitive": 2,
+        "rfastslot": 2,
+        "reg-nl_selected": 2,
+        "validated-cdr": 1,
+        "reg-macro_call": 1,
+        "reg-names": 1,
+        "reg-gb178": 1,
+        "reg-check_call": 1,
+        "reg-cc_live": 1,
+        "reg-ge_saveval": 1,
+        "reg-lk_mx_2dcount_2dis": 1,
+        "reg-ggroup2": 1,
+        "reg-lk_extend": 1,
+        "reg-ggroup29": 1,
+        "reg-gb3": 1,
+        "rmetric": 1,
+        "reg-lk_mx_2dthird": 1,
+        "reg-ge_keyeq": 1,
+        "reg-shape": 1,
+        "reg-named": 1,
+        "reg-ge_prepend": 1,
+        "reg-ge_at": 1,
+        "reg-ge_macro": 1,
+        "reg-ggroup3": 1,
+        "reg-ge_bind": 1,
+        "reg-describe": 1,
+        "reg-gb2": 1,
+        "reg-entry": 1
+      }
+    },
+    {
+      "seed": "0",
+      "samples": 131,
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "wasm": {
+        "reg-ge_apply": 15,
+        "reg-ge_row": 11,
+        "pairp": 8,
+        "reg-ge_form": 7,
+        "reg-ge_macro": 6,
+        "reg-ge_native": 4,
+        "reg-lk_bf_2dfast": 4,
+        "reg-ge_tag": 4,
+        "reg-ge_exec": 3,
+        "reg-nl_selected": 3,
+        "reg-describe": 3,
+        "reg-ge_bind": 3,
+        "reg-gb6": 3,
+        "reg-ge_quasi": 3,
+        "reg-ge_keyval": 3,
+        "reg-ge_binding": 3,
+        "reg-ensure_protection": 2,
+        "reg-lk_tail": 2,
+        "reg-ge_small_primitive": 2,
+        "reg-entry": 2,
+        "reg-shape": 2,
+        "rmetric": 2,
+        "reg-ggroup0": 2,
+        "reg-ge_loadval": 2,
+        "reg-group0": 1,
+        "reg-apply": 1,
+        "reg-names": 1,
+        "reg-certified": 1,
+        "reg-region_run": 1,
+        "reg-finish_call": 1,
+        "reg-compiled": 1,
+        "reg-bq_node": 1,
+        "reg-ggroup15": 1,
+        "reg-gb224": 1,
+        "reg-ggroup12": 1,
+        "reg-ggroup13": 1,
+        "reg-gb10": 1,
+        "reg-nl_try": 1,
+        "reg-lk_mx_2dmember": 1,
+        "reg-lk_mx_2dcount_2dis": 1,
+        "reg-ggroup7": 1,
+        "reg-gb220": 1,
+        "reg-gb466": 1,
+        "reg-lk_bf_2dreturn": 1,
+        "reg-ge_at": 1,
+        "reg-ge_expand": 1,
+        "reg-ggroup21": 1,
+        "reg-ggroup1": 1,
+        "reg-ge_length": 1,
+        "reg-bx_live": 1,
+        "reg-lk_bf_2dfast_2dscope": 1,
+        "reg-gb257": 1,
+        "reg-lk_head": 1,
+        "reg-gb7": 1,
+        "reg-lk_bf_2dfast_2dextra": 1
+      }
+    },
+    {
+      "seed": "0",
+      "samples": 133,
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "wasm": {
+        "reg-ge_apply": 15,
+        "reg-ge_native": 11,
+        "reg-ge_row": 10,
+        "pairp": 9,
+        "reg-ge_exec": 9,
+        "reg-ge_keyval": 8,
+        "reg-ge_form": 6,
+        "reg-describe": 4,
+        "reg-ge_eval": 3,
+        "reg-ge_tag": 3,
+        "reg-lk_bf_2dfast": 3,
+        "reg-nl_selected": 3,
+        "reg-ge_binding": 3,
+        "reg-shape": 2,
+        "reg-gb6": 2,
+        "reg-lk_bf_2dfast_2dshape": 2,
+        "reg-lk_mx_2dmember": 2,
+        "reg-ge_bind": 2,
+        "reg-entry": 2,
+        "reg-ge_quasi": 2,
+        "reg-gb7": 2,
+        "read-body-u-mx-assoc": 1,
+        "reg-b7": 1,
+        "reg-ensure_protection": 1,
+        "reg-nl_live": 1,
+        "reg-ge_try": 1,
+        "reg-lk_bf_2dfast_2dlist": 1,
+        "reg-gb30": 1,
+        "reg-ge_expand": 1,
+        "reg-cc_live": 1,
+        "reg-gb18": 1,
+        "reg-ggroup16": 1,
+        "reg-nl_try": 1,
+        "reg-ge_small_primitive": 1,
+        "reg-ggroup14": 1,
+        "reg-ggroup1": 1,
+        "reg-ggroup6": 1,
+        "reg-gb219": 1,
+        "reg-fast_candidate": 1,
+        "reg-ge_loadval": 1,
+        "reg-ggroup0": 1,
+        "reg-ggroup8": 1,
+        "reg-ggroup11": 1,
+        "reg-lk_bf_2dfast_2dproper": 1,
+        "reg-ge_at": 1,
+        "rmetric": 1,
+        "reg-ge_saveval": 1,
+        "reg-ge_prepend": 1,
+        "reg-lk_mx_2dcount_2dis": 1
+      }
+    },
+    {
+      "seed": "0",
+      "samples": 132,
+      "value": [
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ]
+      ],
+      "wasm": {
+        "reg-ge_keyval": 13,
+        "pairp": 12,
+        "reg-ge_native": 11,
+        "reg-ge_apply": 8,
+        "reg-ge_exec": 7,
+        "reg-ge_form": 7,
+        "reg-ge_quasi": 5,
+        "reg-gb3": 4,
+        "reg-ge_bind": 4,
+        "reg-ge_row": 4,
+        "reg-ge_macro": 4,
+        "reg-gb5": 3,
+        "rmetric": 3,
+        "reg-ensure_protection": 2,
+        "reg-lk_bf_2dfast": 2,
+        "reg-lk_mx_2dmember": 2,
+        "rfastslot": 2,
+        "reg-ge_saveval": 2,
+        "reg-gb6": 2,
+        "reg-ge_binding": 2,
+        "reg-ge_tag": 2,
+        "reg-ge_keyeq": 2,
+        "reg-apply": 1,
+        "reg-ge_try": 1,
+        "reg-shape": 1,
+        "reg-ggroup0": 1,
+        "reg-bq_node": 1,
+        "reg-ge_expand": 1,
+        "reg-ge_eval": 1,
+        "reg-cc_live": 1,
+        "reg-gb16": 1,
+        "reg-nl_try": 1,
+        "reg-lk_bf_2dfast_2ddiv": 1,
+        "reg-lk_mx_2dreverse": 1,
+        "reg-ggroup7": 1,
+        "reg-bx_expression": 1,
+        "reg-nl_calc": 1,
+        "reg-gb258": 1,
+        "reg-ge_small_primitive": 1,
+        "reg-lk_bf_2dfast_2dextra": 1,
+        "reg-ggroup11": 1,
+        "reg-ggroup23": 1,
+        "reg-named": 1,
+        "reg-ge_keycopy": 1,
+        "reg-lk_head": 1,
+        "reg-lk_mx_2dcount_2dis": 1,
+        "reg-lk_tail": 1,
+        "reg-fast_candidate": 1,
+        "reg-note_new": 1
+      }
+    }
+  ]
+}

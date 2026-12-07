@@ -1,0 +1,202 @@
+{
+  "ten-literals": {
+    "medianMs": 11.13733400000001,
+    "runs": [
+      {
+        "operation": "ten-literals",
+        "ms": 10.654708000000028,
+        "pairs": 17284
+      },
+      {
+        "operation": "ten-literals",
+        "ms": 11.334124999999972,
+        "pairs": 17284
+      },
+      {
+        "operation": "ten-literals",
+        "ms": 11.13733400000001,
+        "pairs": 17284
+      }
+    ]
+  },
+  "ten-coins": {
+    "medianMs": 11.473083000000031,
+    "runs": [
+      {
+        "operation": "ten-coins",
+        "ms": 11.780124999999998,
+        "pairs": 17692
+      },
+      {
+        "operation": "ten-coins",
+        "ms": 11.473083000000031,
+        "pairs": 17692
+      },
+      {
+        "operation": "ten-coins",
+        "ms": 11.277375000000006,
+        "pairs": 17692
+      }
+    ]
+  },
+  "four-bits": {
+    "medianMs": 11.035582999999974,
+    "runs": [
+      {
+        "operation": "four-bits",
+        "ms": 11.035582999999974,
+        "pairs": 8700
+      },
+      {
+        "operation": "four-bits",
+        "ms": 10.564082999999982,
+        "pairs": 8700
+      },
+      {
+        "operation": "four-bits",
+        "ms": 11.082125000000019,
+        "pairs": 8700
+      }
+    ]
+  },
+  "read-four": {
+    "medianMs": 10.069875000000025,
+    "runs": [
+      {
+        "operation": "read-four",
+        "ms": 10.188249999999982,
+        "pairs": 4770
+      },
+      {
+        "operation": "read-four",
+        "ms": 10.069875000000025,
+        "pairs": 4770
+      },
+      {
+        "operation": "read-four",
+        "ms": 9.901790999999946,
+        "pairs": 4770
+      }
+    ]
+  },
+  "clog": {
+    "medianMs": 9.024249999999995,
+    "runs": [
+      {
+        "operation": "clog",
+        "ms": 9.571332999999981,
+        "pairs": 1507
+      },
+      {
+        "operation": "clog",
+        "ms": 9.024249999999995,
+        "pairs": 1507
+      },
+      {
+        "operation": "clog",
+        "ms": 8.798292000000004,
+        "pairs": 1507
+      }
+    ]
+  },
+  "one-randlen": {
+    "medianMs": 16.164083000000005,
+    "runs": [
+      {
+        "operation": "one-randlen",
+        "ms": 15.636540999999966,
+        "pairs": 13391
+      },
+      {
+        "operation": "one-randlen",
+        "ms": 16.170292000000018,
+        "pairs": 13391
+      },
+      {
+        "operation": "one-randlen",
+        "ms": 16.164083000000005,
+        "pairs": 13391
+      }
+    ]
+  },
+  "one-rand": {
+    "medianMs": 13.697166999999979,
+    "runs": [
+      {
+        "operation": "one-rand",
+        "ms": 13.697166999999979,
+        "pairs": 12515
+      },
+      {
+        "operation": "one-rand",
+        "ms": 14.087417000000016,
+        "pairs": 12515
+      },
+      {
+        "operation": "one-rand",
+        "ms": 13.125166999999976,
+        "pairs": 12515
+      }
+    ]
+  },
+  "sum": {
+    "medianMs": 0.5502079999999978,
+    "runs": [
+      {
+        "operation": "sum",
+        "ms": 0.5518330000000446,
+        "pairs": 312
+      },
+      {
+        "operation": "sum",
+        "ms": 0.5502079999999978,
+        "pairs": 312
+      },
+      {
+        "operation": "sum",
+        "ms": 0.530208000000016,
+        "pairs": 312
+      }
+    ]
+  },
+  "nth": {
+    "medianMs": 0.896000000000015,
+    "runs": [
+      {
+        "operation": "nth",
+        "ms": 0.9037080000000515,
+        "pairs": 254
+      },
+      {
+        "operation": "nth",
+        "ms": 0.896000000000015,
+        "pairs": 254
+      },
+      {
+        "operation": "nth",
+        "ms": 0.8732079999999769,
+        "pairs": 254
+      }
+    ]
+  },
+  "head": {
+    "medianMs": 0.15491700000001174,
+    "runs": [
+      {
+        "operation": "head",
+        "ms": 0.1488750000000323,
+        "pairs": 271
+      },
+      {
+        "operation": "head",
+        "ms": 0.1554580000000101,
+        "pairs": 271
+      },
+      {
+        "operation": "head",
+        "ms": 0.15491700000001174,
+        "pairs": 271
+      }
+    ]
+  }
+}

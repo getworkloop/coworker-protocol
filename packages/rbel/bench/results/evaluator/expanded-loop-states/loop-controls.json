@@ -1,0 +1,3718 @@
+{
+  "base": {
+    "ten-literals": [
+      {
+        "op": "ten-literals",
+        "ms": 7.499083999999982,
+        "pairs": 16281,
+        "value": [
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x"
+        ],
+        "stats": {
+          "enters": 754,
+          "calls": 480,
+          "returns": 283,
+          "edges": 32,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 10,
+          "library_hits": 0,
+          "cached": 81,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 74,
+          "spec_attempt": 400,
+          "spec_hit": 327,
+          "spec_waste": 29658,
+          "spec_calls": 2160,
+          "spec_pairs": 9540,
+          "spec_macro_hit": 54,
+          "spec_macro_saved": 87,
+          "spec_inner_hit": 231,
+          "spec_inner_saved": 55,
+          "dynamic_entries": 400,
+          "dynamic_returns": 170,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 60,
+          "hot_virtual": 0,
+          "hot_quotes": 8,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 4,
+          "hot_commit": 0,
+          "hot_scope": 47,
+          "hot_lexical": 701,
+          "composed_calls": 0
+        }
+      },
+      {
+        "op": "ten-literals",
+        "ms": 7.652832999999987,
+        "pairs": 16281,
+        "value": [
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x"
+        ],
+        "stats": {
+          "enters": 754,
+          "calls": 480,
+          "returns": 283,
+          "edges": 32,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 10,
+          "library_hits": 0,
+          "cached": 81,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 74,
+          "spec_attempt": 400,
+          "spec_hit": 327,
+          "spec_waste": 29658,
+          "spec_calls": 2160,
+          "spec_pairs": 9540,
+          "spec_macro_hit": 54,
+          "spec_macro_saved": 87,
+          "spec_inner_hit": 231,
+          "spec_inner_saved": 55,
+          "dynamic_entries": 400,
+          "dynamic_returns": 170,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 60,
+          "hot_virtual": 0,
+          "hot_quotes": 8,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 4,
+          "hot_commit": 0,
+          "hot_scope": 47,
+          "hot_lexical": 701,
+          "composed_calls": 0
+        }
+      },
+      {
+        "op": "ten-literals",
+        "ms": 7.346457999999984,
+        "pairs": 16281,
+        "value": [
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x"
+        ],
+        "stats": {
+          "enters": 754,
+          "calls": 480,
+          "returns": 283,
+          "edges": 32,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 10,
+          "library_hits": 0,
+          "cached": 81,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 74,
+          "spec_attempt": 400,
+          "spec_hit": 327,
+          "spec_waste": 29658,
+          "spec_calls": 2160,
+          "spec_pairs": 9540,
+          "spec_macro_hit": 54,
+          "spec_macro_saved": 87,
+          "spec_inner_hit": 231,
+          "spec_inner_saved": 55,
+          "dynamic_entries": 400,
+          "dynamic_returns": 170,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 60,
+          "hot_virtual": 0,
+          "hot_quotes": 8,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 4,
+          "hot_commit": 0,
+          "hot_scope": 47,
+          "hot_lexical": 701,
+          "composed_calls": 0
+        }
+      },
+      {
+        "op": "ten-literals",
+        "ms": 7.591165999999987,
+        "pairs": 16281,
+        "value": [
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x"
+        ],
+        "stats": {
+          "enters": 754,
+          "calls": 480,
+          "returns": 283,
+          "edges": 32,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 10,
+          "library_hits": 0,
+          "cached": 81,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 74,
+          "spec_attempt": 400,
+          "spec_hit": 327,
+          "spec_waste": 29658,
+          "spec_calls": 2160,
+          "spec_pairs": 9540,
+          "spec_macro_hit": 54,
+          "spec_macro_saved": 87,
+          "spec_inner_hit": 231,
+          "spec_inner_saved": 55,
+          "dynamic_entries": 400,
+          "dynamic_returns": 170,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 60,
+          "hot_virtual": 0,
+          "hot_quotes": 8,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 4,
+          "hot_commit": 0,
+          "hot_scope": 47,
+          "hot_lexical": 701,
+          "composed_calls": 0
+        }
+      }
+    ],
+    "ten-coins": [
+      {
+        "op": "ten-coins",
+        "ms": 7.291958000000022,
+        "pairs": 16689,
+        "value": [
+          "t",
+          null,
+          null,
+          "t",
+          null,
+          null,
+          null,
+          "t",
+          null,
+          "t"
+        ],
+        "stats": {
+          "enters": 779,
+          "calls": 480,
+          "returns": 287,
+          "edges": 40,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 10,
+          "library_hits": 0,
+          "cached": 81,
+          "recorded": 2,
+          "saved_pairs": 0,
+          "starts": 77,
+          "spec_attempt": 400,
+          "spec_hit": 327,
+          "spec_waste": 29693,
+          "spec_calls": 2160,
+          "spec_pairs": 9540,
+          "spec_macro_hit": 54,
+          "spec_macro_saved": 87,
+          "spec_inner_hit": 231,
+          "spec_inner_saved": 55,
+          "dynamic_entries": 400,
+          "dynamic_returns": 170,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 60,
+          "hot_virtual": 0,
+          "hot_quotes": 8,
+          "hot_draw": 35,
+          "hot_undo": 35,
+          "hot_local": 4,
+          "hot_commit": 0,
+          "hot_scope": 47,
+          "hot_lexical": 701,
+          "composed_calls": 0
+        }
+      },
+      {
+        "op": "ten-coins",
+        "ms": 8.466250000000002,
+        "pairs": 16689,
+        "value": [
+          "t",
+          null,
+          null,
+          "t",
+          null,
+          null,
+          null,
+          "t",
+          null,
+          "t"
+        ],
+        "stats": {
+          "enters": 779,
+          "calls": 480,
+          "returns": 287,
+          "edges": 40,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 10,
+          "library_hits": 0,
+          "cached": 81,
+          "recorded": 2,
+          "saved_pairs": 0,
+          "starts": 77,
+          "spec_attempt": 400,
+          "spec_hit": 327,
+          "spec_waste": 29693,
+          "spec_calls": 2160,
+          "spec_pairs": 9540,
+          "spec_macro_hit": 54,
+          "spec_macro_saved": 87,
+          "spec_inner_hit": 231,
+          "spec_inner_saved": 55,
+          "dynamic_entries": 400,
+          "dynamic_returns": 170,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 60,
+          "hot_virtual": 0,
+          "hot_quotes": 8,
+          "hot_draw": 35,
+          "hot_undo": 35,
+          "hot_local": 4,
+          "hot_commit": 0,
+          "hot_scope": 47,
+          "hot_lexical": 701,
+          "composed_calls": 0
+        }
+      },
+      {
+        "op": "ten-coins",
+        "ms": 7.29808300000002,
+        "pairs": 16689,
+        "value": [
+          "t",
+          null,
+          null,
+          "t",
+          null,
+          null,
+          null,
+          "t",
+          null,
+          "t"
+        ],
+        "stats": {
+          "enters": 779,
+          "calls": 480,
+          "returns": 287,
+          "edges": 40,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 10,
+          "library_hits": 0,
+          "cached": 81,
+          "recorded": 2,
+          "saved_pairs": 0,
+          "starts": 77,
+          "spec_attempt": 400,
+          "spec_hit": 327,
+          "spec_waste": 29693,
+          "spec_calls": 2160,
+          "spec_pairs": 9540,
+          "spec_macro_hit": 54,
+          "spec_macro_saved": 87,
+          "spec_inner_hit": 231,
+          "spec_inner_saved": 55,
+          "dynamic_entries": 400,
+          "dynamic_returns": 170,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 60,
+          "hot_virtual": 0,
+          "hot_quotes": 8,
+          "hot_draw": 35,
+          "hot_undo": 35,
+          "hot_local": 4,
+          "hot_commit": 0,
+          "hot_scope": 47,
+          "hot_lexical": 701,
+          "composed_calls": 0
+        }
+      },
+      {
+        "op": "ten-coins",
+        "ms": 7.18462500000004,
+        "pairs": 16689,
+        "value": [
+          "t",
+          null,
+          null,
+          "t",
+          null,
+          null,
+          null,
+          "t",
+          null,
+          "t"
+        ],
+        "stats": {
+          "enters": 779,
+          "calls": 480,
+          "returns": 287,
+          "edges": 40,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 10,
+          "library_hits": 0,
+          "cached": 81,
+          "recorded": 2,
+          "saved_pairs": 0,
+          "starts": 77,
+          "spec_attempt": 400,
+          "spec_hit": 327,
+          "spec_waste": 29693,
+          "spec_calls": 2160,
+          "spec_pairs": 9540,
+          "spec_macro_hit": 54,
+          "spec_macro_saved": 87,
+          "spec_inner_hit": 231,
+          "spec_inner_saved": 55,
+          "dynamic_entries": 400,
+          "dynamic_returns": 170,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 60,
+          "hot_virtual": 0,
+          "hot_quotes": 8,
+          "hot_draw": 35,
+          "hot_undo": 35,
+          "hot_local": 4,
+          "hot_commit": 0,
+          "hot_scope": 47,
+          "hot_lexical": 701,
+          "composed_calls": 0
+        }
+      }
+    ],
+    "four-bits": [
+      {
+        "op": "four-bits",
+        "ms": 3.1332500000000323,
+        "pairs": 412,
+        "value": [
+          {
+            "char": "0"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "0"
+          }
+        ],
+        "stats": {
+          "enters": 19,
+          "calls": 510,
+          "returns": 9,
+          "edges": 1,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 14,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 4,
+          "spec_attempt": 7,
+          "spec_hit": 7,
+          "spec_waste": 0,
+          "spec_calls": 1886,
+          "spec_pairs": 6365,
+          "spec_macro_hit": 17,
+          "spec_macro_saved": 25,
+          "spec_inner_hit": 14,
+          "spec_inner_saved": 32,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 9,
+          "hot_virtual": 0,
+          "hot_quotes": 5,
+          "hot_draw": 4,
+          "hot_undo": 0,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 4,
+          "hot_lexical": 134,
+          "composed_calls": 0
+        }
+      },
+      {
+        "op": "four-bits",
+        "ms": 3.3262080000000083,
+        "pairs": 412,
+        "value": [
+          {
+            "char": "0"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "0"
+          }
+        ],
+        "stats": {
+          "enters": 19,
+          "calls": 510,
+          "returns": 9,
+          "edges": 1,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 14,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 4,
+          "spec_attempt": 7,
+          "spec_hit": 7,
+          "spec_waste": 0,
+          "spec_calls": 1886,
+          "spec_pairs": 6365,
+          "spec_macro_hit": 17,
+          "spec_macro_saved": 25,
+          "spec_inner_hit": 14,
+          "spec_inner_saved": 32,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 9,
+          "hot_virtual": 0,
+          "hot_quotes": 5,
+          "hot_draw": 4,
+          "hot_undo": 0,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 4,
+          "hot_lexical": 134,
+          "composed_calls": 0
+        }
+      },
+      {
+        "op": "four-bits",
+        "ms": 3.2735830000000306,
+        "pairs": 412,
+        "value": [
+          {
+            "char": "0"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "0"
+          }
+        ],
+        "stats": {
+          "enters": 19,
+          "calls": 510,
+          "returns": 9,
+          "edges": 1,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 14,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 4,
+          "spec_attempt": 7,
+          "spec_hit": 7,
+          "spec_waste": 0,
+          "spec_calls": 1886,
+          "spec_pairs": 6365,
+          "spec_macro_hit": 17,
+          "spec_macro_saved": 25,
+          "spec_inner_hit": 14,
+          "spec_inner_saved": 32,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 9,
+          "hot_virtual": 0,
+          "hot_quotes": 5,
+          "hot_draw": 4,
+          "hot_undo": 0,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 4,
+          "hot_lexical": 134,
+          "composed_calls": 0
+        }
+      },
+      {
+        "op": "four-bits",
+        "ms": 3.190499999999986,
+        "pairs": 412,
+        "value": [
+          {
+            "char": "0"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "0"
+          }
+        ],
+        "stats": {
+          "enters": 19,
+          "calls": 510,
+          "returns": 9,
+          "edges": 1,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 14,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 4,
+          "spec_attempt": 7,
+          "spec_hit": 7,
+          "spec_waste": 0,
+          "spec_calls": 1886,
+          "spec_pairs": 6365,
+          "spec_macro_hit": 17,
+          "spec_macro_saved": 25,
+          "spec_inner_hit": 14,
+          "spec_inner_saved": 32,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 9,
+          "hot_virtual": 0,
+          "hot_quotes": 5,
+          "hot_draw": 4,
+          "hot_undo": 0,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 4,
+          "hot_lexical": 134,
+          "composed_calls": 0
+        }
+      }
+    ],
+    "read-four": [
+      {
+        "op": "read-four",
+        "ms": 9.491708999999958,
+        "pairs": 4770,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 229,
+          "calls": 398,
+          "returns": 90,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 103,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 43,
+          "spec_attempt": 169,
+          "spec_hit": 134,
+          "spec_waste": 51596,
+          "spec_calls": 1453,
+          "spec_pairs": 6692,
+          "spec_macro_hit": 602,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 711,
+          "spec_inner_saved": 316,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 0,
+          "hot_virtual": 0,
+          "hot_quotes": 40,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1458,
+          "composed_calls": 9
+        }
+      },
+      {
+        "op": "read-four",
+        "ms": 9.444291000000021,
+        "pairs": 4770,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 229,
+          "calls": 398,
+          "returns": 90,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 103,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 43,
+          "spec_attempt": 169,
+          "spec_hit": 134,
+          "spec_waste": 51596,
+          "spec_calls": 1453,
+          "spec_pairs": 6692,
+          "spec_macro_hit": 602,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 711,
+          "spec_inner_saved": 316,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 0,
+          "hot_virtual": 0,
+          "hot_quotes": 40,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1458,
+          "composed_calls": 9
+        }
+      },
+      {
+        "op": "read-four",
+        "ms": 9.495666000000028,
+        "pairs": 4770,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 229,
+          "calls": 398,
+          "returns": 90,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 103,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 43,
+          "spec_attempt": 169,
+          "spec_hit": 134,
+          "spec_waste": 51596,
+          "spec_calls": 1453,
+          "spec_pairs": 6692,
+          "spec_macro_hit": 602,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 711,
+          "spec_inner_saved": 316,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 0,
+          "hot_virtual": 0,
+          "hot_quotes": 40,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1458,
+          "composed_calls": 9
+        }
+      },
+      {
+        "op": "read-four",
+        "ms": 9.542374999999993,
+        "pairs": 4770,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 229,
+          "calls": 398,
+          "returns": 90,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 103,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 43,
+          "spec_attempt": 169,
+          "spec_hit": 134,
+          "spec_waste": 51596,
+          "spec_calls": 1453,
+          "spec_pairs": 6692,
+          "spec_macro_hit": 602,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 711,
+          "spec_inner_saved": 316,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 0,
+          "hot_virtual": 0,
+          "hot_quotes": 40,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1458,
+          "composed_calls": 9
+        }
+      }
+    ],
+    "clog": [
+      {
+        "op": "clog",
+        "ms": 9.138917000000049,
+        "pairs": 1272,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 45,
+          "calls": 1123,
+          "returns": 27,
+          "edges": 4,
+          "frames": 6,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 180,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 8,
+          "spec_attempt": 64,
+          "spec_hit": 48,
+          "spec_waste": 83306,
+          "spec_calls": 4323,
+          "spec_pairs": 14601,
+          "spec_macro_hit": 627,
+          "spec_macro_saved": 34,
+          "spec_inner_hit": 764,
+          "spec_inner_saved": 1156,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 8,
+          "hot_virtual": 0,
+          "hot_quotes": 76,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 1432,
+          "composed_calls": 7
+        }
+      },
+      {
+        "op": "clog",
+        "ms": 8.979874999999993,
+        "pairs": 1272,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 45,
+          "calls": 1123,
+          "returns": 27,
+          "edges": 4,
+          "frames": 6,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 180,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 8,
+          "spec_attempt": 64,
+          "spec_hit": 48,
+          "spec_waste": 83306,
+          "spec_calls": 4323,
+          "spec_pairs": 14601,
+          "spec_macro_hit": 627,
+          "spec_macro_saved": 34,
+          "spec_inner_hit": 764,
+          "spec_inner_saved": 1156,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 8,
+          "hot_virtual": 0,
+          "hot_quotes": 76,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 1432,
+          "composed_calls": 7
+        }
+      },
+      {
+        "op": "clog",
+        "ms": 9.15954099999999,
+        "pairs": 1272,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 45,
+          "calls": 1123,
+          "returns": 27,
+          "edges": 4,
+          "frames": 6,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 180,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 8,
+          "spec_attempt": 64,
+          "spec_hit": 48,
+          "spec_waste": 83306,
+          "spec_calls": 4323,
+          "spec_pairs": 14601,
+          "spec_macro_hit": 627,
+          "spec_macro_saved": 34,
+          "spec_inner_hit": 764,
+          "spec_inner_saved": 1156,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 8,
+          "hot_virtual": 0,
+          "hot_quotes": 76,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 1432,
+          "composed_calls": 7
+        }
+      },
+      {
+        "op": "clog",
+        "ms": 9.16420800000003,
+        "pairs": 1272,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 45,
+          "calls": 1123,
+          "returns": 27,
+          "edges": 4,
+          "frames": 6,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 180,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 8,
+          "spec_attempt": 64,
+          "spec_hit": 48,
+          "spec_waste": 83306,
+          "spec_calls": 4323,
+          "spec_pairs": 14601,
+          "spec_macro_hit": 627,
+          "spec_macro_saved": 34,
+          "spec_inner_hit": 764,
+          "spec_inner_saved": 1156,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 8,
+          "hot_virtual": 0,
+          "hot_quotes": 76,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 1432,
+          "composed_calls": 7
+        }
+      }
+    ],
+    "one-randlen": [
+      {
+        "op": "one-randlen",
+        "ms": 10.394625000000019,
+        "pairs": 5147,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 245,
+          "calls": 690,
+          "returns": 98,
+          "edges": 23,
+          "frames": 12,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 106,
+          "recorded": 2,
+          "saved_pairs": 0,
+          "starts": 48,
+          "spec_attempt": 174,
+          "spec_hit": 139,
+          "spec_waste": 54293,
+          "spec_calls": 2647,
+          "spec_pairs": 10591,
+          "spec_macro_hit": 581,
+          "spec_macro_saved": 100,
+          "spec_inner_hit": 693,
+          "spec_inner_saved": 346,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 10,
+          "hot_virtual": 0,
+          "hot_quotes": 47,
+          "hot_draw": 5,
+          "hot_undo": 1,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 16,
+          "hot_lexical": 1490,
+          "composed_calls": 9
+        }
+      },
+      {
+        "op": "one-randlen",
+        "ms": 10.057084000000032,
+        "pairs": 5147,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 245,
+          "calls": 690,
+          "returns": 98,
+          "edges": 23,
+          "frames": 12,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 106,
+          "recorded": 2,
+          "saved_pairs": 0,
+          "starts": 48,
+          "spec_attempt": 174,
+          "spec_hit": 139,
+          "spec_waste": 54293,
+          "spec_calls": 2647,
+          "spec_pairs": 10591,
+          "spec_macro_hit": 581,
+          "spec_macro_saved": 100,
+          "spec_inner_hit": 693,
+          "spec_inner_saved": 346,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 10,
+          "hot_virtual": 0,
+          "hot_quotes": 47,
+          "hot_draw": 5,
+          "hot_undo": 1,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 16,
+          "hot_lexical": 1490,
+          "composed_calls": 9
+        }
+      },
+      {
+        "op": "one-randlen",
+        "ms": 10.597958000000006,
+        "pairs": 5147,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 245,
+          "calls": 690,
+          "returns": 98,
+          "edges": 23,
+          "frames": 12,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 106,
+          "recorded": 2,
+          "saved_pairs": 0,
+          "starts": 48,
+          "spec_attempt": 174,
+          "spec_hit": 139,
+          "spec_waste": 54293,
+          "spec_calls": 2647,
+          "spec_pairs": 10591,
+          "spec_macro_hit": 581,
+          "spec_macro_saved": 100,
+          "spec_inner_hit": 693,
+          "spec_inner_saved": 346,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 10,
+          "hot_virtual": 0,
+          "hot_quotes": 47,
+          "hot_draw": 5,
+          "hot_undo": 1,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 16,
+          "hot_lexical": 1490,
+          "composed_calls": 9
+        }
+      },
+      {
+        "op": "one-randlen",
+        "ms": 10.120834000000002,
+        "pairs": 5147,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 245,
+          "calls": 690,
+          "returns": 98,
+          "edges": 23,
+          "frames": 12,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 106,
+          "recorded": 2,
+          "saved_pairs": 0,
+          "starts": 48,
+          "spec_attempt": 174,
+          "spec_hit": 139,
+          "spec_waste": 54293,
+          "spec_calls": 2647,
+          "spec_pairs": 10591,
+          "spec_macro_hit": 581,
+          "spec_macro_saved": 100,
+          "spec_inner_hit": 693,
+          "spec_inner_saved": 346,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 10,
+          "hot_virtual": 0,
+          "hot_quotes": 47,
+          "hot_draw": 5,
+          "hot_undo": 1,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 16,
+          "hot_lexical": 1490,
+          "composed_calls": 9
+        }
+      }
+    ],
+    "one-rand": [
+      {
+        "op": "one-rand",
+        "ms": 13.742832999999962,
+        "pairs": 6576,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 304,
+          "calls": 1849,
+          "returns": 131,
+          "edges": 29,
+          "frames": 19,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 276,
+          "recorded": 5,
+          "saved_pairs": 0,
+          "starts": 61,
+          "spec_attempt": 241,
+          "spec_hit": 190,
+          "spec_waste": 135161,
+          "spec_calls": 7081,
+          "spec_pairs": 25112,
+          "spec_macro_hit": 1181,
+          "spec_macro_saved": 134,
+          "spec_inner_hit": 1439,
+          "spec_inner_saved": 1481,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 22,
+          "hot_virtual": 0,
+          "hot_quotes": 116,
+          "hot_draw": 5,
+          "hot_undo": 1,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 17,
+          "hot_lexical": 2861,
+          "composed_calls": 17
+        }
+      },
+      {
+        "op": "one-rand",
+        "ms": 13.773458000000005,
+        "pairs": 6576,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 304,
+          "calls": 1849,
+          "returns": 131,
+          "edges": 29,
+          "frames": 19,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 276,
+          "recorded": 5,
+          "saved_pairs": 0,
+          "starts": 61,
+          "spec_attempt": 241,
+          "spec_hit": 190,
+          "spec_waste": 135161,
+          "spec_calls": 7081,
+          "spec_pairs": 25112,
+          "spec_macro_hit": 1181,
+          "spec_macro_saved": 134,
+          "spec_inner_hit": 1439,
+          "spec_inner_saved": 1481,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 22,
+          "hot_virtual": 0,
+          "hot_quotes": 116,
+          "hot_draw": 5,
+          "hot_undo": 1,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 17,
+          "hot_lexical": 2861,
+          "composed_calls": 17
+        }
+      },
+      {
+        "op": "one-rand",
+        "ms": 14.056790999999976,
+        "pairs": 6576,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 304,
+          "calls": 1849,
+          "returns": 131,
+          "edges": 29,
+          "frames": 19,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 276,
+          "recorded": 5,
+          "saved_pairs": 0,
+          "starts": 61,
+          "spec_attempt": 241,
+          "spec_hit": 190,
+          "spec_waste": 135161,
+          "spec_calls": 7081,
+          "spec_pairs": 25112,
+          "spec_macro_hit": 1181,
+          "spec_macro_saved": 134,
+          "spec_inner_hit": 1439,
+          "spec_inner_saved": 1481,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 22,
+          "hot_virtual": 0,
+          "hot_quotes": 116,
+          "hot_draw": 5,
+          "hot_undo": 1,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 17,
+          "hot_lexical": 2861,
+          "composed_calls": 17
+        }
+      },
+      {
+        "op": "one-rand",
+        "ms": 14.041041000000007,
+        "pairs": 6576,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 304,
+          "calls": 1849,
+          "returns": 131,
+          "edges": 29,
+          "frames": 19,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 276,
+          "recorded": 5,
+          "saved_pairs": 0,
+          "starts": 61,
+          "spec_attempt": 241,
+          "spec_hit": 190,
+          "spec_waste": 135161,
+          "spec_calls": 7081,
+          "spec_pairs": 25112,
+          "spec_macro_hit": 1181,
+          "spec_macro_saved": 134,
+          "spec_inner_hit": 1439,
+          "spec_inner_saved": 1481,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 22,
+          "hot_virtual": 0,
+          "hot_quotes": 116,
+          "hot_draw": 5,
+          "hot_undo": 1,
+          "hot_local": 4,
+          "hot_commit": 4,
+          "hot_scope": 17,
+          "hot_lexical": 2861,
+          "composed_calls": 17
+        }
+      }
+    ]
+  },
+  "native-loop": {
+    "ten-literals": [
+      {
+        "op": "ten-literals",
+        "ms": 1.2227080000000115,
+        "pairs": 128,
+        "value": [
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x"
+        ],
+        "stats": {
+          "enters": 3,
+          "calls": 21,
+          "returns": 2,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 82,
+          "spec_pairs": 422,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 21,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "ten-literals",
+        "ms": 1.2641659999999888,
+        "pairs": 128,
+        "value": [
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x"
+        ],
+        "stats": {
+          "enters": 3,
+          "calls": 21,
+          "returns": 2,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 82,
+          "spec_pairs": 422,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 21,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "ten-literals",
+        "ms": 1.3214590000000044,
+        "pairs": 128,
+        "value": [
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x"
+        ],
+        "stats": {
+          "enters": 3,
+          "calls": 21,
+          "returns": 2,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 82,
+          "spec_pairs": 422,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 21,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "ten-literals",
+        "ms": 1.299333000000047,
+        "pairs": 128,
+        "value": [
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x"
+        ],
+        "stats": {
+          "enters": 3,
+          "calls": 21,
+          "returns": 2,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 82,
+          "spec_pairs": 422,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 21,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      }
+    ],
+    "ten-coins": [
+      {
+        "op": "ten-coins",
+        "ms": 1.3089579999999614,
+        "pairs": 145,
+        "value": [
+          "t",
+          null,
+          null,
+          "t",
+          null,
+          null,
+          null,
+          "t",
+          null,
+          "t"
+        ],
+        "stats": {
+          "enters": 4,
+          "calls": 21,
+          "returns": 3,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 92,
+          "spec_pairs": 422,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 21,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 10,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "ten-coins",
+        "ms": 1.3339579999999955,
+        "pairs": 145,
+        "value": [
+          "t",
+          null,
+          null,
+          "t",
+          null,
+          null,
+          null,
+          "t",
+          null,
+          "t"
+        ],
+        "stats": {
+          "enters": 4,
+          "calls": 21,
+          "returns": 3,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 92,
+          "spec_pairs": 422,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 21,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 10,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "ten-coins",
+        "ms": 1.3579579999999964,
+        "pairs": 145,
+        "value": [
+          "t",
+          null,
+          null,
+          "t",
+          null,
+          null,
+          null,
+          "t",
+          null,
+          "t"
+        ],
+        "stats": {
+          "enters": 4,
+          "calls": 21,
+          "returns": 3,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 92,
+          "spec_pairs": 422,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 21,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 10,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "ten-coins",
+        "ms": 1.3572500000000218,
+        "pairs": 145,
+        "value": [
+          "t",
+          null,
+          null,
+          "t",
+          null,
+          null,
+          null,
+          "t",
+          null,
+          "t"
+        ],
+        "stats": {
+          "enters": 4,
+          "calls": 21,
+          "returns": 3,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 92,
+          "spec_pairs": 422,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 21,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 10,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      }
+    ],
+    "four-bits": [
+      {
+        "op": "four-bits",
+        "ms": 1.3262920000000236,
+        "pairs": 156,
+        "value": [
+          {
+            "char": "0"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "0"
+          }
+        ],
+        "stats": {
+          "enters": 5,
+          "calls": 9,
+          "returns": 4,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 38,
+          "spec_pairs": 137,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 9,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 4,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "four-bits",
+        "ms": 1.2957920000000058,
+        "pairs": 156,
+        "value": [
+          {
+            "char": "0"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "0"
+          }
+        ],
+        "stats": {
+          "enters": 5,
+          "calls": 9,
+          "returns": 4,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 38,
+          "spec_pairs": 137,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 9,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 4,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "four-bits",
+        "ms": 1.3686250000000086,
+        "pairs": 156,
+        "value": [
+          {
+            "char": "0"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "0"
+          }
+        ],
+        "stats": {
+          "enters": 5,
+          "calls": 9,
+          "returns": 4,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 38,
+          "spec_pairs": 137,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 9,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 4,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "four-bits",
+        "ms": 1.3501249999999914,
+        "pairs": 156,
+        "value": [
+          {
+            "char": "0"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "1"
+          },
+          {
+            "char": "0"
+          }
+        ],
+        "stats": {
+          "enters": 5,
+          "calls": 9,
+          "returns": 4,
+          "edges": 0,
+          "frames": 0,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 0,
+          "recorded": 0,
+          "saved_pairs": 0,
+          "starts": 0,
+          "spec_attempt": 1,
+          "spec_hit": 1,
+          "spec_waste": 0,
+          "spec_calls": 38,
+          "spec_pairs": 137,
+          "spec_macro_hit": 0,
+          "spec_macro_saved": 0,
+          "spec_inner_hit": 0,
+          "spec_inner_saved": 0,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 9,
+          "hot_virtual": 0,
+          "hot_quotes": 0,
+          "hot_draw": 4,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 0,
+          "composed_calls": 0,
+          "expanded_runs": 1,
+          "expanded_hit": 1,
+          "expanded_turns": 0
+        }
+      }
+    ],
+    "read-four": [
+      {
+        "op": "read-four",
+        "ms": 9.44620900000001,
+        "pairs": 4770,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 229,
+          "calls": 398,
+          "returns": 90,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 103,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 43,
+          "spec_attempt": 169,
+          "spec_hit": 134,
+          "spec_waste": 51596,
+          "spec_calls": 1453,
+          "spec_pairs": 6692,
+          "spec_macro_hit": 602,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 711,
+          "spec_inner_saved": 316,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 0,
+          "hot_virtual": 0,
+          "hot_quotes": 40,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1458,
+          "composed_calls": 9,
+          "expanded_runs": 0,
+          "expanded_hit": 0,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "read-four",
+        "ms": 9.478666999999973,
+        "pairs": 4770,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 229,
+          "calls": 398,
+          "returns": 90,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 103,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 43,
+          "spec_attempt": 169,
+          "spec_hit": 134,
+          "spec_waste": 51596,
+          "spec_calls": 1453,
+          "spec_pairs": 6692,
+          "spec_macro_hit": 602,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 711,
+          "spec_inner_saved": 316,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 0,
+          "hot_virtual": 0,
+          "hot_quotes": 40,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1458,
+          "composed_calls": 9,
+          "expanded_runs": 0,
+          "expanded_hit": 0,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "read-four",
+        "ms": 9.449582999999961,
+        "pairs": 4770,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 229,
+          "calls": 398,
+          "returns": 90,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 103,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 43,
+          "spec_attempt": 169,
+          "spec_hit": 134,
+          "spec_waste": 51596,
+          "spec_calls": 1453,
+          "spec_pairs": 6692,
+          "spec_macro_hit": 602,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 711,
+          "spec_inner_saved": 316,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 0,
+          "hot_virtual": 0,
+          "hot_quotes": 40,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1458,
+          "composed_calls": 9,
+          "expanded_runs": 0,
+          "expanded_hit": 0,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "read-four",
+        "ms": 9.11458399999998,
+        "pairs": 4770,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 229,
+          "calls": 398,
+          "returns": 90,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 103,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 43,
+          "spec_attempt": 169,
+          "spec_hit": 134,
+          "spec_waste": 51596,
+          "spec_calls": 1453,
+          "spec_pairs": 6692,
+          "spec_macro_hit": 602,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 711,
+          "spec_inner_saved": 316,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 0,
+          "hot_virtual": 0,
+          "hot_quotes": 40,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1458,
+          "composed_calls": 9,
+          "expanded_runs": 0,
+          "expanded_hit": 0,
+          "expanded_turns": 0
+        }
+      }
+    ],
+    "clog": [
+      {
+        "op": "clog",
+        "ms": 9.009457999999995,
+        "pairs": 1272,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 45,
+          "calls": 1123,
+          "returns": 27,
+          "edges": 4,
+          "frames": 6,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 180,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 8,
+          "spec_attempt": 64,
+          "spec_hit": 48,
+          "spec_waste": 83306,
+          "spec_calls": 4323,
+          "spec_pairs": 14601,
+          "spec_macro_hit": 627,
+          "spec_macro_saved": 34,
+          "spec_inner_hit": 764,
+          "spec_inner_saved": 1156,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 8,
+          "hot_virtual": 0,
+          "hot_quotes": 76,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 1432,
+          "composed_calls": 7,
+          "expanded_runs": 0,
+          "expanded_hit": 0,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "clog",
+        "ms": 8.985291999999959,
+        "pairs": 1272,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 45,
+          "calls": 1123,
+          "returns": 27,
+          "edges": 4,
+          "frames": 6,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 180,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 8,
+          "spec_attempt": 64,
+          "spec_hit": 48,
+          "spec_waste": 83306,
+          "spec_calls": 4323,
+          "spec_pairs": 14601,
+          "spec_macro_hit": 627,
+          "spec_macro_saved": 34,
+          "spec_inner_hit": 764,
+          "spec_inner_saved": 1156,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 8,
+          "hot_virtual": 0,
+          "hot_quotes": 76,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 1432,
+          "composed_calls": 7,
+          "expanded_runs": 0,
+          "expanded_hit": 0,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "clog",
+        "ms": 9.567250000000001,
+        "pairs": 1272,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 45,
+          "calls": 1123,
+          "returns": 27,
+          "edges": 4,
+          "frames": 6,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 180,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 8,
+          "spec_attempt": 64,
+          "spec_hit": 48,
+          "spec_waste": 83306,
+          "spec_calls": 4323,
+          "spec_pairs": 14601,
+          "spec_macro_hit": 627,
+          "spec_macro_saved": 34,
+          "spec_inner_hit": 764,
+          "spec_inner_saved": 1156,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 8,
+          "hot_virtual": 0,
+          "hot_quotes": 76,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 1432,
+          "composed_calls": 7,
+          "expanded_runs": 0,
+          "expanded_hit": 0,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "clog",
+        "ms": 9.23079100000001,
+        "pairs": 1272,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 45,
+          "calls": 1123,
+          "returns": 27,
+          "edges": 4,
+          "frames": 6,
+          "world_scans": 1,
+          "local_writes": 0,
+          "library_hits": 0,
+          "cached": 180,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 8,
+          "spec_attempt": 64,
+          "spec_hit": 48,
+          "spec_waste": 83306,
+          "spec_calls": 4323,
+          "spec_pairs": 14601,
+          "spec_macro_hit": 627,
+          "spec_macro_saved": 34,
+          "spec_inner_hit": 764,
+          "spec_inner_saved": 1156,
+          "dynamic_entries": 0,
+          "dynamic_returns": 0,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 8,
+          "hot_virtual": 0,
+          "hot_quotes": 76,
+          "hot_draw": 0,
+          "hot_undo": 0,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 0,
+          "hot_lexical": 1432,
+          "composed_calls": 7,
+          "expanded_runs": 0,
+          "expanded_hit": 0,
+          "expanded_turns": 0
+        }
+      }
+    ],
+    "one-randlen": [
+      {
+        "op": "one-randlen",
+        "ms": 11.067833000000007,
+        "pairs": 4817,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 231,
+          "calls": 372,
+          "returns": 92,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 95,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 44,
+          "spec_attempt": 171,
+          "spec_hit": 135,
+          "spec_waste": 53954,
+          "spec_calls": 1360,
+          "spec_pairs": 6389,
+          "spec_macro_hit": 633,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 743,
+          "spec_inner_saved": 317,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 18,
+          "hot_virtual": 0,
+          "hot_quotes": 42,
+          "hot_draw": 8,
+          "hot_undo": 4,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1498,
+          "composed_calls": 9,
+          "expanded_runs": 2,
+          "expanded_hit": 2,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "one-randlen",
+        "ms": 10.00162499999999,
+        "pairs": 4817,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 231,
+          "calls": 372,
+          "returns": 92,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 95,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 44,
+          "spec_attempt": 171,
+          "spec_hit": 135,
+          "spec_waste": 53954,
+          "spec_calls": 1360,
+          "spec_pairs": 6389,
+          "spec_macro_hit": 633,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 743,
+          "spec_inner_saved": 317,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 18,
+          "hot_virtual": 0,
+          "hot_quotes": 42,
+          "hot_draw": 8,
+          "hot_undo": 4,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1498,
+          "composed_calls": 9,
+          "expanded_runs": 2,
+          "expanded_hit": 2,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "one-randlen",
+        "ms": 10.013749999999959,
+        "pairs": 4817,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 231,
+          "calls": 372,
+          "returns": 92,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 95,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 44,
+          "spec_attempt": 171,
+          "spec_hit": 135,
+          "spec_waste": 53954,
+          "spec_calls": 1360,
+          "spec_pairs": 6389,
+          "spec_macro_hit": 633,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 743,
+          "spec_inner_saved": 317,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 18,
+          "hot_virtual": 0,
+          "hot_quotes": 42,
+          "hot_draw": 8,
+          "hot_undo": 4,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1498,
+          "composed_calls": 9,
+          "expanded_runs": 2,
+          "expanded_hit": 2,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "one-randlen",
+        "ms": 9.83624999999995,
+        "pairs": 4817,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 231,
+          "calls": 372,
+          "returns": 92,
+          "edges": 23,
+          "frames": 10,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 95,
+          "recorded": 1,
+          "saved_pairs": 0,
+          "starts": 44,
+          "spec_attempt": 171,
+          "spec_hit": 135,
+          "spec_waste": 53954,
+          "spec_calls": 1360,
+          "spec_pairs": 6389,
+          "spec_macro_hit": 633,
+          "spec_macro_saved": 69,
+          "spec_inner_hit": 743,
+          "spec_inner_saved": 317,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 18,
+          "hot_virtual": 0,
+          "hot_quotes": 42,
+          "hot_draw": 8,
+          "hot_undo": 4,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 1498,
+          "composed_calls": 9,
+          "expanded_runs": 2,
+          "expanded_hit": 2,
+          "expanded_turns": 0
+        }
+      }
+    ],
+    "one-rand": [
+      {
+        "op": "one-rand",
+        "ms": 14.483249999999998,
+        "pairs": 6246,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 290,
+          "calls": 1568,
+          "returns": 125,
+          "edges": 29,
+          "frames": 17,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 264,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 57,
+          "spec_attempt": 238,
+          "spec_hit": 186,
+          "spec_waste": 133160,
+          "spec_calls": 5971,
+          "spec_pairs": 21356,
+          "spec_macro_hit": 1246,
+          "spec_macro_saved": 83,
+          "spec_inner_hit": 1470,
+          "spec_inner_saved": 1443,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 30,
+          "hot_virtual": 0,
+          "hot_quotes": 108,
+          "hot_draw": 8,
+          "hot_undo": 4,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 2815,
+          "composed_calls": 17,
+          "expanded_runs": 2,
+          "expanded_hit": 2,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "one-rand",
+        "ms": 13.497290999999962,
+        "pairs": 6246,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 290,
+          "calls": 1568,
+          "returns": 125,
+          "edges": 29,
+          "frames": 17,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 264,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 57,
+          "spec_attempt": 238,
+          "spec_hit": 186,
+          "spec_waste": 133160,
+          "spec_calls": 5971,
+          "spec_pairs": 21356,
+          "spec_macro_hit": 1246,
+          "spec_macro_saved": 83,
+          "spec_inner_hit": 1470,
+          "spec_inner_saved": 1443,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 30,
+          "hot_virtual": 0,
+          "hot_quotes": 108,
+          "hot_draw": 8,
+          "hot_undo": 4,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 2815,
+          "composed_calls": 17,
+          "expanded_runs": 2,
+          "expanded_hit": 2,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "one-rand",
+        "ms": 13.72954199999998,
+        "pairs": 6246,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 290,
+          "calls": 1568,
+          "returns": 125,
+          "edges": 29,
+          "frames": 17,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 264,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 57,
+          "spec_attempt": 238,
+          "spec_hit": 186,
+          "spec_waste": 133160,
+          "spec_calls": 5971,
+          "spec_pairs": 21356,
+          "spec_macro_hit": 1246,
+          "spec_macro_saved": 83,
+          "spec_inner_hit": 1470,
+          "spec_inner_saved": 1443,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 30,
+          "hot_virtual": 0,
+          "hot_quotes": 108,
+          "hot_draw": 8,
+          "hot_undo": 4,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 2815,
+          "composed_calls": 17,
+          "expanded_runs": 2,
+          "expanded_hit": 2,
+          "expanded_turns": 0
+        }
+      },
+      {
+        "op": "one-rand",
+        "ms": 13.827124999999967,
+        "pairs": 6246,
+        "value": [
+          "lit",
+          "num",
+          [
+            "+",
+            [
+              "t",
+              "t",
+              "t",
+              "t",
+              "t",
+              "t"
+            ],
+            [
+              "t"
+            ]
+          ],
+          [
+            "+",
+            null,
+            [
+              "t"
+            ]
+          ]
+        ],
+        "stats": {
+          "enters": 290,
+          "calls": 1568,
+          "returns": 125,
+          "edges": 29,
+          "frames": 17,
+          "world_scans": 1,
+          "local_writes": 4,
+          "library_hits": 0,
+          "cached": 264,
+          "recorded": 4,
+          "saved_pairs": 0,
+          "starts": 57,
+          "spec_attempt": 238,
+          "spec_hit": 186,
+          "spec_waste": 133160,
+          "spec_calls": 5971,
+          "spec_pairs": 21356,
+          "spec_macro_hit": 1246,
+          "spec_macro_saved": 83,
+          "spec_inner_hit": 1470,
+          "spec_inner_saved": 1443,
+          "dynamic_entries": 68,
+          "dynamic_returns": 24,
+          "hot_verify": 0,
+          "hot_verified": 0,
+          "hot_reason": 0,
+          "hot_loops": 0,
+          "hot_iterations": 0,
+          "hot_arith": 30,
+          "hot_virtual": 0,
+          "hot_quotes": 108,
+          "hot_draw": 8,
+          "hot_undo": 4,
+          "hot_local": 0,
+          "hot_commit": 0,
+          "hot_scope": 12,
+          "hot_lexical": 2815,
+          "composed_calls": 17,
+          "expanded_runs": 2,
+          "expanded_hit": 2,
+          "expanded_turns": 0
+        }
+      }
+    ]
+  }
+}

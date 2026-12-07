@@ -1,0 +1,18 @@
+(import "../../literate/bel.rbel.md")
+
+(def run (op)
+  (if (id op 'collect) (nof 2 (save-first))
+      (id op 'resume) (saved 'again)
+      (id op 'edit) (nof 3 (replace-push))
+      nil))
+
+(set saved nil edited nil)
+
+(def save-first ()
+  (if saved 'second
+      (ccc (fn (k) (do (set saved k) 'first)))))
+
+(def replace-push ()
+  (do (if edited nil
+          (do (set edited t) (set push (fn args nil))))
+      'item))

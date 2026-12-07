@@ -1,0 +1,72 @@
+{
+  "prepareSeconds": 18.326627708040178,
+  "buildSeconds": 39.35538129199995,
+  "moduleBytes": 3034677,
+  "moduleSha256": "1830c85f605d24450bfb90f1fa9a504c411c2cf1b645d7d3d46849aec2d1958d",
+  "plan": {
+    "sites": 3,
+    "trials": 212,
+    "compiled": [
+      {
+        "name": "nchar",
+        "calls": 1,
+        "found": 1,
+        "misses": 0,
+        "splits": 0,
+        "maxSteps": 262,
+        "depth": 16,
+        "snapshots": 0,
+        "reuses": 0,
+        "backedges": 0,
+        "stateFailures": 0,
+        "branches": 0,
+        "outputs": 1
+      },
+      {
+        "name": "rand",
+        "calls": 211,
+        "found": 70,
+        "misses": 0,
+        "splits": 105,
+        "maxSteps": 178622,
+        "depth": 16,
+        "snapshots": 42,
+        "reuses": 36,
+        "backedges": 36,
+        "stateFailures": 0,
+        "branches": 13,
+        "outputs": 10
+      }
+    ],
+    "skipped": []
+  },
+  "previous": {
+    "compiler": "candidate",
+    "seconds": 70.46754624997266,
+    "moduleBytes": 3013790,
+    "sha256": "5b1980d43b38b4bd3cd34ba498ae64f5f7d90659e9f77bdd7bd298de68205aa1"
+  },
+  "previousPlan": {
+    "sites": 3,
+    "trials": 7772,
+    "compiled": [
+      {
+        "name": "rand",
+        "calls": 7771,
+        "found": 2590,
+        "misses": 1296,
+        "splits": 3885,
+        "maxSteps": 204752,
+        "depth": 16,
+        "branches": 28,
+        "outputs": 10
+      }
+    ],
+    "skipped": []
+  },
+  "secondaryBuild": {
+    "prepareSeconds": 18.39980133296922,
+    "buildSeconds": 51.01373520802008,
+    "moduleBytes": 3034677
+  }
+}

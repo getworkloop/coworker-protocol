@@ -1,0 +1,95 @@
+{
+  "rebuiltSha256": "47d8b8919fea264ba6b4f4d2689852d10c5ef1f788c7cfee1266ab6c15800865",
+  "installedEffectChecks": {
+    "cases": [
+      "typed",
+      "flow",
+      "shadow",
+      "shared",
+      "sequence",
+      "cycle",
+      "order",
+      "shadow-list"
+    ],
+    "seeds": [
+      0,
+      42,
+      99
+    ],
+    "followingCoinsPerCase": 12,
+    "comparisons": 24
+  },
+  "installedSeed42Validated": [
+    "digits",
+    "coin"
+  ],
+  "numberPredicate": {
+    "expression": "(map number (list 0 7 128 -3 2/3 nil 'word '(x y)))",
+    "expected": [
+      "t",
+      "t",
+      "t",
+      "t",
+      "t",
+      null,
+      null,
+      null
+    ],
+    "guideAssertionsWithShortcutDisabled": 253,
+    "observations": 13,
+    "freshVmTrialsMs": {
+      "enabled": [
+        [
+          5.496749999999963,
+          1.684208999999953,
+          1.531583000000012
+        ],
+        [
+          5.521165999999994,
+          1.6846669999999904,
+          1.493915999999956
+        ],
+        [
+          5.60775000000001,
+          1.745375000000024,
+          1.5123330000000124
+        ],
+        [
+          5.576458000000002,
+          1.6987080000000105,
+          1.502999999999986
+        ]
+      ],
+      "disabled": [
+        [
+          6.559374999999989,
+          2.4413749999999936,
+          2.202458999999976
+        ],
+        [
+          6.861041999999998,
+          2.5187910000000215,
+          2.3497500000000286
+        ],
+        [
+          6.797791000000018,
+          2.4403330000000096,
+          2.2976249999999823
+        ],
+        [
+          6.994541999999967,
+          2.5174590000000308,
+          2.2225409999999783
+        ]
+      ]
+    },
+    "medianFirstMs": {
+      "enabled": 5.548811999999998,
+      "disabled": 6.829416500000008
+    },
+    "medianSecondMs": {
+      "enabled": 1.6916875000000005,
+      "disabled": 2.479417000000012
+    }
+  }
+}

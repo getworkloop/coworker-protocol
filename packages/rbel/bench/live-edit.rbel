@@ -1,0 +1,18 @@
+; Exercise a live edit through an alias while the selected call has an
+; outstanding operand. The quoted replacement is first executed after the edit.
+(def run (op)
+  (if (id op 'edit) (replace-body)
+      (id op 'during)
+        (subject '((head . tail))
+          (do (replace-body) (xar count (join 'once (car count))) 'tail))
+      (id op 'count) (car count)
+      (id op 'callback) (visit tail-of '((head . tail)))
+      (subject '((head . tail)) 'tail)))
+(def subject (x y) (join x y))
+(def replace-body ()
+  (xar (cdr (cdr (cdr (cdr held)))) '(id (cdr (car x)) y)))
+(def visit (f xs) (f (car xs)))
+(def tail-of (pair) (cdr pair))
+(set held subject)
+(set count (join nil nil))
+

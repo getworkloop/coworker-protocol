@@ -1,0 +1,391 @@
+{
+  "guides": {
+    "guide": "checked 217 examples, showed 13 results",
+    "optimization": "checked 253 examples, showed 13 results"
+  },
+  "corpus": {
+    "guide": {
+      "matched": 308,
+      "total": 313,
+      "attempted": 313
+    },
+    "published_examples": {
+      "matched": 36,
+      "total": 37,
+      "attempted": 37
+    },
+    "transcripts": {
+      "matched": 344,
+      "total": 350,
+      "attempted": 350
+    },
+    "known_source_differences": [
+      {
+        "corpus": "guide",
+        "prompt": "(digit \\a i16)",
+        "guide_value": "t",
+        "source_value": "\"a9876543210\""
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(map literal (list nil \"foo\" car))",
+        "guide_value": "(t t t)",
+        "source_value": "((nil o apply) t t)"
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(dyn x 'a\n    (do (set x 'b) \n        x))",
+        "guide_value": "b",
+        "source_outcome": "recurrence",
+        "reason": "Repeated (append nil nil) under the same dynamic x binding.",
+        "observation": {
+          "outcome": "recurrence",
+          "function": "append",
+          "arguments": [
+            null,
+            null
+          ],
+          "dynamic_binding": [
+            "x",
+            "a"
+          ],
+          "continuation_depths": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        }
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(map ((combine and) car cdr)\n       '((a . nil) (a . b) (nil . b)))",
+        "guide_value": "(nil t nil)",
+        "source_value": "(nil b nil)"
+      },
+      {
+        "corpus": "guide",
+        "line": 6804,
+        "prompt": "(let x '(a b c)\n    (while (pop x)\n      (pr x)))",
+        "guide_value": "(b c)(c)nilnil",
+        "source_value": "(b c)(c)nil",
+        "reason": "pr prints nil as an empty string. The REPL prints the final nil."
+      },
+      {
+        "corpus": "published examples",
+        "line": 43,
+        "prompt": "((fn (f x|f) (cons x 'b)) sym 'a)",
+        "guide_value": "(a . b)",
+        "source_diagnostic": "type-error",
+        "reason": "The predicate calls sym on the symbol a. PG defines sym on lists of characters."
+      }
+    ],
+    "regressions": [],
+    "source_compatible": true
+  },
+  "resources": {
+    "successes": 18,
+    "failures": 126,
+    "differences": []
+  },
+  "numeric": {
+    "graphComparisons": 112,
+    "checks": [
+      {
+        "name": "stride",
+        "loops": 1
+      },
+      {
+        "name": "up",
+        "loops": 1
+      },
+      {
+        "name": "shadow",
+        "loops": 0
+      },
+      {
+        "name": "parameter",
+        "loops": 0
+      },
+      {
+        "name": "edit-operand",
+        "loops": 0
+      },
+      {
+        "name": "restored",
+        "loops": 1
+      },
+      {
+        "name": "during-body",
+        "loops": 0
+      },
+      {
+        "name": "during-binding",
+        "loops": 0
+      },
+      {
+        "name": "edit-helper",
+        "loops": 0
+      },
+      {
+        "name": "outside",
+        "loops": 1
+      }
+    ],
+    "quasiquoteAndVirtual": [
+      "quote",
+      "quote-fresh",
+      "quote-nested",
+      "quote-shadow",
+      "virtual-global",
+      "virtual-scoped"
+    ],
+    "resourceCases": [
+      {
+        "options": {
+          "rootSlots": 32768
+        },
+        "result": {
+          "value": "t"
+        }
+      },
+      {
+        "options": {
+          "callLimit": 256
+        },
+        "result": {
+          "value": "t"
+        }
+      },
+      {
+        "options": {
+          "pairCells": 262144
+        },
+        "result": {
+          "value": "t"
+        }
+      },
+      {
+        "options": {
+          "rootSlots": 2048,
+          "callLimit": 32
+        },
+        "result": {
+          "value": "t"
+        }
+      },
+      {
+        "options": {
+          "pairCells": 120000,
+          "rootSlots": 512,
+          "callLimit": 16
+        },
+        "result": {
+          "initialization": "rbel initialization failed (status 2)"
+        }
+      }
+    ]
+  },
+  "effects": {
+    "cases": [
+      "typed",
+      "flow",
+      "shadow",
+      "shared",
+      "sequence",
+      "cycle",
+      "order",
+      "shadow-list"
+    ],
+    "seeds": [
+      0,
+      42,
+      99
+    ],
+    "followingCoinsPerCase": 12,
+    "comparisons": 24
+  },
+  "compositions": {
+    "checks": [
+      {
+        "name": "own",
+        "seed": 0,
+        "compiled": 1
+      },
+      {
+        "name": "alias",
+        "seed": 0,
+        "compiled": 1
+      },
+      {
+        "name": "identity",
+        "seed": 0,
+        "compiled": 2
+      },
+      {
+        "name": "lexical",
+        "seed": 0,
+        "compiled": 1
+      },
+      {
+        "name": "capture",
+        "seed": 0,
+        "compiled": 1
+      },
+      {
+        "name": "dynamic",
+        "seed": 0,
+        "compiled": 0
+      },
+      {
+        "name": "edit",
+        "seed": 0,
+        "compiled": 3
+      },
+      {
+        "name": "after-edit",
+        "seed": 0,
+        "compiled": 1
+      },
+      {
+        "name": "range",
+        "seed": 0,
+        "compiled": 0
+      },
+      {
+        "name": "effect",
+        "seed": 0,
+        "compiled": 0
+      },
+      {
+        "name": "escape",
+        "seed": 0,
+        "compiled": 0
+      },
+      {
+        "name": "own",
+        "seed": 42,
+        "compiled": 1
+      },
+      {
+        "name": "alias",
+        "seed": 42,
+        "compiled": 1
+      },
+      {
+        "name": "identity",
+        "seed": 42,
+        "compiled": 2
+      },
+      {
+        "name": "lexical",
+        "seed": 42,
+        "compiled": 1
+      },
+      {
+        "name": "capture",
+        "seed": 42,
+        "compiled": 1
+      },
+      {
+        "name": "dynamic",
+        "seed": 42,
+        "compiled": 0
+      },
+      {
+        "name": "edit",
+        "seed": 42,
+        "compiled": 3
+      },
+      {
+        "name": "after-edit",
+        "seed": 42,
+        "compiled": 1
+      },
+      {
+        "name": "range",
+        "seed": 42,
+        "compiled": 0
+      },
+      {
+        "name": "effect",
+        "seed": 42,
+        "compiled": 0
+      },
+      {
+        "name": "escape",
+        "seed": 42,
+        "compiled": 0
+      },
+      {
+        "name": "own",
+        "seed": 99,
+        "compiled": 1
+      },
+      {
+        "name": "alias",
+        "seed": 99,
+        "compiled": 1
+      },
+      {
+        "name": "identity",
+        "seed": 99,
+        "compiled": 2
+      },
+      {
+        "name": "lexical",
+        "seed": 99,
+        "compiled": 1
+      },
+      {
+        "name": "capture",
+        "seed": 99,
+        "compiled": 1
+      },
+      {
+        "name": "dynamic",
+        "seed": 99,
+        "compiled": 0
+      },
+      {
+        "name": "edit",
+        "seed": 99,
+        "compiled": 3
+      },
+      {
+        "name": "after-edit",
+        "seed": 99,
+        "compiled": 1
+      },
+      {
+        "name": "range",
+        "seed": 99,
+        "compiled": 0
+      },
+      {
+        "name": "effect",
+        "seed": 99,
+        "compiled": 0
+      },
+      {
+        "name": "escape",
+        "seed": 99,
+        "compiled": 0
+      }
+    ],
+    "constrainedCases": 3
+  },
+  "other": {
+    "loop-state": "Passed continuation re-entry and macro replacement on both modules.",
+    "temporary-stores": "Passed 21 comparisons of pair sharing, cycles, escaping values, private variable lookup and random state.",
+    "sharing": "cycles [\"t\",\"t\",null,\"t\"]\nscopes [[\"original\",\"left\"],{\"pair\":[\"shadow\",\"right\"]}]\nsharing [\"t\",null,\"t\",null]",
+    "mutation": "Passed all five compiled calling and mutation probes.",
+    "live-edit": "{\n  \"betweenCalls\": {\n    \"stable\": {\n      \"value\": {\n        \"pair\": [\n          [\n            {\n              \"pair\": [\n                \"head\",\n                \"tail\"\n              ]\n            }\n          ],\n          \"tail\"\n        ]\n      },\n      \"ms\": 0.130916455,\n      \"calls\": 200,\n      \"links\": 0,\n      \"directCalls\": 0,\n      \"aot\": 1200,\n      \"linkedCalls\": 0\n    },\n    \"changed\": {\n      \"value\": \"t\",\n      \"ms\": 0.2346249999999941,\n      \"calls\": 1,\n      \"links\": 1,\n      \"directCalls\": 1,\n      \"aot\": 5,\n      \"linkedCalls\": 1\n    },\n    \"reused\": {\n      \"value\": \"t\",\n      \"ms\": 0.07142208500000002,\n      \"calls\": 200,\n      \"links\": 0,\n      \"directCalls\": 200,\n      \"aot\": 1000,\n      \"linkedCalls\": 200\n    },\n    \"callback\": {\n      \"value\": \"tail\",\n      \"ms\": 0.11170899999999051,\n      \"calls\": 1,\n      \"links\": 0,\n      \"directCalls\": 2,\n      \"aot\": 7,\n      \"linkedCalls\": 0\n    }\n  },\n  \"duringOperand\": {\n    \"stable\": {\n      \"value\": {\n        \"pair\": [\n          [\n            {\n              \"pair\": [\n                \"head\",\n                \"tail\"\n              ]\n            }\n          ],\n          \"tail\"\n        ]\n      },\n      \"ms\": 0.09543687500000005,\n      \"calls\": 200,\n      \"links\": 0,\n      \"directCalls\": 0,\n      \"aot\": 1200,\n      \"linkedCalls\": 0\n    },\n    \"changed\": {\n      \"value\": \"t\",\n      \"ms\": 0.28841699999998127,\n      \"calls\": 1,\n      \"links\": 1,\n      \"directCalls\": 0,\n      \"aot\": 6,\n      \"linkedCalls\": 2\n    },\n    \"reused\": {\n      \"value\": \"t\",\n      \"ms\": 0.06676729499999993,\n      \"calls\": 200,\n      \"links\": 0,\n      \"directCalls\": 200,\n      \"aot\": 1000,\n      \"linkedCalls\": 200\n    },\n    \"callback\": {\n      \"value\": \"tail\",\n      \"ms\": 0.07399999999998386,\n      \"calls\": 1,\n      \"links\": 0,\n      \"directCalls\": 2,\n      \"aot\": 7,\n      \"linkedCalls\": 0\n    }\n  }\n}",
+    "dynamic": "{\"cases\":[\"shadow\",\"operator\",\"cache\",\"write\",\"identity\",\"depth\",\"handler\"],\"compiledReturns\":0}\n{\"cases\":[\"shadow\",\"operator\",\"cache\",\"write\",\"identity\",\"depth\",\"handler\"],\"compiledReturns\":19}",
+    "replay": "Passed all six call reuse probes."
+  }
+}

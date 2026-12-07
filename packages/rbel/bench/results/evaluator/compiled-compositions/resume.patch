@@ -1,0 +1,332 @@
+--- a/bindings.h
++++ b/bindings.h
+@@ -68,7 +68,7 @@
+       V term = lk_head(forms);
+       forms = lk_tail(forms);
+       if (!forms) {
+-        *out = ge_eval(term, env);
++        *out = ge_eval_mode(term, env, ge_tail_cap);
+         return 1;
+       }
+       V capture;
+@@ -104,7 +104,7 @@
+       *out = lk_missing();
+       return 1;
+     }
+-    *out = ge_eval(lk_cons(ref_symbols[SR_DO], ge_prepend(body, 0)), env);
++    *out = ge_eval_mode(lk_cons(ref_symbols[SR_DO], ge_prepend(body, 0)), env, ge_tail_cap);
+     return 1;
+   }
+   V capture;
+@@ -147,6 +147,6 @@
+     *out = lk_missing();
+     return 1;
+   }
+-  *out = ge_eval(expr, capture);
++  *out = ge_eval_mode(expr, capture, ge_tail_cap);
+   return 1;
+ }
+--- a/compiled-values.h
++++ b/compiled-values.h
+@@ -10,6 +10,27 @@
+ static int ge_steps, ge_level, ge_calls;
+ static V ge_eval(V form, V env);
+ static V ge_apply(V fn, V args, V env);
++static V ge_apply_mode(V fn, V args, V env, int may_pause);
++static V ge_eval_mode(V form, V env, int may_pause);
++extern V rnumroom(void);
++static int ge_tail_cap,ge_pending;
++static V ge_root,ge_action,ge_next_fn,ge_next_args,ge_next_env;
++typedef struct {int kind;V fn,forms,env,prior;} Partial;
++static Partial partials[48];
++static int part_count,part_bad;
++static void ge_frame(int kind,V fn,V forms,V env,V prior){
++ if(!ge_pending)return;
++ if(part_count==48){part_bad=1;return;}
++ partials[part_count++]=(Partial){kind,fn,forms,env,prior};
++}
++static V ge_suspend(int kind,V form,V args,V env){
++ if(ge_tail_cap && ge_level>1 && !lk_failed && !private_dynamic && !effect_fence &&
++    ref_state==1 && ge_template==at(context,4) && rnumroom() &&
++    (kind==EVAL || form!=ge_root)){
++    ge_pending=1;ge_action=kind;ge_next_fn=form;ge_next_args=args;ge_next_env=env;
++ }
++ return lk_missing();
++}
+ static int ge_tick(void) {
+   if (lk_failed)
+     return 0;
+@@ -328,7 +349,7 @@
+                lk_pair(lk_tail(forms))) {
+       V body = ge_prepend(lk_tail(lk_tail(forms)), 0);
+       V lam = lk_cons(symbols[N_FN], lk_cons(lk_cons(lk_head(forms), 0), body));
+-      return ge_eval(ge_l2(lam, ge_at(forms, 1)), env);
++      return ge_eval_mode(ge_l2(lam, ge_at(forms, 1)), env,ge_tail_cap);
+     } else if (fn == macro_values[N_OR]) {
+       if (!forms)
+         return 0;
+@@ -337,9 +358,9 @@
+       V temp = lk_cons(marker, 0), rest = ge_prepend(lk_tail(forms), 0);
+       V branch = lk_cons(
+           sy(IF), lk_cons(temp, ge_l2(temp, lk_cons(symbols[N_OR], rest))));
+-      return ge_eval(
++      return ge_eval_mode(
+           lk_cons(symbols[N_LET], lk_cons(temp, ge_l2(lk_head(forms), branch))),
+-          env);
++          env, ge_tail_cap);
+     } else if (fn == macro_values[N_AND]) {
+       if (!forms)
+         return 1;
+@@ -354,11 +375,11 @@
+       V out = vals[--n];
+       while (n)
+         out = lk_cons(sy(IF), ge_l2(vals[--n], out));
+-      return ge_eval(out, env);
++      return ge_eval_mode(out, env, ge_tail_cap);
+     }
+   }
+   V expansion = ge_expand(fn, forms, env);
+-  return lk_failed ? 0 : ge_eval(expansion, env);
++  return lk_failed ? 0 : ge_eval_mode(expansion, env, ge_tail_cap);
+ }
+ 
+ /* Operand evaluation has finished before the selected primitive is
+@@ -408,7 +429,7 @@
+     }
+     while (n)
+       tail = lk_cons(prefix[--n], tail);
+-    return ge_apply(f, tail, env);
++    return ge_apply_mode(f, tail, env, ge_tail_cap);
+   }
+   if (ge_tag(fn, sy(PRIM))) {
+     V name = ge_at(fn, 2), a = lk_head(args), rest = lk_tail(args),
+@@ -450,7 +471,7 @@
+       }
+     }
+     if (rest)
+-      return lk_missing();
++      return ge_suspend(CALL,fn,args,env);
+     if (name == sy(CAR))
+       return lk_head(a);
+     if (name == sy(CDR))
+@@ -459,7 +480,7 @@
+       return lk_type(a);
+     if (ge_sym(name) && named(name, &bqprim, "mx-bquote") && ge_length(args, 1))
+       return ge_l2(sy(QUOTE), ge_quasi(a, env, 0, 0));
+-    return lk_missing();
++    return ge_suspend(CALL,fn,args,env);
+   }
+   if (ge_tag(fn, sy(CLO))) {
+     V result;
+@@ -505,7 +526,7 @@
+         return ge_native(kind, body, scope);
+       }
+     }
+-    return ge_eval(body, scope);
++    return ge_eval_mode(body, scope, ge_tail_cap);
+   }
+   if (ge_tag(fn, sy(MAC))) {
+     V form = ge_expand(fn, ge_quote_args(args), env);
+@@ -746,7 +767,13 @@
+   ge_top--;
+   return result;
+ }
+-static V ge_apply(V fn, V args, V env) {
++static V ge_apply(V fn,V args,V env){return ge_apply_mode(fn,args,env,0);}
++static V ge_apply_mode(V fn, V args, V env,int may_pause) {
++  if(may_pause && ref_state==1 && rnumroom() && (ge_steps>9500 || lk_used>3250 || ge_level>=88) && ge_level>1 &&
++     !private_dynamic && !effect_fence && fn!=ge_root && ge_template==at(context,4)){
++    int parent=ge_tail_cap;ge_tail_cap=1;
++    V value=ge_suspend(CALL,fn,args,env);ge_tail_cap=parent;return value;
++  }
+   if (!ge_tick())
+     return 0;
+   if (++ge_level > 96) {
+@@ -754,7 +781,9 @@
+     return lk_missing();
+   }
+   ge_calls++;
++  int parent=ge_tail_cap;ge_tail_cap=may_pause;
+   V v = ge_memoexec(fn, args, env);
++  ge_tail_cap=parent;
+   ge_level--;
+   return v;
+ }
+@@ -784,14 +813,15 @@
+     while (xs && ge_tick()) {
+       if (!lk_pair(xs))
+         return lk_missing();
+-      V value = ge_eval(lk_head(xs), env);
++      V value = ge_eval_mode(lk_head(xs), env, ge_tail_cap);
++      if(lk_failed){if(lk_tail(xs))ge_frame(K_IF,0,xs,env,0);return 0;}
+       xs = lk_tail(xs);
+       if (lk_failed || !xs)
+         return value;
+       if (!lk_pair(xs))
+         return lk_missing();
+       if (value)
+-        return ge_eval(lk_head(xs), env);
++        return ge_eval_mode(lk_head(xs), env, ge_tail_cap);
+       xs = lk_tail(xs);
+     }
+     return 0;
+@@ -835,7 +865,7 @@
+   }
+   if (h == sy(WHERE) || h == sy(DYN) || h == sy(CCC) || h == sy(THREAD) ||
+       h == sy(AFTER))
+-    return lk_missing();
++    return ge_suspend(EVAL,p,0,env);
+   V fn = 0;
+   if (ge_sym(h)) {
+     V cell = ge_binding(h, env, 1);
+@@ -851,10 +881,11 @@
+           lk_cons(sy(CLO), lk_cons(env, ge_l2(lk_head(xs), ge_at(xs, 1)))));
+     else
+       return lk_missing();
+-  } else
+-    fn = ge_eval(h, env);
+-  if (lk_failed)
+-    return 0;
++  } else {
++    fn=ge_eval_mode(h,env,ge_tail_cap);
++    if(lk_failed){ge_frame(K_OP,h,xs,env,0);return 0;}
++  }
++  if(lk_failed)return 0;
+   if (ge_tag(fn, sy(MAC))) {
+     return ge_macro(fn, xs, env);
+   }
+@@ -863,7 +894,19 @@
+   while (xs && ge_tick()) {
+     if (!lk_pair(xs) || n >= 32)
+       return lk_missing();
+-    values[n++] = ge_eval(lk_head(xs), env);
++    V a=ge_eval_mode(lk_head(xs),env,ge_tail_cap);
++    if(lk_failed){
++      if(ge_pending){
++        V previous=0;
++        for(int i=0;i<n;i++){
++          previous=lk_cons(values[i],previous);
++          if(!previous){part_bad=1;break;}
++        }
++        ge_frame(K_ARG,fn,xs,env,previous);
++      }
++      return 0;
++    }
++    values[n++]=a;
+     xs = lk_tail(xs);
+   }
+   if (lk_failed)
+@@ -875,16 +918,24 @@
+   V args = 0;
+   while (n)
+     args = lk_cons(values[--n], args);
+-  return ge_apply(fn, args, env);
+-}
+-static V ge_eval(V p, V env) {
++  return ge_apply_mode(fn, args, env, ge_tail_cap);
++}
++static V ge_eval(V p,V env){ return ge_eval_mode(p,env,0); }
++static V ge_eval_mode(V p,V env,int may_pause) {
++  if(may_pause && ref_state==1 && rnumroom() && (ge_steps>9500 || lk_used>3250 || ge_level>=88) && ge_level>1 &&
++     !private_dynamic && !effect_fence && ge_template==at(context,4)){
++    int parent=ge_tail_cap;ge_tail_cap=1;
++    V value=ge_suspend(EVAL,p,0,env);ge_tail_cap=parent;return value;
++  }
+   if (!ge_tick())
+     return 0;
+   if (++ge_level > 144) {
+     ge_level--;
+     return lk_missing();
+   }
++  int parent=ge_tail_cap;ge_tail_cap=may_pause;
+   V result = ge_form(p, env);
++  ge_tail_cap=parent;
+   ge_level--;
+   return result;
+ }
+@@ -919,7 +970,17 @@
+   local_start = lk_used;
+   private_dynamic = 0;
+   private_writes = 0;
+-  V v = ge_apply(fn, argv, scope);
++  ge_pending=ge_tail_cap=part_count=part_bad=0;ge_root=fn;
++  V v = ge_apply_mode(fn, argv, scope, 1);
++  if(ge_pending && !part_bad && lk_failed && frame_count+part_count<FRAMES){
++    lk_failed=0;
++    V rows=0;
++    for(int i=part_count-1;i>=0;i--){
++      Partial *f=&partials[i];
++      rows=lk_cons(lk_cons(f->fn,lk_cons(f->forms,lk_cons(f->env,f->prior))),rows);
++    }
++    v=lk_cons(ge_next_fn,lk_cons(ge_next_args,lk_cons(ge_next_env,rows)));
++  }
+   compiled_work += ge_steps;
+   rmetric(12, 1);
+   if (lk_failed || available < FRAMES * 18 + 48 + lk_used + 6 ||
+@@ -933,7 +994,17 @@
+     rmetric(14, ge_steps);
+     return 0;
+   }
+-  *out = lk_export(v);
++  *out=lk_export(v);
++  if(ge_pending){
++    pendingop=sy(ge_action);pendinga=rh(*out);pendingb=rh(rd(*out));pendenv=at(*out,2);pendctx=context;
++    V rows=rd(rd(rd(*out)));
++    for(int i=0;i<part_count;i++,rows=rd(rows)){
++      V data=rh(rows);
++      suspended[frame_count++]=(Frame){partials[i].kind,rh(data),at(data,1),at(data,2),context,rd(rd(rd(data)))};
++    }
++    rmetric(40,part_count);
++    *out=PAUSE;rmetric(38,1);rmetric(39,ge_steps);
++  }
+   region_writes += private_writes;
+   region_draws += (int)(draws - start_draws);
+   callcount += ge_compiled_count;
+--- a/guest_code.py
++++ b/guest_code.py
+@@ -13,7 +13,7 @@
+             write(f"return {condition};")
+             return
+         then = evaluate(children[index + 1], "rh(rd(cursor))")
+-        write(f"V condition{index}={condition};if(lk_failed)return 0;")
++        write(f"V condition{index}={condition};if(lk_failed){{ge_frame(K_IF,0,cursor,env,0);return 0;}}")
+         write(f"if(condition{index})return {then};cursor=rd(rd(cursor));")
+     write("return 0;")
+ 
+@@ -26,10 +26,13 @@
+               "else fn=ge_form(h,env);")
+     else:
+         write(f"fn={evaluate(children[0], 'h')};")
+-    write("if(lk_failed)return 0;if(ge_tag(fn,sy(MAC)))return ge_macro(fn,xs,env);")
++    write("if(lk_failed){ge_frame(K_OP,h,xs,env,0);return 0;}if(ge_tag(fn,sy(MAC)))return ge_macro(fn,xs,env);")
+     for index, shape in enumerate(children[1:]):
+-        write(f"V a{index}={evaluate(shape, 'rh(cursor)')};"
+-              "if(lk_failed)return 0;cursor=rd(cursor);")
++        write(f"V a{index}={evaluate(shape, 'rh(cursor)')};")
++        write("if(lk_failed){if(ge_pending){V previous=0;")
++        for prior in range(index):
++            write(f"previous=lk_cons(a{prior},previous);if(!previous)part_bad=1;")
++        write("ge_frame(K_ARG,fn,cursor,env,previous);}return 0;}cursor=rd(cursor);")
+     count = len(children) - 1
+     if count <= 2:
+         first = "a0" if count else "0"
+@@ -38,7 +41,7 @@
+     write("V args=0;")
+     for index in reversed(range(len(children) - 1)):
+         write(f"args=lk_cons(a{index},args);")
+-    write("return ge_apply(fn,args,env);")
++    write("return ge_apply_mode(fn,args,env,ge_tail_cap);")
+ 
+ 
+ def emit_guest(shapes, destination):
+--- a/link.py
++++ b/link.py
+@@ -162,7 +162,7 @@
+              "library_hits", "cached", "recorded", "saved_pairs", "starts", "spec_attempt", "spec_hit", "spec_waste", "spec_calls", "spec_pairs", "spec_macro_hit", "spec_macro_saved", "spec_inner_hit", "spec_inner_saved","dynamic_entries", "dynamic_returns",
+              "hot_verify", "hot_verified", "hot_reason", "hot_loops", "hot_iterations",
+              "hot_arith", "hot_virtual", "hot_quotes", "hot_draw", "hot_undo", "hot_local",
+-             "hot_commit", "hot_scope", "hot_lexical", "composed_calls"]
++             "hot_commit", "hot_scope", "hot_lexical", "composed_calls","tail_pauses","tail_pause_steps","operand_frames"]
+     helpers["rmetric"] = "(param i32 i32)" + "".join(
+         f"(if (i32.eq (local.get 0)(i32.const {i}))(then "
+         f"(global.set $region-{name} (i32.add (global.get $region-{name})(local.get 1)))(return)))"

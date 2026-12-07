@@ -1,0 +1,42 @@
+(import "../../literate/bel.rbel.md")
+
+(def run (op)
+  (if (id op 'shadow)
+      (list (dyn dynamic-label 'outer
+              (list (argument-value 'lexical)
+                    (dyn dynamic-label 'inner (argument-value 'lexical))
+                    (argument-value 'lexical)))
+            (argument-value 'lexical))
+      (id op 'operator)
+      (list (projected '(left right))
+            (dyn project (fn (xs) (cdr xs)) (projected '(left right)))
+            (projected '(left right)))
+      (id op 'cache)
+      (list (dyn selected-mode 'red (mode-through-call))
+            (dyn selected-mode 'blue (mode-through-call))
+            (dyn selected-mode 'red (mode-through-call)))
+      (id op 'write)
+      (dyn selected-mode 'before
+        (list (mode-through-call)
+              (do (xdr (car (where selected-mode)) 'after) (mode-through-call))))
+      (id op 'identity)
+      (let x (list 'same)
+        (let y (list 'same)
+          (list (dyn selected-mode x (id x (mode-through-call)))
+                (dyn selected-mode y (id x (mode-through-call))))))
+      (id op 'depth)
+      (dyn selected-mode 'deep
+        (dyn dyn-one t (dyn dyn-two t (dyn dyn-three t (dyn dyn-four t
+          (dyn dyn-five t (dyn dyn-six t (dyn dyn-seven t (dyn dyn-eight t
+            (mode-through-call))))))))))
+      (id op 'handler)
+      (dyn err (fn (_) 'handled) (list (car 'bad) 'after))
+      nil))
+
+(def argument-value (dynamic-label) dynamic-label)
+(def project (xs) (car xs))
+(def projected (xs) (project xs))
+(def read-mode (xs)
+  (if xs (read-mode (cdr xs)) selected-mode))
+(def mode-through-call ()
+  (read-mode '(a b c d e f g h i j k l m n o p q r s t)))

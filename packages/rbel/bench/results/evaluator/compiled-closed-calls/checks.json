@@ -1,0 +1,725 @@
+{
+  "guides": {
+    "guide": "checked 217 examples, showed 13 results",
+    "optimization": "checked 253 examples, showed 13 results"
+  },
+  "corpus": {
+    "guide": {
+      "matched": 308,
+      "total": 313,
+      "attempted": 313
+    },
+    "published_examples": {
+      "matched": 36,
+      "total": 37,
+      "attempted": 37
+    },
+    "transcripts": {
+      "matched": 344,
+      "total": 350,
+      "attempted": 350
+    },
+    "known_source_differences": [
+      {
+        "corpus": "guide",
+        "prompt": "(digit \\a i16)",
+        "guide_value": "t",
+        "source_value": "\"a9876543210\""
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(map literal (list nil \"foo\" car))",
+        "guide_value": "(t t t)",
+        "source_value": "((nil o apply) t t)"
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(dyn x 'a\n    (do (set x 'b) \n        x))",
+        "guide_value": "b",
+        "source_outcome": "recurrence",
+        "reason": "Repeated (append nil nil) under the same dynamic x binding.",
+        "observation": {
+          "outcome": "recurrence",
+          "function": "append",
+          "arguments": [
+            null,
+            null
+          ],
+          "dynamic_binding": [
+            "x",
+            "a"
+          ],
+          "continuation_depths": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        }
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(map ((combine and) car cdr)\n       '((a . nil) (a . b) (nil . b)))",
+        "guide_value": "(nil t nil)",
+        "source_value": "(nil b nil)"
+      },
+      {
+        "corpus": "guide",
+        "line": 6804,
+        "prompt": "(let x '(a b c)\n    (while (pop x)\n      (pr x)))",
+        "guide_value": "(b c)(c)nilnil",
+        "source_value": "(b c)(c)nil",
+        "reason": "pr prints nil as an empty string. The REPL prints the final nil."
+      },
+      {
+        "corpus": "published examples",
+        "line": 43,
+        "prompt": "((fn (f x|f) (cons x 'b)) sym 'a)",
+        "guide_value": "(a . b)",
+        "source_diagnostic": "type-error",
+        "reason": "The predicate calls sym on the symbol a. PG defines sym on lists of characters."
+      }
+    ],
+    "regressions": [],
+    "source_compatible": true
+  },
+  "limits": {
+    "successes": 18,
+    "failures": 126,
+    "differences": []
+  },
+  "arithmetic": {
+    "graphComparisons": 112,
+    "checks": [
+      {
+        "name": "stride",
+        "loops": 1
+      },
+      {
+        "name": "up",
+        "loops": 1
+      },
+      {
+        "name": "shadow",
+        "loops": 0
+      },
+      {
+        "name": "parameter",
+        "loops": 0
+      },
+      {
+        "name": "edit-operand",
+        "loops": 0
+      },
+      {
+        "name": "restored",
+        "loops": 1
+      },
+      {
+        "name": "during-body",
+        "loops": 0
+      },
+      {
+        "name": "during-binding",
+        "loops": 0
+      },
+      {
+        "name": "edit-helper",
+        "loops": 0
+      },
+      {
+        "name": "outside",
+        "loops": 1
+      }
+    ],
+    "quasiquoteAndVirtual": [
+      "quote",
+      "quote-fresh",
+      "quote-nested",
+      "quote-shadow",
+      "virtual-global",
+      "virtual-scoped"
+    ],
+    "resourceCases": [
+      {
+        "options": {
+          "rootSlots": 32768
+        },
+        "result": {
+          "value": "t"
+        }
+      },
+      {
+        "options": {
+          "callLimit": 256
+        },
+        "result": {
+          "value": "t"
+        }
+      },
+      {
+        "options": {
+          "pairCells": 262144
+        },
+        "result": {
+          "value": "t"
+        }
+      },
+      {
+        "options": {
+          "rootSlots": 2048,
+          "callLimit": 32
+        },
+        "result": {
+          "value": "t"
+        }
+      },
+      {
+        "options": {
+          "pairCells": 120000,
+          "rootSlots": 512,
+          "callLimit": 16
+        },
+        "result": {
+          "initialization": "rbel initialization failed (status 2)"
+        }
+      }
+    ]
+  },
+  "effects": {
+    "cases": [
+      "typed",
+      "flow",
+      "shadow",
+      "shared",
+      "sequence",
+      "cycle",
+      "order",
+      "shadow-list"
+    ],
+    "seeds": [
+      0,
+      42,
+      99
+    ],
+    "followingCoinsPerCase": 12,
+    "comparisons": 24
+  },
+  "compositions": {
+    "checks": [
+      {
+        "name": "own",
+        "seed": 0,
+        "compiled": 1
+      },
+      {
+        "name": "alias",
+        "seed": 0,
+        "compiled": 1
+      },
+      {
+        "name": "identity",
+        "seed": 0,
+        "compiled": 2
+      },
+      {
+        "name": "lexical",
+        "seed": 0,
+        "compiled": 1
+      },
+      {
+        "name": "capture",
+        "seed": 0,
+        "compiled": 1
+      },
+      {
+        "name": "dynamic",
+        "seed": 0,
+        "compiled": 0
+      },
+      {
+        "name": "edit",
+        "seed": 0,
+        "compiled": 3
+      },
+      {
+        "name": "after-edit",
+        "seed": 0,
+        "compiled": 1
+      },
+      {
+        "name": "range",
+        "seed": 0,
+        "compiled": 0
+      },
+      {
+        "name": "effect",
+        "seed": 0,
+        "compiled": 0
+      },
+      {
+        "name": "escape",
+        "seed": 0,
+        "compiled": 0
+      },
+      {
+        "name": "own",
+        "seed": 42,
+        "compiled": 1
+      },
+      {
+        "name": "alias",
+        "seed": 42,
+        "compiled": 1
+      },
+      {
+        "name": "identity",
+        "seed": 42,
+        "compiled": 2
+      },
+      {
+        "name": "lexical",
+        "seed": 42,
+        "compiled": 1
+      },
+      {
+        "name": "capture",
+        "seed": 42,
+        "compiled": 1
+      },
+      {
+        "name": "dynamic",
+        "seed": 42,
+        "compiled": 0
+      },
+      {
+        "name": "edit",
+        "seed": 42,
+        "compiled": 3
+      },
+      {
+        "name": "after-edit",
+        "seed": 42,
+        "compiled": 1
+      },
+      {
+        "name": "range",
+        "seed": 42,
+        "compiled": 0
+      },
+      {
+        "name": "effect",
+        "seed": 42,
+        "compiled": 0
+      },
+      {
+        "name": "escape",
+        "seed": 42,
+        "compiled": 0
+      },
+      {
+        "name": "own",
+        "seed": 99,
+        "compiled": 1
+      },
+      {
+        "name": "alias",
+        "seed": 99,
+        "compiled": 1
+      },
+      {
+        "name": "identity",
+        "seed": 99,
+        "compiled": 2
+      },
+      {
+        "name": "lexical",
+        "seed": 99,
+        "compiled": 1
+      },
+      {
+        "name": "capture",
+        "seed": 99,
+        "compiled": 1
+      },
+      {
+        "name": "dynamic",
+        "seed": 99,
+        "compiled": 0
+      },
+      {
+        "name": "edit",
+        "seed": 99,
+        "compiled": 3
+      },
+      {
+        "name": "after-edit",
+        "seed": 99,
+        "compiled": 1
+      },
+      {
+        "name": "range",
+        "seed": 99,
+        "compiled": 0
+      },
+      {
+        "name": "effect",
+        "seed": 99,
+        "compiled": 0
+      },
+      {
+        "name": "escape",
+        "seed": 99,
+        "compiled": 0
+      }
+    ],
+    "constrainedCases": 3
+  },
+  "otherChecks": {
+    "sharing": "cycles [\"t\",\"t\",null,\"t\"]\nscopes [[\"original\",\"left\"],{\"pair\":[\"shadow\",\"right\"]}]\nsharing [\"t\",null,\"t\",null]",
+    "replay": "Passed all six call reuse probes.",
+    "mutation": "Passed all five compiled calling and mutation probes.",
+    "live-edit": "{\n  \"betweenCalls\": {\n    \"stable\": {\n      \"value\": {\n        \"pair\": [\n          [\n            {\n              \"pair\": [\n                \"head\",\n                \"tail\"\n              ]\n            }\n          ],\n          \"tail\"\n        ]\n      },\n      \"ms\": 0.087174585,\n      \"calls\": 200,\n      \"links\": 0,\n      \"directCalls\": 0,\n      \"aot\": 1200,\n      \"linkedCalls\": 0\n    },\n    \"changed\": {\n      \"value\": \"t\",\n      \"ms\": 0.1679589999999962,\n      \"calls\": 1,\n      \"links\": 1,\n      \"directCalls\": 1,\n      \"aot\": 5,\n      \"linkedCalls\": 1\n    },\n    \"reused\": {\n      \"value\": \"t\",\n      \"ms\": 0.05262041499999995,\n      \"calls\": 200,\n      \"links\": 0,\n      \"directCalls\": 200,\n      \"aot\": 1000,\n      \"linkedCalls\": 200\n    },\n    \"callback\": {\n      \"value\": \"tail\",\n      \"ms\": 0.06458299999999895,\n      \"calls\": 1,\n      \"links\": 0,\n      \"directCalls\": 2,\n      \"aot\": 7,\n      \"linkedCalls\": 0\n    }\n  },\n  \"duringOperand\": {\n    \"stable\": {\n      \"value\": {\n        \"pair\": [\n          [\n            {\n              \"pair\": [\n                \"head\",\n                \"tail\"\n              ]\n            }\n          ],\n          \"tail\"\n        ]\n      },\n      \"ms\": 0.06788021000000001,\n      \"calls\": 200,\n      \"links\": 0,\n      \"directCalls\": 0,\n      \"aot\": 1200,\n      \"linkedCalls\": 0\n    },\n    \"changed\": {\n      \"value\": \"t\",\n      \"ms\": 0.2099580000000003,\n      \"calls\": 1,\n      \"links\": 1,\n      \"directCalls\": 0,\n      \"aot\": 6,\n      \"linkedCalls\": 2\n    },\n    \"reused\": {\n      \"value\": \"t\",\n      \"ms\": 0.048415000000000034,\n      \"calls\": 200,\n      \"links\": 0,\n      \"directCalls\": 200,\n      \"aot\": 1000,\n      \"linkedCalls\": 200\n    },\n    \"callback\": {\n      \"value\": \"tail\",\n      \"ms\": 0.051333999999997104,\n      \"calls\": 1,\n      \"links\": 0,\n      \"directCalls\": 2,\n      \"aot\": 7,\n      \"linkedCalls\": 0\n    }\n  }\n}",
+    "dynamic": "{\"cases\":[\"shadow\",\"operator\",\"cache\",\"write\",\"identity\",\"depth\",\"handler\"],\"compiledReturns\":0}\n{\"cases\":[\"shadow\",\"operator\",\"cache\",\"write\",\"identity\",\"depth\",\"handler\"],\"compiledReturns\":19}",
+    "loop-state": "Passed continuation re-entry and macro replacement on both modules.",
+    "temporary-stores-final": "Passed 21 comparisons of pair sharing, cycles, escaping values, private variable lookup and random state."
+  },
+  "seededCharacterAndDigits": {
+    "0": {
+      "tested": [
+        [
+          {
+            "name": "character",
+            "ms": 1.0015000000000214,
+            "pairs": 124,
+            "live_aot_hits": 2,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 3,
+            "region_calls": 0,
+            "region_returns": 2,
+            "region_edges": 0,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.3993749999999636,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          }
+        ],
+        [
+          {
+            "name": "digits",
+            "ms": 5.6025000000000205,
+            "pairs": 535,
+            "live_aot_hits": 3,
+            "live_linked_hits": 0,
+            "live_open_calls": 3,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 18,
+            "region_calls": 660,
+            "region_returns": 8,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.24637500000000045,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          }
+        ]
+      ],
+      "counters": {
+        "residual_calls": 10,
+        "residual_coins": 72,
+        "residual_pairs": 134,
+        "residual_misses": 0,
+        "residual_dynamic": 0
+      }
+    },
+    "42": {
+      "tested": [
+        [
+          {
+            "name": "character",
+            "ms": 0.9714999999999918,
+            "pairs": 124,
+            "live_aot_hits": 2,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 3,
+            "region_calls": 0,
+            "region_returns": 2,
+            "region_edges": 0,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.3822089999999889,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          }
+        ],
+        [
+          {
+            "name": "digits",
+            "ms": 5.8944589999999835,
+            "pairs": 531,
+            "live_aot_hits": 3,
+            "live_linked_hits": 0,
+            "live_open_calls": 3,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 18,
+            "region_calls": 660,
+            "region_returns": 8,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.30049999999999955,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          }
+        ]
+      ],
+      "counters": {
+        "residual_calls": 10,
+        "residual_coins": 64,
+        "residual_pairs": 130,
+        "residual_misses": 0,
+        "residual_dynamic": 0
+      }
+    },
+    "57": {
+      "tested": [
+        [
+          {
+            "name": "character",
+            "ms": 0.9790840000000003,
+            "pairs": 124,
+            "live_aot_hits": 2,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 3,
+            "region_calls": 0,
+            "region_returns": 2,
+            "region_edges": 0,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.393291999999974,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          }
+        ],
+        [
+          {
+            "name": "digits",
+            "ms": 19.911374999999964,
+            "pairs": 523,
+            "live_aot_hits": 3,
+            "live_linked_hits": 0,
+            "live_open_calls": 3,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 18,
+            "region_calls": 13954,
+            "region_returns": 8,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.2820830000000001,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          }
+        ]
+      ],
+      "counters": {
+        "residual_calls": 9,
+        "residual_coins": 48,
+        "residual_pairs": 105,
+        "residual_misses": 1,
+        "residual_dynamic": 0
+      }
+    },
+    "99": {
+      "tested": [
+        [
+          {
+            "name": "character",
+            "ms": 0.9620839999999475,
+            "pairs": 124,
+            "live_aot_hits": 2,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 3,
+            "region_calls": 0,
+            "region_returns": 2,
+            "region_edges": 0,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.37741700000003675,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          }
+        ],
+        [
+          {
+            "name": "digits",
+            "ms": 5.870582999999954,
+            "pairs": 530,
+            "live_aot_hits": 3,
+            "live_linked_hits": 0,
+            "live_open_calls": 3,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 18,
+            "region_calls": 660,
+            "region_returns": 8,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          },
+          {
+            "name": "coin",
+            "ms": 0.2752500000000282,
+            "pairs": 162,
+            "live_aot_hits": 4,
+            "live_linked_hits": 0,
+            "live_open_calls": 1,
+            "live_direct_calls": 0,
+            "live_recompiles": 0,
+            "live_code_cache_hits": 0,
+            "region_enters": 6,
+            "region_calls": 0,
+            "region_returns": 3,
+            "region_edges": 1,
+            "region_frames": 0,
+            "hostLinkMs": 0
+          }
+        ]
+      ],
+      "counters": {
+        "residual_calls": 10,
+        "residual_coins": 76,
+        "residual_pairs": 129,
+        "residual_misses": 0,
+        "residual_dynamic": 0
+      }
+    }
+  }
+}

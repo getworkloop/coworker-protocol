@@ -1,0 +1,100 @@
+[
+  {
+    "settings": {},
+    "seed": 0,
+    "hits": 8,
+    "outcome": "returned"
+  },
+  {
+    "settings": {},
+    "seed": 57,
+    "hits": 8,
+    "outcome": "returned"
+  },
+  {
+    "settings": {
+      "rootSlots": 32768
+    },
+    "seed": 0,
+    "hits": 0,
+    "outcome": "returned"
+  },
+  {
+    "settings": {
+      "rootSlots": 32768
+    },
+    "seed": 57,
+    "hits": 0,
+    "outcome": "returned"
+  },
+  {
+    "settings": {
+      "callLimit": 256
+    },
+    "seed": 0,
+    "hits": 0,
+    "outcome": "returned"
+  },
+  {
+    "settings": {
+      "callLimit": 256
+    },
+    "seed": 57,
+    "hits": 0,
+    "outcome": "returned"
+  },
+  {
+    "settings": {
+      "pairCells": 262144
+    },
+    "seed": 0,
+    "hits": 0,
+    "outcome": "returned"
+  },
+  {
+    "settings": {
+      "pairCells": 262144
+    },
+    "seed": 57,
+    "hits": 0,
+    "outcome": "returned"
+  },
+  {
+    "settings": {
+      "rootSlots": 2048,
+      "callLimit": 32
+    },
+    "seed": 0,
+    "hits": 0,
+    "outcome": "returned"
+  },
+  {
+    "settings": {
+      "rootSlots": 2048,
+      "callLimit": 32
+    },
+    "seed": 57,
+    "hits": 0,
+    "outcome": "returned"
+  },
+  {
+    "settings": {
+      "pairCells": 120000,
+      "rootSlots": 512,
+      "callLimit": 16
+    },
+    "seed": 0,
+    "hits": 0,
+    "outcome": "initialize"
+  },
+  {
+    "settings": {
+      "pairCells": 120000,
+      "rootSlots": 512,
+      "callLimit": 16
+    },
+    "seed": 57,
+    "hits": 0,
+    "outcome": "initialize"
+  }
+]

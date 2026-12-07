@@ -1,0 +1,204 @@
+--- /dev/null
++++ b/compact.h
+@@ -0,0 +1,44 @@
++/* At a call boundary, the caller owns all older pairs. A local write may
++ * connect one of those pairs to the callee's result or to a different graph. */
++static int local_dirty[4096],dirty_count;
++static void remember_dirty(V v) {
++ int idx=~v;
++ if(!lk_pairs[idx].dirty){lk_pairs[idx].dirty=1;local_dirty[dirty_count++]=idx;}
++}
++static unsigned turn,marked[4096];
++static int visit[4096],move_to[4096],worktop;
++static void keep_local(V v,int start){
++ if(v>=0||~v<start||marked[~v]==turn)return;
++ int i=~v;marked[i]=turn;visit[worktop++]=i;
++}
++static V moved(V v,int start){return v>=0||~v<start?v:~move_to[~v];}
++static void compact_after(int start,V *result){
++ if(lk_failed||lk_used-start<192)return;
++ int top=lk_used;
++ if(!++turn){for(int i=0;i<4096;i++)marked[i]=0;turn=1;}
++ worktop=0;keep_local(*result,start);
++ for(int j=0;j<dirty_count;j++){
++  int i=local_dirty[j];if(i<start){keep_local(lk_pairs[i].a,start);keep_local(lk_pairs[i].d,start);}
++ }
++ while(worktop){LocalPair *p=&lk_pairs[visit[--worktop]];keep_local(p->a,start);keep_local(p->d,start);}
++ int end=start;
++ for(int i=start;i<top;i++)if(marked[i]==turn)move_to[i]=end++;
++ if(end==top)return;
++ for(int j=0;j<dirty_count;j++){
++  int i=local_dirty[j];if(i>=start)continue;
++  lk_pairs[i].a=moved(lk_pairs[i].a,start);lk_pairs[i].d=moved(lk_pairs[i].d,start);
++ }
++ int nold=0;
++ for(int j=0;j<dirty_count;j++){
++  int i=local_dirty[j];if(i<start)local_dirty[nold++]=i;
++  else if(marked[i]==turn)local_dirty[nold++]=move_to[i];
++ }
++ dirty_count=nold;
++ for(int i=start;i<top;i++)if(marked[i]==turn){
++  LocalPair p=lk_pairs[i];
++  p.a=moved(p.a,start);p.d=moved(p.d,start);p.scope_mask=0;
++  lk_pairs[move_to[i]]=p;
++ }
++ *result=moved(*result,start);lk_used=end;
++ rmetric(39,top-end);
++}
+--- a/compiled-values.h
++++ b/compiled-values.h
+@@ -391,6 +391,7 @@
+   return 1;
+ }
+ #include "numeric-loop.h"
++#include "cursor.h"
+ static V ge_exec(V fn, V args, V env) {
+   if (fn == rapplysym() ||
+       ge_tag(fn, sy(PRIM)) && ge_at(fn, 2) == rapplysym()) {
+@@ -421,8 +422,9 @@
+       return name == sy(ID) ? a == b : lk_cons(a, b);
+     }
+     if (!effect_fence && ref_state == 1 &&
+-        (name == ref_symbols[SR_COIN] || name == ref_symbols[SR_XDR]) &&
++        (name == ref_symbols[SR_COIN] || name == ref_symbols[SR_XDR] || name==ref_symbols[SR_XAR]) &&
+         rnumroom()) {
++      if(name==ref_symbols[SR_XAR] && ge_length(args,2) && cursor_advance(a,b))return b;
+       if (name == ref_symbols[SR_COIN] && !args && rready()) {
+         if (!trial_drew) {
+           trial_random_state = rstate();
+@@ -445,6 +447,7 @@
+         effect_clock++;
+         private_writes++;
+         rmetric(33, 1);
++        remember_dirty(a);
+         lk_pairs[~a].d = b;
+         return b;
+       }
+@@ -754,7 +757,9 @@
+     return lk_missing();
+   }
+   ge_calls++;
++  int start=lk_used;
+   V v = ge_memoexec(fn, args, env);
++  compact_after(start,&v);
+   ge_level--;
+   return v;
+ }
+@@ -913,8 +918,9 @@
+   ge_proved = !dynamic_bindings && certified();
+   ge_template = at(context, 4);
+   V argv = lk_args(args), scope = lk_scope(env);
++  int cursor_start=cursor_count;
+   Gen start_draws = draws;
+-  trial_drew = 0;
++  dirty_count=0;trial_drew = 0;
+   trial_caches = (CacheSnapshot){0};
+   local_start = lk_used;
+   private_dynamic = 0;
+@@ -924,6 +930,7 @@
+   rmetric(12, 1);
+   if (lk_failed || available < FRAMES * 18 + 48 + lk_used + 6 ||
+       !local_exportable(v)) {
++    cursor_restore(cursor_start);
+     restore_caches(&trial_caches);
+     if (draws != start_draws) {
+       rrestore(trial_random_state);
+--- /dev/null
++++ b/cursor.h
+@@ -0,0 +1,39 @@
++/* A destructive list cursor keeps its cell identity while it advances to the
++ * old list's tail. Reversing the writes restores every alias on a retry. */
++extern void rstorehead(V, V);
++enum { CURSOR_WRITES = 128 };
++typedef struct { V cell, previous; } CursorWrite;
++static CursorWrite cursor_writes[CURSOR_WRITES];
++static int cursor_count;
++static void cursor_restore(int mark) {
++  while(cursor_count>mark) {
++    CursorWrite w=cursor_writes[--cursor_count];
++    rstorehead(w.cell,w.previous);
++  }
++}
++static int cursor_advance(V cell,V next) {
++  if(!lk_pair(cell)||lk_tail(cell))return 0;
++  V before=lk_head(cell);
++  if(!lk_pair(before)||lk_tail(before)!=next)return 0;
++  // A character list cannot be a lexical binding or an evaluator instruction.
++  V item=lk_head(before);
++  if(item<0||(item&7)!=2)return 0;
++  if(cell<0) {
++    if(~cell<local_start||lk_pairs[~cell].binding||lk_pairs[~cell].scope_mask)return 0;
++  } else {
++    unsigned bit=((unsigned)cell>>3)&((16384u<<5)-1);
++    if(cursor_count>=CURSOR_WRITES || !protect_ok || is_global(cell) ||
++       watched[bit>>5]&(1u<<(bit&31)) || cell==queue ||
++       !local_write(cell,next,context))return 0;
++    // A caller can dynamically bind a fresh pair or retain a dynamic row.
++    for(V xs=dynamic_bindings;xs;xs=rd(xs)){
++      if(!rp(xs)||cell==xs||cell==rh(xs))return 0;
++      if(dynamic_count<0)return 0;
++    }
++  }
++  if(!clear_symbol_caches())return 0;
++  if(cell<0){remember_dirty(cell);lk_pairs[~cell].a=next; rmetric(37,1);}
++  else {cursor_writes[cursor_count++]=(CursorWrite){cell,before}; rstorehead(cell,next);rmetric(38,1);}
++  effect_clock++;private_writes++;
++  return 1;
++}
+--- a/library-support.h
++++ b/library-support.h
+@@ -48,9 +48,10 @@
+ typedef struct {
+   V a, d, heap;
+   unsigned scope_mask;
+-  int binding;
++  int binding,dirty;
+ } LocalPair;
+ static LocalPair lk_pairs[4096];
++#include "compact.h"
+ static V lk_missing(void) {
+   lk_failed = 1;
+   return 0;
+--- a/link.py
++++ b/link.py
+@@ -86,6 +86,7 @@
+         "rroom": "(result i32)(i32.sub (global.get $pair-cap)(global.get $live))",
+         "rcoin": "(result i32)(call $coin)",
+         "rready": "(result i32)(i32.and (global.get $random-ready)(i32.eqz (global.get $error-pending)))",
++        "rstorehead": "(param i32 i32)(drop (call $xar (local.get 0)(local.get 1)))",
+         "rstoretail": "(param i32 i32)(drop (call $xdr (local.get 0)(local.get 1)))",
+         "rstate": "(result i64)(global.get $random-state)",
+         "rrestore": "(param i64)(global.set $random-state (local.get 0))",
+@@ -162,7 +163,7 @@
+              "library_hits", "cached", "recorded", "saved_pairs", "starts", "spec_attempt", "spec_hit", "spec_waste", "spec_calls", "spec_pairs", "spec_macro_hit", "spec_macro_saved", "spec_inner_hit", "spec_inner_saved","dynamic_entries", "dynamic_returns",
+              "hot_verify", "hot_verified", "hot_reason", "hot_loops", "hot_iterations",
+              "hot_arith", "hot_virtual", "hot_quotes", "hot_draw", "hot_undo", "hot_local",
+-             "hot_commit", "hot_scope", "hot_lexical"]
++             "hot_commit", "hot_scope", "hot_lexical","cursor_private","cursor_live","temporary_reclaimed"]
+     helpers["rmetric"] = "(param i32 i32)" + "".join(
+         f"(if (i32.eq (local.get 0)(i32.const {i}))(then "
+         f"(global.set $region-{name} (i32.add (global.get $region-{name})(local.get 1)))(return)))"
+--- a/reference.py
++++ b/reference.py
+@@ -12,6 +12,7 @@
+ REFERENCE = HERE / "library-reference.json.gz"
+ DIGEST = "45873a0f9da26bc4c603167258e14fd7336e4145d1d7010a4a00c472848aa4f2"
+ SYMBOLS = {
++    "xar": "XAR",
+     "d": "LOC_D", "coin": "COIN", "xdr": "XDR", "<=": "LE", ">=": "GE",
+     "let": "LET", "with": "WITH", "withs": "WITHS", "fn": "FN", "do": "DO",
+     "scope": "SCOPE", "list": "LIST",
+--- a/runtime.c
++++ b/runtime.c
+@@ -1552,9 +1552,11 @@
+ 
+ V region_run(int evaluating, V a, V b, V env, V ctx, V k, V q) {
+   region_caches = (CacheSnapshot){0};
++  cursor_count=0;
+   region_drew = region_draws = region_writes = 0;
+   V result = run_region(evaluating, a, b, env, ctx, k, q);
+   if (result < 0) {
++    cursor_restore(0);
+     restore_caches(&region_caches);
+     if (region_drew)
+       rrestore(region_random_state);

@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Bootstrap the relocatable native rbel command; installed command uses no scripts."""
+import argparse
+import hashlib
+import json
+import os
+import platform
+import re
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+sys.path.insert(0, str(ROOT / 'literate'))
+from check import extract
+
+
+def run(*args):
+    subprocess.run(list(map(str, args)), check=True, cwd=ROOT)
+
+
+def native_core(wat, work, output, tools, *, seed_emitter=False, adapter=None):
+    wasm = work / 'core.wasm'
+    run(tools / 'wat2wasm', wat, '-o', wasm)
+    run(tools / 'wasm2c', wasm, '-n', 'bel', '-o', work / 'module.c')
+    runtime = ROOT / 'target/wabt-native-1.0.39/wasm2c'
+    if not runtime.exists():
+        run(sys.executable, HERE.parent / 'native/setup-runtime.py')
+    run('/usr/bin/clang', '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror',
+        '-Wno-unused-function', '-Wno-unused-label', '-Wno-unused-parameter', '-Wno-unused-but-set-variable',
+        '-fno-optimize-sibling-calls', '-frounding-math', '-DWASM_RT_USE_MMAP=0',
+        '-DWASM_RT_MEMCHECK_BOUNDS_CHECK=1', '-DWASM_RT_MEMCHECK_GUARD_PAGES=0',
+        '-DWASM_RT_STACK_DEPTH_COUNT=1', '-DWASM_RT_STACK_EXHAUSTION_HANDLER=0',
+        '-DWASM_RT_MAX_CALL_STACK_DEPTH=4096', '-I', runtime, '-I', work,
+        *(['-DRBEL_SEED_EMITTER'] if seed_emitter else []),
+        adapter or HERE / 'rbel.c', work / 'module.c', runtime / 'wasm-rt-impl.c',
+        runtime / 'wasm-rt-mem-impl.c', runtime / 'wasm-rt-exceptions-impl.c',
+        '-lm', '-pthread', '-o', output)
+
+
+def main():
+    if sys.platform != 'darwin' or platform.machine() != 'arm64':
+        raise ValueError('this command bundle currently targets macOS ARM64')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--seed', type=Path, help='use an existing native rbel command to compile the core')
+    args = parser.parse_args()
+    work, bundle = ROOT / 'target/rbel-command-build', ROOT / 'target/rbel-command'
+    work.mkdir(parents=True, exist_ok=True)
+    (bundle / 'bin').mkdir(parents=True, exist_ok=True)
+    for document in list(bundle.rglob('*.md')) if bundle.exists() else []:
+        if document.name != document.name.lower():
+            temporary = document.with_name('.rbel-filename-change-' + document.name)
+            document.rename(temporary)
+            temporary.rename(document.with_name(document.name.lower()))
+
+    tools = ROOT / 'target/wabt-native-build'
+    if not all((tools / name).exists() for name in ['wat2wasm', 'wasm2c', 'wasm-validate']):
+        run(sys.executable, HERE / 'setup-tools.py')
+    from core_build import build_core, composition
+    source = work / 'core.rbel'
+    compiler_source, components = composition(); source.write_bytes(compiler_source)
+    wat, wasm = work / 'core.wat', work / 'core.wasm'
+    if args.seed:
+        seed = args.seed.resolve()
+        version = subprocess.run([str(seed),'--abi-version'],capture_output=True,text=True)
+        if version.returncode or version.stdout.strip() != '2':
+            raise ValueError('ABI1 seeds require the one-time language bootstrap; build without --seed first')
+        run(seed,'emit',source,'-o',wat)
+        # An older seed emits its own fixed-heap runtime into the first compiler.
+        # That compiler already contains the new emitter and can rebuild itself.
+        if b'(export "enable_pair_growth")' not in wat.read_bytes():
+            with tempfile.TemporaryDirectory(dir=work) as scratch:
+                bridge = Path(scratch) / 'bin/rbel'
+                bridge.parent.mkdir()
+                native_core(wat, bridge.parent, bridge, tools, seed_emitter=True)
+                run(bridge, 'emit', source, '-o', wat)
+    else:
+        wat, wasm, source = build_core(work,tools / 'wat2wasm')
+    reader = extract((ROOT / 'literate/reader.rbel.md').read_text())[0]
+    native_core(wat, work, work / 'rbel', tools)
+    runtime = ROOT / 'target/wabt-native-1.0.39/wasm2c'
+    libexec, share = bundle / 'libexec/rbel', bundle / 'share/rbel'
+    libexec.mkdir(parents=True, exist_ok=True)
+    share.mkdir(parents=True, exist_ok=True)
+    for name in ['wat2wasm', 'wasm2c', 'wasm-validate']:
+        shutil.copy2(tools / name, libexec / name)
+    repl_work = ROOT / 'target/rbel-repl-build'
+    repl_work.mkdir(exist_ok=True)
+    repl_source = ROOT / 'literate/bel-eval-text.rbel'
+    repl_wat = repl_work / 'core.wat'
+    staged = work / 'repl-command/bin'
+    staged.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(work / 'rbel', staged / 'rbel')
+    run(staged / 'rbel', 'emit', repl_source, '-o', repl_wat)
+    native_core(repl_wat, repl_work, libexec / 'repl', tools, adapter=HERE / 'repl-main.c')
+    shutil.copytree(runtime, share / 'runtime', dirs_exist_ok=True)
+    shutil.copy2(HERE / 'check-main.c', share / 'check-main.c')
+    shutil.copy2(HERE / 'value-roots.h', share / 'value-roots.h')
+    shutil.copy2(HERE.parent / 'native/filter-main.c', share / 'filter-main.c')
+    licenses = bundle / 'licenses'
+    licenses.mkdir(exist_ok=True)
+    shutil.copy2(ROOT / 'target/wabt-source-1.0.39/LICENSE', licenses / 'WABT-LICENSE')
+    shutil.copy2(ROOT / 'target/wabt-source-1.0.39/third_party/picosha2/LICENSE', licenses / 'PicoSHA2-LICENSE')
+    shutil.copy2(ROOT / 'LICENSE', licenses / 'PROJECT-LICENSE')
+    samples = bundle / 'examples'
+    samples.mkdir(exist_ok=True)
+    for name in ['foundation.rbel.md', 'unix-filter.rbel.md', 'foundation-filter.rbel.md', 'reader.rbel.md', 'integers.rbel.md', 'floats.rbel.md', 'utf8.rbel.md', 'language-core.rbel.md', 'module-example.rbel.md']:
+        shutil.copy2(ROOT / 'literate' / name, samples / name)
+    shutil.copytree(ROOT / 'literate/review-demo', samples / 'review-demo', dirs_exist_ok=True)
+    shutil.copytree(ROOT / 'literate/modules-demo',samples / 'modules-demo',dirs_exist_ok=True)
+    for name in ['NOTICE.txt', 'ORIGIN.json', 'NATIVE-ORIGIN.json']:
+        shutil.copy2(ROOT / name, bundle / name)
+    (bundle / 'readme.md').write_text("""# rbel for macOS ARM64
+
+Keep this directory intact: bin/rbel locates libexec and share beside itself.
+Apple's command-line tools are required to build; Rust, Node, and Python are not.
+
+From this directory:
+
+```sh
+bin/rbel build examples/unix-filter.rbel.md -o ../hello
+printf 'hello, rbel!\\n' | ../hello
+bin/rbel check examples/foundation.rbel.md
+bin/rbel check examples/reader.rbel.md --include examples/integers.rbel.md --include examples/floats.rbel.md
+```
+
+For the foundation-based program:
+
+```sh
+bin/rbel build examples/foundation-filter.rbel.md --include examples/foundation.rbel.md --include examples/unix-filter.rbel.md -o ../foundation-uppercase
+```
+
+The output must be outside this bundle to protect its resources. Produced commands
+are independent byte-list stdin/stdout filters and need only macOS system libraries.
+Use `bin/rbel check SOURCE` to run the examples. A final `>` displays a value or signaled error.
+
+These are source snapshots, not a new editing home. The maintained project is
+wlp-mono/packages/rbel. The source directory contains
+the reader chapter, compiler, frontend, command adapter, and generated combined
+core. `bin/rbel emit source/core.rbel -o ../core.wat` reads and compiles that core
+without Rust or Node. Rebuilding the command's native C shell then uses WABT and clang.
+
+Use `bin/rbel --help`. Full commands, syntax, bounds, bootstrap instructions, and
+verification evidence are in [the command guide](docs/native-command.md). Original foundation attribution
+and project origin are retained in NOTICE.txt, ORIGIN.json, source, and licenses.
+""")
+    docs = bundle / 'docs'
+    docs.mkdir(exist_ok=True)
+    for name in ['native-command.md', 'higher-order.md', 'selfhost.md']:
+        shutil.copy2(HERE.parent / name, docs / name)
+    shutil.copy2(HERE.parent / 'native/readme.md', docs / 'native-filter.md')
+    shutil.copy2(ROOT / 'literate/numbers.md', docs / 'numbers.md')
+    shutil.copy2(ROOT / 'language-core/readme.md', docs / 'language-core.md')
+    shutil.copy2(ROOT / 'language-core/astra-design.md', docs / 'astra-design.md')
+    source_snapshot = bundle / 'source'
+    source_snapshot.mkdir(exist_ok=True)
+    for source_file in [HERE / 'rbel.c', HERE / 'check-main.c', HERE / 'repl-main.c',
+                        HERE / 'value-roots.h', HERE / 'module-loader.h', *components]:
+        shutil.copy2(source_file, source_snapshot / source_file.name)
+    for source_file in components:
+        if source_file.name.endswith('.rbel.md'):
+            legacy_name = source_file.name.removesuffix('.rbel.md') + '.bel'
+            (source_snapshot / legacy_name).unlink(missing_ok=True)
+    shutil.copy2(source, source_snapshot / 'core.rbel')
+    # Preserve executable blocks while making exported documentation links portable.
+    for path in [*samples.glob('*.md'), *docs.glob('*.md'), source_snapshot / 'reader.rbel.md']:
+        body = path.read_text()
+        is_literate = path.name.endswith('.rbel.md')
+        before = extract(body) if is_literate else None
+        def link(match):
+            target = match.group(1)
+            resolved = (path.parent / target).resolve()
+            if '://' in target or (resolved.exists() and resolved.is_relative_to(bundle.resolve())):
+                return match.group(0)
+            filename = Path(target).name
+            candidates = [samples / filename, source_snapshot / filename, docs / filename]
+            if target.endswith('native/readme.md'):
+                candidates.insert(0, docs / 'native-filter.md')
+            if target.endswith('language-core/readme.md'):
+                candidates.insert(0, docs / 'language-core.md')
+            destination = next((p for p in candidates if p.exists()), bundle / 'readme.md')
+            return '](' + os.path.relpath(destination, path.parent) + ')'
+        body = re.sub(r'\]\(([^)]+)\)', link, body)
+        if is_literate and extract(body) != before:
+            raise ValueError('portable link rewrite changed executable blocks')
+        path.write_text(body)
+    os.replace(work / 'rbel', bundle / 'bin/rbel')
+    manifest = {'abi_version': 2, 'language_version': 2, 'platform': 'macOS ARM64', 'bootstrap': 'existing native seed' if args.seed else 'verified Wasm seed via Node',
+                'reader_sha256': hashlib.sha256(reader).hexdigest(),
+                'compiler_sha256': hashlib.sha256(compiler_source).hexdigest(),
+                'wabt_version': '1.0.39', 'wabt_archive_sha256': '8aaafc02afdb8832bd51140b833816512a834601a65348e1f433cece6bbf2db7',
+                'wabt_build_adaptations': 'CMake custom-command quoting for spaces; pinned PicoSHA2 submodule; Apple clang',
+                'files': {str(p.relative_to(bundle)): hashlib.sha256(p.read_bytes()).hexdigest()
+                          for p in sorted(bundle.rglob('*')) if p.is_file() and p.name != 'MANIFEST.json'}}
+    (bundle / 'MANIFEST.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    print(f'Built native command bundle: {bundle}')
+
+
+if __name__ == '__main__':
+    main()

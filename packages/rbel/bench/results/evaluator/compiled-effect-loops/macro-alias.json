@@ -1,0 +1,144 @@
+[
+  {
+    "op": "empty",
+    "seed": 0,
+    "settings": {},
+    "loops": 1,
+    "stockMs": 67.12291600000003,
+    "compiledMs": 3.1207909999998265
+  },
+  {
+    "op": "one",
+    "seed": 0,
+    "settings": {},
+    "loops": 1,
+    "stockMs": 220.83566699999983,
+    "compiledMs": 0.6905830000000606
+  },
+  {
+    "op": "seven",
+    "seed": 0,
+    "settings": {},
+    "loops": 1,
+    "stockMs": 1011.8228749999998,
+    "compiledMs": 0.5764169999993101
+  },
+  {
+    "op": "limit",
+    "seed": 0,
+    "settings": {},
+    "loops": 1,
+    "stockMs": 4414.649,
+    "compiledMs": 0.621791999999914
+  },
+  {
+    "op": "beyond",
+    "seed": 0,
+    "settings": {},
+    "loops": 0,
+    "stockMs": 4456.862874999999,
+    "compiledMs": 32.916541999999026
+  },
+  {
+    "op": "shared",
+    "seed": 0,
+    "settings": {},
+    "loops": 2,
+    "stockMs": 98.83899999999994,
+    "compiledMs": 1.1005000000004657
+  },
+  {
+    "op": "edit",
+    "seed": 0,
+    "settings": {},
+    "loops": 0,
+    "stockMs": 133.1533750000017,
+    "compiledMs": 1.4908329999998386
+  },
+  {
+    "op": "empty",
+    "seed": 57,
+    "settings": {},
+    "loops": 1,
+    "stockMs": 50.767250000000786,
+    "compiledMs": 0.46366699999998673
+  },
+  {
+    "op": "one",
+    "seed": 57,
+    "settings": {},
+    "loops": 1,
+    "stockMs": 202.35325000000012,
+    "compiledMs": 0.5485000000007858
+  },
+  {
+    "op": "seven",
+    "seed": 57,
+    "settings": {},
+    "loops": 1,
+    "stockMs": 949.2384579999998,
+    "compiledMs": 0.5412090000027092
+  },
+  {
+    "op": "limit",
+    "seed": 57,
+    "settings": {},
+    "loops": 1,
+    "stockMs": 4029.4633749999994,
+    "compiledMs": 0.5184159999989788
+  },
+  {
+    "op": "beyond",
+    "seed": 57,
+    "settings": {},
+    "loops": 0,
+    "stockMs": 4124.741459000001,
+    "compiledMs": 18.206583999999566
+  },
+  {
+    "op": "shared",
+    "seed": 57,
+    "settings": {},
+    "loops": 2,
+    "stockMs": 75.2966249999954,
+    "compiledMs": 0.7382920000018203
+  },
+  {
+    "op": "edit",
+    "seed": 57,
+    "settings": {},
+    "loops": 0,
+    "stockMs": 129.1903749999983,
+    "compiledMs": 2.2872080000015558
+  },
+  {
+    "op": "seven",
+    "seed": 57,
+    "settings": {
+      "rootSlots": 32768
+    },
+    "loops": 0,
+    "stockMs": 850.0188330000019,
+    "compiledMs": 51.257582999998704
+  },
+  {
+    "op": "seven",
+    "seed": 57,
+    "settings": {
+      "callLimit": 256
+    },
+    "loops": 0,
+    "stockMs": 862.6834999999992,
+    "compiledMs": 45.04391699999542
+  },
+  {
+    "op": "seven",
+    "seed": 57,
+    "settings": {
+      "pairCells": 262144
+    },
+    "loops": 0,
+    "stockMs": 842.2956249999988,
+    "compiledMs": 45.055874999998196
+  }
+]

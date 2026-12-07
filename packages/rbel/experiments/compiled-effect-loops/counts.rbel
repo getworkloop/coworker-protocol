@@ -1,0 +1,21 @@
+(import "../../literate/bel.rbel.md")
+
+(def run (op)
+  (if (id op 'empty) (three-bit-samples 0)
+      (id op 'one) (three-bit-samples 1)
+      (id op 'seven) (three-bit-samples 7)
+      (id op 'limit) (three-bit-samples 32)
+      (id op 'beyond) (three-bit-samples 33)
+      (id op 'shared)
+        (let batch-value (list 'mutable)
+          (let xs (sample-batch 3 batch-value)
+            (do (xar (car xs) 'edited)
+                (list xs (id (car xs) (cadr xs)) (id (cadr xs) (car (cddr xs)))))))
+      (id op 'edit) (do (set sample-batch (fn args 'replaced)) (three-bit-samples 7))
+      (id op 'coin) (coin)
+      nil))
+
+(set sample-batch nof)
+
+(def three-bit-samples (batch-size)
+  (sample-batch batch-size (randlen 3)))

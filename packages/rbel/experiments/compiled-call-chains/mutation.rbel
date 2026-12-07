@@ -1,0 +1,37 @@
+(import "../../literate/bel.rbel.md")
+
+(def run (op)
+  (if (id op 'during) (list (invoke-edit) (car region-events))
+      (id op 'fold) (foldr fold-step nil '(a b c))
+      (id op 'typed) (captured '(head . tail))
+      (id op 'shadow) (let scope 'captured-scope (caddr (fn (x) x)))
+      (id op 'helper)
+       (let f no
+         (do (map no '(a nil))
+             (xar (cdr (cdr (cdr (cdr f)))) '(quote changed))
+             (map f '(a nil))))
+      nil))
+
+(def choose-two (x y) (join x y))
+(set held-region-function choose-two)
+(set region-events (join nil nil))
+
+(def remember (what value)
+  (xar region-events (join what (car region-events)))
+  value)
+
+(def swap-body ()
+  (xar (cdr (cdr (cdr (cdr held-region-function)))) '(join y x)))
+
+(def fold-step (x xs)
+  (if (id x 'c)
+      (do (swap-body) (join x xs))
+      (join (choose-two x 'tag) xs)))
+
+(def invoke-edit ()
+  (choose-two (remember 'first 'a)
+    (do (swap-body) (remember 'second 'b))))
+
+(def captured (x|pair (o rest (list (car x))))
+  (list (car x) rest))
+

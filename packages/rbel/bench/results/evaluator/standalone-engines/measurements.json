@@ -1,0 +1,5843 @@
+{
+  "revision": "fa58eeabc4ea31935e31828e33fe45348364939c",
+  "date": "2026-11-24",
+  "host": {
+    "architecture": "arm64",
+    "cpu": "Apple M4 Max",
+    "os": "Darwin 27.2.0",
+    "node": "v26.12.0",
+    "v8": "14.6.202.34-node.39",
+    "rust": "1.95.0 release build",
+    "wasmi": "2.0.2 std, validate, portable-dispatch",
+    "wasmtime": "40.0.2 installed C API library, default compilation settings"
+  },
+  "method": {
+    "seed": 0,
+    "guestPairs": 4194304,
+    "rootSlots": 262144,
+    "hostSlots": 65536,
+    "symbolSlots": 65536,
+    "guestCallLimit": 512,
+    "commonGuestMode": 1,
+    "wasmiFuelMetering": false,
+    "processesPerConfiguration": 4,
+    "warmupCallsAfterFirst": 3,
+    "warmCallsPerProcess": 5,
+    "timer": "Direct choose_args on a pre-encoded, rooted argument list. Record wall-clock time after loading the bytes and parsing the verification trace. Each result is verified outside the call timer.",
+    "moduleMs": "Fresh engine and module preparation. For Wasmtime the standard C API also requires a store here.",
+    "throughFirstMs": "From after reading bytes and verification plan to return of the first workload call. Includes module creation, instance, runtime_init, and initializing the Bel program.",
+    "warmMs": "Median of within-process medians for calls five through nine. Collector checks eight subsequent coin flips between its first call and warmups.",
+    "verification": "The reference executes all guest operations. Each host checks every exported return, pair edge observed while decoding the returned values, and counter snapshot. The live-linked Node reference checks the same semantic digest."
+  },
+  "guests": {
+    "collector": {
+      "workload": "collector",
+      "sha256": "5327ef0f032f3ea6dfaf2968d3d79c43bd390926f60de5a4001306487d5c67ef",
+      "firstCounters": {
+        "region_spec_attempt": 1,
+        "region_spec_hit": 1,
+        "region_trial_steps": 101,
+        "region_spec_waste": 0,
+        "live_aot_hits": 4,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "allCounters": {
+        "region_spec_attempt": 9,
+        "region_spec_hit": 9,
+        "region_trial_steps": 909,
+        "region_spec_waste": 0,
+        "live_aot_hits": 124,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "digest": "3b7ec1f7aafe53e58f037ac414e1db2e3e85cf9bddc959cb6821ec9bc808e9d2",
+      "guestOnly": true,
+      "operations": 2787,
+      "pairsChecked": 1118,
+      "countersChecked": 21,
+      "moduleBytes": 3056177,
+      "linkedNodeFirstCounters": {
+        "region_spec_attempt": 1,
+        "region_spec_hit": 1,
+        "region_trial_steps": 101,
+        "region_spec_waste": 0,
+        "live_aot_hits": 4,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "linkedNodeAllCounters": {
+        "region_spec_attempt": 9,
+        "region_spec_hit": 9,
+        "region_trial_steps": 909,
+        "region_spec_waste": 0,
+        "live_aot_hits": 124,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      }
+    },
+    "digits": {
+      "workload": "digits",
+      "sha256": "225145e7f294f69c345fd4fc941881dfbca9442b649e3715f71b71b006533f63",
+      "firstCounters": {
+        "region_spec_attempt": 1,
+        "region_spec_hit": 1,
+        "region_trial_steps": 0,
+        "region_spec_waste": 0,
+        "live_aot_hits": 3,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "allCounters": {
+        "region_spec_attempt": 9,
+        "region_spec_hit": 9,
+        "region_trial_steps": 0,
+        "region_spec_waste": 0,
+        "live_aot_hits": 27,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "digest": "7f2bb0e7d623bb2c175f91bf6e331d1ee6b23a827fc7d0ca1997e9507cc0175e",
+      "guestOnly": true,
+      "operations": 3729,
+      "pairsChecked": 1570,
+      "countersChecked": 21,
+      "moduleBytes": 3024532,
+      "linkedNodeFirstCounters": {
+        "region_spec_attempt": 1,
+        "region_spec_hit": 1,
+        "region_trial_steps": 0,
+        "region_spec_waste": 0,
+        "live_aot_hits": 3,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "linkedNodeAllCounters": {
+        "region_spec_attempt": 9,
+        "region_spec_hit": 9,
+        "region_trial_steps": 0,
+        "region_spec_waste": 0,
+        "live_aot_hits": 27,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      }
+    },
+    "swap": {
+      "workload": "swap",
+      "sha256": "a5e088552dac3abf68a526ce5b4dff38aa3d3db33e11caa7d8c26d2a19943676",
+      "firstCounters": {
+        "region_spec_attempt": 4,
+        "region_spec_hit": 4,
+        "region_trial_steps": 90437,
+        "region_spec_waste": 0,
+        "live_aot_hits": 2,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "allCounters": {
+        "region_spec_attempt": 36,
+        "region_spec_hit": 36,
+        "region_trial_steps": 813933,
+        "region_spec_waste": 0,
+        "live_aot_hits": 18,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "digest": "0c573f119d2ebd23b4c870561cff0806cc15834d4b78c5be9076e383153fc864",
+      "guestOnly": true,
+      "operations": 264,
+      "pairsChecked": 54,
+      "countersChecked": 21,
+      "moduleBytes": 3003702,
+      "linkedNodeFirstCounters": {
+        "region_spec_attempt": 4,
+        "region_spec_hit": 4,
+        "region_trial_steps": 89942,
+        "region_spec_waste": 0,
+        "live_aot_hits": 2,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "linkedNodeAllCounters": {
+        "region_spec_attempt": 36,
+        "region_spec_hit": 36,
+        "region_trial_steps": 809478,
+        "region_spec_waste": 0,
+        "live_aot_hits": 18,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      }
+    },
+    "rational": {
+      "workload": "rational",
+      "sha256": "61568924106f14c4eabe623917fe4c30e5a93bb772051e4b26f96fa0afd06504",
+      "firstCounters": {
+        "region_spec_attempt": 1019,
+        "region_spec_hit": 976,
+        "region_trial_steps": 694398,
+        "region_spec_waste": 537884,
+        "live_aot_hits": 625,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "allCounters": {
+        "region_spec_attempt": 9171,
+        "region_spec_hit": 8784,
+        "region_trial_steps": 6249582,
+        "region_spec_waste": 4840956,
+        "live_aot_hits": 5625,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "digest": "2c0ed23a373ade1d974a2c56db236c046f9b50e4bb7ddb6414da4aee210a0c50",
+      "guestOnly": true,
+      "operations": 597,
+      "pairsChecked": 171,
+      "countersChecked": 21,
+      "moduleBytes": 3006461,
+      "linkedNodeFirstCounters": {
+        "region_spec_attempt": 1019,
+        "region_spec_hit": 976,
+        "region_trial_steps": 694475,
+        "region_spec_waste": 537923,
+        "live_aot_hits": 625,
+        "live_recompiles": 1,
+        "live_linked_hits": 308
+      },
+      "linkedNodeAllCounters": {
+        "region_spec_attempt": 9171,
+        "region_spec_hit": 8784,
+        "region_trial_steps": 6250275,
+        "region_spec_waste": 4841307,
+        "live_aot_hits": 5625,
+        "live_recompiles": 1,
+        "live_linked_hits": 2772
+      }
+    },
+    "prs": {
+      "workload": "prs",
+      "sha256": "b34ae658bf584c4c2a4467074e9e38a8ac1727dd44deeefe532fe217ffe07404",
+      "firstCounters": {
+        "region_spec_attempt": 184,
+        "region_spec_hit": 156,
+        "region_trial_steps": 1179304,
+        "region_spec_waste": 796471,
+        "live_aot_hits": 3,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "allCounters": {
+        "region_spec_attempt": 1658,
+        "region_spec_hit": 1404,
+        "region_trial_steps": 10616248,
+        "region_spec_waste": 7170751,
+        "live_aot_hits": 27,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "digest": "b3a19f623b2a957c10d8161185e2e5d5106ff1f4f0ce9c2a371f3001fb628f30",
+      "guestOnly": true,
+      "operations": 372,
+      "pairsChecked": 108,
+      "countersChecked": 21,
+      "moduleBytes": 3002233,
+      "linkedNodeFirstCounters": {
+        "region_spec_attempt": 184,
+        "region_spec_hit": 156,
+        "region_trial_steps": 1179304,
+        "region_spec_waste": 796471,
+        "live_aot_hits": 3,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      },
+      "linkedNodeAllCounters": {
+        "region_spec_attempt": 1656,
+        "region_spec_hit": 1404,
+        "region_trial_steps": 10613736,
+        "region_spec_waste": 7168239,
+        "live_aot_hits": 27,
+        "live_recompiles": 0,
+        "live_linked_hits": 0
+      }
+    }
+  },
+  "timings": {
+    "collector": {
+      "node": {
+        "moduleMs": {
+          "medianMs": 2.399417,
+          "rangeMs": [
+            2.354792,
+            3.76675
+          ],
+          "roundsMs": [
+            3.76675,
+            2.392458,
+            2.354792,
+            2.406375
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.325041,
+          "rangeMs": [
+            0.28875,
+            0.475084
+          ],
+          "roundsMs": [
+            0.475084,
+            0.324292,
+            0.325791,
+            0.28875
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 51.820771,
+          "rangeMs": [
+            50.632,
+            55.000583
+          ],
+          "roundsMs": [
+            50.632,
+            55.000583,
+            52.284625,
+            51.356917
+          ]
+        },
+        "initMs": {
+          "medianMs": 260.469563,
+          "rangeMs": [
+            258.228333,
+            265.523542
+          ],
+          "roundsMs": [
+            258.990709,
+            258.228333,
+            261.948417,
+            265.523542
+          ]
+        },
+        "readyMs": {
+          "medianMs": 316.62325,
+          "rangeMs": [
+            314.131334,
+            319.741
+          ],
+          "roundsMs": [
+            314.131334,
+            316.140208,
+            317.106292,
+            319.741
+          ]
+        },
+        "firstMs": {
+          "medianMs": 1.226187,
+          "rangeMs": [
+            1.159084,
+            2.079791
+          ],
+          "roundsMs": [
+            2.079791,
+            1.261291,
+            1.159084,
+            1.191083
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 317.937063,
+          "rangeMs": [
+            316.2715,
+            321.031708
+          ],
+          "roundsMs": [
+            316.2715,
+            317.479458,
+            318.394667,
+            321.031708
+          ]
+        },
+        "warmMs": {
+          "medianMs": 0.149271,
+          "rangeMs": [
+            0.131708,
+            0.152625
+          ],
+          "roundsMs": [
+            0.148916,
+            0.152625,
+            0.131708,
+            0.149625
+          ]
+        }
+      },
+      "node-eager": {
+        "moduleMs": {
+          "medianMs": 22.719812,
+          "rangeMs": [
+            21.735,
+            25.04
+          ],
+          "roundsMs": [
+            25.04,
+            23.125583,
+            21.735,
+            22.314041
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.359938,
+          "rangeMs": [
+            0.35075,
+            0.395917
+          ],
+          "roundsMs": [
+            0.35075,
+            0.395917,
+            0.35425,
+            0.365625
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 13.306625,
+          "rangeMs": [
+            12.886334,
+            13.504875
+          ],
+          "roundsMs": [
+            12.886334,
+            13.233042,
+            13.504875,
+            13.380208
+          ]
+        },
+        "initMs": {
+          "medianMs": 249.9065,
+          "rangeMs": [
+            247.709667,
+            252.053209
+          ],
+          "roundsMs": [
+            249.16025,
+            250.65275,
+            247.709667,
+            252.053209
+          ]
+        },
+        "readyMs": {
+          "medianMs": 287.549542,
+          "rangeMs": [
+            283.476708,
+            288.2425
+          ],
+          "roundsMs": [
+            287.560792,
+            287.538292,
+            283.476708,
+            288.2425
+          ]
+        },
+        "firstMs": {
+          "medianMs": 0.230875,
+          "rangeMs": [
+            0.2175,
+            0.316958
+          ],
+          "roundsMs": [
+            0.2175,
+            0.238958,
+            0.316958,
+            0.222792
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 287.845271,
+          "rangeMs": [
+            283.876083,
+            288.538
+          ],
+          "roundsMs": [
+            287.842792,
+            287.84775,
+            283.876083,
+            288.538
+          ]
+        },
+        "warmMs": {
+          "medianMs": 0.139979,
+          "rangeMs": [
+            0.134458,
+            0.152375
+          ],
+          "roundsMs": [
+            0.134458,
+            0.135625,
+            0.144333,
+            0.152375
+          ]
+        }
+      },
+      "wasmtime": {
+        "moduleMs": {
+          "medianMs": 960.108187,
+          "rangeMs": [
+            935.261375,
+            977.947792
+          ],
+          "roundsMs": [
+            977.947792,
+            961.690041,
+            935.261375,
+            958.526334
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.187688,
+          "rangeMs": [
+            0.176125,
+            0.219208
+          ],
+          "roundsMs": [
+            0.176125,
+            0.1965,
+            0.178875,
+            0.219208
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 8.097354,
+          "rangeMs": [
+            7.662208,
+            8.455375
+          ],
+          "roundsMs": [
+            8.455375,
+            7.974667,
+            8.220041,
+            7.662208
+          ]
+        },
+        "initMs": {
+          "medianMs": 218.607354,
+          "rangeMs": [
+            217.024291,
+            220.099083
+          ],
+          "roundsMs": [
+            219.373917,
+            217.840792,
+            217.024291,
+            220.099083
+          ]
+        },
+        "readyMs": {
+          "medianMs": 1187.234792,
+          "rangeMs": [
+            1160.822166,
+            1206.073417
+          ],
+          "roundsMs": [
+            1206.073417,
+            1187.830083,
+            1160.822166,
+            1186.6395
+          ]
+        },
+        "firstMs": {
+          "medianMs": 0.189854,
+          "rangeMs": [
+            0.185167,
+            0.209042
+          ],
+          "roundsMs": [
+            0.193625,
+            0.186083,
+            0.209042,
+            0.185167
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 1187.443812,
+          "rangeMs": [
+            1161.052958,
+            1206.287042
+          ],
+          "roundsMs": [
+            1206.287042,
+            1188.041916,
+            1161.052958,
+            1186.845709
+          ]
+        },
+        "warmMs": {
+          "medianMs": 0.105563,
+          "rangeMs": [
+            0.102125,
+            0.109333
+          ],
+          "roundsMs": [
+            0.102125,
+            0.105167,
+            0.105958,
+            0.109333
+          ]
+        }
+      },
+      "wasmi": {
+        "moduleMs": {
+          "medianMs": 12.158417,
+          "rangeMs": [
+            11.885167,
+            13.443375
+          ],
+          "roundsMs": [
+            13.443375,
+            12.065125,
+            11.885167,
+            12.251708
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.501396,
+          "rangeMs": [
+            0.489292,
+            0.521542
+          ],
+          "roundsMs": [
+            0.489292,
+            0.521542,
+            0.493833,
+            0.508959
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 240.638645,
+          "rangeMs": [
+            235.165625,
+            247.187
+          ],
+          "roundsMs": [
+            235.165625,
+            240.839166,
+            240.438125,
+            247.187
+          ]
+        },
+        "initMs": {
+          "medianMs": 9823.835333,
+          "rangeMs": [
+            9755.058917,
+            9920.779042
+          ],
+          "roundsMs": [
+            9870.133583,
+            9755.058917,
+            9777.537084,
+            9920.779042
+          ]
+        },
+        "readyMs": {
+          "medianMs": 10075.09298,
+          "rangeMs": [
+            10008.623542,
+            10180.853667
+          ],
+          "roundsMs": [
+            10119.705125,
+            10008.623542,
+            10030.480834,
+            10180.853667
+          ]
+        },
+        "firstMs": {
+          "medianMs": 5.483291,
+          "rangeMs": [
+            5.389208,
+            5.62875
+          ],
+          "roundsMs": [
+            5.403833,
+            5.56275,
+            5.62875,
+            5.389208
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 10080.698313,
+          "rangeMs": [
+            10014.287125,
+            10186.323125
+          ],
+          "roundsMs": [
+            10125.193,
+            10014.287125,
+            10036.203625,
+            10186.323125
+          ]
+        },
+        "warmMs": {
+          "medianMs": 4.184959,
+          "rangeMs": [
+            4.158125,
+            4.335083
+          ],
+          "roundsMs": [
+            4.335083,
+            4.158125,
+            4.182958,
+            4.186959
+          ]
+        }
+      }
+    },
+    "digits": {
+      "node": {
+        "moduleMs": {
+          "medianMs": 2.341062,
+          "rangeMs": [
+            2.300083,
+            2.512334
+          ],
+          "roundsMs": [
+            2.300083,
+            2.3785,
+            2.303625,
+            2.512334
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.316937,
+          "rangeMs": [
+            0.271834,
+            1.385667
+          ],
+          "roundsMs": [
+            0.300833,
+            0.271834,
+            1.385667,
+            0.333041
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 51.245875,
+          "rangeMs": [
+            50.283667,
+            51.973667
+          ],
+          "roundsMs": [
+            50.283667,
+            51.947917,
+            50.543833,
+            51.973667
+          ]
+        },
+        "initMs": {
+          "medianMs": 252.55025,
+          "rangeMs": [
+            248.716875,
+            258.053
+          ],
+          "roundsMs": [
+            250.242041,
+            258.053,
+            248.716875,
+            254.858458
+          ]
+        },
+        "readyMs": {
+          "medianMs": 306.574583,
+          "rangeMs": [
+            303.113459,
+            312.827959
+          ],
+          "roundsMs": [
+            303.278416,
+            312.827959,
+            303.113459,
+            309.87075
+          ]
+        },
+        "firstMs": {
+          "medianMs": 0.626895,
+          "rangeMs": [
+            0.5775,
+            0.640709
+          ],
+          "roundsMs": [
+            0.634958,
+            0.618833,
+            0.5775,
+            0.640709
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 307.282583,
+          "rangeMs": [
+            303.751584,
+            313.525042
+          ],
+          "roundsMs": [
+            303.980708,
+            313.525042,
+            303.751584,
+            310.584459
+          ]
+        },
+        "warmMs": {
+          "medianMs": 0.129917,
+          "rangeMs": [
+            0.123875,
+            0.131625
+          ],
+          "roundsMs": [
+            0.131625,
+            0.123875,
+            0.129,
+            0.130833
+          ]
+        }
+      },
+      "node-eager": {
+        "moduleMs": {
+          "medianMs": 23.778167,
+          "rangeMs": [
+            22.42975,
+            26.371416
+          ],
+          "roundsMs": [
+            26.371416,
+            22.42975,
+            24.147792,
+            23.408542
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.379834,
+          "rangeMs": [
+            0.3465,
+            0.885292
+          ],
+          "roundsMs": [
+            0.399084,
+            0.885292,
+            0.3465,
+            0.360583
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 12.805438,
+          "rangeMs": [
+            12.555375,
+            13.638917
+          ],
+          "roundsMs": [
+            12.555375,
+            12.80325,
+            12.807625,
+            13.638917
+          ]
+        },
+        "initMs": {
+          "medianMs": 241.673354,
+          "rangeMs": [
+            235.60975,
+            245.80825
+          ],
+          "roundsMs": [
+            245.80825,
+            242.718416,
+            235.60975,
+            240.628292
+          ]
+        },
+        "readyMs": {
+          "medianMs": 278.577042,
+          "rangeMs": [
+            273.035875,
+            285.260291
+          ],
+          "roundsMs": [
+            285.260291,
+            278.978875,
+            273.035875,
+            278.175209
+          ]
+        },
+        "firstMs": {
+          "medianMs": 0.179937,
+          "rangeMs": [
+            0.174167,
+            0.203708
+          ],
+          "roundsMs": [
+            0.178542,
+            0.181333,
+            0.203708,
+            0.174167
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 278.827063,
+          "rangeMs": [
+            273.322583,
+            285.503625
+          ],
+          "roundsMs": [
+            285.503625,
+            279.240292,
+            273.322583,
+            278.413834
+          ]
+        },
+        "warmMs": {
+          "medianMs": 0.13398,
+          "rangeMs": [
+            0.129459,
+            0.149833
+          ],
+          "roundsMs": [
+            0.149833,
+            0.129459,
+            0.137209,
+            0.13075
+          ]
+        }
+      },
+      "wasmtime": {
+        "moduleMs": {
+          "medianMs": 955.774208,
+          "rangeMs": [
+            910.711584,
+            964.414667
+          ],
+          "roundsMs": [
+            952.235042,
+            959.313375,
+            910.711584,
+            964.414667
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.177812,
+          "rangeMs": [
+            0.166667,
+            0.184542
+          ],
+          "roundsMs": [
+            0.184542,
+            0.173792,
+            0.181833,
+            0.166667
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 7.952854,
+          "rangeMs": [
+            7.9005,
+            8.010125
+          ],
+          "roundsMs": [
+            7.91725,
+            8.010125,
+            7.9005,
+            7.988458
+          ]
+        },
+        "initMs": {
+          "medianMs": 209.507959,
+          "rangeMs": [
+            206.071875,
+            213.716417
+          ],
+          "roundsMs": [
+            209.790542,
+            209.225375,
+            206.071875,
+            213.716417
+          ]
+        },
+        "readyMs": {
+          "medianMs": 1173.551459,
+          "rangeMs": [
+            1125.004709,
+            1186.430292
+          ],
+          "roundsMs": [
+            1170.252834,
+            1176.850084,
+            1125.004709,
+            1186.430292
+          ]
+        },
+        "firstMs": {
+          "medianMs": 0.158083,
+          "rangeMs": [
+            0.137667,
+            0.166125
+          ],
+          "roundsMs": [
+            0.150292,
+            0.137667,
+            0.166125,
+            0.165875
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 1173.71525,
+          "rangeMs": [
+            1125.189709,
+            1186.617459
+          ],
+          "roundsMs": [
+            1170.423417,
+            1177.007084,
+            1125.189709,
+            1186.617459
+          ]
+        },
+        "warmMs": {
+          "medianMs": 0.093625,
+          "rangeMs": [
+            0.09175,
+            0.133708
+          ],
+          "roundsMs": [
+            0.092542,
+            0.094708,
+            0.09175,
+            0.133708
+          ]
+        }
+      },
+      "wasmi": {
+        "moduleMs": {
+          "medianMs": 11.888438,
+          "rangeMs": [
+            11.701917,
+            12.062834
+          ],
+          "roundsMs": [
+            12.062834,
+            11.701917,
+            11.875541,
+            11.901334
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.502271,
+          "rangeMs": [
+            0.462917,
+            0.557042
+          ],
+          "roundsMs": [
+            0.538958,
+            0.462917,
+            0.557042,
+            0.465583
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 241.124854,
+          "rangeMs": [
+            238.959542,
+            243.177
+          ],
+          "roundsMs": [
+            238.959542,
+            239.809916,
+            242.439792,
+            243.177
+          ]
+        },
+        "initMs": {
+          "medianMs": 9501.555271,
+          "rangeMs": [
+            9437.70075,
+            9607.924667
+          ],
+          "roundsMs": [
+            9437.70075,
+            9460.570167,
+            9542.540375,
+            9607.924667
+          ]
+        },
+        "readyMs": {
+          "medianMs": 9755.109,
+          "rangeMs": [
+            9689.403459,
+            9863.591959
+          ],
+          "roundsMs": [
+            9689.403459,
+            9712.665209,
+            9797.552791,
+            9863.591959
+          ]
+        },
+        "firstMs": {
+          "medianMs": 4.758146,
+          "rangeMs": [
+            4.477333,
+            4.871125
+          ],
+          "roundsMs": [
+            4.712458,
+            4.803834,
+            4.477333,
+            4.871125
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 9759.847708,
+          "rangeMs": [
+            9694.197042,
+            9868.558709
+          ],
+          "roundsMs": [
+            9694.197042,
+            9717.590459,
+            9802.104958,
+            9868.558709
+          ]
+        },
+        "warmMs": {
+          "medianMs": 3.769292,
+          "rangeMs": [
+            3.702583,
+            3.926667
+          ],
+          "roundsMs": [
+            3.702583,
+            3.796917,
+            3.741667,
+            3.926667
+          ]
+        }
+      }
+    },
+    "swap": {
+      "node": {
+        "moduleMs": {
+          "medianMs": 2.401375,
+          "rangeMs": [
+            2.344167,
+            2.637125
+          ],
+          "roundsMs": [
+            2.637125,
+            2.344167,
+            2.432416,
+            2.370334
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.323874,
+          "rangeMs": [
+            0.308917,
+            0.405833
+          ],
+          "roundsMs": [
+            0.405833,
+            0.322166,
+            0.308917,
+            0.325583
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 52.001625,
+          "rangeMs": [
+            51.136583,
+            53.59525
+          ],
+          "roundsMs": [
+            53.59525,
+            51.634417,
+            51.136583,
+            52.368833
+          ]
+        },
+        "initMs": {
+          "medianMs": 255.696021,
+          "rangeMs": [
+            250.751209,
+            259.167917
+          ],
+          "roundsMs": [
+            259.167917,
+            254.508417,
+            250.751209,
+            256.883625
+          ]
+        },
+        "readyMs": {
+          "medianMs": 310.574187,
+          "rangeMs": [
+            304.7985,
+            316.042125
+          ],
+          "roundsMs": [
+            316.042125,
+            309.004,
+            304.7985,
+            312.144375
+          ]
+        },
+        "firstMs": {
+          "medianMs": 8.499708,
+          "rangeMs": [
+            8.25175,
+            8.699875
+          ],
+          "roundsMs": [
+            8.25175,
+            8.522667,
+            8.47675,
+            8.699875
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 319.254854,
+          "rangeMs": [
+            313.340208,
+            324.3555
+          ],
+          "roundsMs": [
+            324.3555,
+            317.586875,
+            313.340208,
+            320.922834
+          ]
+        },
+        "warmMs": {
+          "medianMs": 2.663459,
+          "rangeMs": [
+            2.525125,
+            2.723958
+          ],
+          "roundsMs": [
+            2.718625,
+            2.723958,
+            2.608292,
+            2.525125
+          ]
+        }
+      },
+      "node-eager": {
+        "moduleMs": {
+          "medianMs": 25.012479,
+          "rangeMs": [
+            23.79375,
+            26.256084
+          ],
+          "roundsMs": [
+            26.256084,
+            23.79375,
+            24.973583,
+            25.051375
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.378917,
+          "rangeMs": [
+            0.364833,
+            0.3955
+          ],
+          "roundsMs": [
+            0.3955,
+            0.389334,
+            0.364833,
+            0.3685
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 13.659937,
+          "rangeMs": [
+            13.549959,
+            13.7685
+          ],
+          "roundsMs": [
+            13.726333,
+            13.549959,
+            13.593542,
+            13.7685
+          ]
+        },
+        "initMs": {
+          "medianMs": 243.927875,
+          "rangeMs": [
+            238.920708,
+            244.303125
+          ],
+          "roundsMs": [
+            243.611042,
+            244.244708,
+            238.920708,
+            244.303125
+          ]
+        },
+        "readyMs": {
+          "medianMs": 282.869251,
+          "rangeMs": [
+            277.999291,
+            284.127709
+          ],
+          "roundsMs": [
+            284.127709,
+            282.114417,
+            277.999291,
+            283.624084
+          ]
+        },
+        "firstMs": {
+          "medianMs": 5.656729,
+          "rangeMs": [
+            5.321667,
+            5.926834
+          ],
+          "roundsMs": [
+            5.723917,
+            5.926834,
+            5.321667,
+            5.589541
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 288.698417,
+          "rangeMs": [
+            283.389375,
+            289.917667
+          ],
+          "roundsMs": [
+            289.917667,
+            288.108959,
+            283.389375,
+            289.287875
+          ]
+        },
+        "warmMs": {
+          "medianMs": 2.623604,
+          "rangeMs": [
+            2.502,
+            2.828
+          ],
+          "roundsMs": [
+            2.680458,
+            2.828,
+            2.56675,
+            2.502
+          ]
+        }
+      },
+      "wasmtime": {
+        "moduleMs": {
+          "medianMs": 941.760479,
+          "rangeMs": [
+            914.592666,
+            965.837917
+          ],
+          "roundsMs": [
+            914.592666,
+            963.065208,
+            920.45575,
+            965.837917
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.192188,
+          "rangeMs": [
+            0.16825,
+            0.215542
+          ],
+          "roundsMs": [
+            0.2,
+            0.215542,
+            0.184375,
+            0.16825
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 7.978687,
+          "rangeMs": [
+            7.722375,
+            8.472584
+          ],
+          "roundsMs": [
+            7.753166,
+            8.472584,
+            7.722375,
+            8.204208
+          ]
+        },
+        "initMs": {
+          "medianMs": 211.900792,
+          "rangeMs": [
+            207.986125,
+            217.137833
+          ],
+          "roundsMs": [
+            207.986125,
+            217.137833,
+            209.362834,
+            214.43875
+          ]
+        },
+        "readyMs": {
+          "medianMs": 1163.310479,
+          "rangeMs": [
+            1130.652791,
+            1189.025416
+          ],
+          "roundsMs": [
+            1130.652791,
+            1189.025416,
+            1137.848792,
+            1188.772167
+          ]
+        },
+        "firstMs": {
+          "medianMs": 3.676417,
+          "rangeMs": [
+            3.623458,
+            3.930625
+          ],
+          "roundsMs": [
+            3.636125,
+            3.930625,
+            3.716709,
+            3.623458
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 1167.000396,
+          "rangeMs": [
+            1134.3085,
+            1192.974375
+          ],
+          "roundsMs": [
+            1134.3085,
+            1192.974375,
+            1141.584417,
+            1192.416375
+          ]
+        },
+        "warmMs": {
+          "medianMs": 3.169084,
+          "rangeMs": [
+            3.127625,
+            3.268666
+          ],
+          "roundsMs": [
+            3.130667,
+            3.2075,
+            3.127625,
+            3.268666
+          ]
+        }
+      },
+      "wasmi": {
+        "moduleMs": {
+          "medianMs": 11.972416,
+          "rangeMs": [
+            11.743792,
+            12.0135
+          ],
+          "roundsMs": [
+            11.95,
+            11.743792,
+            11.994833,
+            12.0135
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.485563,
+          "rangeMs": [
+            0.483833,
+            0.491875
+          ],
+          "roundsMs": [
+            0.491875,
+            0.485792,
+            0.485334,
+            0.483833
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 240.6995,
+          "rangeMs": [
+            240.462083,
+            244.886084
+          ],
+          "roundsMs": [
+            240.916084,
+            240.482917,
+            240.462083,
+            244.886084
+          ]
+        },
+        "initMs": {
+          "medianMs": 9483.496437,
+          "rangeMs": [
+            9370.080209,
+            9673.28125
+          ],
+          "roundsMs": [
+            9370.080209,
+            9467.945833,
+            9499.047041,
+            9673.28125
+          ]
+        },
+        "readyMs": {
+          "medianMs": 9736.457229,
+          "rangeMs": [
+            9623.57175,
+            9930.794416
+          ],
+          "roundsMs": [
+            9623.57175,
+            9720.781875,
+            9752.132583,
+            9930.794416
+          ]
+        },
+        "firstMs": {
+          "medianMs": 133.111417,
+          "rangeMs": [
+            132.066083,
+            135.547
+          ],
+          "roundsMs": [
+            133.550292,
+            132.672542,
+            132.066083,
+            135.547
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 9868.905771,
+          "rangeMs": [
+            9757.189333,
+            10066.434791
+          ],
+          "roundsMs": [
+            9757.189333,
+            9853.532334,
+            9884.279208,
+            10066.434791
+          ]
+        },
+        "warmMs": {
+          "medianMs": 131.291084,
+          "rangeMs": [
+            129.304375,
+            132.7595
+          ],
+          "roundsMs": [
+            129.304375,
+            132.7595,
+            130.7265,
+            131.855667
+          ]
+        }
+      }
+    },
+    "rational": {
+      "node": {
+        "moduleMs": {
+          "medianMs": 2.403376,
+          "rangeMs": [
+            2.387458,
+            2.494667
+          ],
+          "roundsMs": [
+            2.494667,
+            2.411209,
+            2.395542,
+            2.387458
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.321729,
+          "rangeMs": [
+            0.309916,
+            0.337375
+          ],
+          "roundsMs": [
+            0.337375,
+            0.309916,
+            0.310833,
+            0.332625
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 52.476125,
+          "rangeMs": [
+            51.777167,
+            53.3475
+          ],
+          "roundsMs": [
+            53.3475,
+            52.039958,
+            51.777167,
+            52.912292
+          ]
+        },
+        "initMs": {
+          "medianMs": 258.784229,
+          "rangeMs": [
+            251.498,
+            262.232875
+          ],
+          "roundsMs": [
+            259.264833,
+            262.232875,
+            251.498,
+            258.303625
+          ]
+        },
+        "readyMs": {
+          "medianMs": 314.892083,
+          "rangeMs": [
+            306.152125,
+            317.184959
+          ],
+          "roundsMs": [
+            315.627125,
+            317.184959,
+            306.152125,
+            314.157041
+          ]
+        },
+        "firstMs": {
+          "medianMs": 58.236771,
+          "rangeMs": [
+            57.908167,
+            59.664709
+          ],
+          "roundsMs": [
+            58.171625,
+            59.664709,
+            58.301917,
+            57.908167
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 372.996708,
+          "rangeMs": [
+            364.523042,
+            376.917084
+          ],
+          "roundsMs": [
+            373.860042,
+            376.917084,
+            364.523042,
+            372.133375
+          ]
+        },
+        "warmMs": {
+          "medianMs": 50.807687,
+          "rangeMs": [
+            50.143917,
+            51.654084
+          ],
+          "roundsMs": [
+            50.143917,
+            51.654084,
+            50.814,
+            50.801375
+          ]
+        }
+      },
+      "node-eager": {
+        "moduleMs": {
+          "medianMs": 24.267666,
+          "rangeMs": [
+            23.073333,
+            25.362709
+          ],
+          "roundsMs": [
+            23.073333,
+            23.198666,
+            25.362709,
+            25.336667
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.390271,
+          "rangeMs": [
+            0.358,
+            0.40425
+          ],
+          "roundsMs": [
+            0.400084,
+            0.358,
+            0.380458,
+            0.40425
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 13.523583,
+          "rangeMs": [
+            13.428,
+            14.25875
+          ],
+          "roundsMs": [
+            14.25875,
+            13.486042,
+            13.561125,
+            13.428
+          ]
+        },
+        "initMs": {
+          "medianMs": 246.475917,
+          "rangeMs": [
+            240.88225,
+            247.848708
+          ],
+          "roundsMs": [
+            246.487041,
+            246.464792,
+            240.88225,
+            247.848708
+          ]
+        },
+        "readyMs": {
+          "medianMs": 284.003229,
+          "rangeMs": [
+            280.386875,
+            287.150083
+          ],
+          "roundsMs": [
+            284.359083,
+            283.647375,
+            280.386875,
+            287.150083
+          ]
+        },
+        "firstMs": {
+          "medianMs": 54.414562,
+          "rangeMs": [
+            53.623166,
+            54.828125
+          ],
+          "roundsMs": [
+            54.559958,
+            54.269166,
+            53.623166,
+            54.828125
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 338.491146,
+          "rangeMs": [
+            334.077875,
+            342.0475
+          ],
+          "roundsMs": [
+            338.994625,
+            337.987666,
+            334.077875,
+            342.0475
+          ]
+        },
+        "warmMs": {
+          "medianMs": 50.530291,
+          "rangeMs": [
+            49.894375,
+            50.640209
+          ],
+          "roundsMs": [
+            50.440333,
+            50.62025,
+            49.894375,
+            50.640209
+          ]
+        }
+      },
+      "wasmtime": {
+        "moduleMs": {
+          "medianMs": 921.174146,
+          "rangeMs": [
+            918.105666,
+            975.36475
+          ],
+          "roundsMs": [
+            975.36475,
+            920.888291,
+            921.46,
+            918.105666
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.187833,
+          "rangeMs": [
+            0.167334,
+            0.198584
+          ],
+          "roundsMs": [
+            0.190458,
+            0.167334,
+            0.198584,
+            0.185209
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 7.886563,
+          "rangeMs": [
+            7.857084,
+            7.989292
+          ],
+          "roundsMs": [
+            7.989292,
+            7.866292,
+            7.857084,
+            7.906834
+          ]
+        },
+        "initMs": {
+          "medianMs": 209.736541,
+          "rangeMs": [
+            208.427834,
+            223.815542
+          ],
+          "roundsMs": [
+            223.815542,
+            208.427834,
+            208.46325,
+            211.009833
+          ]
+        },
+        "readyMs": {
+          "medianMs": 1137.792646,
+          "rangeMs": [
+            1137.347791,
+            1207.491167
+          ],
+          "roundsMs": [
+            1207.491167,
+            1137.487,
+            1138.098292,
+            1137.347791
+          ]
+        },
+        "firstMs": {
+          "medianMs": 54.081083,
+          "rangeMs": [
+            53.143833,
+            54.569542
+          ],
+          "roundsMs": [
+            54.569542,
+            53.898,
+            53.143833,
+            54.264166
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 1191.517625,
+          "rangeMs": [
+            1191.261917,
+            1262.081792
+          ],
+          "roundsMs": [
+            1262.081792,
+            1191.403083,
+            1191.261917,
+            1191.632166
+          ]
+        },
+        "warmMs": {
+          "medianMs": 53.750395,
+          "rangeMs": [
+            53.169625,
+            54.080875
+          ],
+          "roundsMs": [
+            54.080875,
+            53.774916,
+            53.169625,
+            53.725875
+          ]
+        }
+      },
+      "wasmi": {
+        "moduleMs": {
+          "medianMs": 11.887604,
+          "rangeMs": [
+            11.666583,
+            12.015292
+          ],
+          "roundsMs": [
+            11.829417,
+            12.015292,
+            11.945791,
+            11.666583
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.501896,
+          "rangeMs": [
+            0.479667,
+            0.526708
+          ],
+          "roundsMs": [
+            0.526708,
+            0.506083,
+            0.497709,
+            0.479667
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 241.786229,
+          "rangeMs": [
+            238.723125,
+            244.051458
+          ],
+          "roundsMs": [
+            243.494834,
+            244.051458,
+            240.077625,
+            238.723125
+          ]
+        },
+        "initMs": {
+          "medianMs": 9647.324063,
+          "rangeMs": [
+            9476.692834,
+            9694.36875
+          ],
+          "roundsMs": [
+            9476.692834,
+            9678.198292,
+            9694.36875,
+            9616.449834
+          ]
+        },
+        "readyMs": {
+          "medianMs": 9901.17048,
+          "rangeMs": [
+            9732.671292,
+            9947.021083
+          ],
+          "roundsMs": [
+            9732.671292,
+            9934.898292,
+            9947.021083,
+            9867.442667
+          ]
+        },
+        "firstMs": {
+          "medianMs": 2026.090854,
+          "rangeMs": [
+            2004.184167,
+            2056.39575
+          ],
+          "roundsMs": [
+            2004.184167,
+            2056.39575,
+            2047.428375,
+            2004.753333
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 11931.834291,
+          "rangeMs": [
+            11736.963917,
+            11994.547458
+          ],
+          "roundsMs": [
+            11736.963917,
+            11991.37725,
+            11994.547458,
+            11872.291333
+          ]
+        },
+        "warmMs": {
+          "medianMs": 2033.730271,
+          "rangeMs": [
+            2014.220791,
+            2054.698833
+          ],
+          "roundsMs": [
+            2014.220791,
+            2036.432542,
+            2054.698833,
+            2031.028
+          ]
+        }
+      }
+    },
+    "prs": {
+      "node": {
+        "moduleMs": {
+          "medianMs": 2.410354,
+          "rangeMs": [
+            2.325583,
+            2.591542
+          ],
+          "roundsMs": [
+            2.4425,
+            2.591542,
+            2.378209,
+            2.325583
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.333167,
+          "rangeMs": [
+            0.322667,
+            0.341875
+          ],
+          "roundsMs": [
+            0.3335,
+            0.341875,
+            0.332833,
+            0.322667
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 53.290021,
+          "rangeMs": [
+            52.477833,
+            55.106542
+          ],
+          "roundsMs": [
+            53.589917,
+            52.990125,
+            52.477833,
+            55.106542
+          ]
+        },
+        "initMs": {
+          "medianMs": 260.698083,
+          "rangeMs": [
+            257.843833,
+            264.031625
+          ],
+          "roundsMs": [
+            263.409125,
+            257.843833,
+            257.987042,
+            264.031625
+          ]
+        },
+        "readyMs": {
+          "medianMs": 316.975896,
+          "rangeMs": [
+            313.360667,
+            321.985083
+          ],
+          "roundsMs": [
+            320.002167,
+            313.949625,
+            313.360667,
+            321.985083
+          ]
+        },
+        "firstMs": {
+          "medianMs": 45.564625,
+          "rangeMs": [
+            44.312584,
+            46.944375
+          ],
+          "roundsMs": [
+            45.4975,
+            45.63175,
+            44.312584,
+            46.944375
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 362.612125,
+          "rangeMs": [
+            357.739834,
+            368.993875
+          ],
+          "roundsMs": [
+            365.567583,
+            359.656667,
+            357.739834,
+            368.993875
+          ]
+        },
+        "warmMs": {
+          "medianMs": 36.118875,
+          "rangeMs": [
+            35.659,
+            36.21325
+          ],
+          "roundsMs": [
+            36.05575,
+            36.21325,
+            35.659,
+            36.182
+          ]
+        }
+      },
+      "node-eager": {
+        "moduleMs": {
+          "medianMs": 25.942666,
+          "rangeMs": [
+            22.512333,
+            26.383875
+          ],
+          "roundsMs": [
+            26.090667,
+            22.512333,
+            26.383875,
+            25.794666
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.385188,
+          "rangeMs": [
+            0.371833,
+            0.421
+          ],
+          "roundsMs": [
+            0.371833,
+            0.394667,
+            0.421,
+            0.375709
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 13.780812,
+          "rangeMs": [
+            13.36025,
+            14.140542
+          ],
+          "roundsMs": [
+            13.627791,
+            13.933833,
+            14.140542,
+            13.36025
+          ]
+        },
+        "initMs": {
+          "medianMs": 246.812521,
+          "rangeMs": [
+            238.316375,
+            249.6985
+          ],
+          "roundsMs": [
+            249.6985,
+            244.117,
+            238.316375,
+            249.508042
+          ]
+        },
+        "readyMs": {
+          "medianMs": 285.123854,
+          "rangeMs": [
+            279.444,
+            289.929292
+          ],
+          "roundsMs": [
+            289.929292,
+            281.081875,
+            279.444,
+            289.165833
+          ]
+        },
+        "firstMs": {
+          "medianMs": 40.372021,
+          "rangeMs": [
+            39.653042,
+            41.122666
+          ],
+          "roundsMs": [
+            40.37225,
+            39.653042,
+            40.371792,
+            41.122666
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 325.585249,
+          "rangeMs": [
+            319.883375,
+            330.371542
+          ],
+          "roundsMs": [
+            330.371542,
+            320.805958,
+            319.883375,
+            330.364541
+          ]
+        },
+        "warmMs": {
+          "medianMs": 36.207521,
+          "rangeMs": [
+            36.048125,
+            36.615125
+          ],
+          "roundsMs": [
+            36.048125,
+            36.14525,
+            36.615125,
+            36.269792
+          ]
+        }
+      },
+      "wasmtime": {
+        "moduleMs": {
+          "medianMs": 961.464125,
+          "rangeMs": [
+            931.267667,
+            964.488792
+          ],
+          "roundsMs": [
+            931.267667,
+            960.34475,
+            962.5835,
+            964.488792
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.176667,
+          "rangeMs": [
+            0.173166,
+            0.198
+          ],
+          "roundsMs": [
+            0.198,
+            0.175958,
+            0.177375,
+            0.173166
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 8.186916,
+          "rangeMs": [
+            8.106125,
+            8.34575
+          ],
+          "roundsMs": [
+            8.156958,
+            8.106125,
+            8.34575,
+            8.216875
+          ]
+        },
+        "initMs": {
+          "medianMs": 216.555563,
+          "rangeMs": [
+            212.035916,
+            217.801792
+          ],
+          "roundsMs": [
+            212.035916,
+            217.171708,
+            217.801792,
+            215.939417
+          ]
+        },
+        "readyMs": {
+          "medianMs": 1187.428729,
+          "rangeMs": [
+            1151.8005,
+            1189.062375
+          ],
+          "roundsMs": [
+            1151.8005,
+            1185.923041,
+            1189.062375,
+            1188.934417
+          ]
+        },
+        "firstMs": {
+          "medianMs": 48.305583,
+          "rangeMs": [
+            47.052292,
+            48.95625
+          ],
+          "roundsMs": [
+            47.052292,
+            48.065542,
+            48.95625,
+            48.545625
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 1235.754416,
+          "rangeMs": [
+            1198.873292,
+            1238.039583
+          ],
+          "roundsMs": [
+            1198.873292,
+            1234.008958,
+            1238.039583,
+            1237.499875
+          ]
+        },
+        "warmMs": {
+          "medianMs": 47.383875,
+          "rangeMs": [
+            46.830458,
+            48.476542
+          ],
+          "roundsMs": [
+            46.830458,
+            47.364625,
+            48.476542,
+            47.403125
+          ]
+        }
+      },
+      "wasmi": {
+        "moduleMs": {
+          "medianMs": 11.99623,
+          "rangeMs": [
+            11.8185,
+            12.396292
+          ],
+          "roundsMs": [
+            11.8185,
+            12.135875,
+            12.396292,
+            11.856584
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.492771,
+          "rangeMs": [
+            0.4715,
+            0.536917
+          ],
+          "roundsMs": [
+            0.474375,
+            0.536917,
+            0.511166,
+            0.4715
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 243.979583,
+          "rangeMs": [
+            242.30225,
+            245.174459
+          ],
+          "roundsMs": [
+            242.860167,
+            242.30225,
+            245.099,
+            245.174459
+          ]
+        },
+        "initMs": {
+          "medianMs": 9579.812375,
+          "rangeMs": [
+            9539.118875,
+            9744.362416
+          ],
+          "roundsMs": [
+            9567.799583,
+            9539.118875,
+            9591.825167,
+            9744.362416
+          ]
+        },
+        "readyMs": {
+          "medianMs": 9836.514021,
+          "rangeMs": [
+            9794.228833,
+            10001.99675
+          ],
+          "roundsMs": [
+            9823.068292,
+            9794.228833,
+            9849.95975,
+            10001.99675
+          ]
+        },
+        "firstMs": {
+          "medianMs": 2281.00575,
+          "rangeMs": [
+            2242.740042,
+            2295.839167
+          ],
+          "roundsMs": [
+            2242.740042,
+            2295.839167,
+            2270.810292,
+            2291.201208
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 12105.494709,
+          "rangeMs": [
+            12065.896167,
+            12293.304125
+          ],
+          "roundsMs": [
+            12065.896167,
+            12090.144875,
+            12120.844542,
+            12293.304125
+          ]
+        },
+        "warmMs": {
+          "medianMs": 2279.888584,
+          "rangeMs": [
+            2253.75375,
+            2295.533416
+          ],
+          "roundsMs": [
+            2253.75375,
+            2267.823625,
+            2295.533416,
+            2291.953542
+          ]
+        }
+      }
+    }
+  },
+  "nodeLinkControl": {
+    "collector": {
+      "guest": {
+        "moduleMs": {
+          "medianMs": 2.500437,
+          "rangeMs": [
+            2.338458,
+            4.043708
+          ],
+          "roundsMs": [
+            4.043708,
+            2.44575,
+            2.555125,
+            2.338458
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.337146,
+          "rangeMs": [
+            0.30175,
+            0.654667
+          ],
+          "roundsMs": [
+            0.654667,
+            0.304417,
+            0.369875,
+            0.30175
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 52.344958,
+          "rangeMs": [
+            51.010292,
+            53.264833
+          ],
+          "roundsMs": [
+            51.010292,
+            53.191417,
+            53.264833,
+            51.4985
+          ]
+        },
+        "initMs": {
+          "medianMs": 263.777146,
+          "rangeMs": [
+            256.889958,
+            265.376375
+          ],
+          "roundsMs": [
+            256.889958,
+            262.737208,
+            264.817084,
+            265.376375
+          ]
+        },
+        "readyMs": {
+          "medianMs": 319.280042,
+          "rangeMs": [
+            312.877666,
+            321.225209
+          ],
+          "roundsMs": [
+            312.877666,
+            318.861042,
+            321.225209,
+            319.699041
+          ]
+        },
+        "firstMs": {
+          "medianMs": 1.136792,
+          "rangeMs": [
+            1.125583,
+            1.17025
+          ],
+          "roundsMs": [
+            1.17025,
+            1.134584,
+            1.139,
+            1.125583
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 320.484896,
+          "rangeMs": [
+            314.118958,
+            322.456917
+          ],
+          "roundsMs": [
+            314.118958,
+            320.075459,
+            322.456917,
+            320.894333
+          ]
+        },
+        "warmMs": {
+          "medianMs": 0.142104,
+          "rangeMs": [
+            0.136459,
+            0.148
+          ],
+          "roundsMs": [
+            0.148,
+            0.136459,
+            0.137542,
+            0.146666
+          ]
+        }
+      },
+      "linked": {
+        "moduleMs": {
+          "medianMs": 2.467166,
+          "rangeMs": [
+            2.364166,
+            2.5545
+          ],
+          "roundsMs": [
+            2.364166,
+            2.417375,
+            2.5545,
+            2.516958
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.330166,
+          "rangeMs": [
+            0.318292,
+            0.340375
+          ],
+          "roundsMs": [
+            0.326542,
+            0.318292,
+            0.333791,
+            0.340375
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 53.14675,
+          "rangeMs": [
+            50.777834,
+            53.412416
+          ],
+          "roundsMs": [
+            50.777834,
+            53.000666,
+            53.412416,
+            53.292833
+          ]
+        },
+        "initMs": {
+          "medianMs": 262.410645,
+          "rangeMs": [
+            257.027709,
+            264.535417
+          ],
+          "roundsMs": [
+            257.027709,
+            262.904083,
+            264.535417,
+            261.917208
+          ]
+        },
+        "readyMs": {
+          "medianMs": 318.733625,
+          "rangeMs": [
+            311.15825,
+            321.205125
+          ],
+          "roundsMs": [
+            311.15825,
+            318.99625,
+            321.205125,
+            318.471
+          ]
+        },
+        "firstMs": {
+          "medianMs": 1.167563,
+          "rangeMs": [
+            1.15125,
+            1.217542
+          ],
+          "roundsMs": [
+            1.15125,
+            1.179583,
+            1.217542,
+            1.155542
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 319.976709,
+          "rangeMs": [
+            312.376458,
+            322.4945
+          ],
+          "roundsMs": [
+            312.376458,
+            320.262,
+            322.4945,
+            319.691417
+          ]
+        },
+        "warmMs": {
+          "medianMs": 0.139604,
+          "rangeMs": [
+            0.134125,
+            0.154334
+          ],
+          "roundsMs": [
+            0.144959,
+            0.154334,
+            0.134125,
+            0.13425
+          ]
+        }
+      }
+    },
+    "digits": {
+      "guest": {
+        "moduleMs": {
+          "medianMs": 2.388979,
+          "rangeMs": [
+            2.296208,
+            2.413666
+          ],
+          "roundsMs": [
+            2.390083,
+            2.296208,
+            2.387875,
+            2.413666
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.311812,
+          "rangeMs": [
+            0.305125,
+            0.350167
+          ],
+          "roundsMs": [
+            0.307083,
+            0.305125,
+            0.350167,
+            0.316542
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 51.026562,
+          "rangeMs": [
+            50.001042,
+            51.95375
+          ],
+          "roundsMs": [
+            50.001042,
+            50.490167,
+            51.95375,
+            51.562958
+          ]
+        },
+        "initMs": {
+          "medianMs": 254.173709,
+          "rangeMs": [
+            251.515708,
+            257.980333
+          ],
+          "roundsMs": [
+            253.200084,
+            251.515708,
+            255.147333,
+            257.980333
+          ]
+        },
+        "readyMs": {
+          "medianMs": 308.050021,
+          "rangeMs": [
+            304.807041,
+            312.479958
+          ],
+          "roundsMs": [
+            306.06675,
+            304.807041,
+            310.033292,
+            312.479958
+          ]
+        },
+        "firstMs": {
+          "medianMs": 0.609542,
+          "rangeMs": [
+            0.582458,
+            0.637459
+          ],
+          "roundsMs": [
+            0.616333,
+            0.582458,
+            0.60275,
+            0.637459
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 308.729062,
+          "rangeMs": [
+            305.467791,
+            313.18175
+          ],
+          "roundsMs": [
+            306.749708,
+            305.467791,
+            310.708417,
+            313.18175
+          ]
+        },
+        "warmMs": {
+          "medianMs": 0.13175,
+          "rangeMs": [
+            0.1245,
+            0.139416
+          ],
+          "roundsMs": [
+            0.139416,
+            0.13825,
+            0.12525,
+            0.1245
+          ]
+        }
+      },
+      "linked": {
+        "moduleMs": {
+          "medianMs": 2.357854,
+          "rangeMs": [
+            2.271,
+            2.538167
+          ],
+          "roundsMs": [
+            2.271,
+            2.346083,
+            2.538167,
+            2.369625
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.295667,
+          "rangeMs": [
+            0.289,
+            0.299208
+          ],
+          "roundsMs": [
+            0.296667,
+            0.299208,
+            0.294667,
+            0.289
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 50.89027,
+          "rangeMs": [
+            50.151,
+            52.044958
+          ],
+          "roundsMs": [
+            50.971041,
+            50.8095,
+            52.044958,
+            50.151
+          ]
+        },
+        "initMs": {
+          "medianMs": 252.162166,
+          "rangeMs": [
+            249.700417,
+            260.353875
+          ],
+          "roundsMs": [
+            249.700417,
+            260.353875,
+            253.284042,
+            251.040291
+          ]
+        },
+        "readyMs": {
+          "medianMs": 306.337792,
+          "rangeMs": [
+            303.582167,
+            314.18325
+          ],
+          "roundsMs": [
+            303.582167,
+            314.18325,
+            308.498334,
+            304.17725
+          ]
+        },
+        "firstMs": {
+          "medianMs": 0.583125,
+          "rangeMs": [
+            0.565583,
+            0.631875
+          ],
+          "roundsMs": [
+            0.582917,
+            0.583334,
+            0.631875,
+            0.565583
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 307.004875,
+          "rangeMs": [
+            304.227417,
+            314.838625
+          ],
+          "roundsMs": [
+            304.227417,
+            314.838625,
+            309.197334,
+            304.812417
+          ]
+        },
+        "warmMs": {
+          "medianMs": 0.129604,
+          "rangeMs": [
+            0.124,
+            0.142125
+          ],
+          "roundsMs": [
+            0.124,
+            0.142125,
+            0.129416,
+            0.129791
+          ]
+        }
+      }
+    },
+    "swap": {
+      "guest": {
+        "moduleMs": {
+          "medianMs": 2.417417,
+          "rangeMs": [
+            2.357,
+            2.46275
+          ],
+          "roundsMs": [
+            2.378,
+            2.456834,
+            2.46275,
+            2.357
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.356187,
+          "rangeMs": [
+            0.316083,
+            0.359875
+          ],
+          "roundsMs": [
+            0.316083,
+            0.352916,
+            0.359459,
+            0.359875
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 52.804417,
+          "rangeMs": [
+            51.166417,
+            54.419417
+          ],
+          "roundsMs": [
+            51.166417,
+            54.419417,
+            53.317083,
+            52.29175
+          ]
+        },
+        "initMs": {
+          "medianMs": 258.698104,
+          "rangeMs": [
+            247.6605,
+            260.790667
+          ],
+          "roundsMs": [
+            247.6605,
+            260.790667,
+            258.965875,
+            258.430333
+          ]
+        },
+        "readyMs": {
+          "medianMs": 314.466416,
+          "rangeMs": [
+            301.694042,
+            318.197542
+          ],
+          "roundsMs": [
+            301.694042,
+            318.197542,
+            315.279792,
+            313.653041
+          ]
+        },
+        "firstMs": {
+          "medianMs": 8.877729,
+          "rangeMs": [
+            8.531708,
+            8.999042
+          ],
+          "roundsMs": [
+            8.531708,
+            8.899958,
+            8.999042,
+            8.8555
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 323.4625,
+          "rangeMs": [
+            310.2865,
+            327.160875
+          ],
+          "roundsMs": [
+            310.2865,
+            327.160875,
+            324.358292,
+            322.566708
+          ]
+        },
+        "warmMs": {
+          "medianMs": 2.731895,
+          "rangeMs": [
+            2.428625,
+            2.870958
+          ],
+          "roundsMs": [
+            2.428625,
+            2.682916,
+            2.780875,
+            2.870958
+          ]
+        }
+      },
+      "linked": {
+        "moduleMs": {
+          "medianMs": 2.307604,
+          "rangeMs": [
+            2.270625,
+            2.527083
+          ],
+          "roundsMs": [
+            2.2895,
+            2.325708,
+            2.527083,
+            2.270625
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.319834,
+          "rangeMs": [
+            0.310917,
+            0.342167
+          ],
+          "roundsMs": [
+            0.310917,
+            0.342167,
+            0.325417,
+            0.31425
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 51.38573,
+          "rangeMs": [
+            50.604292,
+            52.573458
+          ],
+          "roundsMs": [
+            50.639292,
+            52.573458,
+            52.132167,
+            50.604292
+          ]
+        },
+        "initMs": {
+          "medianMs": 252.617917,
+          "rangeMs": [
+            249.923375,
+            258.709708
+          ],
+          "roundsMs": [
+            251.137792,
+            254.098042,
+            258.709708,
+            249.923375
+          ]
+        },
+        "readyMs": {
+          "medianMs": 307.187042,
+          "rangeMs": [
+            303.448375,
+            314.059291
+          ],
+          "roundsMs": [
+            304.681834,
+            309.69225,
+            314.059291,
+            303.448375
+          ]
+        },
+        "firstMs": {
+          "medianMs": 8.854145,
+          "rangeMs": [
+            8.428875,
+            9.301666
+          ],
+          "roundsMs": [
+            8.428875,
+            8.615916,
+            9.301666,
+            9.092375
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 315.774979,
+          "rangeMs": [
+            312.611167,
+            323.454791
+          ],
+          "roundsMs": [
+            313.178042,
+            318.371916,
+            323.454791,
+            312.611167
+          ]
+        },
+        "warmMs": {
+          "medianMs": 2.626854,
+          "rangeMs": [
+            2.6,
+            2.845084
+          ],
+          "roundsMs": [
+            2.648833,
+            2.6,
+            2.604875,
+            2.845084
+          ]
+        }
+      }
+    },
+    "rational": {
+      "guest": {
+        "moduleMs": {
+          "medianMs": 2.404542,
+          "rangeMs": [
+            2.308167,
+            2.4335
+          ],
+          "roundsMs": [
+            2.308167,
+            2.4335,
+            2.39975,
+            2.409334
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.306958,
+          "rangeMs": [
+            0.300916,
+            0.319333
+          ],
+          "roundsMs": [
+            0.305791,
+            0.308125,
+            0.300916,
+            0.319333
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 52.996,
+          "rangeMs": [
+            51.694333,
+            53.903417
+          ],
+          "roundsMs": [
+            51.694333,
+            53.121792,
+            53.903417,
+            52.870208
+          ]
+        },
+        "initMs": {
+          "medianMs": 255.939979,
+          "rangeMs": [
+            250.119583,
+            268.44025
+          ],
+          "roundsMs": [
+            252.336875,
+            268.44025,
+            250.119583,
+            259.543083
+          ]
+        },
+        "readyMs": {
+          "medianMs": 311.122813,
+          "rangeMs": [
+            306.80775,
+            324.57525
+          ],
+          "roundsMs": [
+            306.80775,
+            324.57525,
+            306.907708,
+            315.337917
+          ]
+        },
+        "firstMs": {
+          "medianMs": 58.312271,
+          "rangeMs": [
+            57.636042,
+            59.174625
+          ],
+          "roundsMs": [
+            57.636042,
+            59.174625,
+            58.140583,
+            58.483958
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 369.506271,
+          "rangeMs": [
+            364.512,
+            383.822958
+          ],
+          "roundsMs": [
+            364.512,
+            383.822958,
+            365.115291,
+            373.89725
+          ]
+        },
+        "warmMs": {
+          "medianMs": 50.609792,
+          "rangeMs": [
+            50.098875,
+            50.856208
+          ],
+          "roundsMs": [
+            50.098875,
+            50.856208,
+            50.491542,
+            50.728042
+          ]
+        }
+      },
+      "linked": {
+        "moduleMs": {
+          "medianMs": 2.487063,
+          "rangeMs": [
+            2.422625,
+            2.631333
+          ],
+          "roundsMs": [
+            2.435083,
+            2.422625,
+            2.631333,
+            2.539042
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.324188,
+          "rangeMs": [
+            0.302167,
+            0.3655
+          ],
+          "roundsMs": [
+            0.302167,
+            0.317334,
+            0.331042,
+            0.3655
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 52.474313,
+          "rangeMs": [
+            51.361208,
+            54.309334
+          ],
+          "roundsMs": [
+            51.361208,
+            52.284209,
+            54.309334,
+            52.664417
+          ]
+        },
+        "initMs": {
+          "medianMs": 257.742,
+          "rangeMs": [
+            256.238625,
+            260.5235
+          ],
+          "roundsMs": [
+            256.238625,
+            257.831667,
+            260.5235,
+            257.652333
+          ]
+        },
+        "readyMs": {
+          "medianMs": 313.398312,
+          "rangeMs": [
+            310.633667,
+            318.155
+          ],
+          "roundsMs": [
+            310.633667,
+            313.195042,
+            318.155,
+            313.601583
+          ]
+        },
+        "firstMs": {
+          "medianMs": 58.925042,
+          "rangeMs": [
+            58.487125,
+            59.196791
+          ],
+          "roundsMs": [
+            58.677875,
+            58.487125,
+            59.172209,
+            59.196791
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 372.317479,
+          "rangeMs": [
+            369.376375,
+            377.398042
+          ],
+          "roundsMs": [
+            369.376375,
+            371.75875,
+            377.398042,
+            372.876208
+          ]
+        },
+        "warmMs": {
+          "medianMs": 51.183313,
+          "rangeMs": [
+            50.646084,
+            51.364209
+          ],
+          "roundsMs": [
+            51.056709,
+            50.646084,
+            51.364209,
+            51.309917
+          ]
+        }
+      }
+    },
+    "prs": {
+      "guest": {
+        "moduleMs": {
+          "medianMs": 2.423354,
+          "rangeMs": [
+            2.317458,
+            2.543667
+          ],
+          "roundsMs": [
+            2.317458,
+            2.343292,
+            2.503416,
+            2.543667
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.326583,
+          "rangeMs": [
+            0.313042,
+            0.353709
+          ],
+          "roundsMs": [
+            0.313042,
+            0.327791,
+            0.353709,
+            0.325375
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 52.208104,
+          "rangeMs": [
+            51.201709,
+            54.322583
+          ],
+          "roundsMs": [
+            51.201709,
+            52.53525,
+            54.322583,
+            51.880958
+          ]
+        },
+        "initMs": {
+          "medianMs": 260.073292,
+          "rangeMs": [
+            251.85025,
+            261.734208
+          ],
+          "roundsMs": [
+            251.85025,
+            261.734208,
+            261.322959,
+            258.823625
+          ]
+        },
+        "readyMs": {
+          "medianMs": 315.443813,
+          "rangeMs": [
+            305.857375,
+            318.72325
+          ],
+          "roundsMs": [
+            305.857375,
+            317.123875,
+            318.72325,
+            313.76375
+          ]
+        },
+        "firstMs": {
+          "medianMs": 44.873854,
+          "rangeMs": [
+            44.1815,
+            45.56125
+          ],
+          "roundsMs": [
+            44.1815,
+            45.485292,
+            45.56125,
+            44.262416
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 360.385417,
+          "rangeMs": [
+            350.102958,
+            364.348458
+          ],
+          "roundsMs": [
+            350.102958,
+            362.67825,
+            364.348458,
+            358.092583
+          ]
+        },
+        "warmMs": {
+          "medianMs": 36.053271,
+          "rangeMs": [
+            35.521708,
+            36.797083
+          ],
+          "roundsMs": [
+            35.668417,
+            36.438125,
+            36.797083,
+            35.521708
+          ]
+        }
+      },
+      "linked": {
+        "moduleMs": {
+          "medianMs": 2.407771,
+          "rangeMs": [
+            2.333166,
+            2.432792
+          ],
+          "roundsMs": [
+            2.405333,
+            2.333166,
+            2.432792,
+            2.410209
+          ]
+        },
+        "instanceMs": {
+          "medianMs": 0.344875,
+          "rangeMs": [
+            0.341375,
+            0.364875
+          ],
+          "roundsMs": [
+            0.345417,
+            0.364875,
+            0.341375,
+            0.344333
+          ]
+        },
+        "runtimeMs": {
+          "medianMs": 52.818563,
+          "rangeMs": [
+            51.309333,
+            53.3385
+          ],
+          "roundsMs": [
+            51.309333,
+            53.3385,
+            53.168542,
+            52.468584
+          ]
+        },
+        "initMs": {
+          "medianMs": 258.64702,
+          "rangeMs": [
+            250.314875,
+            260.448708
+          ],
+          "roundsMs": [
+            250.314875,
+            260.448708,
+            257.776125,
+            259.517916
+          ]
+        },
+        "readyMs": {
+          "medianMs": 314.614167,
+          "rangeMs": [
+            304.732417,
+            316.867541
+          ],
+          "roundsMs": [
+            304.732417,
+            316.867541,
+            314.108208,
+            315.120125
+          ]
+        },
+        "firstMs": {
+          "medianMs": 44.491583,
+          "rangeMs": [
+            43.903083,
+            45.119958
+          ],
+          "roundsMs": [
+            43.903083,
+            45.119958,
+            44.916167,
+            44.067
+          ]
+        },
+        "throughFirstMs": {
+          "medianMs": 359.170938,
+          "rangeMs": [
+            348.707,
+            362.059583
+          ],
+          "roundsMs": [
+            348.707,
+            362.059583,
+            359.087542,
+            359.254334
+          ]
+        },
+        "warmMs": {
+          "medianMs": 36.281146,
+          "rangeMs": [
+            35.192417,
+            36.663542
+          ],
+          "roundsMs": [
+            35.192417,
+            36.48525,
+            36.663542,
+            36.077042
+          ]
+        }
+      }
+    }
+  },
+  "wasmiEagerCollector": {
+    "moduleMs": {
+      "medianMs": 36.727084,
+      "rangeMs": [
+        36.031458,
+        39.479417
+      ],
+      "roundsMs": [
+        39.479417,
+        36.031458,
+        36.727084
+      ]
+    },
+    "instanceMs": {
+      "medianMs": 0.497292,
+      "rangeMs": [
+        0.4725,
+        0.516416
+      ],
+      "roundsMs": [
+        0.516416,
+        0.497292,
+        0.4725
+      ]
+    },
+    "runtimeMs": {
+      "medianMs": 225.592917,
+      "rangeMs": [
+        225.487708,
+        230.435583
+      ],
+      "roundsMs": [
+        225.592917,
+        225.487708,
+        230.435583
+      ]
+    },
+    "initMs": {
+      "medianMs": 9709.882083,
+      "rangeMs": [
+        9699.51575,
+        9757.060208
+      ],
+      "roundsMs": [
+        9709.882083,
+        9757.060208,
+        9699.51575
+      ]
+    },
+    "readyMs": {
+      "medianMs": 9975.613958,
+      "rangeMs": [
+        9967.257292,
+        10019.189708
+      ],
+      "roundsMs": [
+        9975.613958,
+        10019.189708,
+        9967.257292
+      ]
+    },
+    "firstMs": {
+      "medianMs": 4.715542,
+      "rangeMs": [
+        4.695,
+        4.912542
+      ],
+      "roundsMs": [
+        4.912542,
+        4.695,
+        4.715542
+      ]
+    },
+    "throughFirstMs": {
+      "medianMs": 9980.610042,
+      "rangeMs": [
+        9972.058459,
+        10023.987041
+      ],
+      "roundsMs": [
+        9980.610042,
+        10023.987041,
+        9972.058459
+      ]
+    },
+    "warmMs": {
+      "medianMs": 4.269541,
+      "rangeMs": [
+        4.19125,
+        4.406833
+      ],
+      "roundsMs": [
+        4.19125,
+        4.406833,
+        4.269541
+      ]
+    }
+  },
+  "nativeRustReference": {
+    "swap": {
+      "readyMs": {
+        "medianMs": 1135.993438,
+        "rangeMs": [
+          1113.769041,
+          1163.258167
+        ],
+        "roundsMs": [
+          1141.209584,
+          1163.258167,
+          1113.769041,
+          1130.777291
+        ]
+      },
+      "firstMs": {
+        "medianMs": 1582.880958,
+        "rangeMs": [
+          1568.238,
+          1604.853042
+        ],
+        "roundsMs": [
+          1585.255833,
+          1604.853042,
+          1580.506083,
+          1568.238
+        ]
+      },
+      "warmMs": {
+        "medianMs": 1563.778146,
+        "rangeMs": [
+          1557.791459,
+          1583.813541
+        ],
+        "roundsMs": [
+          1583.813541,
+          1557.791459,
+          1558.463209,
+          1569.093083
+        ]
+      },
+      "verifiedResult": "(b c a)"
+    },
+    "rational": {
+      "error": "evaluation depth limit reached; the prompt is still usable"
+    },
+    "prs": {
+      "error": "evaluation depth limit reached; the prompt is still usable"
+    },
+    "symbols": {
+      "readyMs": {
+        "medianMs": 1132.222542,
+        "rangeMs": [
+          1118.153625,
+          1147.275542
+        ],
+        "roundsMs": [
+          1147.275542,
+          1144.889792,
+          1119.555292,
+          1118.153625
+        ]
+      },
+      "firstMs": {
+        "medianMs": 1.588646,
+        "rangeMs": [
+          1.5485,
+          1.661292
+        ],
+        "roundsMs": [
+          1.61775,
+          1.661292,
+          1.5485,
+          1.559541
+        ]
+      },
+      "warmMs": {
+        "medianMs": 1.203604,
+        "rangeMs": [
+          1.182375,
+          1.216333
+        ],
+        "roundsMs": [
+          1.210125,
+          1.216333,
+          1.197084,
+          1.182375
+        ]
+      },
+      "verifiedResult": "t"
+    }
+  },
+  "nativeBatchDepth4096": {
+    "rational": {
+      "error": "evaluation step limit reached; the prompt is still usable",
+      "exitCode": 1
+    },
+    "prs": {
+      "firstMs": 1531.7927089999998,
+      "readyMs": 1135.205459,
+      "result": "(\\w \\h \\a \\t \\sp \\h \\e \\sp \\s \\a \\i \\d)",
+      "warmMs": []
+    }
+  },
+  "samples": {
+    "engines": {
+      "collector": {
+        "node": [
+          {
+            "moduleMs": 3.7667499999999876,
+            "instanceMs": 0.4750840000000096,
+            "warmMs": [
+              0.14645799999999554,
+              0.13387499999998909,
+              0.14891599999998562,
+              0.15441700000002356,
+              0.15137499999997317
+            ],
+            "runtimeMs": 50.63199999999999,
+            "initMs": 258.990709,
+            "readyMs": 314.131334,
+            "firstMs": 2.079791,
+            "throughFirstMs": 316.2715
+          },
+          {
+            "moduleMs": 2.3924580000000013,
+            "instanceMs": 0.3242919999999998,
+            "warmMs": [
+              0.15262500000000045,
+              0.23275000000001,
+              0.1178340000000162,
+              0.13254200000000083,
+              0.16849999999999454
+            ],
+            "runtimeMs": 55.000583,
+            "initMs": 258.228333,
+            "readyMs": 316.140208,
+            "firstMs": 1.2612909999999715,
+            "throughFirstMs": 317.47945799999997
+          },
+          {
+            "moduleMs": 2.3547919999999998,
+            "instanceMs": 0.32579099999999883,
+            "warmMs": [
+              0.1343339999999671,
+              0.13170800000000327,
+              0.1209580000000301,
+              0.12533400000000938,
+              0.3030420000000049
+            ],
+            "runtimeMs": 52.284625000000005,
+            "initMs": 261.948417,
+            "readyMs": 317.106292,
+            "firstMs": 1.159084000000007,
+            "throughFirstMs": 318.394667
+          },
+          {
+            "moduleMs": 2.4063750000000006,
+            "instanceMs": 0.2887500000000003,
+            "warmMs": [
+              0.14962500000001455,
+              0.1496670000000222,
+              0.1252499999999941,
+              0.12962500000003274,
+              0.1861250000000041
+            ],
+            "runtimeMs": 51.356916999999996,
+            "initMs": 265.523542,
+            "readyMs": 319.741,
+            "firstMs": 1.191082999999992,
+            "throughFirstMs": 321.031708
+          }
+        ],
+        "node-eager": [
+          {
+            "moduleMs": 25.040000000000003,
+            "instanceMs": 0.3507499999999979,
+            "warmMs": [
+              0.1334590000000162,
+              0.13445799999999508,
+              0.11933299999998326,
+              0.2725000000000364,
+              0.147041999999999
+            ],
+            "runtimeMs": 12.886333999999998,
+            "initMs": 249.16025,
+            "readyMs": 287.560792,
+            "firstMs": 0.21749999999997272,
+            "throughFirstMs": 287.842792
+          },
+          {
+            "moduleMs": 23.125583,
+            "instanceMs": 0.3959169999999972,
+            "warmMs": [
+              0.14083299999998644,
+              0.13562500000000455,
+              0.1284589999999639,
+              0.1380420000000413,
+              0.12495799999999235
+            ],
+            "runtimeMs": 13.233041999999998,
+            "initMs": 250.65275000000003,
+            "readyMs": 287.538292,
+            "firstMs": 0.2389580000000251,
+            "throughFirstMs": 287.84775
+          },
+          {
+            "moduleMs": 21.734999999999996,
+            "instanceMs": 0.3542500000000004,
+            "warmMs": [
+              0.136874999999975,
+              0.13162499999998545,
+              0.22941599999995788,
+              0.14933300000001282,
+              0.14433299999996052
+            ],
+            "runtimeMs": 13.504874999999998,
+            "initMs": 247.70966700000002,
+            "readyMs": 283.47670800000003,
+            "firstMs": 0.31695799999999963,
+            "throughFirstMs": 283.87608300000005
+          },
+          {
+            "moduleMs": 22.314041,
+            "instanceMs": 0.3656250000000014,
+            "warmMs": [
+              0.26429200000001174,
+              0.15237500000000637,
+              0.134083999999973,
+              0.18095799999997553,
+              0.148666999999989
+            ],
+            "runtimeMs": 13.380207999999996,
+            "initMs": 252.05320899999998,
+            "readyMs": 288.24249999999995,
+            "firstMs": 0.2227919999999699,
+            "throughFirstMs": 288.53799999999995
+          }
+        ],
+        "wasmtime": [
+          {
+            "firstMs": 0.193625,
+            "initMs": 219.373917,
+            "instanceMs": 0.176125,
+            "moduleMs": 977.947792,
+            "readyMs": 1206.073417,
+            "runtimeMs": 8.455375,
+            "throughFirstMs": 1206.287042,
+            "warmMs": [
+              0.100667,
+              0.10625,
+              0.102125,
+              0.102292,
+              0.101792
+            ]
+          },
+          {
+            "firstMs": 0.186083,
+            "initMs": 217.840792,
+            "instanceMs": 0.1965,
+            "moduleMs": 961.690041,
+            "readyMs": 1187.830083,
+            "runtimeMs": 7.974667,
+            "throughFirstMs": 1188.041916,
+            "warmMs": [
+              0.111334,
+              0.118542,
+              0.105167,
+              0.102416,
+              0.102667
+            ]
+          },
+          {
+            "firstMs": 0.209042,
+            "initMs": 217.024291,
+            "instanceMs": 0.178875,
+            "moduleMs": 935.261375,
+            "readyMs": 1160.822166,
+            "runtimeMs": 8.220041,
+            "throughFirstMs": 1161.052958,
+            "warmMs": [
+              0.13425,
+              0.110625,
+              0.105958,
+              0.10225,
+              0.103625
+            ]
+          },
+          {
+            "firstMs": 0.185167,
+            "initMs": 220.099083,
+            "instanceMs": 0.219208,
+            "moduleMs": 958.526334,
+            "readyMs": 1186.6395,
+            "runtimeMs": 7.662208,
+            "throughFirstMs": 1186.845709,
+            "warmMs": [
+              0.10575,
+              0.109333,
+              0.188125,
+              0.113625,
+              0.108708
+            ]
+          }
+        ],
+        "wasmi": [
+          {
+            "firstMs": 5.403833,
+            "initMs": 9870.133583,
+            "instanceMs": 0.489292,
+            "moduleMs": 13.443375,
+            "readyMs": 10119.705125,
+            "runtimeMs": 235.165625,
+            "throughFirstMs": 10125.193,
+            "warmMs": [
+              4.278791,
+              4.368584,
+              4.298333,
+              4.455,
+              4.335083
+            ]
+          },
+          {
+            "firstMs": 5.56275,
+            "initMs": 9755.058917,
+            "instanceMs": 0.521542,
+            "moduleMs": 12.065125,
+            "readyMs": 10008.623542,
+            "runtimeMs": 240.839166,
+            "throughFirstMs": 10014.287125,
+            "warmMs": [
+              4.158125,
+              4.233709,
+              4.249042,
+              4.153333,
+              4.139583
+            ]
+          },
+          {
+            "firstMs": 5.62875,
+            "initMs": 9777.537084,
+            "instanceMs": 0.493833,
+            "moduleMs": 11.885167,
+            "readyMs": 10030.480834,
+            "runtimeMs": 240.438125,
+            "throughFirstMs": 10036.203625,
+            "warmMs": [
+              4.182958,
+              4.125709,
+              4.197333,
+              4.150583,
+              4.63475
+            ]
+          },
+          {
+            "firstMs": 5.389208,
+            "initMs": 9920.779042,
+            "instanceMs": 0.508959,
+            "moduleMs": 12.251708,
+            "readyMs": 10180.853667,
+            "runtimeMs": 247.187,
+            "throughFirstMs": 10186.323125,
+            "warmMs": [
+              4.170709,
+              4.502416,
+              4.14375,
+              4.603958,
+              4.186959
+            ]
+          }
+        ]
+      },
+      "digits": {
+        "node": [
+          {
+            "moduleMs": 2.3000830000000008,
+            "instanceMs": 0.30083299999999724,
+            "warmMs": [
+              0.13995899999997619,
+              0.13162499999998545,
+              0.14525000000003274,
+              0.12274999999999636,
+              0.1187500000000341
+            ],
+            "runtimeMs": 50.283667,
+            "initMs": 250.24204099999997,
+            "readyMs": 303.278416,
+            "firstMs": 0.6349579999999833,
+            "throughFirstMs": 303.980708
+          },
+          {
+            "moduleMs": 2.378499999999999,
+            "instanceMs": 0.2718340000000019,
+            "warmMs": [
+              0.11983299999997143,
+              0.1521659999999656,
+              0.13724999999999454,
+              0.12387499999999818,
+              0.11649999999997362
+            ],
+            "runtimeMs": 51.94791699999999,
+            "initMs": 258.053,
+            "readyMs": 312.82795899999996,
+            "firstMs": 0.6188329999999951,
+            "throughFirstMs": 313.525042
+          },
+          {
+            "moduleMs": 2.3036250000000003,
+            "instanceMs": 1.3856670000000015,
+            "warmMs": [
+              0.1290000000000191,
+              0.1343750000000341,
+              0.13495799999998326,
+              0.12420900000000756,
+              0.12387499999999818
+            ],
+            "runtimeMs": 50.54383300000001,
+            "initMs": 248.71687500000002,
+            "readyMs": 303.11345900000003,
+            "firstMs": 0.5775000000000432,
+            "throughFirstMs": 303.75158400000004
+          },
+          {
+            "moduleMs": 2.512334000000001,
+            "instanceMs": 0.3330409999999979,
+            "warmMs": [
+              0.12033399999995709,
+              0.17279200000001538,
+              0.15529199999997445,
+              0.13083299999999554,
+              0.117999999999995
+            ],
+            "runtimeMs": 51.97366699999999,
+            "initMs": 254.858458,
+            "readyMs": 309.87075000000004,
+            "firstMs": 0.6407090000000153,
+            "throughFirstMs": 310.58445900000004
+          }
+        ],
+        "node-eager": [
+          {
+            "moduleMs": 26.371416,
+            "instanceMs": 0.399084000000002,
+            "warmMs": [
+              0.11545800000004647,
+              0.23733299999997826,
+              0.15416599999997516,
+              0.149833000000001,
+              0.14175000000000182
+            ],
+            "runtimeMs": 12.555375000000005,
+            "initMs": 245.80825,
+            "readyMs": 285.260291,
+            "firstMs": 0.1785419999999931,
+            "throughFirstMs": 285.503625
+          },
+          {
+            "moduleMs": 22.429750000000002,
+            "instanceMs": 0.8852919999999997,
+            "warmMs": [
+              0.11720800000000509,
+              0.15379200000000992,
+              0.15016700000001038,
+              0.1294589999999971,
+              0.12374999999997272
+            ],
+            "runtimeMs": 12.803250000000006,
+            "initMs": 242.71841600000002,
+            "readyMs": 278.978875,
+            "firstMs": 0.18133299999999508,
+            "throughFirstMs": 279.240292
+          },
+          {
+            "moduleMs": 24.147792000000003,
+            "instanceMs": 0.3464999999999989,
+            "warmMs": [
+              0.11745799999999917,
+              0.15737500000000182,
+              0.15625,
+              0.13720899999998437,
+              0.13083299999999554
+            ],
+            "runtimeMs": 12.807625000000002,
+            "initMs": 235.60975000000002,
+            "readyMs": 273.03587500000003,
+            "firstMs": 0.203708000000006,
+            "throughFirstMs": 273.322583
+          },
+          {
+            "moduleMs": 23.408541999999997,
+            "instanceMs": 0.3605830000000054,
+            "warmMs": [
+              0.11191700000000537,
+              0.24758400000001757,
+              0.15491700000001174,
+              0.13075000000003456,
+              0.12433400000003303
+            ],
+            "runtimeMs": 13.638917,
+            "initMs": 240.62829200000002,
+            "readyMs": 278.175209,
+            "firstMs": 0.17416700000001129,
+            "throughFirstMs": 278.413834
+          }
+        ],
+        "wasmtime": [
+          {
+            "firstMs": 0.150292,
+            "initMs": 209.790542,
+            "instanceMs": 0.184542,
+            "moduleMs": 952.235042,
+            "readyMs": 1170.252834,
+            "runtimeMs": 7.91725,
+            "throughFirstMs": 1170.423417,
+            "warmMs": [
+              0.094792,
+              0.091458,
+              0.098042,
+              0.092542,
+              0.092416
+            ]
+          },
+          {
+            "firstMs": 0.137667,
+            "initMs": 209.225375,
+            "instanceMs": 0.173792,
+            "moduleMs": 959.313375,
+            "readyMs": 1176.850084,
+            "runtimeMs": 8.010125,
+            "throughFirstMs": 1177.007084,
+            "warmMs": [
+              0.160917,
+              0.09125,
+              0.096083,
+              0.094708,
+              0.092
+            ]
+          },
+          {
+            "firstMs": 0.166125,
+            "initMs": 206.071875,
+            "instanceMs": 0.181833,
+            "moduleMs": 910.711584,
+            "readyMs": 1125.004709,
+            "runtimeMs": 7.9005,
+            "throughFirstMs": 1125.189709,
+            "warmMs": [
+              0.095958,
+              0.092291,
+              0.091625,
+              0.09175,
+              0.089625
+            ]
+          },
+          {
+            "firstMs": 0.165875,
+            "initMs": 213.716417,
+            "instanceMs": 0.166667,
+            "moduleMs": 964.414667,
+            "readyMs": 1186.430292,
+            "runtimeMs": 7.988458,
+            "throughFirstMs": 1186.617459,
+            "warmMs": [
+              0.096792,
+              0.133708,
+              0.105,
+              0.324125,
+              0.171375
+            ]
+          }
+        ],
+        "wasmi": [
+          {
+            "firstMs": 4.712458,
+            "initMs": 9437.70075,
+            "instanceMs": 0.538958,
+            "moduleMs": 12.062834,
+            "readyMs": 9689.403459,
+            "runtimeMs": 238.959542,
+            "throughFirstMs": 9694.197042,
+            "warmMs": [
+              3.702583,
+              3.663792,
+              3.662292,
+              3.757542,
+              3.797417
+            ]
+          },
+          {
+            "firstMs": 4.803834,
+            "initMs": 9460.570167,
+            "instanceMs": 0.462917,
+            "moduleMs": 11.701917,
+            "readyMs": 9712.665209,
+            "runtimeMs": 239.809916,
+            "throughFirstMs": 9717.590459,
+            "warmMs": [
+              3.796917,
+              3.7805,
+              3.804083,
+              3.655875,
+              4.028333
+            ]
+          },
+          {
+            "firstMs": 4.477333,
+            "initMs": 9542.540375,
+            "instanceMs": 0.557042,
+            "moduleMs": 11.875541,
+            "readyMs": 9797.552791,
+            "runtimeMs": 242.439792,
+            "throughFirstMs": 9802.104958,
+            "warmMs": [
+              3.789958,
+              3.7865,
+              3.741667,
+              3.738333,
+              3.687125
+            ]
+          },
+          {
+            "firstMs": 4.871125,
+            "initMs": 9607.924667,
+            "instanceMs": 0.465583,
+            "moduleMs": 11.901334,
+            "readyMs": 9863.591959,
+            "runtimeMs": 243.177,
+            "throughFirstMs": 9868.558709,
+            "warmMs": [
+              3.9575,
+              3.949084,
+              3.926667,
+              3.870625,
+              3.895709
+            ]
+          }
+        ]
+      },
+      "swap": {
+        "node": [
+          {
+            "moduleMs": 2.6371249999999975,
+            "instanceMs": 0.4058330000000012,
+            "warmMs": [
+              2.8406669999999963,
+              2.6539999999999964,
+              2.962874999999997,
+              2.7186250000000314,
+              2.590082999999993
+            ],
+            "runtimeMs": 53.59525000000001,
+            "initMs": 259.167917,
+            "readyMs": 316.042125,
+            "firstMs": 8.251750000000015,
+            "throughFirstMs": 324.3555
+          },
+          {
+            "moduleMs": 2.344166999999999,
+            "instanceMs": 0.32216600000000106,
+            "warmMs": [
+              2.4902079999999955,
+              2.832499999999982,
+              2.9164159999999697,
+              2.7239580000000387,
+              2.537375000000054
+            ],
+            "runtimeMs": 51.634417,
+            "initMs": 254.50841699999998,
+            "readyMs": 309.00399999999996,
+            "firstMs": 8.522666999999956,
+            "throughFirstMs": 317.58687499999996
+          },
+          {
+            "moduleMs": 2.4324160000000017,
+            "instanceMs": 0.30891699999999744,
+            "warmMs": [
+              2.5488339999999994,
+              2.7310410000000047,
+              2.550083000000029,
+              2.608292000000006,
+              2.632833000000005
+            ],
+            "runtimeMs": 51.136583,
+            "initMs": 250.75120900000002,
+            "readyMs": 304.7985,
+            "firstMs": 8.476749999999981,
+            "throughFirstMs": 313.34020799999996
+          },
+          {
+            "moduleMs": 2.3703340000000015,
+            "instanceMs": 0.3255829999999982,
+            "warmMs": [
+              2.6092080000000237,
+              2.4932919999999967,
+              2.4012500000000045,
+              2.650457999999958,
+              2.5251250000000027
+            ],
+            "runtimeMs": 52.368833,
+            "initMs": 256.883625,
+            "readyMs": 312.144375,
+            "firstMs": 8.69987500000002,
+            "throughFirstMs": 320.922834
+          }
+        ],
+        "node-eager": [
+          {
+            "moduleMs": 26.256084000000005,
+            "instanceMs": 0.3954999999999984,
+            "warmMs": [
+              2.5016669999999976,
+              2.420082999999977,
+              2.8994160000000306,
+              2.817624999999964,
+              2.6804579999999874
+            ],
+            "runtimeMs": 13.726332999999997,
+            "initMs": 243.611042,
+            "readyMs": 284.127709,
+            "firstMs": 5.723917000000029,
+            "throughFirstMs": 289.917667
+          },
+          {
+            "moduleMs": 23.793750000000003,
+            "instanceMs": 0.38933399999999807,
+            "warmMs": [
+              2.819458999999995,
+              2.8280000000000314,
+              2.657166000000018,
+              2.932958000000042,
+              2.8530000000000086
+            ],
+            "runtimeMs": 13.549959000000001,
+            "initMs": 244.244708,
+            "readyMs": 282.114417,
+            "firstMs": 5.926834000000042,
+            "throughFirstMs": 288.108959
+          },
+          {
+            "moduleMs": 24.973583,
+            "instanceMs": 0.3648329999999973,
+            "warmMs": [
+              2.574625000000026,
+              2.5322909999999865,
+              2.566750000000013,
+              2.6377090000000294,
+              2.45070800000002
+            ],
+            "runtimeMs": 13.593542,
+            "initMs": 238.92070800000002,
+            "readyMs": 277.999291,
+            "firstMs": 5.321666999999991,
+            "throughFirstMs": 283.38937500000003
+          },
+          {
+            "moduleMs": 25.051375,
+            "instanceMs": 0.3684999999999974,
+            "warmMs": [
+              2.5905420000000277,
+              2.5020000000000095,
+              2.5462499999999864,
+              2.4372079999999983,
+              2.5002920000000017
+            ],
+            "runtimeMs": 13.768500000000003,
+            "initMs": 244.30312500000002,
+            "readyMs": 283.62408400000004,
+            "firstMs": 5.589541000000054,
+            "throughFirstMs": 289.28787500000004
+          }
+        ],
+        "wasmtime": [
+          {
+            "firstMs": 3.636125,
+            "initMs": 207.986125,
+            "instanceMs": 0.2,
+            "moduleMs": 914.592666,
+            "readyMs": 1130.652791,
+            "runtimeMs": 7.753166,
+            "throughFirstMs": 1134.3085,
+            "warmMs": [
+              3.05725,
+              3.130667,
+              3.191125,
+              3.219167,
+              3.085416
+            ]
+          },
+          {
+            "firstMs": 3.930625,
+            "initMs": 217.137833,
+            "instanceMs": 0.215542,
+            "moduleMs": 963.065208,
+            "readyMs": 1189.025416,
+            "runtimeMs": 8.472584,
+            "throughFirstMs": 1192.974375,
+            "warmMs": [
+              3.196875,
+              3.479375,
+              3.2075,
+              3.16825,
+              3.3505
+            ]
+          },
+          {
+            "firstMs": 3.716709,
+            "initMs": 209.362834,
+            "instanceMs": 0.184375,
+            "moduleMs": 920.45575,
+            "readyMs": 1137.848792,
+            "runtimeMs": 7.722375,
+            "throughFirstMs": 1141.584417,
+            "warmMs": [
+              3.127625,
+              3.087125,
+              3.266458,
+              3.061417,
+              3.178125
+            ]
+          },
+          {
+            "firstMs": 3.623458,
+            "initMs": 214.43875,
+            "instanceMs": 0.16825,
+            "moduleMs": 965.837917,
+            "readyMs": 1188.772167,
+            "runtimeMs": 8.204208,
+            "throughFirstMs": 1192.416375,
+            "warmMs": [
+              3.627292,
+              3.477833,
+              3.268666,
+              3.224292,
+              3.220209
+            ]
+          }
+        ],
+        "wasmi": [
+          {
+            "firstMs": 133.550292,
+            "initMs": 9370.080209,
+            "instanceMs": 0.491875,
+            "moduleMs": 11.95,
+            "readyMs": 9623.57175,
+            "runtimeMs": 240.916084,
+            "throughFirstMs": 9757.189333,
+            "warmMs": [
+              129.304375,
+              131.001875,
+              129.164333,
+              130.046708,
+              128.515334
+            ]
+          },
+          {
+            "firstMs": 132.672542,
+            "initMs": 9467.945833,
+            "instanceMs": 0.485792,
+            "moduleMs": 11.743792,
+            "readyMs": 9720.781875,
+            "runtimeMs": 240.482917,
+            "throughFirstMs": 9853.532334,
+            "warmMs": [
+              132.7595,
+              133.876833,
+              133.596292,
+              132.231292,
+              131.28925
+            ]
+          },
+          {
+            "firstMs": 132.066083,
+            "initMs": 9499.047041,
+            "instanceMs": 0.485334,
+            "moduleMs": 11.994833,
+            "readyMs": 9752.132583,
+            "runtimeMs": 240.462083,
+            "throughFirstMs": 9884.279208,
+            "warmMs": [
+              130.225208,
+              129.306375,
+              131.289542,
+              130.7265,
+              130.926125
+            ]
+          },
+          {
+            "firstMs": 135.547,
+            "initMs": 9673.28125,
+            "instanceMs": 0.483833,
+            "moduleMs": 12.0135,
+            "readyMs": 9930.794416,
+            "runtimeMs": 244.886084,
+            "throughFirstMs": 10066.434791,
+            "warmMs": [
+              131.855667,
+              131.809542,
+              132.0535,
+              134.547333,
+              131.605792
+            ]
+          }
+        ]
+      },
+      "rational": {
+        "node": [
+          {
+            "moduleMs": 2.4946669999999997,
+            "instanceMs": 0.33737499999999976,
+            "warmMs": [
+              50.749416999999994,
+              50.020083,
+              50.14391699999999,
+              50.633042000000046,
+              50.07145800000001
+            ],
+            "runtimeMs": 53.3475,
+            "initMs": 259.26483299999995,
+            "readyMs": 315.627125,
+            "firstMs": 58.17162499999995,
+            "throughFirstMs": 373.86004199999996
+          },
+          {
+            "moduleMs": 2.4112090000000013,
+            "instanceMs": 0.30991599999999764,
+            "warmMs": [
+              51.65408400000001,
+              52.36241700000005,
+              50.02458300000001,
+              51.69483300000002,
+              50.24970799999994
+            ],
+            "runtimeMs": 52.039958,
+            "initMs": 262.232875,
+            "readyMs": 317.184959,
+            "firstMs": 59.664709000000016,
+            "throughFirstMs": 376.917084
+          },
+          {
+            "moduleMs": 2.395541999999999,
+            "instanceMs": 0.3108330000000006,
+            "warmMs": [
+              50.813999999999965,
+              51.03566599999999,
+              50.16862500000002,
+              51.703709,
+              50.287375
+            ],
+            "runtimeMs": 51.77716699999999,
+            "initMs": 251.498,
+            "readyMs": 306.152125,
+            "firstMs": 58.301916999999946,
+            "throughFirstMs": 364.523042
+          },
+          {
+            "moduleMs": 2.3874580000000005,
+            "instanceMs": 0.33262500000000017,
+            "warmMs": [
+              51.355999999999995,
+              51.692375000000084,
+              49.90662499999996,
+              50.80137500000001,
+              50.12308400000006
+            ],
+            "runtimeMs": 52.912291999999994,
+            "initMs": 258.303625,
+            "readyMs": 314.157041,
+            "firstMs": 57.90816700000005,
+            "throughFirstMs": 372.133375
+          }
+        ],
+        "node-eager": [
+          {
+            "moduleMs": 23.073333,
+            "instanceMs": 0.40008399999999966,
+            "warmMs": [
+              50.59716700000001,
+              50.44033300000001,
+              49.671208999999976,
+              51.40375000000006,
+              49.97854099999995
+            ],
+            "runtimeMs": 14.25875,
+            "initMs": 246.487041,
+            "readyMs": 284.359083,
+            "firstMs": 54.559957999999995,
+            "throughFirstMs": 338.994625
+          },
+          {
+            "moduleMs": 23.198666,
+            "instanceMs": 0.3580000000000041,
+            "warmMs": [
+              51.65312499999999,
+              50.62024999999994,
+              49.501125,
+              50.91300000000001,
+              49.99841600000002
+            ],
+            "runtimeMs": 13.486041999999998,
+            "initMs": 246.46479200000002,
+            "readyMs": 283.647375,
+            "firstMs": 54.269165999999984,
+            "throughFirstMs": 337.987666
+          },
+          {
+            "moduleMs": 25.362709,
+            "instanceMs": 0.3804580000000044,
+            "warmMs": [
+              50.07008300000001,
+              49.89437499999997,
+              49.104375000000005,
+              50.13262499999996,
+              49.12616700000001
+            ],
+            "runtimeMs": 13.561124999999997,
+            "initMs": 240.88225000000003,
+            "readyMs": 280.38687500000003,
+            "firstMs": 53.62316599999997,
+            "throughFirstMs": 334.077875
+          },
+          {
+            "moduleMs": 25.336667,
+            "instanceMs": 0.40425000000000466,
+            "warmMs": [
+              51.06570799999997,
+              50.64020900000003,
+              50.51458400000001,
+              51.399291999999946,
+              50.44991700000003
+            ],
+            "runtimeMs": 13.427999999999997,
+            "initMs": 247.848708,
+            "readyMs": 287.150083,
+            "firstMs": 54.828125,
+            "throughFirstMs": 342.0475
+          }
+        ],
+        "wasmtime": [
+          {
+            "firstMs": 54.569542,
+            "initMs": 223.815542,
+            "instanceMs": 0.190458,
+            "moduleMs": 975.36475,
+            "readyMs": 1207.491167,
+            "runtimeMs": 7.989292,
+            "throughFirstMs": 1262.081792,
+            "warmMs": [
+              55.812541,
+              54.080875,
+              53.700917,
+              56.06725,
+              54.05375
+            ]
+          },
+          {
+            "firstMs": 53.898,
+            "initMs": 208.427834,
+            "instanceMs": 0.167334,
+            "moduleMs": 920.888291,
+            "readyMs": 1137.487,
+            "runtimeMs": 7.866292,
+            "throughFirstMs": 1191.403083,
+            "warmMs": [
+              54.730417,
+              53.774916,
+              52.802834,
+              53.183583,
+              54.311083
+            ]
+          },
+          {
+            "firstMs": 53.143833,
+            "initMs": 208.46325,
+            "instanceMs": 0.198584,
+            "moduleMs": 921.46,
+            "readyMs": 1138.098292,
+            "runtimeMs": 7.857084,
+            "throughFirstMs": 1191.261917,
+            "warmMs": [
+              54.610958,
+              53.169625,
+              52.970042,
+              53.769625,
+              53.1235
+            ]
+          },
+          {
+            "firstMs": 54.264166,
+            "initMs": 211.009833,
+            "instanceMs": 0.185209,
+            "moduleMs": 918.105666,
+            "readyMs": 1137.347791,
+            "runtimeMs": 7.906834,
+            "throughFirstMs": 1191.632166,
+            "warmMs": [
+              53.771125,
+              53.072875,
+              53.240167,
+              54.034709,
+              53.725875
+            ]
+          }
+        ],
+        "wasmi": [
+          {
+            "firstMs": 2004.184167,
+            "initMs": 9476.692834,
+            "instanceMs": 0.526708,
+            "moduleMs": 11.829417,
+            "readyMs": 9732.671292,
+            "runtimeMs": 243.494834,
+            "throughFirstMs": 11736.963917,
+            "warmMs": [
+              2014.220791,
+              2016.631041,
+              1995.214583,
+              1983.138333,
+              2041.424041
+            ]
+          },
+          {
+            "firstMs": 2056.39575,
+            "initMs": 9678.198292,
+            "instanceMs": 0.506083,
+            "moduleMs": 12.015292,
+            "readyMs": 9934.898292,
+            "runtimeMs": 244.051458,
+            "throughFirstMs": 11991.37725,
+            "warmMs": [
+              2036.432542,
+              2026.078625,
+              2038.71375,
+              2045.90275,
+              2033.390417
+            ]
+          },
+          {
+            "firstMs": 2047.428375,
+            "initMs": 9694.36875,
+            "instanceMs": 0.497709,
+            "moduleMs": 11.945791,
+            "readyMs": 9947.021083,
+            "runtimeMs": 240.077625,
+            "throughFirstMs": 11994.547458,
+            "warmMs": [
+              2045.584042,
+              2067.427209,
+              2054.698833,
+              2056.933875,
+              2032.917083
+            ]
+          },
+          {
+            "firstMs": 2004.753333,
+            "initMs": 9616.449834,
+            "instanceMs": 0.479667,
+            "moduleMs": 11.666583,
+            "readyMs": 9867.442667,
+            "runtimeMs": 238.723125,
+            "throughFirstMs": 11872.291333,
+            "warmMs": [
+              2002.223709,
+              2002.030834,
+              2049.506208,
+              2055.01225,
+              2031.028
+            ]
+          }
+        ]
+      },
+      "prs": {
+        "node": [
+          {
+            "moduleMs": 2.442499999999999,
+            "instanceMs": 0.3335000000000008,
+            "warmMs": [
+              35.87091699999996,
+              36.53641700000003,
+              36.6718340000001,
+              36.05574999999999,
+              35.79445799999996
+            ],
+            "runtimeMs": 53.58991700000001,
+            "initMs": 263.409125,
+            "readyMs": 320.002167,
+            "firstMs": 45.4975,
+            "throughFirstMs": 365.567583
+          },
+          {
+            "moduleMs": 2.5915420000000022,
+            "instanceMs": 0.34187499999999815,
+            "warmMs": [
+              36.18420800000001,
+              36.213250000000016,
+              35.83441700000003,
+              36.53499999999997,
+              36.27495899999997
+            ],
+            "runtimeMs": 52.99012499999999,
+            "initMs": 257.843833,
+            "readyMs": 313.949625,
+            "firstMs": 45.63175000000001,
+            "throughFirstMs": 359.656667
+          },
+          {
+            "moduleMs": 2.378209,
+            "instanceMs": 0.3328330000000008,
+            "warmMs": [
+              37.14999999999992,
+              36.13341600000001,
+              35.65899999999999,
+              35.53270800000007,
+              35.612292000000025
+            ],
+            "runtimeMs": 52.477833000000004,
+            "initMs": 257.987042,
+            "readyMs": 313.360667,
+            "firstMs": 44.31258399999996,
+            "throughFirstMs": 357.739834
+          },
+          {
+            "moduleMs": 2.325583,
+            "instanceMs": 0.3226670000000009,
+            "warmMs": [
+              37.61212500000005,
+              35.772542000000044,
+              36.10408300000006,
+              36.242417000000046,
+              36.1819999999999
+            ],
+            "runtimeMs": 55.106542000000005,
+            "initMs": 264.03162499999996,
+            "readyMs": 321.985083,
+            "firstMs": 46.94437499999998,
+            "throughFirstMs": 368.993875
+          }
+        ],
+        "node-eager": [
+          {
+            "moduleMs": 26.090666999999996,
+            "instanceMs": 0.3718330000000023,
+            "warmMs": [
+              36.26495799999998,
+              35.784374999999955,
+              35.67754200000002,
+              36.203125,
+              36.04812500000003
+            ],
+            "runtimeMs": 13.627791000000002,
+            "initMs": 249.69849999999997,
+            "readyMs": 289.929292,
+            "firstMs": 40.37225000000001,
+            "throughFirstMs": 330.371542
+          },
+          {
+            "moduleMs": 22.512333,
+            "instanceMs": 0.3946669999999983,
+            "warmMs": [
+              36.145249999999976,
+              36.662833000000035,
+              35.48095799999999,
+              35.492209,
+              36.271582999999964
+            ],
+            "runtimeMs": 13.933833,
+            "initMs": 244.11699999999996,
+            "readyMs": 281.08187499999997,
+            "firstMs": 39.65304199999997,
+            "throughFirstMs": 320.805958
+          },
+          {
+            "moduleMs": 26.383875000000003,
+            "instanceMs": 0.4210000000000065,
+            "warmMs": [
+              35.78008399999999,
+              36.19758300000001,
+              36.615125000000035,
+              36.629375000000095,
+              36.95054099999993
+            ],
+            "runtimeMs": 14.140541999999996,
+            "initMs": 238.316375,
+            "readyMs": 279.44399999999996,
+            "firstMs": 40.37179200000003,
+            "throughFirstMs": 319.883375
+          },
+          {
+            "moduleMs": 25.794666,
+            "instanceMs": 0.3757090000000005,
+            "warmMs": [
+              36.269791999999995,
+              36.13549999999992,
+              36.830084000000056,
+              37.277541999999926,
+              35.998958000000016
+            ],
+            "runtimeMs": 13.36025,
+            "initMs": 249.508042,
+            "readyMs": 289.16583299999996,
+            "firstMs": 41.12266599999998,
+            "throughFirstMs": 330.364541
+          }
+        ],
+        "wasmtime": [
+          {
+            "firstMs": 47.052292,
+            "initMs": 212.035916,
+            "instanceMs": 0.198,
+            "moduleMs": 931.267667,
+            "readyMs": 1151.8005,
+            "runtimeMs": 8.156958,
+            "throughFirstMs": 1198.873292,
+            "warmMs": [
+              47.03,
+              46.63025,
+              46.92,
+              46.612708,
+              46.830458
+            ]
+          },
+          {
+            "firstMs": 48.065542,
+            "initMs": 217.171708,
+            "instanceMs": 0.175958,
+            "moduleMs": 960.34475,
+            "readyMs": 1185.923041,
+            "runtimeMs": 8.106125,
+            "throughFirstMs": 1234.008958,
+            "warmMs": [
+              45.752542,
+              45.876417,
+              47.730583,
+              47.595666,
+              47.364625
+            ]
+          },
+          {
+            "firstMs": 48.95625,
+            "initMs": 217.801792,
+            "instanceMs": 0.177375,
+            "moduleMs": 962.5835,
+            "readyMs": 1189.062375,
+            "runtimeMs": 8.34575,
+            "throughFirstMs": 1238.039583,
+            "warmMs": [
+              48.21125,
+              48.551709,
+              48.476542,
+              46.511125,
+              48.715375
+            ]
+          },
+          {
+            "firstMs": 48.545625,
+            "initMs": 215.939417,
+            "instanceMs": 0.173166,
+            "moduleMs": 964.488792,
+            "readyMs": 1188.934417,
+            "runtimeMs": 8.216875,
+            "throughFirstMs": 1237.499875,
+            "warmMs": [
+              48.177667,
+              47.421083,
+              47.403125,
+              47.348083,
+              47.094292
+            ]
+          }
+        ],
+        "wasmi": [
+          {
+            "firstMs": 2242.740042,
+            "initMs": 9567.799583,
+            "instanceMs": 0.474375,
+            "moduleMs": 11.8185,
+            "readyMs": 9823.068292,
+            "runtimeMs": 242.860167,
+            "throughFirstMs": 12065.896167,
+            "warmMs": [
+              2246.646083,
+              2261.18775,
+              2253.75375,
+              2248.032542,
+              2259.904209
+            ]
+          },
+          {
+            "firstMs": 2295.839167,
+            "initMs": 9539.118875,
+            "instanceMs": 0.536917,
+            "moduleMs": 12.135875,
+            "readyMs": 9794.228833,
+            "runtimeMs": 242.30225,
+            "throughFirstMs": 12090.144875,
+            "warmMs": [
+              2267.823625,
+              2247.635958,
+              2268.09775,
+              2264.793875,
+              2281.764125
+            ]
+          },
+          {
+            "firstMs": 2270.810292,
+            "initMs": 9591.825167,
+            "instanceMs": 0.511166,
+            "moduleMs": 12.396292,
+            "readyMs": 9849.95975,
+            "runtimeMs": 245.099,
+            "throughFirstMs": 12120.844542,
+            "warmMs": [
+              2329.517,
+              2346.309917,
+              2295.533416,
+              2294.531,
+              2263.39375
+            ]
+          },
+          {
+            "firstMs": 2291.201208,
+            "initMs": 9744.362416,
+            "instanceMs": 0.4715,
+            "moduleMs": 11.856584,
+            "readyMs": 10001.99675,
+            "runtimeMs": 245.174459,
+            "throughFirstMs": 12293.304125,
+            "warmMs": [
+              2302.868625,
+              2280.707375,
+              2251.727791,
+              2291.953542,
+              2310.920458
+            ]
+          }
+        ]
+      }
+    },
+    "native": {
+      "swap": [
+        {
+          "firstMs": 1585.255833,
+          "readyMs": 1141.209584,
+          "result": "(b c a)",
+          "warmMs": [
+            1555.288042,
+            1585.626166,
+            1576.3982919999999,
+            1583.813541,
+            1584.138708
+          ]
+        },
+        {
+          "firstMs": 1604.853042,
+          "readyMs": 1163.258167,
+          "result": "(b c a)",
+          "warmMs": [
+            1588.0670420000001,
+            1551.7799590000002,
+            1557.7914590000003,
+            1552.358416,
+            1576.803958
+          ]
+        },
+        {
+          "firstMs": 1580.506083,
+          "readyMs": 1113.769041,
+          "result": "(b c a)",
+          "warmMs": [
+            1560.341709,
+            1558.4632090000002,
+            1555.984,
+            1556.499375,
+            1560.40275
+          ]
+        },
+        {
+          "firstMs": 1568.238,
+          "readyMs": 1130.777291,
+          "result": "(b c a)",
+          "warmMs": [
+            1563.641166,
+            1564.392416,
+            1625.051583,
+            1569.093083,
+            1574.3249580000002
+          ]
+        }
+      ],
+      "rational": [
+        {
+          "error": "evaluation depth limit reached; the prompt is still usable"
+        }
+      ],
+      "prs": [
+        {
+          "error": "evaluation depth limit reached; the prompt is still usable"
+        }
+      ],
+      "symbols": [
+        {
+          "firstMs": 1.61775,
+          "readyMs": 1147.275542,
+          "result": "t",
+          "warmMs": [
+            1.317291,
+            1.213708,
+            1.2101250000000001,
+            1.203792,
+            1.1829589999999999
+          ]
+        },
+        {
+          "firstMs": 1.661292,
+          "readyMs": 1144.8897920000002,
+          "result": "t",
+          "warmMs": [
+            1.1683329999999998,
+            1.1902499999999998,
+            1.281875,
+            1.216333,
+            1.224667
+          ]
+        },
+        {
+          "firstMs": 1.5485,
+          "readyMs": 1119.555292,
+          "result": "t",
+          "warmMs": [
+            1.2218330000000002,
+            1.1811250000000002,
+            1.197084,
+            1.1885000000000001,
+            1.234917
+          ]
+        },
+        {
+          "firstMs": 1.559541,
+          "readyMs": 1118.153625,
+          "result": "t",
+          "warmMs": [
+            1.181584,
+            1.2187089999999998,
+            1.22125,
+            1.160709,
+            1.182375
+          ]
+        }
+      ]
+    },
+    "nodeLinkControl": {
+      "collector": {
+        "guest": [
+          {
+            "moduleMs": 4.043707999999995,
+            "instanceMs": 0.6546670000000034,
+            "warmMs": [
+              0.1479999999999677,
+              0.14837499999998727,
+              0.162791000000027,
+              0.12470799999999826,
+              0.11866599999996197
+            ],
+            "runtimeMs": 51.01029200000001,
+            "initMs": 256.889958,
+            "readyMs": 312.877666,
+            "firstMs": 1.1702499999999532,
+            "throughFirstMs": 314.11895799999996
+          },
+          {
+            "moduleMs": 2.4457500000000003,
+            "instanceMs": 0.3044170000000008,
+            "warmMs": [
+              0.1462500000000091,
+              0.1364590000000021,
+              0.12283400000001166,
+              0.14837499999998727,
+              0.13587499999999864
+            ],
+            "runtimeMs": 53.191417,
+            "initMs": 262.737208,
+            "readyMs": 318.861042,
+            "firstMs": 1.1345839999999612,
+            "throughFirstMs": 320.07545899999997
+          },
+          {
+            "moduleMs": 2.5551249999999985,
+            "instanceMs": 0.3698750000000004,
+            "warmMs": [
+              0.13754199999999628,
+              0.13274999999998727,
+              0.12425000000001774,
+              0.22333299999996825,
+              0.14016699999996263
+            ],
+            "runtimeMs": 53.264833,
+            "initMs": 264.817084,
+            "readyMs": 321.225209,
+            "firstMs": 1.1389999999999532,
+            "throughFirstMs": 322.456917
+          },
+          {
+            "moduleMs": 2.338458000000001,
+            "instanceMs": 0.3017499999999984,
+            "warmMs": [
+              0.14666599999998198,
+              0.145417000000009,
+              0.14883300000002464,
+              0.19937500000003183,
+              0.13529200000004948
+            ],
+            "runtimeMs": 51.49849999999999,
+            "initMs": 265.376375,
+            "readyMs": 319.699041,
+            "firstMs": 1.125583000000006,
+            "throughFirstMs": 320.894333
+          }
+        ],
+        "linked": [
+          {
+            "moduleMs": 2.364165999999999,
+            "instanceMs": 0.3265419999999999,
+            "warmMs": [
+              0.14495899999997164,
+              0.1472079999999778,
+              0.13312500000000682,
+              0.15229199999998855,
+              0.12191699999999628
+            ],
+            "runtimeMs": 50.777834000000006,
+            "initMs": 257.02770899999996,
+            "readyMs": 311.15825,
+            "firstMs": 1.1512500000000045,
+            "throughFirstMs": 312.376458
+          },
+          {
+            "moduleMs": 2.417375,
+            "instanceMs": 0.31829200000000313,
+            "warmMs": [
+              0.15433400000000574,
+              0.21245800000002646,
+              0.1453339999999912,
+              0.1608749999999759,
+              0.13091700000001083
+            ],
+            "runtimeMs": 53.00066600000001,
+            "initMs": 262.904083,
+            "readyMs": 318.99625000000003,
+            "firstMs": 1.1795830000000365,
+            "throughFirstMs": 320.26200000000006
+          },
+          {
+            "moduleMs": 2.554500000000001,
+            "instanceMs": 0.33379099999999795,
+            "warmMs": [
+              0.14316700000000537,
+              0.13412499999998317,
+              0.1318329999999719,
+              0.1367089999999962,
+              0.12316700000002356
+            ],
+            "runtimeMs": 53.41241599999999,
+            "initMs": 264.535417,
+            "readyMs": 321.205125,
+            "firstMs": 1.2175420000000372,
+            "throughFirstMs": 322.4945
+          },
+          {
+            "moduleMs": 2.516957999999999,
+            "instanceMs": 0.34037500000000165,
+            "warmMs": [
+              0.14724999999998545,
+              0.14050000000003138,
+              0.12362500000000409,
+              0.13425000000000864,
+              0.1300420000000031
+            ],
+            "runtimeMs": 53.292833,
+            "initMs": 261.91720799999996,
+            "readyMs": 318.471,
+            "firstMs": 1.1555419999999685,
+            "throughFirstMs": 319.691417
+          }
+        ]
+      },
+      "digits": {
+        "guest": [
+          {
+            "moduleMs": 2.3900830000000024,
+            "instanceMs": 0.30708299999999866,
+            "warmMs": [
+              0.14654200000001083,
+              0.14120900000000347,
+              0.13941600000003973,
+              0.13379199999997127,
+              0.12449999999995498
+            ],
+            "runtimeMs": 50.001042000000005,
+            "initMs": 253.200084,
+            "readyMs": 306.06675,
+            "firstMs": 0.6163329999999974,
+            "throughFirstMs": 306.749708
+          },
+          {
+            "moduleMs": 2.296208,
+            "instanceMs": 0.3051250000000021,
+            "warmMs": [
+              0.13825000000002774,
+              0.14462499999996226,
+              0.14133299999997462,
+              0.1299579999999878,
+              0.12166700000000219
+            ],
+            "runtimeMs": 50.490167,
+            "initMs": 251.51570800000002,
+            "readyMs": 304.807041,
+            "firstMs": 0.582458000000031,
+            "throughFirstMs": 305.46779100000003
+          },
+          {
+            "moduleMs": 2.387875000000001,
+            "instanceMs": 0.350166999999999,
+            "warmMs": [
+              0.12124999999997499,
+              0.16866700000002766,
+              0.16995800000000827,
+              0.1252499999999941,
+              0.12183300000003783
+            ],
+            "runtimeMs": 51.95375,
+            "initMs": 255.14733300000003,
+            "readyMs": 310.033292,
+            "firstMs": 0.6027500000000146,
+            "throughFirstMs": 310.708417
+          },
+          {
+            "moduleMs": 2.413666000000001,
+            "instanceMs": 0.3165419999999983,
+            "warmMs": [
+              0.11633299999999736,
+              0.1563340000000153,
+              0.1442920000000072,
+              0.12450000000001182,
+              0.12091699999996308
+            ],
+            "runtimeMs": 51.562957999999995,
+            "initMs": 257.980333,
+            "readyMs": 312.479958,
+            "firstMs": 0.6374589999999785,
+            "throughFirstMs": 313.18175
+          }
+        ],
+        "linked": [
+          {
+            "moduleMs": 2.271000000000001,
+            "instanceMs": 0.29666699999999935,
+            "warmMs": [
+              0.12400000000002365,
+              0.13620900000000802,
+              0.132583000000011,
+              0.12237499999997681,
+              0.11683399999998301
+            ],
+            "runtimeMs": 50.971041,
+            "initMs": 249.70041699999996,
+            "readyMs": 303.58216699999997,
+            "firstMs": 0.582917000000009,
+            "throughFirstMs": 304.227417
+          },
+          {
+            "moduleMs": 2.346083,
+            "instanceMs": 0.29920800000000014,
+            "warmMs": [
+              0.14962500000001455,
+              0.13062499999995225,
+              0.14212500000002137,
+              0.12558400000000347,
+              0.23329100000000835
+            ],
+            "runtimeMs": 50.8095,
+            "initMs": 260.353875,
+            "readyMs": 314.18325,
+            "firstMs": 0.5833339999999794,
+            "throughFirstMs": 314.838625
+          },
+          {
+            "moduleMs": 2.5381669999999996,
+            "instanceMs": 0.29466700000000046,
+            "warmMs": [
+              0.11866699999995944,
+              0.12941599999999198,
+              0.13487500000002228,
+              0.12104099999999107,
+              0.1406669999999508
+            ],
+            "runtimeMs": 52.04495800000001,
+            "initMs": 253.284042,
+            "readyMs": 308.498334,
+            "firstMs": 0.6318749999999795,
+            "throughFirstMs": 309.19733399999996
+          },
+          {
+            "moduleMs": 2.369624999999999,
+            "instanceMs": 0.2890000000000015,
+            "warmMs": [
+              0.12612500000000182,
+              0.1602079999999546,
+              0.1466249999999718,
+              0.12979100000001154,
+              0.12270899999998619
+            ],
+            "runtimeMs": 50.150999999999996,
+            "initMs": 251.04029099999997,
+            "readyMs": 304.17724999999996,
+            "firstMs": 0.5655830000000037,
+            "throughFirstMs": 304.812417
+          }
+        ]
+      },
+      "swap": {
+        "guest": [
+          {
+            "moduleMs": 2.378,
+            "instanceMs": 0.316082999999999,
+            "warmMs": [
+              2.5008750000000077,
+              2.428625000000011,
+              2.4167079999999714,
+              2.436458000000016,
+              2.4022089999999707
+            ],
+            "runtimeMs": 51.166416999999996,
+            "initMs": 247.6605,
+            "readyMs": 301.694042,
+            "firstMs": 8.531708000000037,
+            "throughFirstMs": 310.28650000000005
+          },
+          {
+            "moduleMs": 2.456833999999997,
+            "instanceMs": 0.35291600000000045,
+            "warmMs": [
+              2.6614170000000286,
+              2.570042000000001,
+              2.7809589999999957,
+              2.9053330000000415,
+              2.6829159999999774
+            ],
+            "runtimeMs": 54.419416999999996,
+            "initMs": 260.790667,
+            "readyMs": 318.197542,
+            "firstMs": 8.899958000000026,
+            "throughFirstMs": 327.16087500000003
+          },
+          {
+            "moduleMs": 2.4627499999999998,
+            "instanceMs": 0.3594589999999993,
+            "warmMs": [
+              2.909749999999974,
+              2.947749999999985,
+              2.7558329999999955,
+              2.7808749999999804,
+              2.7462090000000217
+            ],
+            "runtimeMs": 53.317083,
+            "initMs": 258.965875,
+            "readyMs": 315.279792,
+            "firstMs": 8.999041999999974,
+            "throughFirstMs": 324.35829199999995
+          },
+          {
+            "moduleMs": 2.3569999999999993,
+            "instanceMs": 0.35987499999999883,
+            "warmMs": [
+              2.453834000000029,
+              2.9641659999999774,
+              2.831165999999996,
+              2.9827920000000177,
+              2.87095800000003
+            ],
+            "runtimeMs": 52.29175000000001,
+            "initMs": 258.430333,
+            "readyMs": 313.653041,
+            "firstMs": 8.85549999999995,
+            "throughFirstMs": 322.56670799999995
+          }
+        ],
+        "linked": [
+          {
+            "moduleMs": 2.2895000000000003,
+            "instanceMs": 0.31091700000000166,
+            "warmMs": [
+              2.51970799999998,
+              2.648832999999968,
+              2.7880830000000287,
+              2.702875000000006,
+              2.4728749999999877
+            ],
+            "runtimeMs": 50.639292000000005,
+            "initMs": 251.137792,
+            "readyMs": 304.681834,
+            "firstMs": 8.428875000000005,
+            "throughFirstMs": 313.178042
+          },
+          {
+            "moduleMs": 2.3257079999999988,
+            "instanceMs": 0.3421669999999999,
+            "warmMs": [
+              2.490791999999999,
+              2.4401249999999663,
+              2.7452090000000453,
+              2.947749999999985,
+              2.599999999999966
+            ],
+            "runtimeMs": 52.573458,
+            "initMs": 254.09804199999996,
+            "readyMs": 309.69225,
+            "firstMs": 8.61591599999997,
+            "throughFirstMs": 318.371916
+          },
+          {
+            "moduleMs": 2.5270829999999993,
+            "instanceMs": 0.3254170000000016,
+            "warmMs": [
+              2.488042000000007,
+              2.427249999999958,
+              3.03287499999999,
+              2.6658330000000205,
+              2.6048749999999927
+            ],
+            "runtimeMs": 52.132167,
+            "initMs": 258.70970800000003,
+            "readyMs": 314.05929100000003,
+            "firstMs": 9.301666000000012,
+            "throughFirstMs": 323.454791
+          },
+          {
+            "moduleMs": 2.270625000000001,
+            "instanceMs": 0.3142499999999995,
+            "warmMs": [
+              2.9219170000000076,
+              2.8450839999999857,
+              3.08725000000004,
+              2.783791000000008,
+              2.7859579999999937
+            ],
+            "runtimeMs": 50.604291999999994,
+            "initMs": 249.92337500000002,
+            "readyMs": 303.448375,
+            "firstMs": 9.092375000000004,
+            "throughFirstMs": 312.61116699999997
+          }
+        ]
+      },
+      "rational": {
+        "guest": [
+          {
+            "moduleMs": 2.308167000000001,
+            "instanceMs": 0.30579099999999926,
+            "warmMs": [
+              50.65170899999998,
+              50.09887500000002,
+              49.34412499999996,
+              50.17770800000005,
+              49.06537500000002
+            ],
+            "runtimeMs": 51.694333,
+            "initMs": 252.336875,
+            "readyMs": 306.80775,
+            "firstMs": 57.636041999999975,
+            "throughFirstMs": 364.512
+          },
+          {
+            "moduleMs": 2.4335000000000004,
+            "instanceMs": 0.30812499999999865,
+            "warmMs": [
+              50.85620800000004,
+              51.00083299999994,
+              50.57529199999999,
+              53.451167000000055,
+              50.62266699999998
+            ],
+            "runtimeMs": 53.121792,
+            "initMs": 268.44025,
+            "readyMs": 324.57525,
+            "firstMs": 59.17462500000005,
+            "throughFirstMs": 383.822958
+          },
+          {
+            "moduleMs": 2.399750000000001,
+            "instanceMs": 0.30091600000000085,
+            "warmMs": [
+              51.14241700000002,
+              50.561417000000006,
+              49.71408300000007,
+              50.49154199999998,
+              49.769957999999974
+            ],
+            "runtimeMs": 53.90341699999999,
+            "initMs": 250.11958300000003,
+            "readyMs": 306.907708,
+            "firstMs": 58.14058300000005,
+            "throughFirstMs": 365.115291
+          },
+          {
+            "moduleMs": 2.4093339999999994,
+            "instanceMs": 0.3193330000000003,
+            "warmMs": [
+              50.329207999999994,
+              50.72804199999996,
+              50.65924999999993,
+              51.745542,
+              51.05395800000008
+            ],
+            "runtimeMs": 52.870208000000005,
+            "initMs": 259.543083,
+            "readyMs": 315.337917,
+            "firstMs": 58.48395799999997,
+            "throughFirstMs": 373.89725
+          }
+        ],
+        "linked": [
+          {
+            "moduleMs": 2.4350830000000023,
+            "instanceMs": 0.3021669999999972,
+            "warmMs": [
+              51.05670900000007,
+              49.89254100000005,
+              51.301874999999995,
+              51.32229200000006,
+              49.93254200000001
+            ],
+            "runtimeMs": 51.361208,
+            "initMs": 256.238625,
+            "readyMs": 310.633667,
+            "firstMs": 58.67787500000003,
+            "throughFirstMs": 369.376375
+          },
+          {
+            "moduleMs": 2.4226249999999983,
+            "instanceMs": 0.31733400000000245,
+            "warmMs": [
+              50.35533299999997,
+              50.64608399999997,
+              51.61004200000002,
+              51.16229199999998,
+              50.028999999999996
+            ],
+            "runtimeMs": 52.28420899999999,
+            "initMs": 257.83166700000004,
+            "readyMs": 313.195042,
+            "firstMs": 58.48712499999999,
+            "throughFirstMs": 371.75874999999996
+          },
+          {
+            "moduleMs": 2.6313330000000015,
+            "instanceMs": 0.33104200000000006,
+            "warmMs": [
+              51.397083000000066,
+              51.319417000000044,
+              51.84224999999992,
+              51.06466599999999,
+              51.36420900000007
+            ],
+            "runtimeMs": 54.30933399999999,
+            "initMs": 260.5235,
+            "readyMs": 318.155,
+            "firstMs": 59.17220900000001,
+            "throughFirstMs": 377.39804200000003
+          },
+          {
+            "moduleMs": 2.5390420000000002,
+            "instanceMs": 0.3655000000000008,
+            "warmMs": [
+              51.405917000000045,
+              52.53275000000008,
+              51.30991699999993,
+              51.0819590000001,
+              50.472834000000034
+            ],
+            "runtimeMs": 52.664417,
+            "initMs": 257.652333,
+            "readyMs": 313.601583,
+            "firstMs": 59.19679100000002,
+            "throughFirstMs": 372.876208
+          }
+        ]
+      },
+      "prs": {
+        "guest": [
+          {
+            "moduleMs": 2.3174580000000002,
+            "instanceMs": 0.3130419999999994,
+            "warmMs": [
+              35.650082999999995,
+              35.66154100000006,
+              35.88458299999991,
+              35.66841699999998,
+              35.72362499999997
+            ],
+            "runtimeMs": 51.20170900000001,
+            "initMs": 251.85025000000002,
+            "readyMs": 305.857375,
+            "firstMs": 44.18150000000003,
+            "throughFirstMs": 350.102958
+          },
+          {
+            "moduleMs": 2.343292,
+            "instanceMs": 0.3277909999999995,
+            "warmMs": [
+              37.76154200000002,
+              36.438125000000014,
+              36.13479199999995,
+              35.44058299999995,
+              36.66062499999998
+            ],
+            "runtimeMs": 52.53525,
+            "initMs": 261.734208,
+            "readyMs": 317.123875,
+            "firstMs": 45.485292000000015,
+            "throughFirstMs": 362.67825
+          },
+          {
+            "moduleMs": 2.5034159999999996,
+            "instanceMs": 0.35370900000000205,
+            "warmMs": [
+              36.41033399999998,
+              36.21083299999998,
+              36.87508300000002,
+              36.79708300000004,
+              37.461374999999975
+            ],
+            "runtimeMs": 54.322583,
+            "initMs": 261.32295899999997,
+            "readyMs": 318.72324999999995,
+            "firstMs": 45.56125000000003,
+            "throughFirstMs": 364.348458
+          },
+          {
+            "moduleMs": 2.543667000000001,
+            "instanceMs": 0.3253749999999975,
+            "warmMs": [
+              35.45691599999998,
+              36.915457999999944,
+              36.22604100000001,
+              35.47249999999997,
+              35.52170799999999
+            ],
+            "runtimeMs": 51.88095799999999,
+            "initMs": 258.823625,
+            "readyMs": 313.76375,
+            "firstMs": 44.26241600000003,
+            "throughFirstMs": 358.09258300000005
+          }
+        ],
+        "linked": [
+          {
+            "moduleMs": 2.4053330000000006,
+            "instanceMs": 0.3454170000000012,
+            "warmMs": [
+              35.28770799999995,
+              35.002207999999996,
+              35.25658299999998,
+              35.19241700000009,
+              34.845957999999996
+            ],
+            "runtimeMs": 51.30933300000001,
+            "initMs": 250.31487499999997,
+            "readyMs": 304.732417,
+            "firstMs": 43.90308299999998,
+            "throughFirstMs": 348.707
+          },
+          {
+            "moduleMs": 2.3331659999999985,
+            "instanceMs": 0.3648750000000014,
+            "warmMs": [
+              36.03041700000006,
+              37.88266699999997,
+              36.72616700000003,
+              36.36279200000001,
+              36.485250000000065
+            ],
+            "runtimeMs": 53.338499999999996,
+            "initMs": 260.448708,
+            "readyMs": 316.867541,
+            "firstMs": 45.119958,
+            "throughFirstMs": 362.059583
+          },
+          {
+            "moduleMs": 2.432791999999999,
+            "instanceMs": 0.3413749999999993,
+            "warmMs": [
+              36.69887499999993,
+              36.037124999999946,
+              37.680417000000034,
+              36.66354200000001,
+              36.26470799999993
+            ],
+            "runtimeMs": 53.168542,
+            "initMs": 257.776125,
+            "readyMs": 314.108208,
+            "firstMs": 44.91616699999997,
+            "throughFirstMs": 359.087542
+          },
+          {
+            "moduleMs": 2.410209,
+            "instanceMs": 0.3443329999999989,
+            "warmMs": [
+              35.73141700000008,
+              36.589833,
+              36.23991699999999,
+              35.38016700000003,
+              36.077042000000006
+            ],
+            "runtimeMs": 52.468584,
+            "initMs": 259.517916,
+            "readyMs": 315.12012500000003,
+            "firstMs": 44.06700000000001,
+            "throughFirstMs": 359.25433400000003
+          }
+        ]
+      }
+    },
+    "wasmiEager": {
+      "collector": {
+        "wasmi-eager": [
+          {
+            "firstMs": 4.912542,
+            "initMs": 9709.882083,
+            "instanceMs": 0.516416,
+            "moduleMs": 39.479417,
+            "readyMs": 9975.613958,
+            "runtimeMs": 225.592917,
+            "throughFirstMs": 9980.610042,
+            "warmMs": [
+              4.158708,
+              4.127709,
+              4.19125,
+              4.331041,
+              4.310584
+            ]
+          },
+          {
+            "firstMs": 4.695,
+            "initMs": 9757.060208,
+            "instanceMs": 0.497292,
+            "moduleMs": 36.031458,
+            "readyMs": 10019.189708,
+            "runtimeMs": 225.487708,
+            "throughFirstMs": 10023.987041,
+            "warmMs": [
+              4.303125,
+              4.466417,
+              4.1405,
+              4.643375,
+              4.406833
+            ]
+          },
+          {
+            "firstMs": 4.715542,
+            "initMs": 9699.51575,
+            "instanceMs": 0.4725,
+            "moduleMs": 36.727084,
+            "readyMs": 9967.257292,
+            "runtimeMs": 230.435583,
+            "throughFirstMs": 9972.058459,
+            "warmMs": [
+              4.185459,
+              4.269541,
+              4.1975,
+              4.313708,
+              4.272333
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "replayArchiveSha256": "d33d151eb542b422f65fe2a194e2e1e5069f6f28ad61b983b1cb7435aa56dc20"
+}

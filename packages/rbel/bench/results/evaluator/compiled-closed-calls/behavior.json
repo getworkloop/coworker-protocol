@@ -1,0 +1,261 @@
+{
+  "comparisons": 32,
+  "rows": [
+    {
+      "op": "collect",
+      "seed": 0,
+      "referenceMs": 836.614291,
+      "candidateMs": 2.0387500000001637,
+      "calls": 8,
+      "coins": 24
+    },
+    {
+      "op": "alias",
+      "seed": 0,
+      "referenceMs": 204.17925000000014,
+      "candidateMs": 1.5834170000002814,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "private-edit",
+      "seed": 0,
+      "referenceMs": 200.89745900000025,
+      "candidateMs": 1.2573330000004717,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "interleave",
+      "seed": 0,
+      "referenceMs": 201.43383300000005,
+      "candidateMs": 0.5802080000003116,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "escape",
+      "seed": 0,
+      "referenceMs": 101.27858299999934,
+      "candidateMs": 1.080374999999549,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "dynamic",
+      "seed": 0,
+      "referenceMs": 33311.242292,
+      "candidateMs": 855.8059999999969,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "replace",
+      "seed": 0,
+      "referenceMs": 106.19245899999805,
+      "candidateMs": 29.361333999993803,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "callee",
+      "seed": 0,
+      "referenceMs": 3.456207999995968,
+      "candidateMs": 1.007540999999037,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "collect",
+      "seed": 42,
+      "referenceMs": 806.8484580000004,
+      "candidateMs": 0.41033299999980954,
+      "calls": 8,
+      "coins": 24
+    },
+    {
+      "op": "alias",
+      "seed": 42,
+      "referenceMs": 199.7098330000008,
+      "candidateMs": 0.5482499999998254,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "private-edit",
+      "seed": 42,
+      "referenceMs": 206.34366699999373,
+      "candidateMs": 0.6245830000043497,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "interleave",
+      "seed": 42,
+      "referenceMs": 201.41304100000707,
+      "candidateMs": 0.5263750000012806,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "escape",
+      "seed": 42,
+      "referenceMs": 103.09954100000323,
+      "candidateMs": 0.572041999999783,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "dynamic",
+      "seed": 42,
+      "referenceMs": 33413.208957999996,
+      "candidateMs": 838.6407500000059,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "replace",
+      "seed": 42,
+      "referenceMs": 106.48520799999824,
+      "candidateMs": 25.96883299999172,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "callee",
+      "seed": 42,
+      "referenceMs": 3.3497500000084983,
+      "candidateMs": 0.990458000000217,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "collect",
+      "seed": 57,
+      "referenceMs": 820.2279589999962,
+      "candidateMs": 0.3941670000058366,
+      "calls": 8,
+      "coins": 24
+    },
+    {
+      "op": "alias",
+      "seed": 57,
+      "referenceMs": 202.721000000005,
+      "candidateMs": 0.5529999999998836,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "private-edit",
+      "seed": 57,
+      "referenceMs": 202.93129099998623,
+      "candidateMs": 0.5975000000034925,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "interleave",
+      "seed": 57,
+      "referenceMs": 204.57104199999594,
+      "candidateMs": 0.5259170000063023,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "escape",
+      "seed": 57,
+      "referenceMs": 101.67133300000569,
+      "candidateMs": 0.5496249999996508,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "dynamic",
+      "seed": 57,
+      "referenceMs": 33645.818499999994,
+      "candidateMs": 843.9144170000072,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "replace",
+      "seed": 57,
+      "referenceMs": 104.00058300000092,
+      "candidateMs": 24.577958000008948,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "callee",
+      "seed": 57,
+      "referenceMs": 3.32012499999837,
+      "candidateMs": 1.0352079999865964,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "collect",
+      "seed": 99,
+      "referenceMs": 802.622915999993,
+      "candidateMs": 0.4455409999936819,
+      "calls": 8,
+      "coins": 24
+    },
+    {
+      "op": "alias",
+      "seed": 99,
+      "referenceMs": 199.95599999997648,
+      "candidateMs": 0.5941670000029262,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "private-edit",
+      "seed": 99,
+      "referenceMs": 204.20274999999674,
+      "candidateMs": 0.6032920000143349,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "interleave",
+      "seed": 99,
+      "referenceMs": 201.03337499999907,
+      "candidateMs": 0.5213329999824055,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "escape",
+      "seed": 99,
+      "referenceMs": 102.61933399998816,
+      "candidateMs": 0.564249999995809,
+      "calls": 2,
+      "coins": 6
+    },
+    {
+      "op": "dynamic",
+      "seed": 99,
+      "referenceMs": 34748.78699999998,
+      "candidateMs": 847.2128329999978,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "replace",
+      "seed": 99,
+      "referenceMs": 106.48962499998743,
+      "candidateMs": 25.015584000007948,
+      "calls": 0,
+      "coins": 0
+    },
+    {
+      "op": "callee",
+      "seed": 99,
+      "referenceMs": 3.4585000000079162,
+      "candidateMs": 1.0072499999951106,
+      "calls": 0,
+      "coins": 0
+    }
+  ]
+}

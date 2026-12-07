@@ -1,0 +1,170 @@
+{
+  "checks": [
+    {
+      "name": "own",
+      "seed": 0,
+      "compiled": 1
+    },
+    {
+      "name": "alias",
+      "seed": 0,
+      "compiled": 1
+    },
+    {
+      "name": "identity",
+      "seed": 0,
+      "compiled": 2
+    },
+    {
+      "name": "lexical",
+      "seed": 0,
+      "compiled": 1
+    },
+    {
+      "name": "capture",
+      "seed": 0,
+      "compiled": 1
+    },
+    {
+      "name": "dynamic",
+      "seed": 0,
+      "compiled": 0
+    },
+    {
+      "name": "edit",
+      "seed": 0,
+      "compiled": 3
+    },
+    {
+      "name": "after-edit",
+      "seed": 0,
+      "compiled": 1
+    },
+    {
+      "name": "range",
+      "seed": 0,
+      "compiled": 0
+    },
+    {
+      "name": "effect",
+      "seed": 0,
+      "compiled": 0
+    },
+    {
+      "name": "escape",
+      "seed": 0,
+      "compiled": 0
+    },
+    {
+      "name": "own",
+      "seed": 42,
+      "compiled": 1
+    },
+    {
+      "name": "alias",
+      "seed": 42,
+      "compiled": 1
+    },
+    {
+      "name": "identity",
+      "seed": 42,
+      "compiled": 2
+    },
+    {
+      "name": "lexical",
+      "seed": 42,
+      "compiled": 1
+    },
+    {
+      "name": "capture",
+      "seed": 42,
+      "compiled": 1
+    },
+    {
+      "name": "dynamic",
+      "seed": 42,
+      "compiled": 0
+    },
+    {
+      "name": "edit",
+      "seed": 42,
+      "compiled": 3
+    },
+    {
+      "name": "after-edit",
+      "seed": 42,
+      "compiled": 1
+    },
+    {
+      "name": "range",
+      "seed": 42,
+      "compiled": 0
+    },
+    {
+      "name": "effect",
+      "seed": 42,
+      "compiled": 0
+    },
+    {
+      "name": "escape",
+      "seed": 42,
+      "compiled": 0
+    },
+    {
+      "name": "own",
+      "seed": 99,
+      "compiled": 1
+    },
+    {
+      "name": "alias",
+      "seed": 99,
+      "compiled": 1
+    },
+    {
+      "name": "identity",
+      "seed": 99,
+      "compiled": 2
+    },
+    {
+      "name": "lexical",
+      "seed": 99,
+      "compiled": 1
+    },
+    {
+      "name": "capture",
+      "seed": 99,
+      "compiled": 1
+    },
+    {
+      "name": "dynamic",
+      "seed": 99,
+      "compiled": 0
+    },
+    {
+      "name": "edit",
+      "seed": 99,
+      "compiled": 3
+    },
+    {
+      "name": "after-edit",
+      "seed": 99,
+      "compiled": 1
+    },
+    {
+      "name": "range",
+      "seed": 99,
+      "compiled": 0
+    },
+    {
+      "name": "effect",
+      "seed": 99,
+      "compiled": 0
+    },
+    {
+      "name": "escape",
+      "seed": 99,
+      "compiled": 0
+    }
+  ],
+  "constrainedCases": 3
+}

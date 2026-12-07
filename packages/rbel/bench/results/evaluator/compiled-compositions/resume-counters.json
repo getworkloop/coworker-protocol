@@ -1,0 +1,847 @@
+{
+  "resume": {
+    "op": "digits",
+    "ms": 32.67004099999997,
+    "pairs": 81095,
+    "value": [
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ]
+    ],
+    "stats": {
+      "enters": 3694,
+      "calls": 5923,
+      "returns": 1390,
+      "edges": 353,
+      "frames": 189,
+      "world_scans": 1,
+      "local_writes": 82,
+      "library_hits": 0,
+      "cached": 1734,
+      "recorded": 16,
+      "saved_pairs": 120,
+      "starts": 653,
+      "spec_attempt": 2366,
+      "spec_hit": 2115,
+      "spec_waste": 332304,
+      "spec_calls": 22989,
+      "spec_pairs": 118600,
+      "spec_macro_hit": 1286,
+      "spec_macro_saved": 517,
+      "spec_inner_hit": 4438,
+      "spec_inner_saved": 2036,
+      "dynamic_entries": 1354,
+      "dynamic_returns": 492,
+      "hot_verify": 0,
+      "hot_verified": 0,
+      "hot_reason": 0,
+      "hot_loops": 0,
+      "hot_iterations": 0,
+      "hot_arith": 740,
+      "hot_virtual": 0,
+      "hot_quotes": 191,
+      "hot_draw": 248,
+      "hot_undo": 176,
+      "hot_local": 247,
+      "hot_commit": 72,
+      "hot_scope": 388,
+      "hot_lexical": 10960,
+      "composed_calls": 40,
+      "tail_pauses": 10,
+      "tail_pause_steps": 1241
+    }
+  },
+  "operands": {
+    "op": "digits",
+    "ms": 33.005457999999976,
+    "pairs": 82583,
+    "value": [
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ]
+    ],
+    "stats": {
+      "enters": 3774,
+      "calls": 7086,
+      "returns": 1416,
+      "edges": 365,
+      "frames": 215,
+      "world_scans": 1,
+      "local_writes": 82,
+      "library_hits": 0,
+      "cached": 2245,
+      "recorded": 20,
+      "saved_pairs": 325,
+      "starts": 670,
+      "spec_attempt": 2397,
+      "spec_hit": 2151,
+      "spec_waste": 309170,
+      "spec_calls": 27905,
+      "spec_pairs": 135100,
+      "spec_macro_hit": 1274,
+      "spec_macro_saved": 518,
+      "spec_inner_hit": 4948,
+      "spec_inner_saved": 2328,
+      "dynamic_entries": 1354,
+      "dynamic_returns": 492,
+      "hot_verify": 0,
+      "hot_verified": 0,
+      "hot_reason": 0,
+      "hot_loops": 0,
+      "hot_iterations": 0,
+      "hot_arith": 737,
+      "hot_virtual": 0,
+      "hot_quotes": 190,
+      "hot_draw": 248,
+      "hot_undo": 176,
+      "hot_local": 246,
+      "hot_commit": 72,
+      "hot_scope": 388,
+      "hot_lexical": 10964,
+      "composed_calls": 39,
+      "tail_pauses": 22,
+      "tail_pause_steps": 47549,
+      "operand_frames": 27
+    }
+  },
+  "resume-native": {
+    "op": "digits",
+    "ms": 34.07108299999999,
+    "pairs": 82288,
+    "value": [
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ],
+      [
+        "lit",
+        "num",
+        [
+          "+",
+          [
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t"
+          ],
+          [
+            "t"
+          ]
+        ],
+        [
+          "+",
+          null,
+          [
+            "t"
+          ]
+        ]
+      ]
+    ],
+    "stats": {
+      "enters": 3773,
+      "calls": 8217,
+      "returns": 1420,
+      "edges": 366,
+      "frames": 226,
+      "world_scans": 1,
+      "local_writes": 82,
+      "library_hits": 0,
+      "cached": 1906,
+      "recorded": 23,
+      "saved_pairs": 325,
+      "starts": 668,
+      "spec_attempt": 2356,
+      "spec_hit": 2113,
+      "spec_waste": 295921,
+      "spec_calls": 31807,
+      "spec_pairs": 146578,
+      "spec_macro_hit": 1269,
+      "spec_macro_saved": 505,
+      "spec_inner_hit": 4273,
+      "spec_inner_saved": 1996,
+      "dynamic_entries": 1354,
+      "dynamic_returns": 492,
+      "hot_verify": 0,
+      "hot_verified": 0,
+      "hot_reason": 0,
+      "hot_loops": 0,
+      "hot_iterations": 0,
+      "hot_arith": 692,
+      "hot_virtual": 0,
+      "hot_quotes": 188,
+      "hot_draw": 246,
+      "hot_undo": 174,
+      "hot_local": 244,
+      "hot_commit": 72,
+      "hot_scope": 385,
+      "hot_lexical": 10927,
+      "composed_calls": 41,
+      "tail_pauses": 23,
+      "tail_pause_steps": 43619,
+      "operand_frames": 39
+    }
+  }
+}

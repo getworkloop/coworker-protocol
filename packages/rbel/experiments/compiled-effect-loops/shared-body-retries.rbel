@@ -1,0 +1,37 @@
+(import "../../literate/bel.rbel.md")
+
+(def run (op)
+  (if (id op 'reverse) (bel '(rev "able"))
+      (id op 'swap) (let (x y z) '(a b c)
+                      (swap x y z)
+                      (list x y z))
+      (id op 'nested-captures)
+        (bel '(let capture (fn (tag) (fn (items) (join tag (rev items))))
+                (let left (capture 'left)
+                  (let right (capture 'right)
+                    (list (left '(a b)) (right '(c d)))))))
+      (id op 'captures)
+        (let left (retry-observer 'left)
+          (let right (retry-observer 'right)
+            (list (left retry-input t) (right retry-input t)
+                  (left '(c) nil) (right '(d) nil))))
+      (id op 'edit)
+        (let observe (retry-observer 'live)
+          (let before (observe retry-input t)
+            (let saved retry-copy
+              (after (do (set retry-copy (fn (items) '(edited)))
+                         (list before (observe retry-input nil)))
+                     (set retry-copy saved)))))
+      (id op 'coin) (coin)
+      nil))
+
+(def retry-copy (items)
+  (if items (join (car items) (retry-copy (cdr items))) nil))
+
+(def retry-observer (tag)
+  (fn (items escape)
+    (let answer (list tag (car (retry-copy items)))
+      (if escape (ccc (fn (return) (return answer))) answer))))
+
+(set retry-input '(a b c d e f g h i j k l m n o p
+                   q r s t u v w x y z a b c d e f))

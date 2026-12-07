@@ -1,0 +1,114 @@
+{
+  "digits": {
+    "seed": "57",
+    "initialization": {
+      "name": "init",
+      "ms": 596.6514999999999,
+      "pairs": 1217705,
+      "live_aot_hits": 19968,
+      "live_linked_hits": 4260,
+      "live_open_calls": 6020,
+      "live_direct_calls": 443,
+      "live_recompiles": 19,
+      "live_code_cache_hits": 11070,
+      "region_enters": 5,
+      "region_calls": 0,
+      "region_returns": 4,
+      "region_edges": 0,
+      "region_frames": 0,
+      "hostLinkMs": 1.1659169999998085
+    },
+    "samples": [
+      {
+        "name": "digits",
+        "ms": 1.2959580000000415,
+        "pairs": 267,
+        "live_aot_hits": 3,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0,
+        "region_enters": 4,
+        "region_calls": 0,
+        "region_returns": 3,
+        "region_edges": 0,
+        "region_frames": 0,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "coin",
+        "ms": 0.5444999999999709,
+        "pairs": 162,
+        "live_aot_hits": 4,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0,
+        "region_enters": 6,
+        "region_calls": 0,
+        "region_returns": 3,
+        "region_edges": 1,
+        "region_frames": 0,
+        "hostLinkMs": 0
+      }
+    ]
+  },
+  "character": {
+    "seed": "57",
+    "initialization": {
+      "name": "init",
+      "ms": 589.229417,
+      "pairs": 1217705,
+      "live_aot_hits": 19968,
+      "live_linked_hits": 4260,
+      "live_open_calls": 6020,
+      "live_direct_calls": 443,
+      "live_recompiles": 19,
+      "live_code_cache_hits": 11070,
+      "region_enters": 5,
+      "region_calls": 0,
+      "region_returns": 4,
+      "region_edges": 0,
+      "region_frames": 0,
+      "hostLinkMs": 1.882583000000011
+    },
+    "samples": [
+      {
+        "name": "character",
+        "ms": 0.41916600000001836,
+        "pairs": 124,
+        "live_aot_hits": 2,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0,
+        "region_enters": 3,
+        "region_calls": 0,
+        "region_returns": 2,
+        "region_edges": 0,
+        "region_frames": 0,
+        "hostLinkMs": 0
+      },
+      {
+        "name": "coin",
+        "ms": 0.5635829999999942,
+        "pairs": 162,
+        "live_aot_hits": 4,
+        "live_linked_hits": 0,
+        "live_open_calls": 1,
+        "live_direct_calls": 0,
+        "live_recompiles": 0,
+        "live_code_cache_hits": 0,
+        "region_enters": 6,
+        "region_calls": 0,
+        "region_returns": 3,
+        "region_edges": 1,
+        "region_frames": 0,
+        "hostLinkMs": 0
+      }
+    ]
+  }
+}

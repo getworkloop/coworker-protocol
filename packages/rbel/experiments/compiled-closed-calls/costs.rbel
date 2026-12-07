@@ -1,0 +1,9 @@
+(import "../../literate/bel.rbel.md")
+(def run (op)
+  (if (id op 'digits) (nof 10 (rand 10))
+      (id op 'constants) (nof 10 'x)
+      (id op 'coins) (nof 10 (coin))
+      (id op 'single) (rand 10)
+      (id op 'empty) nil
+      (id op 'coin) (coin)
+      nil))

@@ -1,0 +1,2 @@
+(import "bel.rbel.md")
+(def run (xs) (rev xs))

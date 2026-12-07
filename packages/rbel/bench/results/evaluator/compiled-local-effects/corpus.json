@@ -1,0 +1,2419 @@
+{
+  "chapter": "/Users/randallb/code/getworkloop/wlp-workspaces/wlp-mono--rbel-evaluator-perf/packages/rbel/literate/bel.rbel.md",
+  "source_sha256": "bb00bc772b28eb0feb5f9c2db318ad2b28d09abe2574a80fb5e172f2885d4169",
+  "forms": 353,
+  "chapter_sha256": "816d6ecc63b5738b793a3c67528b75b1a880fef759ba36b656922e445a6ad404",
+  "compiler": "/private/tmp/rbel-compiled-repetition.k1FTzD/verify-final/bin/rbel",
+  "guide_prompts": 313,
+  "selected": 209,
+  "corpus": "all",
+  "compiler_wasm_sha256": "2e417acb8a61f5f03285fc60a24247308353a2bda0762eced27f1a474e41dfb1",
+  "full_read": "passed",
+  "full_emit": "passed",
+  "full_assemble": "passed",
+  "full_program_wasm_sha256": "4609aa9bf1cec91221890c2ed2da274df032af7ee70d4c2ecd128d9a42a7dc62",
+  "full_run": "passed",
+  "passing_prefix": {
+    "forms": 353,
+    "last": "def readas"
+  },
+  "example_modules": [
+    {
+      "comparisons": 212,
+      "compiler_wasm_sha256": "2e417acb8a61f5f03285fc60a24247308353a2bda0762eced27f1a474e41dfb1",
+      "module_sha256": "b9438b031d9f6de0b623c0ffe0696d74be1d7c73f3b94329511cadc09f4f39ed"
+    }
+  ],
+  "comparisons": [
+    {
+      "prompt": "(dyn x 'a\n    (do (set x 'b) \n        x))",
+      "expected": "b",
+      "phase": "recurrence",
+      "matched": false,
+      "seconds": 2.16,
+      "observation": {
+        "outcome": "recurrence",
+        "function": "append",
+        "arguments": [
+          null,
+          null
+        ],
+        "dynamic_binding": [
+          "x",
+          "a"
+        ],
+        "continuation_depths": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      "diagnostic": "Repeated (append nil nil) under the same dynamic x binding."
+    },
+    {
+      "prompt": "(quote a)",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.43
+    },
+    {
+      "prompt": "(id 'a 'b)",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(id '(a b) '(a b))",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(join 'a 'b)",
+      "expected": "(a . b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(join 'a)",
+      "expected": "(a)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(id (join 'a 'b) (join 'a 'b))",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(id 'a 'a)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.43
+    },
+    {
+      "prompt": "'a",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.43
+    },
+    {
+      "prompt": "(car '(a . b))",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(car '(a b))",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(cdr '(a . b))",
+      "expected": "b",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(cdr '(a b))",
+      "expected": "(b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(type 'a)",
+      "expected": "symbol",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(type '(a))",
+      "expected": "pair",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(type \\a)",
+      "expected": "char",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(car nil)",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(sym \"foo\")",
+      "expected": "foo",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(lit a)",
+      "expected": "(lit a)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(nom 'foo)",
+      "expected": "\"foo\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(apply join '(a b))",
+      "expected": "(a . b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(apply join 'a '(b))",
+      "expected": "(a . b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "car",
+      "expected": "(lit prim car)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(join)",
+      "expected": "(nil)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(no nil)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(no 'a)",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(atom \\a)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(atom nil)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(atom '(a))",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(atom 'a)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(all atom nil)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(all atom '(a (b c) d))",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(all atom '(a b))",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(some atom '((a b) c (d e)))",
+      "expected": "(c (d e))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(all atom 'a)",
+      "expected": "Error: can't call car on a non-nil atom.",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(reduce join '(a b c))",
+      "expected": "(a b . c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(some atom '((a b) (c d)))",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(cons 'a '(b c))",
+      "expected": "(a b c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(append '(a b c) '(d e f))",
+      "expected": "(a b c d e f)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(cons 'a 'b 'c '(d e f))",
+      "expected": "(a b c d e f)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(append '(a) nil '(b c) '(d e f))",
+      "expected": "(a b c d e f)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(list)",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(snoc '(a b c) 'd 'e)",
+      "expected": "(a b c d e)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(list 'a)",
+      "expected": "(a)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(list 'a 'b)",
+      "expected": "(a b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map car '((a b) (c d) (e f)))",
+      "expected": "(a c e)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map cons '(a b c) '(1 2 3))",
+      "expected": "((a . 1) (b . 2) (c . 3))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map cons '(a b c) '(1 2))",
+      "expected": "((a . 1) (b . 2))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((lit clo ((x . a)) (y) (cons x y)) 'b)",
+      "expected": "(a . b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((fn (x (o y)) y) 'a)",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((fn (x (o y 'b)) y) 'a)",
+      "expected": "b",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((fn (x (o y x)) y) 'a)",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((fn (x y) x) 'a)",
+      "expected": "Error: underargs",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(or 'a (prn 'hello))",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((fn ((x y)) x) 'a)",
+      "expected": "Error: atom-arg",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(apply or '(nil nil))",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(apply or '(nil a b))",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(proper nil)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(= '(a b) '(a b))",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(proper '(a . b))",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(proper '(a b))",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(string \"foo\")",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(mem 'e '(a b c))",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(mem 'b '(a b c))",
+      "expected": "(b c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(mem \\a \"foobar\")",
+      "expected": "\"ar\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(rev \"able\")",
+      "expected": "\"elba\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(drop 2 '(a b c d e))",
+      "expected": "(c d e)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(begins '(a b c d e) '(a b))",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(hug '(a b c d e))",
+      "expected": "((a b) (c d) (e))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(safe (car '(a b)))",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((compose car cdr) '(a b c))",
+      "expected": "b",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(safe (car 'a))",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map ~cdr '((a) (a b c) (a b)))",
+      "expected": "(t nil nil)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(car:cdr '(a b c))",
+      "expected": "b",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(match '(a (b) c d) (list 'a pair 'c t))",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(+ 8 5)",
+      "expected": "13",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(split (is \\a) \"frantic\")",
+      "expected": "(\"fr\" \"antic\")",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(len \"foo\")",
+      "expected": "3",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(pos \\a \"ask\")",
+      "expected": "1",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(dock '(a b c))",
+      "expected": "(a b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(digit \\a)",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(digit \\a i16)",
+      "expected": "t",
+      "phase": "compare",
+      "matched": false,
+      "seconds": 0.0,
+      "diagnostic": "result differed from expected value"
+    },
+    {
+      "prompt": "'\u00a6foo bar\u00a6",
+      "expected": "\u00a6foo bar\u00a6",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "'for|2",
+      "expected": "(t for 2)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "'a!b.c",
+      "expected": "(a (quote b) c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "'!a",
+      "expected": "(upon (quote a))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "'a:b:c",
+      "expected": "(compose a b c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "'x|~f:g!a",
+      "expected": "(t x ((compose (compose no f) g) (quote a)))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(bqex '(bquote (comma (comma x))) nil)",
+      "expected": "((list (quote bquote) (list (quote comma) x)) t)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(nth 2 '(a b c d e))",
+      "expected": "b",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(2 '(a b c))",
+      "expected": "b",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(nchar 65)",
+      "expected": "\\A",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(read '(\"[cons _ 'b]\"))",
+      "expected": "(fn (_) (cons _ (quote b)))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.01
+    },
+    {
+      "prompt": "(first 2 '(a b c d e))",
+      "expected": "(a b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(cut \"foobar\" 2 4)",
+      "expected": "\"oob\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((flip -) 1 10)",
+      "expected": "9",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((part cons 'a) 'b)",
+      "expected": "(a . b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(cut \"foobar\" 2 -1)",
+      "expected": "\"ooba\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((trap cons 'a) 'b)",
+      "expected": "(b . a)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(^w 2+3i 3)",
+      "expected": "-46+9i",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(mod 17 3)",
+      "expected": "2",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.01
+    },
+    {
+      "prompt": "(adjoin 'a '(a b c))",
+      "expected": "(a b c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(adjoin 'z '(a b c))",
+      "expected": "(z a b c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(dedup \"abracadabra\")",
+      "expected": "\"abrcd\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(insert < 3 '(1 2 4 5))",
+      "expected": "(1 2 3 4 5)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(sort < '(5 1 3 2 4))",
+      "expected": "(1 2 3 4 5)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(sort (of > len) '((a b) (c) (d e) (f)))",
+      "expected": "((a b) (d e) (c) (f))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(best > '(5 1 3 2 4))",
+      "expected": "5",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(best (of > len) '((a) (b c) (d e) (f)))",
+      "expected": "(b c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(max 3 7 2 1)",
+      "expected": "7",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(min 3 7 2 1)",
+      "expected": "1",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map upon.3 (list even odd))",
+      "expected": "(nil t)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(+ .05 (/ 19 20))",
+      "expected": "1",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.04
+    },
+    {
+      "prompt": "(join 'a '(b c))",
+      "expected": "(a b c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((list 'lit 'clo nil '(x) '(+ x 1)) 2)",
+      "expected": "3",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x 'a \n    (cons x 'b))",
+      "expected": "(a . b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let (x . y) '(a b c) \n    (list x y))",
+      "expected": "(a (b c))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map round '(-2.5 -1.5 -1.4 1.4 1.5 2.5))",
+      "expected": "(-2 -2 -1 1 2 2)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.01
+    },
+    {
+      "prompt": "(let (x (o (y . z) '(a . b))) '(f)\n    (list x y z))",
+      "expected": "(f a b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(mem 3 '(2 4 6 8) >)",
+      "expected": "(4 6 8)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(iflet x nil      'foo\n           '(a b c) (car x)\n                    'bar)",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map (fn (x)\n         (aif (cdr x) (car it)))\n       '((a) (b c) (d e f) (g)))",
+      "expected": "(nil c e nil)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(find [= (car _) \\a] \n        '(\"pear\" \"apple\" \"grape\"))",
+      "expected": "\"apple\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(caris '(a b) 'a)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(hug '(1 2 3 4 5) +)",
+      "expected": "(3 7 5)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(with (x 'a \n         y 'b) \n    (cons x y))",
+      "expected": "(a . b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x 'a\n    (with (x 'b\n           y x)\n      y))",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(rem \\a \"abracadabra\")",
+      "expected": "\"brcdbr\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(rem 4 '(5 3 1 2 4) >=)",
+      "expected": "(3 1 2)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(keep odd '(1 2 3 4 5))",
+      "expected": "(1 3 5)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(snap '(a b) '(1 2 3 4 5))",
+      "expected": "((1 2) (3 4 5))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(prs 'what \\ \"he said\")",
+      "expected": "\"what he said\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.02
+    },
+    {
+      "prompt": "(udrop '(a b) '(1 2 3 4 5))",
+      "expected": "(3 4 5)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((is 'a) 'a)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(ccc (fn (c) \n         (dyn abort c \n           (do (abort 'a)\n               (car 'b)))))",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map idfn '(a b c))",
+      "expected": "(a b c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(eif x (car 'a)\n         'oops\n         x)",
+      "expected": "oops",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(ccc (fn (c) \n         (dyn err (fn (x) (c 'hello))\n           (car 'b))))",
+      "expected": "hello",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(eif x (car '(a b))\n         'oops\n         x)",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(onerr 'oops (car 'a))",
+      "expected": "oops",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map literal (list nil \"foo\" car))",
+      "expected": "(t t t)",
+      "phase": "compare",
+      "matched": false,
+      "seconds": 0.0,
+      "diagnostic": "result differed from expected value"
+    },
+    {
+      "prompt": "((isa 'clo) map)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map variable (list 'x (uvar) t))",
+      "expected": "(t t nil)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(set \\a 5)",
+      "expected": "Error: unfindable",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c)\n    (set (cadr x) 'z)\n    x)",
+      "expected": "(a z c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(quote a b)",
+      "expected": "Error: bad-form",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x 'a\n    (where x))",
+      "expected": "((x . a) d)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(3 '(a b c d))",
+      "expected": "c",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c) \n    (where (car x)))",
+      "expected": "((a b c) a)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((fn (f x|f) x) pair 'a)",
+      "expected": "Error: mistype",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c d)\n    (set (3 x) 'z)\n    x)",
+      "expected": "(a b z d)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map function (list car append 'foo))",
+      "expected": "(prim clo nil)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map (con 'yo) '(a b c))",
+      "expected": "(yo yo yo)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(2:or nil '(a b c))",
+      "expected": "b",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map ((combine and) car cdr)\n       '((a . nil) (a . b) (nil . b)))",
+      "expected": "(nil t nil)",
+      "phase": "compare",
+      "matched": false,
+      "seconds": 0.0,
+      "diagnostic": "result differed from expected value"
+    },
+    {
+      "prompt": "((cand pair cdr) '(a b))",
+      "expected": "(b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((cor char pair) 'a)",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map (upon '(a b c)) \n       (list car cadr cdr))",
+      "expected": "(a b (b c))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(fuse [list 'a _] '(1 2 3))",
+      "expected": "(a 1 a 2 a 3)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map [pcase _\n         no   'empty\n         atom 'atom\n              'pair]\n       '(a nil '(b c)))",
+      "expected": "(atom empty pair)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(lit num (+ (t t) (t t t)) (+ () (t)))",
+      "expected": "2/3",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(> 3/4 2/3)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((rfn foo (x) (if (no x) 0 (inc:foo:cdr x))) '(a b c))",
+      "expected": "3",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "((afn (x) (if (no x) 0 (inc:self:cdr x))) '(a b c))",
+      "expected": "3",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(runs pint '(1 1 0 0 0 1 1 1 0))",
+      "expected": "((1 1) (0 0 0) (1 1 1) (0))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map charn \"abc\")",
+      "expected": "(97 98 99)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.01
+    },
+    {
+      "prompt": "(tokens \"the age of the essay\")",
+      "expected": "(\"the\" \"age\" \"of\" \"the\" \"essay\")",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(consif (cadr '(a)) '(x y))",
+      "expected": "(x y)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(dups \"abracadabra\")",
+      "expected": "\"abr\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(check (car '(1 2 3)) odd)",
+      "expected": "1",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(check (car '(1 2 3)) even)",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x 'a\n    (withs (x 'b\n            y x)\n      y))",
+      "expected": "b",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(check (car '(1 2 3)) even 2)",
+      "expected": "2",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(tail [caris _ \\-] \"non-nil\")",
+      "expected": "\"-nil\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(lastcdr '(a b c))",
+      "expected": "(c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(< 'apple 'apply)",
+      "expected": "t",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.02
+    },
+    {
+      "prompt": "(last '(a b c))",
+      "expected": "c",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c)\n    (zap cdr x)\n    x)",
+      "expected": "(b c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c)\n    (push 'z x)\n    (pull 'c x)\n    x)",
+      "expected": "(z a b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(1 2 3)\n    (++ (car x) 10)       \n    (-- (cadr x))\n    x)",
+      "expected": "(11 1 3)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(7 3 0 9 2 4 1)\n    (pull 4 x >=)\n    x)",
+      "expected": "(3 0 2 1)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let s '(\"abc\")\n    (list (peek s) (peek s)))    ",
+      "expected": "\"aa\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "\"foo\\\"bar\"",
+      "expected": "\"foo\\\"bar\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(mem \\\\ \"foo\\\"bar\")",
+      "expected": "nil",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let s '(\"abc\")\n    (list (rdc s) (rdc s)))",
+      "expected": "\"ab\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a . b)\n    (map .x (list car cdr)))",
+      "expected": "(a b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c)\n    `,@x)",
+      "expected": "Error: comma-at-outside-list",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(b c)\n    `(a . ,@x))",
+      "expected": "Error: splice-multiple-cdrs",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(with (x 'a y '(b))\n    `(,x . ,@y))",
+      "expected": "(a . b)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c)\n       `,,x)",
+      "expected": "Error: comma-outside-backquote",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "1.5",
+      "expected": "3/2",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "\"foo\"",
+      "expected": "\"foo\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(append '(a b c) 5)",
+      "expected": "(a b c . 5)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(cons 'a 5)",
+      "expected": "(a . 5)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(catch \n    (throw 'a)\n    (/ 1 0))",
+      "expected": "a",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c d e)\n    (poll (pop x) is!c)\n    x)",
+      "expected": "(d e)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map (upon 3.5) (list floor ceil))",
+      "expected": "(3 4)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x nil\n       (each y '(a b c)\n         (push y x))\n       x)",
+      "expected": "(c b a)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c d e)\n    (drain (pop x) is!d))",
+      "expected": "(a b c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(accum a\n    (map (cand odd a) '(1 2 3 4 5)))",
+      "expected": "(1 3 5)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.01
+    },
+    {
+      "prompt": "(let x '(a b c d e)\n    (wipe 2.x 4.x)\n    x)",
+      "expected": "(a nil c nil e)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c d e)\n    (drain (pop x)))",
+      "expected": "(a b c d e)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.01
+    },
+    {
+      "prompt": "(let x '(a b c)  \n    (list (pop x) x))",
+      "expected": "(a (b c))",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c)\n    (pop (cdr x))\n    x)",
+      "expected": "(a c)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(1 2 3 4 5)\n    (clean odd x)\n    x)",
+      "expected": "(2 4)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let (x y z) '(a b c)\n    (swap x y z)\n    (list x y z))",
+      "expected": "(b c a)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.01
+    },
+    {
+      "prompt": "(let x '(a b c d e)\n    (pushnew 'a x)\n    (pushnew 'z x)\n    x)",
+      "expected": "(z a b c d e)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(let x '(a b c d e)\n    (swap 2.x 4.x) \n    x)",
+      "expected": "(a d c b e)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.01
+    },
+    {
+      "prompt": "(digit \\a i16)",
+      "expected": "\"a9876543210\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map literal (list nil \"foo\" car))",
+      "expected": "((nil o apply) t t)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(map ((combine and) car cdr)\n       '((a . nil) (a . b) (nil . b)))",
+      "expected": "(nil b nil)",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.0
+    },
+    {
+      "prompt": "(record\n    (pr 'what)\n    (pr \\ )\n    (pr \"he said\"))",
+      "expected": "\"what he said\"",
+      "phase": "run",
+      "matched": true,
+      "seconds": 0.02
+    }
+  ],
+  "status": "complete",
+  "jobs": 3,
+  "attempted": 209,
+  "executed": 209,
+  "passed": 205,
+  "failures": [],
+  "guide_source_disagreements": [
+    {
+      "prompt": "(digit \\a i16)",
+      "guide_value": "t",
+      "source_value": "\"a9876543210\""
+    },
+    {
+      "prompt": "(map literal (list nil \"foo\" car))",
+      "guide_value": "(t t t)",
+      "source_value": "((nil o apply) t t)"
+    },
+    {
+      "prompt": "(dyn x 'a\n    (do (set x 'b) \n        x))",
+      "guide_value": "b",
+      "source_outcome": "recurrence",
+      "reason": "Repeated (append nil nil) under the same dynamic x binding.",
+      "observation": {
+        "outcome": "recurrence",
+        "function": "append",
+        "arguments": [
+          null,
+          null
+        ],
+        "dynamic_binding": [
+          "x",
+          "a"
+        ],
+        "continuation_depths": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      }
+    },
+    {
+      "prompt": "(map ((combine and) car cdr)\n       '((a . nil) (a . b) (nil . b)))",
+      "guide_value": "(nil t nil)",
+      "source_value": "(nil b nil)"
+    }
+  ],
+  "source_value_checks": 3,
+  "slowest_cases": [
+    {
+      "prompt": "(dyn x 'a\n    (do (set x 'b) \n        x))",
+      "seconds": 2.16
+    },
+    {
+      "prompt": "(quote a)",
+      "seconds": 0.43
+    },
+    {
+      "prompt": "(id 'a 'a)",
+      "seconds": 0.43
+    },
+    {
+      "prompt": "'a",
+      "seconds": 0.43
+    },
+    {
+      "prompt": "(+ .05 (/ 19 20))",
+      "seconds": 0.04
+    }
+  ],
+  "skipped_beyond_prefix": 0,
+  "outside_corpus": 104,
+  "published_evaluator": {
+    "passed": true,
+    "modules": {
+      "bel-evaluator.wasm": "877a3f4a674bd7f271757a44ffbf61a89e6ea1cd1042569b0b4f5970e76bd834",
+      "bel-eval-text.wasm": "73a23e17b670da2642c4bf5f7740d6bbe89a6ef67830fcd884c7f88b23d694b8"
+    },
+    "imports": [],
+    "checks": {
+      "quoted-list": [
+        "a",
+        "b"
+      ],
+      "no-nil": "t",
+      "dynamic-x-shadows-no-parameter": null,
+      "other-dynamic-binding-preserves-no": "t",
+      "dynamic-x-cell-mutation": "b",
+      "captured-list-head": "a",
+      "captured-continuation": "cont",
+      "resume-z": [
+        "a",
+        "z"
+      ],
+      "resume-w": [
+        "a",
+        "w"
+      ],
+      "thread-mutated-shared-pair": [
+        "ran"
+      ],
+      "read-and-evaluate-text": "t",
+      "shared-pair-content": [
+        "a",
+        [
+          "b"
+        ],
+        "c"
+      ],
+      "shared-pair-identity": true
+    }
+  },
+  "selected_with_sessions": 313,
+  "outside_selected_corpora": 0,
+  "sessions": {
+    "compiler_wasm_sha256": "2e417acb8a61f5f03285fc60a24247308353a2bda0762eced27f1a474e41dfb1",
+    "module_sha256": "186dcdf1f4b0058e01054367b398b9315b74828cf4a1f557638899b1bfbc438d",
+    "attempted": 104,
+    "passed": 103,
+    "skipped": 0,
+    "guide_source_disagreements": [
+      {
+        "line": 6804,
+        "prompt": "(let x '(a b c)\n    (while (pop x)\n      (pr x)))",
+        "guide_value": "(b c)(c)nilnil",
+        "source_value": "(b c)(c)nil",
+        "reason": "pr prints nil as an empty string. The REPL prints the final nil."
+      }
+    ],
+    "failures": [],
+    "sessions": {
+      "shared-list-mutation": {
+        "attempted": 10,
+        "passed": 10,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "5071": 0.41,
+          "5073": 0.0,
+          "5075": 0.0,
+          "5086": 0.0,
+          "5088": 0.0,
+          "5090": 0.0,
+          "5099": 0.0,
+          "5101": 0.0,
+          "5103": 0.0,
+          "5105": 0.0
+        }
+      },
+      "queue": {
+        "attempted": 5,
+        "passed": 5,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "5128": 0.41,
+          "5130": 0.0,
+          "5132": 0.0,
+          "5134": 0.0,
+          "5136": 0.0
+        }
+      },
+      "array": {
+        "attempted": 7,
+        "passed": 7,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "7380": 0.42,
+          "7400": 0.0,
+          "7408": 0.0,
+          "7415": 0.0,
+          "7417": 0.0,
+          "7424": 0.02,
+          "7426": 0.0
+        }
+      },
+      "table": {
+        "attempted": 8,
+        "passed": 8,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "7441": 0.41,
+          "7459": 0.0,
+          "7461": 0.0,
+          "7463": 0.0,
+          "7484": 0.0,
+          "7486": 0.0,
+          "7498": 0.01,
+          "7500": 0.0
+        }
+      },
+      "point-template": {
+        "attempted": 7,
+        "passed": 7,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 2,
+        "prompt_seconds": {
+          "7550": 0.0,
+          "7558": 0.0,
+          "7570": 0.0,
+          "7572": 0.0,
+          "7574": 0.02,
+          "7576": 0.0,
+          "7594": 0.0
+        }
+      },
+      "backquote": {
+        "attempted": 5,
+        "passed": 5,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "939": 0.41,
+          "941": 0.0,
+          "943": 0.0,
+          "951": 0.0,
+          "953": 0.0
+        }
+      },
+      "guide-backquote-expander": {
+        "attempted": 3,
+        "passed": 3,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 2,
+        "prompt_seconds": {
+          "6044": 0.0,
+          "6059": 0.0,
+          "6067": 0.0
+        }
+      },
+      "repeated-prompts": {
+        "attempted": 6,
+        "passed": 6,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "496": 0.41,
+          "731": 0.0,
+          "807": 0.0,
+          "2027": 0.0,
+          "2574": 0.0,
+          "6528": 0.0
+        }
+      },
+      "shared-reader-input": {
+        "attempted": 2,
+        "passed": 2,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "5465": 0.49,
+          "5467": 0.02
+        }
+      },
+      "random-digits": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "6917": 0.43
+        },
+        "comparison": "The result must be a list of ten integers from zero through nine.",
+        "random_seed": 0
+      },
+      "file-read": {
+        "attempted": 2,
+        "passed": 2,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 1,
+        "prompt_seconds": {
+          "7290": 0.65,
+          "7306": 0.62
+        }
+      },
+      "file-load": {
+        "attempted": 3,
+        "passed": 3,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "7323": 0.64,
+          "7326": 102.97,
+          "7328": 0.0
+        }
+      },
+      "guide-functions-and-macros": {
+        "attempted": 11,
+        "passed": 11,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 9,
+        "prompt_seconds": {
+          "1552": 0.0,
+          "1615": 0.0,
+          "1673": 0.0,
+          "1675": 0.0,
+          "1708": 0.0,
+          "1830": 0.0,
+          "2222": 0.0,
+          "2544": 0.0,
+          "3771": 0.0,
+          "3794": 0.0,
+          "3796": 0.0
+        }
+      },
+      "macro-assignment": {
+        "attempted": 2,
+        "passed": 2,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "1879": 0.4,
+          "1881": 0.0
+        }
+      },
+      "wait": {
+        "attempted": 3,
+        "passed": 3,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "4850": 0.4,
+          "4852": 0.02,
+          "4854": 0.0
+        }
+      },
+      "pair-fields": {
+        "attempted": 6,
+        "passed": 6,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 1,
+        "prompt_seconds": {
+          "624": 0.0,
+          "626": 0.0,
+          "628": 0.0,
+          "638": 0.0,
+          "640": 0.0,
+          "642": 0.0
+        }
+      },
+      "initial-variable": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 1,
+        "prompt_seconds": {
+          "494": 0.0
+        }
+      },
+      "cdr-location": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 1,
+        "prompt_seconds": {
+          "829": 0.0
+        }
+      },
+      "dynamic-scope": {
+        "attempted": 3,
+        "passed": 3,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 1,
+        "prompt_seconds": {
+          "842": 0.0,
+          "844": 0.0,
+          "846": 0.0
+        }
+      },
+      "shared-sublist": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "5462": 0.43
+        }
+      },
+      "shared-list": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "6390": 0.44
+        }
+      },
+      "shared-cdr": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "6423": 0.43
+        }
+      },
+      "prn": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "6448": 0.47
+        }
+      },
+      "whilet": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "6769": 0.49
+        }
+      },
+      "loop": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "6789": 0.46
+        }
+      },
+      "while": {
+        "attempted": 1,
+        "passed": 0,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "6804": 1.01
+        },
+        "guide_source_disagreements": [
+          {
+            "line": 6804,
+            "prompt": "(let x '(a b c)\n    (while (pop x)\n      (pr x)))",
+            "guide_value": "(b c)(c)nilnil",
+            "source_value": "(b c)(c)nil",
+            "reason": "pr prints nil as an empty string. The REPL prints the final nil."
+          }
+        ]
+      },
+      "til": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "6820": 0.49
+        }
+      },
+      "for": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "6850": 0.51
+        }
+      },
+      "repeat": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "6864": 0.47
+        }
+      },
+      "association-lists": {
+        "attempted": 5,
+        "passed": 5,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "2550": 0.4,
+          "2563": 0.0,
+          "2567": 0.0,
+          "2581": 0.0,
+          "2585": 0.0
+        }
+      },
+      "saved-continuation": {
+        "attempted": 3,
+        "passed": 3,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "2733": 0.4,
+          "2746": 0.0,
+          "2754": 0.0
+        }
+      }
+    }
+  },
+  "published_examples": {
+    "compiler_wasm_sha256": "2e417acb8a61f5f03285fc60a24247308353a2bda0762eced27f1a474e41dfb1",
+    "module_sha256": "d6a59f1b54fdbe47966205696304c1649e77bafa33a698a25ad19706a4f2e6b5",
+    "attempted": 37,
+    "passed": 36,
+    "skipped": 0,
+    "guide_source_disagreements": [
+      {
+        "line": 43,
+        "prompt": "((fn (f x|f) (cons x 'b)) sym 'a)",
+        "guide_value": "(a . b)",
+        "source_diagnostic": "type-error",
+        "reason": "The predicate calls sym on the symbol a. PG defines sym on lists of characters."
+      }
+    ],
+    "failures": [],
+    "sessions": {
+      "example-8": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "8": 0.4
+        }
+      },
+      "example-10": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "10": 0.4
+        }
+      },
+      "example-12": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "12": 0.4
+        }
+      },
+      "example-14": {
+        "attempted": 4,
+        "passed": 4,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "14": 0.4,
+          "16": 0.0,
+          "18": 0.01,
+          "20": 0.0
+        }
+      },
+      "example-22": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "22": 0.44
+        }
+      },
+      "example-24": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "24": 0.43
+        }
+      },
+      "example-26": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "26": 0.4
+        }
+      },
+      "example-28": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "28": 0.4
+        }
+      },
+      "example-31": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "31": 0.4
+        }
+      },
+      "example-34": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "34": 0.4
+        }
+      },
+      "example-37": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "37": 0.39
+        }
+      },
+      "example-39": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "39": 0.4
+        }
+      },
+      "example-41": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "41": 0.4
+        }
+      },
+      "example-43": {
+        "attempted": 1,
+        "passed": 0,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "43": 0.4
+        },
+        "guide_source_disagreements": [
+          {
+            "line": 43,
+            "prompt": "((fn (f x|f) (cons x 'b)) sym 'a)",
+            "guide_value": "(a . b)",
+            "source_diagnostic": "type-error",
+            "reason": "The predicate calls sym on the symbol a. PG defines sym on lists of characters."
+          }
+        ]
+      },
+      "example-45": {
+        "attempted": 2,
+        "passed": 2,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "45": 0.4,
+          "47": 0.0
+        }
+      },
+      "example-49": {
+        "attempted": 2,
+        "passed": 2,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "49": 0.4,
+          "52": 0.0
+        }
+      },
+      "example-54": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "54": 0.4
+        }
+      },
+      "example-56": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "56": 0.4
+        }
+      },
+      "example-58": {
+        "attempted": 1,
+        "passed": 1,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "58": 0.4
+        }
+      },
+      "example-60": {
+        "attempted": 2,
+        "passed": 2,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "60": 0.43,
+          "62": 0.37
+        }
+      },
+      "example-64": {
+        "attempted": 5,
+        "passed": 5,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "64": 0.4,
+          "66": 0.0,
+          "68": 0.0,
+          "70": 0.0,
+          "72": 0.0
+        }
+      },
+      "example-74": {
+        "attempted": 6,
+        "passed": 6,
+        "failures": [],
+        "skipped": 0,
+        "setup_checked": 0,
+        "prompt_seconds": {
+          "74": 0.41,
+          "76": 0.0,
+          "78": 0.0,
+          "82": 0.0,
+          "84": 0.01,
+          "86": 0.0
+        }
+      }
+    },
+    "source_file_sha256": "c3a49a613901e81a1157cba11950b3750aee5ea144b7592d90d843447a80924b",
+    "prompt_count": 37
+  },
+  "summary": {
+    "guide": {
+      "matched": 308,
+      "total": 313,
+      "attempted": 313
+    },
+    "published_examples": {
+      "matched": 36,
+      "total": 37,
+      "attempted": 37
+    },
+    "transcripts": {
+      "matched": 344,
+      "total": 350,
+      "attempted": 350
+    },
+    "known_source_differences": [
+      {
+        "corpus": "guide",
+        "prompt": "(digit \\a i16)",
+        "guide_value": "t",
+        "source_value": "\"a9876543210\""
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(map literal (list nil \"foo\" car))",
+        "guide_value": "(t t t)",
+        "source_value": "((nil o apply) t t)"
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(dyn x 'a\n    (do (set x 'b) \n        x))",
+        "guide_value": "b",
+        "source_outcome": "recurrence",
+        "reason": "Repeated (append nil nil) under the same dynamic x binding.",
+        "observation": {
+          "outcome": "recurrence",
+          "function": "append",
+          "arguments": [
+            null,
+            null
+          ],
+          "dynamic_binding": [
+            "x",
+            "a"
+          ],
+          "continuation_depths": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        }
+      },
+      {
+        "corpus": "guide",
+        "prompt": "(map ((combine and) car cdr)\n       '((a . nil) (a . b) (nil . b)))",
+        "guide_value": "(nil t nil)",
+        "source_value": "(nil b nil)"
+      },
+      {
+        "corpus": "guide",
+        "line": 6804,
+        "prompt": "(let x '(a b c)\n    (while (pop x)\n      (pr x)))",
+        "guide_value": "(b c)(c)nilnil",
+        "source_value": "(b c)(c)nil",
+        "reason": "pr prints nil as an empty string. The REPL prints the final nil."
+      },
+      {
+        "corpus": "published examples",
+        "line": 43,
+        "prompt": "((fn (f x|f) (cons x 'b)) sym 'a)",
+        "guide_value": "(a . b)",
+        "source_diagnostic": "type-error",
+        "reason": "The predicate calls sym on the symbol a. PG defines sym on lists of characters."
+      }
+    ],
+    "regressions": [],
+    "source_compatible": true
+  }
+}

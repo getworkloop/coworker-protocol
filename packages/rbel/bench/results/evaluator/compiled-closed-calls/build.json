@@ -1,0 +1,86 @@
+{
+  "benchmark": {
+    "sites": 3,
+    "trials": 7772,
+    "compiled": [
+      {
+        "name": "rand",
+        "calls": 7771,
+        "found": 2590,
+        "misses": 1296,
+        "splits": 3885,
+        "maxSteps": 204752,
+        "depth": 16,
+        "branches": 28,
+        "outputs": 10
+      }
+    ],
+    "skipped": []
+  },
+  "independent": {
+    "sites": 3,
+    "trials": 15,
+    "compiled": [
+      {
+        "name": "randlen",
+        "calls": 15,
+        "found": 8,
+        "misses": 0,
+        "splits": 7,
+        "maxSteps": 65784,
+        "depth": 16,
+        "branches": 7,
+        "outputs": 8
+      }
+    ],
+    "skipped": []
+  },
+  "symbolicDepths": {
+    "8": {
+      "calls": 211,
+      "found": 70,
+      "misses": 36,
+      "splits": 105,
+      "maxSteps": 177772,
+      "depth": 8
+    },
+    "12": {
+      "calls": 1291,
+      "found": 430,
+      "misses": 216,
+      "splits": 645,
+      "maxSteps": 195648,
+      "depth": 12
+    },
+    "16": {
+      "calls": 7771,
+      "found": 2590,
+      "misses": 1296,
+      "splits": 3885,
+      "maxSteps": 212898,
+      "depth": 16
+    }
+  },
+  "buildTimings": [
+    {
+      "compiler": "previous",
+      "seconds": 12.536096249998081,
+      "moduleBytes": 2995008,
+      "sha256": "d5cfae56d454c044240147412e8ccc2800b27196918f4349a614d07055fc2920"
+    },
+    {
+      "compiler": "candidate",
+      "seconds": 70.46754624997266,
+      "moduleBytes": 3013790,
+      "sha256": "5b1980d43b38b4bd3cd34ba498ae64f5f7d90659e9f77bdd7bd298de68205aa1"
+    }
+  ],
+  "libraryOnDiskBytes": 3023143,
+  "referenceSha256": "03f861a988fc1326252c777291b81da370298288af4e982f2b93983904bfee8b",
+  "independentModuleSha256": {
+    "ordinary": "0353811af6f32307b5832ffb11d402a704e27aef2f18f3f2e9d34abb66296ba2",
+    "previous": "84b5d21ffceeff7a79cfcfdd6ab06e4600817a8174140e56f03c3adcc4d01b73",
+    "candidate": "e26b32e6077031676fcb9bf2692b1c4b220b65f34f6bf3f41770e41329385e0e"
+  },
+  "twoCandidateBuildsMatch": true
+}

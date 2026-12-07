@@ -1,0 +1,518 @@
+{
+  "baselineRevision": "a0f3a2b99fc97b28f98510c9c1c3ad7a3814bcaa",
+  "node": "v26.12.0",
+  "machine": "arm64",
+  "heapPairs": 4194304,
+  "collector": {
+    "moduleSha256": {
+      "checkpoint": "0ad21919b091b1cc3ddac2637fd577ae245e612621c9e406bf8a121cbbe690a5",
+      "copy": "ebc7ca2ee9b2d95385abc9f4d04092b9cef9f81628abeba086cf4b088644552b",
+      "lookup": "aad81dde7b3f6173142620e025bc8980889f10580c8ac3f2358610187a7b927c"
+    },
+    "digest": "90236bc82c6d608c229c5655a7149200e0eec210534fbea61d3c46f472d4c197",
+    "firstCallMs": [
+      {
+        "checkpoint": 1.3441250000000196,
+        "copy": 1.2772500000000377,
+        "lookup": 1.1535840000000235
+      },
+      {
+        "checkpoint": 1.3529159999999933,
+        "lookup": 1.2182920000000195,
+        "copy": 1.1585829999999646
+      },
+      {
+        "copy": 1.2046669999999722,
+        "checkpoint": 1.390374999999949,
+        "lookup": 1.1741670000000113
+      },
+      {
+        "copy": 1.376416000000006,
+        "lookup": 1.385499999999979,
+        "checkpoint": 1.3245840000000157
+      },
+      {
+        "lookup": 1.1642499999999814,
+        "checkpoint": 1.4584580000000074,
+        "copy": 1.301166999999964
+      },
+      {
+        "lookup": 1.1854579999999828,
+        "copy": 1.2295839999999885,
+        "checkpoint": 1.3197080000000483
+      },
+      {
+        "checkpoint": 1.3144169999999917,
+        "copy": 1.3068340000000376,
+        "lookup": 1.2611250000000496
+      },
+      {
+        "checkpoint": 1.4211250000000177,
+        "lookup": 1.2096250000000168,
+        "copy": 1.2556659999999624
+      },
+      {
+        "copy": 1.3071669999999926,
+        "checkpoint": 1.314375000000041,
+        "lookup": 1.1602080000000115
+      },
+      {
+        "copy": 1.2085419999999658,
+        "lookup": 1.2714169999999854,
+        "checkpoint": 1.3195409999999583
+      },
+      {
+        "lookup": 1.2115840000000162,
+        "checkpoint": 1.5004999999999882,
+        "copy": 1.2783749999999827
+      },
+      {
+        "lookup": 1.2079579999999623,
+        "copy": 1.2460419999999885,
+        "checkpoint": 1.3436659999999847
+      }
+    ],
+    "medianMs": {
+      "checkpoint": 1.3438955000000021,
+      "copy": 1.266458,
+      "lookup": 1.2087914999999896
+    }
+  },
+  "main": {
+    "wasm": {
+      "checkpoint": {
+        "bytes": 3034677,
+        "sha256": "1830c85f605d24450bfb90f1fa9a504c411c2cf1b645d7d3d46849aec2d1958d"
+      },
+      "lookup": {
+        "bytes": 3036720,
+        "sha256": "8a178a7be62f78fda66ed759b65b2286c7f55c0ebb431f05b5b6502e53cfcbc7"
+      }
+    },
+    "firstCallsSeed0": [
+      {
+        "build": "checkpoint",
+        "operation": "character",
+        "ms": 0.18337499999995543,
+        "pairs": 124,
+        "initializationMs": 251.96233299999997
+      },
+      {
+        "build": "candidate",
+        "operation": "character",
+        "ms": 0.1769170000000031,
+        "pairs": 124,
+        "initializationMs": 252.250041
+      },
+      {
+        "build": "checkpoint",
+        "operation": "digits",
+        "ms": 0.6547500000000355,
+        "pairs": 279,
+        "initializationMs": 250.94216700000004
+      },
+      {
+        "build": "candidate",
+        "operation": "digits",
+        "ms": 0.5914160000000379,
+        "pairs": 279,
+        "initializationMs": 254.348333
+      },
+      {
+        "build": "candidate",
+        "operation": "character",
+        "ms": 0.18954099999996288,
+        "pairs": 124,
+        "initializationMs": 252.95179100000001
+      },
+      {
+        "build": "checkpoint",
+        "operation": "character",
+        "ms": 0.17208399999998392,
+        "pairs": 124,
+        "initializationMs": 253.811334
+      },
+      {
+        "build": "candidate",
+        "operation": "digits",
+        "ms": 0.554958000000056,
+        "pairs": 279,
+        "initializationMs": 258.59804099999997
+      },
+      {
+        "build": "checkpoint",
+        "operation": "digits",
+        "ms": 0.5282920000000217,
+        "pairs": 279,
+        "initializationMs": 256.72558300000003
+      },
+      {
+        "build": "candidate",
+        "operation": "character",
+        "ms": 0.19091600000001563,
+        "pairs": 124,
+        "initializationMs": 253.904416
+      },
+      {
+        "build": "checkpoint",
+        "operation": "character",
+        "ms": 0.21470799999997325,
+        "pairs": 124,
+        "initializationMs": 250.606875
+      },
+      {
+        "build": "candidate",
+        "operation": "digits",
+        "ms": 0.5961659999999824,
+        "pairs": 279,
+        "initializationMs": 252.47949999999997
+      },
+      {
+        "build": "checkpoint",
+        "operation": "digits",
+        "ms": 0.6248329999999669,
+        "pairs": 279,
+        "initializationMs": 253.29874999999998
+      },
+      {
+        "build": "checkpoint",
+        "operation": "character",
+        "ms": 0.19412499999998545,
+        "pairs": 124,
+        "initializationMs": 256.524291
+      },
+      {
+        "build": "candidate",
+        "operation": "character",
+        "ms": 0.2370000000000232,
+        "pairs": 124,
+        "initializationMs": 253.03025
+      },
+      {
+        "build": "checkpoint",
+        "operation": "digits",
+        "ms": 0.5852089999999635,
+        "pairs": 279,
+        "initializationMs": 252.050292
+      },
+      {
+        "build": "candidate",
+        "operation": "digits",
+        "ms": 0.6205000000000496,
+        "pairs": 279,
+        "initializationMs": 249.626417
+      }
+    ],
+    "medianMs": {
+      "checkpoint": {
+        "character": 0.18874999999997044,
+        "digits": 0.6050209999999652
+      },
+      "candidate": {
+        "character": 0.19022849999998925,
+        "digits": 0.5937910000000102
+      }
+    }
+  },
+  "digitSeeds": {
+    "checkpoint": {
+      "medianMs": 0.5914999999999964,
+      "p90Ms": 0.6782910000000015,
+      "maxMs": 0.8904999999999745,
+      "underOneMs": 35
+    },
+    "candidate": {
+      "medianMs": 0.6088750000000118,
+      "p90Ms": 0.7010420000000295,
+      "maxMs": 0.8518750000000068,
+      "underOneMs": 35
+    },
+    "rows": [
+      {
+        "seed": 0,
+        "checkpointMs": 0.6972919999999476,
+        "candidateMs": 0.6402499999999804,
+        "resultAndFollowingEightCoinsSha256": "c3b607baea1e94739dc883d414251f2b45dc08597c75e5522fdafc8b4a178bef"
+      },
+      {
+        "seed": 1,
+        "checkpointMs": 0.5862500000000068,
+        "candidateMs": 0.6216249999999945,
+        "resultAndFollowingEightCoinsSha256": "85f83e700fcd87cf8a698b21401f460629836a392ca4078ce772ac6bec783db4"
+      },
+      {
+        "seed": 2,
+        "checkpointMs": 0.5724590000000376,
+        "candidateMs": 0.5723330000000146,
+        "resultAndFollowingEightCoinsSha256": "0e3a23c08ee5e926a479f17d80ea07ca6e15b1c529fffd8a01a5b2502e62a949"
+      },
+      {
+        "seed": 3,
+        "checkpointMs": 0.5542079999999601,
+        "candidateMs": 0.5860409999999661,
+        "resultAndFollowingEightCoinsSha256": "c3cda6a24192fb84db04cc8ace1d8828c8b1bc477463838a3398884f1b0cb313"
+      },
+      {
+        "seed": 4,
+        "checkpointMs": 0.6782910000000015,
+        "candidateMs": 0.6161249999999541,
+        "resultAndFollowingEightCoinsSha256": "746de9f10dc319d9517700ec69d3d50022d16b75322c3297614132a4d5338690"
+      },
+      {
+        "seed": 5,
+        "checkpointMs": 0.615208999999993,
+        "candidateMs": 0.598542000000009,
+        "resultAndFollowingEightCoinsSha256": "fd9cedb3132675c5076cd8f2a64135afbb693d230f1eea8bad35129153266eea"
+      },
+      {
+        "seed": 6,
+        "checkpointMs": 0.5800830000000019,
+        "candidateMs": 0.6213339999999903,
+        "resultAndFollowingEightCoinsSha256": "d31477f15cc2ce0662a288b40fddd36d72ceb8ff245f5030464191504d345b0c"
+      },
+      {
+        "seed": 7,
+        "checkpointMs": 0.6417500000000018,
+        "candidateMs": 0.6255419999999958,
+        "resultAndFollowingEightCoinsSha256": "090ee504c9784b0bbb3debd94cea511d2f445b3da13e61dd08f78a0b7db6ff97"
+      },
+      {
+        "seed": 8,
+        "checkpointMs": 0.5855420000000322,
+        "candidateMs": 0.566332999999986,
+        "resultAndFollowingEightCoinsSha256": "768f0136578fa4e0e2da8ab07df51e835cf5b0df6d3827f8ab7a85741d152e58"
+      },
+      {
+        "seed": 9,
+        "checkpointMs": 0.5999999999999659,
+        "candidateMs": 0.6104589999999916,
+        "resultAndFollowingEightCoinsSha256": "c951c4ccb437f1985f7fbd8b2f6ece59439d9b69531a92a45949e3b546b40989"
+      },
+      {
+        "seed": 10,
+        "checkpointMs": 0.5618329999999787,
+        "candidateMs": 0.6292499999999563,
+        "resultAndFollowingEightCoinsSha256": "a046ed85829c99f03ca0d909d120f98f9de243f4076dadcce1007404119c0faa"
+      },
+      {
+        "seed": 11,
+        "checkpointMs": 0.591666000000032,
+        "candidateMs": 0.5885419999999613,
+        "resultAndFollowingEightCoinsSha256": "4622ba06ed913cfb10ba9de16b40f351bcb663e45a835a2ae7609041eee34180"
+      },
+      {
+        "seed": 12,
+        "checkpointMs": 0.5761660000000006,
+        "candidateMs": 0.6088750000000118,
+        "resultAndFollowingEightCoinsSha256": "7e973a185f12247f2050aafa40da0fcfb6e6b2c031cdbbf026a957c46e56994e"
+      },
+      {
+        "seed": 13,
+        "checkpointMs": 0.6089170000000195,
+        "candidateMs": 0.7104160000000093,
+        "resultAndFollowingEightCoinsSha256": "e4c249492f6d18de1e9f4487aa35d9f53448f3bdf2d8e3f0e78c86369dfb9675"
+      },
+      {
+        "seed": 14,
+        "checkpointMs": 0.6239160000000084,
+        "candidateMs": 0.6904579999999783,
+        "resultAndFollowingEightCoinsSha256": "b718a5a71896346c36104a03a6ecb46bf4331e57c1fd483ec86cadfedd4b7284"
+      },
+      {
+        "seed": 15,
+        "checkpointMs": 0.6300830000000133,
+        "candidateMs": 0.5749160000000302,
+        "resultAndFollowingEightCoinsSha256": "aaa1c472fb79422078c10f74d61a55907db439a25cfa860ca110e9821231257d"
+      },
+      {
+        "seed": 16,
+        "checkpointMs": 0.7296669999999494,
+        "candidateMs": 0.59212500000001,
+        "resultAndFollowingEightCoinsSha256": "805aca0cdcf6ce679531730953c53c467b302dad0ef1bcd26c5e9e6cfa8838b5"
+      },
+      {
+        "seed": 17,
+        "checkpointMs": 0.5894999999999868,
+        "candidateMs": 0.618959000000018,
+        "resultAndFollowingEightCoinsSha256": "c0504fbeb973d0e752e837446052cb3b0cb2a8f6f2638d7723689479de610a68"
+      },
+      {
+        "seed": 18,
+        "checkpointMs": 0.5761669999999981,
+        "candidateMs": 0.6054160000000479,
+        "resultAndFollowingEightCoinsSha256": "1a93525b2ad932a4561fbb112b944d3f0416d96f1f99a6028eba9879d5326050"
+      },
+      {
+        "seed": 19,
+        "checkpointMs": 0.5768750000000296,
+        "candidateMs": 0.5845840000000067,
+        "resultAndFollowingEightCoinsSha256": "763eebb21e42dbb09da9b4d9f8614cd056be646691d485e63ae2e1c0e21621d9"
+      },
+      {
+        "seed": 20,
+        "checkpointMs": 0.5871250000000146,
+        "candidateMs": 0.5923750000000041,
+        "resultAndFollowingEightCoinsSha256": "42514b3bcb3904026b4e0ee8192c1320bd804b17df1fe7daf754682d7014ef09"
+      },
+      {
+        "seed": 21,
+        "checkpointMs": 0.6052910000000224,
+        "candidateMs": 0.6003330000000346,
+        "resultAndFollowingEightCoinsSha256": "dd47c20cd27c92e48619d67d16558754757fadab7e7044f38afe358c64e54a8d"
+      },
+      {
+        "seed": 22,
+        "checkpointMs": 0.5914999999999964,
+        "candidateMs": 0.5895840000000021,
+        "resultAndFollowingEightCoinsSha256": "ae7e1e7178ece4a3ea036f03b8498eb2a896255ac95b9c1cf75bc7a461a1d5ef"
+      },
+      {
+        "seed": 23,
+        "checkpointMs": 0.5802079999999705,
+        "candidateMs": 0.6029169999999908,
+        "resultAndFollowingEightCoinsSha256": "2aa9fe1477e6683cfb63346e1b36116b8f664a8491ec232f67e92187233ca469"
+      },
+      {
+        "seed": 24,
+        "checkpointMs": 0.5510409999999979,
+        "candidateMs": 0.6393329999999651,
+        "resultAndFollowingEightCoinsSha256": "ed0f05f51302d8d6cbd5286985682b1330e3cccfa8b372d53e08d74adf250aa7"
+      },
+      {
+        "seed": 25,
+        "checkpointMs": 0.6642079999999737,
+        "candidateMs": 0.6043749999999477,
+        "resultAndFollowingEightCoinsSha256": "cdfded7f263fe7e690a7187fbb09a396439f954a01b24d64bb6dc495b4e01f23"
+      },
+      {
+        "seed": 26,
+        "checkpointMs": 0.5914999999999964,
+        "candidateMs": 0.5869999999999891,
+        "resultAndFollowingEightCoinsSha256": "66798182329957127afbf3333fe78576fef61740b62198c72d9c96ec49393e18"
+      },
+      {
+        "seed": 27,
+        "checkpointMs": 0.8904999999999745,
+        "candidateMs": 0.6009999999999991,
+        "resultAndFollowingEightCoinsSha256": "72c52774f34ae2123d13dee2c49376a22043f3b331834939322956dcca61ab86"
+      },
+      {
+        "seed": 28,
+        "checkpointMs": 0.6097500000000196,
+        "candidateMs": 0.8432080000000042,
+        "resultAndFollowingEightCoinsSha256": "da1d3b66abc1aa8f9a2d71ad21f4bfcb72ad62e0838053b53321673093af0dcc"
+      },
+      {
+        "seed": 29,
+        "checkpointMs": 0.6235420000000431,
+        "candidateMs": 0.8518750000000068,
+        "resultAndFollowingEightCoinsSha256": "fcb1be159f863fa514b6b273d0d7aed0e39b3f9ac351054944d4a44ad656a34c"
+      },
+      {
+        "seed": 30,
+        "checkpointMs": 0.5804590000000189,
+        "candidateMs": 0.7010420000000295,
+        "resultAndFollowingEightCoinsSha256": "0e86501fdc9f799a7ce7a760b123094ace1fe6f16ab70e2c4f5f92cef7b232d9"
+      },
+      {
+        "seed": 31,
+        "checkpointMs": 0.5835840000000303,
+        "candidateMs": 0.5904170000000022,
+        "resultAndFollowingEightCoinsSha256": "a21c0c27ebd869bb01a6a8a2d093690719afafd74dc87ed696edf505de8a3b1f"
+      },
+      {
+        "seed": 42,
+        "checkpointMs": 0.5869160000000306,
+        "candidateMs": 0.6151669999999854,
+        "resultAndFollowingEightCoinsSha256": "97fb0023bc60fc8da407a317543d1266d2fca141e42d6bf5f34df5cc57b47e2d"
+      },
+      {
+        "seed": 57,
+        "checkpointMs": 0.5945830000000001,
+        "candidateMs": 0.6469579999999837,
+        "resultAndFollowingEightCoinsSha256": "3f83d3e39262f5365379d566ba61f867f3c702cde99463c6b8fa0b848d947eab"
+      },
+      {
+        "seed": 99,
+        "checkpointMs": 0.5637089999999603,
+        "candidateMs": 0.6786659999999642,
+        "resultAndFollowingEightCoinsSha256": "63c39bcedc0832ec0758a80aaf83ce5dcdb29d44ac6efc8df4627e3a13e5cd25"
+      }
+    ]
+  },
+  "collectorCounters": {
+    "checkpoint": {
+      "region_enters": 3,
+      "region_calls": 9,
+      "region_returns": 2,
+      "region_world_scans": 1,
+      "region_starts": 1,
+      "region_spec_attempt": 1,
+      "region_spec_hit": 1,
+      "region_spec_calls": 33,
+      "region_spec_pairs": 135,
+      "region_hot_draw": 24,
+      "region_hot_commit": 8,
+      "region_peak_nesting": 9,
+      "region_trial_steps": 101,
+      "region_residual_calls": 8,
+      "region_residual_coins": 24,
+      "region_residual_pairs": 93,
+      "stat_live_cells": 225,
+      "stat_tail_transfers": 49
+    },
+    "lookup": {
+      "region_enters": 3,
+      "region_calls": 9,
+      "region_returns": 2,
+      "region_world_scans": 1,
+      "region_starts": 1,
+      "region_spec_attempt": 1,
+      "region_spec_hit": 1,
+      "region_spec_calls": 33,
+      "region_spec_pairs": 135,
+      "region_hot_draw": 24,
+      "region_hot_commit": 8,
+      "region_peak_nesting": 9,
+      "region_trial_steps": 101,
+      "region_residual_calls": 8,
+      "region_residual_coins": 24,
+      "region_residual_pairs": 93,
+      "stat_live_cells": 225,
+      "stat_tail_transfers": 49
+    }
+  },
+  "collectorAllocationProfile": {
+    "private_allocations": 135,
+    "private_bindings": 9,
+    "private_args": 0,
+    "env_pairs": 0,
+    "argument_pairs": 0,
+    "continuation_frames": 0,
+    "exported_pairs": 101
+  },
+  "compatibility": {
+    "guideAssertions": [
+      217,
+      253
+    ],
+    "transcripts": {
+      "matched": 344,
+      "total": 350,
+      "attempted": 350
+    },
+    "knownSourceDifferences": 6,
+    "ordinaryAndOptimizedComparisons": 32,
+    "editsAfterGarbageCollection": [
+      "callee",
+      "replace"
+    ],
+    "resourceCases": {
+      "successes": 18,
+      "failures": 126,
+      "differences": []
+    },
+    "numericGraphComparisons": 112,
+    "effectAndRollbackComparisons": 24
+  }
+}

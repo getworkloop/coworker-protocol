@@ -1,0 +1,105 @@
+{
+  "checkpoint": {
+    "character": {
+      "medianMs": 24.59427100000002,
+      "rangeMs": [
+        24.56616600000001,
+        25.381708000000003
+      ],
+      "pairs": 16972,
+      "medianHostLinkMs": 0.064645999999982
+    },
+    "digits": {
+      "medianMs": 119.74697949999998,
+      "rangeMs": [
+        118.387584,
+        120.36033300000003
+      ],
+      "pairs": 599218,
+      "medianHostLinkMs": 0.16231250000001296
+    }
+  },
+  "candidate": {
+    "character": {
+      "medianMs": 23.276541500000008,
+      "rangeMs": [
+        23.027999999999963,
+        23.605999999999995
+      ],
+      "pairs": 13247,
+      "medianHostLinkMs": 0.06387499999999591
+    },
+    "digits": {
+      "medianMs": 56.7420415,
+      "rangeMs": [
+        56.324792,
+        57.12404200000003
+      ],
+      "pairs": 266902,
+      "medianHostLinkMs": 0.08722949999997809
+    }
+  },
+  "medianInitMs": {
+    "checkpoint": 246.0754165,
+    "candidate": 244.27406249999999
+  },
+  "moduleBytes": {
+    "checkpoint": 2762734,
+    "candidate": 2791946
+  },
+  "moduleSha256": {
+    "checkpoint": "c09e29e44ce8d3a7e958e93654d9a2ce0dce00084873b5488ec4c196aecf57c8",
+    "candidate": "4774f23a5b66d5caf126fd02944a6f0016733e43b3923b9bf815d56faeb44741"
+  },
+  "privateMemoryPages": {
+    "checkpoint": 235,
+    "candidate": 235
+  },
+  "compilerFiles": {
+    "build.py": "7c54efb989f139986e99f19e274f8d8d3611c3e3dfc27fd98d1ed4a6d84608fe",
+    "compare.py": "7ef4338f9f5574c89c6dba38096459b61aaf6b32f357605730a15b66e083ee07",
+    "compiled-values.h": "18e9244cac3c5dbc6637374c2ac6b2ab6306ccce0e3b3b19f765bba851ca11ad",
+    "guest_code.py": "df7007b89859e4fa53b04d6d7b6baed1c0194e6b83b2b49f5cad1caad9885094",
+    "library-support.h": "bfe52f4494de7679cf2cc6c8c78235fc763956162a0018ee845e700907042df8",
+    "library.py": "2247f40c5274c8c2289a99915cd5fc972b3ca8d2b49f135940b2d4fe92a11928",
+    "link.py": "0a8c2fd3b3b96f1925120ba2d5d176a88a83db02ae951ef4873bfe9bd52e00b1",
+    "runtime.c": "a9a65361959be8c57819e79d935ba72edc805a1272b0f022282a178b137e4574",
+    "shapes.py": "8a4a06291b656f6d26926861e70ffef7259f11753c1f10bb992af82eae6bce0a",
+    "validated_reads.py": "ab403995cda14a2b481c159da9cbe7208a4232aa4024c96d51075fa3b8133068",
+    "validated_values.py": "35e20447080e53ae418ed41889fa1c63b51bcf090c07ca39e0c9d21a7175f218"
+  },
+  "verification": {
+    "guideAssertions": 217,
+    "optimizationGuideIncludingImports": 253,
+    "observationsPerGuide": 13,
+    "transcripts": {
+      "matched": 344,
+      "total": 350,
+      "attempted": 350
+    },
+    "knownSourceDifferences": 6,
+    "regressions": 0,
+    "resourceLimits": {
+      "successes": 18,
+      "failures": 126,
+      "differences": []
+    },
+    "randomSeeds": [
+      0,
+      42,
+      99
+    ],
+    "dynamicCases": {
+      "cases": [
+        "shadow",
+        "operator",
+        "cache",
+        "write",
+        "identity",
+        "depth",
+        "handler"
+      ],
+      "compiledReturns": 19
+    }
+  }
+}
