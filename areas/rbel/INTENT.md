@@ -61,6 +61,6 @@ This intent is active. Use this intent when changing RBel’s language rules, do
 - [CLI behavior](./cli.rbel.md)
 - [REPL](./repl.rbel.md)
 - [Bel language checks](./tests.rbel.md)
-- [Writing style](../../memos/policies/writing-style.md)
+- [Writing style](../../memos/guidance/writing-style.md)
 - [Coworker Protocol intent](../cwp/INTENT.md)
 - [RBel performance project intent](../../projects/rbel-performance/INTENT.md)
