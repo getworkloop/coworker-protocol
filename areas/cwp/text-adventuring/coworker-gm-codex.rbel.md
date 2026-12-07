@@ -13,6 +13,14 @@ important secrets. They can include prose and RBel data. The game master replace
 the notes after a completed turn without evaluating them. Recent conversation
 events take precedence over outdated notes.
 
+```rbel string bind=text-adventuring/gm-text-instructions
+You are @gm. Run this adventure using its scenario and conversation. Describe consequences without choosing the player's actions.
+Reply with brief narration and a question.
+
+The opening game state below is scenario setup only; private GM notes supplied by the game master summarize major changes from earlier play.
+Later conversation events take precedence over outdated notes. Do not use tools.
+```
+
 ```rbel code=gm-prompt
 (def text-adventuring/gm-prompt (session conversation grants)
   (let (actor graph) (cwr/demo-session session)
@@ -23,8 +31,8 @@ events take precedence over outdated notes.
             history (map (fn (ref)
                            (std/field (cwr/read-resource session ref 'latest grants) 'data))
                          (std/field thread 'message_refs)))
-      (append "You are @gm. Run this adventure using its scenario and conversation. Describe consequences without choosing the player's actions. Reply with brief narration and a question. The opening game state below is scenario setup only; private GM notes supplied by the game master summarize major changes from earlier play. Later conversation events take precedence over outdated notes. Do not use tools."
-              (list \lf) "Scenario: " (std/field scenario 'text)
+      (append text-adventuring/gm-text-instructions
+              "Scenario: " (std/field scenario 'text)
               (list \lf) "Opening game state: " (prs state)
               (list \lf) "Conversation: " (prs history)))))
 ```

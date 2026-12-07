@@ -24,6 +24,18 @@ Both fields are strings, so notes can carry Markdown and RBel examples as text.
 
 ```
 
+These instructions tell Codex how to update the private notes and what the
+player should see.
+
+```rbel string bind=text-adventuring/gm-notes-instructions
+Continue this same adventure. Give brief player-facing commentary promptly when needed, without revealing private notes.
+Return JSON with reply (player-facing narration) and notes (the complete updated private gm-notes.rbel.md document as a string).
+Use Markdown prose and, when convenient, RBel data structures in fenced rbel code blocks. Summarize lasting consequences and retain important secrets.
+Update or replace outdated notes. When nothing significant changed, return the existing notes unchanged.
+Later events in the supplied conversation, including replies from person or software GMs, take precedence when they conflict.
+Use those events directly without requiring another notes entry. Never include private notes in reply or commentary.
+```
+
 The game master looks up notes by conversation and tool declarations. After
 checking the reply and notes, it saves the notes and returns the reply to CWR.
 
@@ -36,12 +48,7 @@ checking the reply and notes, it saves the notes and returns the reply to CWR.
                      (append prompt
                        (list \lf) "Private gm-notes.rbel.md (brief summary of earlier play):" (list \lf)
                        notes
-                       (list \lf) "Continue this same adventure. Give brief player-facing commentary promptly when needed, without revealing private notes. "
-                       "Return JSON with reply (player-facing narration) and notes (the complete updated private gm-notes.rbel.md document as a string). "
-                       "Use Markdown prose and, when convenient, RBel data structures in fenced rbel code blocks. Summarize lasting consequences and retain important secrets. "
-                       "Update or replace outdated notes. When nothing significant changed, return the existing notes unchanged. "
-                       "Later events in the supplied conversation, including replies from person or software GMs, take precedence when they conflict. "
-                       "Use those events directly without requiring another notes entry. Never include private notes in reply or commentary.")
+                       (list \lf) text-adventuring/gm-notes-instructions)
                      tools callback text-adventuring/gm-output-schema))
           reply (std/field (cdr result) "reply")
           updated (std/field (cdr result) "notes"))
