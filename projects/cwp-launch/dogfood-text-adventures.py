@@ -93,10 +93,9 @@ def submit(label, command, live=False):
 
 master, slave = pty.openpty()
 fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 50, 160, 0, 0))
-env = dict(os.environ, RBEL_CODEX_ADAPTER=str(ROOT / 'coworkers/rbel-codex/target/debug/rbel-codex'))
 started = time.perf_counter()
 process = subprocess.Popen([str(ROOT / 'coworkers/bin/rbel')], stdin=slave, stdout=slave,
-                           stderr=slave, start_new_session=True, cwd=ROOT, env=env)
+                           stderr=slave, start_new_session=True, cwd=ROOT)
 os.close(slave)
 try:
     collect('startup', started)

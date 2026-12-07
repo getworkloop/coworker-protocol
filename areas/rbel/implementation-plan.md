@@ -41,13 +41,17 @@ The shared scanner recognizes output blocks explicitly. Document checking and pa
 
 Key decoding, redraw sequence construction, and file-save orchestration still run in Rust. They can move into `repl.rbel.md` as working definitions with executable examples when that helps the REPL. Rust retains byte I/O, flushing, terminal settings, input timeouts, terminal-size queries when needed, and reliable restoration of terminal settings.
 
-## Adapter transport follow-up
+## Adapter transport
 
-The [live Roller tool-call prototype](https://github.com/getworkloop/coworker-protocol/pull/101) uses a private wire format. Revisit both ends together: [frame encoding](../../coworkers/rbel-bootstrap/adapter_frame.rs), [host exchange](../../coworkers/rbel-bootstrap/codex_adapter.rs), [the Bel callback bridge](../../coworkers/rbel-bootstrap/base.rs), and [the Codex adapter executable](../../coworkers/rbel-codex/src/main.rs).
+The [RBel Codex adapter](../cwr/adapters/codex.rbel.md) opens the app-server when
+a turn needs it. RBel handles its requests, events, and thread state. The
+[CWR tool adapter](../cwr/adapters/tools.rbel.md) handles tool declarations,
+validation, and results. The [live Roller walkthrough](../cwp/text-adventuring/live-roller-tool.rbel.md)
+checks both seeded and unseeded replies against CWR's recorded outcome.
 
-Prefer Bel for request and reply framing, tool-call dispatch, and tool results wherever the host can expose the needed stream operations cleanly. Pass Bel-declared schemas and tool arguments through as structured data. Remove the prototype's reserved turn marker, status-byte conventions, and integer-only field conversion as part of that exchange.
-
-Keep subprocess lifecycle and raw I/O in Rust. Keep Codex app-server translation at the provider boundary, including receiving `item/tool/call` and returning the tool result to Codex. Verify the live Roller round trip and preserve plain Codex turns and conversation continuity.
+The native host supplies [child processes](subprocess.rbel.md), streams, and
+[JSON translation](stdlib.rbel.md#json-values). These operations are available
+to any RBel adapter.
 
 ## Cross-file global assignments
 

@@ -442,7 +442,7 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::CodexTurn => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
@@ -514,66 +514,8 @@ impl Primitive {
                 region_prefix_arguments(evaluator, steps, subject)
             }
             Self::ReadLine => evaluator.streams.read_line(first),
-            Self::CodexTurn => {
-                #[cfg(target_os = "wasi")]
-                return Err("Codex subprocesses are unavailable on WASI".into());
-                #[cfg(not(target_os = "wasi"))]
-                {
-                    let (key, prompt, tools, callback) = match super::super::document_repl::bel_text(first.clone()) {
-                        Ok(prompt) => ("default".to_owned(), prompt, None, None),
-                        Err(_) => {
-                            let values = super::proper_list(first.clone())?;
-                            let text = |value: &Value| super::super::document_repl::bel_text(value.clone());
-                            match values.as_slice() {
-                                [key, prompt] => (text(key)?, text(prompt)?, None, None),
-                                [key, prompt, tools, callback, globe] =>
-                                    {
-                                        let fields = super::proper_list(tools.clone())?
-                                            .iter().map(text).collect::<Result<Vec<_>>>()?;
-                                        (text(key)?, text(prompt)?, Some(fields), Some((callback.clone(), globe.clone())))
-                                    },
-                                _ => return Err("expected Codex prompt or (conversation-key prompt [tools callback globe])".into()),
-                            }
-                        }
-                    };
-                    let mut adapter = match evaluator.codex.take() {
-                        Some(adapter) => adapter,
-                        None => super::super::codex_adapter::CodexAdapter::start()?,
-                    };
-                    let result = adapter.turn(&key, &prompt, tools.as_deref(), |name, call_id, arguments| {
-                        let (callback, globe) = callback.clone().ok_or("Codex tool callback unavailable")?;
-                        let quote = |value| Value::list(IntoIterator::into_iter([symbol("quote"), value]), Value::Nil);
-                        let mut fields = Vec::new();
-                        if arguments.len() % 2 != 0 {
-                            return Err("invalid tool argument fields".into());
-                        }
-                        for entry in arguments.chunks_exact(2) {
-                            let integer = entry[1].strip_prefix('-').unwrap_or(&entry[1]);
-                            if integer.is_empty() || !integer.bytes().all(|byte| byte.is_ascii_digit()) {
-                                return Err("invalid tool argument integer".into());
-                            }
-                            let read = Value::list(IntoIterator::into_iter([
-                                symbol("read"),
-                                quote(Value::list(std::iter::once(super::text_value(&entry[1])), Value::Nil)),
-                            ]), Value::Nil);
-                            let value = evaluator.runtime_call("bel", vec![read, globe.clone()])?;
-                            fields.push(Value::list(IntoIterator::into_iter([symbol(&entry[0]), value]), Value::Nil));
-                        }
-                        let form = Value::list(IntoIterator::into_iter([
-                            quote(callback),
-                            quote(super::text_value(name)),
-                            quote(super::text_value(call_id)),
-                            quote(Value::list(fields.into_iter(), Value::Nil)),
-                        ]), Value::Nil);
-                        let value = evaluator.runtime_call("bel", vec![form, globe])?;
-                        super::super::document_repl::bel_text(value)
-                    });
-                    if result.is_ok() {
-                        evaluator.codex = Some(adapter);
-                    }
-                    result.map(|text| super::text_value(&text))
-                }
-            },
+            Self::Subprocess => super::super::subprocess::request(&mut evaluator.streams, first),
+            Self::Json => super::super::json::request(first),
             Self::Rdb => evaluator.streams.read_bit(first),
             Self::Ops => evaluator.streams.open(&super::super::document_repl::bel_text(first.clone())?, second),
             Self::Cls => evaluator.streams.close(first),
@@ -663,6 +605,7 @@ impl Evaluator {
             ("sym", Primitive::Sym), ("nom", Primitive::Nom), ("wrb", Primitive::Wrb),
             ("rdb", Primitive::Rdb), ("ops", Primitive::Ops), ("cls", Primitive::Cls),
             ("stat", Primitive::Stat), ("coin", Primitive::Coin), ("sys", Primitive::Sys),
+            ("rbel/subprocess", Primitive::Subprocess), ("rbel/json", Primitive::Json),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
@@ -696,7 +639,6 @@ impl Evaluator {
         globals.insert(Rc::from("rbel/fast-library"), Value::Primitive(Primitive::FastLibrary));
         globals.insert(Rc::from("rbel/primitive-result"), Value::Primitive(Primitive::PrimitiveResult));
         globals.insert(Rc::from("rbel/read-line"), Value::Primitive(Primitive::ReadLine));
-        globals.insert(Rc::from("rbel/codex-turn"), Value::Primitive(Primitive::CodexTurn));
         globals.insert(Rc::from("rbel/write-text"), Value::Primitive(Primitive::WriteText));
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
         globals.insert(Rc::from("rbel/source"), Value::Primitive(Primitive::SourceMetadata));
@@ -704,8 +646,6 @@ impl Evaluator {
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
         let mut evaluator = Self {
-            #[cfg(not(target_os = "wasi"))]
-            codex: None,
             #[cfg(rbel_startup_images)]
             image_let: None,
             #[cfg(rbel_startup_images)]

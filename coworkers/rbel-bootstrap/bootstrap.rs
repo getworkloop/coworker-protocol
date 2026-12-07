@@ -1,13 +1,11 @@
-#[cfg(not(target_os = "wasi"))]
-mod adapter_frame;
-#[cfg(not(target_os = "wasi"))]
-mod codex_adapter;
 mod benchmark;
 mod document;
 mod document_repl;
 mod eval;
+mod json;
 mod source;
 mod streams;
+mod subprocess;
 #[cfg(test)]
 mod loader_tests;
 
@@ -24,6 +22,8 @@ enum Value {
     Symbol(Rc<str>),
     Character(char),
     Stream(u32),
+    Process(Rc<subprocess::Process>),
+    Deadline(std::time::Instant),
     Closure(Rc<eval::Closure>),
     Primitive(eval::Primitive),
     Pair(Rc<Pair>),
@@ -75,10 +75,12 @@ enum ValueType {
     Symbol,
     Character,
     Stream,
+    Process,
+    Deadline,
     Pair,
 }
 
-const TYPE_NAMES: [&str; 4] = ["symbol", "char", "stream", "pair"];
+const TYPE_NAMES: [&str; 6] = ["symbol", "char", "stream", "subprocess", "deadline", "pair"];
 
 impl Value {
     fn value_type(&self) -> ValueType {
@@ -86,6 +88,8 @@ impl Value {
             Self::Nil | Self::Symbol(_) => ValueType::Symbol,
             Self::Character(_) => ValueType::Character,
             Self::Stream(_) => ValueType::Stream,
+            Self::Process(_) => ValueType::Process,
+            Self::Deadline(_) => ValueType::Deadline,
             Self::Pair(_) | Self::Closure(_) | Self::Primitive(_) => ValueType::Pair,
         }
     }

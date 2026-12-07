@@ -749,7 +749,7 @@ send a message.
   (if (and text (string text))
       (do
         (if (no (get 'text-adventuring/codex-live-text globe id))
-            (load "codex-live-hook.rbel.md"))
+            (load "private-gm-notes.rbel.md"))
         (let number
              (set pocket-monster/next-turn-number
                (+ pocket-monster/next-turn-number 1))

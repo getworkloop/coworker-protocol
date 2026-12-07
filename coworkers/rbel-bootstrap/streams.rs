@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, Read, Write};
+use std::time::Instant;
 
 pub(super) const STDIN: u32 = 0;
 pub(super) const STDOUT: u32 = 1;
@@ -23,12 +24,15 @@ enum ReadMode {
 struct LineBuffer {
     bytes: [u8; 8192],
     unread: std::ops::Range<usize>,
+    partial: Vec<u8>,
 }
 
 struct Stream { port: Port, byte: u8, bits: u8, read_mode: ReadMode }
 
 pub(super) struct Streams {
     open: HashMap<u32, Stream>, next: u32,
+    processes: Vec<std::rc::Weak<super::subprocess::Process>>,
+    pub(super) temporary_directories: Vec<super::subprocess::TemporaryDirectory>,
     pub(super) repl_active: bool,
     pub(super) repl_live: bool,
     pub(super) repl_progress: bool,
@@ -41,11 +45,74 @@ impl Default for Streams {
     fn default() -> Self {
         let open = [(STDIN, Port::Stdin), (STDOUT, Port::Stdout), (STDERR, Port::Stderr)]
             .map(|(id, port)| (id, Stream { port, byte: 0, bits: 0, read_mode: ReadMode::Unused })).into();
-        Self { open, next: 3, repl_active: false, repl_live: false, repl_progress: false, pending: Vec::new(), utf8: Vec::new(), utf8_stream: STDOUT }
+        Self { open, next: 3, processes: Vec::new(), temporary_directories: Vec::new(), repl_active: false, repl_live: false, repl_progress: false, pending: Vec::new(), utf8: Vec::new(), utf8_stream: STDOUT }
+    }
+}
+
+impl Drop for Streams {
+    fn drop(&mut self) {
+        // The evaluator can contain unreachable Bel reference cycles. Reap its
+        // children before releasing pipes and temporary directories regardless.
+        for process in self.processes.iter().filter_map(std::rc::Weak::upgrade) {
+            process.reap();
+        }
     }
 }
 
 impl Streams {
+    #[cfg(unix)]
+    pub(super) fn track_process(&mut self, process: &std::rc::Rc<super::subprocess::Process>) {
+        self.processes.retain(|process| process.strong_count() != 0);
+        self.processes.push(std::rc::Rc::downgrade(process));
+    }
+
+    #[cfg(unix)]
+    pub(super) fn reserve_pipes(&self, count: u32) -> Result<(), String> {
+        self.next.checked_add(count).map(|_| ()).ok_or_else(|| "too many streams".into())
+    }
+
+    #[cfg(unix)]
+    fn pipe(&mut self, port: Port) -> Value {
+        let id = self.next;
+        self.next += 1; // start reserves capacity before launching the process.
+        self.open.insert(id, Stream { port, byte: 0, bits: 0, read_mode: ReadMode::Unused });
+        Value::Stream(id)
+    }
+
+    #[cfg(unix)]
+    pub(super) fn pipe_input(&mut self, file: File) -> Value { self.pipe(Port::Input(file, false)) }
+
+    #[cfg(unix)]
+    pub(super) fn pipe_output(&mut self, file: File) -> Value { self.pipe(Port::Output(file)) }
+
+    #[cfg(unix)]
+    pub(super) fn redirect(&self, value: &Value, input: bool) -> Result<std::process::Stdio, String> {
+        use std::{os::fd::{BorrowedFd, OwnedFd}, process::Stdio};
+        match value {
+            Value::Nil => return Ok(Stdio::piped()),
+            Value::Symbol(name) if name.as_ref() == "inherit" => return Ok(Stdio::inherit()),
+            _ => {}
+        }
+        let Value::Stream(id) = value else { return Err("subprocess redirect expects a stream, inherit, or nil".into()); };
+        let stream = self.open.get(id).ok_or("redirect stream is closed")?;
+        if stream.bits != 0 || matches!(stream.read_mode, ReadMode::Lines(_)) {
+            return Err("cannot redirect a stream with buffered bits or line reads".into());
+        }
+        let port: Stdio = match (&stream.port, input) {
+            (Port::Input(file, _), true) | (Port::Output(file), false) =>
+                file.try_clone().map(Stdio::from).map_err(|e| e.to_string())?,
+            (Port::Stdin, true) => Stdio::from(duplicate_fd(0)?),
+            (Port::Stdout, false) => Stdio::from(duplicate_fd(1)?),
+            (Port::Stderr, false) => Stdio::from(duplicate_fd(2)?),
+            _ => return Err("redirect stream has the wrong direction".into()),
+        };
+        fn duplicate_fd(fd: i32) -> Result<OwnedFd, String> {
+            // Standard descriptors remain owned by this process; only clone them.
+            unsafe { BorrowedFd::borrow_raw(fd) }.try_clone_to_owned().map_err(|e| e.to_string())
+        }
+        Ok(port)
+    }
+
     pub(super) fn open(&mut self, path: &str, mode: &Value) -> Result<Value, String> {
         let port = match mode {
             Value::Symbol(name) if name.as_ref() == "in" => {
@@ -203,6 +270,10 @@ impl Streams {
     }
 
     pub(super) fn read_line(&mut self, input: &Value) -> Result<Value, String> {
+        self.read_line_until(input, None)
+    }
+
+    pub(super) fn read_line_until(&mut self, input: &Value, deadline: Option<Instant>) -> Result<Value, String> {
         let stream = self.stream(input, STDIN)?;
         if !matches!(stream.port, Port::Stdin | Port::Input(..)) {
             return Err("expected an input stream".into());
@@ -213,33 +284,45 @@ impl Streams {
                 stream.read_mode = ReadMode::Lines(Box::new(LineBuffer {
                     bytes: [0; 8192],
                     unread: 0..0,
+                    partial: Vec::new(),
                 }));
             }
             ReadMode::Lines(_) => {}
         }
         let ReadMode::Lines(buffer) = &mut stream.read_mode else { unreachable!() };
 
-        let mut frame = Vec::new();
         loop {
             let unread = &buffer.bytes[buffer.unread.clone()];
             if let Some(newline) = unread.iter().position(|&byte| byte == b'\n') {
+                let mut frame = std::mem::take(&mut buffer.partial);
                 frame.extend_from_slice(&unread[..=newline]);
                 buffer.unread.start += newline + 1;
                 let text = std::str::from_utf8(&frame).map_err(|_| "invalid UTF-8 input line")?;
                 return Ok(text_value(text));
             }
-            frame.extend_from_slice(unread);
+            buffer.partial.extend_from_slice(unread);
             buffer.unread = 0..0;
+            let timeout = match deadline {
+                None => -1,
+                Some(deadline) => match deadline.checked_duration_since(Instant::now()) {
+                    Some(remaining) if !remaining.is_zero() =>
+                        remaining.as_millis().saturating_add(1).min(i32::MAX as u128) as i32,
+                    _ => return Ok(symbol("timeout")),
+                },
+            };
             let read = match &mut stream.port {
-                Port::Stdin => stdin_read(&mut buffer.bytes, -1),
+                Port::Stdin => stdin_read(&mut buffer.bytes, timeout),
                 Port::Input(file, true) => file.read(&mut buffer.bytes),
-                Port::Input(file, false) => ready(raw_fd(file), -1)
+                Port::Input(file, false) => ready(raw_fd(file), timeout)
                     .and_then(|_| file.read(&mut buffer.bytes)),
                 _ => unreachable!(),
             };
             match read {
-                Ok(0) if frame.is_empty() => return Ok(Value::Nil),
-                Ok(0) => return Err("truncated input line at EOF".into()),
+                Ok(0) if buffer.partial.is_empty() => return Ok(Value::Nil),
+                Ok(0) => {
+                    buffer.partial.clear();
+                    return Err("truncated input line at EOF".into());
+                }
                 Ok(bytes) => buffer.unread = 0..bytes,
                 Err(error) if matches!(error.kind(), io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock) => continue,
                 Err(error) => return Err(error.to_string()),

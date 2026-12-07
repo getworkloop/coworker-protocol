@@ -2,7 +2,7 @@
 
 Open a conversation and take successive moves through the shared AI @gm.
 Both adventures use these functions. Each conversation keeps its own counter
-and native Codex thread. Loading the functions performs no game turns.
+and Codex thread. Loading the functions performs no game turns.
 
 ```rbel code=shared-play-session
 (load "runtime-demo.rbel.md")

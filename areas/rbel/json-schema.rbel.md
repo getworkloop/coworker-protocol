@@ -1,8 +1,8 @@
 # Integer record schemas
 
 A coworker can use one integer record declaration to check action inputs and
-describe them to a model. Pass the same declaration to the validator and the
-adapter property function.
+describe them to a model. The validator and the JSON Schema projection
+read the same declaration.
 
 ## Declare fields
 
@@ -75,23 +75,33 @@ A result can have the right shape and still exceed the request’s limit.
 => nil
 ```
 
-## Describe fields to the adapter
+## Describe the input to a model
 
-The property function returns each field's name, minimum, and presence rule as
-text values. The Codex adapter uses those values to build JSON Schema.
+The JSON Schema uses the same names, minima, and required fields as the
+validator.
 
-```rbel code=integer-record-properties
-(def json-schema/integer-record-properties (fields)
-  (map (fn ((name . rules))
-         (if (no (get 'integer rules)) (err 'unsupported-schema-field)
-             (list (nom name) (prs (std/field rules 'minimum))
-                   (if (get 'required rules) "required" "optional"))))
-       fields))
+```rbel code=integer-record-schema
+(def json-schema/integer-record-schema (fields)
+  (list 'object
+    '("type" "object")
+    '("additionalProperties" false)
+    (list "properties"
+      (cons 'object
+        (map (fn ((name . rules))
+               (if (no (get 'integer rules)) (err 'unsupported-schema-field))
+               (list (nom name)
+                 (list 'object '("type" "integer")
+                   (list "minimum" (std/field rules 'minimum)))))
+             fields)))
+    (list "required"
+      (cons 'array
+        (map (fn (field) (nom (car field)))
+             (keep (fn (field) (get 'required (cdr field))) fields))))))
 ```
 
-
-```rbel example=integer-record-properties
-(json-schema/integer-record-properties
-  '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0))))
-=> (("sides" "1" "required") ("seed" "0" "optional"))
+```rbel example=integer-record-schema
+(std/field (cdr (json-schema/integer-record-schema
+  '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0)))))
+  "required")
+=> (array "sides")
 ```

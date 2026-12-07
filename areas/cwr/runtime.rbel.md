@@ -881,6 +881,9 @@ registration and callable shape, never execute a handler or contact a provider.
 Pack inclusion combines in-memory declarations before parameter expansion and
 validation. Grants use fixture allowlists, and refs use native symbols.
 
+See the [Codex wiring walkthrough](../cwp/text-adventuring/live-roller-tool.rbel.md#wire-an-execution-adapter)
+for an example of a pack and host registration assembled together.
+
 ```rbel code=assembly-values
 (def cwr/assembly-record-p (record)
   (and (proper record)
