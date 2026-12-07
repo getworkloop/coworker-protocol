@@ -10,10 +10,10 @@ Run this document from the repository root with a signed-in Codex CLI on PATH.
 nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/live-roller-tool.rbel.md
 ```
 
-## Declare the tool for the model
+## Open the adventure
 
-CWR resolves the action for the game master's session. The same field
-declaration describes what Codex can send and validates what CWR admits.
+Load Pocket Monsters and CWR's tool adapter. The game opens its conversation
+while the Codex app-server is still stopped.
 
 ```rbel code=roller-tool-description
 (load "play-pocket-monsters.rbel.md")
@@ -25,6 +25,15 @@ declaration describes what Codex can send and validates what CWR admits.
 (set roller-demo/call-id nil)
 (set roller-demo/value nil)
 
+```
+
+## Run the requested roll
+
+The callback accepts one distinct call per response. The trace shows the
+response and tool invocation CWR recorded. On success the callback returns the
+recorded die value as text for Codex.
+
+```rbel code=request-roll
 (def roller-demo/trace (event)
   (pr "CWR tool call " (prs event) (list \lf))
   (if (id 'resolved (car event)) (set roller-demo/invocation (last event))))
@@ -42,6 +51,15 @@ declaration describes what Codex can send and validates what CWR admits.
                   (list t (prs roller-demo/value)))
               (list nil "CWR rejected the roll."))))))
 
+```
+
+## Declare the tool for Codex
+
+CWR resolves the action for the game master's session. The same field
+declaration describes what Codex can send and validates what CWR admits.
+The game master passes the declaration and the roll callback with the prompt.
+
+```rbel code=codex-roller-turn
 (def text-adventuring/codex-tool-turn (session parent source conversation)
   (withs (tool (cwr/resolve-tool session)
           message (std/field (cwr/read-resource session source 'latest '(gm-read-grant)) 'data)

@@ -11,11 +11,11 @@ caller's callback with the qualified name, call ID, and decoded JSON arguments.
 The callback returns a success flag and result text. An optional output schema
 controls the model's final output format, and the caller interprets that output.
 
-## Process and requests
+## Hold the process state
 
 The app-server exchanges JSON objects over its standard input and output.
-RBel owns the initialization handshake, request identifiers and thread registry.
-The child inherits stderr so diagnostics can drain independently of the RPC stream.
+Loading the adapter initializes the process and thread bindings. Reloading
+keeps the existing child and its threads.
 
 ```rbel code=codex-process
 (if (no (get 'codex/server globe id))
@@ -26,6 +26,41 @@ The child inherits stderr so diagnostics can drain independently of the RPC stre
         (set codex/threads nil)
         (set codex/request-id nil)))
 
+```
+
+Shutdown stops and waits for the child, closes its streams, and clears the
+threads. A protocol failure uses the same cleanup before raising an error.
+
+```rbel code=codex-shutdown
+(def codex/shutdown ()
+  (if codex/in-callback (err 'codex-callback-cannot-stop-server))
+  (if codex/server
+      (let (process read-output write-input errors) codex/server
+        (set codex/server nil)
+        (subprocess/kill process t)
+        (subprocess/wait process)
+        (cls write-input)
+        (cls read-output)))
+  (set codex/healthy nil)
+  (set codex/threads nil)
+  nil)
+
+(def codex/fail (reason)
+  (codex/shutdown)
+  (err reason))
+
+(def codex/healthy-p ()
+  (and codex/healthy (id 'running (subprocess/status (car codex/server)))))
+
+```
+
+## Exchange requests
+
+Codex receives one JSON object per line. The adapter keeps request ID digits
+least significant first so it can carry across a run of nines without growing
+a Bel integer. It reverses the digits when sending the ID.
+
+```rbel code=codex-request
 (def codex/field (object key)
   (if (and (pair object) (id (car object) 'object))
       (std/field (cdr object) key)))
@@ -33,7 +68,6 @@ The child inherits stderr so diagnostics can drain independently of the RPC stre
 (def codex/send (message)
   (rbel/write-text (append (json/encode message) (list \lf)) (caddr codex/server)))
 
-; Store the least significant digit first for carry without unary arithmetic.
 (def codex/next-id (digits)
   (if (no digits) "1"
       (id (car digits) \9) (cons \0 (codex/next-id (cdr digits)))
@@ -46,6 +80,13 @@ The child inherits stderr so diagnostics can drain independently of the RPC stre
                       (list "method" method) (list "params" params)))
     request))
 
+```
+
+A response echoes the request ID and omits the method field. A server request
+can use the same ID, so the adapter checks both fields before taking the result.
+Initialization and thread setup use a 30-second deadline.
+
+```rbel code=codex-response
 (def codex/receive ((o deadline))
   (let line (subprocess/read-line (cadr codex/server) deadline)
     (if (id line 'timeout) 'timeout
@@ -68,26 +109,23 @@ The child inherits stderr so diagnostics can drain independently of the RPC stre
     (if (id message 'timeout) (codex/fail 'codex-app-server-timed-out))
     (codex/result message)))
 
-(def codex/shutdown ()
-  (if codex/in-callback (err 'codex-callback-cannot-stop-server))
-  (if codex/server
-      (let (process read-output write-input errors) codex/server
-        (set codex/server nil)
-        (subprocess/kill process t)
-        (subprocess/wait process)
-        (cls write-input)
-        (cls read-output)))
-  (set codex/healthy nil)
-  (set codex/threads nil)
-  nil)
+```
 
-(def codex/fail (reason)
-  (codex/shutdown)
-  (err reason))
+```rbel example=codex-response-id
+(codex/response-p '(object ("id" "rbel-10") ("result" (object))) "rbel-10")
+=> t
 
-(def codex/healthy-p ()
-  (and codex/healthy (id 'running (subprocess/status (car codex/server)))))
+(codex/response-p '(object ("id" "rbel-10") ("method" "item/tool/call")) "rbel-10")
+=> nil
+```
 
+## Start and initialize Codex
+
+Reuse the child when it is healthy. Otherwise stop the old child, start Codex,
+and complete the initialization handshake. The child inherits stderr so
+diagnostics can drain independently of the JSON stream.
+
+```rbel code=codex-initialize
 (def codex/ensure-server ()
   (if (no (codex/healthy-p))
       (do
@@ -134,13 +172,11 @@ approvals disabled, and shell execution and web search disabled.
             (if schema (list (list "outputSchema" schema))))))
 ```
 
-## Turn events
+## Deliver tool calls
 
-Notifications and tool requests can precede the turn acknowledgement. The
-adapter holds them until the acknowledgement identifies the active turn. It
-only attributes messages and accepted tool calls to that thread and turn. A
-tool request for a different turn receives an unsuccessful result. The adapter
-resends the previous result for a repeated delivery of the same call.
+The adapter invokes progress and tool callbacks while it owns the active turn.
+The guard clears on return or error and prevents callbacks from starting a
+nested turn or stopping the child.
 
 ```rbel code=codex-turn-events
 (def codex/invoke-callback (callback arguments)
@@ -152,6 +188,12 @@ resends the previous result for a repeated delivery of the same call.
 (def codex/progress (text)
   (rbel/write-text (append text (list \lf)) rbel/stderr))
 
+```
+
+Codex receives a success flag and text for each tool request. Dispatch
+requires an active turn, a callback, and a matching declaration.
+
+```rbel code=codex-tool-result
 (def codex/tool-result (message result)
   (codex/send
     (list 'object (list "id" (codex/field message "id"))
@@ -188,6 +230,12 @@ resends the previous result for a repeated delivery of the same call.
 (def codex/text-p (text)
   (and (string text) (some (fn (character) (no (whitec character))) text)))
 
+```
+
+Within a turn, an identical delivery gets the previous result. Reusing a
+call ID with different input produces an unsuccessful result.
+
+```rbel code=codex-tool-deliveries
 (def codex/tool-deliveries (callback)
   (let calls nil
     (fn (name call-id arguments)
@@ -200,6 +248,14 @@ resends the previous result for a repeated delivery of the same call.
               (set calls (cons (list call-id (list (list name arguments) result)) calls))
               result))))))
 
+```
+
+## Follow the active turn
+
+The adapter holds early events for the thread until the acknowledgement
+identifies the active turn. It then matches replies and calls to that turn.
+
+```rbel code=codex-receive-turn
 (def codex/receive-turn (thread request tools callback progress announced)
   (with (turn nil early nil finished nil reply nil
          acknowledgement (rbel/deadline 30)
@@ -239,6 +295,14 @@ resends the previous result for a repeated delivery of the same call.
         (codex/fail 'codex-turn-failed))
     (or reply (codex/fail 'codex-completed-without-reply))))
 
+```
+
+## Run a turn
+
+A conversation and its tool declarations identify a thread. Once a turn
+returns a reply, the adapter marks the child healthy for reuse.
+
+```rbel code=codex-turn
 (def codex/turn (conversation-key prompt (o declarations) (o callback)
                  (o output-schema) (o progress codex/progress))
   (if codex/in-callback (err 'codex-turn-already-running))
@@ -261,3 +325,6 @@ resends the previous result for a repeated delivery of the same call.
       (set codex/healthy t)
       reply)))
 ```
+
+Run the [live Roller walkthrough](../../cwp/text-adventuring/live-roller-tool.rbel.md)
+to follow two calls through CWR and confirm both turns use the same child.

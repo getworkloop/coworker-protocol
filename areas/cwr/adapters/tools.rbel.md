@@ -1,8 +1,13 @@
 # Model tool calls
 
-CWR projects the action's input declaration for the model and admits the call
-under the response's session. The executor runs the action under its own grant.
-The response session reads the recorded outcome.
+A model adapter calls `cwr/run-model-tool` with the active response and the
+model's tool request. CWR checks the action contract, runs admitted work under
+the executor's grant, and returns the recorded outcome.
+
+## Convert the arguments
+
+CWR turns JSON object keys into Bel symbols and reads decimal integer text
+as Bel integers so the action validator can check it.
 
 ```rbel code=model-tools
 (def cwr/model-tool-number (value)
@@ -18,6 +23,20 @@ The response session reads the recorded outcome.
   (map (fn ((name value)) (list (sym name) (cwr/model-tool-number value)))
        (cdr arguments)))
 
+```
+
+```rbel example=model-tool-input
+(cwr/model-tool-input '(object ("sides" 6)))
+=> ((sides 6))
+```
+
+## Connect the action to its response
+
+Pass the response session and the grants for requesting, executing, and reading
+the action. CWR checks the recorded caller and parent before execution.
+An optional trace reports the admission and outcome with both invocation IDs.
+
+```rbel code=run-model-tool
 (def cwr/run-model-tool (session parent name call-id arguments
                          request-grants execution-grants read-grants (o trace))
   (withs (tool (cwr/resolve-tool session)
@@ -45,3 +64,6 @@ The response session reads the recorded outcome.
                               'response parent 'invocation invocation)))
       outcome)))
 ```
+
+The [live Roller walkthrough](../../cwp/text-adventuring/live-roller-tool.rbel.md)
+uses this function for an unseeded and a seeded roll.

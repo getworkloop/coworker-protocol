@@ -10,12 +10,24 @@ and gives CWR only the player-facing reply.
 (if (no (get 'text-adventuring/private-gm-notes globe id))
     (set text-adventuring/private-gm-notes nil))
 
+```
+
+The game master asks Codex for a player reply and the complete updated notes.
+Both fields are strings, so notes can carry Markdown and RBel examples as text.
+
+```rbel code=gm-output-schema
 (set text-adventuring/gm-output-schema
   '(object ("type" "object") ("additionalProperties" false)
      ("properties" (object ("reply" (object ("type" "string")))
                            ("notes" (object ("type" "string")))))
      ("required" (array "reply" "notes"))))
 
+```
+
+The game master looks up notes by conversation and tool declarations. After
+checking the reply and notes, it saves the notes and returns the reply to CWR.
+
+```rbel code=gm-live-turn
 (def text-adventuring/codex-live-text (conversation-key prompt (o tools) (o callback))
   (withs (key (list conversation-key tools)
           notes (std/field text-adventuring/private-gm-notes key "")
