@@ -86,6 +86,18 @@ For structured actions, wlp-mono's Codex adapter exposes a result tool whose sch
 
 Waking for a new action is distinct from resuming a suspended outgoing call. In the inspected wlp-mono process contract, synchronous child calls stay live; asynchronous requests return a child invocation reference and later record the result in the requesting conversation. The contract does not currently promise persisted suspension or automatic fresh-turn resumption on child completion. Any future continuation behavior needs its own explicit lifecycle and recovery design.
 
+## CWR operations to learn from
+
+The wlp-mono runtime provides these operations to help coworkers discover people and work, inspect a conversation, and collaborate:
+
+- `@cwr--list--coworkers` lists coworkers available in the runtime; `@cwr--list--actions` discovers their actions and bindings.
+- `@cwr--list--conversations` lists conversations in which the caller participates; `@cwr--read--conversation` reads a conversation timeline.
+- `@cwr--browse--conversation` reads recent or related messages, searches history, and retrieves excerpts of larger content. It preserves authorship and links, and reading does not rerun work.
+- `@cwr--explain--result` traces a recorded action from its request through its outcome; `@cwr--debug--invocation` inspects an invocation and its execution evidence.
+- `cwr--invoke--action` requests an action from a discovered target; `cwr--send--message` sends a message to a coworker. The adapter also has a `cwr--return--result` tool for reporting an incoming action's result when the action uses a structured result.
+
+The [intrinsic action definitions](https://github.com/getworkloop/wlp-mono/blob/79b5b4bb/packages/cwr-core/src/v2026_09/local/intrinsic.rs), [conversation browsing](https://github.com/getworkloop/wlp-mono/blob/79b5b4bb/packages/cwr-core/src/v2026_09/conversation/read/README.md), [host operation names](https://github.com/getworkloop/wlp-mono/blob/79b5b4bb/packages/cwr-core/src/tool_names.rs), and [adapter contract](https://github.com/getworkloop/wlp-mono/blob/79b5b4bb/packages/cwr-core/contracts/cwr/adapters/2026-09/process-adapter.md) describe the prior implementation. These are examples to inform the RBel design, not a claim that the current RBel runtime already exposes each operation. The first workflow needs enough discovery, browsing, action invocation, and publication to complete its conversation; choose the rest as real work calls for them.
+
 # Design questions and constraints
 
 - **Provider support:** Determine which adapters can insert a matched synthetic call and result, start a turn after injection, and resume safely. Verify behavior with the installed provider versions. Where the protocol cannot express this, define the supported fallback or report the capability gap; do not silently change the authority model.
