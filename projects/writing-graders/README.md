@@ -42,6 +42,8 @@ checks live in `active-voice.rbel.md`, so they are shared by hosts.
 Run `projects/writing-graders/.venv/bin/python
 projects/writing-graders/test_assessment_rbel.py` to check Unicode offsets,
 repeated clauses and rejected model outputs through the RBel Wasm host.
+Whitespace-only clauses use RBel’s `whitec` predicate (space, tab, newline
+and carriage return).
 
 The current RBel source matching is substantially slower than Python's native
 string search. In a local Wasm check, matching after a 1,000-character gap took

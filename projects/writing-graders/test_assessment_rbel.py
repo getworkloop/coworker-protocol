@@ -35,6 +35,6 @@ assert actual == [
 ]
 expect_error(review_expression(doc, ["A.", "missing"], answers), "clause-not-in-source")
 expect_error(review_expression(doc, clauses, {"clause_0": {"type": "choice", "choice": "bad"}}), "invalid-classification")
-for invalid in [[], [""], [chr(0x2003)], [42], ["a"] * 201]:
+for invalid in [[], [""], [" \t\n\r"], [42], ["a"] * 201]:
     expect_error("(voice/validate-clauses (cdr " + bel(invalid) + ") 0)", "invalid-clauses")
 print("ASSESSMENT_RBEL_TESTS_OK")

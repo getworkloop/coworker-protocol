@@ -36,15 +36,12 @@ HTTP, credentials and endpoint access.
               (list "unclear" "Ambiguous, not a clause, or grammatical voice does not apply.")))))
         (voice/questions (cdr clauses) (+ index 1)))))
 
-; Match Python's Unicode whitespace handling for empty clauses.
-(def voice/whitespace (c) (mem c (json/decode "\"\\t\\n\\u000b\\f\\r\\u001c\\u001d\\u001e\\u001f \\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\"")))
-
 ; Validate the proposed clauses before sending them for classification.
 (def voice/validate-clauses (clauses count)
   (if (no clauses)
       (if (= count 0) (err 'invalid-clauses) t)
       (if (or (> count 199) (no (string (car clauses)))
-              (no (car clauses)) (all voice/whitespace (car clauses)))
+              (no (car clauses)) (all whitec (car clauses)))
           (err 'invalid-clauses)
           (voice/validate-clauses (cdr clauses) (+ count 1)))))
 
