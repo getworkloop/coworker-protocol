@@ -1,12 +1,12 @@
 # Text delivery from a Rust host
 
-The native Rust host delivered an 8,187-byte synthetic review document to a warm RBel evaluator in **0.128 ms** as one value and **0.439 ms** as 32 chunks. The first chunk reached the RBel receiver in **5.67 µs**. Each figure is the median of five samples. [Raw samples](rust-native.tsv)
+The native Rust host delivered an 8,187-byte synthetic review document to a warm RBel evaluator in **0.111 ms** as one value and **0.376 ms** as 32 chunks. The first chunk reached the RBel receiver in **5.21 µs**. Each figure is the median of five samples. [Raw samples](rust-native.tsv)
 
 | Measurement | Median | Range |
 | --- | ---: | ---: |
-| Whole document | 0.128 ms | 0.128–0.138 ms |
-| First streamed chunk | 5.67 µs | 5.50–6.08 µs |
-| Stream through final document | 0.439 ms | 0.438–0.465 ms |
+| Whole document | 0.111 ms | 0.109–0.119 ms |
+| First streamed chunk | 5.21 µs | 4.83–5.50 µs |
+| Stream through final document | 0.376 ms | 0.371–0.393 ms |
 
 ## Reproduce
 
@@ -18,7 +18,7 @@ direnv exec . ./coworkers/rbel-bootstrap/build.sh "$rbel_build/rbel"
 "$rbel_build/rbel" --benchmark areas/rbel/benchmark-host-text.rbel.md
 ```
 
-The baseline ran on arm64 macOS with Rust 1.100.0, using `51b4d6c7349109ea2426ebe6259dc3e3e17d0398` plus the benchmark changes. The fixture SHA-256 is `70bd67ae5bb45f99e3aa50c9e4eec59d827c0e5709f87c3951b42093c0443d5b`.
+The baseline ran on arm64 macOS with Rust 1.100.0, using `b0f125762b8d30f901a59d131955ffa6c24dc81a` plus the rebased benchmark. The fixture SHA-256 is `70bd67ae5bb45f99e3aa50c9e4eec59d827c0e5709f87c3951b42093c0443d5b`.
 
 ## Timing for the Python follow-up
 
@@ -28,4 +28,4 @@ The baseline ran on arm64 macOS with Rust 1.100.0, using `51b4d6c7349109ea2426eb
 
 This measures in-process Rust text conversion, calls into the VM, and host reassembly. The Python and Wasm boundary, live producer cadence, and Luna/Jev processing are pending measurements.
 
-An earlier version of this benchmark added a CLI flag in `cli.rbel.md`. That file is covered by the printer image's source checks. The change disabled the guarded serializer added by PR #111, and the three-message [proposal serialization case](../../../../areas/rbel/benchmark-text.rbel.md) fell back to the Bel printer and took 20.308 s. The benchmark now uses the existing `--benchmark` route and leaves the certified inputs intact. The case produced the same expected output in 14.025 ms on unmodified `51b4d6c` and 13.720 ms with the corrected benchmark. Each printer figure is one timed evaluation.
+An earlier version of this benchmark added a CLI flag in `cli.rbel.md`. That file is covered by the printer image's source checks. The change disabled the guarded serializer added by PR #111, and the three-message [proposal serialization case](../../../../areas/rbel/benchmark-text.rbel.md) fell back to the Bel printer and took 20.308 s. The benchmark now uses the existing `--benchmark` route and leaves the certified inputs intact. The case produced the same expected output in 14.025 ms on unmodified `51b4d6c` and 13.720 ms with the corrected benchmark. The rerun on `b0f1257` with the rebased benchmark returned the same expected output in 15.525 ms. Each printer figure is one timed evaluation.
