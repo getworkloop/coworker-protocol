@@ -1,0 +1,3 @@
+name = "rbel-async-spike"
+main = "worker.mjs"
+compatibility_date = "2026-04-01"

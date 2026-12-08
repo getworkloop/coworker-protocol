@@ -82,3 +82,75 @@ pub unsafe extern "C" fn rbel_eval_documents(input: *const u8, size: usize,
     std::ptr::copy_nonoverlapping(text.as_ptr(), output, text.len());
     if is_error { -(text.len() as i32) } else { text.len() as i32 }
 }
+
+// Spike: keep a single evaluator alive across host turns.
+#[no_mangle]
+pub extern "C" fn spike_host_new() -> *mut RbelHost {
+    match RbelHost::new() {
+        Ok(host) => Box::into_raw(Box::new(host)),
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn spike_primitive_host_new() -> *mut RbelHost {
+    match RbelHost::new() {
+        Ok(mut host) => {
+            let setup = r#"(def applyprim (name arguments s r m)
+                (if (id name 'rbel/capability)
+                    (let saved (set spike/suspended (list s r m))
+                        (list 'object (list "capability" (car arguments)) (list "request" (cadr arguments))))
+                    (spike/original-applyprim name arguments s r m)))"#;
+            let save = super::document_repl::read_one(&mut host.evaluator, "(set spike/original-applyprim applyprim)")
+                .and_then(|form| host.evaluator.runtime_form(form));
+            if save.is_err() { return std::ptr::null_mut(); }
+            let result = super::document_repl::read_one(&mut host.evaluator, setup)
+                .and_then(|form| host.evaluator.runtime_form(form));
+            if let Err(error) = result {
+                unsafe { imported_call("debug.setup".as_ptr(), 11, error.as_ptr(), error.len(), std::ptr::null_mut(), 0); }
+                return std::ptr::null_mut();
+            }
+            Box::into_raw(Box::new(host))
+        },
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_free(host: *mut RbelHost) {
+    if !host.is_null() { drop(Box::from_raw(host)); }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_eval(host: *mut RbelHost, input: *const u8, size: usize,
+                                        output: *mut u8, capacity: usize) -> i32 {
+    if host.is_null() { return i32::MIN; }
+    let source = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
+        Ok(source) => source, Err(_) => return i32::MIN,
+    };
+    let (failed, result) = match (*host).eval_json(source) {
+        Ok(value) => (false, value), Err(error) => (true, error),
+    };
+    if result.len() > capacity || result.len() > i32::MAX as usize { return i32::MIN; }
+    std::ptr::copy_nonoverlapping(result.as_ptr(), output, result.len());
+    if failed { -(result.len() as i32) } else { result.len() as i32 }
+}
+
+// Spike: resume the reference interpreter at the suspended primitive.
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_resume(host: *mut RbelHost, input: *const u8, size: usize,
+                                          output: *mut u8, capacity: usize) -> i32 {
+    if host.is_null() { return i32::MIN; }
+    let source = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
+        Ok(source) => source, Err(_) => return i32::MIN,
+    };
+    let expression = format!("(mev (car spike/suspended) (cons {} (cadr spike/suspended)) (caddr spike/suspended))", source);
+    let result = super::document_repl::read_one(&mut (*host).evaluator, &expression)
+        .and_then(|form| (*host).evaluator.runtime_form(form))
+        .and_then(|value| json::request(&eval::list([eval::symbol("encode"), value])))
+        .and_then(document_repl::bel_text);
+    let (failed, text) = match result { Ok(value) => (false, value), Err(error) => (true, error) };
+    if text.len() > capacity || text.len() > i32::MAX as usize { return i32::MIN; }
+    std::ptr::copy_nonoverlapping(text.as_ptr(), output, text.len());
+    if failed { -(text.len() as i32) } else { text.len() as i32 }
+}
