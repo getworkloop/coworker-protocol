@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory(prefix='.observation-', dir=ROOT / 'areas/cwr/a
 (load "%s")
 (load "%s")
 (load "%s")
-(def quiet (text) nil)
+(def observation-test/quiet (text) nil)
 (if (no (= (cwr/recent-message-refs '(a b c d e) 'e 4) '(b c d e))) (err 'wrong-recent-messages))
 (if (safe (cwr/recent-message-refs '(a b) 'missing 4)) (err 'missing-source-accepted))
 (let graph (cwr/initialize-graph
@@ -77,8 +77,8 @@ with tempfile.TemporaryDirectory(prefix='.observation-', dir=ROOT / 'areas/cwr/a
     (if (or (no (= (cwr/observation-graph-id one) (cwr/observation-graph-id one)))
             (= (cwr/observation-graph-id one) (cwr/observation-graph-id two)))
         (err 'graph-isolation-failed))))
-(if (no (= "reply-1" (codex/turn "same" "first observation" nil nil nil quiet "work" nil t))) (err 'first-reply))
-(if (no (= "reply-2" (codex/turn "same" "second observation" nil nil nil quiet "work" nil t))) (err 'second-reply))
+(if (no (= "reply-1" (codex/turn "same" "first observation" nil nil nil observation-test/quiet "work" nil t))) (err 'first-reply))
+(if (no (= "reply-2" (codex/turn "same" "second observation" nil nil nil observation-test/quiet "work" nil t))) (err 'second-reply))
 (codex/shutdown)
 ```\n''' % tuple(os.path.relpath((ROOT / path).resolve(), directory.resolve()) for path in (
         'areas/cwr/adapters/codex.rbel.md', 'areas/cwr/adapters/model-observation.rbel.md',
@@ -87,8 +87,8 @@ with tempfile.TemporaryDirectory(prefix='.observation-', dir=ROOT / 'areas/cwr/a
     subprocess.run([str(ROOT / 'coworkers/bin/rbel'), str(document)], cwd=ROOT, env=env, check=True)
     document.write_text('''```rbel code=check
 (load "%s")
-(def quiet (text) nil)
-(if (safe (codex/turn "same" "first observation" nil nil nil quiet "work" nil t))
+(def observation-test/quiet (text) nil)
+(if (safe (codex/turn "same" "first observation" nil nil nil observation-test/quiet "work" nil t))
     (err 'refused-injection-accepted))
 (if codex/server (err 'server-not-closed))
 ```\n''' % os.path.relpath((ROOT / 'areas/cwr/adapters/codex.rbel.md').resolve(), directory.resolve()))

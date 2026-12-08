@@ -39,6 +39,13 @@ decision that affects its callers in the prose immediately before the code.
 Use comments for details someone needs while working inside a definition.
 Keep the same names in prose, examples, and implementation.
 
+## Name global variables
+
+Give every global variable that is not a language primitive a name with at
+least one slash prefix, such as `transcript/add-line` or `cwr/read-resource`.
+The prefix helps readers trace a name to the code that owns it. Local
+variables and function parameters can use short names without a prefix.
+
 ## Let examples carry the explanation
 
 Put small, runnable examples beside the concepts and definitions they
@@ -51,7 +58,7 @@ Adding a line joins it onto the existing transcript and leaves the older
 entries available through the tail.
 
 ```rbel code=add-transcript-line
-(def add-transcript-line (line transcript)
+(def transcript/add-line (line transcript)
   (join line transcript))
 ```
 
@@ -60,7 +67,7 @@ newest entry, so the prompt can use the same lookup before and after the
 first submission.
 
 ```rbel code=latest-transcript-line
-(def latest-transcript-line (transcript)
+(def transcript/latest-line (transcript)
   (car transcript))
 ```
 
@@ -68,10 +75,10 @@ The first example checks that the newest line comes from the latest
 submission. The second checks the empty state.
 
 ```rbel example=latest-transcript-line
-(latest-transcript-line (add-transcript-line 'ready '(started)))
+(transcript/latest-line (transcript/add-line 'ready '(started)))
 => ready
 
-(latest-transcript-line nil)
+(transcript/latest-line nil)
 => nil
 ```
 
