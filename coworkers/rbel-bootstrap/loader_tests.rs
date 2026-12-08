@@ -168,6 +168,28 @@ fn startup_provides_std_without_loading_a_local_setup() {
 }
 
 #[test]
+fn std_io_read_text_reads_file_contents_without_evaluating_them() {
+    let files = Files::new();
+    let document = files.document("caller.rbel.md", "nil");
+    let mut evaluator = run(&document);
+    for (name, contents) in [
+        ("empty.txt", ""),
+        ("plain.txt", "cat"),
+        ("lines.txt", "a\nb\n"),
+        ("unicode.txt", "café"),
+        ("code.txt", "(err 'x)"),
+    ] {
+        let path = files.write(name, contents);
+        let expression = format!("(std/io/read-text {:?})", path.to_str().unwrap());
+        let actual = value(&mut evaluator, &expression).unwrap();
+        assert_eq!(super::document_repl::bel_text(actual).unwrap(), contents);
+    }
+    let missing = files.0.join("missing.txt");
+    let expression = format!("(std/io/read-text {:?})", missing.to_str().unwrap());
+    assert!(value(&mut evaluator, &expression).is_err());
+}
+
+#[test]
 fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     let files = Files::new();
     files.write("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md"));
