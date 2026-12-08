@@ -47,7 +47,6 @@ repeated clauses and rejected model outputs through the RBel Wasm host.
 Whitespace-only clauses use RBel’s `whitec` predicate (space, tab, newline
 and carriage return).
 
-The current RBel source matching is substantially slower than Python's native
-string search. In a local Wasm check, matching after a 1,000-character gap took
-8.22 seconds (including document loading), versus 0.11 seconds for a match at
-the start. Larger files need [performance work](https://github.com/getworkloop/coworker-protocol/pull/124) before relying on this reviewer.
+The RBel VM's source-matching optimization improved the 1,000-character-gap
+benchmark, though the late match remains above its 1 ms target. See the
+[performance results](../rbel-performance/experiment-log.md#december-8-run-the-original-source-matcher-through-the-vm).
