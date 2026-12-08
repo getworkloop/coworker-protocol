@@ -16,15 +16,18 @@ initializing resources at checkpoint zero. Coworker declarations become resource
 coworker itself under the applicable read grants. Each commit creates a new
 checkpoint and adds all of its records at once. The
 runtime keeps earlier versions in memory so callers can read a resource as it
-existed at a particular checkpoint. Starting a new graph gives the
-walkthrough a fresh adventure.
+existed at a particular checkpoint. Starting a new graph also assigns a
+process-local serial so an adapter can distinguish graphs with the same ref.
 
 ```rbel code=graph-storage
 (load "../cwp/cwp.rbel.md")
+(if (no (get 'cwr/graph-serial globe id)) (set cwr/graph-serial 0))
+
 (def cwr/initialize-graph (configuration)
+  (set cwr/graph-serial (+ cwr/graph-serial 1))
   (let records (map (fn ((ref data readers)) (list ref 0 readers data))
                     (std/field configuration 'resources))
-    (list configuration (list (list 0 records nil)))))
+    (list configuration (list (list 0 records nil)) cwr/graph-serial)))
 
 (def cwr/demo-state (instance)
   (car (cadr instance)))
@@ -262,23 +265,28 @@ item in the same commit. The inbox record stays visible to its owner.
         (let conversation (std/field message 'conversation_ref)
           (if (and conversation (pair source) (id 'message (cadr source))
                    (mem caller members))
-              (let invocation (cwr/demo-ref instance 'response checkpoint)
+              (with (invocation (cwr/demo-ref instance 'response checkpoint)
+                     request-ref (if (id 'respond_to--message (car key))
+                                     (cwr/demo-ref instance 'response-request checkpoint)))
                 (let receipt (list (list 'invocation_ref invocation)
                                    (list 'checkpoint_ref checkpoint)
                                    (list 'execution_integration_ref integration))
                   (cwr/demo-commit instance checkpoint
-                    (cons
-                      (list invocation checkpoint members
+                    (append
+                      (list (list invocation checkpoint members
                         (append
                           (list '(state pending)
                                 (list 'source_message_ref source)
                                 (list 'conversation_ref conversation)
                                 (list 'executor_ref actor)
                                 (list 'execution_integration_ref integration))
-                          (if (id 'respond_to--message (car key))
+                          (if request-ref
                               (list '(action respond_to--message)
                                     (list 'caller_ref caller)
-                                    (list 'required_execution_integration_ref integration)))))
+                                    (list 'request_ref request-ref)
+                                    (list 'required_execution_integration_ref integration))))))
+                      (if request-ref
+                          (list (list request-ref checkpoint (dedup (list caller actor)) request)))
                       (if item-ref
                           (list (cwr/demo-acknowledge instance actor conversation
                                   source item-ref latest checkpoint))))
@@ -377,10 +385,23 @@ completes the response and the reply action together.
 
 A response request can require an installed software integration. The runtime
 admits the response under @gm’s identity, then calls that integration with its
-own session. Repeating the request returns the original invocation ref.
+own session. The response links to the original request, which the caller and
+executor can read under their usual grants. Repeating the request returns the
+original invocation ref.
 
 ```rbel code=demo-request-response
-(def cwr/demo-fail-unfinished-response (instance actor invocation)
+(def cwr/adapter-failure-reason (reason fallback)
+  (if (mem reason '(request-exceeds-codex-delivery-capacity
+                    codex-working-context-unavailable
+                    codex-delivery-outcome-unknown
+                    codex-turn-interrupted
+                    codex-turn-failed
+                    codex-completed-without-reply
+                    codex-ambient-tools-unavailable))
+      reason fallback))
+
+(def cwr/demo-fail-unfinished-response (instance actor invocation
+                                        (o reason 'software-response-failed))
   (let (latest records requests) (cwr/demo-state instance)
     (let (ref version readers data) (cwr/demo-read instance actor invocation latest)
       (if (id 'pending (std/field data 'state))
@@ -392,7 +413,7 @@ own session. Repeating the request returns the original invocation ref.
                     (put 'final_outcome_ref (list outcome) (put 'state '(failed) data)))
                   (list outcome checkpoint readers
                     (cwr/demo-outcome 500 invocation checkpoint
-                      '((reason software-response-failed)))))
+                      (list (list 'reason reason)))))
                 requests)))))))
 
 (def cwr/demo-dispatch-response (instance caller target request key)
@@ -409,9 +430,11 @@ own session. Repeating the request returns the original invocation ref.
                                  instance target integration))
                   (let (ref version readers data)
                        (cwr/demo-read instance target invocation (std/field receipt 'checkpoint_ref))
-                    (safe (handler session invocation
-                            (std/field data 'source_message_ref) (std/field data 'conversation_ref)))
-                    (cwr/demo-fail-unfinished-response instance target invocation)
+                    (eif reason (handler session invocation
+                                  (std/field data 'source_message_ref) (std/field data 'conversation_ref))
+                      (cwr/demo-fail-unfinished-response instance target invocation
+                        (cwr/adapter-failure-reason reason 'software-response-failed))
+                      (cwr/demo-fail-unfinished-response instance target invocation))
                     invocation))))))))
 
 (def cwr/demo-request-message-invocation (session target action request grants)
@@ -508,6 +531,7 @@ completes the response.
                   (let published
                        (list '(status_code 200) '(complete nil)
                              (list 'invocation_ref invocation)
+                             (list 'author_ref actor)
                              (list 'outcome_ref outcome)
                              (list 'checkpoint_ref checkpoint)
                              (list 'result (list (list 'activity activity))))
@@ -631,6 +655,7 @@ The session must own a pending `respond_to--message` invocation before it
 can request the tool. CWR checks the name against the session’s declaration,
 then uses ordinary action admission to validate arguments and check grants.
 The parent invocation and call ID identify repeated delivery of the same call.
+The parent retains the child reference, and each child keeps its own readers.
 
 ```rbel code=request-declared-tool
 (def cwr/resolve-tool (session)
@@ -647,6 +672,17 @@ The parent invocation and call ID identify repeated delivery of the same call.
                 (put 'input (list (std/field contract 'input)) selection)
                 (err 'unavailable-tool-action))))))))
 
+(def cwr/demo-link-delegated-invocation (session parent child)
+  (let (actor graph) (cwr/demo-session session)
+    (let (latest records requests) (cwr/demo-state graph)
+      (let (ref version readers data) (cwr/demo-read graph actor parent latest)
+        (if (no (mem child (std/field data 'delegated_invocation_refs) =))
+            (cwr/demo-commit graph (+ latest 1)
+              (list (list parent (+ latest 1) readers
+                (cwr/demo-append-ref data 'delegated_invocation_refs child)))
+              requests)))))
+  child)
+
 (def cwr/request-tool (session parent name call-id arguments grants)
   (let (actor graph integration) (cwr/demo-session-binding session)
     (let (ref version readers response)
@@ -659,12 +695,13 @@ The parent invocation and call ID identify repeated delivery of the same call.
   (let tool (cwr/resolve-tool session)
     (if (no (= name (append "cwp." (std/field tool 'name))))
         (err 'unavailable-tool-action))
-    (cwr/request-invocation session (std/field tool 'target) (std/field tool 'action)
-      (list (list 'request_id (prs (list parent call-id)))
-            (list 'parent_invocation_ref parent)
-            (list 'input arguments)
-            (list 'required_execution_integration_ref (std/field tool 'integration)))
-      grants)))
+    (cwr/demo-link-delegated-invocation session parent
+      (cwr/request-invocation session (std/field tool 'target) (std/field tool 'action)
+        (list (list 'request_id (prs (list parent call-id)))
+              (list 'parent_invocation_ref parent)
+              (list 'input arguments)
+              (list 'required_execution_integration_ref (std/field tool 'integration)))
+        grants))))
 ```
 
 Here, the game master owns a pending response but has no declared tool. CWR
@@ -806,12 +843,16 @@ pack-supplied handlers through this lifecycle.
                            (list actor (std/field context 'execution_integration_ref)
                                        (std/field context 'action)))
               (if (no handler) (err 'software-handler-unavailable))
-              (let returned (safe (list (handler session invocation (std/field context 'input))))
+              (let returned
+                   (eif result (handler session invocation (std/field context 'input))
+                     (list nil (list (list 'reason
+                       (cwr/adapter-failure-reason result 'executor-failed))))
+                     (list t result))
                 (let receipt
                      (cwr/submit-result session invocation
                        (list (list 'submission_id (append "software-result-" (prs (caddr invocation))))
-                             (list 'status_code (if returned 200 500))
-                             (list 'result (if returned (car returned) '((reason executor-failed)))))
+                             (list 'status_code (if (car returned) 200 500))
+                             (list 'result (cadr returned)))
                        grants)
                   (if (no (std/field receipt 'complete))
                       (cwr/submit-result session invocation

@@ -51,6 +51,8 @@ An optional trace reports the admission and outcome with both invocation IDs.
         (trace (list 'resolved name 'input input
                      'admission (std/field record 'state)
                      'response parent 'invocation invocation)))
+    (if (id 'running (std/field record 'state))
+        (err 'delegated-action-outcome-unknown))
     (if (id 'pending (std/field record 'state))
         (let (actor graph integration) (cwr/demo-session-binding session)
           (let executor (cwr/open-session (std/field (car graph) 'runtime_ref) graph

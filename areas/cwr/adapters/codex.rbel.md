@@ -154,28 +154,77 @@ declarations selected for its conversation and runs with read-only access,
 approvals disabled, and shell execution and web search disabled.
 
 ```rbel code=codex-threads
-(def codex/start-thread (tools instructions (o requested-model))
+(def codex/thread-config (restricted)
+  (append
+    '(object ("features.shell_tool" false)
+             ("features.unified_exec" false)
+             ("web_search" "disabled"))
+    (if restricted
+        (let servers (codex/field (codex/field
+                       (codex/call "config/read" '(object)) "config") "mcp_servers")
+          (append
+            '(("features.apps" false) ("features.plugins" false)
+              ("features.in_app_browser" false) ("features.hooks" false)
+              ("features.multi_agent" false) ("features.skill_search" false)
+              ("features.skill_mcp_dependency_install" false))
+            (list (list "mcp_servers"
+              (cons 'object (map (fn (entry)
+                (list (car entry) '(object ("enabled" false)))) (cdr servers))))))))))
+
+(def codex/check-thread-tools (thread)
+  (with (cursor nil more t)
+    (while more
+      (let result (codex/call "mcpServerStatus/list"
+                    (append (list 'object (list "threadId" thread))
+                      (if cursor (list (list "cursor" cursor)))))
+        (let servers (codex/field result "data")
+          (if (no (and (id 'array (car servers))
+                    (all (fn (server)
+                           (and (= '(object) (codex/field server "tools"))
+                                (= '(array) (codex/field server "resources"))
+                                (= '(array) (codex/field server "resourceTemplates"))))
+                         (cdr servers))))
+              (codex/fail 'codex-ambient-tools-unavailable)))
+        (set cursor (codex/field result "nextCursor"))
+        (set more (and cursor (string cursor)))))))
+
+(def codex/start-thread (tools instructions (o requested-model) (o restricted))
   (withs (models (codex/field (codex/call "model/list" '(object)) "data")
           default (find (fn (model) (id t (codex/field model "isDefault"))) (cdr models))
           model (or requested-model (codex/field default "model") (codex/fail 'codex-no-default-model))
           result (codex/call "thread/start"
                    (append '(object ("ephemeral" t) ("approvalPolicy" "never")
-                             ("sandbox" "read-only")
-                             ("config" (object ("features.shell_tool" false)
-                                        ("features.unified_exec" false)
-                                        ("web_search" "disabled"))))
+                             ("sandbox" "read-only"))
                            (list (list "cwd" codex/cwd) (list "model" model)
+                                 (list "config" (codex/thread-config restricted))
                                  (list "dynamicTools" tools))
-                           (if instructions (list (list "developerInstructions" instructions))))))
-    (or (codex/field (codex/field result "thread") "id") (codex/fail 'codex-missing-thread-id))))
+                           (if restricted '(("environments" (array)) ("runtimeWorkspaceRoots" (array))))
+                           (if instructions (list (list "developerInstructions" instructions)))))
+          thread (or (codex/field (codex/field result "thread") "id")
+                     (codex/fail 'codex-missing-thread-id)))
+    (if restricted (codex/check-thread-tools thread))
+    thread))
 
-(def codex/start-turn (thread prompt schema (o reasoning-effort))
+(def codex/inject-delivery (thread text)
+  (let call-id (append "cwr-delivery-" (rev (codex/next-id codex/request-id)))
+    (codex/call "thread/inject_items"
+      (list 'object (list "threadId" thread)
+        (list "items" (list 'array
+          (list 'object '("type" "function_call") '("name" "cwr_deliver")
+                        '("arguments" "{}") (list "call_id" call-id))
+          (list 'object '("type" "function_call_output") (list "call_id" call-id)
+                        (list "output" text))))))))
+
+(def codex/start-turn (thread prompt schema (o reasoning-effort) (o empty-input))
   (codex/request "turn/start"
     (append (list 'object (list "threadId" thread)
-                (list "input" (list 'array (list 'object '("type" "text")
-                                    (list "text" prompt) '("text_elements" (array))))))
+                (list "input" (if empty-input
+                    '(array)
+                    (list 'array (list 'object '("type" "text")
+                                       (list "text" prompt) '("text_elements" (array)))))))
             (if schema (list (list "outputSchema" schema)))
             (if reasoning-effort (list (list "effort" reasoning-effort))))))
+
 ```
 
 ## Deliver tool calls
@@ -262,7 +311,12 @@ The adapter holds early events for the thread until the acknowledgement
 identifies the active turn. It then matches replies and calls to that turn.
 
 ```rbel code=codex-receive-turn
-(def codex/receive-turn (thread request tools callback progress announced)
+(def codex/terminal-failure (reason retain-thread)
+  (if retain-thread
+      (do (set codex/healthy t) (err reason))
+      (codex/fail reason)))
+
+(def codex/receive-turn (thread request tools callback progress announced (o retain-thread))
   (with (turn nil early nil finished nil reply nil
          acknowledgement (rbel/deadline 30)
          progress-deadline (if (no announced) (rbel/deadline 8)))
@@ -297,9 +351,11 @@ identifies the active turn. It then matches replies and calls to that turn.
                   (and turn same-thread (= method "turn/completed")
                        (= turn (codex/field completed "id")))
                     (set finished completed))))))
-    (if (no (= "completed" (codex/field finished "status")))
-        (codex/fail 'codex-turn-failed))
-    (or reply (codex/fail 'codex-completed-without-reply))))
+    (let status (codex/field finished "status")
+      (if (= "interrupted" status) (codex/terminal-failure 'codex-turn-interrupted retain-thread)
+          (= "failed" status) (codex/terminal-failure 'codex-turn-failed retain-thread)
+          (no (= "completed" status)) (codex/fail 'codex-unknown-turn-status)
+          (or reply (codex/terminal-failure 'codex-completed-without-reply retain-thread))))))
 
 ```
 
@@ -307,35 +363,46 @@ identifies the active turn. It then matches replies and calls to that turn.
 
 A conversation, its tool declarations, and its standing instructions identify a thread.
 A caller can supply text or build the input once the adapter knows the thread ID
-and whether it just opened that thread. Once a turn
-returns a reply, the adapter marks the child healthy for reuse.
+and whether it just opened that thread. A callback may return
+`(codex-delivery text)` to inject one matched tool exchange before starting a
+turn with empty user input. An optional continuation requirement refuses to
+start a replacement thread. Once a turn returns a reply, the adapter marks the child healthy for reuse.
 
 ```rbel code=codex-turn
 (def codex/turn (conversation-key prompt (o declarations) (o callback)
-                 (o output-schema) (o progress codex/progress) (o instructions) (o preferences))
+                 (o output-schema) (o progress codex/progress) (o instructions) (o preferences)
+                 (o require-existing) (o restricted))
   (if codex/in-callback (err 'codex-turn-already-running))
-  (let cold (no (codex/healthy-p))
+  (withs (cold (no (codex/healthy-p))
+          tools (or declarations '(array))
+          key (list conversation-key tools instructions preferences restricted))
+    (if (and require-existing (or cold (no (std/field codex/threads key))))
+        (err 'codex-working-context-unavailable))
     (if cold (codex/invoke-callback progress '("I’m working through what happens next.")))
     (codex/ensure-server)
     (set codex/healthy nil)
-    (withs (tools (or declarations '(array))
-            key (list conversation-key tools instructions preferences)
-            existing (std/field codex/threads key)
+    (withs (existing (std/field codex/threads key)
             thread (or existing
                      (do (if (no cold) (codex/invoke-callback progress '("I’m working through what happens next.")))
-                         (let opened (codex/start-thread tools instructions (std/field preferences 'model))
+                         (let opened (codex/start-thread tools instructions (std/field preferences 'model) restricted)
                            (set codex/threads (cons (list key opened) codex/threads))
                            opened)))
             input (if (string prompt) prompt
                       (codex/invoke-callback prompt (list thread (no existing))))
-            request (codex/start-turn thread input output-schema
-                      (let effort (std/field preferences 'reasoning-effort)
-                        (if effort (if (symbol effort) (prs effort) effort))))
-            reply (codex/receive-turn thread request tools
-                    (if (and callback (cdr tools)) (codex/tool-deliveries callback))
-                    progress (no existing)))
-      (set codex/healthy t)
-      reply)))
+            synthetic (and (pair input) (id 'codex-delivery (car input)))
+            effort (std/field preferences 'reasoning-effort))
+      (if synthetic (codex/inject-delivery thread (cadr input)))
+      (eif reason
+           (let request (codex/start-turn thread input output-schema
+                           (if effort (if (symbol effort) (prs effort) effort)) synthetic)
+             (codex/receive-turn thread request tools
+               (if (and callback (cdr tools)) (codex/tool-deliveries callback))
+               progress (no existing) synthetic))
+        (if (and synthetic (no (codex/healthy-p)))
+            (err 'codex-delivery-outcome-unknown)
+            (err reason))
+        (do (set codex/healthy t) reason)))))
+
 ```
 
 Run the [live Roller walkthrough](../../cwp/text-adventuring/live-roller-tool.rbel.md)
