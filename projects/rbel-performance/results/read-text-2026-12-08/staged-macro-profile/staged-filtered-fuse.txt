@@ -1,0 +1,3 @@
+total_ns=115277375 pending=0 crossings=0
+fuse	8	8	2015166	2015166
+letu	16	16	46154916	44139750
