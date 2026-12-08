@@ -4,14 +4,21 @@ This walkthrough sends two requests to a Codex coworker through one CWR graph.
 The coworker calls Roller on the first request and uses the private tool result
 on the second. Run it with a signed-in Codex CLI.
 
-```rbel code=setup
+## Set up the adventure
+
+The game master uses Codex. The pack also includes Roller, a software
+coworker that can roll a die when the game master requests it.
+
+```rbel code=dependencies
 (load "../../cwr/adapters/codex-observation.rbel.md")
 (load "../../cwr/runtime.rbel.md")
 (load "pack.rbel.md")
 (load "runtime-bindings.rbel.md")
 (load "graph-setup.rbel.md")
 (load "instances/pocket-monsters-scenario.rbel.md")
+```
 
+```rbel code=pack
 (set observed/gm (put 'default_integration '(gm-codex-integration) text-adventuring/gm-definition))
 (set observed/pack
   (cwp/define-pack
@@ -24,7 +31,15 @@ on the second. Run it with a signed-in Codex CLI.
                          publish-read-receipt add-reaction start-response acknowledge-inbox-item
                          publish-progress reply_to--message roll--die))
           (list 'required_grants text-adventuring/required-grants))))
+```
 
+## Connect the coworker's tools
+
+The history wrapper counts reads so the walkthrough can check that Codex
+actually browsed the conversation. The Roller callback submits the action
+through CWR and records the returned value for comparison with the next reply.
+
+```rbel code=tool-callbacks
 (set observed/tool-calls 0)
 (set observed/browse-calls 0)
 (set observed/original-browse cwr/browse-shared-messages)
@@ -47,7 +62,12 @@ on the second. Run it with a signed-in Codex CLI.
         (do (set observed/value (std/field (std/field outcome 'result) 'value))
             (list t (prs observed/value)))
         (list nil "CWR rejected the roll."))))
+```
 
+The Roller declaration tells Codex which arguments the action accepts. The
+provider supplies that declaration, the callback, and the game master's grants.
+
+```rbel code=codex-provider
 (set observed/roller-tools
   '(array (object ("type" "namespace") ("name" "cwp")
     ("description" "Coworker actions")
@@ -62,6 +82,14 @@ on the second. Run it with a signed-in Codex CLI.
   (cwr/codex-observed-provider 'observed-session
     "You are the game master. Carry out the current CWR action and follow the player's request."
     '(gm-read-grant) '(gm-fulfill-grant) observed/roller-tools observed/roll observed/quiet))
+```
+
+## Create one graph and conversation
+
+CWR selects the game master's Codex integration from the pack. Both requests
+and the Roller action use this graph.
+
+```rbel code=graph
 (set observed/adapters
   (list '(rbel-session session nil)
         (list 'gm-software 'response text-adventuring/gm-software-respond)
@@ -83,7 +111,12 @@ on the second. Run it with a signed-in Codex CLI.
 (set observed/conversation (std/field (std/field observed/created 'result) 'conversation_ref))
 ```
 
-```rbel code=run
+## Send two requests
+
+`observed/send` posts a message, asks the game master to respond, and reads
+the reply. It returns the reply text after CWR completes the invocation.
+
+```rbel code=send
 (def observed/send (id text)
   (withs (post (cwr/send-message observed/session observed/conversation
                  (list (list 'send_id id) (list 'text text)) '(you-invocation-grant))
@@ -96,13 +129,29 @@ on the second. Run it with a signed-in Codex CLI.
     (if (no (= 200 (std/field outcome 'status_code))) (err 'observed-response-failed))
     (std/field (std/field (cwr/read-resource observed/session
       (std/field (std/field outcome 'result) 'reply_message_ref) 'latest '(you-read-grant)) 'data) 'text)))
+```
 
+The first request asks the game master to browse the conversation and call
+Roller. Its shared reply contains only `READY`; the roll remains in its own
+working conversation. The second request asks for that roll without another
+tool call.
+
+```rbel code=two-requests
 (cwr/send-message observed/session observed/conversation
   '((send_id "earlier") (text "The path begins beside a river.")) '(you-invocation-grant))
 (set observed/first (observed/send "first" "First use cwr_browse_conversation to read the shared conversation. Then use Roller to roll a d20 with seed 7. Remember the returned value for a later turn. For this reply say exactly READY."))
 (set observed/first-child (car codex/server))
 (set observed/first-thread (cadr (car codex/threads)))
 (set observed/second (observed/send "second" "What number did Roller return when you rolled the die in your previous response? Reply with only that number. Do not call any tools."))
+```
+
+## Check the result
+
+The requests must use the same Codex thread, and the second reply must match
+the first tool result. The graph also records the Roller invocation and its
+parent. History reads require a grant.
+
+```rbel code=verify
 (if (no (and (id observed/first-child (car codex/server))
              (= observed/first-thread (cadr (car codex/threads)))
              (= 1 (len codex/threads))))

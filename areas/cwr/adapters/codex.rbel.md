@@ -153,11 +153,6 @@ the default model advertised by the app-server. Each thread carries the tool
 declarations selected for its conversation and runs with read-only access,
 approvals disabled, and shell execution and web search disabled.
 
-For a CWR observation, the adapter inserts a completed synthetic tool call and
-its matching output before starting the turn with no user input. The call
-represents delivery; it does not invoke a tool. A fresh call ID distinguishes
-each observation, including successive observations on the same thread.
-
 ```rbel code=codex-threads
 (def codex/start-thread (tools instructions (o requested-model))
   (withs (models (codex/field (codex/call "model/list" '(object)) "data")
@@ -173,7 +168,13 @@ each observation, including successive observations on the same thread.
                                  (list "dynamicTools" tools))
                            (if instructions (list (list "developerInstructions" instructions))))))
     (or (codex/field (codex/field result "thread") "id") (codex/fail 'codex-missing-thread-id))))
+```
 
+For a CWR observation, the adapter inserts a completed synthetic tool call and
+its matching output before starting the turn. The call represents delivery; it
+does not invoke a tool. Each observation receives a fresh call ID.
+
+```rbel code=codex-inject-observation
 (def codex/inject-observation (thread observation)
   (let suffix (rev (codex/next-id codex/request-id))
     (let call-id (append "call_cwr_observe_" suffix)
@@ -188,7 +189,12 @@ each observation, including successive observations on the same thread.
               (list "id" (append "ctco_" suffix)) (list "call_id" call-id)
               (list "output" (list 'array
                 (list 'object '("type" "input_text") (list "text" observation))))))))))))
+```
 
+When an observation has been injected, the turn starts with empty input.
+Otherwise the prompt is sent as the turn's text input.
+
+```rbel code=codex-start-turn
 (def codex/start-turn (thread prompt schema (o reasoning-effort) (o observed))
   (codex/request "turn/start"
     (append (list 'object (list "threadId" thread)
