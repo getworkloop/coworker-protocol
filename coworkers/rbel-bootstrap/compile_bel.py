@@ -76,7 +76,7 @@ tail_regions = {
 }
 region_globals = {"err", "rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
 optimizer_helpers = {"bootstrap-reduce-join", "bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
-region_helpers = frozenset("""public-region-root public-region-callees public-region-binding-prefix public-region-subject public-region-residual public-region-compact-bind public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
+region_helpers = frozenset("""public-region-root public-region-callees public-region-binding-prefix public-region-subject public-region-residual public-region-compact-bind public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-owned-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
@@ -150,7 +150,8 @@ def read_active_reference(name):
         return params, body
     source = (root / "areas/rbel/bel.rbel.md").read_text()
     fence = r"^```"
-    blocks = re.findall(fence + r"rbel code (?:bootstrap|runtime)\n(.*?)" + fence + "$",
+    tag = "" if name == "+" else " (?:bootstrap|runtime)"
+    blocks = re.findall(fence + "rbel code" + tag + r"\n(.*?)" + fence + "$",
                        source, re.M | re.S)
     signature = r"(?m)^\(def " + re.escape(name) + r"(?=\s)"
     matches = [block[match.start():] for block in blocks if (match := re.search(signature, block))]
@@ -1167,7 +1168,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-words.bel': '7372855cfe23d940416cae9b0c50a10db291557dba13fa48ce8b38b9762c1312',
     'areas/rbel/cli.rbel.md': 'e055a2cbf2447dc1eb531bd6dceda9f7dd8d54d238173a9a829c80cdccd19c45',
     'areas/rbel/public-optimizer.bel': '7a884b8bcbf9f4370e98f74eb107b1c40d2cc5f7512da96bf44735eee1a78bb4',
-    'areas/rbel/public-regions.bel': 'b448744b3b300b07f82943ed5f1f03c198c907634e48731248021e0836ab552a',
+    'areas/rbel/public-regions.bel': '43756a9a5dfd3e3c321504975de939ab14e689f2963999cf7fbfd01ff5763695',
     'areas/rbel/rbel.rbel.md': 'ad6ec0323bafce785817912b7021355faaf2a0820d07f5ea404f697ef4a49616',
     'areas/rbel/repl-reader.rbel.md': '27d39f8973c28d2e55e4290299ecddb9c574faf95ec5ce6862a565530141db92',
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
@@ -1260,6 +1261,13 @@ def render():
             json.dumps(name), arity, json.dumps(syntax(params)),
             json.dumps(syntax(body)), code, "true", "&[]", condition,
         ]) + "),")
+    params, body = read_active_reference("+")
+    if syntax(params) == "ns" and syntax(body) == (
+        "(foldr (fn (x y) (apply buildnum ((of c+ cddr) x y))) 0 ns)"
+    ):
+        body[2] = ["lit", "num", ["+", "nil", ["t"]], ["+", "nil", ["t"]]]
+        optional_table.append('    ("+", (2, 2), ' + json.dumps(syntax(params)) + ", "
+                              + json.dumps(syntax(body)) + ", Some(try_whole_add), true, &[], None),")
     specializations = {
         "get": (lower_lookup, 2, 3),
         "repl-fold": (lower_fold, 3, 3),

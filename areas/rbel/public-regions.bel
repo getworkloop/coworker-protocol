@@ -182,6 +182,22 @@
                                           (list 'rbel-closure 'rbel-compiled-target (car bound))
                                           (cdr bound)))))))))))))
 
+; A closed fixed-arity public function can pass its own lowered closure
+; as a private argument. Its checked global identity still controls entry.
+(def public-region-owned-function (pattern body captures owners environment fuel)
+  (if (and (car owners) (no captures)
+           (public-plan-parameters pattern pattern nil fuel))
+      (let prepared (public-plan-form body pattern owners environment fuel t)
+        (if prepared
+            (if (public-region-contains 'rbel-compiled-self (car prepared) (cdr prepared))
+                (let target (list 'rbel-closure (join 'rbel-compiled-self pattern) (car prepared))
+                  (let invoke (join 'rbel-compiled-target (join 'rbel-compiled-target pattern))
+                    (join (list 'rbel-closure pattern
+                                (list (list 'rbel-closure (list 'rbel-compiled-target) invoke) target))
+                          (cdr prepared))))
+                (join (list 'rbel-closure pattern (car prepared)) (cdr prepared)))))
+      (public-region-function pattern body captures (join nil owners) environment fuel)))
+
 (def public-region-logical (operands locals owners environment fuel conjunction)
   (if (no fuel) nil
       (no operands) (public-plan-quote (if conjunction t) (cdr fuel))
@@ -228,7 +244,7 @@
         (pair (cddr form))
         (no (cdr (cddr form)))
         (no (public-region-shadowed (list 'fn 'list 'scope) locals)))
-        (public-region-function (cadr form) (car (cddr form)) locals owners environment fuel)
+        (public-region-function (cadr form) (car (cddr form)) locals (join nil owners) environment fuel)
       (and (id (type form) 'symbol) (no (public-plan-member form locals)))
         (let entry (public-plan-cell form (car environment) (cadr (cddr environment)))
           (if entry
@@ -252,11 +268,17 @@
                   (cdr first))
                 (if rest (join (join (car first) (car rest)) (cdr rest))))))))
 
-(def public-region-operator (callable operands locals owners environment fuel)
+(def public-region-operator (callable operands locals owners environment fuel tail)
   (let bridge (public-region-entry callable (car (cdr (cddr (cddr environment)))))
     (if bridge
           (let arguments (public-region-arguments operands (car (cddr bridge)) locals owners environment fuel)
             (if arguments (join (join (list 'quote (cadr bridge)) (car arguments)) (cdr arguments))))
+        (and tail (car owners) (id callable (car owners)))
+          (if (public-plan-parameters (cadr (cddr callable)) operands nil fuel)
+              (let arguments (public-region-arguments operands nil locals owners environment fuel)
+                (if arguments
+                    (join (join 'rbel-compiled-self (join 'rbel-compiled-self (car arguments)))
+                          (cdr arguments)))))
         (and
           (pair callable)
           (id (car callable) 'lit)
@@ -267,7 +289,7 @@
           (pair (cddr (cddr callable)))
           (no (cdr (cddr (cddr callable))))
           (no (public-plan-member callable owners)))
-          (let function (public-region-function
+          (let function (public-region-owned-function
               (cadr (cddr callable))
               (car (cddr (cddr callable)))
               nil
@@ -325,7 +347,7 @@
                               (list (car operands))
                               (car (cddr operands))
                               locals
-                              owners
+                              (join nil owners)
                               environment
                               (cdr value))
                             (if function (join (list (car function) (car value)) (cdr function)))))))
@@ -335,7 +357,7 @@
             (let prepared (public-plan-arguments operands locals owners environment fuel)
               (if prepared (join (public-plan-new-list (car prepared)) (cdr prepared))))
           (let entry (public-plan-cell operator (car environment) (cadr (cddr environment)))
-            (if entry (public-region-operator (cdr entry) operands locals owners environment fuel)))))))
+            (if entry (public-region-operator (cdr entry) operands locals owners environment fuel tail)))))))
 
 (def public-region-form (form locals owners environment fuel tail)
   (if fuel
@@ -371,7 +393,7 @@
           (if head (public-region-callees (cdr form) (car head) (cdr head)))))))
 
 (def public-region-root (pattern body captures owners environment fuel)
-  (let prepared (public-region-function pattern body captures owners environment fuel)
+  (let prepared (public-region-owned-function pattern body captures owners environment fuel)
     (if prepared
         (let callees (public-region-callees (car prepared) nil fuel)
           (if callees (cons (car prepared) (car callees)))))))

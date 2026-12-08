@@ -3057,3 +3057,54 @@ The text-read investigation's failed and diagnostic experiments are indexed in i
 ## December 8. Text reads after the embedding merge
 
 On the benchmark branch merged with `main` at `dbe36a0`, after repairing the embedded-printer source certificate, one checked warm sample measured 50.199 s for 616 bytes and 101.662 s for 2 KiB. These are not paired comparisons or five-sample medians; both still miss their respective targets. [Baseline, build identity and focused checks](results/read-text-2026-12-08/README.md#recheck-after-the-embedding-merge)
+
+## December 8. Run the original source matcher through the VM
+
+Keep the PR #124 Bel definitions verbatim. The native late hit took about
+5 seconds on `765780a`. A scratch probe that reused the same offset on each
+step took 0.94 seconds, indicating substantial costs in both canonical unary
+arithmetic and public evaluator dispatch. A native CPU sample showed pair
+operations, allocation and release, the append fast path, and bootstrap VM
+dispatch. Test general tail-recursion lowering first and keep the original
+call and exact results as the acceptance case.
+
+The VM now lowers guarded fixed-arity self tail calls in pure public regions.
+The image-certified binary addition path counts nonnegative whole operands
+and builds the same fresh unary result with its shared unit tail.
+
+Five alternating baseline and VM pairs used the same checked inputs on
+Apple Silicon, Rust 1.100.0 with optimization, and Python with Wasmtime 51.0.0.
+Native times cover only the prepared public evaluation. Python/Wasm times
+include UTF-8 delivery and result conversion in an initialized, reused evaluator.
+
+| Runtime | Match | Baseline median (range), ms | Candidate median (range), ms |
+| --- | --- | ---: | ---: |
+| Native | early | 5.119 (4.969–5.541) | 0.121 (0.116–0.163) |
+| Native | late | 5302.472 (5117.944–5449.386) | 24.785 (23.579–26.007) |
+| Python/Wasm | early | 8.756 (8.194–9.017) | 1.369 (1.228–1.522) |
+| Python/Wasm | late | 6604.570 (6578.878–6961.763) | 25.614 (25.444–25.719) |
+
+Samples in run order, milliseconds per match.
+
+| Runtime | Match | Baseline | Candidate |
+| --- | --- | --- | --- |
+| Native | early | 5.541 / 5.119 / 5.107 / 5.327 / 4.969 | 0.121 / 0.121 / 0.116 / 0.119 / 0.163 |
+| Native | late | 5302.472 / 5117.944 / 5449.386 / 5142.401 / 5388.559 | 26.007 / 24.148 / 23.579 / 25.102 / 24.785 |
+| Python/Wasm | early | 8.194 / 8.505 / 8.756 / 9.017 / 8.761 | 1.461 / 1.522 / 1.228 / 1.369 / 1.268 |
+| Python/Wasm | late | 6594.668 / 6961.763 / 6794.585 / 6604.570 / 6578.878 | 25.575 / 25.444 / 25.614 / 25.672 / 25.719 |
+
+The regular `1ms` suite reported 0.125 ms for the early hit and 23.084 ms
+for the late hit. The late hit remains above its 1 ms target. It still
+materializes a unary integer on every increment.
+
+All 300 native tests passed. The AOT emitter tests, Python embedding checks,
+and simulated reviewer integration passed. Baseline and candidate Python/Wasm
+runs agreed on Unicode character offsets, first-hit behavior, the empty
+needle, and the missing-clause error.
+
+Run `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 1ms` for the regular tier.
+For a focused comparison, pass the same `areas/rbel/benchmark-source-match.rbel.md`
+to each native binary with `--benchmark`. Run
+`python projects/writing-graders/benchmark_source_match.py PATH_TO_BRIDGE_WASM`
+for a warm bridge sample. Build the bridge with
+`areas/rbel/python-integration/build-wasm.sh`.
