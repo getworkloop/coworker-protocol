@@ -3053,3 +3053,7 @@ No runtime candidate was retained. Borrowed short operands, compiling interprete
 ## December 8. Text-read experiment outcome index
 
 The text-read investigation's failed and diagnostic experiments are indexed in its [results record](results/read-text-2026-12-08/README.md#experiment-outcome-index), with candidate patches, raw samples, tests, and observer limitations where available. The final generic rest-binding handoff was entered in a diagnostic run and passed focused native checks, but missed its predeclared screen (230.578 → 229.949 ms, three of five pairs faster) and was shelved. The disposable backquote-staging images showed headroom but changed observable behavior and are not a retained optimization. Neither the 1 ms small-file nor 10 ms larger-file target was met.
+
+## December 8. Text reads after the embedding merge
+
+On the benchmark branch merged with `main` at `dbe36a0`, after repairing the embedded-printer source certificate, one checked warm sample measured 50.199 s for 616 bytes and 101.662 s for 2 KiB. These are not paired comparisons or five-sample medians; both still miss their respective targets. [Baseline, build identity and focused checks](results/read-text-2026-12-08/README.md#recheck-after-the-embedding-merge)

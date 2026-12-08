@@ -201,3 +201,9 @@ The focused native test passed with AOT enabled and disabled, including admissio
 | Higher-order closure factory alone | Not prototyped: measured factory interval far below screen floor | [Factory profile](factory-profile/) |
 
 No runtime candidate in this investigation passed its screen. The fixed ASCII file benchmarks and the committed profiling evidence are the retained work; the original Unicode behavior remains a separate issue. The 616-byte and 2 KiB targets were not met.
+
+## Recheck after the embedding merge
+
+Current `main` at `dbe36a072ed71ac4f5e336ce3c094b68b6a0fdc7` already contains the same `std/io/read-text` definition. The benchmark branch was merged with that revision, retaining the reader tests and the main version of `stdlib.rbel.md`. The embedded-printer certificate was updated to the actual SHA-256 of that file (`339edf5b904b450ed689f45f0c4ed19657451374da383989fa71597effb3cdd5`); the generated `CANONICAL_PRS_IMAGE_SOURCES` flag is true. This re-enables the certified path after the prose changes on main and is not a text-read optimization.
+
+One optimized native sample per file on this updated tree, with full expected output checked before timing, measured **50.199 s** for 616 bytes and **101.662 s** for 2,048 bytes. Build: `nix develop --offline --command ./coworkers/rbel-bootstrap/build.sh`; release binary SHA-256 `f82d0a1ffa9d08e623b192c513cc366ffbb384a49bfa62c1d074a749e80d03a6`. These are individual warm samples on the merged tree with the certificate repair, not five-sample medians or a paired comparison against the earlier PR #115 baseline. Both remain above their 1 ms and 10 ms targets. Three reader tests, six printer-focused native tests, and all five compiler unit tests passed. [Raw results and focused test logs](main-after-119/).

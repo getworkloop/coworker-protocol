@@ -1,5 +1,8 @@
 # Standard library
 
+The standard library provides reusable functions for working with files,
+records, and other RBel values. Load it when a program needs these helpers.
+
 ## Read a text file
 
 `std/io/read-text` opens a file and returns its contents as a string, preserving
@@ -9,7 +12,8 @@ function reads text as data; it does not evaluate RBel code in the file.
 
 This uses Bel's character stream operations, so its performance depends on the
 current implementation. The caller should choose a file appropriate for the
-available memory. Opening or reading a file can raise an error.
+available memory. Opening or reading a file can raise an error. For example,
+`(std/io/read-text "notes.txt")` returns the file's text.
 
 ```rbel code
 (def std/io/read-text (path)
