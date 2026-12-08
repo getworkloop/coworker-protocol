@@ -8,11 +8,13 @@ Let a Codex coworker take part in a CWR conversation, keep its own working conte
 
 RBel CWR currently builds a prompt string and its Codex adapter uses turn input; wlp-mono offers working-history and synthetic-delivery precedents. PR #130 reports a synthetic action-delivery prototype. Verify current repository and PR state before choosing changes.
 
+The runtime keeps its records in memory. The first result covers a conversation during one runtime session. Durable storage and continuity after restart follow as separate work.
+
 Earlier wlp-mono changes addressed context transfer limits, synthetic history's effect on Codex accounting, compaction, and fragmented provider threads. The new implementation needs to establish how its smaller wake-up exchange behaves under those conditions.
 
 ## End State
 
-On its first and second requests in a conversation, an AI coworker receives the complete current request and a limited selection of shared messages and updates, with their authors and links. Codex receives this information as a matched synthetic tool call and result. The coworker can browse earlier shared history when its permissions allow and continue its own working context after a normal CWR or provider restart. If CWR cannot restore that context, it makes the gap clear. Replies and published progress appear in the shared conversation without exposing private working history.
+During one CWR runtime session, an AI coworker receives the complete current request and a limited selection of shared messages and updates, with their authors and links, on its first and second requests in a conversation. Codex receives this information as a matched synthetic tool call and result. The coworker can browse earlier shared history when its permissions allow and continue its own working context across requests. Replies and published progress appear in the shared conversation without exposing private working history.
 
 CWR records enough provenance to follow a shared reply to the request and coworker that produced it, and from there to a delegated action and its outcome. Authorized inspection of that trail does not require inserting the coworker's full working context into the shared conversation.
 
@@ -22,7 +24,7 @@ The caller requests work through CWR without starting or managing Codex. CWR sel
 
 - Use Codex for the coworker's execution.
 - On each request, provide the complete current request and a limited selection of shared messages and updates. Preserve authorship and links, and check permissions when the coworker browses earlier history.
-- Retain or restore compatible private context across normal restart; do not claim missing context was retained or replay completed work.
+- Keep each coworker's working context separate during the runtime session, and do not replay completed work.
 - Keep the complete current request available through preparation and compaction. Do not silently truncate large requests; report capacity limits and retain the original.
 - CWR enforces authority for the operations the coworker requests.
 - CWR manages Codex startup, delivery, result decoding, and shutdown for callers and coworker task logic.
@@ -35,7 +37,7 @@ Preserve the distinction between synthetic incoming delivery and genuine outgoin
 
 Let Codex manage its working context and keep original shared records in CWR for authorized browsing. Continue a compatible working conversation where possible. Measure how Codex accounts for synthetic exchanges rather than assuming a separate CWR budget matches its context use.
 
-Use isolated fixtures for restart and failure tests. Preserve live shared work and existing permissions.
+Use isolated fixtures for failure tests. Preserve live shared work and existing permissions.
 
 ## Escalation Conditions
 
@@ -47,9 +49,9 @@ No additional escalation conditions.
 
 In a real Codex integration, send the same coworker two requests in a shared conversation. Confirm it receives each complete request and a limited selection of shared messages and updates with their authors and links. Check that it can browse earlier history and give a coherent reply.
 
-### Restart and isolation {#verification_restart}
+### Working-context isolation {#verification_restart}
 
-Restart CWR or its provider between wakes and verify the coworker's own context is restored. Check separate coworker history, public versus private output, and an unavailable or incompatible history without replaying completed work.
+During the runtime session, check separate coworker histories and public versus private output. Verify that reading completed work does not repeat it.
 
 ### Inspect provenance {#verification_provenance}
 
@@ -65,7 +67,7 @@ Capture a matched synthetic tool call and result and verify the action is not du
 
 Run a longer real Codex conversation through compaction and observe how Codex accounts for and retains the synthetic exchanges. Confirm the coworker receives the complete current request and can browse earlier shared records. Test a large request, including behavior when it exceeds supported capacity: the original remains available and the limit is reported rather than silently truncating it. The access method for oversized requests remains an implementation question.
 
-Interrupt delivery before and after execution begins. Confirm recovery does not repeat a completed delegated action, and report any unknown outcome rather than assuming it completed or retrying it.
+Interrupt delivery before and after execution begins. Confirm the runtime does not repeat a completed delegated action, and report any unknown outcome rather than assuming it completed or retrying it.
 
 ## Activation / Revalidation
 

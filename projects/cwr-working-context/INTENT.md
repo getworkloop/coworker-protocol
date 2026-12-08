@@ -8,6 +8,8 @@ Let coworkers continue coherent work while people and other coworkers collaborat
 
 The [analysis](analysis.md) describes the model, wlp-mono precedent and RBel implementation gaps. The grader project reports a synthetic-delivery prototype in PR #130; its current status and applicability need verification. The current work focuses on Codex and supports the Motherboard milestone.
 
+CWR currently stores records in memory. The first Codex result covers two requests in one runtime session; durable storage and continuity after restart are the next result.
+
 ## End State
 
 When CWR calls on a coworker, it supplies the current request and a limited selection of shared messages and updates, with their authors and links. The coworker can browse earlier shared history when its permissions allow. It keeps its own working context separate from the shared conversation and other coworkers' histories. CWR records published replies and progress in the shared conversation with their origin and links.
@@ -46,7 +48,11 @@ No additional escalation conditions.
 
 ### First complete conversation {#verification_conversation}
 
-Verify that a coworker can respond twice, retain its working context across a restart, and browse shared history. Check that each request includes a limited selection of shared messages and updates, with their authors and links. Follow a shared reply back through its invocation and an actual delegated action to its outcome under applicable access rules.
+In one runtime session, verify that a coworker can respond twice, retain its working context, and browse shared history. Check that each request includes a limited selection of shared messages and updates, with their authors and links. Follow a shared reply back through its invocation and an actual delegated action to its outcome under applicable access rules.
+
+### Continuity after restart {#verification_restart_continuity}
+
+Once durable storage is available, restart CWR and verify that the shared records, provenance, and coworker's working context can be restored without repeating completed work.
 
 ### Growing conversations {#verification_growth}
 
