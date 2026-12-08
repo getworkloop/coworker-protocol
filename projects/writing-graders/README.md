@@ -46,7 +46,3 @@ projects/writing-graders/test_assessment_rbel.py` to check Unicode offsets,
 repeated clauses and rejected model outputs through the RBel Wasm host.
 Whitespace-only clauses use RBel’s `whitec` predicate (space, tab, newline
 and carriage return).
-
-The RBel VM's source-matching optimization improved the 1,000-character-gap
-benchmark, though the late match remains above its 1 ms target. See the
-[performance results](../rbel-performance/experiment-log.md#december-8-run-the-original-source-matcher-through-the-vm).

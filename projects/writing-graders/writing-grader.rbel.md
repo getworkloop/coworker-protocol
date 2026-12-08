@@ -7,8 +7,8 @@ or unclear. The result includes exact source spans so a reviewer can inspect
 and correct each judgment.
 
 Both model calls use Coworker Runtime ([[CWR]]) adapters. The host supplies
-HTTP and credentials, while the assessment owns the prompts, validation, and
-result.
+HTTP, credentials, and model endpoints, while the assessment owns the prompts,
+validation, and result.
 
 ## Read the model response
 
@@ -141,10 +141,10 @@ substrings.
 ```
 
 ```rbel code=voice-assess
-(def voice/assess (document model)
+(def voice/assess (document model responses-endpoint decisions-endpoint)
   (let prompt (append voice/segmentation-instructions
                       "DOCUMENT: " (json/encode document))
-    (let response (cwr/adapters/openresponses/create "https://openrouter.ai/api/v1/responses" model prompt)
+    (let response (cwr/adapters/openresponses/create responses-endpoint model prompt)
       (let message (voice/find-message (cdr (voice/field response "output")))
         (let content (voice/find-text (cdr (voice/field message "content")))
           (let parsed (json/decode content)
@@ -153,7 +153,7 @@ substrings.
                   (err 'invalid-clauses))
               (voice/validate-clauses (cdr clauses) 0)
               (let result (cwr/adapters/openrouter/decisions
-                    "https://openrouter.ai/api/alpha/decisions"
+                    decisions-endpoint
                     (list 'object
                       (list "model" "typesafe/jev-1.14-20261014")
                       (list "state" (list 'object (list "document" document)))

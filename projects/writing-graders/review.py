@@ -18,6 +18,8 @@ HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('VOICE_REVIEW_DIR', str(Path.home() / '.local/share/writing-graders/reviews'))).expanduser()
 JEV = 'typesafe/jev-1.14-20261014'
 SEGMENTER = os.environ.get('VOICE_SEGMENTER_MODEL', 'openai/gpt-6-luna')
+RESPONSES_ENDPOINT = 'https://openrouter.ai/api/v1/responses'
+DECISIONS_ENDPOINT = 'https://openrouter.ai/api/alpha/decisions'
 TOKEN = secrets.token_urlsafe(24)
 
 
@@ -43,8 +45,8 @@ class ReviewSession:
             raise ValueError('Build the RBel Wasm host first; see the writing-graders README.')
         def http(request):
             endpoints = {
-                'https://openrouter.ai/api/v1/responses': 'v1/responses',
-                'https://openrouter.ai/api/alpha/decisions': 'alpha/decisions',
+                RESPONSES_ENDPOINT: 'v1/responses',
+                DECISIONS_ENDPOINT: 'alpha/decisions',
             }
             path = endpoints.get(request.get('endpoint'))
             if path is None:
@@ -57,7 +59,10 @@ class ReviewSession:
 
     def assess(self, text):
         try:
-            result = self.runtime.run_text(HERE / 'writing-grader.rbel.md', 'voice/assess', text, SEGMENTER)
+            result = self.runtime.run_text(
+                HERE / 'writing-grader.rbel.md', 'voice/assess', text, SEGMENTER,
+                RESPONSES_ENDPOINT, DECISIONS_ENDPOINT,
+            )
         except ValueError as error:
             messages = {
                 'invalid-clauses': 'The model must return between 1 and 200 nonempty clauses.',

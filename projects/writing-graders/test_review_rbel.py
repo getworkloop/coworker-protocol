@@ -56,6 +56,21 @@ assert [x[0] for x in seen[2:]] == ["v1/responses", "alpha/decisions"]
 server.shutdown()
 server.server_close()
 
+# The grader uses endpoints chosen by its host, independent of the local
+# reviewer's OpenRouter configuration.
+endpoints = []
+def custom_http(request):
+    endpoints.append(request["endpoint"])
+    path = "v1/responses" if len(endpoints) == 1 else "alpha/decisions"
+    return fake_api(path, request["body"], "test-only")
+custom_runtime = review.ReviewSession("test-only").runtime
+custom_runtime.host.capabilities["http"] = custom_http
+custom_runtime.run_text(
+    review.HERE / "writing-grader.rbel.md", "voice/assess", text, "test-model",
+    "https://example.test/responses", "https://example.test/decisions",
+)
+assert endpoints == ["https://example.test/responses", "https://example.test/decisions"]
+
 # A reuse-enabled review owns its evaluator and its loaded program.
 with tempfile.TemporaryDirectory(prefix="rbel-review-session-") as temp:
     program = Path(temp) / "counter.rbel.md"
