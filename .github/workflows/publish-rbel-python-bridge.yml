@@ -1,0 +1,75 @@
+name: Publish RBel UTF-8 Python bridge preview
+
+on:
+  push:
+    branches: [codex/rbel-utf8-bridge-ci-publish]
+    paths: [.github/workflows/publish-rbel-python-bridge.yml]
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      RUST_VERSION: "1.100.0"
+      RELEASE_TAG: rbel-python-bridge-765780a
+    steps:
+      - name: Check out the release source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Build the optimized embedding module
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32-wasip1
+          export RUSTUP_TOOLCHAIN="$RUST_VERSION"
+          unset RBEL_AOT_DISABLE
+          mkdir dist
+          python3 -I coworkers/rbel-bootstrap/compile_bel.py "$RUNNER_TEMP/compiled.rs"
+          grep -Fxq 'const CANONICAL_PRS_IMAGE_SOURCES: bool = true;' "$RUNNER_TEMP/compiled.rs"
+          grep -Fxq 'const NATIVE: &[Entry] = &[' "$RUNNER_TEMP/compiled.rs"
+          RBEL_WASM="$PWD/dist/rbel-python-bridge.wasm" sh areas/rbel/python-integration/build-wasm.sh
+          { rustc -vV; python3 --version; } > dist/toolchain.txt
+
+      - name: Exercise the Python bridge and package the warm benchmark
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/rbel-python"
+          python="$RUNNER_TEMP/rbel-python/bin/python"
+          "$python" -m pip install -r areas/rbel/python-integration/requirements.txt
+          RBEL_WASM="$PWD/dist/rbel-python-bridge.wasm" \
+            "$python" areas/rbel/python-integration/test_embedding.py | tee dist/embedding-tests.log
+          VOICE_RBEL_WASM="$PWD/dist/rbel-python-bridge.wasm" \
+            "$python" projects/writing-graders/test_review_rbel.py | tee dist/reviewer-tests.log
+          cp areas/rbel/python-integration/{rbel_host.py,requirements.txt,benchmark_text_delivery.py} dist/
+          cp areas/rbel/benchmark-fixtures/host-text-review.md dist/
+          "$python" dist/benchmark_text_delivery.py | tee dist/python-bridge.tsv
+          bash .github/workflows/assets/package_rbel_python_bridge.sh
+          unzip -tq "dist/$RELEASE_TAG.zip"
+
+      - name: Attest the embedding Wasm and ZIP
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: |
+            dist/rbel-python-bridge.wasm
+            dist/${{ env.RELEASE_TAG }}.zip
+
+      - name: Publish the attested preview
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" \
+            "dist/$RELEASE_TAG.zip" dist/rbel-python-bridge.wasm dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "RBel Python bridge with direct UTF-8 input" --prerelease --latest=false \
+            --notes-file dist/README.md
