@@ -1,6 +1,6 @@
 # Check Codex conversation continuation
 
-This check runs the [two-request walkthrough](observed-roller-live.rbel.md)
+This check runs the [two-request walkthrough](cwr-codex-continuation.rbel.md)
 with a signed-in Codex CLI. It records the tool and history calls so it can
 check the coworker's private context and CWR's action trail.
 
@@ -9,7 +9,7 @@ nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/codex-continuatio
 ```
 
 ```rbel code=setup
-(load "observed-roller-live.rbel.md")
+(load "cwr-codex-continuation.rbel.md")
 
 (set continuation-check/tool-calls 0)
 (set continuation-check/browse-calls 0)

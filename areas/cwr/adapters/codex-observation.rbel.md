@@ -76,5 +76,5 @@ fails instead of silently starting a new working conversation.
       session-id instructions read-grants reply-grants)))
 ```
 
-The [Codex and Roller walkthrough](../../cwp/text-adventuring/observed-roller-live.rbel.md)
+The [Codex and Roller walkthrough](../../cwp/text-adventuring/cwr-codex-continuation.rbel.md)
 creates a graph and uses this provider for two requests.

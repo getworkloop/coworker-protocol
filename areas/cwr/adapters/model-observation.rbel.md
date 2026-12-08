@@ -139,5 +139,5 @@ The provider handles `respond_to--message` through that response path.
         (err 'unsupported-observed-action))))
 ```
 
-The [Codex and Roller walkthrough](../../cwp/text-adventuring/observed-roller-live.rbel.md)
+The [Codex and Roller walkthrough](../../cwp/text-adventuring/cwr-codex-continuation.rbel.md)
 uses this provider across two requests in the same graph.
