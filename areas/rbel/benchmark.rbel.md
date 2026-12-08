@@ -17,6 +17,8 @@ Each workload keeps its assigned bucket across runs. Report the median and range
 
 Run a bucket with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh <bucket>` or pass `all` to report every bucket, including empty ones. The `over-20ms` selector still runs the two original workflow phases. Running with no argument also builds and times the optimized correctness suite.
 
+Run the checked [616-byte](benchmark-read-text-1ms.rbel.md) and [2 KiB](benchmark-read-text-10ms.rbel.md) file reads with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh read-text`. These cases retain their 1 ms and 10 ms targets and run only when selected explicitly.
+
 For a single document sample, use `./coworkers/bin/rbel --benchmark areas/rbel/benchmark-0-micro.rbel.md`. The document command emits seconds per operation. The suite report uses nanoseconds, microseconds, milliseconds, or seconds according to the bucket.
 
 ## Sampling
@@ -34,7 +36,7 @@ set -eu
 case "$#:${1-}" in
     0:) tier=all; run_tests=yes ;;
     1:*) tier=$1; run_tests=no ;;
-    *) echo 'usage: bench.sh [all|bucket]' >&2; exit 2 ;;
+    *) echo 'usage: bench.sh [all|bucket|read-text]' >&2; exit 2 ;;
 esac
 build_dir=$(mktemp -d)
 trap 'rm -rf -- "$build_dir"' EXIT
@@ -122,15 +124,22 @@ def replay():
     return {record["phase"]: record["elapsed_seconds"] for record in result["phases"]}
 
 
+read_text_documents = {
+    "1ms": ("benchmark-read-text-1ms.rbel.md",),
+    "10ms": ("benchmark-read-text-10ms.rbel.md",),
+}
+
 selector, binary, scratch = sys.argv[1:]
 if selector == "all":
     selected = tuple(buckets)
+elif selector == "read-text":
+    selected = tuple(read_text_documents)
 elif selector == "over-20ms":
     selected = ("1s", "1min")
 elif selector in buckets:
     selected = (selector,)
 else:
-    sys.exit(f"usage: bench.sh [all|{'|'.join(buckets)}|over-20ms]")
+    sys.exit(f"usage: bench.sh [all|{'|'.join(buckets)}|over-20ms|read-text]")
 
 driver = Path("projects/cwp-launch/repro-dungeon-repl.py")
 replay_path = Path(scratch) / "replay.json"
@@ -141,14 +150,19 @@ if replay_needed:
 example_fence = re.compile(r"^```rbel[ \t]+[^\n]*?(?<!\S)example(?=[ \t]|$)", re.MULTILINE)
 
 
-def benchmark_documents(bucket):
-    for file in bucket.documents:
+def benchmark_documents(filenames):
+    for file in filenames:
         path = Path("areas/rbel") / file
         if example_fence.search(path.read_text()):
             yield path
 
 
-documents = {name: tuple(benchmark_documents(buckets[name])) for name in selected}
+documents = {
+    name: tuple(benchmark_documents(
+        read_text_documents[name] if selector == "read-text" else buckets[name].documents
+    ))
+    for name in selected
+}
 results = {name: defaultdict(list) for name in selected}
 for run in range(5):
     measurements = {name: [] for name in selected}

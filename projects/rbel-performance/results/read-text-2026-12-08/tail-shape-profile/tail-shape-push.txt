@@ -1,0 +1,1 @@
+{"library:append": 64, "library:atom": 8, "library:cadr": 16, "library:cddr": 16, "library:cons": 776, "library:map": 17, "library:no": 65, "library:reduce": 32, "library:rev": 1, "library:some": 9, "special:canonical-expansion": 317, "tail-lexical:op:rest=true": 16, "unknown-target": 370}
