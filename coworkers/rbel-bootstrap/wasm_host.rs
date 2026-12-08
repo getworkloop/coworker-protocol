@@ -163,3 +163,137 @@ pub unsafe extern "C" fn rbel_eval_documents_text(input: *const u8, size: usize,
     });
     write_result(result, output, capacity)
 }
+
+// Spike: keep a single evaluator alive across host turns.
+#[no_mangle]
+pub extern "C" fn spike_host_new() -> *mut RbelHost {
+    match RbelHost::new() {
+        Ok(host) => Box::into_raw(Box::new(host)),
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn spike_primitive_host_new() -> *mut RbelHost {
+    match RbelHost::new() {
+        Ok(mut host) => {
+            if host.evaluator.enable_spike_async().is_err() { return std::ptr::null_mut(); }
+            Box::into_raw(Box::new(host))
+        }
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_free(host: *mut RbelHost) {
+    if !host.is_null() { drop(Box::from_raw(host)); }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_eval(host: *mut RbelHost, input: *const u8, size: usize,
+                                        output: *mut u8, capacity: usize) -> i32 {
+    if host.is_null() { return i32::MIN; }
+    if (*host).evaluator.spike_suspended.is_some() || (*host).spike_output.is_some() { return i32::MIN; }
+    let source = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
+        Ok(source) => source, Err(_) => return i32::MIN,
+    };
+    let (failed, result) = match (*host).eval_json(source) {
+        Ok(value) => (false, value),
+        Err(error) => {
+            (*host).evaluator.spike_suspended = None;
+            (true, error)
+        }
+    };
+    write_spike_result(host, failed, result, output, capacity)
+}
+
+// Resume the saved reference interpreter stack with a decoded JSON value.
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_resume(host: *mut RbelHost, input: *const u8, size: usize,
+                                          output: *mut u8, capacity: usize) -> i32 {
+    if host.is_null() || (*host).spike_output.is_some() { return i32::MIN; }
+    let source = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
+        Ok(source) => source, Err(_) => return i32::MIN,
+    };
+    let mut consumed = false;
+    let result = (|| {
+        let value = json::request(&eval::list([eval::symbol("decode"), eval::text_value(source)]))?;
+        let (_, stack, results, machine) = (*host).evaluator.spike_suspended.take().ok_or("no pending request")?;
+        consumed = true;
+        let value = (*host).evaluator.runtime_call("mev", vec![stack, Value::pair(value, results), machine])?;
+        let encoded = json::request(&eval::list([eval::symbol("encode"), value]))?;
+        document_repl::bel_text(encoded)
+    })();
+    let (failed, text) = match result {
+        Ok(value) => (false, value),
+        Err(error) => {
+            if consumed { (*host).evaluator.spike_suspended = None; }
+            (true, error)
+        }
+    };
+    write_spike_result(host, failed, text, output, capacity)
+}
+
+// Preserve completed output when the caller needs a larger buffer.
+unsafe fn write_spike_result(host: *mut RbelHost, failed: bool, text: String,
+                             output: *mut u8, capacity: usize) -> i32 {
+    if text.len() > capacity || text.len() > i32::MAX as usize {
+        (*host).spike_output = Some((failed, text));
+        return i32::MIN;
+    }
+    std::ptr::copy_nonoverlapping(text.as_ptr(), output, text.len());
+    if failed { -(text.len() as i32) } else { text.len() as i32 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_take_output(host: *mut RbelHost, output: *mut u8, capacity: usize) -> i32 {
+    if host.is_null() { return i32::MIN; }
+    let Some((failed, text)) = (*host).spike_output.take() else { return i32::MIN; };
+    write_spike_result(host, failed, text, output, capacity)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_pending(host: *const RbelHost) -> i32 {
+    if host.is_null() { return -1; }
+    i32::from((*host).evaluator.spike_suspended.is_some())
+}
+
+// Deliver an asynchronous host failure with the same error prefix as a synchronous call.
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_resume_error(host: *mut RbelHost, input: *const u8, size: usize,
+                                                output: *mut u8, capacity: usize) -> i32 {
+    if host.is_null() || (*host).spike_output.is_some() { return i32::MIN; }
+    let message = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
+        Ok(message) => message, Err(_) => return i32::MIN,
+    };
+    let Some((name, _, _, _)) = &(*host).evaluator.spike_suspended else { return i32::MIN; };
+    let host_error = format!("host capability {name}: {message}");
+    let formatted = (*host).evaluator.error_text(eval::symbol(&host_error));
+    let error = format!("Bel evaluator: {formatted}");
+    (*host).evaluator.spike_suspended = None;
+    write_spike_result(host, true, error, output, capacity)
+}
+
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_request_id(host: *const RbelHost) -> u64 {
+    if host.is_null() || (*host).evaluator.spike_suspended.is_none() { return 0; }
+    (*host).evaluator.spike_request_id
+}
+
+// A request identifier prevents an old response from resuming a later request.
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_resume_checked(host: *mut RbelHost, request_id: u64,
+                                                   input: *const u8, size: usize,
+                                                   output: *mut u8, capacity: usize) -> i32 {
+    if request_id == 0 || spike_host_request_id(host) != request_id { return i32::MIN; }
+    spike_host_resume(host, input, size, output, capacity)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_resume_error_checked(host: *mut RbelHost, request_id: u64,
+                                                         input: *const u8, size: usize,
+                                                         output: *mut u8, capacity: usize) -> i32 {
+    if request_id == 0 || spike_host_request_id(host) != request_id { return i32::MIN; }
+    spike_host_resume_error(host, input, size, output, capacity)
+}

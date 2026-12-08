@@ -12,8 +12,14 @@ The experimental Python CWR interface runs the OpenResponses and OpenRouter Deci
 
 ## End state
 
-Hosts can run multiple RBel programs with explicit bindings, receive results and errors, and restrict services. Rust and Python are the first hosts; JavaScript follows.
+Hosts can run multiple RBel programs with explicit bindings, receive results and errors, and restrict services. Host capabilities support asynchronous completion across Rust, Python, and TypeScript; immediately completed operations remain usable. TypeScript runs in Node and Cloudflare Workers. A TypeScript writing reviewer will use CWR after that boundary is proven.
+
+## Async host direction
+
+Test RBel's existing continuation and scheduling mechanisms first. Prove that an RBel host call can return control to the host and later resume with a result or error in both Node and Cloudflare Workers before choosing the Wasm mechanism. Then apply a compatible contract to Rust and Python. Complete responses are the first target; streaming remains follow-up work.
+
+Existing file and process streams have stateful operations. Their migration scope is undecided: use the prototype and a representative stream operation to assess the work before deciding. Do not assume that a Worker can provide native subprocesses.
 
 ## Verification
 
-Exercise callbacks and failures, run multiple programs, call the model adapters, and verify review persistence. Revisit the boundary when runtime capabilities or CWP contracts change.
+Exercise async completion and failures across hosts, run multiple programs, and verify Node and Workers behavior. The later reviewer should preserve original classifications and corrections. Revisit the boundary when runtime capabilities or CWP contracts change.

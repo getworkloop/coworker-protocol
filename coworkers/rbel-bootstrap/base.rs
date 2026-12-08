@@ -670,6 +670,12 @@ impl Evaluator {
             fixed_quasiquote: None,
             #[cfg(rbel_startup_images)]
             repl_field_bindings: None,
+            #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+            spike_applyprim: None,
+            #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+            spike_suspended: None,
+            #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+            spike_request_id: 0,
             streams: Default::default(), capabilities: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
@@ -1363,6 +1369,31 @@ impl Evaluator {
                     }
                 }
                 Step::Call(Value::Closure(closure), mut arguments) => {
+                    // The bundled dispatcher receives the reference evaluator's
+                    // pending stack, results and scheduler state as arguments.
+                    // Retain those values before the synchronous host call.
+                    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+                    if arguments.len() == 5
+                        && self.spike_applyprim.as_ref().is_some_and(|target| Rc::ptr_eq(target, &closure))
+                        && matches!(&arguments[0], Value::Symbol(name) if name.as_ref() == "rbel/capability")
+                    {
+                        let args = proper_list(arguments[1].clone())?;
+                        if args.len() > 2 { return Err("too many arguments to bootstrap primitive".into()); }
+                        let first = args.first().unwrap_or(&Value::Nil);
+                        let second = args.get(1).unwrap_or(&Value::Nil);
+                        let name = match first {
+                            Value::Symbol(name) => name.to_string(),
+                            value => super::super::document_repl::bel_text(value.clone())
+                                .map_err(|_| "capability name must be text or a symbol".to_string())?,
+                        };
+                        self.spike_request_id = self.spike_request_id.checked_add(1)
+                            .ok_or("capability request identifier exhausted")?;
+                        self.spike_suspended = Some((name.clone(), arguments[2].clone(), arguments[3].clone(), arguments[4].clone()));
+                        step = Step::Done(list([symbol("object"),
+                            list([text_value("capability"), text_value(&name)]),
+                            list([text_value("request"), second.clone()])]));
+                        continue;
+                    }
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     if let Some(plan) = closure.aot.get() {
                         if plan.dependencies == self.compiler_dependencies()
