@@ -175,3 +175,29 @@ The 2.5–2.6 ms measured factory total is well below the approximately 9 ms gro
 ## Captured tail-operator census
 
 A count-only observer on the original eight-item workload found 370 unrecognized closure targets at the general library boundary. Sixteen had a rest parameter and a body headed by the captured operator `op`; these correspond to the callable shape produced by `cor`. The `set` control had ten unknown targets and no such captured-operator shapes. A 16-byte real file read produced 1,063 unknown targets, including 57 `op`-headed rest closures and 33 `f`-headed closures. Outputs matched uninstrumented controls. These are counts, not elapsed times, and the observer classifies source shape rather than proving which callable or branch executes. Captured operators may be macros, so operands cannot be evaluated eagerly. [Observer and counts](tail-shape-profile/).
+
+## General rest-binding and public-body handoff
+
+Hypothesis: for an ordinary public closure with a single symbol rest parameter, the original evaluator's parameter binding can be prepared directly while preserving the original argument spine, and its unchanged body and freshly constructed public environment can be handed back to the ordinary public evaluator. This general evaluator path could remove interpreter setup around captured-operator closures without evaluating macro operands, compiling the returned closure, or replaying effects. Only trusted bundled interpreter dependencies, an intact public library/globe, a bounded ordinary stack, a valid proper pair-cell environment, a nonliteral symbol parameter, and the existing no-other-process and no-location path are eligible; all other cases fall back before effects. Preserve the actual environment cell ordering and sharing, body/source identity, lazy evaluation, dynamic handlers and public continuation. Screen five alternating `captured-list-push-8` pairs after a prime against the current committed baseline, requiring 4% median gain and four improving pairs; `set` is a control. First verify fast admission, original rest-spine identity, lazy macro behavior, malformed and cyclic fallback, mutation, and errors. A passing screen requires fresh confirmation, both real file benchmarks, native/Wasm and wider semantic and performance guardrails.
+
+The focused native test passed with AOT enabled and disabled, including admission, rest-list identity, one mutation effect, a dynamic error handler, a lazy callback, and shared closure-environment cells. This is not a complete semantic audit. Five alternating warm pairs, excluding the prime, gave `push` medians of 230.578 ms baseline and 229.949 ms candidate (0.27% improvement), with three of five pairs faster. The `set` control changed from 10.908 to 11.523 ms (5.63% slower). The baseline samples varied substantially; this screen does not establish a speedup. A separate count-only run returned the expected output and recorded 40 handoffs (16 `args`, 8 `body`, 16 `fs`), confirming that the path was entered in that diagnostic run. The candidate missed the predeclared 4% threshold and was shelved without full-file, broad native, or Wasm validation. [Candidate, observer, tests and raw samples](rest-handoff-screen/).
+
+## Experiment outcome index
+
+| Experiment | Outcome | Evidence |
+| --- | --- | --- |
+| Borrow short operand-list links | Rejected: 1.82% component gain, below 4% screen | [Short-list screen](short-screen/) |
+| Compile private primitive dispatcher | Rejected: 0.47% component gain | [Primitive dispatcher](applyprim-screen/) |
+| Compile private macro dispatcher | Rejected: 3.24% over extended screen | [Macro dispatcher](applym-screen/) |
+| Compile shared macro-expansion helpers | Rejected: 1.38% component gain | [Expansion helpers](expansion-screen/) |
+| Four inline scope slots | Rejected: 3.27% component gain | [Scope screen](scope4-screen/) |
+| Box pair expansion metadata | Rejected: component median 1.18% slower | [Pair metadata](boxed-pair-screen/) |
+| Compile general public-call dispatcher | Rejected: 3.74% component gain | [Call dispatcher](applylit-screen/) |
+| General rest-argument region entry | Rejected: 0.04% component gain | [Rest-region screen](rest-region-screen/) |
+| General rest-binding handoff | Rejected: 0.27% component gain, three of five pairs faster | [Rest handoff](rest-handoff-screen/) |
+| Backquote staging | Diagnostic only: changed macro bodies and did not preserve all live semantics | [Staging evidence](bquote-profile/) |
+| Precise library-guard invalidation | Not prototyped: measured gross opportunity far below screen floor | [Guard cost](guard-cost.log) |
+| Cache repeated region declines | Not prototyped: measured gross opportunity far below screen floor | [Decline timing](region-time-8-0.txt) |
+| Higher-order closure factory alone | Not prototyped: measured factory interval far below screen floor | [Factory profile](factory-profile/) |
+
+No runtime candidate in this investigation passed its screen. The fixed ASCII file benchmarks and the committed profiling evidence are the retained work; the original Unicode behavior remains a separate issue. The 616-byte and 2 KiB targets were not met.
