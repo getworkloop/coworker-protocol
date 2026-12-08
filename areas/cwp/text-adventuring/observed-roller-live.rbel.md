@@ -19,12 +19,12 @@ coworker that can roll a die when the game master requests it.
 ```
 
 ```rbel code=pack
-(set cwr-codex-continuation/gm (put 'default_integration '(gm-codex-integration) text-adventuring/gm-definition))
+(set cwr-codex-continuation/coworkers/gm (put 'default_integration '(gm-codex-integration) text-adventuring/gm-definition))
 (set cwr-codex-continuation/pack
   (cwp/define-pack
     (list '(ref observed-adventure)
           (list 'includes (list (list 'roller roller/pack)))
-          (list 'coworkers (list text-adventuring/you-definition cwr-codex-continuation/gm))
+          (list 'coworkers (list text-adventuring/you-definition cwr-codex-continuation/coworkers/gm))
           '(parameters ((scenario record)))
           (list 'resources text-adventuring/resources)
           '(capabilities (create--conversation send-message read-resource respond_to--message
