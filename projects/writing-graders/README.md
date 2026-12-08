@@ -1,5 +1,29 @@
 # Writing graders
 
+## Whole-text writing grade
+
+The experimental `grade--writing` CWR action takes text and returns a `grades`
+list with one active-voice score, confidence, and reason. The rubric is +3 for
+all active voice, +2 majority, +1 an even split, -1 minority, -2 barely any,
+-3 none, and 0 ungradable. The Codex provider delivers the action as an
+injected synthetic tool result and starts the model turn with no user input.
+
+From a development shell, run the controlled CWR action check:
+
+```sh
+./coworkers/bin/rbel projects/writing-graders/grade-writing-check.rbel.md
+```
+
+To run a public example against the configured Codex provider:
+
+```sh
+WRITING_GRADE_TEXT='The team shipped the release.' ./coworkers/bin/rbel projects/writing-graders/grade-writing-live.rbel.md
+```
+
+This uses a temporary in-memory CWR graph and a fresh Codex thread per action;
+it is not yet installed as a persistent workspace service. The submitted text
+is sent to the configured model provider.
+
 ## Local active-voice review
 
 From the repository root, with the development shell and `OPENROUTER_API_KEY`
