@@ -1,0 +1,88 @@
+name: Publish optimized RBel Python bridge preview
+
+on:
+  push:
+    branches: [codex/rbel-fast-bridge-ci-publish]
+    paths: [.github/workflows/publish-rbel-python-bridge.yml]
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      RUST_VERSION: "1.100.0"
+      RELEASE_TAG: rbel-python-bridge-06e39d0
+      RELEASE_SOURCE: 06e39d0e1e5083567b37a0914e95017ed9d8ad9d
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Verify release source and compile the optimized Wasm
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$RELEASE_SOURCE"
+          git diff --exit-code "$RELEASE_SOURCE" HEAD -- . \
+            ':(exclude).github/workflows/publish-rbel-python-bridge.yml' \
+            ':(exclude).github/workflows/assets/package_rbel_python_bridge.sh'
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32-wasip1
+          export RUSTUP_TOOLCHAIN="$RUST_VERSION"
+          unset RBEL_AOT_DISABLE
+          mkdir dist
+          python3 -I coworkers/rbel-bootstrap/compile_bel.py "$RUNNER_TEMP/compiled.rs"
+          grep -Fxq 'const CANONICAL_PRS_IMAGE_SOURCES: bool = true;' "$RUNNER_TEMP/compiled.rs"
+          grep -Fxq 'const NATIVE: &[Entry] = &[' "$RUNNER_TEMP/compiled.rs"
+          RBEL_WASM="$PWD/dist/rbel-python-bridge.wasm" sh areas/rbel/python-integration/build-wasm.sh
+          { rustc -vV; python3 --version; } > dist/toolchain.txt
+
+      - name: Test the bridge and package both benchmarks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/rbel-python"
+          python="$RUNNER_TEMP/rbel-python/bin/python"
+          "$python" -m pip install -r areas/rbel/python-integration/requirements.txt
+          "$python" -m pip show wasmtime >> dist/toolchain.txt
+          RBEL_WASM="$PWD/dist/rbel-python-bridge.wasm" \
+            "$python" -B areas/rbel/python-integration/test_embedding.py | tee dist/embedding-tests.log
+          VOICE_RBEL_WASM="$PWD/dist/rbel-python-bridge.wasm" \
+            "$python" -B projects/writing-graders/test_review_rbel.py | tee dist/reviewer-tests.log
+          cp areas/rbel/python-integration/{rbel_host.py,requirements.txt,benchmark_text_delivery.py} dist/
+          cp areas/rbel/benchmark-fixtures/host-text-review.md dist/
+          mkdir -p dist/areas/rbel/python-integration dist/projects/writing-graders
+          cp dist/rbel_host.py dist/areas/rbel/python-integration/
+          cp areas/rbel/benchmark-source-match.rbel.md dist/areas/rbel/
+          cp projects/writing-graders/benchmark_source_match.py dist/projects/writing-graders/
+          "$python" -B dist/benchmark_text_delivery.py | tee dist/python-bridge.tsv
+          "$python" -B dist/projects/writing-graders/benchmark_source_match.py \
+            dist/rbel-python-bridge.wasm --gaps 100 1000 8000 --samples 10 | tee dist/source-match.tsv
+          bash .github/workflows/assets/package_rbel_python_bridge.sh
+          unzip -tq "dist/$RELEASE_TAG.zip"
+
+      - name: Attest the Wasm and ZIP
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: |
+            dist/rbel-python-bridge.wasm
+            dist/${{ env.RELEASE_TAG }}.zip
+
+      - name: Publish the attested preview
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" \
+            "dist/$RELEASE_TAG.zip" dist/rbel-python-bridge.wasm dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SOURCE" \
+            --title "RBel Python/Wasm bridge with faster warm calls" --prerelease --latest=false \
+            --notes-file dist/README.md
