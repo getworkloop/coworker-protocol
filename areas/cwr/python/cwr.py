@@ -24,8 +24,8 @@ class CwrRuntime:
     def responses(self, endpoint, model, input):
         return self.run_adapter("cwr/adapters/openresponses/create", endpoint, model, input)
 
-    def decisions(self, request):
-        return self.run_adapter("cwr/adapters/openrouter/decisions", request)
+    def decisions(self, endpoint, request):
+        return self.run_adapter("cwr/adapters/openrouter/decisions", endpoint, request)
 
     def run_adapter(self, function, *args):
         return self.run(ROOT / "areas/cwr/adapters/openresponses.rbel.md", function, *args)

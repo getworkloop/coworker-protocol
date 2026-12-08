@@ -62,8 +62,8 @@ spec.loader.exec_module(cwr)
 requests = []
 runtime = cwr.CwrRuntime(wasm, lambda request: (requests.append(request) or {"ok": True}))
 assert runtime.responses("https://example.test/responses", "test-model", "hello") == {"ok": True}
-assert runtime.decisions({"model": "jev", "questions": {}}) == {"ok": True}
+assert runtime.decisions("https://example.test/decisions", {"model": "jev", "questions": {}}) == {"ok": True}
 assert requests[0]["body"] == {"model": "test-model", "input": "hello"}
-assert requests[1]["endpoint"] == "https://openrouter.ai/api/alpha/decisions"
+assert requests[1]["endpoint"] == "https://example.test/decisions"
 assert requests[1]["body"]["model"] == "jev"
 print("EMBEDDING_TESTS_OK")
