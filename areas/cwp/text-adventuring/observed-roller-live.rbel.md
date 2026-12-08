@@ -35,32 +35,16 @@ coworker that can roll a die when the game master requests it.
 
 ## Connect the coworker's tools
 
-The history wrapper counts reads so the walkthrough can check that Codex
-actually browsed the conversation. The Roller callback submits the action
-through CWR and records the returned value for comparison with the next reply.
+The callback sends a tool request through CWR and returns Roller's value to
+Codex. The grants allow the game master to request the roll, Roller to execute
+it, and the game master to read the outcome.
 
-```rbel code=tool-callbacks
-(set cwr-codex-continuation/tool-calls 0)
-(set cwr-codex-continuation/browse-calls 0)
-(set cwr-codex-continuation/original-browse cwr/browse-shared-messages)
-(def cwr-codex-continuation/browse (session conversation before grants)
-  (set cwr-codex-continuation/browse-calls (+ cwr-codex-continuation/browse-calls 1))
-  (cwr-codex-continuation/original-browse session conversation before grants))
-(set cwr/browse-shared-messages cwr-codex-continuation/browse)
-(set cwr-codex-continuation/value nil)
-(set cwr-codex-continuation/parent nil)
-(set cwr-codex-continuation/tool-invocation nil)
-(def cwr-codex-continuation/trace (event)
-  (if (id 'resolved (car event))
-      (set cwr-codex-continuation/tool-invocation (last event))))
+```rbel code=roller-callback
 (def cwr-codex-continuation/roll (session invocation name call-id arguments)
-  (set cwr-codex-continuation/tool-calls (+ cwr-codex-continuation/tool-calls 1))
-  (set cwr-codex-continuation/parent invocation)
   (let outcome (safe (cwr/run-model-tool session invocation name call-id arguments
-                        '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant) cwr-codex-continuation/trace))
+                        '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant)))
     (if (and outcome (= 200 (std/field outcome 'status_code)))
-        (do (set cwr-codex-continuation/value (std/field (std/field outcome 'result) 'value))
-            (list t (prs cwr-codex-continuation/value)))
+        (list t (prs (std/field (std/field outcome 'result) 'value)))
         (list nil "CWR rejected the roll."))))
 ```
 
@@ -131,49 +115,23 @@ the reply. It returns the reply text after CWR completes the invocation.
       (std/field (std/field outcome 'result) 'reply_message_ref) 'latest '(you-read-grant)) 'data) 'text)))
 ```
 
-The first request asks the game master to browse the conversation and call
-Roller. Its shared reply contains only `READY`; the roll remains in its own
-working conversation. The second request asks for that roll without another
-tool call.
+The first request asks the game master to call Roller for a d20 roll with
+seed 7. Its reply contains only `READY`; the roll stays in the coworker's
+working conversation.
 
-```rbel code=two-requests
-(cwr/send-message cwr-codex-continuation/session cwr-codex-continuation/conversation
-  '((send_id "earlier") (text "The path begins beside a river.")) '(you-invocation-grant))
-(set cwr-codex-continuation/first (cwr-codex-continuation/send "first" "First use cwr_browse_conversation to read the shared conversation. Then use Roller to roll a d20 with seed 7. Remember the returned value for a later turn. For this reply say exactly READY."))
-(set cwr-codex-continuation/first-child (car codex/server))
-(set cwr-codex-continuation/first-thread (cadr (car codex/threads)))
-(set cwr-codex-continuation/second (cwr-codex-continuation/send "second" "What number did Roller return when you rolled the die in your previous response? Reply with only that number. Do not call any tools."))
+```rbel example=first-request
+(cwr-codex-continuation/send "first" "Use Roller to roll a d20 with seed 7. Remember the returned value for a later turn. For this reply say exactly READY.")
+=> "READY"
 ```
 
-## Check the result
+The second request asks for that roll without another tool call. Roller returns
+8 for a d20 with seed 7.
 
-The requests must use the same Codex thread, and the second reply must match
-the first tool result. The graph also records the Roller invocation and its
-parent. History reads require a grant.
-
-```rbel code=verify
-(if (no (and (id cwr-codex-continuation/first-child (car codex/server))
-             (= cwr-codex-continuation/first-thread (cadr (car codex/threads)))
-             (= 1 (len codex/threads))))
-    (err 'observed-thread-not-reused))
-(codex/shutdown)
-(if (no (= cwr-codex-continuation/first "READY")) (err 'observed-first-reply))
-(if (no (= cwr-codex-continuation/tool-calls 1)) (err 'observed-tool-count))
-(if (no (> cwr-codex-continuation/browse-calls 0)) (err 'observed-browse-not-called))
-(if (no (= cwr-codex-continuation/second (prs cwr-codex-continuation/value))) (err 'observed-private-context-lost))
-(let gm-session (cwr/open-session 'cwr-codex-continuation-runtime cwr-codex-continuation/graph 'gm 'gm-codex-integration)
-  (withs (record (std/field (cwr/read-resource gm-session cwr-codex-continuation/tool-invocation
-                              'latest '(gm-read-grant)) 'data)
-          history (cwr/browse-shared-messages gm-session cwr-codex-continuation/conversation nil '(gm-read-grant))
-          earlier (cwr/browse-shared-messages gm-session cwr-codex-continuation/conversation 2 '(gm-read-grant)))
-    (if (no (and (= cwr-codex-continuation/parent (std/field record 'parent_invocation_ref))
-                 (id 'gm (std/field record 'caller_ref))))
-        (err 'observed-provenance-mismatch))
-    (if (no (and (= 4 (len (std/field history 'messages)))
-                 (= 1 (std/field history 'start))
-                 (= 2 (len (std/field earlier 'messages)))
-                 (no (safe (cwr/browse-shared-messages gm-session cwr-codex-continuation/conversation nil nil)))))
-        (err 'observed-history-check-failed))))
-(set cwr/browse-shared-messages cwr-codex-continuation/original-browse)
-(pr "One CWR graph retained the coworker's private tool result across two requests." (list \lf))
+```rbel example=second-request
+(cwr-codex-continuation/send "second" "What number did Roller return when you rolled the die in your previous response? Reply with only that number. Do not call any tools.")
+=> "8"
 ```
+
+The [continuation check](codex-continuation-check.rbel.md) runs both requests
+and checks the thread, shared history, and recorded Roller action. It also
+shuts down the Codex process after the check.
