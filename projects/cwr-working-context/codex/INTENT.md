@@ -10,6 +10,8 @@ RBel CWR currently builds a prompt string and its Codex adapter uses turn input;
 
 The runtime keeps its records in memory. The first result covers a conversation during one runtime session. Durable storage and continuity after restart follow as separate work.
 
+The runtime's fixture grants check a coworker and permitted operations. The fuller CWP authority model, including target-scoped grants, is outside this work.
+
 Earlier wlp-mono changes addressed context transfer limits, synthetic history's effect on Codex accounting, compaction, and fragmented provider threads. The new implementation needs to establish how its smaller wake-up exchange behaves under those conditions.
 
 ## End State
@@ -26,7 +28,7 @@ The caller requests work through CWR without starting or managing Codex. CWR sel
 - On each request, provide the complete current request and a limited selection of shared messages and updates. Preserve authorship and links, and check permissions when the coworker browses earlier history.
 - Keep each coworker's working context separate during the runtime session, and do not replay completed work.
 - Keep the complete current request available through preparation and compaction. Do not silently truncate large requests; report capacity limits and retain the original.
-- CWR enforces authority for the operations the coworker requests.
+- Route coworker requests through CWR's existing grant checks.
 - CWR manages Codex startup, delivery, result decoding, and shutdown for callers and coworker task logic.
 
 ## Judgement Guidance
@@ -57,7 +59,7 @@ During the runtime session, check separate coworker histories and public versus 
 
 Have the coworker perform a real delegated action and publish a reply. Follow the recorded links from the shared reply to its originating invocation, coworker, delegated action and outcome. Verify an authorized participant can inspect the records without re-executing the action or receiving the full private working conversation, and that existing access rules govern inspection.
 
-Request and publish through CWR without provider-specific code in the caller or task. Check the coworker can use permitted operations and that CWR rejects an operation the invocation is not authorized to perform.
+Request and publish through CWR without provider-specific code in the caller or task. Check that the existing fixture grant checks allow a permitted operation and reject an operation without the required grant.
 
 ### Wire and authority {#verification_delivery}
 

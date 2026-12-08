@@ -42,6 +42,8 @@ CWR admits a request, identifies its caller and target, checks the applicable pe
 
 The caller requests an action through CWR without fetching, starting, or managing the recipient's integration. CWR selects the configured integration, dispatches the action, and returns its outcome. The selected coworker can discover and use operations supported by its integration and permitted for the invocation; CWR checks authority when an operation runs. Integration support alone does not grant access.
 
+The current RBel runtime checks fixture grants as operation allowlists. This adapter work uses those checks; implementing the fuller CWP authority model, including target-scoped grants, is separate work.
+
 Coworkers publish replies and progress through CWR in the same way. CWR records and routes the contribution under the applicable permissions, so the coworker need not know how the conversation is delivered.
 
 An adapter translates between that contract and a particular execution environment. A software coworker can receive structured input and return structured output directly. An AI adapter must also represent the invocation, context, available operations, and completion mechanism in the provider’s protocol. That representation should not change who requested the work or grant the caller the authority of a direct model user.

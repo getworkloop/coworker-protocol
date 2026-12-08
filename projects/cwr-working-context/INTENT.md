@@ -10,6 +10,8 @@ The [analysis](analysis.md) describes the model, wlp-mono precedent and RBel imp
 
 CWR currently stores records in memory. The first Codex result covers two requests in one runtime session; durable storage and continuity after restart are the next result.
 
+The current runtime checks fixture grants as operation allowlists. The fuller CWP authority model, including target-scoped grants, is separate work.
+
 ## End State
 
 When CWR calls on a coworker, it supplies the current request and a limited selection of shared messages and updates, with their authors and links. The coworker can browse earlier shared history when its permissions allow. It keeps its own working context separate from the shared conversation and other coworkers' histories. CWR records published replies and progress in the shared conversation with their origin and links.
@@ -62,7 +64,7 @@ Check a longer conversation through Codex compaction. Verify the coworker can st
 
 Exercise direct structured actions through CWR.
 
-Verify a caller can request an action and receive its outcome without provider-specific code. Check that available operations reflect both integration support and the invocation's grants, and that CWR rejects an unauthorized operation.
+Verify a caller can request an action and receive its outcome without provider-specific code. Check that CWR's existing fixture grant checks allow a permitted operation and reject an operation without the required grant.
 
 ## Activation / Revalidation
 
