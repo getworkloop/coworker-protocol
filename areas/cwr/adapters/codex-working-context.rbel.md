@@ -16,11 +16,8 @@ wake, not Codex tokens.
 
 ## Prepare the wake
 
-The observation and browse tool use the same snapshot. A queued response
-therefore cannot read messages which arrived after the message it answers.
-A browse index starts at one for the oldest earlier message. An optional
-offset selects a chunk within the record. The current invocation and source
-are also available in chunks if provider compaction removes details.
+Wake preparation and browsing share a snapshot. Both read through the
+executing coworker’s CWR session and carry each record’s reference.
 
 ```rbel code=codex-observation
 (load "../runtime.rbel.md")
@@ -33,7 +30,14 @@ are also available in chunks if provider compaction removes details.
 
 (def cwr/working-record (session ref at grants)
   (list (list 'ref ref) (list 'data (cwr/working-read session ref at grants))))
+```
 
+### Encode records for Codex
+
+The wire format uses JSON. Action inputs preserve the distinction between
+strings, symbols, characters, and lists.
+
+```rbel code=codex-record-json
 (def cwr/working-json (value (o typed))
   (if (no value) 'null
       (symbol value) (if typed (list 'array "symbol" (nom value)) (nom value))
@@ -52,7 +56,14 @@ are also available in chunks if provider compaction removes details.
 
 (def cwr/working-record-text (record)
   (json/encode (cwr/working-json record)))
+```
 
+### Bound the recent records
+
+Take the newest references up to the requested count. Keep each encoded
+record that fits the per-record limit and leave longer records available to browse.
+
+```rbel code=codex-recent-records
 (def cwr/working-text-within (text blocks)
   (while (and text (> blocks 0))
     (set text (drop 100 text))
@@ -63,7 +74,15 @@ are also available in chunks if provider compaction removes details.
   (keep (fn (text) (cwr/working-text-within text 20))
     (map (fn (ref) (cwr/working-record-text (cwr/working-record session ref at grants)))
       (rev (first count (rev refs))))))
+```
 
+### Read the source checkpoint
+
+Read the source and earlier shared records at the source message’s checkpoint.
+A queued response sees the conversation as it stood when that message arrived.
+Read the response invocation and its original request at admission.
+
+```rbel code=codex-source-snapshot
 (def cwr/working-snapshot (session parent source conversation grants)
   (withs (at (caddr source)
           current (cwr/working-record session source at grants)
@@ -77,7 +96,14 @@ are also available in chunks if provider compaction removes details.
           (list (list (list 'invocation_ref parent) (list 'invocation response)
                       (list 'input request))
                 current))))
+```
 
+### Assemble the wake
+
+The current invocation and source must fit on their own. Add recent records
+when the combined payload fits the delivery limit.
+
+```rbel code=codex-wake-delivery
 (def cwr/working-delivery (request messages count progress progress-count)
   (json/encode
     (list 'object (list "request" (cwr/working-json (car request)))
@@ -134,7 +160,16 @@ Codex history is published with the reply.
                         (or (std/field tool 'description)
                             (append "Request " (std/field tool 'name) " through CWR."))
                         (std/field tool 'input)))))))))
+```
 
+### Read shared records in chunks
+
+Each browse call checks the session’s read grant. An index starts at one for
+the oldest record of its kind. An offset starts at zero and selects a chunk
+of the record. The same chunk format lets Codex recover the current request
+after compaction.
+
+```rbel code=codex-browse-records
 (def cwr/working-chunk (value offset)
   (if (no (and (int offset) (<= 0 offset 1000)))
       (err 'invalid-working-context-offset))
@@ -162,7 +197,15 @@ Codex history is published with the reply.
               (cwr/working-chunk
                 (cwr/working-record session (nth index records) at grants) offset)
               (err 'shared-message-index-unavailable))))))
+```
 
+### Dispatch the tool call
+
+Route history tools to the snapshot and delegated tools through CWR’s
+invocation path. If a delegated action’s outcome is unknown, tell Codex
+that CWR retained the action and that it must avoid retrying it.
+
+```rbel code=codex-dispatch-tool
 (def cwr/working-tool-call (session parent snapshot read-grants request-grants execution-grants name call-id args)
   (eif result
        (if (mem name '("cwr.browse_conversation" "cwr.browse_progress" "cwr.read_current_request"))
@@ -181,9 +224,14 @@ Codex history is published with the reply.
 Each provider registration remembers which graph, coworker, integration and
 conversation have used a thread. CWR supplies a stable in-process graph ID,
 including when two graphs use the same configured reference. The app-server
-owns the working history. If Codex loses an active thread, the next request reports that its working
-context is unavailable. The adapter disables ambient app-server tools before
-delivery so delegated actions go through CWR's tool checks.
+owns the working history. If Codex loses an active thread, the next request
+reports that its working context is unavailable. The adapter disables
+ambient app-server tools before delivery so delegated actions go through
+CWR’s tool checks.
+
+The standing instructions tell Codex where to find the current request and
+where its final answer goes. Conversation responses also get instructions
+for browsing and publishing shared information.
 
 ```rbel code=codex-working-provider
 (def cwr/working-instructions (instructions direct)
@@ -197,14 +245,29 @@ delivery so delegated actions go through CWR's tool checks.
                       "If the active request was compacted, recover it with cwr.read_current_request. "
                       "Publish private material only when standing instructions authorize sharing it with the audience. "))
           (or instructions nil)))
+```
 
+### Prepare a standalone action
+
+Include the original action request once. Its input is already present in
+the request envelope.
+
+```rbel code=codex-action-wake
 (def cwr/working-action-wake (session invocation grants)
   (let action (cwr/working-read session invocation 'latest grants)
     (json/encode
       (list 'object (list "request" (cwr/working-json
         (list (list 'ref invocation)
               (list 'data (keep (fn (field) (no (id 'input (car field)))) action)))))))))
+```
 
+### Register the provider
+
+The provider uses the invocation to scope a standalone turn and the
+conversation to scope a response thread. For a response, it exposes the
+permitted tools and submits Codex’s final text as a CWR reply.
+
+```rbel code=codex-provider-registration
 (def cwr/codex-provider (instructions read-grants reply-grants progress-grants request-grants (o preferences))
   (let used nil
     (fn (session invocation action input contract)
@@ -263,3 +326,6 @@ delivery so delegated actions go through CWR's tool checks.
                       (list 'reply (list (list 'text text))))
                 reply-grants)))))))
 ```
+
+The [live fixture](../../../projects/cwr-working-context/codex/live.rbel.md)
+exercises the provider with a continuing conversation and a standalone action.
