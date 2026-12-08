@@ -1,10 +1,12 @@
 # Active voice grade samples
 
-Each sample contains independent prose clauses whose voice is straightforward
-to identify. The expected grades are human labels, kept separate from model
-input. The distinction between minority and barely any is illustrated here
-by two out of five versus one out of six; it does not define a universal
-percentage cutoff.
+Use these six passages to compare the grader's scores with the active voice
+rubric. Each passage has an expected score and a count of its active
+clauses. The [comparison](active-voice-samples-live.rbel.md) keeps those labels
+out of the model input.
+
+The examples illustrate minority with two active clauses out of five, and
+barely any with one out of six. They do not set a universal percentage cutoff.
 
 ```rbel code=samples
 (set writing/voice-samples

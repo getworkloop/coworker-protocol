@@ -1,10 +1,18 @@
 # Try the writing grader
 
-Run this from the repository root with `./coworkers/bin/rbel
-projects/writing-graders/grade-writing-live.rbel.md`. It sends this public
-example to the configured Codex model and prints the recorded CWR outcome.
-Set `WRITING_GRADE_TEXT` to grade different text. The model provider receives
-the text; use material appropriate to that provider.
+Run `grade--writing` through an in-memory Coworker Runtime ([[CWR]]) and print
+the recorded outcome. The default passage contains two active voice sentences.
+Set `WRITING_GRADE_TEXT` to grade different text; Codex sends that text to its
+configured model provider.
+
+From the repository root, run:
+
+```sh
+./coworkers/bin/rbel projects/writing-graders/grade-writing-live.rbel.md
+```
+
+Create a graph with the writing grader and grants to request, execute, and read
+the action. The graph exists only for this run.
 
 ```rbel code=live
 (load "../../areas/cwr/runtime.rbel.md")
@@ -21,6 +29,12 @@ the text; use material appropriate to that provider.
     (list (list 'cwr/adapters/software 'action cwr/adapters/software))))
 (set writing/live-session
   (cwr/open-session 'writing-live-runtime writing/live-graph 'coworker 'coworker/integration/software))
+```
+
+Request a grade, run the invocation, and print the outcome. The check fails if
+the action does not complete successfully.
+
+```rbel code=live-invocation
 (set writing/live-invocation
   (cwr/request-invocation writing/live-session 'coworker 'grade--writing
     (list '(request_id "live-writing-grade")

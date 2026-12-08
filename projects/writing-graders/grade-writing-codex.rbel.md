@@ -1,7 +1,12 @@
-# Codex grading provider
+# Grade writing with Codex
 
-Deliver the CWR action as an injected synthetic tool result. The subsequent
-turn has no user input. Each invocation uses a fresh ephemeral thread.
+Codex grades the text supplied to `grade--writing` and returns a score,
+confidence, and reason. The provider delivers the action through an injected
+synthetic tool call and result, then starts a turn with no user input. Each
+invocation uses a new temporary thread.
+
+The output schema asks Codex for the same fields that the writing action
+validates before returning its grade.
 
 ```rbel code=writing-codex
 (load "../../areas/cwr/adapters/codex.rbel.md")
@@ -14,7 +19,13 @@ turn has no user input. Each invocation uses a fresh ephemeral thread.
        ("score" (object ("type" "integer") ("enum" (array -3 -2 -1 0 1 2 3))))
        ("confidence" (object ("type" "number") ("minimum" 0) ("maximum" 1)))
        ("reason" (object ("type" "string") ("minLength" 1)))))))
+```
 
+The provider inserts the invocation and text into the tool result, starts the
+turn, and decodes the response. The action rejects a response that does not
+match its grade contract.
+
+```rbel code=codex-grade
 (def writing/model-grade (invocation text)
   (if codex/in-callback (err 'codex-turn-already-running))
   (codex/ensure-server)

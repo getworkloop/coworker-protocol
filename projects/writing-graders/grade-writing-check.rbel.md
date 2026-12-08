@@ -1,6 +1,20 @@
-# Grade writing action check
+# Check the writing grade action
 
-```rbel code=check
+This check calls `grade--writing` through the Coworker Runtime ([[CWR]])
+using a substitute grader. It verifies that the action records active, passive,
+and ungradable results, rejects invalid grades, and does not repeat completed
+work. It does not measure model accuracy or contact a model provider.
+
+Run it from the repository root with:
+
+```sh
+./coworkers/bin/rbel projects/writing-graders/grade-writing-check.rbel.md
+```
+
+The substitute returns a fixed result for each passage. The call count lets the
+check detect an invocation that runs twice.
+
+```rbel code=check-setup
 (load "../../areas/cwr/runtime.rbel.md")
 (load "../../areas/cwr/adapters/software.rbel.md")
 (load "grade-writing.rbel.md")
@@ -13,7 +27,13 @@
       (= text "It was shipped.")
       '((score -3) (confidence 1) (reason "None active."))
       '((score 0) (confidence 1) (reason "Ungradable."))))
+```
 
+Create an in-memory graph with grants to request the action, run it, and read
+its recorded outcome. The helper checks the result and then reads the completed
+invocation again through `cwr/run-invocation`.
+
+```rbel code=check-graph
 (set writing/check-setup
   '((ref writing-check) (runtime_ref writing-runtime) (owner_ref coworker)
     (parameters nil)
@@ -38,7 +58,12 @@
         (err 'wrong-writing-grade))
     (if (no (= outcome (cwr/run-invocation writing/check-session invocation '(execute))))
         (err 'writing-action-repeated))))
+```
 
+The three passages exercise the action contract. Invalid scores and confidence
+values must fail validation; a JSON decimal confidence must pass.
+
+```rbel code=check-results
 (writing/check-one "one" "The team shipped it." 3)
 (writing/check-one "two" "It was shipped." -3)
 (writing/check-one "three" "Title" 0)

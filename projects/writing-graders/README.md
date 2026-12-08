@@ -2,13 +2,14 @@
 
 ## Whole-text writing grade
 
-The experimental `grade--writing` CWR action takes text and returns a `grades`
-list with one active-voice score, confidence, and reason. The rubric is +3 for
-all active voice, +2 majority, +1 an even split, -1 minority, -2 barely any,
--3 none, and 0 ungradable. The Codex provider delivers the action as an
-injected synthetic tool result and starts the model turn with no user input.
-The [active voice samples](active-voice-samples.rbel.md) illustrate all six
-gradable scores with expected labels for comparison.
+The `grade--writing` action grades a piece of text for active voice. It returns
+a list containing the dimension, score, confidence, and reason. The score is +3
+for all active voice, +2 for a majority, +1 for an even split, -1 for a
+minority, -2 for barely any, -3 for none, and 0 for ungradable text.
+
+The [active voice samples](active-voice-samples.rbel.md) illustrate the six
+gradable scores. The [Codex provider](grade-writing-codex.rbel.md) delivers an
+action as a synthetic tool result and starts a turn with no user input.
 
 From a development shell, run the controlled CWR action check:
 
@@ -25,9 +26,9 @@ WRITING_GRADE_TEXT='The team shipped the release.' ./coworkers/bin/rbel projects
 To compare all six labeled samples against the configured provider, run
 `./coworkers/bin/rbel projects/writing-graders/active-voice-samples-live.rbel.md`.
 
-This uses a temporary in-memory CWR graph and a fresh Codex thread per action;
-it is not yet installed as a persistent workspace service. The submitted text
-is sent to the configured model provider.
+The live example creates an in-memory Coworker Runtime ([[CWR]]) graph and a
+new Codex thread for each action. It sends the submitted text to the configured
+model provider. The action is not yet installed as a workspace service.
 
 ## Local active-voice review
 
