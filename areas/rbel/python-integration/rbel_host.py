@@ -5,7 +5,7 @@ from pathlib import Path
 import wasmtime
 
 class RbelHost:
-    def __init__(self, wasm, capabilities):
+    def __init__(self, wasm, capabilities, *, reuse_evaluator=False):
         self.capabilities = dict(capabilities)
         self.engine = wasmtime.Engine()
         self.store = wasmtime.Store(self.engine)
@@ -36,26 +36,56 @@ class RbelHost:
         exports = self.instance.exports(self.store)
         self.memory, self.alloc, self.free, self.run, self.run_documents = (exports[x] for x in
             ("memory", "rbel_alloc", "rbel_free", "rbel_eval", "rbel_eval_documents"))
+        self.run_text = exports.get("rbel_eval_text")
+        self.run_documents_text = exports.get("rbel_eval_documents_text")
+        if reuse_evaluator:
+            enable_reuse = exports.get("rbel_enable_reuse")
+            if enable_reuse is None:
+                raise ValueError("RBel Wasm module does not support evaluator reuse")
+            enable_reuse(self.store)
 
     def eval(self, expression):
         return self._invoke(self.run, expression.encode())
 
+    def eval_text(self, receiver, text):
+        """Call a Bel receiver with Python text or UTF-8 bytes as its argument."""
+        if self.run_text is None:
+            raise ValueError("RBel Wasm module does not support UTF-8 text input")
+        receiver_data = receiver.encode("utf-8")
+        text_data = text.encode("utf-8") if isinstance(text, str) else text
+        return self._invoke(self.run_text, receiver_data + text_data, len(receiver_data))
+
     def eval_documents(self, documents, expression):
-        def field(value):
-            data = value.encode("utf-8")
-            return struct.pack("<I", len(data)) + data
+        return self._invoke(
+            self.run_documents, self._document_frame(documents) + self._field(expression),
+        )
+
+    def eval_documents_text(self, documents, receiver, text):
+        """Load documents in a fresh evaluator, then pass text to a Bel receiver."""
+        if self.run_documents_text is None:
+            raise ValueError("RBel Wasm module does not support UTF-8 document input")
+        text_data = text.encode("utf-8") if isinstance(text, str) else text
+        data = self._document_frame(documents) + self._field(receiver) + text_data
+        return self._invoke(self.run_documents_text, data)
+
+    @staticmethod
+    def _field(value):
+        data = value.encode("utf-8")
+        return struct.pack("<I", len(data)) + data
+
+    def _document_frame(self, documents):
         data = struct.pack("<I", len(documents))
         for name, source in documents:
-            data += field(str(name)) + field(source)
-        return self._invoke(self.run_documents, data + field(expression))
+            data += self._field(str(name)) + self._field(source)
+        return data
 
-    def _invoke(self, function, data):
+    def _invoke(self, function, data, *extra):
         cap = 1048576
         source = self.alloc(self.store, len(data))
         output = self.alloc(self.store, cap)
         try:
             self.memory.write(self.store, data, source)
-            n = function(self.store, source, len(data), output, cap)
+            n = function(self.store, source, len(data), output, cap, *extra)
             if n == -2147483648:
                 raise ValueError("RBel input or result invalid or too large")
             result = bytes(self.memory.read(self.store, output, output + abs(n))).decode()
