@@ -12,7 +12,7 @@ coworker that can roll a die when the game master requests it.
 
 ```rbel example=dependencies
 (do
-(load "../../cwr/adapters/codex-observation.rbel.md")
+(load "../../cwr/adapters/codex-conversation.rbel.md")
 (load "../../cwr/runtime.rbel.md")
 (load "pack.rbel.md")
 (load "runtime-bindings.rbel.md")

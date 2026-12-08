@@ -1,34 +1,42 @@
-# Codex observation continuity
+# Continue a Codex thread
 
-Check that a Codex thread receives two CWR observations and retains context
-between them. This contacts the configured Codex provider.
+A Codex thread can receive a new CWR observation and use context from an
+earlier turn. These examples contact the configured Codex provider.
 
-```rbel code=check
-(load "codex.rbel.md")
-(def observation-check/quiet (text) nil)
-(set observation-check/instructions
-  "CWR delivers your next action in a tool result. Follow that action and reply concisely.")
+Load the adapter and set the standing instructions for the conversation.
+
+```rbel example=setup
+(do
+  (load "codex.rbel.md")
+  (def observation-check/quiet (text) nil)
+  (set observation-check/instructions
+    "CWR delivers your next action in a tool result. Follow that action and reply concisely.")
+  t)
+=> t
 ```
 
-The first action asks Codex to remember a phrase. The next action asks for
-that phrase using the same conversation key.
+The first request asks Codex to remember a phrase without putting it in its
+reply.
 
-```rbel code=two-observations
-(set observation-check/first
-  (codex/turn "cwr-observation-live-check"
-    "CWR action: Remember the private phrase turquoise badger. Reply only READY."
-    nil nil nil observation-check/quiet observation-check/instructions nil t))
-(set observation-check/second
-  (codex/turn "cwr-observation-live-check"
-    "CWR action: Reply with the private phrase from the earlier action, and nothing else."
-    nil nil nil observation-check/quiet observation-check/instructions nil t))
+```rbel example=first-observation
+(codex/turn "cwr-observation-live-check"
+  "CWR action: Remember the private phrase turquoise badger. Reply only READY."
+  nil nil nil observation-check/quiet observation-check/instructions nil t)
+=> "READY"
 ```
 
-The replies show whether Codex retained the phrase between the two actions.
+The next request uses the same conversation key and asks for the phrase.
 
-```rbel code=verify-observations
-(codex/shutdown)
-(if (no (= observation-check/first "READY")) (err 'unexpected-first-reply))
-(if (no (= observation-check/second "turquoise badger")) (err 'lost-private-context))
-(pr "Codex retained the private phrase across two observations." (list \lf))
+```rbel example=second-observation
+(codex/turn "cwr-observation-live-check"
+  "CWR action: Reply with the private phrase from the earlier action, and nothing else."
+  nil nil nil observation-check/quiet observation-check/instructions nil t)
+=> "turquoise badger"
+```
+
+Stop the Codex process after the two turns.
+
+```rbel example=shutdown
+(do (codex/shutdown) t)
+=> t
 ```

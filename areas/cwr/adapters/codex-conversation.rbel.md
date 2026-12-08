@@ -1,6 +1,7 @@
-# Codex conversation observations
+# Codex conversation provider
 
-This provider delivers CWR response observations to Codex. It also offers a
+This provider connects a Codex coworker to a CWR conversation. It delivers
+requests and recent shared messages into the coworker’s thread and offers a
 read-only history tool. The host can supply additional tool declarations and a
 callback for CWR actions selected by the coworker.
 
