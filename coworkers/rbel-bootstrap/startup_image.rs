@@ -218,7 +218,7 @@ impl<'a> Input<'a> {
                     Primitive::Xar, Primitive::Sym, Primitive::Nom, Primitive::Wrb, Primitive::Rdb,
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
                     Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine,
-                    Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json];
+                    Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json, Primitive::Capability];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
@@ -419,7 +419,7 @@ impl Evaluator {
             fixed_quasiquote: None,
             #[cfg(rbel_startup_images)]
             repl_field_bindings: None,
-            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
+            streams: Default::default(), capabilities: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
             expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),

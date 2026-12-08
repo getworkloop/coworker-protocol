@@ -126,7 +126,7 @@ pub(super) enum Primitive {
     ReplHost,
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
-    RegionBindPrefix, Subprocess, Json,
+    RegionBindPrefix, Subprocess, Json, Capability,
 }
 
 struct BundledCompiler {
@@ -147,6 +147,7 @@ struct PublicCellIndex {
 pub(super) struct Evaluator {
     globals: GlobalBindings,
     pub(super) streams: super::streams::Streams,
+    pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
     document: Document,
     origin: Option<Rc<Source>>,
     pub(super) block_kind: Option<&'static str>,

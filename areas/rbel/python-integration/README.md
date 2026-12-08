@@ -1,0 +1,15 @@
+# RBel in Python
+
+Formalize RBel as an embeddable runtime: retain the VM while host applications supply services through named capabilities. The standalone CLI may continue to use Rust host services. The first milestone proves Rust and then Python with the active-voice reviewer; JavaScript is the next planned host.
+
+**Status:** The Rust host and Python Wasm host execute named capabilities. Non-streaming OpenResponses and OpenRouter Decisions have been exercised live, and the reviewer has saved and reopened a live RBel assessment. Streaming and JavaScript hosting remain future work. The reviewer uses RBel assessment logic with Python-provided model transport.
+**Owner:** Unassigned; Randall is guiding the direction.
+**Dependencies:** RBel and its Wasm build, a Python Wasm host, and host-provided model access. The RBel Jev experiment uses the host-provided Decisions capability.
+**Next action:** Review the experimental host ABI and assessment accuracy, then plan streaming and the JavaScript host.
+
+- [Adapters and capabilities](adapters-and-capabilities.md)
+- [Host-boundary investigation](host-boundary-investigation.md)
+- [Strategic Intent](python-integration.strategic.intent.md)
+- [Tactical Intent](python-integration.tactical.intent.md)
+- [RBel Intent](../INTENT.md)
+- [Writing graders](../../../projects/writing-graders/README.md)

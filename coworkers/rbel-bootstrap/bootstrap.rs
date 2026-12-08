@@ -1,3 +1,44 @@
+/// An embedded RBel evaluator with host-supplied JSON capabilities.
+/// Each host owns its evaluator and registrations; callbacks are not stored in startup images.
+pub struct RbelHost {
+    evaluator: eval::Evaluator,
+}
+
+impl RbelHost {
+    /// Create a fresh RBel evaluator with no host capabilities bound.
+    pub fn new() -> Result<Self, String> {
+        Ok(Self { evaluator: eval::Evaluator::for_stdin_document()? })
+    }
+
+    /// Bind one named capability. Requests and responses use JSON text.
+    pub fn bind<F>(&mut self, name: &str, callback: F)
+    where F: Fn(&str) -> Result<String, String> + 'static {
+        self.evaluator.capabilities.insert(Rc::from(name), Rc::new(move |value| {
+            let request = json::request(&eval::list([eval::symbol("encode"), value]))?;
+            let request = document_repl::bel_text(request)?;
+            let response = callback(&request)?;
+            json::request(&eval::list([eval::symbol("decode"), eval::text_value(&response)]))
+                .map_err(|error| format!("invalid capability response: {error}"))
+        }));
+    }
+
+    /// Load active code blocks from an RBel document into this evaluator.
+    pub fn load_document(&mut self, path: &std::path::Path) -> Result<(), String> {
+        let source = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
+        document::run_source(&mut self.evaluator, path, &source, |_, _| Ok(())).map(|_| ())
+    }
+
+    /// Evaluate one RBel expression and return a JSON-encoded result.
+    pub fn eval_json(&mut self, expression: &str) -> Result<String, String> {
+        let form = document_repl::read_one(&mut self.evaluator, expression)?;
+        let value = self.evaluator.evaluate_bel(form)?;
+        let output = json::request(&eval::list([eval::symbol("encode"), value]))?;
+        document_repl::bel_text(output)
+    }
+}
+
+#[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+mod wasm_host;
 mod benchmark;
 mod document;
 mod document_repl;

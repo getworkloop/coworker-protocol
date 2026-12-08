@@ -444,7 +444,7 @@ impl Primitive {
         let arity = match self {
             Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json => 1,
             Self::Coin => 0,
-            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix => 2,
+            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
         };
         if args.len() > arity {
@@ -516,6 +516,21 @@ impl Primitive {
             Self::ReadLine => evaluator.streams.read_line(first),
             Self::Subprocess => super::super::subprocess::request(&mut evaluator.streams, first),
             Self::Json => super::super::json::request(first),
+            Self::Capability => {
+                let name = match first {
+                    Value::Symbol(name) => name.to_string(),
+                    _ => super::super::document_repl::bel_text(first.clone())
+                        .map_err(|_| "capability name must be text or a symbol".to_string())?,
+                };
+                if let Some(callback) = evaluator.capabilities.get(name.as_str()).cloned() {
+                    callback(second.clone()).map_err(|error| format!("host capability {name}: {error}"))
+                } else {
+                    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+                    { super::super::wasm_host::call(&name, second.clone()) }
+                    #[cfg(not(all(target_os = "wasi", rbel_wasm_embed)))]
+                    { Err(format!("missing host capability: {name}")) }
+                }
+            },
             Self::Rdb => evaluator.streams.read_bit(first),
             Self::Ops => evaluator.streams.open(&super::super::document_repl::bel_text(first.clone())?, second),
             Self::Cls => evaluator.streams.close(first),
@@ -606,6 +621,7 @@ impl Evaluator {
             ("rdb", Primitive::Rdb), ("ops", Primitive::Ops), ("cls", Primitive::Cls),
             ("stat", Primitive::Stat), ("coin", Primitive::Coin), ("sys", Primitive::Sys),
             ("rbel/subprocess", Primitive::Subprocess), ("rbel/json", Primitive::Json),
+            ("rbel/capability", Primitive::Capability),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
@@ -654,7 +670,7 @@ impl Evaluator {
             fixed_quasiquote: None,
             #[cfg(rbel_startup_images)]
             repl_field_bindings: None,
-            streams: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
+            streams: Default::default(), capabilities: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -1416,6 +1432,28 @@ thread_local! {
 mod tests {
     use super::*;
     use crate::Reader;
+
+    #[test]
+    fn host_capability_calls_are_scoped_and_report_failures() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.capabilities.insert("test.echo".into(), Rc::new(|value| Ok(value)));
+        evaluator.capabilities.insert("test.failure".into(), Rc::new(|_| Err("offline".into())));
+        let run = |evaluator: &mut Evaluator, source: &str| {
+            evaluator.evaluate_bel(Reader::new(source).read_one().unwrap())
+        };
+        let output = run(&mut evaluator, "(rbel/capability \"test.echo\" 'hello)").unwrap();
+        assert!(identical(&output, &symbol("hello")));
+        let error = match run(&mut evaluator, "(rbel/capability \"test.missing\" 'hello)") {
+            Err(error) => error, Ok(_) => panic!("missing binding succeeded")
+        };
+        assert!(error.contains("missing host capability: test.missing"), "{error}");
+        let error = match run(&mut evaluator, "(rbel/capability \"test.failure\" 'hello)") {
+            Err(error) => error, Ok(_) => panic!("host failure succeeded")
+        };
+        assert!(error.contains("host capability test.failure: offline"), "{error}");
+        let mut other = Evaluator::for_stdin_document().unwrap();
+        assert!(run(&mut other, "(rbel/capability \"test.echo\" 'hello)").is_err());
+    }
 
     #[test]
     fn fixed_primitive_symbols_keep_their_name_across_private_rebindings() {
