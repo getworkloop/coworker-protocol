@@ -57,7 +57,7 @@ execution preferences.
                   (list 'instructions
                     (append abracadabra/instructions
                       (list \lf)
-                      "Evaluate the newest message for new requests, including follow-ups that refer to earlier messages. Do not repeat earlier proposals.")))))
+                      "Evaluate the newest message for new requests, including follow-ups that refer to earlier messages. Do not repeat earlier proposals. Copy the timestamp and speaker from the transcript; never invent them. Return only valid JSON: close each proposal object once, then close the array.")))))
         '(default_integration proposer-codex))))
 ```
 
