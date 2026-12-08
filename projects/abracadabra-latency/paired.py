@@ -73,7 +73,7 @@ def command(argv, cwd, log, timeout):
     if code: raise RuntimeError(f'command failed ({code}); see {log}')
 
 candidate_overlay = a.candidate_overlay.resolve() if a.candidate_overlay else cand/'coworkers/abracadabra'
-if not (candidate_overlay/'proposal.rbel.md').is_file(): p.error('candidate overlay is incomplete')
+if not any((candidate_overlay/name).is_file() for name in ('proposal.rbel.md', 'abracadabra-graph.rbel.md')): p.error('candidate overlay is incomplete')
 
 def stage(label, source):
     dest=out/'stage'/label

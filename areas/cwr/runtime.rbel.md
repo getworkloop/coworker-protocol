@@ -20,7 +20,7 @@ existed at a particular checkpoint. Starting a new graph gives the
 walkthrough a fresh adventure.
 
 ```rbel code=graph-storage
-(load "../cwp/proposals.rbel.md")
+(load "../cwp/cwp.rbel.md")
 (def cwr/initialize-graph (configuration)
   (let records (map (fn ((ref data readers)) (list ref 0 readers data))
                     (std/field configuration 'resources))
@@ -125,7 +125,7 @@ that outcome gives the caller the new conversation ref.
               (with (conversation (cwr/demo-ref instance 'conversation checkpoint)
                      invocation (cwr/demo-ref instance 'create-conversation checkpoint)
                      outcome (cwr/demo-ref instance 'create-conversation-outcome checkpoint)
-                     members (std/field config 'participants))
+                     members (or (std/field config 'members) (std/field config 'participants)))
                 (if (and (id action (std/field config 'action)) (mem actor members))
                     (do
                       (cwr/demo-commit instance checkpoint
@@ -396,8 +396,9 @@ own session. Repeating the request returns the original invocation ref.
                 requests)))))))
 
 (def cwr/demo-dispatch-response (instance caller target request key)
-  (with (fixture (car instance)
-         integration (std/field request 'required_execution_integration_ref))
+  (withs (fixture (car instance)
+         integration (or (std/field request 'required_execution_integration_ref)
+                         (std/field (std/field fixture 'bindings) target)))
     (let handler (std/field (std/field fixture 'software_responses)
                    (list target integration))
       (if (no handler) (err 'unsupported-response-integration)
@@ -872,7 +873,9 @@ against the parameter schema before expansion. Resource templates refer to param
 `(cwr/resource slot)`. Expansion constructs fresh data for each graph.
 
 An integration declaration is `(ref coworker adapter mode)`. An installed
-adapter is `(name mode handler)`, where mode is `session`, `response`, or
+adapter is `(name mode handler)`. A `provider` handler accepts session,
+invocation, action name, input, and action contract; it handles both responses
+and coworker-defined actions. Legacy modes remain `session`, `response`, and
 `action`. An action binding can supply a fourth value, its software handler.
 The assembler binds that handler to the installed adapter, which receives
 `(handler session invocation input)`. Three-value bindings use the installed
@@ -967,8 +970,10 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (mem (std/field setup 'owner_ref) actors)
          (proper adapters) (no (dups (map car adapters)))
          (all (fn (entry)
-                (and (proper entry) (= 3 (len entry)) (car entry) (symbol (car entry))
-                     (mem (cadr entry) '(session response action))
+                (and (proper entry) (mem (len entry) '(3 4)) (car entry) (symbol (car entry))
+                     (if (= 4 (len entry))
+                         (and (id (cadr entry) 'response) (cwr/assembly-function-p (cadr (cddr entry)))) t)
+                     (mem (cadr entry) '(session response action provider))
                      (if (id 'session (cadr entry)) (no (caddr entry))
                          (cwr/assembly-function-p (caddr entry))))) adapters)
          (proper integrations) (no (dups (map car integrations)))
@@ -980,7 +985,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (cwr/assembly-record-p defaults) (= (len actors) (len defaults))
          (all (fn ((actor integration))
                 (and (mem actor actors)
-                     (id actor (cadr (get integration integrations))))) defaults)
+                     (or (no integration) (id actor (cadr (get integration integrations)))))) defaults)
          (cwr/assembly-record-p actions)
          (all (fn ((key contract))
                 (and (proper key) (= 2 (len key))
@@ -1020,7 +1025,10 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
                 (and (proper entry) (mem (len entry) '(3 4))
                      (with (actor (car entry) integration (cadr entry) action (caddr entry))
                        (let route (get integration integrations)
-                         (and (id actor (cadr route)) (id 'action (cadr (cddr route)))
+                         (and (id actor (cadr route))
+                              (or (id 'action (cadr (cddr route)))
+                                  (and (id 'response (cadr (cddr route)))
+                                       (= 4 (len (get (caddr route) adapters)))))
                               (std/field actions (list actor action))
                               (if (= 4 (len entry))
                                   (cwr/assembly-function-p (cadr (cddr entry))) t))))))
@@ -1094,19 +1102,39 @@ does not register sessions or publish a partially usable graph.
                  (list 'execution_grants (cwr/copy-data (std/field setup 'execution_grants)))
                  (list 'software_responses
                    (map (fn ((ref actor adapter mode))
-                          (list (list actor ref) (caddr (get adapter adapters))))
-                        (keep (fn (route) (id 'response (cadr (cddr route)))) integrations)))
+                          (let handler (caddr (get adapter adapters))
+                            (list (list actor ref)
+                              (if (id mode 'provider)
+                                  (fn (session invocation source conversation)
+                                    (handler session invocation 'respond_to--message
+                                      (list (list 'source_message_ref source)
+                                            (list 'conversation_ref conversation))
+                                      cwp/respond-to-message-action))
+                                  handler))))
+                        (keep (fn (route) (mem (cadr (cddr route)) '(response provider))) integrations)))
                  (list 'action_handlers
+                   (append
+                    (apply append (map (fn ((ref actor adapter mode))
+                      (if (id mode 'provider)
+                        (map (fn ((key contract))
+                          (let handler (caddr (get adapter adapters))
+                            (list (list actor ref (cadr key))
+                              (fn (session invocation input)
+                                (handler session invocation (cadr key) input contract)))))
+                          (keep (fn ((key contract)) (id actor (car key))) (std/field pack 'actions)))))
+                      integrations))
                    (map (fn (entry)
                           (withs (actor (car entry) integration (cadr entry) action (caddr entry)
-                                  adapter (caddr (get (caddr (get integration integrations)) adapters)))
+                                  registration (get (caddr (get integration integrations)) adapters)
+                                  adapter (if (id 'response (cadr registration))
+                                              (cadr (cddr registration)) (caddr registration)))
                             (list (list actor integration action)
                               (if (= 4 (len entry))
                                   (let handler (cadr (cddr entry))
                                     (fn (session invocation input)
                                       (adapter handler session invocation input)))
                                   adapter))))
-                        (std/field pack 'action_bindings))))
+                        (std/field pack 'action_bindings)))))
         (cwr/initialize-graph configuration)))))
 ```
 

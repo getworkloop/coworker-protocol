@@ -154,10 +154,10 @@ declarations selected for its conversation and runs with read-only access,
 approvals disabled, and shell execution and web search disabled.
 
 ```rbel code=codex-threads
-(def codex/start-thread (tools instructions)
+(def codex/start-thread (tools instructions (o requested-model))
   (withs (models (codex/field (codex/call "model/list" '(object)) "data")
           default (find (fn (model) (id t (codex/field model "isDefault"))) (cdr models))
-          model (or (codex/field default "model") (codex/fail 'codex-no-default-model))
+          model (or requested-model (codex/field default "model") (codex/fail 'codex-no-default-model))
           result (codex/call "thread/start"
                    (append '(object ("ephemeral" t) ("approvalPolicy" "never")
                              ("sandbox" "read-only")
@@ -169,12 +169,13 @@ approvals disabled, and shell execution and web search disabled.
                            (if instructions (list (list "developerInstructions" instructions))))))
     (or (codex/field (codex/field result "thread") "id") (codex/fail 'codex-missing-thread-id))))
 
-(def codex/start-turn (thread prompt schema)
+(def codex/start-turn (thread prompt schema (o reasoning-effort))
   (codex/request "turn/start"
     (append (list 'object (list "threadId" thread)
                 (list "input" (list 'array (list 'object '("type" "text")
                                     (list "text" prompt) '("text_elements" (array))))))
-            (if schema (list (list "outputSchema" schema))))))
+            (if schema (list (list "outputSchema" schema)))
+            (if reasoning-effort (list (list "effort" reasoning-effort))))))
 ```
 
 ## Deliver tool calls
@@ -311,23 +312,25 @@ returns a reply, the adapter marks the child healthy for reuse.
 
 ```rbel code=codex-turn
 (def codex/turn (conversation-key prompt (o declarations) (o callback)
-                 (o output-schema) (o progress codex/progress) (o instructions))
+                 (o output-schema) (o progress codex/progress) (o instructions) (o preferences))
   (if codex/in-callback (err 'codex-turn-already-running))
   (let cold (no (codex/healthy-p))
     (if cold (codex/invoke-callback progress '("I’m working through what happens next.")))
     (codex/ensure-server)
     (set codex/healthy nil)
     (withs (tools (or declarations '(array))
-            key (list conversation-key tools instructions)
+            key (list conversation-key tools instructions preferences)
             existing (std/field codex/threads key)
             thread (or existing
                      (do (if (no cold) (codex/invoke-callback progress '("I’m working through what happens next.")))
-                         (let opened (codex/start-thread tools instructions)
+                         (let opened (codex/start-thread tools instructions (std/field preferences 'model))
                            (set codex/threads (cons (list key opened) codex/threads))
                            opened)))
             input (if (string prompt) prompt
                       (codex/invoke-callback prompt (list thread (no existing))))
-            request (codex/start-turn thread input output-schema)
+            request (codex/start-turn thread input output-schema
+                      (let effort (std/field preferences 'reasoning-effort)
+                        (if effort (if (symbol effort) (prs effort) effort))))
             reply (codex/receive-turn thread request tools
                     (if (and callback (cdr tools)) (codex/tool-deliveries callback))
                     progress (no existing)))

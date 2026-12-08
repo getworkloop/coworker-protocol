@@ -5,10 +5,10 @@ first, then one conversation message per line. The worker returns each proposal
 between marker lines. Closing stdin ends the worker.
 
 ```rbel code=serve
-(load "proposal.rbel.md")
+(load "host.rbel.md")
 (set abracadabra/session-id (rbel/read-line rbel/stdin))
 (if (no abracadabra/session-id) (err 'missing-conversation-identity))
-(set abracadabra/trace (= (rbel/read-line rbel/stdin) (append "trace" (list \lf))))
+(set cwr/trace-enabled (= (rbel/read-line rbel/stdin) (append "trace" (list \lf))))
 (set abracadabra/session (abracadabra/open))
 (rbel/write-text "CWR_READY
 " rbel/stdout)

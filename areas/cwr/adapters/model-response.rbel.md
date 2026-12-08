@@ -1,0 +1,76 @@
+# Model conversation response
+
+`cwr/model-respond` produces a coworker reply from a conversation and a model
+turn function. A response adapter calls it with the invocation and source
+conversation, the coworker's instructions, and the grants needed to read the
+conversation and submit the reply. The model function receives a session key,
+a prompt containing conversation history, and the instructions.
+
+The function reads the conversation under the supplied read grants and includes
+messages through the requested source message. It formats that history into a
+prompt, calls the model, and submits
+the returned text as a reply that fulfills the response invocation. It reports
+stage names through the supplied trace function; the host can use a no-op when
+tracing is not needed.
+
+The model must return a nonempty string. If it does not, the function raises
+`missing-proposal-response` without submitting a reply. The session key combines
+the host's session identity with the conversation reference, so a model host
+can keep conversations separate. Context limits and recovery are left to the
+host and model adapter.
+
+## Respond to a conversation
+
+The caller supplies a `model-turn` function with three arguments: the session
+key, prompt, and instructions. `read-grants` and `reply-grants` authorize the
+corresponding CWR operations; `trace` accepts one stage name. A successful call
+returns the result of submitting `reply_to--message`.
+
+```rbel code=model-response
+(def cwr/history-through (refs source)
+  (if (no refs) (err 'source-message-not-in-conversation)
+      (if (= (car refs) source) (list (car refs))
+          (cons (car refs) (cwr/history-through (cdr refs) source)))))
+
+(def cwr/model-respond (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
+  (trace "response_start")
+  (withs (thread (std/field (cwr/read-resource session conversation 'latest read-grants) 'data)
+          history (map (fn (ref)
+            (std/field (cwr/read-resource session ref 'latest read-grants) 'data))
+            (cwr/history-through (std/field thread 'message_refs) source))
+          traced (trace "history_ready")
+          history-text (prs history)
+          history-serialized (trace "history_serialized")
+          key (prs (list 'model-session session-id conversation))
+          key-ready (trace "key_ready")
+          prompt (append "Conversation through the message to respond to: " history-text)
+          prompt-ready (trace "prompt_ready")
+          text (model-turn key prompt instructions))
+    (trace "model_returned")
+    (if (no (and text (string text))) (err 'missing-proposal-response))
+    (cwr/request-invocation session conversation 'reply_to--message
+      (list (list 'request_id (prs invocation))
+            (list 'fulfills_invocation_ref invocation)
+            (list 'reply (list (list 'text text))))
+      reply-grants)))
+```
+
+## Handle a coworker action
+
+A model provider uses the same entry point for conversation responses and
+custom actions. CWR supplies the action name, input and contract. The response
+path submits a reply; the custom path returns text for CWR to validate against
+the coworker's contract. The contract's predicates remain runtime checks; they
+are not yet a model-readable schema.
+
+```rbel code=model-provider
+(def cwr/model-provider (model-turn session-id instructions read-grants reply-grants trace)
+  (fn (session invocation action input contract)
+    (if (id action 'respond_to--message)
+        (cwr/model-respond model-turn session-id session invocation
+          (std/field input 'source_message_ref) (std/field input 'conversation_ref)
+          instructions read-grants reply-grants trace)
+        (list (list 'text
+          (model-turn (prs (list 'model-action session-id invocation))
+            (append "Action: " (prs action) " Input: " (prs input)) instructions))))))
+```
