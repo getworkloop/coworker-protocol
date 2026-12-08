@@ -2,23 +2,28 @@
 
 This walkthrough sends two requests to a Codex coworker through one CWR graph.
 The coworker calls Roller on the first request and uses the private tool result
-on the second. Run it with a signed-in Codex CLI.
+on the second. The example blocks are for the walkthrough and do not run when
+the document is loaded.
 
 ## Set up the adventure
 
 The game master uses Codex. The pack also includes Roller, a software
 coworker that can roll a die when the game master requests it.
 
-```rbel code=dependencies
+```rbel example=dependencies
+(do
 (load "../../cwr/adapters/codex-observation.rbel.md")
 (load "../../cwr/runtime.rbel.md")
 (load "pack.rbel.md")
 (load "runtime-bindings.rbel.md")
 (load "graph-setup.rbel.md")
 (load "instances/pocket-monsters-scenario.rbel.md")
+  t)
+=> t
 ```
 
-```rbel code=pack
+```rbel example=pack
+(do
 (set cwr-codex-continuation/coworkers/gm (put 'default_integration '(gm-codex-integration) text-adventuring/gm-definition))
 (set cwr-codex-continuation/pack
   (cwp/define-pack
@@ -31,6 +36,8 @@ coworker that can roll a die when the game master requests it.
                          publish-read-receipt add-reaction start-response acknowledge-inbox-item
                          publish-progress reply_to--message roll--die))
           (list 'required_grants text-adventuring/required-grants))))
+  t)
+=> t
 ```
 
 ## Connect the coworker's tools
@@ -39,19 +46,23 @@ The callback sends a tool request through CWR and returns Roller's value to
 Codex. The grants allow the game master to request the roll, Roller to execute
 it, and the game master to read the outcome.
 
-```rbel code=roller-callback
+```rbel example=roller-callback
+(do
 (def cwr-codex-continuation/roll (session invocation name call-id arguments)
   (let outcome (safe (cwr/run-model-tool session invocation name call-id arguments
                         '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant)))
     (if (and outcome (= 200 (std/field outcome 'status_code)))
         (list t (prs (std/field (std/field outcome 'result) 'value)))
         (list nil "CWR rejected the roll."))))
+  t)
+=> t
 ```
 
 The Roller declaration tells Codex which arguments the action accepts. The
 provider supplies that declaration, the callback, and the game master's grants.
 
-```rbel code=codex-provider
+```rbel example=codex-provider
+(do
 (set cwr-codex-continuation/roller-tools
   '(array (object ("type" "namespace") ("name" "cwp")
     ("description" "Coworker actions")
@@ -66,6 +77,8 @@ provider supplies that declaration, the callback, and the game master's grants.
   (cwr/codex-observed-provider 'cwr-codex-continuation-session
     "You are the game master. Carry out the current CWR action and follow the player's request."
     '(gm-read-grant) '(gm-fulfill-grant) cwr-codex-continuation/roller-tools cwr-codex-continuation/roll cwr-codex-continuation/quiet))
+  t)
+=> t
 ```
 
 ## Create one graph and conversation
@@ -73,7 +86,8 @@ provider supplies that declaration, the callback, and the game master's grants.
 CWR selects the game master's Codex integration from the pack. Both requests
 and the Roller action use this graph.
 
-```rbel code=graph
+```rbel example=graph
+(do
 (set cwr-codex-continuation/adapters
   (list '(rbel-session session nil)
         (list 'gm-software 'response text-adventuring/gm-software-respond)
@@ -93,6 +107,8 @@ and the Roller action use this graph.
 (set cwr-codex-continuation/created (std/field (cwr/read-resource cwr-codex-continuation/session
   (cwr/await-outcome cwr-codex-continuation/session cwr-codex-continuation/create) 'latest '(you-read-grant)) 'data))
 (set cwr-codex-continuation/conversation (std/field (std/field cwr-codex-continuation/created 'result) 'conversation_ref))
+  t)
+=> t
 ```
 
 ## Send two requests
@@ -100,7 +116,8 @@ and the Roller action use this graph.
 `cwr-codex-continuation/send` posts a message, asks the game master to respond, and reads
 the reply. It returns the reply text after CWR completes the invocation.
 
-```rbel code=send
+```rbel example=send
+(do
 (def cwr-codex-continuation/send (id text)
   (withs (post (cwr/send-message cwr-codex-continuation/session cwr-codex-continuation/conversation
                  (list (list 'send_id id) (list 'text text)) '(you-invocation-grant))
@@ -113,6 +130,8 @@ the reply. It returns the reply text after CWR completes the invocation.
     (if (no (= 200 (std/field outcome 'status_code))) (err 'observed-response-failed))
     (std/field (std/field (cwr/read-resource cwr-codex-continuation/session
       (std/field (std/field outcome 'result) 'reply_message_ref) 'latest '(you-read-grant)) 'data) 'text)))
+  t)
+=> t
 ```
 
 The first request asks the game master to call Roller for a d20 roll with

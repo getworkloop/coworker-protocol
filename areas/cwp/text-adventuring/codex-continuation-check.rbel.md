@@ -1,16 +1,15 @@
 # Check Codex conversation continuation
 
 This check runs the [two-request walkthrough](cwr-codex-continuation.rbel.md)
-with a signed-in Codex CLI. It records the tool and history calls so it can
-check the coworker's private context and CWR's action trail.
+with a signed-in Codex CLI. The check runner evaluates the walkthrough setup
+examples, then records the tool and history calls to check the coworker's
+private context and CWR's action trail.
 
 ```sh
-nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/codex-continuation-check.rbel.md
+nix develop -c python3 areas/cwp/text-adventuring/check-codex-continuation.py
 ```
 
 ```rbel code=setup
-(load "cwr-codex-continuation.rbel.md")
-
 (set continuation-check/tool-calls 0)
 (set continuation-check/browse-calls 0)
 (set continuation-check/value nil)
