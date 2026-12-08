@@ -41,8 +41,17 @@ nix develop .#pgo --command env RBEL_BUILD_MODE=pgo ./coworkers/bin/rbel --eval 
 
 The launcher uses a separate cache key that includes the training inputs and, for
 non-Nix toolchains, the profile-tool version. The first build trains and compiles; subsequent launches reuse it.
-The default launcher mode remains `standard`. Use the standard build command for
-`--test`, additional Rust flags, and cross targets.
+The default launcher mode remains `standard`. For a long-lived production service,
+select `pgo` explicitly and build or warm the launcher cache before serving work;
+the first invocation includes profile training and compilation. PGO trades a slower
+cold build for faster execution after the cache is populated. Cache invalidation
+requires another training build. In one local proposal-workflow comparison, cold
+worker readiness took 67 seconds with PGO versus 38 seconds with standard; cached
+readiness took about 1.26 seconds versus 1.63 seconds. These figures depend on the
+machine and workload, and are not startup guarantees. See the
+[proposal integration measurements](../../projects/abracadabra-latency/integration-measurements.md).
+
+Use the standard build command for `--test`, additional Rust flags, and cross targets.
 
 ## Read a Bel form
 
