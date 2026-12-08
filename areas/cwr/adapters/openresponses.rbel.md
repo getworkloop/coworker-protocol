@@ -5,7 +5,7 @@ operation constructs a non-streaming Responses request and returns the complete
 response. Streaming and tool-loop handling are future work.
 
 ```rbel code=openresponses
-(def openresponses/create (endpoint model input)
+(def cwr/adapters/openresponses/create (endpoint model input)
   (rbel/capability "http"
     (list 'object
       (list "endpoint" endpoint)

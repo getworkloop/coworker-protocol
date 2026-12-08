@@ -45,7 +45,7 @@ fn main() -> Result<(), String> {
     let _rbel_string = serde_json::to_string(&request_json).map_err(|e| e.to_string())?;
     let expression = if mode == "responses" {
         host.load_document(std::path::Path::new("areas/cwr/adapters/openresponses.rbel.md"))?;
-        "(openresponses/create \"https://openrouter.ai/api/v1/responses\" \"openai/gpt-6-luna\" \"Reply with exactly OK.\")".to_string()
+        "(cwr/adapters/openresponses/create \"https://openrouter.ai/api/v1/responses\" \"openai/gpt-6-luna\" \"Reply with exactly OK.\")".to_string()
     } else {
         host.load_document(std::path::Path::new("projects/writing-graders/jev-grader.rbel.md"))?;
         "(writing/jev-call \"A coworker needs the result.\" \"The team shipped the release.\")".to_string()
