@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Prove the working-context model in a real CWR conversation with Codex.
+Let a Codex coworker take part in a CWR conversation, keep its own working context, and continue its work as the shared conversation moves forward.
 
 ## Current State
 
