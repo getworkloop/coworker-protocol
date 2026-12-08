@@ -1,0 +1,218 @@
+[
+  {
+    "case": "push",
+    "round": 0,
+    "arm": "plain",
+    "elapsed": 0.24454104200412985,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 0,
+    "arm": "dormant",
+    "elapsed": 0.3813775829912629,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 0,
+    "arm": "active",
+    "elapsed": 0.2487858749955194,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 1,
+    "arm": "active",
+    "elapsed": 0.25037062499905005,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 1,
+    "arm": "dormant",
+    "elapsed": 0.2507759580039419,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 1,
+    "arm": "plain",
+    "elapsed": 0.24353224999504164,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 2,
+    "arm": "plain",
+    "elapsed": 0.24481145800382365,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 2,
+    "arm": "dormant",
+    "elapsed": 0.24565058400912676,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 2,
+    "arm": "active",
+    "elapsed": 0.247228416003054,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 0,
+    "arm": "plain",
+    "elapsed": 0.02822474999993574,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 0,
+    "arm": "dormant",
+    "elapsed": 0.027861499998834915,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 0,
+    "arm": "active",
+    "elapsed": 0.029336749998037703,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 1,
+    "arm": "active",
+    "elapsed": 0.02915120800025761,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 1,
+    "arm": "dormant",
+    "elapsed": 0.028352916007861495,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 1,
+    "arm": "plain",
+    "elapsed": 0.02864787500584498,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 2,
+    "arm": "plain",
+    "elapsed": 0.028290708010899834,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 2,
+    "arm": "dormant",
+    "elapsed": 0.028989124999498017,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 2,
+    "arm": "active",
+    "elapsed": 0.029089499992551282,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "file",
+    "round": 0,
+    "arm": "plain",
+    "elapsed": 0.6008462500030873,
+    "stdout": "\"Text file benchm\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "file",
+    "round": 0,
+    "arm": "dormant",
+    "elapsed": 0.5944533749861876,
+    "stdout": "\"Text file benchm\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "file",
+    "round": 0,
+    "arm": "active",
+    "elapsed": 0.6168780000007246,
+    "stdout": "\"Text file benchm\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "file",
+    "round": 1,
+    "arm": "active",
+    "elapsed": 0.6036077499884414,
+    "stdout": "\"Text file benchm\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "file",
+    "round": 1,
+    "arm": "dormant",
+    "elapsed": 0.5974265839904547,
+    "stdout": "\"Text file benchm\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "file",
+    "round": 1,
+    "arm": "plain",
+    "elapsed": 0.5982802920043468,
+    "stdout": "\"Text file benchm\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "file",
+    "round": 2,
+    "arm": "plain",
+    "elapsed": 0.5974523749900982,
+    "stdout": "\"Text file benchm\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "file",
+    "round": 2,
+    "arm": "dormant",
+    "elapsed": 0.5886416249995818,
+    "stdout": "\"Text file benchm\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "file",
+    "round": 2,
+    "arm": "active",
+    "elapsed": 0.6093695420131553,
+    "stdout": "\"Text file benchm\"\n",
+    "stderr": ""
+  }
+]
