@@ -1,0 +1,1103 @@
+{
+  "baseline": [
+    {
+      "file": "replay-0.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.123,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.277,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.077,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.082,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "replay-1.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.173,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.076,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.083,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "replay-10.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.198,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.078,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.082,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "replay-2.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.203,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.078,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.085,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "replay-3.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.231,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.077,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.083,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "replay-4.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.196,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.078,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.083,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "replay-5.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.159,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.077,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.081,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "replay-6.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.206,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.076,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.081,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "replay-7.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.246,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.077,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.083,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "replay-8.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.018,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.151,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.077,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.087,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "replay-9.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.2,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.077,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.084,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    }
+  ],
+  "confirmation": [
+    {
+      "file": "pgo-confirm-0-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.016,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.173,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.076,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.083,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-0-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.015,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.367,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.059,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.064,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-1-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.237,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.08,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.085,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-1-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.015,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.366,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.062,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.065,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-10-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.206,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.077,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.082,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-10-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.016,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.381,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.06,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.065,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-2-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.295,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.079,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.085,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-2-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.016,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.362,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.062,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.064,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-3-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.195,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.08,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.084,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-3-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.015,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.329,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.061,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.064,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-4-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.153,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.077,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.082,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-4-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.016,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.37,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.062,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.066,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-5-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.294,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.081,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.084,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-5-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.015,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.436,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.063,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.066,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-6-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.2,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.078,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.083,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-6-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.015,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.421,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.06,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.064,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-7-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.254,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.077,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.084,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-7-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.382,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.061,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.064,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-8-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.017,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.183,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.078,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.084,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-8-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.015,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.389,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.063,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.065,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-9-baseline.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.018,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 8.273,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.079,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.085,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    },
+    {
+      "file": "pgo-confirm-9-pgo.json",
+      "completed": true,
+      "provider_calls": 0,
+      "phases": [
+        {
+          "phase": "startup",
+          "elapsed_seconds": 0.015,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_sha256": "139c9850732752ba4bc07df711464c94149f3b9d04b47982f173c462c56a3e66"
+        },
+        {
+          "phase": "load_prepared_adventure",
+          "elapsed_seconds": 6.377,
+          "submission_sha256": "87eb720602ec83813bfbe421debb9aa84839b40899c7065c1b323e2ad4e3c3ba",
+          "output_sha256": "fc849e1d583cf46278e141eedb09bbb5416100bc1a9ccc8941c8e69b1ac2dee1"
+        },
+        {
+          "phase": "examine_bell",
+          "elapsed_seconds": 0.059,
+          "submission_sha256": "dfbef329ad4a5269ffa41daafba10bc460acc584468a427278d3d94037f0f379",
+          "output_sha256": "087d61e5775d19e5eb84bcccd7ab75df02720de7c897db361ada7d14f78782df"
+        },
+        {
+          "phase": "leave_crypt",
+          "elapsed_seconds": 0.064,
+          "submission_sha256": "fde92c14cd79cc0ea67bfdd838ee80bb55c97f51a841c44219fbefa1e01a01a7",
+          "output_sha256": "3f66a5c75aad9489dbb7f7c2288ed7532e85bad1ec79c006d50165da3e1bbcea"
+        }
+      ]
+    }
+  ],
+  "launcher": [
+    {
+      "pair": 0,
+      "arm": "standard",
+      "prime": true,
+      "seconds": 0.9193381249933736
+    },
+    {
+      "pair": 0,
+      "arm": "pgo",
+      "prime": true,
+      "seconds": 0.8178346670028986
+    },
+    {
+      "pair": 1,
+      "arm": "pgo",
+      "prime": false,
+      "seconds": 0.8126784170017345
+    },
+    {
+      "pair": 1,
+      "arm": "standard",
+      "prime": false,
+      "seconds": 0.919397208999726
+    },
+    {
+      "pair": 2,
+      "arm": "standard",
+      "prime": false,
+      "seconds": 0.8810439579974627
+    },
+    {
+      "pair": 2,
+      "arm": "pgo",
+      "prime": false,
+      "seconds": 0.8221610830078134
+    },
+    {
+      "pair": 3,
+      "arm": "pgo",
+      "prime": false,
+      "seconds": 0.8096467499999562
+    },
+    {
+      "pair": 3,
+      "arm": "standard",
+      "prime": false,
+      "seconds": 0.8814359169919044
+    },
+    {
+      "pair": 4,
+      "arm": "standard",
+      "prime": false,
+      "seconds": 0.8871785410010489
+    },
+    {
+      "pair": 4,
+      "arm": "pgo",
+      "prime": false,
+      "seconds": 0.8192418329999782
+    },
+    {
+      "pair": 5,
+      "arm": "pgo",
+      "prime": false,
+      "seconds": 0.8403972920059459
+    },
+    {
+      "pair": 5,
+      "arm": "standard",
+      "prime": false,
+      "seconds": 0.8892607909947401
+    }
+  ]
+}
