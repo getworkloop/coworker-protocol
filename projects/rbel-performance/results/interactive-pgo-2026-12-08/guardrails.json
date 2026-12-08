@@ -1,0 +1,609 @@
+{
+  "benchmark-1ms": [
+    {
+      "id": "repl-example-paste",
+      "baseline": 0.000717883,
+      "pgo": 0.000600567,
+      "change": -16.34193872817715,
+      "new_miss": false
+    },
+    {
+      "id": "repl-checked-submission",
+      "baseline": 0.012442459,
+      "pgo": 0.009783666,
+      "change": -21.36871015608731,
+      "new_miss": false
+    },
+    {
+      "id": "repl-checked-single",
+      "baseline": 0.000325833,
+      "pgo": 0.000259,
+      "change": -20.51142763317404,
+      "new_miss": false
+    }
+  ],
+  "benchmark-0-nano": [
+    {
+      "id": "bootstrap-closure-calls",
+      "baseline": 2e-07,
+      "pgo": 1.6e-07,
+      "change": -19.999999999999996,
+      "new_miss": false
+    },
+    {
+      "id": "vm-captured-fixed-one",
+      "baseline": 9.7e-08,
+      "pgo": 8.5e-08,
+      "change": -12.371134020618557,
+      "new_miss": false
+    },
+    {
+      "id": "vm-uncaptured-fixed-one",
+      "baseline": 9.3e-08,
+      "pgo": 7.9e-08,
+      "change": -15.053763440860212,
+      "new_miss": false
+    },
+    {
+      "id": "vm-captured-fixed-two",
+      "baseline": 1.55e-07,
+      "pgo": 1.35e-07,
+      "change": -12.903225806451612,
+      "new_miss": false
+    },
+    {
+      "id": "vm-uncaptured-fixed-two",
+      "baseline": 1.08e-07,
+      "pgo": 9.5e-08,
+      "change": -12.037037037037035,
+      "new_miss": false
+    },
+    {
+      "id": "vm-captured-rest-two",
+      "baseline": 1.75e-07,
+      "pgo": 1.49e-07,
+      "change": -14.857142857142858,
+      "new_miss": false
+    },
+    {
+      "id": "vm-uncaptured-rest-two",
+      "baseline": 1.34e-07,
+      "pgo": 1.14e-07,
+      "change": -14.925373134328368,
+      "new_miss": false
+    },
+    {
+      "id": "vm-captured-rest-three",
+      "baseline": 2.11e-07,
+      "pgo": 1.79e-07,
+      "change": -15.165876777251185,
+      "new_miss": false
+    },
+    {
+      "id": "vm-uncaptured-rest-three",
+      "baseline": 1.7e-07,
+      "pgo": 1.36e-07,
+      "change": -19.999999999999996,
+      "new_miss": false
+    },
+    {
+      "id": "scope-overflow-miss-prepared",
+      "baseline": 5.2e-08,
+      "pgo": 4.2e-08,
+      "change": -19.23076923076924,
+      "new_miss": false
+    },
+    {
+      "id": "private-branch-operands-true",
+      "baseline": 2.42e-07,
+      "pgo": 1.84e-07,
+      "change": -23.96694214876034,
+      "new_miss": false
+    },
+    {
+      "id": "bel-two-parameter-call",
+      "baseline": 7.67e-07,
+      "pgo": 6.38e-07,
+      "change": -16.81877444589309,
+      "new_miss": false
+    },
+    {
+      "id": "bel-list-allocation",
+      "baseline": 1.558e-06,
+      "pgo": 1.125e-06,
+      "change": -27.79204107830552,
+      "new_miss": false
+    },
+    {
+      "id": "bootstrap-some-no-one",
+      "baseline": 2.16e-07,
+      "pgo": 1.72e-07,
+      "change": -20.370370370370374,
+      "new_miss": false
+    },
+    {
+      "id": "bootstrap-reduce-join-two",
+      "baseline": 3.83e-07,
+      "pgo": 2.98e-07,
+      "change": -22.193211488250654,
+      "new_miss": false
+    },
+    {
+      "id": "runtime-append-eight",
+      "baseline": 9.1e-07,
+      "pgo": 7.99e-07,
+      "change": -12.197802197802199,
+      "new_miss": false
+    },
+    {
+      "id": "public-get-first-id",
+      "baseline": 6.67e-07,
+      "pgo": 5e-07,
+      "change": -25.03748125937032,
+      "new_miss": false
+    },
+    {
+      "id": "launch-apply-or",
+      "baseline": 1.13e-07,
+      "pgo": 8.3e-08,
+      "change": -26.54867256637168,
+      "new_miss": false
+    },
+    {
+      "id": "bel-continuation-dynamic-abort",
+      "baseline": 1.25e-07,
+      "pgo": 1.25e-07,
+      "change": 0.0,
+      "new_miss": false
+    },
+    {
+      "id": "bel-catch-throw",
+      "baseline": 1.25e-07,
+      "pgo": 1.25e-07,
+      "change": 0.0,
+      "new_miss": false
+    }
+  ],
+  "benchmark-0-micro": [
+    {
+      "id": "bootstrap-nested-arguments",
+      "baseline": 0.000105798,
+      "pgo": 8.1115e-05,
+      "change": -23.330308701487745,
+      "new_miss": false
+    },
+    {
+      "id": "private-and-transformer-two",
+      "baseline": 2.44e-07,
+      "pgo": 2.11e-07,
+      "change": -13.524590163934436,
+      "new_miss": false
+    },
+    {
+      "id": "bel-list-traversal-8",
+      "baseline": 4.681e-06,
+      "pgo": 3.625e-06,
+      "change": -22.559282204657116,
+      "new_miss": false
+    },
+    {
+      "id": "bel-list-traversal-16",
+      "baseline": 8.375e-06,
+      "pgo": 6.444e-06,
+      "change": -23.05671641791045,
+      "new_miss": false
+    },
+    {
+      "id": "bel-list-traversal-32",
+      "baseline": 1.6042e-05,
+      "pgo": 1.2167e-05,
+      "change": -24.15534222665503,
+      "new_miss": false
+    },
+    {
+      "id": "bootstrap-map-car-two",
+      "baseline": 2.841e-06,
+      "pgo": 2.094e-06,
+      "change": -26.293558606124602,
+      "new_miss": false
+    },
+    {
+      "id": "bel-append-eight",
+      "baseline": 1.375e-06,
+      "pgo": 1.166e-06,
+      "change": -15.200000000000003,
+      "new_miss": false
+    },
+    {
+      "id": "append-prefix-512",
+      "baseline": 3.8528e-05,
+      "pgo": 3.4667e-05,
+      "change": -10.021283222591371,
+      "new_miss": false
+    },
+    {
+      "id": "bel-string-concatenation-5",
+      "baseline": 1.2875e-05,
+      "pgo": 1.0459e-05,
+      "change": -18.76504854368932,
+      "new_miss": false
+    },
+    {
+      "id": "bel-string-concatenation-25",
+      "baseline": 4.9667e-05,
+      "pgo": 3.8584e-05,
+      "change": -22.314615338152088,
+      "new_miss": false
+    },
+    {
+      "id": "launch-cons-list",
+      "baseline": 9.46e-07,
+      "pgo": 6.87e-07,
+      "change": -27.378435517970402,
+      "new_miss": false
+    },
+    {
+      "id": "launch-destructure",
+      "baseline": 2.925e-06,
+      "pgo": 2.221e-06,
+      "change": -24.06837606837606,
+      "new_miss": false
+    },
+    {
+      "id": "bel-reader-checked-example",
+      "baseline": 5.8471e-05,
+      "pgo": 4.5379e-05,
+      "change": -22.390586786612165,
+      "new_miss": false
+    },
+    {
+      "id": "public-get-last-id",
+      "baseline": 1e-06,
+      "pgo": 6.25e-07,
+      "change": -37.499999999999986,
+      "new_miss": false
+    },
+    {
+      "id": "public-get-last-default",
+      "baseline": 7.91e-07,
+      "pgo": 5e-07,
+      "change": -36.788874841972195,
+      "new_miss": false
+    },
+    {
+      "id": "bel-map-two-lists",
+      "baseline": 1.1708e-05,
+      "pgo": 9.041e-06,
+      "change": -22.77929620772121,
+      "new_miss": false
+    },
+    {
+      "id": "bel-find-closure-predicate",
+      "baseline": 2.833e-06,
+      "pgo": 2.167e-06,
+      "change": -23.508648076244253,
+      "new_miss": false
+    },
+    {
+      "id": "bel-set-generalized-place",
+      "baseline": 0.000305833,
+      "pgo": 0.000293584,
+      "change": -4.005126981064821,
+      "new_miss": false
+    },
+    {
+      "id": "bel-compare-integers",
+      "baseline": 1.583e-06,
+      "pgo": 1.333e-06,
+      "change": -15.792798483891346,
+      "new_miss": false
+    },
+    {
+      "id": "bel-compare-ratios",
+      "baseline": 2.166e-06,
+      "pgo": 2.042e-06,
+      "change": -5.724838411819022,
+      "new_miss": false
+    },
+    {
+      "id": "dungeon-record-version-lte-checkpoint",
+      "baseline": 0.000238815,
+      "pgo": 0.000177148,
+      "change": -25.822079852605572,
+      "new_miss": false
+    },
+    {
+      "id": "dungeon-checkpoint-range",
+      "baseline": 0.000272608,
+      "pgo": 0.000203987,
+      "change": -25.172041906327024,
+      "new_miss": false
+    },
+    {
+      "id": "bel-add-integers",
+      "baseline": 4.416e-06,
+      "pgo": 4.292e-06,
+      "change": -2.8079710144927494,
+      "new_miss": false
+    },
+    {
+      "id": "bel-add-fractions",
+      "baseline": 6.4959e-05,
+      "pgo": 6.225e-05,
+      "change": -4.17032281900892,
+      "new_miss": false
+    },
+    {
+      "id": "bel-sort-integers",
+      "baseline": 2.292e-06,
+      "pgo": 2.042e-06,
+      "change": -10.90750436300173,
+      "new_miss": false
+    },
+    {
+      "id": "bel-sort-by-length",
+      "baseline": 2.083e-06,
+      "pgo": 1.708e-06,
+      "change": -18.002880460873726,
+      "new_miss": false
+    },
+    {
+      "id": "bel-dedup-characters",
+      "baseline": 5.7584e-05,
+      "pgo": 4.3083e-05,
+      "change": -25.18234231731037,
+      "new_miss": false
+    },
+    {
+      "id": "bel-tokenize-words",
+      "baseline": 5.675e-05,
+      "pgo": 4.2333e-05,
+      "change": -25.4044052863436,
+      "new_miss": false
+    },
+    {
+      "id": "bel-read-bracket-shorthand",
+      "baseline": 0.000113709,
+      "pgo": 9.2291e-05,
+      "change": -18.83580015653994,
+      "new_miss": false
+    },
+    {
+      "id": "bel-nof-rand-ten",
+      "baseline": 0.000102166,
+      "pgo": 7.7292e-05,
+      "change": -24.34665152790556,
+      "new_miss": false
+    },
+    {
+      "id": "bel-pcase-number",
+      "baseline": 3.195e-06,
+      "pgo": 2.5e-06,
+      "change": -21.752738654147098,
+      "new_miss": false
+    },
+    {
+      "id": "bel-format-integer",
+      "baseline": 1.775e-05,
+      "pgo": 1.4e-05,
+      "change": -21.126760563380287,
+      "new_miss": false
+    },
+    {
+      "id": "bel-format-fraction",
+      "baseline": 1.8208e-05,
+      "pgo": 1.3917e-05,
+      "change": -23.56656414762741,
+      "new_miss": false
+    },
+    {
+      "id": "bel-read-decimal",
+      "baseline": 3.2833e-05,
+      "pgo": 2.7792e-05,
+      "change": -15.35345536502909,
+      "new_miss": false
+    },
+    {
+      "id": "dungeon-format-multiline-narration",
+      "baseline": 4.4708e-05,
+      "pgo": 3.8333e-05,
+      "change": -14.259192985595416,
+      "new_miss": false
+    },
+    {
+      "id": "dungeon-prs-roller-request-id",
+      "baseline": 0.000193708,
+      "pgo": 0.000151,
+      "change": -22.047618064302966,
+      "new_miss": false
+    },
+    {
+      "id": "bel-put-eight",
+      "baseline": 0.000881308,
+      "pgo": 0.000663179,
+      "change": -24.750597974828324,
+      "new_miss": false
+    },
+    {
+      "id": "bel-put-eight-dynamic",
+      "baseline": 0.000973479,
+      "pgo": 0.000746763,
+      "change": -23.289254313652375,
+      "new_miss": false
+    },
+    {
+      "id": "bel-put-comparator-dynamic",
+      "baseline": 0.000174925,
+      "pgo": 0.000142746,
+      "change": -18.395883950264412,
+      "new_miss": false
+    },
+    {
+      "id": "bel-keep-rem-predicate-dynamic",
+      "baseline": 0.000226281,
+      "pgo": 0.000175477,
+      "change": -22.45173037064535,
+      "new_miss": false
+    },
+    {
+      "id": "len-eight-symbols-dynamic",
+      "baseline": 0.004953863,
+      "pgo": 0.003901025,
+      "change": -21.252868720834638,
+      "new_miss": false
+    },
+    {
+      "id": "increment-seven-dynamic",
+      "baseline": 0.000754697,
+      "pgo": 0.000577132,
+      "change": -23.527985403413567,
+      "new_miss": false
+    },
+    {
+      "id": "increment-thirty-one-dynamic",
+      "baseline": 0.00075887,
+      "pgo": 0.000591509,
+      "change": -22.053974989128566,
+      "new_miss": false
+    },
+    {
+      "id": "pure-loaded-withs-dynamic",
+      "baseline": 0.001461903,
+      "pgo": 0.001133529,
+      "change": -22.462092218156737,
+      "new_miss": false
+    },
+    {
+      "id": "loaded-sequential-writes",
+      "baseline": 0.001967029,
+      "pgo": 0.001535871,
+      "change": -21.91924979245349,
+      "new_miss": false
+    },
+    {
+      "id": "loaded-writer-dynamic",
+      "baseline": 0.000562557,
+      "pgo": 0.000423153,
+      "change": -24.780422250545275,
+      "new_miss": false
+    },
+    {
+      "id": "loaded-two-writes-dynamic",
+      "baseline": 0.001620455,
+      "pgo": 0.001239336,
+      "change": -23.519258479871397,
+      "new_miss": false
+    },
+    {
+      "id": "loaded-two-writes-withs-dynamic",
+      "baseline": 0.002638685,
+      "pgo": 0.002033555,
+      "change": -22.933013982343486,
+      "new_miss": false
+    }
+  ],
+  "benchmark-graph-micro": [
+    {
+      "id": "dungeon-find-record",
+      "baseline": 0.000235417,
+      "pgo": 0.00017645,
+      "change": -25.047893737495585,
+      "new_miss": false
+    },
+    {
+      "id": "dungeon-find-record-dynamic-err",
+      "baseline": 0.000311404,
+      "pgo": 0.000246917,
+      "change": -20.708468741570442,
+      "new_miss": false
+    },
+    {
+      "id": "dungeon-session-binding-dynamic",
+      "baseline": 0.000242569,
+      "pgo": 0.000185346,
+      "change": -23.590401081754052,
+      "new_miss": false
+    },
+    {
+      "id": "dungeon-find-record-lock-err",
+      "baseline": 0.000329081,
+      "pgo": 0.000248885,
+      "change": -24.369684059547648,
+      "new_miss": false
+    },
+    {
+      "id": "dungeon-demo-read-lock-err",
+      "baseline": 0.000345069,
+      "pgo": 0.00027224,
+      "change": -21.10563394567464,
+      "new_miss": false
+    }
+  ],
+  "benchmark-graph": [
+    {
+      "id": "dungeon-read-resource-lock-err",
+      "baseline": 0.000333404,
+      "pgo": 0.000254917,
+      "change": -23.541109284831606,
+      "new_miss": false
+    },
+    {
+      "id": "authorize-gm-read-resource-lock-err",
+      "baseline": 0.000361535,
+      "pgo": 0.000280096,
+      "change": -22.52589652454119,
+      "new_miss": false
+    }
+  ],
+  "benchmark-slow": [
+    {
+      "id": "cold-startup",
+      "baseline": 0.012983917,
+      "pgo": 0.011414542,
+      "change": -12.087068948453684,
+      "new_miss": false
+    },
+    {
+      "id": "bel-stdin-rdc",
+      "baseline": 0.013518583,
+      "pgo": 0.011742333,
+      "change": -13.139320888883098,
+      "new_miss": false
+    },
+    {
+      "id": "bel-stdin-peek",
+      "baseline": 0.013513125,
+      "pgo": 0.011518333,
+      "change": -14.76188520419962,
+      "new_miss": false
+    },
+    {
+      "id": "bel-stdin-read",
+      "baseline": 0.013880833,
+      "pgo": 0.011842,
+      "change": -14.688117060409844,
+      "new_miss": false
+    },
+    {
+      "id": "cold-print-integer",
+      "baseline": 0.012665417,
+      "pgo": 0.011134542,
+      "change": -12.087047745842073,
+      "new_miss": false
+    },
+    {
+      "id": "cold-add-and-print",
+      "baseline": 0.012782083,
+      "pgo": 0.011085208,
+      "change": -13.275418411850403,
+      "new_miss": false
+    },
+    {
+      "id": "cold-read-and-print-decimal",
+      "baseline": 0.012528625,
+      "pgo": 0.011165875,
+      "change": -10.877091460555322,
+      "new_miss": false
+    }
+  ]
+}
