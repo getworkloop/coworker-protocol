@@ -37,6 +37,6 @@ node experiments/async-host/primitive-node.mjs
 
 The control prints `CONTROL_RESULT 42`, then the capability expression currently hangs; interrupt it after a suitable timeout. The implementation under investigation is `spike_primitive_host_new` and `spike_host_resume` in `coworkers/rbel-bootstrap/wasm_host.rs`.
 
-An experimental interpreter-dispatch override is in progress. Its initial setup failed on an unsupported bootstrap form; the revised host initializes and evaluates a literal, but evaluating the capability request consumes CPU without returning and times out. It has not established primitive suspension and is isolated behind a separate spike constructor. The earlier continuation probe remains functional.
+An experimental interpreter-dispatch override is in progress. Its initial setup failed on an unsupported bootstrap form; the revised host initializes and evaluates a literal, but the capability request consumed about one CPU core and did not return within a five-minute test-harness limit. RBel reported no timeout or error; the harness stopped the process. It has not established primitive suspension and is isolated behind a separate spike constructor. The earlier continuation probe remains functional.
 
 The evaluator ABI and WASI stubs are experimental. The continuation probe's stubs do not provide filesystem or subprocess access.
