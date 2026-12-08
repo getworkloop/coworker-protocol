@@ -18,6 +18,8 @@ Earlier wlp-mono changes addressed context transfer limits, synthetic history's 
 
 During one CWR runtime session, an AI coworker receives the complete current request and a limited selection of shared messages and updates, with their authors and links, on its first and second requests in a conversation. Codex receives this information as a matched synthetic tool call and result. The coworker can browse earlier shared history when its permissions allow and continue its own working context across requests. Replies and published progress appear in the shared conversation without exposing private working history.
 
+On the second request, the adapter continues the same coworker's prior Codex working conversation. The coworker can use its earlier private work and tool results alongside the new shared context, so it can pick up where it left off.
+
 CWR records enough provenance to follow a shared reply to the request and coworker that produced it, and from there to a delegated action and its outcome. Authorized inspection of that trail does not require inserting the coworker's full working context into the shared conversation.
 
 The caller requests work through CWR without starting or managing Codex. CWR selects the configured integration and supplies the executing coworker with operations supported by that integration and permitted for the invocation. The coworker requests actions and publishes replies or progress through CWR; CWR checks authority and handles delivery.
@@ -26,7 +28,7 @@ The caller requests work through CWR without starting or managing Codex. CWR sel
 
 - Use Codex for the coworker's execution.
 - On each request, provide the complete current request and a limited selection of shared messages and updates. Preserve authorship and links, and check permissions when the coworker browses earlier history.
-- Keep each coworker's working context separate during the runtime session, and do not replay completed work.
+- Continue the coworker's prior Codex working conversation across requests in the same runtime session. Keep it separate from other coworkers' histories, and do not replay completed work.
 - Keep the complete current request available through preparation and compaction. Do not silently truncate large requests; report capacity limits and retain the original.
 - Route coworker requests through CWR's existing grant checks.
 - CWR manages Codex startup, delivery, result decoding, and shutdown for callers and coworker task logic.
@@ -37,7 +39,7 @@ Build the smallest implementation that supports the complete experience. Reuse e
 
 Preserve the distinction between synthetic incoming delivery and genuine outgoing calls. Treat provider behavior and compaction as things to verify.
 
-Let Codex manage its working context and keep original shared records in CWR for authorized browsing. Continue a compatible working conversation where possible. Measure how Codex accounts for synthetic exchanges rather than assuming a separate CWR budget matches its context use.
+Let Codex manage its working context and keep original shared records in CWR for authorized browsing. Measure how Codex accounts for synthetic exchanges rather than assuming a separate CWR budget matches its context use.
 
 Use isolated fixtures for failure tests. Preserve live shared work and existing permissions.
 
@@ -50,6 +52,8 @@ No additional escalation conditions.
 ### Two wakes with browsing {#verification_two_wakes}
 
 In a real Codex integration, send the same coworker two requests in a shared conversation. Confirm it receives each complete request and a limited selection of shared messages and updates with their authors and links. Check that it can browse earlier history and give a coherent reply.
+
+During the first request, give the coworker a tool result in its private working conversation without publishing that result to the shared conversation. On the second request, verify that it can use that result from its continued Codex thread. Confirm that the result is neither reissued nor supplied in the second shared-history observation.
 
 ### Working-context isolation {#verification_restart}
 

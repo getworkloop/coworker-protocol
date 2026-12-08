@@ -16,6 +16,8 @@ The current runtime checks fixture grants as operation allowlists. The fuller CW
 
 When CWR calls on a coworker, it supplies the current request and a limited selection of shared messages and updates, with their authors and links. The coworker can browse earlier shared history when its permissions allow. It keeps its own working context separate from the shared conversation and other coworkers' histories. CWR records published replies and progress in the shared conversation with their origin and links.
 
+When the coworker is called on again, it continues its own prior working conversation and can use the work it did there to carry on.
+
 The Codex adapter delivers the request and context as a synthetic tool exchange. CWR owns identity, grants, action lifecycle and results; the adapter presents the information to Codex. Direct actions also work without an external conversation.
 
 A caller requests a coworker's action through CWR without managing the recipient's integration. CWR selects the configured integration, checks authority, dispatches the action, and returns its outcome. The executing coworker can discover and use operations supported by its integration and permitted for that invocation. CWR enforces authority when those operations run.
@@ -36,7 +38,7 @@ Codex manages the coworker's working context, including compaction. CWR retains 
 
 ## Judgement Guidance
 
-Give coworkers enough context to start and let them browse for more, instead of automatically copying the entire shared history. Continue the coworker's existing Codex conversation where possible. Use wlp-mono as a precedent and adapt its approaches to the current runtime.
+Give coworkers enough context to start and let them browse for more, instead of automatically copying the entire shared history. Continue the coworker's existing Codex conversation within the runtime session. Use wlp-mono as a precedent and adapt its approaches to the current runtime.
 
 Let adapters fit provider behavior. Measure how tool-output placement affects the model's adherence to its instructions.
 
