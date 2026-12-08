@@ -1,0 +1,7 @@
+# 8187 bytes, 32 chunks, up to 256 bytes per chunk
+sample	order	whole_seconds	stream_first_seconds	stream_total_seconds
+1	whole-first	0.000110916	0.000005208	0.000393166
+2	stream-first	0.000118792	0.000005500	0.000375709
+3	whole-first	0.000108750	0.000004834	0.000372167
+4	stream-first	0.000110958	0.000005500	0.000371375
+5	whole-first	0.000118584	0.000005125	0.000388250
