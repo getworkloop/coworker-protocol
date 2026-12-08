@@ -22,7 +22,7 @@ coworker that can roll a die when the game master requests it.
 (set cwr-codex-continuation/coworkers/gm (put 'default_integration '(gm-codex-integration) text-adventuring/gm-definition))
 (set cwr-codex-continuation/pack
   (cwp/define-pack
-    (list '(ref observed-adventure)
+    (list '(ref cwr-codex-continuation-adventure)
           (list 'includes (list (list 'roller roller/pack)))
           (list 'coworkers (list text-adventuring/you-definition cwr-codex-continuation/coworkers/gm))
           '(parameters ((scenario record)))
@@ -79,7 +79,7 @@ provider supplies that declaration, the callback, and the game master's grants.
                               ("seed" (object ("type" "integer")))))))))))))
 (def cwr-codex-continuation/quiet (text) nil)
 (set cwr-codex-continuation/provider
-  (cwr/codex-observed-provider 'observed-session
+  (cwr/codex-observed-provider 'cwr-codex-continuation-session
     "You are the game master. Carry out the current CWR action and follow the player's request."
     '(gm-read-grant) '(gm-fulfill-grant) cwr-codex-continuation/roller-tools cwr-codex-continuation/roll cwr-codex-continuation/quiet))
 ```
@@ -100,10 +100,10 @@ and the Roller action use this graph.
         (list 'cwr/adapters/software 'action cwr/adapters/software)))
 (set cwr-codex-continuation/graph
   (cwr/create-graph cwr-codex-continuation/pack
-    (text-adventuring/setup 'observed-adventure 'observed-runtime
+    (text-adventuring/setup 'cwr-codex-continuation-adventure 'cwr-codex-continuation-runtime
       text-adventuring/pocket-monsters/scenario)
     cwr-codex-continuation/adapters))
-(set cwr-codex-continuation/session (cwr/open-session 'observed-runtime cwr-codex-continuation/graph 'you 'you-rbel-session))
+(set cwr-codex-continuation/session (cwr/open-session 'cwr-codex-continuation-runtime cwr-codex-continuation/graph 'you 'you-rbel-session))
 (set cwr-codex-continuation/create (cwr/invoke cwr-codex-continuation/session (cwr/graph-resource-ref cwr-codex-continuation/graph 'conversations)
                        'create--conversation nil '(you-invocation-grant)))
 (set cwr-codex-continuation/created (std/field (cwr/read-resource cwr-codex-continuation/session
@@ -161,7 +161,7 @@ parent. History reads require a grant.
 (if (no (= cwr-codex-continuation/tool-calls 1)) (err 'observed-tool-count))
 (if (no (> cwr-codex-continuation/browse-calls 0)) (err 'observed-browse-not-called))
 (if (no (= cwr-codex-continuation/second (prs cwr-codex-continuation/value))) (err 'observed-private-context-lost))
-(let gm-session (cwr/open-session 'observed-runtime cwr-codex-continuation/graph 'gm 'gm-codex-integration)
+(let gm-session (cwr/open-session 'cwr-codex-continuation-runtime cwr-codex-continuation/graph 'gm 'gm-codex-integration)
   (withs (record (std/field (cwr/read-resource gm-session cwr-codex-continuation/tool-invocation
                               'latest '(gm-read-grant)) 'data)
           history (cwr/browse-shared-messages gm-session cwr-codex-continuation/conversation nil '(gm-read-grant))
