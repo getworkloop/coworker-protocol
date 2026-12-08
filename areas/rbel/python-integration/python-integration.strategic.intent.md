@@ -1,5 +1,7 @@
 # RBel in Python: strategic Intent
 
+**Architecture direction:** RBel embedding exposes general host services such as I/O, HTTP, and process access. CWR embedding owns model-facing operations and provider integrations, including OpenResponses and OpenRouter Decisions. CWR adapters may use RBel host I/O. The current prototype binds `openrouter.decisions` directly as an RBel capability; that is an implementation to move into CWR, not the intended language-level contract. The current-state descriptions below describe the prototype; earlier plans that place model operations in the RBel host are superseded.
+
 ## Purpose
 
 Make RBel easy to embed in host languages that provide services such as model access and HTTP, starting with Rust, then Python and the active-voice reviewer.

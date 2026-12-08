@@ -1,5 +1,7 @@
 # RBel adapters and host capabilities
 
+**Architecture direction:** RBel embedding exposes general host services such as I/O, HTTP, and process access. CWR embedding owns model-facing operations and provider integrations, including OpenResponses and OpenRouter Decisions. CWR adapters may use RBel host I/O. The current prototype binds `openrouter.decisions` directly as an RBel capability; that is an implementation to move into CWR, not the intended language-level contract. The current-state descriptions below describe the prototype; earlier plans that place model operations in the RBel host are superseded.
+
 This inventory records the agreed direction. Capability names and detailed request and response shapes remain design work except for the agreed name openrouter.decisions. The first complete-response implementation is experimental.
 
 ## How they fit
