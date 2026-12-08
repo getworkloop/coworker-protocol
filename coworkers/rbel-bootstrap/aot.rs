@@ -1269,7 +1269,7 @@ mod tests {
         let next = classify(&mut evaluator, symbol("t"));
         crate::assert_value(&first, "(t nil o apply)");
         assert!(!identical(&first, &next));
-        crate::assert_value(&classify(&mut evaluator, Value::Character('a')), "(char stream)");
+        crate::assert_value(&classify(&mut evaluator, Value::Character('a')), "(char stream subprocess deadline)");
         crate::assert_value(&classify(&mut evaluator, text_value("abc")), "t");
         let ordinary = Reader::new("(a b)").read_one().unwrap();
         assert!(matches!(classify(&mut evaluator, ordinary), Value::Nil));
