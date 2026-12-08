@@ -1,0 +1,3 @@
+total_ns=254521167 pending=16 crossings=0 factory_params=535210771728 factory_body=535210926064 param_hits=16 body_hits=16
+cor	16	0	0	0
+factory	16	16	2832830	2832830

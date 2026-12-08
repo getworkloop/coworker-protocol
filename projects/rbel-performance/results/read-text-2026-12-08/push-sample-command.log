@@ -1,0 +1,4 @@
+exit=0
+Sampling process 83436 for 7 seconds with 1 millisecond of run time between samples
+Sampling completed, processing symbols...
+Sample analysis of process 83436 written to file /private/tmp/rbel-read-text-study/push-profile.txt

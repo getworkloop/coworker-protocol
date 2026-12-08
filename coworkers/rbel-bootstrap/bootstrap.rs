@@ -42,6 +42,18 @@ impl RbelHost {
     /// Evaluate one RBel expression and return a JSON-encoded result.
     pub fn eval_json(&mut self, expression: &str) -> Result<String, String> {
         let form = document_repl::read_one(&mut self.evaluator, expression)?;
+        self.eval_form_json(form)
+    }
+
+    /// Call a Bel receiver with text supplied as data and return its JSON result.
+    pub fn eval_text_json(&mut self, receiver: &str, text: &str) -> Result<String, String> {
+        let receiver = document_repl::read_one(&mut self.evaluator, receiver)?;
+        // Construct a quoted argument directly, without putting the text in source.
+        let argument = eval::list([eval::symbol("quote"), eval::text_value(text)]);
+        self.eval_form_json(eval::list([receiver, argument]))
+    }
+
+    fn eval_form_json(&mut self, form: Value) -> Result<String, String> {
         let value = self.evaluator.evaluate_bel(form)?;
         let output = json::request(&eval::list([eval::symbol("encode"), value]))?;
         document_repl::bel_text(output)

@@ -1,0 +1,1 @@
+total_ns=13567250 pending=0 crossings=0

@@ -3043,3 +3043,17 @@ The VM reads a well-formed `rbel-branch` directly into its branch controller, ca
 Two frozen training documents, each run three times on an instrumented #95 executable, produced a profile for a fresh native release. The training set excluded the Dungeon replay, the official 256-example batch and the primary nested-arguments benchmark. The latter two took 10.917 ms and 86.118 µs, down from 12.764 ms and 110.849 µs. Training and extra compilation added 28.33 seconds to a clean build on Apple Silicon.
 
 Across ten paired replays using the executable from the new build command, **bell fell from 106.5 to 86.5 ms, exit from 119 to 96 ms and load from 9.5545 to 7.996 s**. Every pair improved and all 24 transcripts matched. The native test harness passed 264 tests. All 850 wider expectations passed and no previously met target was missed. The normal launcher remains on the stock recipe. The optional native recipe trains for the local compiler host. [Build command](../../coworkers/rbel-bootstrap/README.md#build-a-profile-guided-native-executable) · [Inputs, paired results, controls and validation limits](results/dungeon-moves/native-profile-guided/report.md)
+
+## December 8. Profile text-file reads and general evaluator costs
+
+On PR #115 with checked ASCII fixtures, single warm reads measured 42.132 s for 616 bytes and 89.808 s for 2 KiB, missing the 1 ms and 10 ms targets. Queue controls showed substantial cost without file input. A continuation-based diagnostic attributed roughly 80% of an eight-item accumulation evaluation and 74% of a 16-byte file-read evaluation to overlapping public macro-transformer work after exclusive nested accounting; observer limitations and controls are documented with the raw data.
+
+No runtime candidate was retained. Borrowed short operands, compiling interpreter dispatchers or canonical expansion helpers, and four inline scope slots all missed their predeclared component screens. The actual expensive transformer closures do not currently lower through the general public-region compiler; three also have rest parameters whose original argument spine must retain identity. Preserve live bindings, effects, syntax identity, errors and continuations in any future general compilation strategy. [Benchmarks, rejected patches and profiling evidence](results/read-text-2026-12-08/README.md)
+
+## December 8. Text-read experiment outcome index
+
+The text-read investigation's failed and diagnostic experiments are indexed in its [results record](results/read-text-2026-12-08/README.md#experiment-outcome-index), with candidate patches, raw samples, tests, and observer limitations where available. The final generic rest-binding handoff was entered in a diagnostic run and passed focused native checks, but missed its predeclared screen (230.578 → 229.949 ms, three of five pairs faster) and was shelved. The disposable backquote-staging images showed headroom but changed observable behavior and are not a retained optimization. Neither the 1 ms small-file nor 10 ms larger-file target was met.
+
+## December 8. Text reads after the embedding merge
+
+On the benchmark branch merged with `main` at `dbe36a0`, after repairing the embedded-printer source certificate, one checked warm sample measured 50.199 s for 616 bytes and 101.662 s for 2 KiB. These are not paired comparisons or five-sample medians; both still miss their respective targets. [Baseline, build identity and focused checks](results/read-text-2026-12-08/README.md#recheck-after-the-embedding-merge)

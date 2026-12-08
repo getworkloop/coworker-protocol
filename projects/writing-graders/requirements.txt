@@ -1,0 +1,1 @@
+-r ../../areas/rbel/python-integration/requirements.txt

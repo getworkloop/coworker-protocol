@@ -1,0 +1,146 @@
+[
+  {
+    "case": "push",
+    "round": 0,
+    "arm": "plain",
+    "elapsed": 0.24177804199280217,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 0,
+    "arm": "dormant",
+    "elapsed": 0.3622875830042176,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 0,
+    "arm": "active",
+    "elapsed": 0.25150641599611845,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 1,
+    "arm": "active",
+    "elapsed": 0.2544991670001764,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 1,
+    "arm": "dormant",
+    "elapsed": 0.2618729579990031,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 1,
+    "arm": "plain",
+    "elapsed": 0.24586445800377987,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 2,
+    "arm": "plain",
+    "elapsed": 0.24299454200081527,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 2,
+    "arm": "dormant",
+    "elapsed": 0.2460566670051776,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 2,
+    "arm": "active",
+    "elapsed": 0.247616458000266,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "file",
+    "round": 0,
+    "arm": "plain",
+    "elapsed": 0.6350977910042275,
+    "stdout": "\"hello world\nhell\"\n",
+    "stderr": "warning: std/io/read-text was first assigned in stdlib.rbel.md:15 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:15\nwarning: std/field was first assigned in stdlib.rbel.md:22 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:22\nwarning: subprocess/start was first assigned in subprocess.rbel.md:43 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:43\nwarning: subprocess/wait was first assigned in subprocess.rbel.md:72 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:72\nwarning: subprocess/status was first assigned in subprocess.rbel.md:83 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:83\nwarning: subprocess/kill was first assigned in subprocess.rbel.md:111 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:111\nwarning: subprocess/pid was first assigned in subprocess.rbel.md:137 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:137\nwarning: rbel/deadline was first assigned in subprocess.rbel.md:178 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:178\nwarning: subprocess/read-line was first assigned in subprocess.rbel.md:181 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:181\nwarning: rbel/getenv was first assigned in subprocess.rbel.md:184 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:184\nwarning: rbel/temp-directory was first assigned in subprocess.rbel.md:187 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:187\nwarning: json/decode was first assigned in stdlib.rbel.md:64 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:64\nwarning: json/encode was first assigned in stdlib.rbel.md:67 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:67\n"
+  },
+  {
+    "case": "file",
+    "round": 0,
+    "arm": "dormant",
+    "elapsed": 0.6682477090071188,
+    "stdout": "\"hello world\nhell\"\n",
+    "stderr": "warning: std/io/read-text was first assigned in stdlib.rbel.md:15 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:15\nwarning: std/field was first assigned in stdlib.rbel.md:22 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:22\nwarning: subprocess/start was first assigned in subprocess.rbel.md:43 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:43\nwarning: subprocess/wait was first assigned in subprocess.rbel.md:72 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:72\nwarning: subprocess/status was first assigned in subprocess.rbel.md:83 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:83\nwarning: subprocess/kill was first assigned in subprocess.rbel.md:111 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:111\nwarning: subprocess/pid was first assigned in subprocess.rbel.md:137 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:137\nwarning: rbel/deadline was first assigned in subprocess.rbel.md:178 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:178\nwarning: subprocess/read-line was first assigned in subprocess.rbel.md:181 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:181\nwarning: rbel/getenv was first assigned in subprocess.rbel.md:184 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:184\nwarning: rbel/temp-directory was first assigned in subprocess.rbel.md:187 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:187\nwarning: json/decode was first assigned in stdlib.rbel.md:64 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:64\nwarning: json/encode was first assigned in stdlib.rbel.md:67 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:67\n"
+  },
+  {
+    "case": "file",
+    "round": 0,
+    "arm": "active",
+    "elapsed": 0.6835838329861872,
+    "stdout": "\"hello world\nhell\"\n",
+    "stderr": "warning: std/io/read-text was first assigned in stdlib.rbel.md:15 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:15\nwarning: std/field was first assigned in stdlib.rbel.md:22 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:22\nwarning: subprocess/start was first assigned in subprocess.rbel.md:43 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:43\nwarning: subprocess/wait was first assigned in subprocess.rbel.md:72 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:72\nwarning: subprocess/status was first assigned in subprocess.rbel.md:83 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:83\nwarning: subprocess/kill was first assigned in subprocess.rbel.md:111 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:111\nwarning: subprocess/pid was first assigned in subprocess.rbel.md:137 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:137\nwarning: rbel/deadline was first assigned in subprocess.rbel.md:178 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:178\nwarning: subprocess/read-line was first assigned in subprocess.rbel.md:181 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:181\nwarning: rbel/getenv was first assigned in subprocess.rbel.md:184 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:184\nwarning: rbel/temp-directory was first assigned in subprocess.rbel.md:187 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:187\nwarning: json/decode was first assigned in stdlib.rbel.md:64 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:64\nwarning: json/encode was first assigned in stdlib.rbel.md:67 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:67\n"
+  },
+  {
+    "case": "file",
+    "round": 1,
+    "arm": "active",
+    "elapsed": 0.6974680830026045,
+    "stdout": "\"hello world\nhell\"\n",
+    "stderr": "warning: std/io/read-text was first assigned in stdlib.rbel.md:15 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:15\nwarning: std/field was first assigned in stdlib.rbel.md:22 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:22\nwarning: subprocess/start was first assigned in subprocess.rbel.md:43 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:43\nwarning: subprocess/wait was first assigned in subprocess.rbel.md:72 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:72\nwarning: subprocess/status was first assigned in subprocess.rbel.md:83 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:83\nwarning: subprocess/kill was first assigned in subprocess.rbel.md:111 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:111\nwarning: subprocess/pid was first assigned in subprocess.rbel.md:137 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:137\nwarning: rbel/deadline was first assigned in subprocess.rbel.md:178 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:178\nwarning: subprocess/read-line was first assigned in subprocess.rbel.md:181 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:181\nwarning: rbel/getenv was first assigned in subprocess.rbel.md:184 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:184\nwarning: rbel/temp-directory was first assigned in subprocess.rbel.md:187 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:187\nwarning: json/decode was first assigned in stdlib.rbel.md:64 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:64\nwarning: json/encode was first assigned in stdlib.rbel.md:67 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:67\n"
+  },
+  {
+    "case": "file",
+    "round": 1,
+    "arm": "dormant",
+    "elapsed": 0.6771235409978544,
+    "stdout": "\"hello world\nhell\"\n",
+    "stderr": "warning: std/io/read-text was first assigned in stdlib.rbel.md:15 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:15\nwarning: std/field was first assigned in stdlib.rbel.md:22 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:22\nwarning: subprocess/start was first assigned in subprocess.rbel.md:43 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:43\nwarning: subprocess/wait was first assigned in subprocess.rbel.md:72 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:72\nwarning: subprocess/status was first assigned in subprocess.rbel.md:83 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:83\nwarning: subprocess/kill was first assigned in subprocess.rbel.md:111 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:111\nwarning: subprocess/pid was first assigned in subprocess.rbel.md:137 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:137\nwarning: rbel/deadline was first assigned in subprocess.rbel.md:178 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:178\nwarning: subprocess/read-line was first assigned in subprocess.rbel.md:181 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:181\nwarning: rbel/getenv was first assigned in subprocess.rbel.md:184 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:184\nwarning: rbel/temp-directory was first assigned in subprocess.rbel.md:187 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:187\nwarning: json/decode was first assigned in stdlib.rbel.md:64 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:64\nwarning: json/encode was first assigned in stdlib.rbel.md:67 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:67\n"
+  },
+  {
+    "case": "file",
+    "round": 1,
+    "arm": "plain",
+    "elapsed": 0.6675449169997592,
+    "stdout": "\"hello world\nhell\"\n",
+    "stderr": "warning: std/io/read-text was first assigned in stdlib.rbel.md:15 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:15\nwarning: std/field was first assigned in stdlib.rbel.md:22 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:22\nwarning: subprocess/start was first assigned in subprocess.rbel.md:43 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:43\nwarning: subprocess/wait was first assigned in subprocess.rbel.md:72 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:72\nwarning: subprocess/status was first assigned in subprocess.rbel.md:83 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:83\nwarning: subprocess/kill was first assigned in subprocess.rbel.md:111 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:111\nwarning: subprocess/pid was first assigned in subprocess.rbel.md:137 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:137\nwarning: rbel/deadline was first assigned in subprocess.rbel.md:178 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:178\nwarning: subprocess/read-line was first assigned in subprocess.rbel.md:181 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:181\nwarning: rbel/getenv was first assigned in subprocess.rbel.md:184 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:184\nwarning: rbel/temp-directory was first assigned in subprocess.rbel.md:187 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:187\nwarning: json/decode was first assigned in stdlib.rbel.md:64 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:64\nwarning: json/encode was first assigned in stdlib.rbel.md:67 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:67\n"
+  },
+  {
+    "case": "file",
+    "round": 2,
+    "arm": "plain",
+    "elapsed": 0.6439268329995684,
+    "stdout": "\"hello world\nhell\"\n",
+    "stderr": "warning: std/io/read-text was first assigned in stdlib.rbel.md:15 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:15\nwarning: std/field was first assigned in stdlib.rbel.md:22 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:22\nwarning: subprocess/start was first assigned in subprocess.rbel.md:43 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:43\nwarning: subprocess/wait was first assigned in subprocess.rbel.md:72 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:72\nwarning: subprocess/status was first assigned in subprocess.rbel.md:83 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:83\nwarning: subprocess/kill was first assigned in subprocess.rbel.md:111 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:111\nwarning: subprocess/pid was first assigned in subprocess.rbel.md:137 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:137\nwarning: rbel/deadline was first assigned in subprocess.rbel.md:178 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:178\nwarning: subprocess/read-line was first assigned in subprocess.rbel.md:181 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:181\nwarning: rbel/getenv was first assigned in subprocess.rbel.md:184 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:184\nwarning: rbel/temp-directory was first assigned in subprocess.rbel.md:187 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:187\nwarning: json/decode was first assigned in stdlib.rbel.md:64 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:64\nwarning: json/encode was first assigned in stdlib.rbel.md:67 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:67\n"
+  },
+  {
+    "case": "file",
+    "round": 2,
+    "arm": "dormant",
+    "elapsed": 0.6509149589983281,
+    "stdout": "\"hello world\nhell\"\n",
+    "stderr": "warning: std/io/read-text was first assigned in stdlib.rbel.md:15 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:15\nwarning: std/field was first assigned in stdlib.rbel.md:22 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:22\nwarning: subprocess/start was first assigned in subprocess.rbel.md:43 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:43\nwarning: subprocess/wait was first assigned in subprocess.rbel.md:72 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:72\nwarning: subprocess/status was first assigned in subprocess.rbel.md:83 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:83\nwarning: subprocess/kill was first assigned in subprocess.rbel.md:111 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:111\nwarning: subprocess/pid was first assigned in subprocess.rbel.md:137 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:137\nwarning: rbel/deadline was first assigned in subprocess.rbel.md:178 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:178\nwarning: subprocess/read-line was first assigned in subprocess.rbel.md:181 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:181\nwarning: rbel/getenv was first assigned in subprocess.rbel.md:184 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:184\nwarning: rbel/temp-directory was first assigned in subprocess.rbel.md:187 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:187\nwarning: json/decode was first assigned in stdlib.rbel.md:64 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:64\nwarning: json/encode was first assigned in stdlib.rbel.md:67 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:67\n"
+  },
+  {
+    "case": "file",
+    "round": 2,
+    "arm": "active",
+    "elapsed": 0.6463472920004278,
+    "stdout": "\"hello world\nhell\"\n",
+    "stderr": "warning: std/io/read-text was first assigned in stdlib.rbel.md:15 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:15\nwarning: std/field was first assigned in stdlib.rbel.md:22 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:22\nwarning: subprocess/start was first assigned in subprocess.rbel.md:43 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:43\nwarning: subprocess/wait was first assigned in subprocess.rbel.md:72 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:72\nwarning: subprocess/status was first assigned in subprocess.rbel.md:83 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:83\nwarning: subprocess/kill was first assigned in subprocess.rbel.md:111 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:111\nwarning: subprocess/pid was first assigned in subprocess.rbel.md:137 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:137\nwarning: rbel/deadline was first assigned in subprocess.rbel.md:178 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:178\nwarning: subprocess/read-line was first assigned in subprocess.rbel.md:181 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:181\nwarning: rbel/getenv was first assigned in subprocess.rbel.md:184 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:184\nwarning: rbel/temp-directory was first assigned in subprocess.rbel.md:187 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/subprocess.rbel.md:187\nwarning: json/decode was first assigned in stdlib.rbel.md:64 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:64\nwarning: json/encode was first assigned in stdlib.rbel.md:67 and overwritten from /Users/randallb/.codex/worktrees/rbel-read-text-bench/coworker-protocol/areas/rbel/stdlib.rbel.md:67\n"
+  }
+]
