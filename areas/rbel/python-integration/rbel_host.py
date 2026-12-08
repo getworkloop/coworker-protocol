@@ -81,8 +81,9 @@ class RbelHost:
 
     def _invoke(self, function, data, *extra):
         cap = 1048576
-        source = self.alloc(self.store, len(data))
-        output = self.alloc(self.store, cap)
+        size = len(data) + cap
+        source = self.alloc(self.store, size)
+        output = source + len(data)
         try:
             self.memory.write(self.store, data, source)
             n = function(self.store, source, len(data), output, cap, *extra)
@@ -93,5 +94,4 @@ class RbelHost:
                 raise ValueError(result)
             return json.loads(result)
         finally:
-            self.free(self.store, source, len(data))
-            self.free(self.store, output, cap)
+            self.free(self.store, source, size)

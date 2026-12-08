@@ -445,6 +445,19 @@ impl Evaluator {
         self.evaluate_source(Source::Bundled("repl-reader.rbel.md")).map(|_| ())
     }
 
+    pub(super) fn canonical_plain_reader(&mut self) -> bool {
+        #[cfg(rbel_startup_images)]
+        {
+            if !base::aot::has_canonical_prs_sources() || !self.trusted_bundled_dependencies_current() {
+                return false;
+            }
+            let globe = self.globals["globe"].clone();
+            self.library.matches(self.expansion_revision, &globe)
+        }
+        #[cfg(not(rbel_startup_images))]
+        false
+    }
+
     pub(super) fn has_bel_reader(&self) -> bool {
         self.globals.contains_key("rbel/reader-form")
     }
@@ -556,7 +569,10 @@ impl Evaluator {
 
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     fn public_plan(&mut self, form: &Value) -> Option<Value> {
-        if !matches!(form, Value::Pair(_))
+        let Value::Pair(pair) = form else { return None };
+        // The top-level planner handles literal forms, strings and applications
+        // with named operators. A computed operator goes through ordinary evaluation.
+        if matches!(pair.borrow().0, Value::Pair(_))
             || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
         {
             return None;
