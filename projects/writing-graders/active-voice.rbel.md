@@ -1,7 +1,7 @@
 # Active-voice assessment
 
 Luna identifies source clauses through OpenResponses. Jev classifies those
-clauses through the CWR OpenRouter Decisions adapter. The host supplies
+clauses through the Coworker Runtime ([[CWR]]) OpenRouter Decisions adapter. The host supplies
 HTTP, credentials and endpoint access.
 
 ```rbel code=active-voice

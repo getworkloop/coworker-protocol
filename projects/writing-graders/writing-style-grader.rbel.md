@@ -26,7 +26,7 @@ You grade one dimension of writing: whether the opening promptly gives the inten
 ## Grade a passage
 
 The caller supplies a `model-turn` function accepting a session key, prompt,
-and instructions, matching the model-turn boundary used by CWR's
+and instructions, matching the model-turn boundary used by the Coworker Runtime ([[CWR]])
 [model response adapter](../../areas/cwr/adapters/model-response.rbel.md).
 Each grading call needs a fresh key so prior samples do not influence the next
 one. The caller owns the model connection and records the returned text.

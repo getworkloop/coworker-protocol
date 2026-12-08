@@ -1,6 +1,6 @@
 # CWR adapters and RBel host capabilities
 
-RBel hosts supply general services such as HTTP, process and stream I/O, and file I/O. The host decides which services and resources are available. [[CWP]] defines cooperation contracts; [[CWR]] implements them and owns model-facing integrations. The [model operations proposal](../../../cwp/memos/model-operations-proposal.md) identifies the contract work still needed.
+RBel hosts supply general services such as HTTP, process and stream I/O, and file I/O. The host decides which services and resources are available. The Coworker Protocol ([[CWP]]) defines cooperation contracts; the Coworker Runtime ([[CWR]]) implements them and owns model-facing integrations. The [model operations proposal](../../../cwp/memos/model-operations-proposal.md) identifies the contract work still needed.
 
 ## CWR adapters
 

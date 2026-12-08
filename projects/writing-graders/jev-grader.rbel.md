@@ -7,7 +7,7 @@ model snapshot, and response when reviewing a grade. A person can inspect the
 passage and assess whether the decision is justified.
 
 This uses OpenRouter's Decisions API with a pinned Jev model. RBel
-constructs the request and calls the CWR OpenRouter Decisions adapter.
+constructs the request and calls the Coworker Runtime ([[CWR]]) OpenRouter Decisions adapter.
 The host supplies HTTPS and authorization; the passage is sent to OpenRouter.
 
 ## Request

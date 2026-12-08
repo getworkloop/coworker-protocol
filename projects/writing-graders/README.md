@@ -2,7 +2,7 @@
 
 Help coworkers improve work documents with inspectable assessments of specific writing characteristics. The first planned assessment measures active voice using Jev and lets a person spot-check and correct its classifications locally.
 
-**Status:** The local Python review app has been implemented and exercised with Luna and Jev; the reviewer embeds CWR through its Python interface, using the RBel Wasm host. The existing lead-with-purpose experiment and calibration records remain historical experiments, not the selected first dimension.
+**Status:** The local Python review app has been implemented and exercised with Luna and Jev; the reviewer embeds the Coworker Runtime ([[CWR]]) through its Python interface, using the RBel Wasm host. The existing lead-with-purpose experiment and calibration records remain historical experiments, not the selected first dimension.
 
 **Owner:** Unassigned. Randall is guiding the direction.
 

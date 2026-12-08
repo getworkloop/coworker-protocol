@@ -1,6 +1,6 @@
 # OpenRouter Decisions adapter
 
-CWR constructs the request; the host supplies HTTP and authorization.
+The Coworker Runtime ([[CWR]]) constructs the request; the host supplies HTTP and authorization.
 
 ```rbel code=openrouter-decisions
 (def cwr/adapters/openrouter/decisions (request)
