@@ -1,0 +1,4 @@
+sample exit=0
+Sampling process 96626 for 10 seconds with 1 millisecond of run time between samples
+Sampling completed, processing symbols...
+Sample analysis of process 96626 written to file /private/tmp/rbel-read-text-study/staged-small-sample.txt
