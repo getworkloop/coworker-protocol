@@ -4,7 +4,7 @@ December 8, 2026. Investigation only; no embedding API has been implemented.
 
 ## Findings
 
-- The VM evaluator dispatches primitives in [base.rs](../../../coworkers/rbel-bootstrap/base.rs). Its ops primitive calls Streams.open; [streams.rs](../../../coworkers/rbel-bootstrap/streams.rs) uses Rust File::open and File::create and maintains stream handles and bit state.
+- The VM evaluator dispatches primitives in [base.rs](../../coworkers/rbel-bootstrap/base.rs). Its ops primitive calls Streams.open; [streams.rs](../../coworkers/rbel-bootstrap/streams.rs) uses Rust File::open and File::create and maintains stream handles and bit state.
 - The evaluator's rbel-host-call is an internal execution form. Its name alone does not establish a Python callback registry. Primitive bindings are installed by bootstrap_core and the evaluator is not exposed as a documented embedding API.
 - The documented wasm32-wasip1 build completed locally. Wasmtime CLI ran --eval t nil successfully. A test of ops on a temporary file failed without a preopened directory and succeeded when Wasmtime was given --dir /tmp. Existing file I/O therefore works through Rust/WASI and host-granted filesystem access.
 - The current artifact is a WASI command with CLI and stdin entry points, not a demonstrated callable evaluator or generic imported callback interface. Native child processes and the existing curl-based Jev transport are unavailable on WASI.

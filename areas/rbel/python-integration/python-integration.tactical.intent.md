@@ -15,7 +15,7 @@ Python can invoke multiple RBel programs and receive results. The reviewer uses 
 
 ## Current State and prerequisites
 
-The Rust host and Python Wasm bridge now bind named capabilities. Live and simulated tests exercised Luna via the RBel OpenResponses adapter, Jev via openrouter.decisions, and review correction persistence. The ABI is experimental; streaming and JavaScript hosting remain future work. See the [host-boundary investigation](host-boundary-investigation.md) for the earlier baseline.
+The Rust host and Python Wasm bridge now bind named capabilities. Live and simulated tests exercised Luna via the RBel OpenResponses adapter, Jev via openrouter.decisions, and review correction persistence. The ABI is experimental; streaming and JavaScript hosting remain future work. See the [host-boundary investigation](../../../memos/investigations/rbel-host-boundary.md) for the earlier baseline.
 
 ## Boundaries and judgment
 

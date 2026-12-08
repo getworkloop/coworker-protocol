@@ -8,7 +8,7 @@ Formalize RBel as an embeddable runtime: retain the VM while host applications s
 **Next action:** Review the experimental host ABI and assessment accuracy, then plan streaming and the JavaScript host.
 
 - [Adapters and capabilities](adapters-and-capabilities.md)
-- [Host-boundary investigation](host-boundary-investigation.md)
+- [Host-boundary investigation](../../../memos/investigations/rbel-host-boundary.md)
 - [Strategic Intent](python-integration.strategic.intent.md)
 - [Tactical Intent](python-integration.tactical.intent.md)
 - [RBel Intent](../INTENT.md)
