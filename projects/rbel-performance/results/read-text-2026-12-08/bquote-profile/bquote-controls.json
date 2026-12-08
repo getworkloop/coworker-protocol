@@ -1,0 +1,98 @@
+[
+  {
+    "case": "push",
+    "round": 0,
+    "arm": "baseline",
+    "elapsed": 0.295118708992959,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 0,
+    "arm": "active",
+    "elapsed": 0.37507479199848603,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 1,
+    "arm": "active",
+    "elapsed": 0.2454018749995157,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 1,
+    "arm": "baseline",
+    "elapsed": 0.24705450001056306,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 2,
+    "arm": "baseline",
+    "elapsed": 0.24984104200848378,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "push",
+    "round": 2,
+    "arm": "active",
+    "elapsed": 0.24545379099436104,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 0,
+    "arm": "baseline",
+    "elapsed": 0.026787833994603716,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 0,
+    "arm": "active",
+    "elapsed": 0.0267418750008801,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 1,
+    "arm": "active",
+    "elapsed": 0.026615708993631415,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 1,
+    "arm": "baseline",
+    "elapsed": 0.026084958997671492,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 2,
+    "arm": "baseline",
+    "elapsed": 0.026291625006706454,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  },
+  {
+    "case": "set",
+    "round": 2,
+    "arm": "active",
+    "elapsed": 0.027109792004921474,
+    "stdout": "\"Text fil\"\n",
+    "stderr": ""
+  }
+]
