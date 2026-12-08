@@ -7,6 +7,8 @@ list with one active-voice score, confidence, and reason. The rubric is +3 for
 all active voice, +2 majority, +1 an even split, -1 minority, -2 barely any,
 -3 none, and 0 ungradable. The Codex provider delivers the action as an
 injected synthetic tool result and starts the model turn with no user input.
+The [active voice samples](active-voice-samples.rbel.md) illustrate all six
+gradable scores with expected labels for comparison.
 
 From a development shell, run the controlled CWR action check:
 
@@ -19,6 +21,9 @@ To run a public example against the configured Codex provider:
 ```sh
 WRITING_GRADE_TEXT='The team shipped the release.' ./coworkers/bin/rbel projects/writing-graders/grade-writing-live.rbel.md
 ```
+
+To compare all six labeled samples against the configured provider, run
+`./coworkers/bin/rbel projects/writing-graders/active-voice-samples-live.rbel.md`.
 
 This uses a temporary in-memory CWR graph and a fresh Codex thread per action;
 it is not yet installed as a persistent workspace service. The submitted text
