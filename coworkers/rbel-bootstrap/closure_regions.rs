@@ -1264,6 +1264,29 @@ mod tests {
         crate::assert_value(&e.evaluate_bel(symbol("region-dispatch-events")).unwrap(), "(nil b a)");
     }
     #[test]
+    fn lexical_dispatch_refuses_capability_before_host_effects() {
+        let mut evaluator = evaluator();
+        let calls = Rc::new(std::cell::Cell::new(0));
+        let observed = calls.clone();
+        evaluator.capabilities.insert(Rc::from("test"), Rc::new(move |value| {
+            observed.set(observed.get() + 1);
+            Ok(value)
+        }));
+        let globe = evaluator.globals["globe"].clone();
+        let params = list([symbol("f"), symbol("name"), symbol("request")]);
+        let source = public(params, crate::Reader::new("(f name request)").read_one().unwrap(), Value::Nil);
+        let target = evaluator.pure_public_closure(&source, &globe).expect("lexical dispatcher");
+        let capability = value_for(&symbol("rbel/capability"), globe).unwrap();
+        let arguments = vec![capability, text_value("test"), Value::Nil];
+        assert!(evaluator.call(target, arguments, &Scope::default(), 0).is_err());
+        assert_eq!(calls.get(), 0, "declined region must not call the host");
+
+        let form = crate::Reader::new(r#"(rbel/capability "test" nil)"#).read_one().unwrap();
+        assert!(evaluator.evaluate_bel(form).is_ok());
+        assert_eq!(calls.get(), 1);
+    }
+
+    #[test]
     fn captured_dispatch_rechecks_nested_live_cells_and_keeps_raw_values() {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();

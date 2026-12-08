@@ -1484,6 +1484,21 @@ mod tests {
     }
 
     #[test]
+    fn public_planner_declines_capability_calls() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        for source in [
+            r#"(rbel/capability "test" 41)"#,
+            r#"(+ 1 (rbel/capability "test" 41))"#,
+            r#"(let f rbel/capability (f "test" 41))"#,
+            r#"(apply rbel/capability (list "test" 41))"#,
+            r#"(map (fn (x) (rbel/capability "test" x)) '(1 2))"#,
+        ] {
+            let form = Reader::new(source).read_one().unwrap();
+            assert!(make_public_plan(&mut evaluator, form).is_none(), "{source}");
+        }
+    }
+
+    #[test]
     fn public_apply_or_preserves_values_and_observes_the_live_macro() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let read = |source| Reader::new(source).read_one().unwrap();

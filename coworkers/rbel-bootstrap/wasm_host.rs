@@ -96,22 +96,9 @@ pub extern "C" fn spike_host_new() -> *mut RbelHost {
 pub extern "C" fn spike_primitive_host_new() -> *mut RbelHost {
     match RbelHost::new() {
         Ok(mut host) => {
-            let setup = r#"(def applyprim (name arguments s r m)
-                (if (id name 'rbel/capability)
-                    (let saved (set spike/suspended (list s r m))
-                        (list 'object (list "capability" (car arguments)) (list "request" (cadr arguments))))
-                    (spike/original-applyprim name arguments s r m)))"#;
-            let save = super::document_repl::read_one(&mut host.evaluator, "(set spike/original-applyprim applyprim)")
-                .and_then(|form| host.evaluator.runtime_form(form));
-            if save.is_err() { return std::ptr::null_mut(); }
-            let result = super::document_repl::read_one(&mut host.evaluator, setup)
-                .and_then(|form| host.evaluator.runtime_form(form));
-            if let Err(error) = result {
-                unsafe { imported_call("debug.setup".as_ptr(), 11, error.as_ptr(), error.len(), std::ptr::null_mut(), 0); }
-                return std::ptr::null_mut();
-            }
+            if host.evaluator.enable_spike_async().is_err() { return std::ptr::null_mut(); }
             Box::into_raw(Box::new(host))
-        },
+        }
         Err(_) => std::ptr::null_mut(),
     }
 }
@@ -125,32 +112,107 @@ pub unsafe extern "C" fn spike_host_free(host: *mut RbelHost) {
 pub unsafe extern "C" fn spike_host_eval(host: *mut RbelHost, input: *const u8, size: usize,
                                         output: *mut u8, capacity: usize) -> i32 {
     if host.is_null() { return i32::MIN; }
+    if (*host).evaluator.spike_suspended.is_some() || (*host).spike_output.is_some() { return i32::MIN; }
     let source = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
         Ok(source) => source, Err(_) => return i32::MIN,
     };
     let (failed, result) = match (*host).eval_json(source) {
-        Ok(value) => (false, value), Err(error) => (true, error),
+        Ok(value) => (false, value),
+        Err(error) => {
+            (*host).evaluator.spike_suspended = None;
+            (true, error)
+        }
     };
-    if result.len() > capacity || result.len() > i32::MAX as usize { return i32::MIN; }
-    std::ptr::copy_nonoverlapping(result.as_ptr(), output, result.len());
-    if failed { -(result.len() as i32) } else { result.len() as i32 }
+    write_spike_result(host, failed, result, output, capacity)
 }
 
-// Spike: resume the reference interpreter at the suspended primitive.
+// Resume the saved reference interpreter stack with a decoded JSON value.
 #[no_mangle]
 pub unsafe extern "C" fn spike_host_resume(host: *mut RbelHost, input: *const u8, size: usize,
                                           output: *mut u8, capacity: usize) -> i32 {
-    if host.is_null() { return i32::MIN; }
+    if host.is_null() || (*host).spike_output.is_some() { return i32::MIN; }
     let source = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
         Ok(source) => source, Err(_) => return i32::MIN,
     };
-    let expression = format!("(mev (car spike/suspended) (cons {} (cadr spike/suspended)) (caddr spike/suspended))", source);
-    let result = super::document_repl::read_one(&mut (*host).evaluator, &expression)
-        .and_then(|form| (*host).evaluator.runtime_form(form))
-        .and_then(|value| json::request(&eval::list([eval::symbol("encode"), value])))
-        .and_then(document_repl::bel_text);
-    let (failed, text) = match result { Ok(value) => (false, value), Err(error) => (true, error) };
-    if text.len() > capacity || text.len() > i32::MAX as usize { return i32::MIN; }
+    let mut consumed = false;
+    let result = (|| {
+        let value = json::request(&eval::list([eval::symbol("decode"), eval::text_value(source)]))?;
+        let (_, stack, results, machine) = (*host).evaluator.spike_suspended.take().ok_or("no pending request")?;
+        consumed = true;
+        let value = (*host).evaluator.runtime_call("mev", vec![stack, Value::pair(value, results), machine])?;
+        let encoded = json::request(&eval::list([eval::symbol("encode"), value]))?;
+        document_repl::bel_text(encoded)
+    })();
+    let (failed, text) = match result {
+        Ok(value) => (false, value),
+        Err(error) => {
+            if consumed { (*host).evaluator.spike_suspended = None; }
+            (true, error)
+        }
+    };
+    write_spike_result(host, failed, text, output, capacity)
+}
+
+// Preserve completed output when the caller needs a larger buffer.
+unsafe fn write_spike_result(host: *mut RbelHost, failed: bool, text: String,
+                             output: *mut u8, capacity: usize) -> i32 {
+    if text.len() > capacity || text.len() > i32::MAX as usize {
+        (*host).spike_output = Some((failed, text));
+        return i32::MIN;
+    }
     std::ptr::copy_nonoverlapping(text.as_ptr(), output, text.len());
     if failed { -(text.len() as i32) } else { text.len() as i32 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_take_output(host: *mut RbelHost, output: *mut u8, capacity: usize) -> i32 {
+    if host.is_null() { return i32::MIN; }
+    let Some((failed, text)) = (*host).spike_output.take() else { return i32::MIN; };
+    write_spike_result(host, failed, text, output, capacity)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_pending(host: *const RbelHost) -> i32 {
+    if host.is_null() { return -1; }
+    i32::from((*host).evaluator.spike_suspended.is_some())
+}
+
+// Deliver an asynchronous host failure with the same error prefix as a synchronous call.
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_resume_error(host: *mut RbelHost, input: *const u8, size: usize,
+                                                output: *mut u8, capacity: usize) -> i32 {
+    if host.is_null() || (*host).spike_output.is_some() { return i32::MIN; }
+    let message = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
+        Ok(message) => message, Err(_) => return i32::MIN,
+    };
+    let Some((name, _, _, _)) = &(*host).evaluator.spike_suspended else { return i32::MIN; };
+    let host_error = format!("host capability {name}: {message}");
+    let formatted = (*host).evaluator.error_text(eval::symbol(&host_error));
+    let error = format!("Bel evaluator: {formatted}");
+    (*host).evaluator.spike_suspended = None;
+    write_spike_result(host, true, error, output, capacity)
+}
+
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_request_id(host: *const RbelHost) -> u64 {
+    if host.is_null() || (*host).evaluator.spike_suspended.is_none() { return 0; }
+    (*host).evaluator.spike_request_id
+}
+
+// A request identifier prevents an old response from resuming a later request.
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_resume_checked(host: *mut RbelHost, request_id: u64,
+                                                   input: *const u8, size: usize,
+                                                   output: *mut u8, capacity: usize) -> i32 {
+    if request_id == 0 || spike_host_request_id(host) != request_id { return i32::MIN; }
+    spike_host_resume(host, input, size, output, capacity)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_resume_error_checked(host: *mut RbelHost, request_id: u64,
+                                                         input: *const u8, size: usize,
+                                                         output: *mut u8, capacity: usize) -> i32 {
+    if request_id == 0 || spike_host_request_id(host) != request_id { return i32::MIN; }
+    spike_host_resume_error(host, input, size, output, capacity)
 }

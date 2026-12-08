@@ -2,12 +2,18 @@
 /// Each host owns its evaluator and registrations; callbacks are not stored in startup images.
 pub struct RbelHost {
     evaluator: eval::Evaluator,
+    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+    spike_output: Option<(bool, String)>,
 }
 
 impl RbelHost {
     /// Create a fresh RBel evaluator with no host capabilities bound.
     pub fn new() -> Result<Self, String> {
-        Ok(Self { evaluator: eval::Evaluator::for_stdin_document()? })
+        Ok(Self {
+            evaluator: eval::Evaluator::for_stdin_document()?,
+            #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+            spike_output: None,
+        })
     }
 
     /// Bind one named capability. Requests and responses use JSON text.
