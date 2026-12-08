@@ -53,6 +53,10 @@ machine and workload, and are not startup guarantees. See the
 
 Use the standard build command for `--test`, additional Rust flags, and cross targets.
 
+## Rust host experiment
+
+Build the Rust library with `sh coworkers/rbel-bootstrap/build.sh /tmp/librbel_host.rlib --crate-type lib --crate-name rbel_host`. Compile `host_example.rs` using `rustc --edition=2021 coworkers/rbel-bootstrap/host_example.rs --extern rbel_host=/tmp/librbel_host.rlib -o /tmp/rbel-host-example`, then run `/tmp/rbel-host-example`. The experimental API binds JSON request/response callbacks to a fresh evaluator; the Rust HTTP example and Python Wasm bridge are documented in the Python integration plan.
+
 ## Read a Bel form
 
 From the repository development shell, pass one Bel form to the launcher.
