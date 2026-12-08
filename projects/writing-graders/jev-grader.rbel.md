@@ -7,7 +7,7 @@ model snapshot, and response when reviewing a grade. A person can inspect the
 passage and assess whether the decision is justified.
 
 This uses OpenRouter's Decisions API with a pinned Jev model. RBel
-constructs the request and calls the host's openrouter.decisions capability.
+constructs the request and calls the CWR OpenRouter Decisions adapter.
 The host supplies HTTPS and authorization; the passage is sent to OpenRouter.
 
 ## Request
@@ -43,7 +43,7 @@ errors rather than grades. The full response retains provider metadata.
        (if (mem (writing/jev-field answer "choice") '("minus_one" "plus_one")) t nil)))
 
 (def writing/jev-call (reader passage)
-  (let result (rbel/capability "openrouter.decisions" (writing/jev-request reader passage))
+  (let result (cwr/adapters/openrouter/decisions (writing/jev-request reader passage))
     (if (writing/jev-field result "error") (err (writing/jev-field result "error")))
     (let answer (writing/jev-field (writing/jev-field result "answers") "lead_with_purpose")
       (if (no (writing/jev-valid-answer answer))

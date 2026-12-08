@@ -1,7 +1,7 @@
 # Active-voice assessment
 
 Luna identifies source clauses through OpenResponses. Jev classifies those
-clauses through the separate OpenRouter Decisions capability. The host supplies
+clauses through the CWR OpenRouter Decisions adapter. The host supplies
 HTTP, credentials and endpoint access.
 
 ```rbel code=active-voice
@@ -47,7 +47,7 @@ HTTP, credentials and endpoint access.
             (let clauses (voice/field parsed "clauses")
               (if (no (and (pair clauses) (id (car clauses) 'array) (cdr clauses)))
                   (err 'invalid-clauses))
-              (let result (rbel/capability "openrouter.decisions"
+              (let result (cwr/adapters/openrouter/decisions
                     (list 'object
                       (list "model" "typesafe/jev-1.14-20261014")
                       (list "state" (list 'object (list "document" document)))

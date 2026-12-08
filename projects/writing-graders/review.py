@@ -35,26 +35,25 @@ def api(path, payload, key):
 def assess(text, key):
     if not key:
         raise ValueError('Set OPENROUTER_API_KEY before starting the app.')
-    import re
-    from wasm_host import RbelHost
+    import importlib.util
 
     wasm = Path(os.environ.get('VOICE_RBEL_WASM', str(Path.home() / '.cache/rbel/rbel-python-bridge.wasm'))).expanduser()
     if not wasm.is_file():
         raise ValueError('Build the RBel Wasm host first; see the writing-graders README.')
     def http(request):
-        if request.get('endpoint') != 'https://openrouter.ai/api/v1/responses':
+        endpoints = {
+            'https://openrouter.ai/api/v1/responses': 'v1/responses',
+            'https://openrouter.ai/api/alpha/decisions': 'alpha/decisions',
+        }
+        path = endpoints.get(request.get('endpoint'))
+        if path is None:
             raise ValueError('Unsupported model endpoint.')
-        return api('v1/responses', request['body'], key)
-    def decisions(request):
-        return api('alpha/decisions', request, key)
-    def code(path):
-        return "\n".join(re.findall(r"```rbel code=[^\n]*\n(.*?)\n```", path.read_text(encoding='utf-8'), re.S))
-    source = code(ROOT / 'areas/cwr/adapters/openresponses.rbel.md') + "\n" + code(HERE / 'active-voice.rbel.md')
-    if not source.strip():
-        raise ValueError('RBel assessment source is missing.')
-    host = RbelHost(wasm, {'http': http, 'openrouter.decisions': decisions})
-    expression = '(do ' + source + ' (voice/assess ' + json.dumps(text, ensure_ascii=False) + ' ' + json.dumps(SEGMENTER) + '))'
-    result = host.eval(expression)
+        return api(path, request['body'], key)
+    spec = importlib.util.spec_from_file_location('cwr', ROOT / 'areas/cwr/python/cwr.py')
+    cwr = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cwr)
+    runtime = cwr.CwrRuntime(wasm, http)
+    result = runtime.run(HERE / 'active-voice.rbel.md', 'voice/assess', text, SEGMENTER)
     candidates = result.get('clauses')
     if not isinstance(candidates, list) or not candidates or len(candidates) > 200:
         raise ValueError('The model must return between 1 and 200 clauses.')

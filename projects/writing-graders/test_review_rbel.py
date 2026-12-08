@@ -7,7 +7,11 @@ import urllib.request
 from pathlib import Path
 
 import review
-from wasm_host import RbelHost
+import importlib.util
+spec = importlib.util.spec_from_file_location("rbel_host", review.ROOT / "areas/rbel/python-integration/rbel_host.py")
+rbel = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rbel)
+RbelHost = rbel.RbelHost
 
 path = "projects/writing-graders/writing-graders.strategic.intent.md"
 text = (review.ROOT / path).read_text(encoding="utf-8")
@@ -66,4 +70,15 @@ for name, expected in [("missing", "missing host capability"), ("fail", "offline
     else:
         raise AssertionError(name + " unexpectedly succeeded")
 assert calls == [None], calls
+# The Python CWR entry point exposes both provider operations over one I/O binding.
+spec = importlib.util.spec_from_file_location("cwr", review.ROOT / "areas/cwr/python/cwr.py")
+cwr = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cwr)
+requests = []
+runtime = cwr.CwrRuntime(wasm, lambda request: (requests.append(request) or {"ok": True}))
+assert runtime.responses("https://example.test/responses", "test-model", "hello") == {"ok": True}
+assert runtime.decisions({"model": "jev", "questions": {}}) == {"ok": True}
+assert requests[0]["body"] == {"model": "test-model", "input": "hello"}
+assert requests[1]["endpoint"] == "https://openrouter.ai/api/alpha/decisions"
+assert requests[1]["body"]["model"] == "jev"
 print("REVIEW_RBEL_TESTS_OK")

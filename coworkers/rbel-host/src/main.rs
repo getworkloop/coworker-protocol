@@ -1,5 +1,5 @@
 use reqwest::blocking::Client;
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::time::Duration;
 
 fn send(client: &Client, url: &str, key: &str, body: &Value) -> Result<Value, String> {
@@ -19,34 +19,19 @@ fn main() -> Result<(), String> {
     host.bind("http", move |request| {
         let v: Value = serde_json::from_str(request).map_err(|e| e.to_string())?;
         let endpoint = v.get("endpoint").and_then(Value::as_str).ok_or("missing endpoint")?;
-        if endpoint != "https://openrouter.ai/api/v1/responses" {
+        if !["https://openrouter.ai/api/v1/responses", "https://openrouter.ai/api/alpha/decisions"].contains(&endpoint) {
             return Err("unsupported endpoint".into());
         }
         let body = v.get("body").ok_or("missing body")?;
         send(&model_client, endpoint, &model_key, body).and_then(|r| serde_json::to_string(&r).map_err(|e| e.to_string()))
     });
-    let decision_key = key;
-    host.bind("openrouter.decisions", move |request| {
-        let body: Value = serde_json::from_str(request).map_err(|e| e.to_string())?;
-        send(&client, "https://openrouter.ai/api/alpha/decisions", &decision_key, &body)
-            .and_then(|r| serde_json::to_string(&r).map_err(|e| e.to_string()))
-    });
     let mode = std::env::args().nth(1).ok_or("expected responses or decisions")?;
-    let (_name, request) = if mode == "responses" {
-        ("http", json!({"endpoint":"https://openrouter.ai/api/v1/responses",
-            "body":{"model":"openai/gpt-6-luna","input":"Reply with exactly OK."}}))
-    } else if mode == "decisions" {
-        ("openrouter.decisions", json!({"model":"typesafe/jev-1.14-20261014",
-            "state":{"passage":"The team shipped the release."},
-            "questions":{"voice":{"type":"choice","instructions":"Classify the grammatical voice.",
-            "criteria":{"active":"The sentence is active.","passive":"The sentence is passive."}}}}))
-    } else { return Err("expected responses or decisions".into()); };
-    let request_json = serde_json::to_string(&request).map_err(|e| e.to_string())?;
-    let _rbel_string = serde_json::to_string(&request_json).map_err(|e| e.to_string())?;
+    if mode != "responses" && mode != "decisions" { return Err("expected responses or decisions".into()); }
     let expression = if mode == "responses" {
         host.load_document(std::path::Path::new("areas/cwr/adapters/openresponses.rbel.md"))?;
         "(cwr/adapters/openresponses/create \"https://openrouter.ai/api/v1/responses\" \"openai/gpt-6-luna\" \"Reply with exactly OK.\")".to_string()
     } else {
+        host.load_document(std::path::Path::new("areas/cwr/adapters/openrouter-decisions.rbel.md"))?;
         host.load_document(std::path::Path::new("projects/writing-graders/jev-grader.rbel.md"))?;
         "(writing/jev-call \"A coworker needs the result.\" \"The team shipped the release.\")".to_string()
     };

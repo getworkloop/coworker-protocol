@@ -2,7 +2,7 @@
 
 Help coworkers improve work documents with inspectable assessments of specific writing characteristics. The first planned assessment measures active voice using Jev and lets a person spot-check and correct its classifications locally.
 
-**Status:** The local Python review app has been implemented and exercised with Luna and Jev; the review now uses RBel through a Python Wasm host. The existing lead-with-purpose experiment and calibration records remain historical experiments, not the selected first dimension.
+**Status:** The local Python review app has been implemented and exercised with Luna and Jev; the reviewer embeds CWR through its Python interface, using the RBel Wasm host. The existing lead-with-purpose experiment and calibration records remain historical experiments, not the selected first dimension.
 
 **Owner:** Unassigned. Randall is guiding the direction.
 
@@ -24,8 +24,8 @@ projects/writing-graders/.venv/bin/python projects/writing-graders/review.py
 
 Open the URL printed by the server and enter a repository text file. The file is
 sent to OpenRouter: the RBel OpenResponses adapter requests Luna clause
-identification via host HTTP, and RBel requests Jev classification via the
-host's separate `openrouter.decisions` capability. Set
+identification via host HTTP, and the CWR OpenRouter Decisions adapter requests Jev classification through the
+same host HTTP capability. Set
 `VOICE_SEGMENTER_MODEL` to select the Responses model. The default Wasm
 artifact is `~/.cache/rbel/rbel-python-bridge.wasm`; set `VOICE_RBEL_WASM`
 to override it for both building and running. Rebuild after runtime changes.
