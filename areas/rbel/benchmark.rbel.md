@@ -6,8 +6,8 @@ Each workload keeps its assigned bucket across runs. Report the median and range
 | --- | --- | --- |
 | `0-nano` | Below 1 ms | [Tiny fixed-work cases](benchmark-0-nano.rbel.md) |
 | `0-micro` | Below 1 ms | [Short evaluator, reader, and printer cases](benchmark-0-micro.rbel.md) and [prepared graph lookups](benchmark-graph-micro.rbel.md) |
-| `1ms` | 1 ms (+1 ms buffer) | [REPL submissions and large pastes](benchmark-1ms.rbel.md), [graph authorization and resource reads](benchmark-graph.rbel.md), and [public text serialization](benchmark-text.rbel.md) |
-| `10ms` | 10 ms | [10 ms cases](benchmark-10ms.rbel.md) |
+| `1ms` | 1 ms (+1 ms buffer) | [REPL submissions, large pastes, and small text-file reads](benchmark-1ms.rbel.md), [graph authorization and resource reads](benchmark-graph.rbel.md), and [public text serialization](benchmark-text.rbel.md) |
+| `10ms` | 10 ms | [Larger text-file reads](benchmark-10ms.rbel.md) |
 | `20ms` | 20 ms (+5 ms buffer) | [Fresh CLI invocations and complete Dungeon moves](benchmark-slow.rbel.md) |
 | `100ms` | 100 ms | [100 ms cases](benchmark-100ms.rbel.md) |
 | `1s` | 1 s | [Real REPL startup](benchmark-1s.rbel.md) |
