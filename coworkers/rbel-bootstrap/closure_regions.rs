@@ -860,6 +860,35 @@ mod tests {
 
 
     #[test]
+    fn direct_accumulator_dispatch_preserves_nested_calls_and_parallel_updates() {
+        let mut e = evaluator();
+        let eval = |e: &mut Evaluator, text| {
+            let form = crate::document_repl::read_one(e, text).unwrap();
+            e.evaluate_bel(form).unwrap()
+        };
+        eval(&mut e, "(def slot-equal (xs ys)
+            (if (no xs) (no ys)
+                (no ys) nil
+                (id (car xs) (car ys)) (slot-equal (cdr xs) (cdr ys))
+                nil))");
+        eval(&mut e, "(def slot-walk (items first second count)
+            (if (slot-equal items first) count
+                (no items) (err 'missing)
+                (slot-walk (cdr items) second first (+ count 1))))");
+        let source = eval(&mut e, "slot-walk");
+        let globe = e.globals["globe"].clone();
+        let target = e.pure_public_closure(&source, &globe).expect("compiled walk");
+        let Value::Closure(closure) = target else { panic!("expected closure") };
+        assert!(closure.accumulator.as_ref().is_some_and(|plan| plan.has_direct_dispatch()));
+        let result = eval(&mut e, "(slot-walk '(x x a b) '(a b) '(b a) 0)");
+        assert_eq!(crate::eval::integer(&result), Some(2));
+        let error = eval(&mut e, "(dyn err (fn (message) message) (slot-walk '(x) '(a) '(b) 0))");
+        crate::assert_value(&error, "missing");
+        let error = eval(&mut e, "(catch (dyn err (fn (message) (throw 'caught)) (slot-walk 'bad '(a) '(b) 0)))");
+        crate::assert_value(&error, "caught");
+    }
+
+    #[test]
     fn scalar_accumulator_preserves_identity_and_declines_escapes() {
         let mut e = evaluator();
         let evaluate = |e: &mut Evaluator, text| {

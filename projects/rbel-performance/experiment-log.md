@@ -3162,3 +3162,41 @@ For native scaling, use the code block from
 of filler characters before `target`, and check the corresponding unary
 offset with `rbel --benchmark`. For Python/Wasm, use
 `python projects/writing-graders/benchmark_source_match.py PATH_TO_WASM --gaps 100 1000 8000`.
+
+## December 8. Reduce dispatch inside scalar accumulator loops
+
+Use the merged accumulator patch at `f2459f4` as the baseline. Five
+optimized native samples placed the unchanged 1,000-character late match
+at about 3.24 ms. A CPU sample at the same input size showed repeated
+bootstrap evaluator dispatch, lexical lookup, and scope allocation.
+Test direct parameter slots and known pure operations inside the compiled
+region. Keep the public matcher and benchmark timing boundary unchanged.
+
+The accumulator VM now evaluates supported branch tests and next arguments
+from fixed parameter slots, including statically resolved nested tail calls.
+Unsupported expressions retain the scalar loop evaluator. Runtime pair
+shape failures replay through the existing guarded path.
+
+Five alternating comparisons used the same optimized build settings and
+checked the original #124 offsets. Python/Wasm samples include direct UTF-8
+delivery and result conversion in a reused evaluator.
+
+| Case | Baseline median (range), ms | Candidate median (range), ms |
+| --- | ---: | ---: |
+| Native early | 0.125 (0.122–0.138) | 0.106 (0.106–0.158) |
+| Native late | 3.313 (3.245–3.352) | 0.326 (0.279–0.353) |
+| Python/Wasm late | 5.259 (5.089–5.455) | 1.496 (1.402–1.610) |
+
+Raw timings in execution order, in milliseconds.
+
+| Case | Baseline | Candidate |
+| --- | --- | --- |
+| Native early | 0.135 / 0.122 / 0.125 / 0.123 / 0.138 | 0.158 / 0.106 / 0.106 / 0.120 / 0.106 |
+| Native late | 3.352 / 3.313 / 3.264 / 3.347 / 3.245 | 0.326 / 0.353 / 0.279 / 0.321 / 0.330 |
+| Python/Wasm late | 5.455 / 5.298 / 5.089 / 5.242 / 5.259 | 1.402 / 1.610 / 1.496 / 1.577 / 1.456 |
+
+The regular `bench.sh 1ms` run reported 0.115 ms for early and 0.349 ms
+for late. Both met the 1 ms target. The full native suite passed all
+306 tests. AOT emitter, Python embedding, and simulated reviewer checks
+passed as well. The focused dispatch regression checks parallel argument
+updates, nested calls, and the public error handler after a decline.

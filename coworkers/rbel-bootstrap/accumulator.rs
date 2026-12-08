@@ -4,6 +4,9 @@ use super::{build_whole, fixed_fields, named, trusted_unit, try_whole_add, whole
 use super::{Evaluator, Rc, Scope, Value, identical};
 use crate::eval::library::closure_regions::bounded_list;
 
+#[path = "loop_dispatch.rs"]
+mod dispatch;
+
 const MAX_WHOLE: usize = 65_535;
 const SELF: &str = "rbel-compiled-self";
 
@@ -12,11 +15,12 @@ pub(in super::super::super) struct AccumulatorLoop {
     counter: usize,
     body: LoopNode,
     increments: Vec<Value>,
+    direct: Option<LoopNode<dispatch::Expression>>,
 }
 
-enum LoopNode {
-    Branch { test: Value, yes: Box<LoopNode>, no: Box<LoopNode> },
-    Repeat { next: Vec<(usize, Value)>, increment: usize },
+enum LoopNode<Operand = Value> {
+    Branch { test: Operand, yes: Box<LoopNode<Operand>>, no: Box<LoopNode<Operand>> },
+    Repeat { next: Vec<(usize, Operand)>, increment: usize },
     ReturnCounter,
     Return(Value),
 }
@@ -79,31 +83,7 @@ impl AccumulatorLoop {
             return None;
         }
 
-        // The region lowerer passes the private tail target to itself through
-        // a wrapper. Verify its argument forwarding before replacing entry.
-        let parameters = Self::parameters(lowered)?;
-        let [_, _, inner_call] = fixed_fields(lowered)?;
-        let [forward, target] = fixed_fields(&inner_call)?;
-        let [_, binder, forwarded_call] = fixed_fields(&forward)?;
-        let [Value::Symbol(binding)] = fixed_fields(&binder)? else { return None };
-        if !Self::closure(&forward) || !Self::closure(&target) {
-            return None;
-        }
-        let forwarded = bounded_list(forwarded_call, 130)?;
-        if forwarded.len() != parameters.len() + 2
-            || !forwarded[..2].iter().all(|value| named(value, &binding))
-            || !forwarded[2..].iter().zip(&parameters).all(|(value, name)| named(value, name))
-        {
-            return None;
-        }
-        let [_, target_parameters, body] = fixed_fields(&target)?;
-        let target_parameters = bounded_list(target_parameters, 129)?;
-        if target_parameters.len() != parameters.len() + 1
-            || !named(&target_parameters[0], SELF)
-            || !target_parameters[1..].iter().zip(&parameters).all(|(value, name)| named(value, name))
-        {
-            return None;
-        }
+        let (parameters, body) = recursive_closure(lowered)?;
 
         for (counter, name) in parameters.iter().enumerate() {
             let mut increments = Vec::new();
@@ -111,26 +91,12 @@ impl AccumulatorLoop {
             if let Some(body) = LoopNode::compile(&body, name, counter, parameters.len(),
                                                   plus, &mut increments, &mut budget) {
                 if !increments.is_empty() {
-                    return Some(Self { parameters, counter, body, increments });
+                    let direct = dispatch::lower(evaluator, &body, &parameters);
+                    return Some(Self { parameters, counter, body, increments, direct });
                 }
             }
         }
         None
-    }
-
-    fn closure(value: &Value) -> bool {
-        fixed_fields::<3>(value).is_some_and(|[operator, _, _]| named(&operator, "rbel-closure"))
-    }
-
-    fn parameters(value: &Value) -> Option<Vec<Rc<str>>> {
-        let [operator, parameters, _] = fixed_fields(value)?;
-        if !named(&operator, "rbel-closure") {
-            return None;
-        }
-        bounded_list(parameters, 128)?.into_iter().map(|name| match name {
-            Value::Symbol(name) if name.as_ref() != SELF => Some(name),
-            _ => None,
-        }).collect()
     }
 
     pub(in super::super) fn run(&self, evaluator: &mut Evaluator, args: &[Value],
@@ -143,13 +109,21 @@ impl AccumulatorLoop {
         let mut counter = whole_length(initial, MAX_WHOLE)?;
         let increments: Vec<_> = self.increments.iter()
             .map(|value| whole_length(value, MAX_WHOLE)).collect::<Option<_>>()?;
-        let mut changed = false;
-        let mut scope = captures.clone();
-        for (index, (name, value)) in self.parameters.iter().zip(args).enumerate() {
-            if index != self.counter {
-                scope.insert(name.clone(), value.clone());
+        if let Some(direct) = &self.direct {
+            match direct.execute(args, counter, &increments) {
+                Some(dispatch::Exit::Counter(result)) => {
+                    return Some(result.map_or_else(|| initial.clone(), |count| build_whole(count, unit)));
+                }
+                Some(dispatch::Exit::Other(form, args)) => {
+                    let scope = self.bind_slots(&args, captures);
+                    return evaluator.eval(form, &scope, depth).ok();
+                }
+                None => {}
             }
         }
+
+        let mut changed = false;
+        let mut scope = self.bind_slots(args, captures);
 
         let mut position = &self.body;
         let mut next_values = Vec::with_capacity(args.len().saturating_sub(1));
@@ -177,6 +151,66 @@ impl AccumulatorLoop {
             }
         }
     }
+
+    #[cfg(test)]
+    pub(in crate::eval) fn has_direct_dispatch(&self) -> bool {
+        self.direct.is_some()
+    }
+
+    fn bind_slots(&self, args: &[Value], captures: &Scope) -> Scope {
+        let mut scope = captures.clone();
+        for (index, (name, value)) in self.parameters.iter().zip(args).enumerate() {
+            if index != self.counter {
+                scope.insert(name.clone(), value.clone());
+            }
+        }
+        scope
+    }
+}
+
+fn recursive_closure(lowered: &Value) -> Option<(Vec<Rc<str>>, Value)> {
+    // The region lowerer passes the private tail target to itself through
+    // a wrapper. Verify its argument forwarding before replacing entry.
+    let parameters = parameters(lowered)?;
+    let [_, _, inner_call] = fixed_fields(lowered)?;
+    let [forward, target] = fixed_fields(&inner_call)?;
+    let [_, binder, forwarded_call] = fixed_fields(&forward)?;
+    let [Value::Symbol(binding)] = fixed_fields(&binder)? else { return None };
+    if !closure(&forward) || !closure(&target) {
+        return None;
+    }
+    let forwarded = bounded_list(forwarded_call, 130)?;
+    if forwarded.len() != parameters.len() + 2
+        || !forwarded[..2].iter().all(|value| named(value, &binding))
+        || !forwarded[2..].iter().zip(&parameters).all(|(value, name)| named(value, name))
+    {
+        return None;
+    }
+    let [_, target_parameters, body] = fixed_fields(&target)?;
+    let target_parameters = bounded_list(target_parameters, 129)?;
+    if target_parameters.len() != parameters.len() + 1
+        || !named(&target_parameters[0], SELF)
+        || !target_parameters[1..].iter().zip(&parameters).all(|(value, name)| named(value, name))
+    {
+        return None;
+    }
+
+    Some((parameters, body))
+}
+
+fn closure(value: &Value) -> bool {
+    fixed_fields::<3>(value).is_some_and(|[operator, _, _]| named(&operator, "rbel-closure"))
+}
+
+fn parameters(value: &Value) -> Option<Vec<Rc<str>>> {
+    let [operator, parameters, _] = fixed_fields(value)?;
+    if !named(&operator, "rbel-closure") {
+        return None;
+    }
+    bounded_list(parameters, 128)?.into_iter().map(|name| match name {
+        Value::Symbol(name) if name.as_ref() != SELF => Some(name),
+        _ => None,
+    }).collect()
 }
 
 impl LoopNode {
