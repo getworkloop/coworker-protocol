@@ -25,7 +25,12 @@ impl RbelHost {
     /// Load active code blocks from an RBel document into this evaluator.
     pub fn load_document(&mut self, path: &std::path::Path) -> Result<(), String> {
         let source = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
-        document::run_source(&mut self.evaluator, path, &source, |_, _| Ok(())).map(|_| ())
+        self.load_document_source(path, &source)
+    }
+
+    /// Load a document supplied by an embedding host using RBel's document semantics.
+    pub fn load_document_source(&mut self, path: &std::path::Path, source: &str) -> Result<(), String> {
+        document::run_source(&mut self.evaluator, path, source, |_, _| Ok(())).map(|_| ())
     }
 
     /// Evaluate one RBel expression and return a JSON-encoded result.

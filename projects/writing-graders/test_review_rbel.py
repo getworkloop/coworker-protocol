@@ -70,6 +70,33 @@ for name, expected in [("missing", "missing host capability"), ("fail", "offline
     else:
         raise AssertionError(name + " unexpectedly succeeded")
 assert calls == [None], calls
+# Use the actual RBel loader: unnamed/type=code blocks, pending code, and
+# RBel-looking fences inside a longer non-RBel block follow document semantics.
+first = """````text
+```rbel code
+(err 'inside-text)
+```
+````
+```rbel type=code
+(def doc/base () 40)
+```
+```rbel code pending
+(err 'pending)
+```
+"""
+second = """```rbel code
+(def doc/answer () (+ (doc/base) 2))
+```
+"""
+assert host.eval_documents([("first.rbel.md", first), ("second.rbel.md", second)],
+                           "(doc/answer)") == 42
+try:
+    host.eval_documents([("broken.rbel.md", "```rbel code\n(def doc/a () 1)")], "1")
+except ValueError as error:
+    assert "broken.rbel.md" in str(error) and "unclosed" in str(error)
+else:
+    raise AssertionError("unclosed RBel document unexpectedly succeeded")
+
 # The Python CWR entry point exposes both provider operations over one I/O binding.
 spec = importlib.util.spec_from_file_location("cwr", review.ROOT / "areas/cwr/python/cwr.py")
 cwr = importlib.util.module_from_spec(spec)

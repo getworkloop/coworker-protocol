@@ -1,5 +1,6 @@
 """Experimental Python host for the RBel WASI capability bridge."""
 import json
+import struct
 from pathlib import Path
 import wasmtime
 
@@ -33,17 +34,28 @@ class RbelHost:
         module = wasmtime.Module.from_file(self.engine, str(Path(wasm)))
         self.instance = linker.instantiate(self.store, module)
         exports = self.instance.exports(self.store)
-        self.memory, self.alloc, self.free, self.run = (exports[x] for x in
-            ("memory", "rbel_alloc", "rbel_free", "rbel_eval"))
+        self.memory, self.alloc, self.free, self.run, self.run_documents = (exports[x] for x in
+            ("memory", "rbel_alloc", "rbel_free", "rbel_eval", "rbel_eval_documents"))
 
     def eval(self, expression):
-        data = expression.encode()
+        return self._invoke(self.run, expression.encode())
+
+    def eval_documents(self, documents, expression):
+        def field(value):
+            data = value.encode("utf-8")
+            return struct.pack("<I", len(data)) + data
+        data = struct.pack("<I", len(documents))
+        for name, source in documents:
+            data += field(str(name)) + field(source)
+        return self._invoke(self.run_documents, data + field(expression))
+
+    def _invoke(self, function, data):
         cap = 1048576
         source = self.alloc(self.store, len(data))
         output = self.alloc(self.store, cap)
         try:
             self.memory.write(self.store, data, source)
-            n = self.run(self.store, source, len(data), output, cap)
+            n = function(self.store, source, len(data), output, cap)
             if n == -2147483648:
                 raise ValueError("RBel input or result invalid or too large")
             result = bytes(self.memory.read(self.store, output, output + abs(n))).decode()
