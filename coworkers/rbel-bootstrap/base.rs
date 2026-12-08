@@ -871,7 +871,7 @@ impl Evaluator {
         let Value::Symbol(name) = &pair.0 else { return Ok(None); };
         match name.as_ref() {
             "lit" => return Ok(Some(form.clone())),
-            "rbel-at-source" | "rbel-host-call" | "rbel-branch" | "rbel-closure" => return Ok(None),
+            "rbel-at-source" | "rbel-host-call" | "rbel-branch" | "rbel-closure" | "rbel-accumulator-closure" => return Ok(None),
             _ => {}
         }
         let Ok(Value::Primitive(primitive)) = self.lookup_symbol(scope, name) else { return Ok(None); };
@@ -975,10 +975,23 @@ impl Evaluator {
                 ("rbel-host-call", [function, arguments]) => return Ok(ControlForm::HostCall {
                     function: function.clone(), arguments: arguments.clone(),
                 }.start(machine)),
+                #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                ("rbel-accumulator-closure", [parameters, body, Value::Closure(metadata)]) => {
+                    return Ok(Step::Done(Value::Closure(Rc::new(Closure {
+                        aot: std::cell::Cell::new(None),
+                        accumulator: metadata.accumulator.clone(),
+                        parameters: parameters.clone(),
+                        body: body.clone(),
+                        program: Program::compile(body, self.syntax_revision).map(std::cell::OnceCell::from).unwrap_or_default(),
+                        lexical: machine.scope.clone(),
+                    }))));
+                }
                 ("rbel-closure", [parameters, body]) => {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
                         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                         aot: std::cell::Cell::new(None),
+                        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                        accumulator: None,
                         parameters: parameters.clone(),
                         body: body.clone(),
                         program: Program::compile(body, self.syntax_revision).map(std::cell::OnceCell::from).unwrap_or_default(),
@@ -1393,6 +1406,14 @@ impl Evaluator {
                             list([text_value("capability"), text_value(&name)]),
                             list([text_value("request"), second.clone()])]));
                         continue;
+                    }
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    if let Some(plan) = &closure.accumulator {
+                        if let Some(value) = plan.run(self, &arguments, &closure.lexical, machine.depth) {
+                            machine.recycle_operands(arguments);
+                            step = Step::Done(value);
+                            continue;
+                        }
                     }
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     if let Some(plan) = closure.aot.get() {
@@ -2601,6 +2622,8 @@ fn direct_let_reuses_only_unaliased_scope_and_retains_values() {
     let mut shared = machine(Rc::new(outer.clone()));
     let capture = Value::Closure(Rc::new(Closure {
         aot: std::cell::Cell::new(None),
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        accumulator: None,
         parameters: Value::Nil,
         body: Value::Symbol(name.clone()),
         program: std::cell::OnceCell::new(),

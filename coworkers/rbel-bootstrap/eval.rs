@@ -106,6 +106,8 @@ impl Scope {
 pub(super) struct Closure {
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     aot: std::cell::Cell<Option<base::aot::Plan>>,
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    accumulator: Option<Rc<base::aot::AccumulatorLoop>>,
     parameters: Value,
     body: Value,
     program: std::cell::OnceCell<base::Program>,

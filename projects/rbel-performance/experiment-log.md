@@ -3108,3 +3108,57 @@ to each native binary with `--benchmark`. Run
 `python projects/writing-graders/benchmark_source_match.py PATH_TO_BRIDGE_WASM`
 for a warm bridge sample. Build the bridge with
 `areas/rbel/python-integration/build-wasm.sh`.
+
+## December 8. Keep local loop counters unboxed
+
+On `cdd98f9`, the traversal-only probe for the unchanged source matcher
+takes about 2.93 ms at a 1,000-character gap when the offset is held constant.
+Test whether a compiled pure region can keep a nonnegative whole accumulator
+in a VM-local machine word until it escapes. The proof must exclude observable
+intermediate pair identities and retain the original input object when the
+loop performs no updates. Re-run the original #124 matcher on native and
+Python/Wasm at gaps of 100, 1,000, and 8,000 characters.
+
+The compiled region now retains one provably local nonnegative whole
+counter in a machine word, including when the loop is inlined inside a
+receiver. The VM materializes the reference integer shape on return
+after an update, and preserves the original pair on a zero-step return.
+Unsupported uses and inputs retain the boxed region or reference evaluator.
+
+Five alternating comparisons used optimized native binaries and locally
+built Wasm bridges from `cdd98f9` and this change. Python uses a warm
+evaluator and direct UTF-8 input. Native timing starts after input
+preparation and expectation checking. Every completed run checked its
+exact numeric result. Each 8,000-character baseline was stopped after
+110 seconds of elapsed wall time without a result. The old binary
+addition fast path begins falling back when the sum exceeds 4,096.
+
+| Runtime | Gap | Baseline median (range), ms | Candidate median (range), ms |
+| --- | ---: | ---: | ---: |
+| Native | 100 | 0.706 (0.642–0.749) | 0.404 (0.383–0.443) |
+| Native | 1,000 | 23.369 (21.315–24.541) | 3.292 (3.137–3.351) |
+| Native | 8,000 | Timed out | 24.355 (23.785–27.051) |
+| Python/Wasm | 100 | 1.953 (1.857–6.518) | 1.705 (1.582–1.791) |
+| Python/Wasm | 1,000 | 24.062 (22.956–48.433) | 5.039 (4.849–5.286) |
+| Python/Wasm | 8,000 | Timed out | 32.032 (31.717–32.655) |
+
+Raw samples in execution order, in milliseconds.
+
+| Runtime | Gap | Baseline | Candidate |
+| --- | ---: | --- | --- |
+| Native | 100 | 0.749 / 0.675 / 0.642 / 0.706 / 0.741 | 0.443 / 0.404 / 0.383 / 0.422 / 0.383 |
+| Native | 1,000 | 21.798 / 24.428 / 24.541 / 23.369 / 21.315 | 3.328 / 3.137 / 3.270 / 3.351 / 3.292 |
+| Native | 8,000 | Timed out | 27.051 / 24.232 / 25.634 / 23.785 / 24.355 |
+| Python/Wasm | 100 | 6.518 / 2.106 / 1.857 / 1.894 / 1.953 | 1.791 / 1.617 / 1.705 / 1.582 / 1.768 |
+| Python/Wasm | 1,000 | 48.433 / 24.062 / 24.055 / 24.159 / 22.956 | 4.996 / 5.039 / 5.286 / 5.132 / 4.849 |
+| Python/Wasm | 8,000 | Timed out | 32.655 / 31.717 / 32.067 / 32.032 / 31.770 |
+
+The original native benchmark document still returned both expected results.
+Its early and late cases measured 0.122 ms and 3.302 ms on a focused run.
+The 1,000-character late match remains above the regular 1 ms target.
+
+For native scaling, use the code block from
+`areas/rbel/benchmark-source-match.rbel.md`, substitute the desired number
+of filler characters before `target`, and check the corresponding unary
+offset with `rbel --benchmark`. For Python/Wasm, use
+`python projects/writing-graders/benchmark_source_match.py PATH_TO_WASM --gaps 100 1000 8000`.

@@ -62,7 +62,7 @@ enum PatternToken {
     Open,
     Close,
 }
-pub(super) fn bounded_list(mut value: Value, budget: usize) -> Option<Vec<Value>> {
+pub(in super::super) fn bounded_list(mut value: Value, budget: usize) -> Option<Vec<Value>> {
     let mut values = Vec::new();
     let mut seen = HashSet::new();
     while let Value::Pair(pair) = value {
@@ -858,6 +858,35 @@ mod tests {
         e.runtime_call("xdr", vec![cyc, Value::Nil]).unwrap();
     }
 
+
+    #[test]
+    fn scalar_accumulator_preserves_identity_and_declines_escapes() {
+        let mut e = evaluator();
+        let evaluate = |e: &mut Evaluator, text| {
+            let form = crate::document_repl::read_one(e, text).unwrap();
+            e.evaluate_bel(form).unwrap()
+        };
+        evaluate(&mut e, "(def sum-walk (items n) (if items (sum-walk (cdr items) (+ 2 n)) n))");
+        let source = evaluate(&mut e, "sum-walk");
+        let globe = e.globals["globe"].clone();
+        let target = e.pure_public_closure(&source, &globe).expect("compiled walk");
+        let Value::Closure(closure) = &target else { panic!("expected closure") };
+        assert!(closure.accumulator.is_some());
+        let initial = crate::eval::integer_value(7);
+        let result = e.call(target.clone(), vec![Value::Nil, initial.clone()], &Scope::default(), 0).unwrap();
+        assert!(identical(&result, &initial));
+        let items = list([symbol("a"), symbol("b")]);
+        let result = e.call(target.clone(), vec![items.clone(), initial], &Scope::default(), 0).unwrap();
+        assert_eq!(crate::eval::integer(&result), Some(11));
+        let result = e.call(target, vec![items, crate::eval::integer_value(-3)], &Scope::default(), 0).unwrap();
+        assert_eq!(crate::eval::integer(&result), Some(1));
+
+        evaluate(&mut e, "(def leaking-walk (items n) (if items (leaking-walk (cdr items) (+ n 1)) (join n nil)))");
+        let source = evaluate(&mut e, "leaking-walk");
+        let target = e.pure_public_closure(&source, &globe).expect("ordinary compiled walk");
+        let Value::Closure(closure) = &target else { panic!("expected closure") };
+        assert!(closure.accumulator.is_none());
+    }
 
     #[test]
     fn fixed_tail_recursion_preserves_live_global_calls_after_rebinding() {
