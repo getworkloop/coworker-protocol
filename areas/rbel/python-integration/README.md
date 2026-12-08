@@ -1,6 +1,6 @@
 # RBel in Python
 
-**Architecture direction:** RBel embedding exposes general host services such as I/O, HTTP, and process access. CWR embedding owns model-facing operations and provider integrations, including OpenResponses and OpenRouter Decisions. CWR adapters may use RBel host I/O. The CWR OpenRouter Decisions adapter now uses the RBel HTTP capability. The CWR model-operation contract and CWP authorization integration remain experimental.
+**Architecture direction:** RBel embedding exposes general host services such as I/O, HTTP, and process access. [[CWR]] embedding owns model-facing operations and provider integrations, including OpenResponses and OpenRouter Decisions. CWR adapters may use RBel host I/O. The CWR OpenRouter Decisions adapter now uses the RBel HTTP capability. The CWR model-operation contract and [[CWP]] authorization integration remain experimental.
 
 Formalize RBel as an embeddable runtime: retain the VM while host applications supply services through named capabilities. The standalone CLI may continue to use Rust host services. The first milestone proves Rust and then Python with the active-voice reviewer; JavaScript is the next planned host.
 

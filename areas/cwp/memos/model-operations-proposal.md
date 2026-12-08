@@ -1,6 +1,6 @@
 # Model operations: proposed CWP boundary
 
-CWP defines the contracts that cooperating systems can rely on; CWR implements those contracts and may embed RBel to execute adapters. A Python application embeds CWR to use model operations. RBel host capabilities provide general I/O, including HTTP, rather than model-provider operations.
+[[CWP]] defines the contracts that cooperating systems can rely on; [[CWR]] implements those contracts and may embed RBel to execute adapters. A Python application embeds CWR to use model operations. RBel host capabilities provide general I/O, including HTTP, rather than model-provider operations.
 
 The initial CWR experiment supports complete OpenResponses requests and OpenRouter Decisions requests. The latter is provider-specific and is not an OpenResponses operation. Both adapters use host-provided HTTP; a host configures endpoints and credentials. Requests can disclose their inputs to the selected provider.
 

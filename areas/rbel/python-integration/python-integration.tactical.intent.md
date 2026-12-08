@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Provide a reusable Python host for the RBel VM and use it to embed CWR in the active-voice reviewer.
+Provide a reusable Python host for the RBel VM and use it to embed [[CWR]] in the active-voice reviewer.
 
 ## Current state
 
 Rust and Python/Wasm hosts bind general named callbacks. The reviewer uses the experimental Python CWR adapter and workflow interface; CWR's OpenResponses and OpenRouter Decisions adapters use host HTTP. Simulated and live assessments exercise the path, and the reviewer retains original classifications and corrections.
 
-This is not yet a complete CWP runtime embedding: the proposed [model-operation boundary](../../cwp/memos/model-operations-proposal.md) does not implement grants, invocation records, streaming, or cancellation. The ABI remains experimental.
+This is not yet a complete [[CWP]] runtime embedding: the proposed [model-operation boundary](../../cwp/memos/model-operations-proposal.md) does not implement grants, invocation records, streaming, or cancellation. The ABI remains experimental.
 
 ## Verification
 
