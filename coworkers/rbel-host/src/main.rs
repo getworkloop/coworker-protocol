@@ -1,5 +1,5 @@
 use reqwest::blocking::Client;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::time::Duration;
 
 fn send(client: &Client, url: &str, key: &str, body: &Value) -> Result<Value, String> {
@@ -32,14 +32,20 @@ fn main() -> Result<(), String> {
         "(cwr/adapters/openresponses/create \"https://openrouter.ai/api/v1/responses\" \"openai/gpt-6-luna\" \"Reply with exactly OK.\")".to_string()
     } else {
         host.load_document(std::path::Path::new("areas/cwr/adapters/openrouter-decisions.rbel.md"))?;
-        host.load_document(std::path::Path::new("projects/writing-graders/jev-grader.rbel.md"))?;
-        "(writing/jev-call \"A coworker needs the result.\" \"The team shipped the release.\")".to_string()
+        let request = json!({
+            "model": "typesafe/jev-1.14-20261014",
+            "state": {"text": "The package is ready for delivery."},
+            "questions": {"ready": {"type": "choice", "instructions": "Is the package ready for delivery?",
+                "criteria": {"yes": "The package is ready.", "no": "The package is not ready."}}}
+        });
+        let encoded = serde_json::to_string(&request.to_string()).map_err(|e| e.to_string())?;
+        format!("(cwr/adapters/openrouter/decisions (json/decode {encoded}))")
     };
     let response = host.eval_json(&expression)?;
     let response: Value = serde_json::from_str(&response).map_err(|e| e.to_string())?;
     if mode == "decisions" {
-        let choice = response.pointer("/answers/lead_with_purpose/choice").and_then(Value::as_str).ok_or("missing decision")?;
-        if !["minus_one", "plus_one"].contains(&choice) { return Err("invalid decision".into()); }
+        let choice = response.pointer("/answers/ready/choice").and_then(Value::as_str).ok_or("missing decision")?;
+        if !["yes", "no"].contains(&choice) { return Err("invalid decision".into()); }
         println!("DECISIONS_OK {choice}");
     } else {
         let output = response.get("output").and_then(Value::as_array).ok_or("missing response output")?;

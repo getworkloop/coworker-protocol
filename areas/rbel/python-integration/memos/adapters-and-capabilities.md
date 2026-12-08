@@ -10,4 +10,4 @@ RBel hosts supply general services such as HTTP, process and stream I/O, and fil
 
 ## Embedding
 
-The Rust host and experimental Python CWR interface execute the model adapters through RBel. The writing reviewer uses the Python interface. The sample HTTP implementations restrict endpoints and provide credentials. CWP grants and invocation records are not yet enforced by this interface; streaming and JavaScript hosting remain future work.
+The Rust host and experimental Python CWR interface execute the model adapters through RBel. The sample HTTP implementations restrict endpoints and provide credentials. CWP grants and invocation records are not yet enforced by this interface; streaming and JavaScript hosting remain future work.

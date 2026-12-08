@@ -12,7 +12,7 @@ The experimental Python CWR interface runs the OpenResponses and OpenRouter Deci
 
 ## End state
 
-Hosts can run multiple RBel programs with explicit bindings, receive results and errors, and restrict services. The writing reviewer embeds CWR, runs its assessment, and retains original classifications and human corrections separately. Rust and Python are the first hosts; JavaScript follows.
+Hosts can run multiple RBel programs with explicit bindings, receive results and errors, and restrict services. Rust and Python are the first hosts; JavaScript follows.
 
 ## Verification
 
