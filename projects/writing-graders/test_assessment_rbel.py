@@ -9,7 +9,7 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 wasm = Path(os.environ.get("VOICE_RBEL_WASM", str(Path.home() / ".cache/rbel/rbel-python-bridge.wasm")))
 host = module.RbelHost(wasm, {})
-source = review.HERE / "active-voice.rbel.md"
+source = review.HERE / "writing-grader.rbel.md"
 documents = [(str(source), source.read_text(encoding="utf-8"))]
 def bel(value):
     return "(json/decode " + json.dumps(json.dumps(value, ensure_ascii=False), ensure_ascii=False) + ")"

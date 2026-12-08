@@ -1,7 +1,8 @@
-# Active-voice assessment
+# Writing grader
 
-This assessment identifies clauses in a document and classifies their
-voice. Luna selects the clauses; Jev judges whether each is active, passive,
+The writing grader helps people inspect characteristics of their writing.
+Its first dimension, grammatical voice, identifies clauses in a document and
+classifies their voice. Luna selects the clauses; Jev judges whether each is active, passive,
 or unclear. The result includes exact source spans so a reviewer can inspect
 and correct each judgment.
 

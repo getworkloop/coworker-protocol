@@ -1,6 +1,8 @@
 # Writing graders
 
-## Local active-voice review
+## Local writing review
+
+The writing grader currently assesses one dimension: grammatical voice.
 
 From the repository root, with the development shell and `OPENROUTER_API_KEY`
 set, build the Wasm bridge and install the Python host dependency:
@@ -38,7 +40,7 @@ projects/writing-graders/test_review_rbel.py` for the simulated assessment,
 callback error and persistence checks. The test makes no model requests.
 
 Assessment validation, ordered source matching, source offsets and classification
-checks live in `active-voice.rbel.md`, so they are shared by hosts.
+checks live in `writing-grader.rbel.md`, so they are shared by hosts.
 Run `projects/writing-graders/.venv/bin/python
 projects/writing-graders/test_assessment_rbel.py` to check Unicode offsets,
 repeated clauses and rejected model outputs through the RBel Wasm host.

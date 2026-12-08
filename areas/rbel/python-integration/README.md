@@ -30,7 +30,7 @@ Bindings and mutations carry over between those calls. Each
 `eval_documents` call starts a fresh evaluator for its supplied documents.
 `eval_documents_text` loads documents and calls a receiver with raw text.
 With reuse enabled, a successful call installs that evaluator for subsequent
-`eval` and `eval_text` calls. The [active-voice reviewer](../../../projects/writing-graders/README.md)
+`eval` and `eval_text` calls. The [writing reviewer](../../../projects/writing-graders/README.md)
 uses this path with a private evaluator per review.
 
 Run `python areas/rbel/python-integration/benchmark_text_delivery.py` with the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local active-voice review. Run from any directory: python3 review.py."""
+"""Local writing review. Run from any directory: python3 review.py."""
 import hashlib
 import json
 import os
@@ -57,7 +57,7 @@ class ReviewSession:
 
     def assess(self, text):
         try:
-            result = self.runtime.run_text(HERE / 'active-voice.rbel.md', 'voice/assess', text, SEGMENTER)
+            result = self.runtime.run_text(HERE / 'writing-grader.rbel.md', 'voice/assess', text, SEGMENTER)
         except ValueError as error:
             messages = {
                 'invalid-clauses': 'The model must return between 1 and 200 nonempty clauses.',
