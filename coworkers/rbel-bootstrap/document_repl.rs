@@ -20,13 +20,7 @@ pub(super) fn run(startup: &str) -> Result<(), String> {
     #[cfg(rbel_startup_images)]
     let (mut evaluator, state) = match startup {
         Source::Bundled("repl-start.rbel.md") => {
-            let (mut evaluator, state) = Evaluator::decode_startup(
-                super::source::Document::stdin()?,
-                include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")),
-            )?;
-            evaluator.activate_bundled_compiler(true);
-            evaluator.seal_trusted_bundled_dependencies();
-            (evaluator, state)
+            Evaluator::restore_embedded(super::source::Document::stdin()?, super::eval::EmbeddedImage::Repl)?
         }
         _ => prepare(Evaluator::for_stdin_document()?, startup, &text)?,
     };

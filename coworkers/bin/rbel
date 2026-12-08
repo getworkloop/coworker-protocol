@@ -6,6 +6,11 @@ fi
 
 repo=${0:A:h:h:h}
 bootstrap="$repo/coworkers/rbel-bootstrap"
+rbel_build_mode=${RBEL_BUILD_MODE:-standard}
+if [[ $rbel_build_mode != standard && $rbel_build_mode != pgo ]]; then
+  print -u2 "rbel: RBEL_BUILD_MODE must be standard or pgo."
+  exit 1
+fi
 
 # Hash the Rust modules and the sources embedded by the bootstrap.
 sources=(
@@ -16,6 +21,10 @@ sources=(
   "$repo"/areas/rbel/**/*.(bel|rbel.md)
   "$repo"/projects/cwp-launch/examples/document-edit/trace.rbel.md
 )
+if [[ $rbel_build_mode == pgo ]]; then
+  sources+=("$bootstrap/pgo/train.sh" "$bootstrap/pgo/SHA256SUMS"
+            "$bootstrap/pgo/training-zero-nano.rbel.md" "$bootstrap/pgo/training.rbel.md")
+fi
 if command -v sha256sum >/dev/null; then
   checksum=(sha256sum)
 else
@@ -27,6 +36,17 @@ build_key() {
   {
     local compiler="$commands[rustc]"
     print -r -- "$compiler" "${compiler:A}"
+    if [[ $rbel_build_mode == pgo ]]; then
+      print -r -- 'rbel-native-pgo-v1'
+      # A Nix toolchain path identifies its immutable profile tool as well.
+      # Other toolchains need the tool version in the cache key.
+      if [[ $compiler != /nix/store/* ]]; then
+        local sysroot=$(rustc --print sysroot) host=$(rustc --print host-tuple)
+        local profdata="$sysroot/lib/rustlib/$host/bin/llvm-profdata"
+        [[ -x $profdata ]] || return 1
+        "$profdata" --version || return 1
+      fi
+    fi
     # A resolved Nix store path identifies an immutable compiler.
     if [[ ${compiler:A} != /nix/store/* ]]; then
       rustc -vV || return 1
@@ -55,7 +75,12 @@ if [[ -z "$build_dir" ]]; then
 fi
 trap 'unlink "$build_dir/rbel" 2>/dev/null; rmdir "$build_dir"' EXIT
 print -u2 "rbel: Building interpreter and startup images..."
-if ! "$bootstrap/build.sh" "$build_dir/rbel"; then
+if [[ $rbel_build_mode == pgo ]]; then
+  "$bootstrap/build.sh" "$build_dir/rbel" --native-pgo >&2
+else
+  "$bootstrap/build.sh" "$build_dir/rbel"
+fi
+if (( $? != 0 )); then
   print -u2 "rbel: Build failed."
   exit 1
 fi

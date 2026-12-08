@@ -32,7 +32,17 @@ Apple Silicon macOS and x86-64 Linux. It includes the LLVM profile tool matching
 the pinned Rust compiler. The build generates the startup images once, runs each
 of the two frozen training documents three times, then compiles the final executable
 with the merged profile. Rebuild to retrain after changing the VM or its Bel sources.
-Use the standard build command for `--test`, additional Rust flags, and cross targets.
+For a cached launcher build using the same mode, enter the PGO shell and set
+`RBEL_BUILD_MODE=pgo` when starting RBel or the host that launches it:
+
+```sh
+nix develop .#pgo --command env RBEL_BUILD_MODE=pgo ./coworkers/bin/rbel --eval t
+```
+
+The launcher uses a separate cache key that includes the training inputs and, for
+non-Nix toolchains, the profile-tool version. The first build trains and compiles; subsequent launches reuse it.
+The default launcher mode remains `standard`. Use the standard build command for
+`--test`, additional Rust flags, and cross targets.
 
 ## Read a Bel form
 

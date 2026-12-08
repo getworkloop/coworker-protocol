@@ -276,10 +276,74 @@
             (let result (rbel/tree-item value nil nil fuel)
               (if result (repl-reverse (car result))))))))
 
+ ; Public prs prints shared acyclic subtrees repeatedly; the general printer
+; still needs the stricter global sharing check for graph labels.
+(def rbel/prs-symbol-tail (chars)
+  (if (no chars) t
+      (let c (car chars)
+        (and (or (id c \_) (rbel/alphabetic-character c)
+                 (in c \0 \1 \2 \3 \4 \5 \6 \7 \8 \9 \/ \-))
+             (rbel/prs-symbol-tail (cdr chars))))))
+
+(def rbel/prs-token (value fuel)
+  (or (rbel/plain-symbol-name value)
+      (and (id (type value) 'symbol) (rbel/repl-host 'stable-printer-spelling)
+           (let name (nom value)
+             (if (and (no (id (car name) \_)) (rbel/alphabetic-character (car name))
+                      (rbel/prs-symbol-tail (cdr name))) name)))
+      (and (pair value) (id (car value) 'lit)
+           (rbel/real-number-text value fuel))))
+
+(def rbel/prs-string (chars reversed active fuel)
+  (rbel/prs-string-loop chars reversed fuel chars chars))
+
+; Detect cyclic character tails without retaining or scanning every prior cell.
+(def rbel/prs-string-loop (chars reversed fuel slow fast)
+  (if (no chars) (list (join \" reversed) fuel)
+      (and fuel (pair chars) (char (car chars)))
+      (let c (car chars)
+        (let slow-next (if (pair slow) (cdr slow))
+          (let fast-next (if (pair fast)
+                             (let one (cdr fast) (if (pair one) (cdr one))))
+            (if (no (and fast-next (id slow-next fast-next)))
+                (rbel/prs-string-loop (cdr chars)
+                  (if (or (id c \") (id c \\))
+                      (join c (join \\ reversed))
+                      (join c reversed))
+                  (cdr fuel) slow-next fast-next)))))))
+
+(def rbel/prs-items (items reversed active fuel)
+  (if (no items) (list (join \) reversed) fuel)
+      (and fuel (pair items) (no (mem items active id))
+           (no (id (car items) 'lit)) (no (char (car items))))
+      (let next (join items active)
+        (let item (rbel/prs-item (car items) reversed next (cdr fuel))
+          (if item
+              (rbel/prs-items (cdr items)
+                (if (cdr items) (join \sp (car item)) (car item))
+                next (cadr item)))))))
+
+(def rbel/prs-item (value reversed active fuel)
+  (let token (rbel/prs-token value fuel)
+    (if token (list (rbel/repl-reverse-onto token reversed) fuel)
+        (and (pair value) (char (car value)))
+        (rbel/prs-string value (join \" reversed) active fuel)
+        (pair value) (rbel/prs-items value (join \( reversed) active fuel))))
+
 (def rbel/prs-tree args
   (if (and (no (cdr args)) (pair (car args)) (no (char (car (car args)))))
       (let text (rbel/fresh-readable-text (car args))
         (if text (list text)))))
+
+(def rbel/prs-tree-certified args
+  (if (and (no (cdr args)) (pair (car args)) (no (char (car (car args))))
+           (rbel/repl-host 'stable-printer-spelling))
+      (let legacy (rbel/fresh-readable-text (car args))
+        (if legacy (list legacy)
+            (let base (rbel/repl-host 'reader-budget)
+              (let result (rbel/prs-item (car args) nil nil
+                             (append base base base base base base base base))
+                (if result (list (repl-reverse (car result))))))))))
 
 (def rbel/print-text (value)
   (or (and (char value) (rbel/repl-host 'stable-printer-spelling)

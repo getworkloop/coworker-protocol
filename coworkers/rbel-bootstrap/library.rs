@@ -381,7 +381,14 @@ impl Evaluator {
                 Err(_) => Value::Nil,
             });
         }
-        let (name, target) = target.unwrap();
+        let (name, mut target) = target.unwrap();
+        // Preserve the original narrow bridge for unfamiliar startup images.
+        // Only audited bundled images may use the expanded serializer.
+        if name.as_ref() == "prs" && self.trusted_printer_image {
+            if let Some(Value::Closure(certified)) = self.globals.get("rbel/prs-tree-certified") {
+                target = Value::Closure(certified.clone());
+            }
+        }
         if self.bundled_compiler.as_ref().and_then(|state| state.dependencies) != Some(self.compiler_dependencies())
             || !ordinary_stack(stack.clone(), &self.globals["smark"]) {
             return Ok(Value::Nil);
@@ -622,6 +629,31 @@ mod tests {
 
     }
 
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod prs_image_bridge_tests {
+    use super::*;
+
+    fn dispatch(e: &mut Evaluator, value: Value) -> Value {
+        let globe = e.globals["globe"].clone();
+        let public = symbol_bindings(globe.clone()).unwrap()["prs"].clone();
+        e.fast_library(&[public, list([value]), Value::Nil, globe]).unwrap()
+    }
+
+    #[test]
+    fn restored_images_keep_the_original_prs_bridge() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() || !base::aot::has_canonical_prs_sources() { return; }
+        let mut bundled = Evaluator::for_stdin_document().unwrap();
+        let plain = list([symbol("ordinary")]);
+        let nested = list([text_value("abc")]);
+        assert!(!matches!(dispatch(&mut bundled, nested.clone()), Value::Nil));
+        let image = bundled.encode_startup(&Value::Nil).unwrap();
+        let mut restored = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &image).unwrap();
+        restored.seal_trusted_bundled_dependencies();
+        assert!(!matches!(dispatch(&mut restored, plain), Value::Nil));
+        assert!(matches!(dispatch(&mut restored, nested), Value::Nil));
+    }
 }
 
 #[cfg(all(test, any(rbel_startup_images, rbel_compile_builder)))]

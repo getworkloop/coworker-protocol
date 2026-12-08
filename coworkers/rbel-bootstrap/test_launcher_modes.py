@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Exercise launcher mode and cache behavior without running expensive builds."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+LAUNCHER = Path(__file__).resolve().parent.parent / "bin" / "rbel"
+
+
+class LauncherModes(unittest.TestCase):
+    def test_modes_cache_invalidation_and_stdout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "repo"
+            bootstrap = root / "coworkers/rbel-bootstrap"
+            pgo = bootstrap / "pgo"
+            launcher = root / "coworkers/bin/rbel"
+            for path in (launcher.parent, pgo, root / "areas/rbel",
+                         root / "projects/cwp-launch/examples/document-edit"):
+                path.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(LAUNCHER, launcher)
+            for path in (bootstrap / "compile_bel.py", bootstrap / "stub.rs",
+                         root / "areas/rbel/stub.bel",
+                         root / "projects/cwp-launch/examples/document-edit/trace.rbel.md"):
+                path.write_text("fixture\n")
+            for name in ("train.sh", "SHA256SUMS", "training-zero-nano.rbel.md", "training.rbel.md"):
+                (pgo / name).write_text("fixture\n")
+            build = bootstrap / "build.sh"
+            build.write_text('''#!/bin/sh
+printf '%s\\n' "${2:-standard}" >> "$RBEL_TEST_BUILDS"
+if [ "${2:-}" = --native-pgo ]; then echo 'training diagnostics'; fi
+printf '#!/bin/sh\\nprintf "t\\\\n"\\n' > "$1"
+chmod +x "$1"
+''')
+            build.chmod(0o755)
+            tools = Path(directory) / "tools"
+            tools.mkdir()
+            sysroot = Path(directory) / "sysroot"
+            profdata = sysroot / "lib/rustlib/test-host/bin/llvm-profdata"
+            profdata.parent.mkdir(parents=True)
+            profdata.write_text("#!/bin/sh\necho profile-tool-v1\n")
+            profdata.chmod(0o755)
+            rustc = tools / "rustc"
+            rustc.write_text(f'''#!/bin/sh
+case "$*" in
+  '--print sysroot') echo '{sysroot}' ;;
+  '--print host-tuple') echo test-host ;;
+  '-vV') echo test-compiler ;;
+  *) exit 1 ;;
+esac
+''')
+            rustc.chmod(0o755)
+            builds = Path(directory) / "builds"
+            env = dict(os.environ, PATH=f"{tools}:/usr/bin:/bin",
+                       XDG_CACHE_HOME=str(Path(directory) / "cache"),
+                       RBEL_TEST_BUILDS=str(builds))
+
+            def run(mode):
+                return subprocess.run([str(launcher), "--eval", "t"], cwd=root,
+                                      env=dict(env, RBEL_BUILD_MODE=mode),
+                                      capture_output=True, text=True, timeout=30)
+
+            def check(mode, expected_builds):
+                result = run(mode)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, "t\n")
+                self.assertEqual(len(builds.read_text().splitlines()), expected_builds)
+
+            check("standard", 1)
+            check("standard", 1)
+            check("pgo", 2)
+            check("pgo", 2)
+            (pgo / "training.rbel.md").write_text("changed\n")
+            check("pgo", 3)
+            (pgo / "train.sh").write_text("changed\n")
+            check("pgo", 4)
+            profdata.write_text("#!/bin/sh\necho profile-tool-v2\n")
+            check("pgo", 5)
+            check("standard", 5)
+            result = run("invalid")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("RBEL_BUILD_MODE must be standard or pgo", result.stderr)
+            self.assertEqual(len(builds.read_text().splitlines()), 5)
+
+
+if __name__ == "__main__":
+    unittest.main()

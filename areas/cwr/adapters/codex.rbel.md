@@ -67,7 +67,10 @@ a Bel integer. It reverses the digits when sending the ID.
       (std/field (cdr object) key)))
 
 (def codex/send (message)
-  (rbel/write-text (append (json/encode message) (list \lf)) (caddr codex/server)))
+  (let encoded (json/encode message)
+    (let output (caddr codex/server)
+      (rbel/write-text encoded output)
+      (rbel/write-text (list \lf) output))))
 
 (def codex/next-id (digits)
   (if (no digits) "1"

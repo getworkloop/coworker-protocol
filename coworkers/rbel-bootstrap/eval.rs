@@ -155,6 +155,8 @@ pub(super) struct Evaluator {
     expansion_revision: u64,
     bundled_compiler: Option<BundledCompiler>,
     trusted_bundled_dependencies: Option<(u64, u64)>,
+    // This provenance is intentionally not serialized into startup images.
+    trusted_printer_image: bool,
     #[cfg(rbel_startup_images)]
     image_let: Option<base::ImageLetMacros>,
     #[cfg(rbel_startup_images)]
@@ -245,6 +247,9 @@ pub(super) fn structurally_equal(left: &Value, right: &Value) -> bool {
     false
 }
 
+#[cfg(rbel_startup_images)]
+pub(super) enum EmbeddedImage { Library, Eval, Repl }
+
 impl Evaluator {
     pub(super) fn repl_output(&mut self, finish: bool) -> Result<()> {
         let chunks = self.streams.repl_chunks(finish);
@@ -305,10 +310,7 @@ impl Evaluator {
     fn for_execution(document: Document) -> Result<Self> {
         #[cfg(rbel_startup_images)]
         {
-            let mut evaluator = Self::restore_library(document,
-                include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")))?;
-            evaluator.seal_trusted_bundled_dependencies();
-            return Ok(evaluator);
+            return Self::restore_embedded(document, EmbeddedImage::Library).map(|(evaluator, _)| evaluator);
         }
         #[cfg(not(rbel_startup_images))]
         {
@@ -316,6 +318,21 @@ impl Evaluator {
             evaluator.evaluate_source(Source::Bundled("rbel.rbel.md"))?;
             Ok(evaluator)
         }
+    }
+
+    #[cfg(rbel_startup_images)]
+    pub(super) fn restore_embedded(document: Document, image: EmbeddedImage) -> Result<(Self, Value)> {
+        let (bytes, repl): (&[u8], bool) = match image {
+            EmbeddedImage::Library => (include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")), false),
+            EmbeddedImage::Eval => (include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")), false),
+            EmbeddedImage::Repl => (include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")), true),
+        };
+        let (mut evaluator, state) = Self::decode_startup(document, bytes)?;
+        evaluator.activate_bundled_compiler(repl);
+        evaluator.seal_trusted_bundled_dependencies();
+        // Source certification fails closed when a bundled printer-image input changes.
+        evaluator.trusted_printer_image = base::aot::has_canonical_prs_sources();
+        Ok((evaluator, state))
     }
 
     #[cfg(any(rbel_startup_builder, rbel_startup_images))]
