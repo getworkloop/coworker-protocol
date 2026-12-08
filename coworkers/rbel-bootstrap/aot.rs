@@ -1,4 +1,4 @@
-use super::{identical, list, pair_field, Evaluator, Primitive, Rc, Result, Step, Value};
+use super::{identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Step, Value};
 
 pub(super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Option<Step>>;
 type PublicLowerer = fn(&mut Evaluator, &[Value]) -> Result<Value>;
@@ -8,6 +8,81 @@ pub(in super::super) struct Plan {
     pub(super) dependencies: (u64, u64),
     pub(super) arity: (usize, usize),
     pub(super) code: Native,
+}
+
+// The reference + produces a fresh unary spine ending in the shared i1
+// cell. Count the two validated operands once and build that same shape
+// directly. Signed, fractional, noncanonical and large inputs stay in Bel.
+fn try_whole_add(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    const MAX_DIGITS: usize = 4096;
+    fn unary_length(mut digits: Value) -> Option<usize> {
+        for len in 0..=MAX_DIGITS {
+            match digits {
+                Value::Nil => return Some(len),
+                Value::Pair(cell) => {
+                    let fields = cell.borrow();
+                    if !matches!(&fields.0, Value::Symbol(name) if name.as_ref() == "t") {
+                        return None;
+                    }
+                    digits = fields.1.clone();
+                }
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    fn whole_length(value: &Value) -> Option<usize> {
+        let [literal, kind, real, imaginary] = fixed_fields(value)?;
+        if !identical(&literal, &symbol("lit")) || !identical(&kind, &symbol("num")) {
+            return None;
+        }
+        let [sign, numerator, denominator] = fixed_fields(&real)?;
+        let [imaginary_sign, imaginary_numerator, imaginary_denominator] = fixed_fields(&imaginary)?;
+        if !identical(&sign, &symbol("+"))
+            || !identical(&imaginary_sign, &symbol("+"))
+            || !matches!(imaginary_numerator, Value::Nil)
+            || unary_length(denominator) != Some(1)
+            || unary_length(imaginary_denominator) != Some(1)
+        {
+            return None;
+        }
+        unary_length(numerator)
+    }
+
+    fn fixed_fields<const SIZE: usize>(value: &Value) -> Option<[Value; SIZE]> {
+        let mut rest = value.clone();
+        let mut items = std::array::from_fn(|_| Value::Nil);
+        for item in &mut items {
+            let Value::Pair(cell) = rest else { return None };
+            let fields = cell.borrow();
+            *item = fields.0.clone();
+            rest = fields.1.clone();
+        }
+        matches!(rest, Value::Nil).then_some(items)
+    }
+
+    if !CANONICAL_PRS_IMAGE_SOURCES || !evaluator.trusted_bundled_dependencies_current() {
+        return Ok(None);
+    }
+    let [left, right] = args else { return Ok(None); };
+    let Some(total) = whole_length(left).zip(whole_length(right)).map(|(left, right)| left + right)
+        .filter(|&value| value <= MAX_DIGITS)
+    else {
+        return Ok(None);
+    };
+    let Some(unit) = evaluator.globals.get("i1").cloned() else { return Ok(None); };
+    if unary_length(unit.clone()) != Some(1) {
+        return Ok(None);
+    }
+    let numerator = if total == 0 {
+        Value::Nil
+    } else {
+        Value::list(std::iter::repeat_n(symbol("t"), total - 1), unit.clone())
+    };
+    let real = list([symbol("+"), numerator, unit.clone()]);
+    let imaginary = list([symbol("+"), Value::Nil, unit]);
+    Ok(Some(Step::Done(list([symbol("lit"), symbol("num"), real, imaginary]))))
 }
 
 #[inline]
@@ -279,6 +354,7 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
 
 pub(in super::super) fn make_region(
     evaluator: &mut Evaluator,
+    owner: Value,
     parameters: Value,
     body: Value,
     captures: Value,
@@ -298,7 +374,7 @@ pub(in super::super) fn make_region(
     let fuel = list(std::iter::repeat_n(Value::Nil, 512));
     let prepared = PUBLIC_REGION?(
         evaluator,
-        &[parameters, body, captures.clone(), Value::Nil, environment, fuel],
+        &[parameters, body, captures.clone(), list([owner]), environment, fuel],
     ).ok()?;
     let Value::Pair(prepared) = prepared else { return None };
     let (body, callees) = prepared.borrow().clone();
@@ -595,6 +671,47 @@ mod tests {
 
     fn eval_example(evaluator: &mut Evaluator, form: Value, expectation: Value) -> Value {
         evaluator.runtime_call("rbel/evaluate-form", vec![symbol("example"), form, expectation]).unwrap()
+    }
+
+
+    #[test]
+    fn compiled_whole_add_matches_reference_shape_and_identity() {
+        if NATIVE.is_empty() || !CANONICAL_PRS_IMAGE_SOURCES
+            || std::env::var_os("RBEL_AOT_DISABLE").is_some()
+        {
+            return;
+        }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(plus) = e.globals["+"].clone() else { unreachable!() };
+        let plan = plus.aot.get().expect("whole addition plan must attach");
+        let integer = crate::eval::integer_value;
+        let unit = e.globals["i1"].clone();
+        for (left, right) in [(0, 0), (1, 0), (0, 1), (21, 4), (1000, 1)] {
+            let arguments = [integer(left), integer(right)];
+            let Some(Step::Done(fast)) = (plan.code)(&mut e, &arguments).unwrap() else {
+                panic!("whole addition declined {left} + {right}");
+            };
+            let trust = e.trusted_bundled_dependencies.take();
+            let reference = e.runtime_call("+", arguments.to_vec()).unwrap();
+            e.trusted_bundled_dependencies = trust;
+            assert!(same_syntax(&fast, &reference));
+            for value in [fast, reference] {
+                let parts = proper_list(value).unwrap();
+                let real = proper_list(parts[2].clone()).unwrap();
+                let imaginary = proper_list(parts[3].clone()).unwrap();
+                assert!(identical(&real[2], &unit));
+                assert!(identical(&imaginary[2], &unit));
+                let mut digits = real[1].clone();
+                for _ in 1..left + right {
+                    digits = cdr(&digits).unwrap();
+                }
+                if left + right > 0 {
+                    assert!(identical(&digits, &unit));
+                }
+            }
+        }
+        assert!((plan.code)(&mut e, &[integer(-2), integer(3)]).unwrap().is_none());
+        assert!((plan.code)(&mut e, &[integer(4096), integer(1)]).unwrap().is_none());
     }
 
     #[test]

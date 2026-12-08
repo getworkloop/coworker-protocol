@@ -719,7 +719,7 @@ impl Evaluator {
             let (dependencies, referenced) = dependencies(self, params, body, &names, binding)?;
             let captures = list(names.iter().map(|name| Value::Symbol(name.clone())));
             let compiled =
-                base::aot::make_region(self, params.clone(), body.clone(), captures, globe.clone());
+                base::aot::make_region(self, source.clone(), params.clone(), body.clone(), captures, globe.clone());
             let (target, callees, bridges) = match compiled {
                 Some((target, callees, bridges)) => (Some(target), callees, bridges),
                 None => (None, Value::Nil, Value::Nil),
@@ -856,6 +856,26 @@ mod tests {
         assert!(!e.has_region_binding_index(&cyc));
         assert!(symbol_bindings(cyc.clone()).is_none());
         e.runtime_call("xdr", vec![cyc, Value::Nil]).unwrap();
+    }
+
+
+    #[test]
+    fn fixed_tail_recursion_preserves_live_global_calls_after_rebinding() {
+        let mut e = evaluator();
+        let run = |e: &mut Evaluator, text| {
+            e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap()
+        };
+        run(&mut e, "(def region-walk (items result) (if (no items) result (region-walk (cdr items) (car items))))");
+        let source = run(&mut e, "region-walk");
+        let globe = e.globals["globe"].clone();
+        let target = e.pure_public_closure(&source, &globe).expect("recursive region");
+        let arguments = vec![list([symbol("first"), symbol("last")]), Value::Nil];
+        let result = e.call(target, arguments.clone(), &Scope::default(), 0).unwrap();
+        crate::assert_value(&result, "last");
+
+        run(&mut e, "(set region-walk (fn (items result) 'replacement))");
+        let result = e.fast_library(&[source, list(arguments), Value::Nil, globe]).unwrap();
+        crate::assert_value(&result, "(replacement)");
     }
 
     #[test]
