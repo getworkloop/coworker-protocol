@@ -1,8 +1,13 @@
-use super::{document::{self, BlockKind}, document_repl, eval::{proper_list, Evaluator, Scope}};
-use std::{collections::HashSet, hint::black_box, io::Write, path::Path, process::{Command, Stdio}, time::Instant};
+use super::{document::{self, BlockKind}, document_repl, eval::{list, proper_list, text_value, Evaluator, Scope}, Value};
+use std::{collections::HashSet, hint::black_box, io::Write, path::Path, process::{Command, Stdio}, time::{Duration, Instant}};
 
 pub(super) fn run(path: &str) -> Result<(), String> {
     let source = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
+    if let Some(fixture) = source.lines().next().and_then(|line| {
+        line.strip_prefix("<!-- benchmark-host-text: ")?.strip_suffix(" -->")
+    }) {
+        return run_host_text(&Path::new(path).with_file_name(fixture));
+    }
     let lines: Vec<_> = source.lines().collect();
     let mut evaluator = Evaluator::for_document(Path::new(path))?;
     evaluator.protect_bundled_compiler();
@@ -20,6 +25,81 @@ pub(super) fn run(path: &str) -> Result<(), String> {
         Ok(None)
     })?;
     if ids.is_empty() { return Err(format!("{path}: no benchmark examples")); }
+    Ok(())
+}
+
+fn run_host_text(path: &Path) -> Result<(), String> {
+    const CHUNK_BYTES: usize = 256;
+    const SAMPLES: usize = 5;
+
+    let text = std::fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))?;
+    if text.is_empty() {
+        return Err("host text benchmark needs a nonempty UTF-8 fixture".into());
+    }
+    let mut remaining = text.as_str();
+    let mut chunks = Vec::new();
+    while !remaining.is_empty() {
+        let mut end = remaining.len().min(CHUNK_BYTES);
+        while !remaining.is_char_boundary(end) {
+            end -= 1;
+        }
+        let (chunk, rest) = remaining.split_at(end);
+        chunks.push(chunk);
+        remaining = rest;
+    }
+
+    let mut evaluator = Evaluator::for_stdin_document()?;
+    let echo = evaluator.runtime_form(super::Reader::new("(fn (text) text)").read_one()?)?;
+    let scope = Scope::default();
+    let mut send = |text: Value| evaluator.call(echo.clone(), vec![text], &scope, 0);
+
+    let whole = |send: &mut dyn FnMut(Value) -> Result<Value, String>| -> Result<Duration, String> {
+        let start = Instant::now();
+        let result = send(text_value(black_box(&text)))?;
+        let elapsed = start.elapsed();
+        check_host_text(result, &text)?;
+        Ok(elapsed)
+    };
+    let streamed = |send: &mut dyn FnMut(Value) -> Result<Value, String>| -> Result<_, String> {
+        let start = Instant::now();
+        let first = send(text_value(black_box(chunks[0])))?;
+        let first_elapsed = start.elapsed();
+        // Reassemble the values returned by Bel in one pass with the host list builder.
+        let mut characters = Vec::new();
+        characters.extend(proper_list(first.clone())?);
+        for &chunk in &chunks[1..] {
+            characters.extend(proper_list(send(text_value(black_box(chunk)))?)?);
+        }
+        let result = send(list(characters))?;
+        let elapsed = start.elapsed();
+        check_host_text(first, chunks[0])?;
+        check_host_text(result, &text)?;
+        Ok((first_elapsed, elapsed))
+    };
+
+    whole(&mut send)?;
+    streamed(&mut send)?;
+    println!("# {} bytes, {} chunks, up to {CHUNK_BYTES} bytes per chunk", text.len(), chunks.len());
+    println!("sample\torder\twhole_seconds\tstream_first_seconds\tstream_total_seconds");
+    for sample in 1..=SAMPLES {
+        let (order, whole, first, streamed) = if sample % 2 == 1 {
+            let whole = whole(&mut send)?;
+            let (first, streamed) = streamed(&mut send)?;
+            ("whole-first", whole, first, streamed)
+        } else {
+            let (first, streamed) = streamed(&mut send)?;
+            let whole = whole(&mut send)?;
+            ("stream-first", whole, first, streamed)
+        };
+        println!("{sample}\t{order}\t{:.9}\t{:.9}\t{:.9}", whole.as_secs_f64(), first.as_secs_f64(), streamed.as_secs_f64());
+    }
+    Ok(())
+}
+
+fn check_host_text(result: Value, expected: &str) -> Result<(), String> {
+    if document_repl::bel_text(result)? != expected {
+        return Err("host text benchmark returned different text from the fixture".into());
+    }
     Ok(())
 }
 
