@@ -16,7 +16,7 @@ Earlier wlp-mono changes addressed context transfer limits, synthetic history's 
 
 ## End State
 
-During one CWR runtime session, an AI coworker receives the complete current request and a limited selection of shared messages and updates, with their authors and links, on its first and second requests in a conversation. Codex receives this information as a matched synthetic tool call and result. The coworker can browse earlier shared history when its permissions allow and continue its own working context across requests. Replies and published progress appear in the shared conversation without exposing private working history.
+CWR creates a graph containing the coworkers, conversation, integrations, and grants for the work. During one runtime session, both requests, the coworker's delegated actions, and the resulting replies and outcomes run through that same graph. On each request, the AI coworker receives the complete request and a limited selection of shared messages and updates, with their authors and links. Codex receives this information as a matched synthetic tool call and result. The coworker can browse earlier shared history when its permissions allow and continue its own working context across requests. Replies and published progress appear in the shared conversation without exposing private working history.
 
 On the second request, the adapter continues the same coworker's prior Codex working conversation. The coworker can use its earlier private work and tool results alongside the new shared context, so it can pick up where it left off.
 
@@ -27,6 +27,7 @@ The caller requests work through CWR without starting or managing Codex. CWR sel
 ## Constraints
 
 - Use Codex for the coworker's execution.
+- Create one CWR graph and use it for the conversation, both requests, delegated actions, and their outcomes during the runtime session.
 - On each request, provide the complete current request and a limited selection of shared messages and updates. Preserve authorship and links, and check permissions when the coworker browses earlier history.
 - Continue the coworker's prior Codex working conversation across requests in the same runtime session. Keep it separate from other coworkers' histories, and do not replay completed work.
 - Keep the complete current request available through preparation and compaction. Do not silently truncate large requests; report capacity limits and retain the original.
@@ -51,7 +52,7 @@ No additional escalation conditions.
 
 ### Two wakes with browsing {#verification_two_wakes}
 
-In a real Codex integration, send the same coworker two requests in a shared conversation. Confirm it receives each complete request and a limited selection of shared messages and updates with their authors and links. Check that it can browse earlier history and give a coherent reply.
+Create one CWR graph and send the same coworker two requests in a shared conversation through that graph using a real Codex integration. Confirm it receives each complete request and a limited selection of shared messages and updates with their authors and links. Check that it can browse earlier history and give a coherent reply.
 
 During the first request, give the coworker a tool result in its private working conversation without publishing that result to the shared conversation. On the second request, verify that it can use that result from its continued Codex thread. Confirm that the result is neither reissued nor supplied in the second shared-history observation.
 
@@ -61,7 +62,7 @@ During the runtime session, check separate coworker histories and public versus 
 
 ### Inspect provenance {#verification_provenance}
 
-Have the coworker perform a real delegated action and publish a reply. Follow the recorded links from the shared reply to its originating invocation, coworker, delegated action and outcome. Verify an authorized participant can inspect the records without re-executing the action or receiving the full private working conversation, and that existing access rules govern inspection.
+Have the coworker perform a real delegated action and publish a reply through the same graph. Follow the recorded links from the shared reply to its originating invocation, coworker, delegated action and outcome. Verify an authorized participant can inspect the records without re-executing the action or receiving the full private working conversation, and that existing access rules govern inspection.
 
 Request and publish through CWR without provider-specific code in the caller or task. Check that the existing fixture grant checks allow a permitted operation and reject an operation without the required grant.
 

@@ -8,7 +8,7 @@ Let coworkers continue coherent work while people and other coworkers collaborat
 
 The [analysis](analysis.md) describes the model, wlp-mono precedent and RBel implementation gaps. The grader project reports a synthetic-delivery prototype in PR #130; its current status and applicability need verification. The current work focuses on Codex and supports the Motherboard milestone.
 
-CWR currently stores records in memory. The first Codex result covers two requests in one runtime session; durable storage and continuity after restart are the next result.
+CWR currently stores records in memory. The first Codex result covers two requests and their delegated work in one graph during a runtime session; durable storage and continuity after restart are the next result.
 
 The current runtime checks fixture grants as operation allowlists. The fuller CWP authority model, including target-scoped grants, is separate work.
 
@@ -52,7 +52,7 @@ No additional escalation conditions.
 
 ### First complete conversation {#verification_conversation}
 
-In one runtime session, verify that a coworker can respond twice, retain its working context, and browse shared history. Check that each request includes a limited selection of shared messages and updates, with their authors and links. Follow a shared reply back through its invocation and an actual delegated action to its outcome under applicable access rules.
+Create one CWR graph. In one runtime session, use it for both requests, the coworker's delegated action, and their outcomes. Verify that the coworker retains its working context and can browse shared history. Check that each request includes a limited selection of shared messages and updates, with their authors and links. Follow a shared reply back through its invocation and delegated action to its outcome under applicable access rules.
 
 ### Continuity after restart {#verification_restart_continuity}
 
