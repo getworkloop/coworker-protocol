@@ -7,7 +7,7 @@ Formalize RBel as an embeddable runtime: retain the VM while host applications s
 **Dependencies:** RBel and its Wasm build, a Python Wasm host, and host-provided model access. The RBel Jev experiment uses the host-provided Decisions capability.
 **Next action:** Review the experimental host ABI and assessment accuracy, then plan streaming and the JavaScript host.
 
-- [Adapters and capabilities](adapters-and-capabilities.md)
+- [Adapters and capabilities](memos/adapters-and-capabilities.md)
 - [Host-boundary investigation](../../../memos/investigations/rbel-host-boundary.md)
 - [Strategic Intent](python-integration.strategic.intent.md)
 - [Tactical Intent](python-integration.tactical.intent.md)

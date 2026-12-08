@@ -40,7 +40,7 @@ Retain the RBel VM and runtime, currently implemented in Rust, for evaluation an
 
 ## Adapters and capabilities
 
-RBel adapters speak protocols; hosts provide the services and resources they use, including connection and authorization. The [adapters and capabilities inventory](adapters-and-capabilities.md) records the OpenResponses and Codex adapters, the HTTP and openrouter.decisions capabilities, and existing file and process I/O. The host may be an application, service, CLI, or embedding; it is not defined by a programming language.
+RBel adapters speak protocols; hosts provide the services and resources they use, including connection and authorization. The [adapters and capabilities inventory](memos/adapters-and-capabilities.md) records the OpenResponses and Codex adapters, the HTTP and openrouter.decisions capabilities, and existing file and process I/O. The host may be an application, service, CLI, or embedding; it is not defined by a programming language.
 
 ## Judgment guidance
 

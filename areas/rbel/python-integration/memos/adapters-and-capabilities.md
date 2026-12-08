@@ -11,7 +11,7 @@ The standalone CLI can use Rust host services. An embedded app can supply servic
 ## RBel adapters
 
 - OpenResponses: initial non-streaming implementation. Construct and interpret OpenResponses protocol requests, response items, and errors. Start with a complete non-streaming response and leave incremental semantic events for the streaming follow-up. Use host HTTP and configuration/authorization. See https://www.openresponses.org/specification.
-- Codex app-server: exists in [codex.rbel.md](../../cwr/adapters/codex.rbel.md). It speaks the app-server protocol, manages process and thread state, and translates requests and events. It currently uses native child-process and stream I/O; how it uses the host boundary remains to be designed.
+- Codex app-server: exists in [codex.rbel.md](../../../cwr/adapters/codex.rbel.md). It speaks the app-server protocol, manages process and thread state, and translates requests and events. It currently uses native child-process and stream I/O; how it uses the host boundary remains to be designed.
 
 ## Host capabilities
 
