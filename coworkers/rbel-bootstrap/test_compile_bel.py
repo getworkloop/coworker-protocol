@@ -1,9 +1,40 @@
 import unittest
+import tempfile
+import shutil
+import re
+from pathlib import Path
 from unittest.mock import patch
 
 import compile_bel
 
 from compile_bel import lower_symbol_tree_scan, parse, tokens
+
+
+class PrinterImageSourceTests(unittest.TestCase):
+    def test_embedded_startup_sources_are_in_the_certificate(self):
+        bootstrap = compile_bel.root / "coworkers/rbel-bootstrap"
+        for name in ("source.rs", "base.rs", "document.rs"):
+            source = bootstrap / name
+            for relative in re.findall(r'include_str!\("([^"\n]+)"\)', source.read_text()):
+                path = (source.parent / relative).resolve()
+                if path.is_file():
+                    self.assertIn(str(path.relative_to(compile_bel.root)), compile_bel.PRS_IMAGE_SOURCES)
+
+    def test_changed_startup_source_disables_serializer_certification(self):
+        self.assertTrue(compile_bel.canonical_prs_image_sources())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in compile_bel.PRS_IMAGE_SOURCES:
+                dest = root / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(compile_bel.root / name, dest)
+            with patch.object(compile_bel, "root", root):
+                self.assertTrue(compile_bel.canonical_prs_image_sources())
+                with (root / "areas/rbel/bootstrap-io.bel").open("a") as stream:
+                    stream.write("\n(set presc nil)\n")
+                self.assertFalse(compile_bel.canonical_prs_image_sources())
+                (root / "areas/rbel/bootstrap-io.bel").unlink()
+                self.assertFalse(compile_bel.canonical_prs_image_sources())
 
 
 class SymbolTreeScanTests(unittest.TestCase):

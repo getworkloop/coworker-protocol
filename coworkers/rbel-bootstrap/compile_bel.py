@@ -879,7 +879,7 @@ def lower_binary_equal(params, body):
          ["apply", "=", ["map", "cdr", "args"]]],
     ]
     return lower_optimizer_helper("bootstrap-binary-equal") + [
-        "thread_local! { static BINARY_EQUAL_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512)); }",
+        "thread_local! { static BINARY_EQUAL_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 1024)); }",
         "fn try_binary_equal(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
         "    if !evaluator.trusted_bundled_dependencies_current() { return Ok(None); }",
         "    let [left, right] = args else { return Ok(None); };",
@@ -1146,12 +1146,54 @@ def canonical_simple_fn_source():
     return parameters == ["remaining", "parameters", "body", "fuel"] and syntax(body) == expected
 
 
+# Fail closed if any source used to construct an embedded printer image changes.
+# Update these reviewed digests only after validating printer semantics on the new sources.
+PRS_IMAGE_SOURCES = {
+    'areas/rbel/base.bel': '46e502413784f525056710991672da2b056e11fca3fcdf5d129caf522d7ccaa6',
+    'areas/rbel/bel.rbel.md': '3a27aa3872cdee58785e0efa7bcb5fabbd6e819a8112adbb017dfa88c0437788',
+    'areas/rbel/bootstrap-arithmetic.bel': 'e68f1e401e64b5e7bf1265a83cd1952a68249a355f2601107fafc65ec2ac1019',
+    'areas/rbel/bootstrap-assignment.bel': '13caab75137a9c142b4cf64f64c32b9bee0260cc66259bd14ac4125354199e3f',
+    'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
+    'areas/rbel/bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
+    'areas/rbel/bootstrap-dispatch.bel': 'eb44adfeaec5e85e71ec4d1726aa75318d1174d310c32131731c3f6e43823fda',
+    'areas/rbel/bootstrap-fences.bel': '2290d8c316a3840c3986724d97524f07938eca20fed5f60bc6e0d91d52081bcc',
+    'areas/rbel/bootstrap-io.bel': '193a36158bfb70dbcf49695840d4cb7eac4bf1df4529af42db4078d7f0803b4d',
+    'areas/rbel/bootstrap-library.bel': '75d6eeeb51bf20fdec398d631a8bbe676c262a29a734f26ef761855c03cd6737',
+    'areas/rbel/bootstrap-numeric.bel': 'f80bde04faf1d838357360d070045f852e7a478ea6a9a6537d5c5252ab4ceefe',
+    'areas/rbel/bootstrap-optimizer.bel': '819457edea2014bd5bc77bfca38f760d39ecb5123375a983e3a75f393c73cc8e',
+    'areas/rbel/bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
+    'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
+    'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
+    'areas/rbel/bootstrap-words.bel': '7372855cfe23d940416cae9b0c50a10db291557dba13fa48ce8b38b9762c1312',
+    'areas/rbel/cli.rbel.md': 'e055a2cbf2447dc1eb531bd6dceda9f7dd8d54d238173a9a829c80cdccd19c45',
+    'areas/rbel/public-optimizer.bel': '7a884b8bcbf9f4370e98f74eb107b1c40d2cc5f7512da96bf44735eee1a78bb4',
+    'areas/rbel/public-regions.bel': 'b448744b3b300b07f82943ed5f1f03c198c907634e48731248021e0836ab552a',
+    'areas/rbel/rbel.rbel.md': 'ad6ec0323bafce785817912b7021355faaf2a0820d07f5ea404f697ef4a49616',
+    'areas/rbel/repl-reader.rbel.md': '27d39f8973c28d2e55e4290299ecddb9c574faf95ec5ce6862a565530141db92',
+    'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
+    'areas/rbel/repl.rbel.md': '48135428433d8f083effa3ff646c932f4d6357f1ada6fe5e970189ef2142aad5',
+    'areas/rbel/scratch.rbel.md': '32756bf65e4c8b64c5323d21701a202e78e9a02156c2a34c7f0f92950c9cb052',
+    'areas/rbel/stdlib.rbel.md': 'b2d481b1949b352f5faac322662a9ce897d2d4cf0bb0e29aec75c3d012110e84',
+    'areas/rbel/subprocess.rbel.md': 'b5b18b48dc4fde4e59c1f3385099a72893d17e1ccad2692ca3865bb622c8ff06',
+    'projects/cwp-launch/examples/document-edit/trace.rbel.md': 'fc47dfab1e74ebed56259e8f7ee951e83346ecadefe8c43d1340c4c5c405a10f',
+}
+
+
+def canonical_prs_image_sources():
+    try:
+        return all(hashlib.sha256((root / path).read_bytes()).hexdigest() == expected
+                   for path, expected in PRS_IMAGE_SOURCES.items())
+    except OSError:
+        return False
+
+
 def render():
     verify_reference()
     definitions = list(read_defs())
     out, table = lower_optimizer_helper("bootstrap-reduce-join"), []
     optional_table = []
     out.append(f"const CANONICAL_SIMPLE_FN_SOURCE: bool = {str(canonical_simple_fn_source()).lower()};")
+    out.append(f"const CANONICAL_PRS_IMAGE_SOURCES: bool = {str(canonical_prs_image_sources()).lower()};")
     out += [
         "thread_local! { static REDUCE_JOIN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 4)); }",
         "fn try_reduce_join(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
@@ -1323,7 +1365,7 @@ if __name__ == "__main__":
     try:
         text = render()
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
-        text = ("const CANONICAL_SIMPLE_FN_SOURCE: bool = false;\nconst LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\nconst OPTIONAL_NATIVE: &[Entry] = &[];\nconst MACRO_NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
+        text = ("const CANONICAL_PRS_IMAGE_SOURCES: bool = false;\nconst CANONICAL_SIMPLE_FN_SOURCE: bool = false;\nconst LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\nconst OPTIONAL_NATIVE: &[Entry] = &[];\nconst MACRO_NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
                 "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_LIBRARY: &[&str] = &[];\n")

@@ -359,10 +359,8 @@ fn cli_evaluator() -> Result<eval::Evaluator, String> {
     return eval::Evaluator::bundled_document("scratch.rbel.md");
     #[cfg(rbel_startup_images)]
     {
-        let mut evaluator = eval::Evaluator::restore_library(source::Document::stdin()?,
-            include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")))?;
-        evaluator.seal_trusted_bundled_dependencies();
-        Ok(evaluator)
+        eval::Evaluator::restore_embedded(source::Document::stdin()?, eval::EmbeddedImage::Eval)
+            .map(|(evaluator, _)| evaluator)
     }
 }
 
@@ -575,6 +573,80 @@ mod tests {
             let value = evaluator.evaluate_bel(form).unwrap();
             assert_value(&value, expected);
         }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn prs_tree_matches_reference_for_nested_text_and_shared_values() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        for source in [
+            r#"(let v '("a\"b\\c" "café") (= (prs v) (record (pr v))))"#,
+            r#"(let s "shared" (let v (list s s) (= (prs v) (record (pr v)))))"#,
+            r#"(let s "tail" (let v (list (cons \x s) (cons \y s)) (= (prs v) (record (pr v)))))"#,
+            r#"(let v (list (cons 'head "tail") (cons \x 'tail)) (= (prs v) (record (pr v))))"#,
+            r#"(let v (map sym '("a_b" "a__" "a_1" "a_b-c" "a_b/c")) (= (prs v) (record (pr v))))"#,
+            r#"(let s "abc" (let text (prs (list s)) (do (xar (cdr text) \Z) (= s "abc"))))"#,
+            r#"(record (pr 'before) (prs (list "abc")) (pr 'after))"#,
+        ] {
+            let form = document_repl::read_one(&mut evaluator, source).unwrap();
+            let value = evaluator.evaluate_bel(form).unwrap();
+            let expected = if source.starts_with("(record ") { r#""beforeafter""# } else { "t" };
+            assert_value(&value, expected);
+        }
+        for source in [
+            r#"(do (set prsymbol (fn (x s) (prc \X s))) (prs (list 'hello_world "abc")))"#,
+            r#"(do (set presc (fn (cs esc s) (prc \X s))) (prs (list "abc")))"#,
+        ] {
+            // Each redefinition must be observed, so compare with the ordinary printer.
+            let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+            let form = document_repl::read_one(&mut evaluator, source).unwrap();
+            let result = evaluator.evaluate_bel(form).unwrap();
+            let expected = if source.contains("prsymbol") { r#""(X \"abc\")""# } else { r#""(\"X\")""# };
+            assert_value(&result, expected);
+        }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn prs_tree_admits_nested_text_and_declines_cycles() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        let value = Reader::new(r#"("abc" a_b)"#).read_one().unwrap();
+        let result = evaluator.runtime_call("rbel/prs-tree-certified", vec![value]).unwrap();
+        assert_value(&result, r#"("(\"abc\" a_b)")"#);
+        let cycle = Value::pair(eval::symbol("a"), Value::Nil);
+        if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = cycle.clone(); }
+        let result = evaluator.runtime_call("rbel/prs-tree-certified", vec![cycle.clone()]).unwrap();
+        if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = Value::Nil; }
+        assert!(matches!(result, Value::Nil));
+        let text_cycle = Value::pair(Value::Character('x'), Value::Nil);
+        if let Value::Pair(pair) = &text_cycle { pair.borrow_mut().1 = text_cycle.clone(); }
+        let result = evaluator.runtime_call("rbel/prs-tree-certified", vec![eval::list([text_cycle.clone()])]).unwrap();
+        if let Value::Pair(pair) = &text_cycle { pair.borrow_mut().1 = Value::Nil; }
+        assert!(matches!(result, Value::Nil));
+        let first = Value::pair(Value::Character('x'), Value::Nil);
+        let second = Value::pair(Value::Character('y'), first.clone());
+        if let Value::Pair(pair) = &first { pair.borrow_mut().1 = second.clone(); }
+        let result = evaluator.runtime_call("rbel/prs-tree-certified", vec![eval::list([first.clone()])]).unwrap();
+        if let Value::Pair(pair) = &first { pair.borrow_mut().1 = Value::Nil; }
+        assert!(matches!(result, Value::Nil));
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn prs_tree_respects_alternate_initial_printer() {
+        let mut seed = eval::Evaluator::for_stdin_document().unwrap();
+        let form = document_repl::read_one(&mut seed,
+            r#"(set presc (fn (cs esc s) (prc \X s)))"#).unwrap();
+        seed.evaluate_bel(form).unwrap();
+        seed.runtime_call("rbel/install-printer-bindings", vec![]).unwrap();
+        let image = seed.encode_startup(&Value::Nil).unwrap();
+        let mut alternate = eval::Evaluator::restore_library(
+            source::Document::stdin().unwrap(), &image).unwrap();
+        alternate.seal_trusted_bundled_dependencies();
+        let form = document_repl::read_one(&mut alternate,
+            r#"(let v (list "abc") (= (prs v) (record (pr v))))"#).unwrap();
+        let result = alternate.evaluate_bel(form).unwrap();
+        assert_value(&result, "t");
     }
 
     #[cfg(rbel_startup_images)]

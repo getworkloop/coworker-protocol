@@ -236,8 +236,11 @@ pub(super) fn certified_simple_fn_plan(plan: Option<Plan>) -> bool {
         .is_some_and(|expected| std::ptr::fn_addr_eq(plan.code, expected))
 }
 
-#[cfg(all(test, rbel_startup_images))]
-pub(super) fn has_generated_native_entries() -> bool { !NATIVE.is_empty() }
+#[cfg(rbel_startup_images)]
+pub(in super::super) fn has_generated_native_entries() -> bool { !NATIVE.is_empty() }
+
+#[cfg(rbel_startup_images)]
+pub(in super::super) fn has_canonical_prs_sources() -> bool { CANONICAL_PRS_IMAGE_SOURCES && !NATIVE.is_empty() }
 
 const PUBLIC_LOOKUP_LIMIT: usize = 512;
 
@@ -3144,7 +3147,7 @@ mod binary_equality_tests {
         let mut candidate = Evaluator::for_stdin_document().unwrap();
         let mut original = Evaluator::for_stdin_document().unwrap();
         original.trusted_bundled_dependencies = None;
-        for depth in [1, 8, 32, 64, 128, 255, 300] {
+        for depth in [1, 8, 32, 64, 128, 255, 300, 400, 500, 511, 512, 600] {
             let mut tree = Value::Nil;
             for _ in 0..depth { tree = Value::pair(tree, Value::Nil); }
             let expected = original.runtime_call("=", vec![tree.clone(), tree.clone()]);
@@ -3160,6 +3163,28 @@ mod binary_equality_tests {
                 }
                 (Err(expected), Err(actual)) => assert_eq!(expected, actual),
                 _ => panic!("finite equality depth boundary diverged at {depth}; preserve observation before changing policy"),
+            }
+        }
+    }
+
+    #[test]
+    fn binary_equal_long_text_matches_reference_around_fuel_boundary() {
+        if !enabled() { return; }
+        let mut candidate = Evaluator::for_stdin_document().unwrap();
+        let mut original = Evaluator::for_stdin_document().unwrap();
+        original.trusted_bundled_dependencies = None;
+        for length in [200, 255, 256, 300, 400, 500, 511, 512, 600, 800] {
+            let text = "x".repeat(length);
+            let left = parse(&format!("\"{text}\""));
+            for suffix in ["", "y"] {
+                let right = parse(&format!("\"{text}{suffix}\""));
+                let expected = original.runtime_call("=", vec![left.clone(), right.clone()]);
+                let actual = candidate.runtime_call("=", vec![left.clone(), right]);
+                match (expected, actual) {
+                    (Ok(expected), Ok(actual)) => assert!(identical(&expected, &actual), "length {length}, suffix {suffix:?}"),
+                    (Err(expected), Err(actual)) => assert_eq!(expected, actual),
+                    _ => panic!("equality outcome changed for length {length}, suffix {suffix:?}"),
+                }
             }
         }
     }
