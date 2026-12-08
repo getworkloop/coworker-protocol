@@ -190,6 +190,26 @@ fn std_io_read_text_reads_file_contents_without_evaluating_them() {
 }
 
 #[test]
+fn std_io_read_text_observes_rebound_drain() {
+    let files = Files::new();
+    let document = files.document("caller.rbel.md", "nil");
+    let path = files.write("input.txt", "ab");
+    let mut evaluator = run(&document);
+    let expression = format!("(do (mac drain args ''changed) (std/io/read-text {:?}))", path.to_str().unwrap());
+    super::assert_value(&value(&mut evaluator, &expression).unwrap(), "changed");
+}
+
+#[test]
+fn std_io_read_text_observes_rebound_rdc() {
+    let files = Files::new();
+    let document = files.document("caller.rbel.md", "nil");
+    let path = files.write("input.txt", "ab");
+    let mut evaluator = run(&document);
+    let expression = format!("(do (set rdc (fn args nil)) (std/io/read-text {:?}))", path.to_str().unwrap());
+    assert!(matches!(value(&mut evaluator, &expression).unwrap(), Value::Nil));
+}
+
+#[test]
 fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     let files = Files::new();
     files.write("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md"));

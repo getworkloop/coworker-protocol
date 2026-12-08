@@ -1,0 +1,9 @@
+
+running 3 tests
+warning: rdc was first assigned in bel.rbel.md:5588 and overwritten from an unknown source
+warning: drain was first assigned in bel.rbel.md:7231 and overwritten from an unknown source
+test loader_tests::std_io_read_text_observes_rebound_drain ... ok
+test loader_tests::std_io_read_text_reads_file_contents_without_evaluating_them ... ok
+test loader_tests::std_io_read_text_observes_rebound_rdc ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 294 filtered out; finished in 4.42s
