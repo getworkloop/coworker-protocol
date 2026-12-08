@@ -56,29 +56,22 @@ class ReviewSession:
         self.runtime = cwr.CwrRuntime(wasm, http, reuse_evaluator=reuse_evaluator)
 
     def assess(self, text):
-        result = self.runtime.run_text(HERE / 'active-voice.rbel.md', 'voice/assess', text, SEGMENTER)
-        candidates = result.get('clauses')
-        if not isinstance(candidates, list) or not candidates or len(candidates) > 200:
-            raise ValueError('The model must return between 1 and 200 clauses.')
+        try:
+            result = self.runtime.run_text(HERE / 'active-voice.rbel.md', 'voice/assess', text, SEGMENTER)
+        except ValueError as error:
+            messages = {
+                'invalid-clauses': 'The model must return between 1 and 200 nonempty clauses.',
+                'clause-not-in-source': 'A clause was not an exact, ordered match in the source.',
+                'invalid-classification': 'Jev returned an incomplete or invalid classification; no review was saved.',
+            }
+            for tag, message in messages.items():
+                if tag in str(error):
+                    raise ValueError(message) from error
+            raise
         jev = result.get('jev_response', {})
-        answers = jev.get('answers', {})
-        clauses = []
-        offset = 0
-        for i, candidate in enumerate(candidates):
-            if not isinstance(candidate, str) or not candidate.strip():
-                raise ValueError('The model returned an invalid clause.')
-            start = text.find(candidate, offset)
-            if start < 0:
-                raise ValueError('A clause was not an exact, ordered match in the source.')
-            answer = answers.get('clause_' + str(i), {})
-            if answer.get('type') != 'choice' or answer.get('choice') not in ('active', 'passive', 'unclear'):
-                raise ValueError('Jev returned an incomplete or invalid classification; no review was saved.')
-            clauses.append({'text': candidate, 'start': start, 'end': start + len(candidate),
-                            'original': answer['choice'], 'correction': None})
-            offset = start + len(candidate)
-        return clauses, {'segmentation_model': result.get('segmenter_model'),
-                         'segmentation_response_id': result.get('segmenter_response_id'),
-                         'jev_model': jev.get('model', JEV), 'jev_response': jev}
+        return result['clauses'], {'segmentation_model': result.get('segmenter_model'),
+                                   'segmentation_response_id': result.get('segmenter_response_id'),
+                                   'jev_model': jev.get('model', JEV), 'jev_response': jev}
 
 
 def assess(text, key, *, reuse_evaluator=True):
