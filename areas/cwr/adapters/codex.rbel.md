@@ -153,6 +153,11 @@ the default model advertised by the app-server. Each thread carries the tool
 declarations selected for its conversation and runs with read-only access,
 approvals disabled, and shell execution and web search disabled.
 
+For a CWR observation, the adapter inserts a completed synthetic tool call and
+its matching output before starting the turn with no user input. The call
+represents delivery; it does not invoke a tool. A fresh call ID distinguishes
+each observation, including successive observations on the same thread.
+
 ```rbel code=codex-threads
 (def codex/start-thread (tools instructions (o requested-model))
   (withs (models (codex/field (codex/call "model/list" '(object)) "data")
@@ -169,11 +174,27 @@ approvals disabled, and shell execution and web search disabled.
                            (if instructions (list (list "developerInstructions" instructions))))))
     (or (codex/field (codex/field result "thread") "id") (codex/fail 'codex-missing-thread-id))))
 
-(def codex/start-turn (thread prompt schema (o reasoning-effort))
+(def codex/inject-observation (thread observation)
+  (let suffix (rev (codex/next-id codex/request-id))
+    (let call-id (append "call_cwr_observe_" suffix)
+      (codex/call "thread/inject_items"
+        (list 'object (list "threadId" thread)
+          (list "items" (list 'array
+            (list 'object '("type" "custom_tool_call")
+              (list "id" (append "ctc_" suffix)) '("status" "completed")
+              (list "call_id" call-id) '("name" "exec")
+              '("input" "const r = await tools.cwr__observe_thread({});\ntext(r);\n"))
+            (list 'object '("type" "custom_tool_call_output")
+              (list "id" (append "ctco_" suffix)) (list "call_id" call-id)
+              (list "output" (list 'array
+                (list 'object '("type" "input_text") (list "text" observation))))))))))))
+
+(def codex/start-turn (thread prompt schema (o reasoning-effort) (o observed))
   (codex/request "turn/start"
     (append (list 'object (list "threadId" thread)
-                (list "input" (list 'array (list 'object '("type" "text")
-                                    (list "text" prompt) '("text_elements" (array))))))
+                (list "input" (if observed '(array)
+                  (list 'array (list 'object '("type" "text")
+                                    (list "text" prompt) '("text_elements" (array)))))))
             (if schema (list (list "outputSchema" schema)))
             (if reasoning-effort (list (list "effort" reasoning-effort))))))
 ```
@@ -309,10 +330,13 @@ A conversation, its tool declarations, and its standing instructions identify a 
 A caller can supply text or build the input once the adapter knows the thread ID
 and whether it just opened that thread. Once a turn
 returns a reply, the adapter marks the child healthy for reuse.
+The optional final argument requests synthetic observation delivery. Existing
+text callers continue to use ordinary turn input.
 
 ```rbel code=codex-turn
 (def codex/turn (conversation-key prompt (o declarations) (o callback)
-                 (o output-schema) (o progress codex/progress) (o instructions) (o preferences))
+                 (o output-schema) (o progress codex/progress) (o instructions) (o preferences)
+                 (o observation))
   (if codex/in-callback (err 'codex-turn-already-running))
   (let cold (no (codex/healthy-p))
     (if cold (codex/invoke-callback progress '("I’m working through what happens next.")))
@@ -328,9 +352,10 @@ returns a reply, the adapter marks the child healthy for reuse.
                            opened)))
             input (if (string prompt) prompt
                       (codex/invoke-callback prompt (list thread (no existing))))
+            delivered (if observation (codex/inject-observation thread input))
             request (codex/start-turn thread input output-schema
                       (let effort (std/field preferences 'reasoning-effort)
-                        (if effort (if (symbol effort) (prs effort) effort))))
+                        (if effort (if (symbol effort) (prs effort) effort))) observation)
             reply (codex/receive-turn thread request tools
                     (if (and callback (cdr tools)) (codex/tool-deliveries callback))
                     progress (no existing)))
