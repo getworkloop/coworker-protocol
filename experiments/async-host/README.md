@@ -40,3 +40,9 @@ The control prints `CONTROL_RESULT 42`, then the capability expression currently
 An experimental interpreter-dispatch override is in progress. Its initial setup failed on an unsupported bootstrap form; the revised host initializes and evaluates a literal, but the capability request consumed about one CPU core and did not return within a five-minute test-harness limit. RBel reported no timeout or error; the harness stopped the process. It has not established primitive suspension and is isolated behind a separate spike constructor. The earlier continuation probe remains functional.
 
 The evaluator ABI and WASI stubs are experimental. The continuation probe's stubs do not provide filesystem or subprocess access.
+
+## CPU profile
+
+Run `node experiments/async-host/profile-node.mjs` after building the Wasm artifact. It starts a separate Node inspector session, samples for 15 seconds, and writes `/tmp/rbel-primitive.cpuprofile`. The file can be opened in a V8-compatible CPU profile viewer.
+
+On Node 26.12.0, one 15-second profile recorded 12,010 samples. Aggregated self samples included `Evaluator::run_machine` (2,385), `Value` drop glue (1,192), `Evaluator::lookup_symbol` (1,146), `Evaluator::try_native_expression` (973), and `read_list_into` (870). The profile includes startup and the control expression as well as the capability call. It identifies evaluator activity, but does not establish whether the dispatch override loops or runs slowly.

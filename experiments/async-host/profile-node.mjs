@@ -1,0 +1,27 @@
+import { spawn } from 'node:child_process';
+import { writeFile } from 'node:fs/promises';
+const child = spawn(process.execPath, ['--inspect=127.0.0.1:0','experiments/async-host/primitive-node.mjs','/tmp/rbel-async-spike.wasm'], {stdio:['ignore','pipe','pipe']});
+child.stdout.on('data', b => process.stdout.write(b));
+let started = false;
+child.stderr.on('data', async b => {
+  const m = b.toString().match(/ws:\/\/[^\s]+/);
+  if (!m || started) return;
+  started = true;
+  const ws = new WebSocket(m[0]);
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+  let id = 0; const pending = new Map();
+  ws.onmessage = ({data}) => { const msg=JSON.parse(data); if (pending.has(msg.id)) {pending.get(msg.id)(msg); pending.delete(msg.id);} };
+  const send = (method, params={}) => new Promise(resolve => { const n=++id; pending.set(n,resolve); ws.send(JSON.stringify({id:n,method,params})); });
+  await send('Profiler.enable');
+  await send('Profiler.start');
+  await new Promise(resolve => setTimeout(resolve, 15000));
+  const result = await send('Profiler.stop');
+  const profile = result.result?.profile;
+  if (!profile) throw Error(JSON.stringify(result));
+  await writeFile('/tmp/rbel-primitive.cpuprofile', JSON.stringify(profile));
+  const nodes = profile.nodes.filter(n => n.hitCount).sort((a,b)=>b.hitCount-a.hitCount).slice(0,25);
+  for (const n of nodes) console.log(n.hitCount, n.callFrame.functionName, n.callFrame.url);
+  ws.close(); child.kill('SIGTERM');
+});
+child.on('exit', code => { if (!started) { console.error('child exited',code); process.exitCode=1; } });
+setTimeout(() => {console.error('profile deadline'); child.kill('SIGKILL'); process.exit(1)}, 45000).unref();
