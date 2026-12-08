@@ -137,6 +137,32 @@ pub(super) fn read_section(evaluator: &mut Evaluator, kind: &str, cursor: Value)
 }
 
 pub(super) fn read_one(evaluator: &mut Evaluator, source: &str) -> Result<Value, String> {
+    // A complete plain form can use the bootstrap cursor while the certified
+    // Bel reader still owns word syntax that needs numeric or other expansion.
+    if source.len() <= 16_384 && evaluator.canonical_plain_reader() {
+        let mut reader = super::Reader::new(source);
+        if let Ok(form) = reader.read_plain(|word| {
+            let text = text_value(word);
+            let digits = word.strip_prefix(['+', '-']).unwrap_or(word);
+            if !digits.is_empty() && digits.len() <= 4 && digits.bytes().all(|byte| byte.is_ascii_digit()) {
+                // Whole decimal spellings reach this same constructor through
+                // the Bel word reader, including its shared literal cells.
+                if let Ok(value) = evaluator.runtime_call("rbel/word-number", vec![text.clone()]) {
+                    if !matches!(value, Value::Nil) {
+                        return Ok(value);
+                    }
+                }
+            }
+            evaluator.runtime_call("rbel/reader-word-value", vec![text])
+                .map_err(|_| "word needs the Bel reader")
+        }) {
+            return Ok(form);
+        }
+    }
+    read_one_reference(evaluator, source)
+}
+
+fn read_one_reference(evaluator: &mut Evaluator, source: &str) -> Result<Value, String> {
     let (status, value, rest) = reader_result(evaluator, text_value(source), &reader_budget())?;
     match status.as_str() {
         "ok" => {
@@ -447,6 +473,53 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
 mod tests {
     use super::*;
     use crate::document;
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn plain_reader_preserves_reference_forms_errors_and_fresh_pairs() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        fn check_locations(fast: &Value, reference: &Value) {
+            let site = |value: &Value| value.source_site().map(|site| (site.file.is_some(), site.line));
+            assert_eq!(site(fast), site(reference));
+            if let (Value::Pair(fast), Value::Pair(reference)) = (fast, reference) {
+                let fast = fast.borrow();
+                let reference = reference.borrow();
+                check_locations(&fast.0, &reference.0);
+                check_locations(&fast.1, &reference.1);
+            }
+        }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        assert!(evaluator.canonical_plain_reader());
+        for source in [
+            r#"(fn (source) (voice/find-clause "target" source 0))"#,
+            r#"(a (nil 17 -2 3/4) "café \"quoted\"")"#,
+            "(cwp://demo.local/document ~/some/path foo:bar foo!bar)",
+            " (one ; discarded\n (two)) ; end",
+            "['quoted _]",
+            "(one . two)",
+            "one two",
+            r#"(one "unterminated)"#,
+        ] {
+            match (read_one(&mut evaluator, source), read_one_reference(&mut evaluator, source)) {
+                (Ok(fast), Ok(reference)) => {
+                    assert!(crate::eval::structurally_equal(&fast, &reference), "{source}");
+                    check_locations(&fast, &reference);
+                    if matches!(fast, Value::Pair(_)) {
+                        let next = read_one(&mut evaluator, source).unwrap();
+                        assert!(!crate::eval::identical(&fast, &next), "{source}");
+                    }
+                }
+                (Err(fast), Err(reference)) => assert_eq!(fast, reference, "{source}"),
+                _ => panic!("reader paths disagreed on {source}"),
+            }
+        }
+
+        let replacement = read_one_reference(&mut evaluator, "(set parseword (fn (word base) 'rebound))").unwrap();
+        evaluator.evaluate_bel(replacement).unwrap();
+        assert!(!evaluator.canonical_plain_reader());
+        let value = read_one(&mut evaluator, "(one 1/2)").unwrap();
+        crate::assert_value(&value, "(one rebound)");
+    }
 
     #[test]
     fn documented_repl_examples() {

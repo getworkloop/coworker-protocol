@@ -3200,3 +3200,66 @@ for late. Both met the 1 ms target. The full native suite passed all
 306 tests. AOT emitter, Python embedding, and simulated reviewer checks
 passed as well. The focused dispatch regression checks parallel argument
 updates, nested calls, and the public error handler after a decline.
+
+## December 8. Split the warm Python/Wasm text call
+
+Baseline `9d1ce7b` runs the original #124 1,000-character late match
+in about 1.4–1.5 ms. A 25-call Python phase sample of the optimized bridge
+measured 38 µs to allocate, 5 µs to write, 1,236 µs in the Wasm export,
+and 47 µs for output read, JSON decode, and free. A separate timed Wasm
+build measured medians of 490 µs for receiver parsing, 12 µs for input
+construction, 649 µs for evaluation, and 31 µs for result serialization.
+These are independent medians. The instrumented export includes an
+additional diagnostics write outside those four phases.
+
+Test compiling more of the existing reader phases using the guarded
+source compiler. Keep receiver source and input data behavior intact.
+
+The first compiler trial could not lower the higher-order string iterator
+and all list-closing helpers through the current source subset. Test a
+guarded complete-form reader using the existing bootstrap cursor instead.
+Keep fresh pairs and delegate numeric and other expanded words to the
+Bel reader. The reference reader still handles richer syntax and errors.
+
+The fast path reads complete parenthesized forms and strings with the
+existing bootstrap cursor under the bundled-reader and binding guards.
+It preserves source markers, resolves expanded words through the Bel
+reader, and uses the same Bel constructor for plain whole-number
+spellings. Computed operators enter the ordinary evaluator directly
+when the top-level planner cannot lower them. The Python bridge uses
+one per-call scratch allocation for the disjoint request and response.
+
+| Instrumented Wasm phase | Baseline median, µs | Optimized median, µs |
+| --- | ---: | ---: |
+| Receiver parse | 490 | 60 |
+| Input construction | 12 | 14 |
+| Bel evaluation | 649 | 646 |
+| Result serialization | 31 | 38 |
+
+The Python-side allocation and free medians fell from 38 and 43 µs to
+26 and 25 µs in the corresponding instrumented runs. The two profile
+builds added timestamps and a diagnostics write outside the measured
+Wasm phases. Treat the phase medians as attribution rather than a sum.
+
+Uninstrumented samples used ten alternating pairs of reusable sessions
+through each build's own Python host. Each session loaded the same
+benchmark document, primed with a no-op receiver, and timed the next
+eleven calls with the original matcher and exact offset check. Setup
+is outside the timing. The ten first calls and 100 later calls are
+reported separately.
+
+| Group | Baseline median (range), ms | Candidate median (range), ms | Candidate under 1 ms |
+| --- | ---: | ---: | ---: |
+| First match after load | 1.520 (1.360–1.801) | 0.909 (0.837–1.029) | 9/10 |
+| Subsequent matches | 1.389 (1.200–10.754) | 0.793 (0.709–1.041) | 98/100 |
+
+All first-call samples in order, in milliseconds.
+
+- Baseline 1.801 / 1.402 / 1.480 / 1.412 / 1.577 / 1.600 / 1.450 / 1.741 / 1.560 / 1.360
+- Candidate 0.949 / 0.864 / 0.899 / 0.919 / 0.930 / 1.029 / 0.837 / 0.852 / 0.950 / 0.871
+
+The full native suite passed all 307 tests. Python embedding passed
+against both bridge generations, the simulated reviewer passed, and
+the focused reader regression checked syntax, source markers, fresh
+pairs, errors, and public parser rebinding.
+The optimized native matcher retained its target at 0.326 ms median.

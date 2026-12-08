@@ -313,7 +313,10 @@ impl<'a> Reader<'a> {
         Err("unterminated string")
     }
 
-    fn read_list(&mut self, depth: usize, end: char) -> Result<Value, &'static str> {
+    fn read_list(
+        &mut self, depth: usize, end: char, plain: bool,
+        resolve: &mut impl FnMut(&mut Self, &str) -> Result<Value, &'static str>,
+    ) -> Result<Value, &'static str> {
         let mut items = Vec::new();
         loop {
             self.skip_trivia();
@@ -323,11 +326,12 @@ impl<'a> Reader<'a> {
                     return Ok(Value::list(items.into_iter(), Value::Nil));
                 }
                 Some('.') if self.input.clone().nth(1).is_none_or(Self::is_break) => {
+                    if plain { return Err("dotted tail requires the Bel reader"); }
                     self.input.next();
                     if items.is_empty() {
                         return Err("expected an element before dot");
                     }
-                    let tail = self.read_form(depth)?;
+                    let tail = self.read_form_with(depth, plain, resolve)?;
                     self.skip_trivia();
                     if self.input.next() != Some(end) {
                         return Err("expected closing parenthesis after dotted tail");
@@ -335,29 +339,36 @@ impl<'a> Reader<'a> {
                     return Ok(Value::list(items.into_iter(), tail));
                 }
                 None => return Err("unterminated list"),
-                _ => items.push(self.read_form(depth)?),
+                _ => items.push(self.read_form_with(depth, plain, resolve)?),
             }
         }
     }
 
     fn read_form(&mut self, depth: usize) -> Result<Value, &'static str> {
-        if depth >= READER_NESTING_LIMIT {
+        self.read_form_with(depth, false, &mut |reader, name| Ok(reader.symbol(name)))
+    }
+
+    fn read_form_with(
+        &mut self, depth: usize, plain: bool,
+        resolve: &mut impl FnMut(&mut Self, &str) -> Result<Value, &'static str>,
+    ) -> Result<Value, &'static str> {
+        if depth >= READER_NESTING_LIMIT || (plain && depth >= 32) {
             return Err("expression nesting exceeds the bootstrap reader limit");
         }
         self.skip_trivia();
         let line = self.input.1;
         let form = match self.input.next() {
-            Some('(') => self.read_list(depth + 1, ')'),
-            Some('[') => {
-                let body = self.read_list(depth + 1, ']')?;
+            Some('(') => self.read_list(depth + 1, ')', plain, resolve),
+            Some('[') if !plain => {
+                let body = self.read_list(depth + 1, ']', plain, resolve)?;
                 let parameter = self.symbol("_");
                 let parameters = Value::list([parameter].into_iter(), Value::Nil);
                 let function = self.symbol("fn");
                 Ok(Value::list([function, parameters, body].into_iter(), Value::Nil))
             },
             Some(')') => Err("unexpected closing parenthesis"),
-            Some(prefix @ ('\'' | '`' | ',')) => {
-                let expression = self.read_form(depth + 1)?;
+            Some(prefix @ ('\'' | '`' | ',')) if !plain => {
+                let expression = self.read_form_with(depth + 1, plain, resolve)?;
                 let name = match prefix {
                     '\'' => "quote",
                     '`' => "quasiquote",
@@ -365,7 +376,7 @@ impl<'a> Reader<'a> {
                 };
                 Ok(Value::list([self.symbol(name), expression].into_iter(), Value::Nil))
             }
-            Some('\\') => self.read_character(),
+            Some('\\') if !plain => self.read_character(),
             Some('"') => self.read_string(),
             Some(c) if Self::is_break(c) => Err("syntax is outside the bootstrap reader subset"),
             Some(c) => {
@@ -373,7 +384,7 @@ impl<'a> Reader<'a> {
                 if name == "." {
                     return Err("unexpected dot");
                 }
-                Ok(self.symbol(&name))
+                resolve(self, &name)
             }
             None => Err("expected a Bel expression"),
         }?;
@@ -388,6 +399,26 @@ impl<'a> Reader<'a> {
 
     fn read_one(&mut self) -> Result<Value, &'static str> {
         let expression = self.read_form(0)?;
+        self.finish(expression)
+    }
+
+    fn read_plain(
+        &mut self, resolve_word: impl FnMut(&str) -> Result<Value, &'static str>,
+    ) -> Result<Value, &'static str> {
+        let mut resolve_word = resolve_word;
+        let expression = self.read_form_with(0, true, &mut |reader, word| {
+            if word.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+                && word.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"_/-".contains(&byte))
+            {
+                Ok(reader.symbol(word))
+            } else {
+                resolve_word(word)
+            }
+        })?;
+        self.finish(expression)
+    }
+
+    fn finish(&mut self, expression: Value) -> Result<Value, &'static str> {
         self.skip_trivia();
         if self.input.peek().is_some() {
             return Err("expected exactly one Bel expression");
