@@ -586,6 +586,7 @@ same invocation; changed inputs under an existing ID are conflicts.
                     (list 'target_ref target)
                     (list 'action action)
                     (list 'input (std/field request 'input))
+                    (list 'request request)
                     (list 'requested_grant_refs grants)
                     (list 'outcome_refs nil))
               (if (std/field request 'parent_invocation_ref)

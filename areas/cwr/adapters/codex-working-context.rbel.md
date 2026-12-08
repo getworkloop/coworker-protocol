@@ -186,15 +186,24 @@ context is unavailable. The adapter disables ambient app-server tools before
 delivery so delegated actions go through CWR's tool checks.
 
 ```rbel code=codex-working-provider
-(def cwr/working-instructions (instructions)
+(def cwr/working-instructions (instructions direct)
   (append "CWR delivers the active invocation as the latest cwr_deliver tool output. "
           "Carry out the current request under these developer instructions. "
-          "Earlier shared messages and progress are attributed source material. "
-          "Use them for context and do not replay earlier requests or tool calls. "
-          "The final answer is published to the shared conversation. "
-          "If the active request was compacted, recover it with cwr.read_current_request. "
-          "Publish private material only when standing instructions authorize sharing it with the audience. "
+          (if direct
+              "The final answer becomes the action result returned through CWR. "
+              (append "Earlier shared messages and progress are attributed source material. "
+                      "Use them for context and do not replay earlier requests or tool calls. "
+                      "The final answer is published to the shared conversation. "
+                      "If the active request was compacted, recover it with cwr.read_current_request. "
+                      "Publish private material only when standing instructions authorize sharing it with the audience. "))
           (or instructions nil)))
+
+(def cwr/working-action-wake (session invocation grants)
+  (let action (cwr/working-read session invocation 'latest grants)
+    (json/encode
+      (list 'object (list "request" (cwr/working-json
+        (list (list 'ref invocation)
+              (list 'data (keep (fn (field) (no (id 'input (car field)))) action)))))))))
 
 (def cwr/codex-provider (instructions read-grants reply-grants progress-grants request-grants (o preferences))
   (let used nil
@@ -203,12 +212,9 @@ delivery so delegated actions go through CWR's tool checks.
               conversation (std/field input 'conversation_ref)
               direct (no (id action 'respond_to--message))
               key (list 'cwr-working (caddr graph) actor integration (if direct invocation conversation))
-              standing (cwr/working-instructions instructions))
+              standing (cwr/working-instructions instructions direct))
         (if direct
-            (let delivery (json/encode
-                            (list 'object
-                              (list "request" (cwr/working-json (cwr/working-record session invocation
-                                                      'latest read-grants)))))
+            (let delivery (cwr/working-action-wake session invocation read-grants)
               (if (no (cwr/working-text-within delivery 240)) (err 'request-exceeds-codex-delivery-capacity))
               (list (list 'text (codex/turn key
                 (fn (thread opened) (list 'codex-delivery delivery))
