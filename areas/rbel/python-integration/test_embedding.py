@@ -28,6 +28,45 @@ for name, expected in [("missing", "missing host capability"), ("fail", "offline
     else:
         raise AssertionError(name + " unexpectedly succeeded")
 assert calls == [None], calls
+
+# Text supplied as data retains code-like content, Unicode and NUL bytes.
+receiver = "(fn (text) text)"
+text = '\"); (err "never evaluate this")\n café 🚀\0\\'
+# Exercise both Python input forms and a receiver that does real work.
+assert host.eval_text(receiver, text) == text
+assert host.eval_text(receiver, text.encode("utf-8")) == text
+assert host.eval_text('(fn (text) (rbel/capability "echo" text))', text) == text
+assert host.eval_text("(fn (text) (no text))", "") is True
+try:
+    host.eval_text(receiver, b"\xff")
+except ValueError as error:
+    assert "text argument is not UTF-8" in str(error), str(error)
+else:
+    raise AssertionError("invalid UTF-8 unexpectedly succeeded")
+assert host.eval_text(receiver, text) == text
+
+# A reused evaluator shares bindings across expression and data calls.
+session = RbelHost(wasm, {}, reuse_evaluator=True)
+define = "(do (def bridge/receive (text) (join \\! text)) t)"
+assert session.eval(define) is True
+assert session.eval_text("bridge/receive", "ok") == "!ok"
+try:
+    session.eval_documents([], '(bridge/receive "isolated")')
+except ValueError as error:
+    assert "bridge/receive" in str(error), str(error)
+else:
+    raise AssertionError("document evaluation unexpectedly shared a binding")
+assert session.eval_text("bridge/receive", "again") == "!again"
+
+# Fresh calls and other Wasm instances retain the original isolation.
+assert host.eval(define) is True
+for isolated in [host, RbelHost(wasm, {}, reuse_evaluator=True)]:
+    try:
+        isolated.eval_text("bridge/receive", "ok")
+    except ValueError as error:
+        assert "bridge/receive" in str(error), str(error)
+    else:
+        raise AssertionError("another evaluator unexpectedly shared a binding")
 # Use the actual RBel loader: unnamed/type=code blocks, pending code, and
 # RBel-looking fences inside a longer non-RBel block follow document semantics.
 first = """````text

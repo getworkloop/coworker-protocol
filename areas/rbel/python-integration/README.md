@@ -15,6 +15,27 @@ python3 -m venv /tmp/rbel-host-venv
 
 The default Wasm artifact is `~/.cache/rbel/rbel-python-bridge.wasm`; set `RBEL_WASM` to override it for building and testing. The host reads complete named documents and RBel interprets their directives. The default Wasmtime host does not preopen a filesystem for nested document loads.
 
+Use `host.eval_text("(fn (text) text)", document)` to pass a Python string or
+UTF-8 bytes as an argument. The reader parses the receiver expression. It
+receives the text as a Bel string value, with empty text represented by `nil`.
+Calls return JSON results through the same path as `eval`.
+
+Create `RbelHost(wasm, capabilities, reuse_evaluator=True)` to keep a private
+evaluator for repeated `eval` and `eval_text` calls in one host instance.
+Bindings and mutations carry over between those calls. Each
+`eval_documents` call starts a fresh evaluator for its supplied documents.
+`eval_documents_text` loads documents and calls a receiver with raw text.
+With reuse enabled, a successful call installs that evaluator for subsequent
+`eval` and `eval_text` calls. The [active-voice reviewer](../../../projects/writing-graders/README.md)
+uses this path with a private evaluator per review.
+
+Run `python areas/rbel/python-integration/benchmark_text_delivery.py` with the
+same `RBEL_WASM` setting to compare both input paths and evaluator lifetimes
+on the checked 8,187-byte review fixture. The timing includes input and
+returned JSON conversion across the boundary. Wasmtime initialization,
+input preparation, and exact result checks take place outside the timer.
+
+
 - [Adapters and capabilities](memos/adapters-and-capabilities.md)
 - [Host-boundary investigation](../../../memos/investigations/rbel-host-boundary.md)
 - [Strategic Intent](python-integration.strategic.intent.md)
