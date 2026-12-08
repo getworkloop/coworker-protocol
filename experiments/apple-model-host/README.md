@@ -52,3 +52,22 @@ A live Apple graph run after these changes produced the first proposal but
 returned an empty list for the follow-up. Prompt quality, full-history
 resending, app integration, tools and session recovery remain open. Different
 graphs must supply distinct session identities when using the same provider.
+
+## Host-selected routing experiment
+
+The prototype registers distinct Codex and Apple integrations. The host selects
+a graph default; an ordinary response request omits a provider and CWR routes
+to that binding. Explicit required integrations continue to select their named
+handler. `coworkers/bin/rbel coworkers/abracadabra/routing-check.rbel.md` checks
+two interleaved graphs with fake provider functions. This retains the current
+mode and action declarations; declarative preferences and adapter-discovered
+actions remain future work.
+
+## Integration-specific instructions
+
+The Abracadabra graph gives Apple additional guidance to identify new follow-up
+requests. A live two-turn run with those instructions returned both the heading
+change and the blue-color follow-up, each categorized as interface. This single
+run does not establish reliability or isolate the effect of the instructions.
+The routing check verifies that each provider receives its own instructions for
+responses and custom actions.

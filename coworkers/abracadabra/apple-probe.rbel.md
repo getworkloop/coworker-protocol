@@ -1,9 +1,9 @@
 # Apple proposal probe
 
 ```rbel code=probe
-(load "proposal.rbel.md")
+(load "host.rbel.md")
 (set abracadabra/session-id "apple-probe")
-(set probe/conversation (abracadabra/open apple/turn "apple-probe"))
+(set probe/conversation (abracadabra/open nil "apple-probe" 'proposer-apple))
 (rbel/write-text "FIRST_BEGIN
 " rbel/stdout)
 (rbel/write-text (abracadabra/propose probe/conversation "00:00:03 me: Please change the demo heading to Abracadabra Live.") rbel/stdout)

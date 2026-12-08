@@ -31,7 +31,8 @@ def main():
     if a.turns<3 or not 0<=a.warmup<a.turns-1: p.error('need at least three turns and two measured points')
     binary,source=a.binary.resolve(strict=True),a.source.resolve(strict=True)
     worker=source/'coworkers/abracadabra/worker.rbel.md'
-    graph=source/'coworkers/abracadabra/proposal.rbel.md'
+    graph=source/'coworkers/abracadabra/abracadabra-graph.rbel.md'
+    if not graph.is_file(): graph=source/'coworkers/abracadabra/proposal.rbel.md'
     if not worker.is_file() or not graph.is_file(): p.error('source lacks merged Abracadabra worker and graph')
     output=a.out.resolve()
     if output.exists() or output.with_suffix('.stderr.txt').exists(): p.error('output already exists')

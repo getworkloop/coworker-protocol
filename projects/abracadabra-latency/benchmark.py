@@ -29,7 +29,7 @@ if not args.stage_dir:
     shutil.copytree(overlay, stage / 'coworkers/abracadabra', ignore=ignore, dirs_exist_ok=True)
     (stage / 'coworkers/bin/rbel').chmod(0o755)
     (stage / 'coworkers/rbel-bootstrap/build.sh').chmod(0o755)
-if not (stage / 'coworkers/abracadabra/proposal.rbel.md').is_file():
+if not any((stage / 'coworkers/abracadabra' / name).is_file() for name in ('proposal.rbel.md', 'abracadabra-graph.rbel.md')):
     raise SystemExit('stage is incomplete')
 # Preserve the one source fixture referenced by the launcher (excluded with results only if applicable).
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
