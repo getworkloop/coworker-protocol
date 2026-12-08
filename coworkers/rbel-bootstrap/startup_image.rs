@@ -300,6 +300,8 @@ impl<'a> Decoder<'a> {
                 let value = Value::Closure(Rc::new(Closure {
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     aot: std::cell::Cell::new(None),
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    accumulator: None,
                     parameters: self.value(*parameters)?,
                     body: self.value(*body)?,
                     lexical: self.scope(*scope)?,

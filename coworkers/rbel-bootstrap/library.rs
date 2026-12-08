@@ -3,7 +3,7 @@
 use super::*;
 use std::collections::{HashMap, HashSet};
 #[path = "closure_regions.rs"]
-mod closure_regions;
+pub(super) mod closure_regions;
 
 const FUNCTIONS: &[&str] = &[
     "no", "atom", "pair", "char", "proper", "string", "mem", "in", "find",

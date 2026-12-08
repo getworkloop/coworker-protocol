@@ -21,9 +21,16 @@ def main():
     parser.add_argument("wasm", type=Path)
     parser.add_argument("--matcher", type=Path, default=ROOT / "areas/rbel/benchmark-source-match.rbel.md")
     parser.add_argument("--samples", type=int, default=5)
+    parser.add_argument("--gaps", type=int, nargs="+", metavar="CHARACTERS",
+                        help="Measure late hits after these character counts")
     args = parser.parse_args()
     if args.samples < 1:
         parser.error("--samples must be positive")
+    if args.gaps is not None and (min(args.gaps) < 0 or len(set(args.gaps)) != len(args.gaps)):
+        parser.error("--gaps must contain distinct nonnegative counts")
+    workloads = CASES if args.gaps is None else [
+        (f"late-{gap}", b"x" * gap + b"target", gap) for gap in args.gaps
+    ]
 
     spec = importlib.util.spec_from_file_location(
         "rbel_host", ROOT / "areas/rbel/python-integration/rbel_host.py"
@@ -34,9 +41,9 @@ def main():
     documents = [(str(args.matcher), args.matcher.read_text(encoding="utf-8"))]
     host.eval_documents_text(documents, "(fn (ignored) nil)", b"")
 
-    samples = {name: [] for name, _, _ in CASES}
+    samples = {name: [] for name, _, _ in workloads}
     for sample in range(args.samples):
-        cases = CASES if sample % 2 == 0 else reversed(CASES)
+        cases = workloads if sample % 2 == 0 else reversed(workloads)
         for name, source, expected in cases:
             start = perf_counter_ns()
             actual = host.eval_text(RECEIVER, source)

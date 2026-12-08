@@ -1,4 +1,8 @@
-use super::{identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Step, Value};
+use super::{identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Scope, Step, Value};
+
+#[path = "accumulator.rs"]
+mod accumulator;
+pub(in super::super) use accumulator::AccumulatorLoop;
 
 pub(super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Option<Step>>;
 type PublicLowerer = fn(&mut Evaluator, &[Value]) -> Result<Value>;
@@ -10,71 +14,67 @@ pub(in super::super) struct Plan {
     pub(super) code: Native,
 }
 
-// The reference + produces a fresh unary spine ending in the shared i1
-// cell. Count the two validated operands once and build that same shape
-// directly. Signed, fractional, noncanonical and large inputs stay in Bel.
-fn try_whole_add(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
-    const MAX_DIGITS: usize = 4096;
-    fn unary_length(mut digits: Value) -> Option<usize> {
-        for len in 0..=MAX_DIGITS {
-            match digits {
-                Value::Nil => return Some(len),
-                Value::Pair(cell) => {
-                    let fields = cell.borrow();
-                    if !matches!(&fields.0, Value::Symbol(name) if name.as_ref() == "t") {
-                        return None;
-                    }
-                    digits = fields.1.clone();
+fn fixed_fields<const SIZE: usize>(value: &Value) -> Option<[Value; SIZE]> {
+    let mut rest = value.clone();
+    let mut items = std::array::from_fn(|_| Value::Nil);
+    for item in &mut items {
+        let Value::Pair(cell) = rest else { return None };
+        let fields = cell.borrow();
+        *item = fields.0.clone();
+        rest = fields.1.clone();
+    }
+    matches!(rest, Value::Nil).then_some(items)
+}
+
+fn unary_length(mut digits: Value, limit: usize) -> Option<usize> {
+    for len in 0..=limit {
+        match digits {
+            Value::Nil => return Some(len),
+            Value::Pair(cell) => {
+                let fields = cell.borrow();
+                if !matches!(&fields.0, Value::Symbol(name) if name.as_ref() == "t") {
+                    return None;
                 }
-                _ => return None,
+                digits = fields.1.clone();
             }
+            _ => return None,
         }
-        None
     }
+    None
+}
 
-    fn whole_length(value: &Value) -> Option<usize> {
-        let [literal, kind, real, imaginary] = fixed_fields(value)?;
-        if !identical(&literal, &symbol("lit")) || !identical(&kind, &symbol("num")) {
-            return None;
-        }
-        let [sign, numerator, denominator] = fixed_fields(&real)?;
-        let [imaginary_sign, imaginary_numerator, imaginary_denominator] = fixed_fields(&imaginary)?;
-        if !identical(&sign, &symbol("+"))
-            || !identical(&imaginary_sign, &symbol("+"))
-            || !matches!(imaginary_numerator, Value::Nil)
-            || unary_length(denominator) != Some(1)
-            || unary_length(imaginary_denominator) != Some(1)
-        {
-            return None;
-        }
-        unary_length(numerator)
+fn whole_length(value: &Value, limit: usize) -> Option<usize> {
+    let [literal, kind, real, imaginary] = fixed_fields(value)?;
+    if !named(&literal, "lit") || !named(&kind, "num") {
+        return None;
     }
-
-    fn fixed_fields<const SIZE: usize>(value: &Value) -> Option<[Value; SIZE]> {
-        let mut rest = value.clone();
-        let mut items = std::array::from_fn(|_| Value::Nil);
-        for item in &mut items {
-            let Value::Pair(cell) = rest else { return None };
-            let fields = cell.borrow();
-            *item = fields.0.clone();
-            rest = fields.1.clone();
-        }
-        matches!(rest, Value::Nil).then_some(items)
+    let [sign, numerator, denominator] = fixed_fields(&real)?;
+    let [imaginary_sign, imaginary_numerator, imaginary_denominator] = fixed_fields(&imaginary)?;
+    if !named(&sign, "+")
+        || !named(&imaginary_sign, "+")
+        || !matches!(imaginary_numerator, Value::Nil)
+        || unary_length(denominator, 1) != Some(1)
+        || unary_length(imaginary_denominator, 1) != Some(1)
+    {
+        return None;
     }
+    unary_length(numerator, limit)
+}
 
+fn named(value: &Value, expected: &str) -> bool {
+    matches!(value, Value::Symbol(name) if name.as_ref() == expected)
+}
+
+fn trusted_unit(evaluator: &Evaluator) -> Option<Value> {
     if !CANONICAL_PRS_IMAGE_SOURCES || !evaluator.trusted_bundled_dependencies_current() {
-        return Ok(None);
+        return None;
     }
-    let [left, right] = args else { return Ok(None); };
-    let Some(total) = whole_length(left).zip(whole_length(right)).map(|(left, right)| left + right)
-        .filter(|&value| value <= MAX_DIGITS)
-    else {
-        return Ok(None);
-    };
-    let Some(unit) = evaluator.globals.get("i1").cloned() else { return Ok(None); };
-    if unary_length(unit.clone()) != Some(1) {
-        return Ok(None);
-    }
+    let unit = evaluator.globals.get("i1")?;
+    (unary_length(unit.clone(), 1) == Some(1)).then(|| unit.clone())
+}
+
+// The reference + produces a fresh unary spine ending in the shared i1 cell.
+fn build_whole(total: usize, unit: Value) -> Value {
     let numerator = if total == 0 {
         Value::Nil
     } else {
@@ -82,7 +82,19 @@ fn try_whole_add(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Ste
     };
     let real = list([symbol("+"), numerator, unit.clone()]);
     let imaginary = list([symbol("+"), Value::Nil, unit]);
-    Ok(Some(Step::Done(list([symbol("lit"), symbol("num"), real, imaginary]))))
+    list([symbol("lit"), symbol("num"), real, imaginary])
+}
+
+fn try_whole_add(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    const MAX_DIGITS: usize = 4096;
+    let [left, right] = args else { return Ok(None); };
+    let Some(unit) = trusted_unit(evaluator) else { return Ok(None); };
+    let Some(total) = whole_length(left, MAX_DIGITS).zip(whole_length(right, MAX_DIGITS))
+        .map(|(left, right)| left + right).filter(|&value| value <= MAX_DIGITS)
+    else {
+        return Ok(None);
+    };
+    Ok(Some(Step::Done(build_whole(total, unit))))
 }
 
 #[inline]
@@ -378,6 +390,7 @@ pub(in super::super) fn make_region(
     ).ok()?;
     let Value::Pair(prepared) = prepared else { return None };
     let (body, callees) = prepared.borrow().clone();
+    let body = accumulator::decorate(evaluator, &body).unwrap_or(body);
     let dispatched = !matches!(callees, Value::Nil);
     let parameters = if dispatched {
         super::entry(super::symbol("rbel-region-bridges"), captures)
