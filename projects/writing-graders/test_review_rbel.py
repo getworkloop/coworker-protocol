@@ -40,6 +40,12 @@ assert [x["original"] for x in r["clauses"]] == ["active", "passive"]
 assert all(text[x["start"]:x["end"]] == x["text"] for x in r["clauses"])
 assert [x[0] for x in seen] == ["v1/responses", "alpha/decisions"]
 assert set(seen[1][1]["questions"]) == {"clause_0", "clause_1"}
+assert seen[0][1]["input"].endswith("DOCUMENT: " + json.dumps(text, ensure_ascii=False))
+assert "Identify all independent" in seen[0][1]["input"]
+for index, clause in enumerate(candidates):
+    instruction = seen[1][1]["questions"]["clause_" + str(index)]["instructions"]
+    assert "Classify the grammatical voice" in instruction
+    assert instruction.endswith("Clause: " + clause)
 request("/api/reviews/" + r["id"], {"index": 0, "correction": "unclear"})
 r = request("/api/reviews/" + r["id"])
 assert r["clauses"][0]["original"] == "active"
