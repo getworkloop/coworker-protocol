@@ -20,16 +20,16 @@ The caller requests work through CWR without starting or managing Codex. CWR sel
 
 ## Constraints
 
-- Use Codex. Grader integration is separate work.
+- Use Codex for the coworker's execution.
 - On each request, provide the complete current request and a limited selection of shared messages and updates. Preserve authorship and links, and check permissions when the coworker browses earlier history.
 - Retain or restore compatible private context across normal restart; do not claim missing context was retained or replay completed work.
 - Keep the complete current request available through preparation and compaction. Do not silently truncate large requests; report capacity limits and retain the original.
-- Do not use the tool-result role as the authority enforcement mechanism.
-- Callers and coworker task logic do not need Codex-specific startup, delivery, result decoding, or shutdown code.
+- CWR enforces authority for the operations the coworker requests.
+- CWR manages Codex startup, delivery, result decoding, and shutdown for callers and coworker task logic.
 
 ## Judgement Guidance
 
-Build the smallest implementation that demonstrates the complete experience. Reuse existing work where suitable; let CWR prepare the shared information and the adapter format it for the provider.
+Build the smallest implementation that supports the complete experience. Reuse existing work where suitable; let CWR prepare the shared information and the adapter format it for Codex.
 
 Preserve the distinction between synthetic incoming delivery and genuine outgoing calls. Treat provider behavior and compaction as things to verify.
 
@@ -79,7 +79,7 @@ This intent is active. Recheck when the adapter, provider protocol, working-hist
 
 ### Related intents
 
-- [First writing grader](../../writing-graders/README.md) is a later consumer; inspect its PR for reusable delivery.
+- [Writing grader](../../writing-graders/README.md) uses a related action and may provide reusable delivery code.
 - [Motherboard](../../motherboard/INTENT.md) is the current workspace acceptance case.
 
 ### Related runbooks

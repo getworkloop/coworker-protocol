@@ -6,7 +6,7 @@ Let coworkers continue coherent work while people and other coworkers collaborat
 
 ## Current State
 
-The [analysis](analysis.md) describes the desired model, wlp-mono precedent and RBel implementation gaps. The grader project reports a synthetic-delivery prototype in PR #130; its current status and applicability need verification. The current work focuses on Codex and supports the Motherboard milestone. Planning is agreed; the overall result is not yet verified.
+The [analysis](analysis.md) describes the model, wlp-mono precedent and RBel implementation gaps. The grader project reports a synthetic-delivery prototype in PR #130; its current status and applicability need verification. The current work focuses on Codex and supports the Motherboard milestone.
 
 ## End State
 
@@ -18,7 +18,7 @@ A caller requests a coworker's action through CWR without managing the recipient
 
 The coworker publishes replies and progress through CWR without needing to know how the shared conversation is delivered. CWR records and routes those contributions under the applicable permissions.
 
-CWR retains an inspectable trail linking a request, the responsible coworker, its actions and their outcomes, and the resulting shared contribution. People with appropriate access can follow those links to examine the work. The shared conversation carries the contributions and references needed for collaboration; it does not automatically distribute every private model turn, tool result, or piece of working context. The trail is governed by existing access and retention rules; recording an action does not imply that every provider's complete internal reasoning or transcript is captured.
+CWR retains a trail linking a request, the responsible coworker, its actions and their outcomes, and the resulting shared contribution. People with appropriate access can follow those links to examine the work. The shared conversation carries contributions and references; each coworker keeps its own working context. Existing access and retention rules govern the trail.
 
 Codex manages the coworker's working context, including compaction. CWR retains the original shared records and makes them available for authorized browsing when the coworker needs details. The current request remains available to the coworker through preparation and execution.
 
@@ -34,7 +34,7 @@ Codex manages the coworker's working context, including compaction. CWR retains 
 
 Give coworkers enough context to start and let them browse for more, instead of automatically copying the entire shared history. Continue the coworker's existing Codex conversation where possible. Use wlp-mono as a precedent and adapt its approaches to the current runtime.
 
-Keep the model strategically clear and let adapter implementations fit provider behavior. Tool-output placement is intended to support instruction hierarchy; its behavioral benefits need measurement.
+Let adapters fit provider behavior. Measure how tool-output placement affects the model's adherence to its instructions.
 
 Experiment freely in isolated pre-release work; protect shared records, authority, and completed effects when testing recovery.
 
@@ -54,7 +54,7 @@ Check a longer conversation through Codex compaction. Verify the coworker can st
 
 ### Direct action use {#verification_follow_on}
 
-Exercise direct structured actions against the same intended CWR behavior before claiming that outcome.
+Exercise direct structured actions through CWR.
 
 Verify a caller can request an action and receive its outcome without provider-specific code. Check that available operations reflect both integration support and the invocation's grants, and that CWR rejects an unauthorized operation.
 
@@ -71,7 +71,7 @@ This intent is active. Recheck when adapter behavior, authority, or history owne
 ### Related intents
 
 - [Codex working-context delivery](codex/INTENT.md) establishes the first conversational result.
-- [Writing graders](../writing-graders/README.md) is a related direct-action consumer; its current grader direction takes precedence over older examples in the analysis.
+- [Writing graders](../writing-graders/README.md) uses a related direct action.
 - [Motherboard](../motherboard/INTENT.md) supplies the current workspace acceptance case.
 
 ### Related runbooks
