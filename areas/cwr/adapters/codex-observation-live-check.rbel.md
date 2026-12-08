@@ -3,16 +3,17 @@
 A Codex thread can receive a new CWR observation and use context from an
 earlier turn. These examples contact the configured Codex provider.
 
+```sh
+nix develop -c ./coworkers/bin/rbel --check areas/cwr/adapters/codex-observation-live-check.rbel.md
+```
+
 Load the adapter and set the standing instructions for the conversation.
 
 ```rbel example=setup
-(do
   (load "codex.rbel.md")
   (def observation-check/quiet (text) nil)
   (set observation-check/instructions
     "CWR delivers your next action in a tool result. Follow that action and reply concisely.")
-  t)
-=> t
 ```
 
 The first request asks Codex to remember a phrase without putting it in its
@@ -37,6 +38,5 @@ The next request uses the same conversation key and asks for the phrase.
 Stop the Codex process after the two turns.
 
 ```rbel example=shutdown
-(do (codex/shutdown) t)
-=> t
+(codex/shutdown)
 ```

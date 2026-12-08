@@ -521,9 +521,16 @@ fn main() -> ExitCode {
             load_document(path, |_, _| Ok(())).and_then(|evaluator| print_evaluations(evaluator, sources))
         }
         ("benchmark", [_, path]) => benchmark::run(path),
+        ("check", [_, path]) => {
+            let document = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"));
+            document.and_then(|source| {
+                let mut evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
+                document::load_example_document(&mut evaluator, std::path::Path::new(path), &source, |_, _| Ok(())).map(|_| ())
+            })
+        }
         ("file", [path]) => load_document(path, print_result).map(|_| ()),
         ("usage", _) => {
-            eprintln!("usage: rbel [<file>] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file>");
+            eprintln!("usage: rbel [<file>] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --check <file> | --benchmark <file>");
             return ExitCode::from(2);
         }
         _ => Err(format!("CLI router returned an invalid action for these arguments: {action}")),
@@ -598,6 +605,8 @@ mod tests {
             (&["--read", "(a b)"], false, "read"),
             (&["--read", "t", "nil"], false, "usage"),
             (&["--benchmark", "bench.rbel.md"], false, "benchmark"),
+            (&["--check", "file.rbel.md"], false, "check"),
+            (&["--check", "one.rbel.md", "two.rbel.md"], false, "usage"),
             (&["--readable", "(a b)"], false, "usage"),
         ];
         for &(args, terminal, expected) in cases {

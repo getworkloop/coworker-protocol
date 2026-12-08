@@ -467,11 +467,10 @@ fn check_example_block(evaluator: &mut Evaluator, body: &str, line: usize, name:
     if entries.is_empty() { return Err(diagnostic("expected an example")); }
     for entry in entries {
         let fields = proper_list(entry)?;
-        if matches!(fields[2], Value::Nil) { return Err(diagnostic("missing expectation")); }
         let (status, value) = evaluate_form(evaluator, "example", fields[1].clone(), fields[2].clone())
             .map_err(|error| diagnostic(&error))?;
-        if status.as_ref() != "checked" {
-            return Err(diagnostic(&bel_text(value).unwrap_or_else(|_| "missing expectation".into())));
+        if status.as_ref() != "checked" && status.as_ref() != "generated" {
+            return Err(diagnostic(&bel_text(value).unwrap_or_else(|_| "example failed".into())));
         }
     }
     Ok(())
@@ -496,6 +495,23 @@ pub(super) fn check_value(evaluator: &mut Evaluator, actual: Value, expected: Va
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn examples_without_expectations_run_in_order_and_report_errors() {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        let source = "```rbel example=setup\n(set example/value 7)\n```\n\n```rbel example=check\nexample/value\n=> 7\n```\n";
+        check_examples(&mut evaluator, source).unwrap();
+        let mismatch = "```rbel example=mismatch\n(+ 1 1)\n=> 3\n```\n";
+        assert!(check_examples(&mut evaluator, mismatch).is_err());
+        let error = "```rbel example=error\n(err 'deliberate-error)\n```\n";
+        assert!(check_examples(&mut evaluator, error).is_err());
+
+        let mut loader = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        let path = std::path::Path::new("scratch.rbel.md");
+        load_example_document(&mut loader, path, source, |_, _| Ok(())).unwrap();
+        assert!(load_example_document(&mut loader, path, mismatch, |_, _| Ok(())).is_err());
+        assert!(load_example_document(&mut loader, path, error, |_, _| Ok(())).is_err());
+    }
 
     #[test]
     fn active_reference_examples_run_in_source_order() {

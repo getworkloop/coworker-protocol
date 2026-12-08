@@ -83,6 +83,10 @@ Use `rbel --eval-with <file> <expression> ...` to load a document’s code block
 
 Use `rbel <file>` to evaluate the document's code blocks in order in one Bel environment and print the results of its top-level expressions.
 
+Use `rbel --check <file>` to run its code and example blocks, including
+expectations. Examples without expectations pass when their expressions run
+successfully.
+
 Every document starts with Bel, RBel, and the `std/` standard library available. No setup block is required. Use `(load "other.rbel.md")` to evaluate additional code in the caller's shared environment.
 
 Use `rbel < areas/rbel/scratch.rbel.md` to run a Markdown document from stdin. Relative

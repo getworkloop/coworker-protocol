@@ -4,6 +4,11 @@
 
 `rbel <file>` evaluates the document's code blocks in order in one Bel environment and prints the results of its top-level expressions.
 
+`rbel --check <file>` also evaluates example blocks in order. An expression
+without an expectation succeeds if it evaluates; an explicit expectation is
+checked against the result. Loading a document from an example checks the
+loaded document's examples in the same environment.
+
 Bel, RBel, the `std/` standard library, and `load` are available before the first block runs. Documents need no setup block. [Startup and loading](rbel.rbel.md#startup-and-loading) defines explicit loading and source resolution.
 
 File execution and interactive submissions share the [Bel reader](repl-reader.rbel.md). File execution reads and evaluates one form at a time. Only top-level results from the entry document are printed. A loaded document's examples run when it is checked directly.
@@ -34,6 +39,7 @@ environment. Actions that evaluate user code initialize the public evaluator.
   (if (= command "--read")
       (if (no rest) 'read 'usage)
       (= command "--benchmark") (if (id (cdr rest) nil) 'benchmark 'usage)
+      (= command "--check") (if (no rest) 'check 'usage)
       (= command "--eval") 'eval
       (= command "--eval-with")
       (if rest 'eval-with 'usage)
@@ -56,4 +62,9 @@ selects document evaluation.
 ```rbel example=piped-stdin
 (rbel/cli-action nil nil)
 => stdin
+```
+
+```rbel example=check-document
+(rbel/cli-action '("--check" "example.rbel.md") nil)
+=> check
 ```
