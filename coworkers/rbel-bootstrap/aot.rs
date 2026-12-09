@@ -92,22 +92,23 @@ fn live_association(key: &Value, mut entries: Value) -> Option<Value> {
 fn try_live_lookup(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     if !evaluator.trusted_bundled_dependencies_current() { return Ok(None); }
     let [key, lexical, stack, globe] = args else { return Ok(None); };
-    let Some(dynamic) = live_stack_cell(key, stack.clone(), &evaluator.globals["smark"]) else {
-        return Ok(None);
-    };
-    if !matches!(dynamic, Value::Nil) { return Ok(Some(Step::Done(dynamic))); }
-    let Some(local) = live_association(key, lexical.clone()) else { return Ok(None); };
-    if !matches!(local, Value::Nil) { return Ok(Some(Step::Done(local))); }
-    let Some(global) = evaluator.public_cell(key, globe).or_else(|| live_association(key, globe.clone())) else {
-        return Ok(None);
-    };
-    if !matches!(global, Value::Nil) { return Ok(Some(Step::Done(global))); }
-    let result = match key {
+    Ok(live_lookup_cell(evaluator, key, lexical, stack, globe).map(Step::Done))
+}
+
+fn live_lookup_cell(
+    evaluator: &mut Evaluator, key: &Value, lexical: &Value, stack: &Value, globe: &Value,
+) -> Option<Value> {
+    let dynamic = live_stack_cell(key, stack.clone(), &evaluator.globals["smark"])?;
+    if !matches!(dynamic, Value::Nil) { return Some(dynamic); }
+    let local = live_association(key, lexical.clone())?;
+    if !matches!(local, Value::Nil) { return Some(local); }
+    let global = evaluator.public_cell(key, globe).or_else(|| live_association(key, globe.clone()))?;
+    if !matches!(global, Value::Nil) { return Some(global); }
+    Some(match key {
         Value::Symbol(name) if name.as_ref() == "scope" => Value::pair(key.clone(), lexical.clone()),
         Value::Symbol(name) if name.as_ref() == "globe" => Value::pair(key.clone(), globe.clone()),
         _ => Value::Nil,
-    };
-    Ok(Some(Step::Done(result)))
+    })
 }
 
 fn unary_length(mut digits: Value, limit: usize) -> Option<usize> {
@@ -470,7 +471,7 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
     let lookup_fuel = PUBLIC_LOOKUP_FUEL.with(Clone::clone);
     // Public get expands the installed let and fn macros. Reuse the
     // library dispatcher's guard for their live transitive dependencies.
-    let library_matches = truth(evaluator.library.matches(evaluator.expansion_revision, &globe));
+    let library_matches = truth(evaluator.library.matches(&globe));
     let environment = list([globe, forms, library, lookup_fuel, library_matches]);
     let input = [form, Value::Nil, Value::Nil, environment, fuel, super::symbol("t")];
     let prepared = PUBLIC_PLAN?(evaluator, &input).ok()?;
@@ -4129,10 +4130,37 @@ fn ordinary_call_operator(value: &Value) -> bool {
 }
 
 fn try_call_source_adapter(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
-    if !e.trusted_bundled_dependencies_current() || args.len() != 5 { return Ok(None); }
-    let Ok(operator) = pair_field(&args[3], true) else { return Ok(None); };
-    if !ordinary_call_operator(&operator) { return Ok(None); }
-    Ok(Some(dispatch_step(e, "rbel/reference-evcall2", args.to_vec())))
+    if !e.trusted_bundled_dependencies_current() { return Ok(None); }
+    let [call, environment, stack, results, machine] = args else { return Ok(None); };
+    let Ok(operator) = pair_field(results, true) else { return Ok(None); };
+    if ordinary_call_operator(&operator) {
+        return Ok(Some(dispatch_step(e, "rbel/reference-evcall2", args.to_vec())));
+    }
+    let Some([literal, tag, _]) = fixed_fields(&operator) else { return Ok(None); };
+    if !named(&literal, "lit") || !named(&tag, "mac")
+        || !matches!(fixed_fields::<2>(machine), Some([Value::Nil, _]))
+    {
+        return Ok(None);
+    }
+    let Some(Value::Closure(source_frame)) = e.globals.get("rbel/source-frame") else { return Ok(None); };
+    let Some(plan) = source_frame.aot.get() else { return Ok(None); };
+    if !std::ptr::fn_addr_eq(plan.code, try_source_frame as Native)
+        || plan.dependencies != e.compiler_dependencies()
+    {
+        return Ok(None);
+    }
+    let site = if call.source_site().is_some() {
+        call.clone()
+    } else {
+        let Some(cell) = live_stack_cell(&e.globals["rbel/source-mark"], stack.clone(), &e.globals["smark"])
+        else { return Ok(None); };
+        let Ok(value) = pair_field(&cell, false) else { return Ok(None); };
+        value
+    };
+    let Some(stack) = compiled_source_frame(e, site, stack) else { return Ok(None); };
+    Ok(Some(dispatch_step(e, "rbel/reference-evcall2", vec![
+        call.clone(), environment.clone(), stack, results.clone(), machine.clone(),
+    ])))
 }
 
 fn call_future_syntax(e: &Evaluator) -> Option<(&Value, &Value)> {
@@ -4145,9 +4173,26 @@ fn try_call_setup(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     if !e.trusted_bundled_dependencies_current() { return Ok(None); }
     let [call, environment, stack, results, machine] = args else { return Ok(None); };
     let Ok(operator) = pair_field(results, true) else { return Ok(None); };
-    if !ordinary_call_operator(&operator) { return Ok(None); }
+    if !ordinary_call_operator(&operator) {
+        let Some([literal, tag, _]) = fixed_fields(&operator) else { return Ok(None); };
+        if !named(&literal, "lit") || !named(&tag, "mac")
+            || !matches!(fixed_fields::<2>(machine), Some([Value::Nil, _]))
+        {
+            return Ok(None);
+        }
+        let Ok(operands) = pair_field(call, false) else { return Ok(None); };
+        let Ok(tail) = pair_field(results, false) else { return Ok(None); };
+        let action = dispatch_step(e, "applym", vec![
+            operator, operands, environment.clone(), stack.clone(), tail, machine.clone(),
+        ]);
+        return Ok(Some(Step::AtSource { source: call.clone(), action: Box::new(action) }));
+    }
     let Ok(returned) = pair_field(results, false) else { return Ok(None); };
     let Ok(operands) = pair_field(call, false) else { return Ok(None); };
+    #[cfg(rbel_startup_images)]
+    if let Some(step) = try_leaf_call_operands(e, args, &operator, &returned) {
+        return Ok(Some(step));
+    }
     let Some((params, body)) = call_future_syntax(e) else { return Ok(None); };
     let mut pending = operands.clone();
     let mut expressions = Vec::new();
@@ -4166,16 +4211,7 @@ fn try_call_setup(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     ] {
         scope.insert(Rc::from(name), value);
     }
-    let future = Value::Closure(Rc::new(super::Closure {
-        aot: std::cell::Cell::new(None),
-        accumulator: None,
-        parameters: params.clone(),
-        body: body.clone(),
-        program: super::Program::compile(body, e.syntax_revision)
-            .map(std::cell::OnceCell::from).unwrap_or_default(),
-        lexical: Rc::new(scope),
-    }));
-    let frame = list([list([e.globals["smark"].clone(), symbol("fut"), future]), Value::Nil]);
+    let frame = compiled_future_frame(e, params, body, scope);
     let next = Value::list(expressions.into_iter(), Value::pair(frame, stack.clone()));
     Ok(Some(dispatch_step(e, "mev", vec![next, returned, machine.clone()])))
 }
@@ -4335,7 +4371,7 @@ mod full_quasiquote_probe_tests {
 
     // All pairs from the input should remain shared where the interpreter
     // shares them. Independently constructed pairs must retain aliasing.
-    fn matching_pairs(a: &Value, b: &Value, input: &Value) -> bool {
+    pub(super) fn matching_pairs(a: &Value, b: &Value, input: &Value) -> bool {
         use std::collections::{HashMap, HashSet};
         let mut sources = HashSet::new();
         let mut pending = vec![input.clone()];
@@ -4407,6 +4443,9 @@ pub(in super::super) struct BindingTemplate {
     single_init: Value,
     parallel_init: Value,
     variable_marker: Value,
+    case: Option<QuotedMacro>,
+    zap: Option<QuotedMacro>,
+    source_templates: std::collections::HashMap<usize, SourceTemplate>,
 }
 
 #[cfg(rbel_startup_images)]
@@ -4435,8 +4474,31 @@ impl BindingTemplate {
         let [_, _, constructor] = fixed_fields(&callback)?;
         let [_, _, quoted] = fixed_fields(&constructor)?;
         let [_, parallel_init] = fixed_fields(&quoted)?;
-        let variable_marker = super::super::value_for(&symbol("vmark"), globe)?;
-        Some(Self { target, single_init, parallel_init, variable_marker })
+        let variable_marker = super::super::value_for(&symbol("vmark"), globe.clone())?;
+        let case = QuotedMacro::certify(&globe, "case",
+            "(lit clo nil (expr . args)
+              (if (no (cdr args)) (car args)
+                (let v (uvar)
+                  (bquote (let (comma v) (comma expr)
+                      (if (= (comma v) (quote (comma (car args))))
+                          (comma (cadr args))
+                          (case (comma v) (comma-at (cddr args)))))))))",
+            &["expr", "args", "v"]);
+        let zap = QuotedMacro::certify(&globe, "zap",
+            "(lit clo nil (op place . args)
+              (letu (vo vc vl va)
+                (bquote (atomic (with ((comma vo) (comma op) ((comma vc) (comma vl))
+                                       (where (comma place)) (comma va) (list (comma-at args)))
+                                  (case (comma vl)
+                                    a (xar (comma vc) (apply (comma vo) (car (comma vc)) (comma va)))
+                                    d (xdr (comma vc) (apply (comma vo) (cdr (comma vc)) (comma va)))
+                                    (err (quote bad-place))))))))",
+            &["op", "place", "args", "vo", "vc", "vl", "va"]);
+        let source_templates = SOURCE_MACRO_TEMPLATES.iter().filter_map(|(name, expected)| {
+            let template = SourceTemplate::certify(&globe, name, expected)?;
+            Some((source_template_address(&template.target)?, template))
+        }).collect();
+        Some(Self { target, single_init, parallel_init, variable_marker, case, zap, source_templates })
     }
 
     fn binding_name(&self, value: &Value) -> bool {
@@ -4480,15 +4542,22 @@ impl BindingTemplate {
 fn try_binding_template(e: &mut Evaluator, args: &[Value]) -> Option<Step> {
     let [target, operands, _, stack, results, machine] = args else { return None; };
     let template = e.binding_template.as_ref()?;
-    if !identical(target, &template.target) || no_location(stack, &e.globals["smark"]) != Some(true) {
-        return None;
-    }
+    let (expansion, from_source) = if identical(target, &template.target) {
+        (template.materialize(operands)?, false)
+    } else if let Some(case) = template.case.as_ref().filter(|plan| identical(target, &plan.target)) {
+        (case.case(operands, &template.variable_marker)?, false)
+    } else if let Some(zap) = template.zap.as_ref().filter(|plan| identical(target, &plan.target)) {
+        (zap.zap(operands, &template.variable_marker)?, false)
+    } else {
+        let source = template.source_templates.get(&source_template_address(target)?)?;
+        (source.materialize(operands.clone(), &template.variable_marker)?, true)
+    };
+    if no_location(stack, &e.globals["smark"]) != Some(true) { return None; }
     let Value::Nil = pair_field(machine, true).ok()? else { return None; };
     let globe = pair_field(&pair_field(machine, false).ok()?, true).ok()?;
     // Materialization uses only the borrowed syntax and builds no live
     // bindings. Decline to Bel before installing the returned expansion.
-    let expansion = template.materialize(operands)?;
-    if !e.binding_template_allowed(stack, &globe) { return None; }
+    if !e.binding_template_allowed(stack, &globe, from_source) { return None; }
     Some(dispatch_step(e, "mev", vec![stack.clone(), Value::pair(expansion, results.clone()), machine.clone()]))
 }
 
@@ -4536,5 +4605,1573 @@ mod binding_template_probe_tests {
         let stack = list([list([list([marker, symbol("bind"), Value::pair(symbol("atom"), symbol("replacement"))]), Value::Nil])]);
         assert!(try_binding_template(&mut e, &[target, list([symbol("x"), body]), Value::Nil,
                                                stack, Value::Nil, machine]).is_none());
+    }
+}
+
+#[cfg(rbel_startup_images)]
+enum SyntaxConstruction {
+    Constant(Value),
+    Slot(usize),
+    First(Box<Self>),
+    Rest(Box<Self>),
+    Pair(Box<Self>, Box<Self>),
+    Append(Box<Self>, Box<Self>),
+    Splice(Box<Self>),
+}
+
+#[cfg(rbel_startup_images)]
+impl SyntaxConstruction {
+    fn compile(value: &Value, names: &[&str], depth: usize) -> Option<Self> {
+        let depth = depth.checked_sub(1)?;
+        if let Value::Symbol(name) = value {
+            return names.iter().position(|slot| name.as_ref() == *slot).map(Self::Slot);
+        }
+        if matches!(value, Value::Nil) { return Some(Self::Constant(Value::Nil)); }
+        let Value::Pair(pair) = value else { return None; };
+        let fields = pair.borrow();
+        let Value::Symbol(name) = &fields.0 else { return None; };
+        if let Some([value]) = fixed_fields(&fields.1) {
+            if name.as_ref() == "quote" { return Some(Self::Constant(value)); }
+            let operand = Box::new(Self::compile(&value, names, depth)?);
+            return Some(match name.as_ref() {
+                "car" => Self::First(operand),
+                "cdr" => Self::Rest(operand),
+                "cadr" => Self::First(Box::new(Self::Rest(operand))),
+                "cddr" => Self::Rest(Box::new(Self::Rest(operand))),
+                "spa" => Self::Splice(operand),
+                _ => return None,
+            });
+        }
+        let [a, b] = fixed_fields(&fields.1)?;
+        let a = Box::new(Self::compile(&a, names, depth)?);
+        let b = Box::new(Self::compile(&b, names, depth)?);
+        match name.as_ref() {
+            "cons" => Some(Self::Pair(a, b)),
+            "append" => Some(Self::Append(a, b)),
+            _ => None,
+        }
+    }
+
+    fn build(&self, slots: &[Value]) -> Option<Value> {
+        match self {
+            Self::Constant(value) => Some(value.clone()),
+            Self::Slot(index) => slots.get(*index).cloned(),
+            Self::First(value) => pair_field(&value.build(slots)?, true).ok(),
+            Self::Rest(value) => pair_field(&value.build(slots)?, false).ok(),
+            Self::Pair(a, b) => Some(Value::pair(a.build(slots)?, b.build(slots)?)),
+            Self::Splice(value) => {
+                let value = value.build(slots)?;
+                matches!(&value, Value::Nil | Value::Pair(_)).then_some(value)
+            }
+            Self::Append(a, b) => {
+                let prefix = bounded_operand_spine(a.build(slots)?)?;
+                Some(Value::list(prefix.into_iter(), b.build(slots)?))
+            }
+        }
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn bounded_operand_spine(mut value: Value) -> Option<Vec<Value>> {
+    let mut output = Vec::new();
+    while let Value::Pair(pair) = value {
+        if output.len() == 128 { return None; }
+        let (head, tail) = pair.borrow().clone();
+        output.push(head);
+        value = tail;
+    }
+    matches!(value, Value::Nil).then_some(output)
+}
+
+#[cfg(rbel_startup_images)]
+struct QuotedMacro {
+    target: Value,
+    constructor: SyntaxConstruction,
+}
+
+#[cfg(rbel_startup_images)]
+impl QuotedMacro {
+    fn certify(globe: &Value, name: &str, expected: &str, slots: &[&str]) -> Option<Self> {
+        let descriptor = super::super::value_for(&symbol(name), globe.clone())?;
+        let [literal, tag, target] = fixed_fields(&descriptor)?;
+        if !named(&literal, "lit") || !named(&tag, "mac") || !protected_syntax(&descriptor) {
+            return None;
+        }
+        let expected = crate::Reader::new(expected).read_one().ok()?;
+        if !same_syntax(&expected, &target) { return None; }
+        let [_, _, _, _, source] = fixed_fields(&target)?;
+        let quoted = if name == "case" {
+            let [_, _, _, branch] = fixed_fields(&source)?;
+            let [_, _, _, quoted] = fixed_fields(&branch)?;
+            quoted
+        } else {
+            let [_, _, quoted] = fixed_fields(&source)?;
+            quoted
+        };
+        let [_, template] = fixed_fields(&quoted)?;
+        let (builder, changed) = expand_quasiquote(&template, 0, &mut 4096, 64)?;
+        if !changed { return None; }
+        Some(Self { target, constructor: SyntaxConstruction::compile(&builder, slots, 256)? })
+    }
+
+    fn case(&self, operands: &Value, marker: &Value) -> Option<Value> {
+        let Value::Pair(first) = operands else { return None; };
+        let (expression, clauses) = first.borrow().clone();
+        let checked = bounded_operand_spine(clauses.clone())?;
+        if checked.len() <= 1 {
+            return Some(checked.into_iter().next().unwrap_or(Value::Nil));
+        }
+        self.constructor.build(&[expression, clauses, Value::pair(marker.clone(), Value::Nil)])
+    }
+
+    fn zap(&self, operands: &Value, marker: &Value) -> Option<Value> {
+        let Value::Pair(first) = operands else { return None; };
+        let (operator, rest) = first.borrow().clone();
+        let Value::Pair(second) = rest else { return None; };
+        let (place, extras) = second.borrow().clone();
+        self.constructor.build(&[operator, place, extras,
+            Value::pair(marker.clone(), Value::Nil), Value::pair(marker.clone(), Value::Nil),
+            Value::pair(marker.clone(), Value::Nil), Value::pair(marker.clone(), Value::Nil)])
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod quoted_templates_probe_tests {
+    use super::*;
+
+    #[test]
+    fn quoted_template_compiler_matches_the_live_macro_transformers() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let binding = evaluator.binding_template.as_ref().expect("trusted syntax compiler");
+        let cases = [
+            (binding.case.as_ref().expect("case syntax plan").target.clone(),
+             "(value a (quote first) b (quote second) (quote default))"),
+            (binding.zap.as_ref().expect("zap syntax plan").target.clone(),
+             "(append (cdr cell) (quote (tail)))"),
+        ];
+        let machine = list([Value::Nil, evaluator.globals["globe"].clone()]);
+        for (target, program) in cases {
+            let operands = crate::Reader::new(program).read_one().unwrap();
+            let anchors = list([target.clone(), operands.clone()]);
+            let args = [target, operands, Value::Nil, Value::Nil, Value::Nil, machine.clone()];
+            let Some(Step::Call(mev, state)) = try_binding_template(&mut evaluator, &args) else {
+                panic!("compiled syntax declined {program}");
+            };
+            assert!(identical(&mev, &evaluator.globals["mev"]));
+            let actual = pair_field(&state[1], true).unwrap();
+            let saved = evaluator.binding_template.take();
+            let ordinary = evaluator.runtime_call("applyf", args.to_vec()).unwrap();
+            evaluator.binding_template = saved;
+            assert!(same_syntax(&actual, &ordinary), "wrong expansion for {program}");
+            assert!(full_quasiquote_probe_tests::matching_pairs(&actual, &ordinary, &anchors),
+                    "wrong expansion identities for {program}");
+        }
+    }
+}
+
+fn public_binding(e: &mut Evaluator, name: &Value, entries: &Value) -> Value {
+    e.public_cell(name, entries)
+        .unwrap_or_else(|| super::binding_before_cycle(name, entries.clone()))
+}
+
+fn try_symbol_call_prefix(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() {
+        return Ok(None);
+    }
+    Ok(symbol_call_prefix(e, args))
+}
+
+fn symbol_call_prefix(e: &mut Evaluator, args: &[Value]) -> Option<Step> {
+    let [call, lexical, stack, results, machine] = args else { return None };
+    let [Value::Nil, globe] = fixed_fields(machine)? else { return None };
+    let name = pair_field(call, true).ok()?;
+    if !matches!(&name, Value::Symbol(_) | Value::Pair(_))
+        || matches!(&name, Value::Symbol(operator) if matches!(operator.as_ref(), "t" | "o" | "apply"))
+    {
+        return None;
+    }
+
+    // evcall checks the public form registry even after ev has consulted its
+    // own forms. A registered handler still gets the original raw operands.
+    let forms = public_binding(e, &symbol("forms"), &globe);
+    let forms = pair_field(&forms, false).ok()?;
+    if !matches!(public_binding(e, &name, &forms), Value::Nil) {
+        return None;
+    }
+
+    // The original operator frame places its future above the incoming stack.
+    // That future is neither a location nor a binding and the scheduler is
+    // empty. Preserve the same lookup precedence and read the current cell.
+    if matches!(&name, Value::Pair(_)) {
+        #[cfg(rbel_startup_images)]
+        if let Some(step) = try_immediate_public_function(e, &name, call, lexical, stack, results, machine, &forms, &globe) {
+            return Some(step);
+        }
+        return prepare_computed_operator(e, name, call, lexical, stack, results, machine);
+    }
+    let cell = live_lookup_cell(e, &name, lexical, stack, &globe)?;
+    if matches!(cell, Value::Nil) {
+        return None;
+    }
+    let operator = pair_field(&cell, false).ok()?;
+    let returned = Value::pair(operator, results.clone());
+    let next_machine = list([Value::Nil, globe]);
+    Some(dispatch_step(e, "evcall2", vec![
+        call.clone(), lexical.clone(), stack.clone(), returned, next_machine,
+    ]))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod symbol_call_prefix_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_symbol_call_prefix_reads_the_live_operator_cell() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(wrapper) = &e.globals["evcall"] else { unreachable!() };
+        let plan = wrapper.aot.get().expect("canonical symbol call prefix");
+        let expression = crate::Reader::new("(prefix-probe (tick))").read_one().unwrap();
+        let cell = Value::pair(symbol("prefix-probe"), symbol("first"));
+        let lexical = list([cell.clone()]);
+        let results = list([symbol("prior-result")]);
+        let globe = e.globals["globe"].clone();
+        let machine = list([Value::Nil, globe.clone()]);
+        let args = [expression.clone(), lexical.clone(), Value::Nil, results.clone(), machine.clone()];
+        let replacement = list([symbol("lit"), symbol("mac"), symbol("probe-transformer")]);
+        for (index, value) in [symbol("first"), replacement].into_iter().enumerate() {
+            let Value::Pair(cell) = &cell else { unreachable!() };
+            cell.borrow_mut().1 = value.clone();
+            let Some(Step::Call(target, returned)) = (plan.code)(&mut e, &args).unwrap() else {
+                panic!("ordinary symbol lookup declined at iteration {index}");
+            };
+            assert!(identical(&target, &e.globals["evcall2"]));
+            assert!(identical(&returned[0], &expression));
+            assert!(identical(&returned[1], &lexical));
+            assert!(identical(&pair_field(&returned[3], true).unwrap(), &value));
+            assert!(identical(&pair_field(&returned[3], false).unwrap(), &results));
+            assert!(same_syntax(&returned[4], &machine));
+            assert!(!identical(&returned[4], &machine));
+        }
+
+        let mut scheduled = args.clone();
+        scheduled[4] = list([list([symbol("another-thread")]), globe]);
+        assert!((plan.code)(&mut e, &scheduled).unwrap().is_none());
+        let mut absent = args;
+        absent[1] = Value::Nil;
+        assert!((plan.code)(&mut e, &absent).unwrap().is_none());
+    }
+}
+
+pub(in crate::eval) const SOURCE_MACRO_TEMPLATES: &[(&str, &str)] = &[
+    ("bind", "(lit clo nil (var expr . body) (bquote (dyn (comma var) (comma expr) (do (comma-at body)))))"),
+    ("atomic", "(lit clo nil body (bquote (bind lock t (comma-at body))))"),
+    ("push", "(lit clo nil (x place) (letu v (bquote (let (comma v) (comma x) (zap (fn (_) (cons (comma v) _)) (comma place))))))"),
+    ("pull", "(lit clo nil (x place . rest) (letu v (bquote (let (comma v) (comma x) (zap (fn (_) (rem (comma v) _ (comma-at rest))) (comma place))))))"),
+    ("from", "(lit clo nil (name . body) (letu v (bquote (withfile (comma v) (comma name) (quote in) (bind ins (comma v) (comma-at body))))))"),
+    ("to", "(lit clo nil (name . body) (letu v (bquote (withfile (comma v) (comma name) (quote out) (bind outs (comma v) (comma-at body))))))"),
+    ("withfile", "(lit clo nil (var name dir . body) (bquote (let (comma var) (open (comma name) (comma dir)) (after (do (comma-at body)) (close (comma var))))))"),
+    ("accum", "(lit clo nil (var . body) (letu v (bquote (withs ((comma v) nil (comma var) (fn (_) (push _ (comma v)))) (comma-at body) (rev (comma v))))))"),
+    ("poll", "(lit clo nil (expr f) (letu (vr ve vf) (bquote ((rfn (comma vr) ((comma ve) (comma vf)) (if ((comma vf) (comma ve)) (comma ve) ((comma vr) (comma expr) (comma vf)))) (comma expr) (comma f)))))"),
+    ("drain", "(lit clo nil (expr (o f (quote no))) (letu v (bquote (accum (comma v) (poll (comma expr) (cor (comma f) (compose no (comma v))))))))"),
+    ("rfn", "(lit clo nil (name . rest) (bquote (yc (fn ((comma name)) (fn (comma-at rest))))))"),
+];
+
+#[cfg(rbel_startup_images)]
+enum TemplateParameter {
+    Required,
+    Optional(Value),
+    Rest,
+}
+
+#[cfg(rbel_startup_images)]
+struct SourceTemplate {
+    target: Value,
+    parameters: Vec<TemplateParameter>,
+    temporaries: usize,
+    constructor: SyntaxConstruction,
+}
+
+#[cfg(rbel_startup_images)]
+impl SourceTemplate {
+    fn certify(globe: &Value, name: &str, expected: &str) -> Option<Self> {
+        let descriptor = super::super::value_for(&symbol(name), globe.clone())?;
+        let [literal, tag, target] = fixed_fields(&descriptor)?;
+        if !named(&literal, "lit") || !named(&tag, "mac") {
+            return None;
+        }
+        if !same_syntax(&crate::Reader::new(expected).read_one().ok()?, &target)
+            || !protected_syntax(&descriptor)
+        {
+            return None;
+        }
+        let [_, _, _, mut pattern, source] = fixed_fields(&target)?;
+        let mut names = Vec::new();
+        let mut parameters = Vec::new();
+        for _ in 0..32 {
+            match pattern {
+                Value::Nil => break,
+                Value::Symbol(ref name) => {
+                    names.push(name.clone());
+                    parameters.push(TemplateParameter::Rest);
+                    pattern = Value::Nil;
+                    break;
+                }
+                Value::Pair(ref pair) => {
+                    let (parameter, tail) = pair.borrow().clone();
+                    let (name, parameter) = match parameter {
+                        Value::Symbol(name) => (name, TemplateParameter::Required),
+                        _ => {
+                            let [tag, Value::Symbol(name), default] = fixed_fields(&parameter)? else {
+                                return None;
+                            };
+                            let [quote, value] = fixed_fields(&default)?;
+                            if !named(&tag, "o") || !named(&quote, "quote") {
+                                return None;
+                            }
+                            (name, TemplateParameter::Optional(value))
+                        }
+                    };
+                    names.push(name);
+                    parameters.push(parameter);
+                    pattern = tail;
+                }
+                _ => return None,
+            }
+        }
+        if !matches!(pattern, Value::Nil) {
+            return None;
+        }
+        let quoted = if let Some([tag, bindings, quoted]) = fixed_fields(&source) {
+            if !named(&tag, "letu") {
+                return None;
+            }
+            let variables = if matches!(&bindings, Value::Symbol(_)) {
+                vec![bindings]
+            } else {
+                bounded_operand_spine(bindings)?
+            };
+            for variable in variables {
+                let Value::Symbol(name) = variable else { return None };
+                names.push(name);
+            }
+            quoted
+        } else {
+            source
+        };
+        let [tag, template] = fixed_fields(&quoted)?;
+        if !named(&tag, "bquote") {
+            return None;
+        }
+        for (index, name) in names.iter().enumerate() {
+            if names[..index].contains(name) {
+                return None;
+            }
+        }
+        let (builder, _) = expand_quasiquote(&template, 0, &mut 4096, 64)?;
+        let slots: Vec<_> = names.iter().map(|name| name.as_ref()).collect();
+        let constructor = SyntaxConstruction::compile(&builder, &slots, 256)?;
+        let temporaries = names.len() - parameters.len();
+        Some(Self { target, parameters, temporaries, constructor })
+    }
+
+    fn materialize(&self, mut operands: Value, marker: &Value) -> Option<Value> {
+        let mut slots = Vec::with_capacity(self.parameters.len() + self.temporaries);
+        for parameter in &self.parameters {
+            if matches!(parameter, TemplateParameter::Rest) {
+                slots.push(operands.clone());
+                operands = Value::Nil;
+                break;
+            }
+            match operands {
+                Value::Pair(ref pair) => {
+                    let (value, tail) = pair.borrow().clone();
+                    slots.push(value);
+                    operands = tail;
+                }
+                Value::Nil => {
+                    let TemplateParameter::Optional(value) = parameter else { return None };
+                    slots.push(value.clone());
+                }
+                _ => return None,
+            }
+        }
+        if !matches!(operands, Value::Nil) {
+            return None;
+        }
+        slots.extend((0..self.temporaries).map(|_| Value::pair(marker.clone(), Value::Nil)));
+        self.constructor.build(&slots)
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn source_template_address(value: &Value) -> Option<usize> {
+    let Value::Pair(pair) = value else { return None };
+    Some(Rc::as_ptr(pair) as usize)
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod source_template_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_source_templates_preserve_original_expansion_identities() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["rbel/printer-globe"].clone();
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let cases = [
+            ("bind", "(lock (quote t) (quote body))"),
+            ("atomic", "((quote body))"),
+            ("push", "((quote insertion) cell)"),
+            ("pull", "((quote removal) cell (quote comparison))"),
+            ("from", "((quote name) (quote body))"),
+            ("to", "((quote name) (quote body))"),
+            ("withfile", "(stream (quote name) (quote in) (quote body))"),
+            ("accum", "(collect (quote body))"),
+            ("poll", "((quote expr) (quote predicate))"),
+            ("drain", "((quote expr))"),
+            ("drain", "((quote expr) (quote predicate))"),
+            ("rfn", "(recur (x) (quote return))"),
+        ];
+        for (name, text) in cases {
+            let descriptor = super::super::super::value_for(&symbol(name), globe.clone()).unwrap();
+            let [_, _, target] = fixed_fields(&descriptor).unwrap();
+            let operands = crate::Reader::new(text).read_one().unwrap();
+            let anchors = list([target.clone(), operands.clone()]);
+            let args = [target, operands, Value::Nil, Value::Nil, Value::Nil, machine.clone()];
+            let Some(Step::Call(mev, state)) = try_binding_template(&mut e, &args) else {
+                panic!("{name} did not compile for {text}");
+            };
+            assert!(identical(&mev, &e.globals["mev"]));
+            let actual = pair_field(&state[1], true).unwrap();
+            let saved = e.binding_template.take();
+            let ordinary = e.runtime_call("applyf", args.to_vec()).unwrap();
+            e.binding_template = saved;
+            assert!(same_syntax(&actual, &ordinary), "wrong expansion for {name} and {text}");
+            assert!(full_quasiquote_probe_tests::matching_pairs(&actual, &ordinary, &anchors),
+                    "wrong pair identity for {name} and {text}");
+        }
+    }
+}
+
+const CANONICAL_MACROS: &[&str] = &[
+    "rbel/canonical-let", "rbel/canonical-with", "rbel/canonical-withs",
+    "rbel/canonical-and", "rbel/canonical-or", "rbel/canonical-do",
+];
+
+fn bounded_macro_spine(value: &Value) -> bool {
+    let mut tail = value.clone();
+    for _ in 0..128 {
+        match tail {
+            Value::Nil => return true,
+            Value::Pair(pair) => tail = pair.borrow().1.clone(),
+            _ => return false,
+        }
+    }
+    matches!(tail, Value::Nil)
+}
+
+fn try_canonical_macro_dispatch(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() {
+        return Ok(None);
+    }
+    let [mac, operands, lexical, stack, results, machine] = args else { return Ok(None) };
+    let fallback = |e: &Evaluator| dispatch_step(e, "rbel/reference-canonical-applym", args.to_vec());
+    if !CANONICAL_MACROS.iter().any(|name| e.globals.get(*name).is_some_and(|target| identical(target, mac))) {
+        return Ok(Some(fallback(e)));
+    }
+    let Some([pending, globe]) = fixed_fields(machine) else { return Ok(None) };
+    if !matches!(pending, Value::Nil) {
+        return Ok(Some(fallback(e)));
+    }
+    let checked = e.fast_library(&[symbol("canonical-expansion"), stack.clone(), globe])?;
+    if matches!(checked, Value::Nil) {
+        return Ok(Some(fallback(e)));
+    }
+    if !bounded_macro_spine(operands) {
+        return Ok(None);
+    }
+    if e.globals.get("rbel/canonical-with").is_some_and(|target| identical(target, mac)) {
+        let Ok(bindings) = pair_field(operands, true) else { return Ok(None) };
+        if !bounded_macro_spine(&bindings) {
+            return Ok(None);
+        }
+    }
+    let Ok(expansion) = rbel_expand_canonical_macro(e, &[mac.clone(), operands.clone()]) else {
+        return Ok(None);
+    };
+    if matches!(expansion, Value::Nil) {
+        return Ok(Some(fallback(e)));
+    }
+    let expression = pair_field(&expansion, true)?;
+    let next = Value::pair(list([expression, lexical.clone()]), stack.clone());
+    Ok(Some(dispatch_step(e, "mev", vec![next, results.clone(), machine.clone()])))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod canonical_macro_dispatch_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_canonical_dispatch_uses_the_authored_construction_and_live_guard() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(dispatcher) = &e.globals["applym"] else { unreachable!() };
+        let plan = dispatcher.aot.get().expect("canonical macro dispatcher plan");
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let results = list([symbol("previous")]);
+        let lexical = list([Value::pair(symbol("x"), symbol("local"))]);
+        let cases = [
+            ("rbel/canonical-let", "(x (quote init) (quote body))"),
+            ("rbel/canonical-with", "((x (quote init) y (quote next)) (quote body))"),
+            ("rbel/canonical-withs", "((x (quote init) y (quote next)) (quote body))"),
+            ("rbel/canonical-or", "((quote a) (quote b) (quote c))"),
+            ("rbel/canonical-and", "((quote a) (quote b) (quote c))"),
+            ("rbel/canonical-do", "((quote a) (quote b) (quote c))"),
+        ];
+        for (name, text) in cases {
+            let target = e.globals[name].clone();
+            let operands = crate::Reader::new(text).read_one().unwrap();
+            let anchors = list([target.clone(), operands.clone()]);
+            let args = [target.clone(), operands.clone(), lexical.clone(), Value::Nil,
+                        results.clone(), machine.clone()];
+            let Some(Step::Call(mev, state)) = (plan.code)(&mut e, &args).unwrap() else {
+                panic!("canonical {name} declined");
+            };
+            assert!(identical(&mev, &e.globals["mev"]));
+            let [actual, local] = fixed_fields::<2>(&pair_field(&state[0], true).unwrap()).unwrap();
+            assert!(identical(&local, &lexical));
+            assert!(identical(&state[1], &results));
+            assert!(identical(&state[2], &machine));
+            let ordinary = e.runtime_call("rbel/expand-canonical-macro", vec![target, operands]).unwrap();
+            let expected = pair_field(&ordinary, true).unwrap();
+            assert!(same_syntax(&actual, &expected), "{name}");
+            assert!(full_quasiquote_probe_tests::matching_pairs(&actual, &expected, &anchors), "{name}");
+        }
+
+        let dynamic = list([list([list([e.globals["smark"].clone(), symbol("bind"),
+                                        Value::pair(symbol("append"), symbol("replacement"))]),
+                                  Value::Nil])]);
+        let target = e.globals["rbel/canonical-let"].clone();
+        let operands = list([symbol("x"), Value::Nil, symbol("x")]);
+        let args = [target, operands, lexical, dynamic, results, machine];
+        let Some(Step::Call(target, state)) = (plan.code)(&mut e, &args).unwrap() else {
+            panic!("dynamic checks should tail-call the original macro route");
+        };
+        assert!(identical(&target, &e.globals["rbel/reference-canonical-applym"]));
+        assert!(state.iter().zip(args.iter()).all(|(lhs, rhs)| identical(lhs, rhs)));
+    }
+}
+
+fn bind_plain_parameters(
+    pattern: &Value, arguments: &Value, mut lexical: Value, marker: &Value,
+) -> Option<Value> {
+    let mut pending = vec![(pattern.clone(), arguments.clone())];
+    let mut budget = 256usize;
+    while let Some((pattern, value)) = pending.pop() {
+        budget = budget.checked_sub(1)?;
+        match &pattern {
+            Value::Nil => {
+                if !matches!(value, Value::Nil) {
+                    return None;
+                }
+            }
+            Value::Symbol(name) => {
+                if matches!(name.as_ref(), "t" | "o" | "apply") {
+                    return None;
+                }
+                lexical = Value::pair(Value::pair(pattern, value), lexical);
+            }
+            Value::Pair(pair) => {
+                let fields = pair.borrow();
+                if identical(&fields.0, marker) {
+                    drop(fields);
+                    lexical = Value::pair(Value::pair(pattern, value), lexical);
+                    continue;
+                }
+                if matches!(&fields.0, Value::Character(_))
+                    || ["t", "o", "lit"].iter().any(|tag| named(&fields.0, tag))
+                {
+                    return None;
+                }
+                let Value::Pair(arguments) = value else { return None };
+                let values = arguments.borrow();
+                // The ordinary pass procedure binds the car first and extends
+                // the resulting environment while processing the cdr.
+                pending.push((fields.1.clone(), values.1.clone()));
+                pending.push((fields.0.clone(), values.0.clone()));
+            }
+            _ => return None,
+        }
+    }
+    Some(lexical)
+}
+
+fn try_plain_closure_binding(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() {
+        return Ok(None);
+    }
+    let [pattern, arguments, lexical, body, stack, results, machine] = args else { return Ok(None) };
+    let Some([Value::Nil, globe]) = fixed_fields(machine) else { return Ok(None) };
+    let Some(bound) = bind_plain_parameters(pattern, arguments, lexical.clone(), &e.globals["vmark"])
+    else { return Ok(None) };
+    let machine = list([Value::Nil, globe]);
+    if let Some(action) = source_body_entry(e, body, &bound, stack, results, &machine) {
+        return Ok(Some(action));
+    }
+    let ready = Value::pair(list([body.clone(), bound]), stack.clone());
+    Ok(Some(dispatch_step(e, "mev", vec![ready, results.clone(), machine])))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod compiled_plain_closure_binding_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_plain_closure_binding_keeps_rest_identity_and_live_body() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(entry) = &e.globals["applyclo"] else { unreachable!() };
+        let plan = entry.aot.get().expect("ordinary argument binding plan");
+        let pattern = crate::Reader::new("((p . q) . rest)").read_one().unwrap();
+        let rest = list([symbol("third"), symbol("fourth")]);
+        let inner = Value::pair(symbol("first"), symbol("second"));
+        let argument_list = Value::pair(inner, rest.clone());
+        let lexical = list([Value::pair(symbol("prior"), symbol("binding"))]);
+        let body = crate::Reader::new("(quote body)").read_one().unwrap();
+        let stack = list([list([symbol("prior-expression"), lexical.clone()])]);
+        let results = list([symbol("retained")]);
+        let globe = e.globals["globe"].clone();
+        let machine = list([Value::Nil, globe.clone()]);
+        let args = [pattern, argument_list, lexical.clone(), body.clone(), stack.clone(),
+                    results.clone(), machine.clone()];
+        let Some(Step::Call(mev, state)) = (plan.code)(&mut e, &args).unwrap() else {
+            panic!("simple destructuring and rest must compile");
+        };
+        assert!(identical(&mev, &e.globals["mev"]));
+        let [expr, bindings] = fixed_fields::<2>(&pair_field(&state[0], true).unwrap()).unwrap();
+        assert!(identical(&expr, &body));
+        assert!(identical(&pair_field(&state[0], false).unwrap(), &stack));
+        assert!(identical(&state[1], &results));
+        let [Value::Nil, live_globe] = fixed_fields(&state[2]).unwrap() else { unreachable!() };
+        assert!(identical(&live_globe, &globe));
+        assert!(!identical(&state[2], &machine));
+        let rest_cell = pair_field(&bindings, true).unwrap();
+        assert!(identical(&pair_field(&rest_cell, false).unwrap(), &rest));
+        let q_cell = live_association(&symbol("q"), bindings.clone()).unwrap();
+        assert!(named(&pair_field(&q_cell, false).unwrap(), "second"));
+        let p_cell = live_association(&symbol("p"), bindings.clone()).unwrap();
+        assert!(named(&pair_field(&p_cell, false).unwrap(), "first"));
+        let prior = pair_field(&pair_field(&pair_field(&bindings, false).unwrap(), false).unwrap(), false).unwrap();
+        assert!(identical(&prior, &lexical));
+        for source in ["((o x (quote default)))", "((t x pair))", "(x y z w)", "((lit x))"] {
+            let mut declined = args.clone();
+            declined[0] = crate::Reader::new(source).read_one().unwrap();
+            assert!((plan.code)(&mut e, &declined).unwrap().is_none(), "{source}");
+        }
+        let mut scheduled = args;
+        scheduled[6] = list([list([symbol("another-thread")]), globe]);
+        assert!((plan.code)(&mut e, &scheduled).unwrap().is_none());
+    }
+}
+
+
+fn compiled_future_frame(e: &Evaluator, params: &Value, body: &Value, scope: Scope) -> Value {
+    let future = Value::Closure(Rc::new(super::Closure {
+        aot: std::cell::Cell::new(None),
+        accumulator: None,
+        parameters: params.clone(),
+        body: body.clone(),
+        program: super::Program::compile(body, e.syntax_revision)
+            .map(std::cell::OnceCell::from).unwrap_or_default(),
+        lexical: Rc::new(scope),
+    }));
+    list([list([e.globals["smark"].clone(), symbol("fut"), future]), Value::Nil])
+}
+
+fn compiled_source_frame(e: &Evaluator, site: Value, stack: &Value) -> Option<Value> {
+    let smark = e.globals.get("smark")?;
+    let source_mark = e.globals.get("rbel/source-mark")?;
+    let top = pair_field(&pair_field(stack, true).ok()?, true).ok()?;
+    let mut rest = stack.clone();
+    if let Value::Pair(frame) = top {
+        let fields = frame.borrow();
+        if identical(&fields.0, smark) && named(&pair_field(&fields.1, true).ok()?, "bind") {
+            let cell = pair_field(&pair_field(&fields.1, false).ok()?, true).ok()?;
+            if identical(&pair_field(&cell, true).ok()?, source_mark) {
+                rest = pair_field(stack, false).ok()?;
+            }
+        }
+    }
+    let location = Value::pair(source_mark.clone(), site);
+    let frame = list([list([smark.clone(), symbol("bind"), location]), Value::Nil]);
+    Some(Value::pair(frame, rest))
+}
+
+fn try_source_frame(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() {
+        return Ok(None);
+    }
+    let [site, stack] = args else { return Ok(None) };
+    Ok(compiled_source_frame(e, site.clone(), stack).map(Step::Done))
+}
+
+fn source_body_entry(
+    e: &Evaluator, body: &Value, lexical: &Value, stack: &Value,
+    results: &Value, machine: &Value,
+) -> Option<Step> {
+    let [name, site, expression] = fixed_fields(body)?;
+    if !named(&name, "rbel/source-body") || !e.trusted_bundled_dependencies_current() {
+        return None;
+    }
+    let Value::Closure(source_frame) = e.globals.get("rbel/source-frame")? else { return None };
+    let plan = source_frame.aot.get()?;
+    if !std::ptr::fn_addr_eq(plan.code, try_source_frame as Native)
+        || plan.dependencies != e.compiler_dependencies()
+    {
+        return None;
+    }
+
+    let stack = compiled_source_frame(e, site, stack)?;
+    let entered = Value::pair(list([expression, lexical.clone()]), stack);
+    Some(dispatch_step(e, "mev", vec![entered, results.clone(), machine.clone()]))
+}
+
+fn try_source_body_expression(e: &Evaluator, args: &[Value]) -> Option<Step> {
+    let [stack, results, machine] = args else { return None };
+    let Value::Pair(frames) = stack else { return None };
+    let (top, rest) = &*frames.borrow();
+    let [body, lexical] = fixed_fields(top)?;
+    source_body_entry(e, &body, &lexical, rest, results, machine)
+}
+
+fn operator_future_syntax(e: &Evaluator) -> Option<(&Value, &Value)> {
+    let params = e.compiled_literals.get(OPERATOR_FUTURE_PARAMS)?;
+    let body = e.compiled_literals.get(OPERATOR_FUTURE_BODY)?;
+    matches!((params, body), (Value::Pair(_), Value::Pair(_))).then_some((params, body))
+}
+
+fn prepare_computed_operator(
+    e: &Evaluator, operator: Value, call: &Value, lexical: &Value, stack: &Value,
+    results: &Value, machine: &Value,
+) -> Option<Step> {
+    let (params, body) = operator_future_syntax(e)?;
+    let mut scope = Scope::default();
+    for (name, value) in [("e", call), ("a", lexical), ("s", stack), ("r", results), ("m", machine)] {
+        scope.insert(Rc::from(name), value.clone());
+    }
+    let future = compiled_future_frame(e, params, body, scope);
+    let next = Value::pair(list([operator, lexical.clone()]), Value::pair(future, stack.clone()));
+    Some(dispatch_step(e, "mev", vec![next, results.clone(), machine.clone()]))
+}
+
+pub(super) fn try_operator_future(
+    e: &Evaluator, closure: &Rc<super::Closure>, args: &[Value],
+) -> Option<Step> {
+    let [stack, results, machine] = args else { return None };
+    let (params, body) = operator_future_syntax(e)?;
+    if !identical(&closure.parameters, params) || !identical(&closure.body, body)
+        || !e.trusted_bundled_dependencies_current()
+    {
+        return None;
+    }
+    let call = closure.lexical.get("e")?.clone();
+    let lexical = closure.lexical.get("a")?.clone();
+    Some(dispatch_step(e, "evcall2", vec![call, lexical, stack.clone(), results.clone(), machine.clone()]))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod source_resume_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_source_body_keeps_the_real_frame_and_coalesces_only_the_previous_source() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let site = list([symbol("current-source")]);
+        let older = list([symbol("earlier-source")]);
+        let expression = list([symbol("quote"), symbol("result")]);
+        let wrapped = list([symbol("rbel/source-body"), site.clone(), expression.clone()]);
+        let lexical = list([Value::pair(symbol("binding"), symbol("value"))]);
+        let results = list([symbol("prior-result")]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let rest = list([list([symbol("previous"), lexical.clone()])]);
+        let stack = compiled_source_frame(&e, older, &rest).unwrap();
+        let Some(Step::Call(mev, state)) =
+            source_body_entry(&e, &wrapped, &lexical, &stack, &results, &machine)
+        else { panic!("authentic source body declined") };
+        assert!(identical(&mev, &e.globals["mev"]));
+        let [body, environment] = fixed_fields::<2>(&pair_field(&state[0], true).unwrap()).unwrap();
+        assert!(identical(&body, &expression));
+        assert!(identical(&environment, &lexical));
+        let installed = pair_field(&state[0], false).unwrap();
+        let prior = pair_field(&installed, false).unwrap();
+        assert!(identical(&prior, &rest));
+        let Value::Closure(private_frame) = e.globals["rbel/source-frame"].clone() else { unreachable!() };
+        let plan = private_frame.aot.take().unwrap();
+        let ordinary = e.runtime_call("rbel/source-frame", vec![site.clone(), stack.clone()]).unwrap();
+        private_frame.aot.set(Some(plan));
+        assert!(same_syntax(&installed, &ordinary));
+        let actual_site = e.runtime_call("rbel/stack-source", vec![installed]).unwrap();
+        assert!(identical(&actual_site, &site));
+        assert!(identical(&state[1], &results));
+        assert!(identical(&state[2], &machine));
+    }
+
+    #[test]
+    fn compiled_computed_operator_resumes_with_the_actual_callee_and_result_tail() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let expression = crate::Reader::new("((if switch f g) argument)").read_one().unwrap();
+        let lexical = list([Value::pair(symbol("switch"), symbol("t"))]);
+        let rest = list([symbol("prior-expression")]);
+        let results = list([symbol("prior-result")]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let args = [expression.clone(), lexical.clone(), rest.clone(), results.clone(), machine.clone()];
+        let Some(Step::Call(mev, state)) = try_symbol_call_prefix(&mut e, &args).unwrap()
+        else { panic!("computed head declined") };
+        assert!(identical(&mev, &e.globals["mev"]));
+        let [actual, environment] = fixed_fields::<2>(&pair_field(&state[0], true).unwrap()).unwrap();
+        assert!(identical(&actual, &pair_field(&expression, true).unwrap()));
+        assert!(identical(&environment, &lexical));
+        let scheduled = pair_field(&state[0], false).unwrap();
+        assert!(identical(&pair_field(&scheduled, false).unwrap(), &rest));
+        let [mark, _] = fixed_fields::<2>(&pair_field(&scheduled, true).unwrap()).unwrap();
+        let [_, _, Value::Closure(future)] = fixed_fields::<3>(&mark).unwrap() else { unreachable!() };
+        let actual_target = list([symbol("lit"), symbol("prim"), symbol("car")]);
+        let live = [rest.clone(), Value::pair(actual_target, results), machine];
+        let Some(Step::Call(evcall2, state)) = try_operator_future(&e, &future, &live)
+        else { panic!("computed head future declined") };
+        assert!(identical(&evcall2, &e.globals["evcall2"]));
+        assert!(identical(&state[0], &expression));
+        assert!(identical(&state[1], &lexical));
+        assert!(state[2..].iter().zip(live.iter()).all(|(a, b)| identical(a, b)));
+    }
+}
+
+#[cfg(rbel_startup_images)]
+pub(in super::super) fn canonical_public_leaf_quote(e: &Evaluator) -> bool {
+    let Some(forms) = e.globals.get("forms") else { return false };
+    let Some(entry) = live_association(&symbol("quote"), forms.clone()) else { return false };
+    let Ok(Value::Closure(handler)) = pair_field(&entry, false) else { return false };
+    if !protected_syntax(forms) || !protected_syntax(&entry) || !protected_closure_source(&handler)
+        || handler.lexical.local_pair.iter().any(Option::is_some) || !handler.lexical.other_locals.is_empty()
+    {
+        return false;
+    }
+    let read = |source| crate::Reader::new(source).read_one().ok();
+    read("(operands a s r m)").is_some_and(|form| same_syntax(&form, &handler.parameters))
+        && read("(if (and operands (no (cdr operands))) (mev s (cons (car operands) r) m) (sigerr (quote bad-form) s r m))")
+            .is_some_and(|form| same_syntax(&form, &handler.body))
+}
+
+#[cfg(rbel_startup_images)]
+fn leaf_operand_value(
+    e: &mut Evaluator, expression: &Value, lexical: &Value, stack: &Value, globe: &Value,
+) -> Option<Value> {
+    match expression {
+        Value::Nil | Value::Character(_) => return Some(expression.clone()),
+        Value::Symbol(name) if matches!(name.as_ref(), "t" | "o" | "apply") =>
+            return Some(expression.clone()),
+        Value::Symbol(_) => {}
+        Value::Pair(pair) => {
+            let (head, tail) = pair.borrow().clone();
+            if named(&head, "lit") {
+                return Some(expression.clone());
+            }
+            if named(&head, "quote") && e.public_leaf_quote {
+                let [quoted] = fixed_fields(&tail)?;
+                return Some(quoted);
+            }
+            if !identical(&head, e.globals.get("vmark")?) {
+                return None;
+            }
+        }
+        _ => return None,
+    }
+    let cell = live_lookup_cell(e, expression, lexical, stack, globe)?;
+    if matches!(cell, Value::Nil) { return None; }
+    pair_field(&cell, false).ok()
+}
+
+#[cfg(rbel_startup_images)]
+fn try_leaf_call_operands(e: &mut Evaluator, args: &[Value], operator: &Value, returned: &Value) -> Option<Step> {
+    let [call, lexical, stack, _, machine] = args else { return None };
+    let [Value::Nil, globe] = fixed_fields(machine)? else { return None };
+    if !identical(&globe, e.globals.get("globe")?)
+        || no_location(stack, e.globals.get("smark")?) != Some(true)
+    {
+        return None;
+    }
+
+    let mut operands = pair_field(call, false).ok()?;
+    let mut values = Vec::new();
+    for _ in 0..16 {
+        let Value::Pair(pair) = operands else { break };
+        let (head, tail) = pair.borrow().clone();
+        values.push(leaf_operand_value(e, &head, lexical, stack, &globe)?);
+        operands = tail;
+    }
+    if !matches!(operands, Value::Nil) {
+        return None;
+    }
+
+    // Every operand was resolved without effects. Preserve the original
+    // argument-completion handoff, including the live source and results.
+    let machine = list([Value::Nil, globe]);
+    let action = dispatch_step(e, "applyf", vec![
+        operator.clone(), list(values), lexical.clone(), stack.clone(), returned.clone(), machine,
+    ]);
+    Some(Step::AtSource { source: call.clone(), action: Box::new(action) })
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod leaf_operand_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_leaf_operands_use_live_values_and_the_same_source_handoff() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        assert!(e.public_leaf_quote, "canonical public quote must attest");
+        let call = crate::Reader::new("(target x (quote preserved))").read_one().unwrap();
+        let cell = Value::pair(symbol("x"), symbol("old"));
+        let Value::Pair(binding) = &cell else { unreachable!() };
+        let lexical = list([cell.clone()]);
+        let operator = list([symbol("lit"), symbol("prim"), symbol("join")]);
+        let results = list([symbol("result-tail")]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let state = [call.clone(), lexical.clone(), Value::Nil,
+                     Value::pair(operator.clone(), results.clone()), machine];
+
+        binding.borrow_mut().1 = symbol("new");
+        let Some(Step::AtSource { source, action }) = try_call_setup(&mut e, &state).unwrap()
+        else { panic!("pure leaf operands declined") };
+        assert!(identical(&source, &call));
+        let Step::Call(target, args) = *action else { unreachable!() };
+        assert!(identical(&target, &e.globals["applyf"]));
+        assert!(identical(&args[0], &operator));
+        let [first, second] = fixed_fields::<2>(&args[1]).unwrap();
+        assert!(named(&first, "new"));
+        assert!(named(&second, "preserved"));
+        assert!(identical(&args[2], &lexical));
+        assert!(identical(&args[4], &results));
+
+        let mut computed = state;
+        computed[0] = crate::Reader::new("(target (do (err (quote effect)) y))").read_one().unwrap();
+        assert!(matches!(try_call_setup(&mut e, &computed).unwrap(),
+                         Some(Step::Call(target, _)) if identical(&target, &e.globals["mev"])));
+    }
+}
+
+#[cfg(rbel_startup_images)]
+pub(in super::super) struct TextEntryIndex {
+    root: Value,
+    entries: std::collections::HashMap<String, Value>,
+}
+
+#[cfg(rbel_startup_images)]
+fn text_entry_key(mut text: Value, protected: bool) -> Option<String> {
+    let mut key = String::new();
+    for _ in 0..128 {
+        match text {
+            Value::Nil => return Some(key),
+            Value::Pair(pair) if !protected || pair.compiled_syntax.get() => {
+                let fields = pair.borrow();
+                let Value::Character(character) = fields.0 else { return None };
+                key.push(character);
+                text = fields.1.clone();
+            }
+            _ => return None,
+        }
+    }
+    matches!(text, Value::Nil).then_some(key)
+}
+
+#[cfg(rbel_startup_images)]
+impl TextEntryIndex {
+    fn prepare(root: &Value) -> Option<Self> {
+        let mut cursor = root.clone();
+        let mut entries = std::collections::HashMap::new();
+        let mut rows = 0;
+        while let Value::Pair(link) = cursor {
+            if !link.compiled_syntax.get() || rows == 512 {
+                return None;
+            }
+            let (entry, tail) = link.borrow().clone();
+            let Value::Pair(pair) = &entry else { return None };
+            if !pair.compiled_syntax.get() {
+                return None;
+            }
+            let key = text_entry_key(pair.borrow().1.clone(), true)?;
+            entries.entry(key).or_insert(entry);
+            cursor = tail;
+            rows += 1;
+        }
+        if rows < 16 || !matches!(cursor, Value::Nil) {
+            return None;
+        }
+        Some(Self { root: root.clone(), entries })
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn try_indexed_text_entry(e: &mut Evaluator, args: &[Value]) -> Option<Value> {
+    if !e.trusted_bundled_dependencies_current() {
+        return None;
+    }
+    let [text, entries] = args else { return None };
+    let Value::Pair(root) = entries else { return None };
+    if !root.compiled_syntax.get() {
+        return None;
+    }
+    let key = text_entry_key(text.clone(), false)?;
+    if !e.text_entry_index.as_ref().is_some_and(|index| identical(&index.root, entries)) {
+        e.text_entry_index = Some(TextEntryIndex::prepare(entries)?);
+    }
+    let result = e.text_entry_index.as_ref()?.entries.get(&key).cloned().unwrap_or(Value::Nil);
+    Some(list([result]))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod text_entry_index_tests {
+    use super::*;
+
+    #[test]
+    fn protected_text_index_retains_first_entry_identity_and_declines_after_mutation() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let chars = super::super::super::value_for(&symbol("chars"), globe).unwrap();
+        let original = pair_field(&chars, true).unwrap();
+        let text = pair_field(&original, false).unwrap();
+        let found = try_indexed_text_entry(&mut e, &[text, chars]).expect("protected character table");
+        assert!(identical(&pair_field(&found, true).unwrap(), &original));
+
+        let key = list([Value::Character('a')]);
+        let first = Value::pair(symbol("first"), key.clone());
+        let second = Value::pair(symbol("second"), key.clone());
+        let rows = list([first.clone(), second.clone()].into_iter().chain(
+            (0..14).map(|_| Value::pair(symbol("padding"), Value::Nil))));
+        let mut work = vec![rows.clone()];
+        while let Some(value) = work.pop() {
+            if let Value::Pair(pair) = value {
+                if pair.compiled_syntax.replace(true) { continue; }
+                let fields = pair.borrow();
+                work.extend([fields.0.clone(), fields.1.clone()]);
+            }
+        }
+        let found = try_indexed_text_entry(&mut e, &[key.clone(), rows.clone()]).unwrap();
+        assert!(identical(&pair_field(&found, true).unwrap(), &first));
+
+        Primitive::Xdr.call(&mut e, &[first, Value::Nil]).unwrap();
+        assert!(try_indexed_text_entry(&mut e, &[key.clone(), rows.clone()]).is_none());
+        let original = e.runtime_call("rbel/gets-text-entry", vec![key, rows]).unwrap();
+        assert!(identical(&pair_field(&original, true).unwrap(), &second));
+    }
+}
+
+fn try_variable_access(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() { return Ok(None); }
+    let [key, lexical, stack, results, machine] = args else { return Ok(None); };
+    let Some([Value::Nil, globe]) = fixed_fields(machine) else { return Ok(None); };
+    if !identical(&globe, &e.globals["globe"]) { return Ok(None); }
+    match key {
+        Value::Symbol(name) if !matches!(name.as_ref(), "t" | "o" | "apply") => {}
+        Value::Pair(pair) if identical(&pair.borrow().0, &e.globals["vmark"]) => {}
+        _ => return Ok(None),
+    }
+
+    let marker = &e.globals["smark"];
+    let location_tail = match no_location(stack, marker) {
+        Some(true) => None,
+        Some(false) => {
+            let top = pair_field(stack, true)?;
+            let expression = pair_field(&top, true)?;
+            let Some([head, kind, _create]) = fixed_fields::<3>(&expression)
+            else { return Ok(None); };
+            // Assignment places carry an additional source marker and stay in
+            // the authored wrapper. An ordinary location returns the live cell.
+            if !same_syntax(&head, marker) || !named(&kind, "loc") {
+                return Ok(None);
+            }
+            Some(pair_field(stack, false)?)
+        }
+        None => return Ok(None),
+    };
+    let Some(cell) = live_lookup_cell(e, key, lexical, stack, &globe) else { return Ok(None); };
+    if !matches!(cell, Value::Pair(_)) { return Ok(None); }
+    let (stack, value) = match location_tail {
+        Some(tail) => (tail, list([cell, symbol("d")])),
+        None => (stack.clone(), pair_field(&cell, false)?),
+    };
+    Ok(Some(dispatch_step(e, "mev", vec![stack, Value::pair(value, results.clone()), machine.clone()])))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod variable_access_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_variable_access_keeps_current_cell_and_leaves_assignment_to_bel() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(access) = &e.globals["vref"] else { unreachable!() };
+        let plan = access.aot.get().expect("canonical variable-access plan");
+        let key = symbol("probe");
+        let old = symbol("shadowed");
+        let current = symbol("current");
+        let cell = Value::pair(key.clone(), current.clone());
+        let lexical = list([Value::pair(key.clone(), old)]);
+        let mark = e.globals["smark"].clone();
+        let binding = list([list([mark.clone(), symbol("bind"), cell.clone()]), Value::Nil]);
+        let stack = list([binding]);
+        let tail = list([symbol("prior")]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let mut args = [key, lexical, stack.clone(), tail.clone(), machine.clone()];
+        let Some(Step::Call(mev, normal)) = (plan.code)(&mut e, &args).unwrap()
+        else { panic!("ordinary dynamic read declined") };
+        assert!(identical(&mev, &e.globals["mev"]));
+        assert!(identical(&normal[0], &stack));
+        assert!(identical(&pair_field(&normal[1], true).unwrap(), &current));
+        assert!(identical(&pair_field(&normal[1], false).unwrap(), &tail));
+        assert!(identical(&normal[2], &machine));
+
+        let loc = list([list([mark.clone(), symbol("loc"), Value::Nil]), Value::Nil]);
+        args[2] = Value::pair(loc, stack.clone());
+        let Some(Step::Call(_, located)) = (plan.code)(&mut e, &args).unwrap()
+        else { panic!("ordinary location declined") };
+        assert!(identical(&located[0], &stack));
+        let location = pair_field(&located[1], true).unwrap();
+        assert!(identical(&pair_field(&location, true).unwrap(), &cell));
+
+        let loc = list([list([mark, symbol("loc"), symbol("t"), e.globals["rbel/assignment-mark"].clone()]),
+                        Value::Nil]);
+        args[2] = Value::pair(loc, stack.clone());
+        assert!((plan.code)(&mut e, &args).unwrap().is_none());
+
+        args[0] = symbol("probe-absent");
+        args[2] = stack;
+        assert!((plan.code)(&mut e, &args).unwrap().is_none());
+        let form = crate::Reader::new("(let a 'before (let loc (where a) (xdr (car loc) 'after) a))")
+            .read_one().unwrap();
+        crate::assert_value(&e.evaluate_bel(form).unwrap(), "after");
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn try_immediate_public_function(
+    e: &mut Evaluator,
+    function: &Value,
+    call: &Value,
+    lexical: &Value,
+    stack: &Value,
+    results: &Value,
+    machine: &Value,
+    public_forms: &Value,
+    globe: &Value,
+) -> Option<Step> {
+    if !e.public_function_constructor { return None; }
+    let [name, parameters, body] = fixed_fields(function)?;
+    if !named(&name, "fn") || !identical(globe, &e.globals["globe"]) { return None; }
+    if !matches!(public_binding(e, &name, public_forms), Value::Nil) { return None; }
+    let marker = e.globals["smark"].clone();
+    if no_location(stack, &marker) != Some(true) { return None; }
+    let cell = live_lookup_cell(e, &name, lexical, stack, globe)?;
+    let transformer = pair_field(&cell, false).ok()?;
+    if !identical(&transformer, e.globals.get("rbel/source-fn")?) { return None; }
+    let expected = e.globals.get("rbel/source-fn-shape")?.clone();
+    if matches!(Primitive::FastLibrary.call(e, &[symbol("matches-syntax"), transformer, expected]).ok()?, Value::Nil)
+        || matches!(e.fast_library(&[symbol("canonical-expansion"), stack.clone(), globe.clone()]).ok()?, Value::Nil)
+    {
+        return None;
+    }
+
+    // The canonical fn handler wraps only unlocated pair bodies with the
+    // source of the operator expression or its nearest real source frame.
+    let source_mark = e.globals["rbel/source-mark"].clone();
+    let site = if function.source_site().is_some() {
+        function.clone()
+    } else {
+        let binding = live_stack_cell(&source_mark, stack.clone(), &marker)?;
+        pair_field(&binding, false).ok()?
+    };
+    let descriptor = list([
+        symbol("lit"), symbol("clo"), lexical.clone(), parameters, public_function_body(site, body),
+    ]);
+    Some(dispatch_step(e, "evcall2", vec![
+        call.clone(), lexical.clone(), stack.clone(), Value::pair(descriptor, results.clone()), machine.clone(),
+    ]))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod immediate_public_function_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_immediate_public_function_preserves_capture_and_live_constructor() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        assert!(e.public_function_constructor, "bundled fn constructor did not attest");
+        // Construct new macro output without a reader-assigned source site.
+        let body = list([symbol("join"), symbol("x"), symbol("captured")]);
+        assert!(body.source_site().is_none());
+        let form = list([symbol("fn"), list([symbol("x")]), body.clone()]);
+        let call = list([form, symbol("argument")]);
+        let lexical = list([Value::pair(symbol("captured"), symbol("kept"))]);
+        let tail = list([symbol("already-returned")]);
+        let globe = e.globals["globe"].clone();
+        let machine = list([Value::Nil, globe.clone()]);
+        let site = list([symbol("actual-source-tag")]);
+        let stack = compiled_source_frame(&e, site.clone(), &Value::Nil).unwrap();
+        let Some(Step::Call(target, next)) = symbol_call_prefix(&mut e, &[call.clone(), lexical.clone(), stack.clone(), tail.clone(), machine.clone()])
+        else { panic!("canonical immediate fn declined") };
+        assert!(identical(&target, &e.globals["evcall2"]));
+        let [_, _, environment, _, body] = fixed_fields(&pair_field(&next[3], true).unwrap()).unwrap();
+        assert!(identical(&environment, &lexical));
+        let [wrapper, actual_site, retained] = fixed_fields(&body).unwrap();
+        assert!(named(&pair_field(&retained, true).unwrap(), "join"));
+        assert!(named(&wrapper, "rbel/source-body"));
+        assert!(identical(&actual_site, &site));
+        assert!(identical(&next[2], &stack));
+        assert!(identical(&pair_field(&next[3], false).unwrap(), &tail));
+
+        let shadow = Value::pair(symbol("fn"), Value::Nil);
+        let lexical = Value::pair(shadow, lexical);
+        let Some(Step::Call(target, _)) = symbol_call_prefix(&mut e, &[call, lexical, stack, tail, machine])
+        else { panic!("live constructor could not use normal dispatch") };
+        assert!(identical(&target, &e.globals["mev"]));
+
+        let form = crate::Reader::new("(let x 'outer ((fn (v) (list v x)) 'value))").read_one().unwrap();
+        crate::assert_value(&e.evaluate_bel(form).unwrap(), "(value outer)");
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod macro_source_adapter_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_macro_source_adapter_keeps_real_operator_and_source_frame() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(adapter) = &e.globals["evcall2"] else { unreachable!() };
+        let plan = adapter.aot.get().expect("source adapter should attest");
+        let call = list([symbol("operator"), symbol("argument")]);
+        let site = list([symbol("previous-source")]);
+        let tail = list([list([symbol("already-waiting"), Value::Nil])]);
+        let stack = compiled_source_frame(&e, site.clone(), &tail).unwrap();
+        let transformer = list([symbol("lit"), symbol("mac"), symbol("body")]);
+        let results = list([transformer.clone(), symbol("prior-result")]);
+        let environment = list([Value::pair(symbol("prior-binding"), symbol("unchanged"))]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let args = [call.clone(), environment.clone(), stack.clone(), results.clone(), machine.clone()];
+        let Some(Step::Call(target, passed)) = (plan.code)(&mut e, &args).unwrap() else {
+            panic!("canonical quoted macro call declined");
+        };
+        assert!(identical(&target, &e.globals["rbel/reference-evcall2"]));
+        assert!(identical(&passed[0], &call));
+        assert!(identical(&passed[1], &environment));
+        assert!(identical(&passed[3], &results));
+        assert!(identical(&passed[4], &machine));
+        let captured = e.runtime_call("rbel/stack-source", vec![passed[2].clone()]).unwrap();
+        assert!(identical(&captured, &site));
+        assert!(identical(&pair_field(&passed[2], false).unwrap(), &tail));
+
+        let mut scheduled = args.clone();
+        scheduled[4] = list([list([symbol("pending")]), e.globals["globe"].clone()]);
+        assert!((plan.code)(&mut e, &scheduled).unwrap().is_none());
+        let mut malformed = args;
+        malformed[3] = list([list([symbol("lit"), symbol("mac")])]);
+        assert!((plan.code)(&mut e, &malformed).unwrap().is_none());
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod macro_source_handoff_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_macro_handoff_keeps_the_actual_applym_source_and_raw_operands() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(reference) = &e.globals["rbel/reference-evcall2"] else { unreachable!() };
+        let plan = reference.aot.get().expect("reference evcall2 plan");
+        let operand = list([symbol("raw"), symbol("syntax")]);
+        let operands = list([operand.clone()]);
+        let call = Value::pair(symbol("public-macro"), operands.clone());
+        let environment = list([Value::pair(symbol("value"), symbol("shadow"))]);
+        let stack = list([list([symbol("already-on-stack"), Value::Nil])]);
+        let prior = list([symbol("earlier")]);
+        let macro_value = list([symbol("lit"), symbol("mac"), symbol("opaque-transformer")]);
+        let results = Value::pair(macro_value.clone(), prior.clone());
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let args = [call.clone(), environment.clone(), stack.clone(), results, machine.clone()];
+        let Some(Step::AtSource { source, action }) = (plan.code)(&mut e, &args).unwrap()
+        else { panic!("ordinary macro handoff declined") };
+        assert!(identical(&source, &call));
+        let Step::Call(actual, state) = *action else { unreachable!() };
+        assert!(identical(&actual, &e.globals["applym"]));
+        assert!(state.iter().zip([macro_value, operands, environment, stack, prior, machine])
+                .all(|(actual, expected)| identical(actual, &expected)));
+
+        let mut pending = args;
+        pending[4] = list([list([symbol("work")]), e.globals["globe"].clone()]);
+        assert!((plan.code)(&mut e, &pending).unwrap().is_none());
+        let form = crate::Reader::new("(let macro-value (macro (x) (list 'quote x)) (macro-value (raw syntax)))")
+            .read_one().unwrap();
+        crate::assert_value(&e.evaluate_bel(form).unwrap(), "(raw syntax)");
+    }
+}
+
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn install_public_branch(e: &mut Evaluator) {
+    let handler = e.globals.get("forms")
+        .and_then(|forms| live_association(&symbol("if"), forms.clone()))
+        .and_then(|entry| pair_field(&entry, false).ok());
+    let Some(Value::Closure(handler)) = handler else { return; };
+    if !protected_closure_source(&handler)
+        || handler.lexical.local_pair.iter().any(Option::is_some)
+        || !handler.lexical.other_locals.is_empty()
+        || !canonical_public_branch_source(&handler)
+        || handler.aot.get().is_some()
+    {
+        return;
+    }
+    let Some(parameters) = literal_at(handler.body.clone(), BRANCH_FUTURE_PARAMETERS_PATH) else { return; };
+    let Some(body) = literal_at(handler.body.clone(), BRANCH_FUTURE_BODY_PATH) else { return; };
+    e.compiled_literals[BRANCH_FUTURE_PARAMETERS] = parameters;
+    e.compiled_literals[BRANCH_FUTURE_BODY] = body;
+    handler.aot.set(Some(Plan {
+        dependencies: e.compiler_dependencies(), arity: (5, 5), code: try_start_public_branch,
+    }));
+}
+
+#[cfg(rbel_startup_images)]
+fn try_start_public_branch(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() { return Ok(None); }
+    let [forms, environment, stack, results, machine] = args else { return Ok(None); };
+    if !matches!(fixed_fields::<2>(machine), Some([Value::Nil, _])) {
+        return Ok(None);
+    }
+
+    if matches!(forms, Value::Nil) {
+        return Ok(Some(dispatch_step(e, "mev", vec![
+            stack.clone(), Value::pair(Value::Nil, results.clone()), machine.clone(),
+        ])));
+    }
+    let Value::Pair(first) = forms else { return Ok(None); };
+    let (condition, suffix) = first.borrow().clone();
+    let stack = match &suffix {
+        Value::Nil => stack.clone(),
+        Value::Pair(_) => {
+            let Some(parameters) = e.compiled_literals.get(BRANCH_FUTURE_PARAMETERS) else { return Ok(None); };
+            let Some(body) = e.compiled_literals.get(BRANCH_FUTURE_BODY) else { return Ok(None); };
+            let mut scope = Scope::default();
+            for (name, value) in [("es", forms), ("a", environment), ("s", stack), ("r", results), ("m", machine)] {
+                scope.insert(Rc::from(name), value.clone());
+            }
+            let future = compiled_future_frame(e, parameters, body, scope);
+            Value::pair(future, stack.clone())
+        }
+        _ => return Ok(None),
+    };
+    let ready = Value::pair(list([condition, environment.clone()]), stack);
+    Ok(Some(dispatch_step(e, "mev", vec![ready, results.clone(), machine.clone()])))
+}
+
+fn try_resume_public_branch(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() { return Ok(None); }
+    let [suffix, environment, stack, results, machine] = args else { return Ok(None); };
+    if !matches!(fixed_fields::<2>(machine), Some([Value::Nil, _])) { return Ok(None); }
+    let Value::Pair(result) = results else { return Ok(None); };
+    let (condition, prior) = result.borrow().clone();
+    let Ok(arm) = pair_field(suffix, !matches!(condition, Value::Nil)) else { return Ok(None); };
+    let arm = if matches!(condition, Value::Nil) { Value::pair(symbol("if"), arm) } else { arm };
+    let next = Value::pair(list([arm, environment.clone()]), stack.clone());
+    Ok(Some(dispatch_step(e, "mev", vec![next, prior, machine.clone()])))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod resumable_branch_tests {
+    use super::*;
+
+    #[test]
+    fn public_branch_schedules_actual_predicate_and_reads_mutated_suffix_at_resume() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let branch = live_association(&symbol("if"), e.globals["forms"].clone()).unwrap();
+        let Value::Closure(handler) = pair_field(&branch, false).unwrap() else { unreachable!() };
+        let plan = handler.aot.get().expect("compiled public if");
+        let Value::Closure(resume) = &e.globals["if2"] else { unreachable!() };
+        let resume = resume.aot.get().expect("compiled public if2");
+        let condition = list([symbol("condition"), symbol("with-effect")]);
+        let arms = list([symbol("old-arm"), symbol("else")]);
+        let operands = Value::pair(condition.clone(), arms.clone());
+        let environment = list([Value::pair(symbol("argument"), symbol("visible"))]);
+        let stack = list([list([symbol("prior-expression"), Value::Nil])]);
+        let tail = list([symbol("prior-result")]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let args = [operands, environment.clone(), stack.clone(), tail.clone(), machine.clone()];
+        let Some(Step::Call(mev, state)) = (plan.code)(&mut e, &args).unwrap() else { unreachable!() };
+        assert!(identical(&mev, &e.globals["mev"]));
+        let [form, captured] = fixed_fields(&pair_field(&state[0], true).unwrap()).unwrap();
+        assert!(identical(&form, &condition));
+        assert!(identical(&captured, &environment));
+        let actual_future = pair_field(&state[0], false).unwrap();
+        assert!(identical(&pair_field(&actual_future, false).unwrap(), &stack));
+        assert!(identical(&state[1], &tail));
+
+        Primitive::Xar.call(&mut e, &[arms.clone(), symbol("edited-arm")]).unwrap();
+        let results = Value::pair(symbol("t"), tail.clone());
+        let Some(Step::Call(_, resumed)) = (resume.code)(&mut e, &[arms, environment, stack, results, machine]).unwrap()
+        else { panic!("resume declined a live suffix") };
+        let [chosen, _] = fixed_fields(&pair_field(&resumed[0], true).unwrap()).unwrap();
+        assert!(named(&chosen, "edited-arm"));
+        assert!(identical(&resumed[1], &tail));
+
+        let form = crate::Reader::new("(let edits (join nil nil) (list (if (do (xar edits 'once) t) (car edits) 'wrong) (car edits)))")
+            .read_one().unwrap();
+        crate::assert_value(&e.evaluate_bel(form).unwrap(), "(once once)");
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn public_function_body(site: Value, body: Value) -> Value {
+    if !matches!(site, Value::Nil)
+        && matches!(&body, Value::Pair(_)) && body.source_site().is_none()
+    {
+        list([symbol("rbel/source-body"), site, body])
+    } else {
+        body
+    }
+}
+
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn install_public_function_constructor(e: &Evaluator) {
+    if !e.public_function_constructor { return; }
+    let Some(Value::Closure(handler)) = e.globals.get("rbel/source-fn-handler") else { return; };
+    if handler.aot.get().is_none() {
+        handler.aot.set(Some(Plan {
+            dependencies: e.compiler_dependencies(), arity: (5, 5), code: try_source_function_constructor,
+        }));
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn try_source_function_constructor(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.public_function_constructor || !e.trusted_bundled_dependencies_current() {
+        return Ok(None);
+    }
+    let [Value::Pair(operands), environment, stack, results, machine] = args else { return Ok(None); };
+    if !matches!(fixed_fields::<2>(machine), Some([Value::Nil, _])) {
+        return Ok(None);
+    }
+    let (parameters, body_forms) = operands.borrow().clone();
+    let body = match &body_forms {
+        Value::Nil => Value::Nil,
+        Value::Pair(forms) if matches!(forms.borrow().1, Value::Nil) => forms.borrow().0.clone(),
+        Value::Pair(_) => Value::pair(symbol("do"), body_forms),
+        _ => return Ok(None),
+    };
+    let Some(binding) = live_stack_cell(&e.globals["rbel/source-mark"], stack.clone(), &e.globals["smark"])
+    else { return Ok(None); };
+    let Ok(site) = pair_field(&binding, false) else { return Ok(None); };
+    let descriptor = list([
+        symbol("lit"), symbol("clo"), environment.clone(), parameters, public_function_body(site, body),
+    ]);
+    Ok(Some(dispatch_step(e, "mev", vec![
+        stack.clone(), Value::pair(descriptor, results.clone()), machine.clone(),
+    ])))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod returned_function_constructor_tests {
+    use super::*;
+
+    #[test]
+    fn returned_function_constructor_preserves_scope_source_and_multi_body_aliases() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(handler) = &e.globals["rbel/source-fn-handler"] else { unreachable!() };
+        let plan = handler.aot.get().expect("authentic returned function constructor");
+        let parameters = list([symbol("argument")]);
+        let first = list([symbol("effect"), symbol("argument")]);
+        let body_forms = list([first.clone(), symbol("result")]);
+        let operands = Value::pair(parameters.clone(), body_forms.clone());
+        let environment = list([Value::pair(symbol("captured"), symbol("visible"))]);
+        let site = list([symbol("actual-source")]);
+        let stack = compiled_source_frame(&e, site.clone(), &Value::Nil).unwrap();
+        let prior = list([symbol("prior")]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let args = [operands, environment.clone(), stack.clone(), prior.clone(), machine.clone()];
+        let Some(Step::Call(mev, result)) = (plan.code)(&mut e, &args).unwrap() else { unreachable!() };
+        assert!(identical(&mev, &e.globals["mev"]));
+        assert!(identical(&result[0], &stack));
+        assert!(identical(&result[2], &machine));
+        let [_, _, captured, params, body] = fixed_fields(&pair_field(&result[1], true).unwrap()).unwrap();
+        assert!(identical(&captured, &environment));
+        assert!(identical(&params, &parameters));
+        assert!(identical(&pair_field(&result[1], false).unwrap(), &prior));
+        let [wrapper, actual_site, built] = fixed_fields(&body).unwrap();
+        assert!(named(&wrapper, "rbel/source-body"));
+        assert!(identical(&actual_site, &site));
+        assert!(named(&pair_field(&built, true).unwrap(), "do"));
+        assert!(identical(&pair_field(&built, false).unwrap(), &body_forms));
+
+        let form = crate::Reader::new("(let saved (let x 'captured (fn (y) (no y) (list x y))) (saved 'supplied))")
+            .read_one().unwrap();
+        crate::assert_value(&e.evaluate_bel(form).unwrap(), "(captured supplied)");
+    }
+}
+
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn install_function_macro_route(e: &Evaluator) {
+    if !e.public_function_constructor { return; }
+    let Some(Value::Closure(adapter)) = e.globals.get("rbel/reference-canonical-applym") else { return; };
+    if adapter.aot.get().is_none() {
+        adapter.aot.set(Some(Plan {
+            dependencies: e.compiler_dependencies(), arity: (6, 6), code: try_function_macro_route,
+        }));
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn try_function_macro_route(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.public_function_constructor || !e.trusted_bundled_dependencies_current() {
+        return Ok(None);
+    }
+    let [target, operands, environment, stack, results, machine] = args else { return Ok(None); };
+    if !identical(target, &e.globals["rbel/source-fn"]) {
+        return Ok(Some(dispatch_step(e, "rbel/apply-source-macro", args.to_vec())));
+    }
+    let Some([Value::Nil, globe]) = fixed_fields(machine) else { return Ok(None); };
+    let reference = e.globals["rbel/source-fn-shape"].clone();
+    let same = Primitive::FastLibrary.call(e, &[symbol("matches-syntax"), target.clone(), reference])?;
+    if matches!(same, Value::Nil) {
+        return Ok(Some(dispatch_step(e, "rbel/apply-source-macro", args.to_vec())));
+    }
+    let guard = e.fast_library(&[symbol("canonical-expansion"), stack.clone(), globe])?;
+    if matches!(guard, Value::Nil) { return Ok(None); }
+    Ok(Some(dispatch_step(e, "rbel/source-fn-handler", vec![
+        operands.clone(), environment.clone(), stack.clone(), results.clone(), machine.clone(),
+    ])))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod function_macro_route_tests {
+    use super::*;
+
+    #[test]
+    fn function_macro_route_calls_the_live_handler_with_original_state() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(reference) = &e.globals["rbel/reference-canonical-applym"] else { unreachable!() };
+        let plan = reference.aot.get().expect("canonical function macro route");
+        let target = e.globals["rbel/source-fn"].clone();
+        let parameters = list([symbol("parameter")]);
+        let operands = list([parameters, symbol("body")]);
+        let environment = list([Value::pair(symbol("captured"), symbol("visible"))]);
+        let stack = list([list([list([symbol("waiting")]), Value::Nil])]);
+        let prior = list([symbol("prior-result")]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let mut args = [target, operands, environment, stack, prior, machine];
+        let Some(Step::Call(handler, state)) = (plan.code)(&mut e, &args).unwrap() else { unreachable!() };
+        assert!(identical(&handler, &e.globals["rbel/source-fn-handler"]));
+        assert!(state.iter().zip(&args[1..]).all(|(actual, expected)| identical(actual, expected)));
+        let smark = e.globals["smark"].clone();
+        let replaced = list([list([smark, symbol("bind"), Value::pair(symbol("cons"), symbol("other"))]), Value::Nil]);
+        args[3] = list([replaced]);
+        assert!((plan.code)(&mut e, &args).unwrap().is_none());
+        args[0] = symbol("different-live-transformer");
+        let Some(Step::Call(fallback, state)) = (plan.code)(&mut e, &args).unwrap() else { unreachable!() };
+        assert!(identical(&fallback, &e.globals["rbel/apply-source-macro"]));
+        assert!(state.iter().zip(args.iter()).all(|(actual, expected)| identical(actual, expected)));
     }
 }

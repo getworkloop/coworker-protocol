@@ -19,6 +19,12 @@
 ; Only bridge rows with ordinary value arguments can run speculatively.
 (def rbel/region-dispatch (function bridges arguments)
   (let row (get function bridges id)
-    (if (and row (no (car (cddr row))))
+    (if (and row
+             (let callback (car (cddr row))
+               (or (no callback)
+                   (and (id callback 'third)
+                        (pair arguments)
+                        (pair (cdr arguments))
+                        (no (cddr arguments))))))
         (apply (cadr row) arguments)
         (err 'rbel-region-declined))))

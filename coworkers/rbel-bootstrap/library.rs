@@ -77,13 +77,14 @@ pub(super) struct Library {
     all: LibraryGuard,
     characters: LibraryGuard,
     binding_template: LibraryGuard,
+    source_templates: LibraryGuard,
     printer: LibraryGuard,
 }
 
 #[derive(Default)]
 struct LibraryGuard {
     expected: HashMap<Rc<str>, Value>,
-    checked: Option<(u64, bool)>,
+    checked: Option<(u64, Value, bool)>,
 }
 
 impl Library {
@@ -143,7 +144,10 @@ impl Library {
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
         library.all.expected = reachable_bindings(&bindings, roots.copied());
-        library.binding_template.expected = reachable_bindings(&bindings, ["letu", "spa", "spd"].into_iter());
+        library.binding_template.expected = reachable_bindings(&bindings, ["letu", "case", "zap", "uvar", "vmark", "cons", "append", "spa", "spd"].into_iter());
+        let syntax_helpers = ["letu", "bquote", "uvar", "vmark", "cons", "append", "spa", "spd"];
+        library.source_templates.expected = reachable_bindings(&bindings,
+            base::aot::SOURCE_MACRO_TEMPLATES.iter().map(|(name, _)| *name).chain(syntax_helpers));
         library.characters.expected = reachable_bindings(&bindings,
             ["rdc", "peek", "bitc", "forms", "locfns", "virfns"].into_iter());
         if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) =
@@ -176,6 +180,7 @@ impl Library {
         let library = Self::prepare(globals);
         pending.extend(library.all.expected.into_values());
         pending.extend(library.binding_template.expected.into_values());
+        pending.extend(library.source_templates.expected.into_values());
     }
 
     pub(super) fn initial_forms(&self, globe: &Value) -> bool {
@@ -184,8 +189,8 @@ impl Library {
                 bindings.get("forms").is_some_and(|actual| identical(actual, expected))))
     }
 
-    pub(super) fn matches(&mut self, revision: u64, globe: &Value) -> bool {
-        self.all.matches(revision, globe)
+    pub(super) fn matches(&mut self, globe: &Value) -> bool {
+        self.all.matches(globe)
     }
 
     fn predicate(&self, value: &Value) -> Option<Value> {
@@ -210,15 +215,39 @@ impl Library {
     }
 }
 
+// Bel pairs cannot cross threads. Use a shared epoch so a write to a pair
+// held by more than one evaluator invalidates all proofs watching it.
+const BINDING_HEAD: u8 = 1;
+const BINDING_TAIL: u8 = 2;
+
+thread_local! {
+    static BINDING_REVISION: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+fn watch_binding_fields(pair: &crate::Pair, fields: u8) {
+    pair.library_binding_fields.set(pair.library_binding_fields.get() | fields);
+}
+
+pub(super) fn notify_binding_write(pair: &crate::Pair, head: bool) {
+    let changed = if head { BINDING_HEAD } else { BINDING_TAIL };
+    if pair.library_binding_fields.get() & changed != 0 {
+        BINDING_REVISION.set(BINDING_REVISION.get() + 1);
+    }
+}
+
 impl LibraryGuard {
-    fn matches(&mut self, revision: u64, globe: &Value) -> bool {
-        if let Some((checked, valid)) = self.checked {
-            if checked == revision { return valid; }
+    fn matches(&mut self, globe: &Value) -> bool {
+        let revision = BINDING_REVISION.get();
+        if let Some((checked, root, valid)) = &self.checked {
+            if *checked == revision && identical(root, globe) {
+                return *valid;
+            }
         }
-        let valid = !self.expected.is_empty() && symbol_bindings(globe.clone()).is_some_and(|bindings|
-            self.expected.iter().all(|(name, expected)|
-                bindings.get(name).is_some_and(|actual| identical(actual, expected))));
-        self.checked = Some((revision, valid));
+        let valid = !self.expected.is_empty()
+            && collect_symbol_bindings(globe.clone(), Some(&self.expected)).is_some_and(|bindings|
+                self.expected.iter().all(|(name, expected)|
+                    bindings.get(name).is_some_and(|actual| identical(actual, expected))));
+        self.checked = Some((revision, globe.clone(), valid));
         valid
     }
 }
@@ -250,14 +279,26 @@ fn reachable_bindings<'a>(
     expected
 }
 
-fn symbol_bindings(mut entries: Value) -> Option<HashMap<Rc<str>, Value>> {
+fn symbol_bindings(entries: Value) -> Option<HashMap<Rc<str>, Value>> {
+    collect_symbol_bindings(entries, None)
+}
+
+fn collect_symbol_bindings(
+    mut entries: Value, guard: Option<&HashMap<Rc<str>, Value>>,
+) -> Option<HashMap<Rc<str>, Value>> {
     let mut seen = HashSet::new();
     let mut bindings = HashMap::new();
     while let Value::Pair(link) = entries {
         if !seen.insert(Rc::as_ptr(&link)) { return None; }
         let (cell, tail) = link.borrow().clone();
-        let Value::Pair(cell) = cell else { return None };
-        let cell = cell.borrow();
+        if guard.is_some() { watch_binding_fields(&link, BINDING_HEAD | BINDING_TAIL); }
+        let Value::Pair(pair) = cell else { return None };
+        let cell = pair.borrow();
+        if let Some(expected) = guard {
+            let watch_value = matches!(&cell.0, Value::Symbol(name) if expected.contains_key(name));
+            let fields = if watch_value { BINDING_HEAD | BINDING_TAIL } else { BINDING_HEAD };
+            watch_binding_fields(&pair, fields);
+        }
         if let Value::Symbol(name) = &cell.0 {
             bindings.entry(name.clone()).or_insert_with(|| cell.1.clone());
         }
@@ -342,10 +383,10 @@ fn region_stack(mut stack: Value, marker: &Value, source_mark: &Value) -> Option
 
 impl Evaluator {
     #[cfg(rbel_startup_images)]
-    pub(in crate::eval) fn binding_template_allowed(&mut self, stack: &Value, globe: &Value) -> bool {
-        self.stable_printer_spelling()
-            && identical(globe, &self.globals["globe"])
-            && self.library.binding_template.matches(self.expansion_revision, globe)
+    pub(in crate::eval) fn binding_template_allowed(&mut self, stack: &Value, globe: &Value, from_source: bool) -> bool {
+        let current = self.stable_printer_spelling() && identical(globe, &self.globals["globe"]);
+        let guard = if from_source { &mut self.library.source_templates } else { &mut self.library.binding_template };
+        current && guard.matches(globe)
             && ordinary_stack(stack.clone(), &self.globals["smark"])
     }
 
@@ -356,7 +397,7 @@ impl Evaluator {
                 // their helpers; marked syntax writes invalidate this shortcut.
                 // Dynamic bindings use the ordinary expansion path.
                 return Ok(if self.stable_printer_spelling() && identical(globe, &self.globals["globe"])
-                    && self.library.matches(self.expansion_revision, globe)
+                    && self.library.matches(globe)
                     && ordinary_stack(stack.clone(), &self.globals["smark"]) {symbol("t")} else {Value::Nil});
             }
         }
@@ -369,7 +410,7 @@ impl Evaluator {
                 .and_then(|state| state.dependencies)
                 != Some(self.compiler_dependencies())
                 || !identical(globe, &self.globals["globe"])
-                || !self.library.all.matches(self.expansion_revision, globe)
+                || !self.library.all.matches(globe)
             {
                 return Ok(Value::Nil);
             }
@@ -421,7 +462,7 @@ impl Evaluator {
             } else {
                 &mut self.library.all
             };
-            if !identical(globe, &self.globals["globe"]) || !guard.matches(self.expansion_revision, globe) {
+            if !identical(globe, &self.globals["globe"]) || !guard.matches(globe) {
                 return Ok(Value::Nil);
             }
         }
@@ -1013,5 +1054,45 @@ mod withs_expansion_tests {
             crate::assert_value(&field(original, 0), "(quote first)");
             crate::assert_value(&field(second_body, 0), "(quote first)");
         }
+    }
+}
+
+#[cfg(test)]
+mod library_binding_revision_tests {
+    use super::*;
+
+    #[test]
+    fn library_dependency_proofs_follow_spines_renames_and_expected_values() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let name = symbol("required");
+        let expected = symbol("expected");
+        let required = Value::pair(name.clone(), expected.clone());
+        let unrelated = Value::pair(symbol("data"), symbol("before"));
+        let first = list([unrelated.clone(), required.clone()]);
+        let mut guard = LibraryGuard {
+            expected: HashMap::from([(Rc::from("required"), expected.clone())]),
+            ..LibraryGuard::default()
+        };
+        assert!(guard.matches(&first));
+        let checked = BINDING_REVISION.get();
+        e.runtime_call("xdr", vec![unrelated.clone(), symbol("after")]).unwrap();
+        assert_eq!(BINDING_REVISION.get(), checked);
+        assert!(guard.matches(&first));
+
+        e.runtime_call("xar", vec![unrelated, name.clone()]).unwrap();
+        assert_ne!(BINDING_REVISION.get(), checked);
+        assert!(!guard.matches(&first));
+        let other = list([required.clone()]);
+        assert!(guard.matches(&other));
+        e.runtime_call("xdr", vec![required, symbol("changed")]).unwrap();
+        assert!(!guard.matches(&other));
+
+        let repaired = Value::pair(name, expected);
+        let malformed = list([symbol("not-a-row")]);
+        assert!(!guard.matches(&malformed));
+        e.runtime_call("xar", vec![malformed.clone(), repaired]).unwrap();
+        assert!(guard.matches(&malformed));
+        e.runtime_call("xdr", vec![malformed.clone(), symbol("not-a-spine")]).unwrap();
+        assert!(!guard.matches(&malformed));
     }
 }

@@ -696,6 +696,19 @@ class Lower:
                 f"fn {function}_rest(evaluator: &mut Evaluator, mut v_0: Value) -> Result<{result_type}> {{",
             ])
             return out + body + ["}", ""]
+        if self.name == "ev":
+            out.extend([
+                "    if let Some(step) = try_source_body_expression(evaluator, args) {",
+                "        return Ok(Some(step));",
+                "    }",
+            ])
+        if self.name == "rbel/gets-text-entry":
+            out.extend([
+                "    #[cfg(rbel_startup_images)]",
+                "    if let Some(entry) = try_indexed_text_entry(evaluator, args) {",
+                "        return Ok(entry);",
+                "    }",
+            ])
         if self.name == "public-plan-cell":
             assert list(self.params) == ["key", "entries", "fuel"]
             assert form == ["if", ["no", "entries"], "nil", ["no", "fuel"],
@@ -1153,7 +1166,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-dispatch.bel': 'eb44adfeaec5e85e71ec4d1726aa75318d1174d310c32131731c3f6e43823fda',
     'areas/rbel/bootstrap-fences.bel': '2290d8c316a3840c3986724d97524f07938eca20fed5f60bc6e0d91d52081bcc',
     'areas/rbel/bootstrap-io.bel': '193a36158bfb70dbcf49695840d4cb7eac4bf1df4529af42db4078d7f0803b4d',
-    'areas/rbel/bootstrap-library.bel': '75d6eeeb51bf20fdec398d631a8bbe676c262a29a734f26ef761855c03cd6737',
+    'areas/rbel/bootstrap-library.bel': '8cda302c6153dd2b7514049d197a5a3f25c774e98020520dde868fdfb2180c23',
     'areas/rbel/bootstrap-numeric.bel': 'f80bde04faf1d838357360d070045f852e7a478ea6a9a6537d5c5252ab4ceefe',
     'areas/rbel/bootstrap-optimizer.bel': '819457edea2014bd5bc77bfca38f760d39ecb5123375a983e3a75f393c73cc8e',
     'areas/rbel/bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
@@ -1255,6 +1268,262 @@ def render():
         return [found for index, child in enumerate(form)
                 for found in future_paths(child, path + "d" * index + "a")]
 
+    # The pure operator evaluation is compiled as one prefix only when the
+    # source dispatcher and its skipped continuations are the original group.
+    out.extend([
+        "fn canonical_symbol_call_prefix(e: &Evaluator) -> bool {",
+        '    if !matches!(e.globals.get("rbel/fast-library"), Some(Value::Primitive(Primitive::FastLibrary))) {',
+        "        return false;",
+        "    }",
+        "    let read = |source| crate::Reader::new(source).read_one().ok();",
+        "    [",
+    ])
+    reference_members = [
+        ("evcall", "rbel/source-evcall"), ("vref", "rbel/reference-vref"),
+        ("ev", "ev"), ("mev", "mev"), ("evmark", "evmark"), ("lookup", "lookup"),
+        ("inwhere", "inwhere"), ("binding", "binding"), ("literal", "literal"),
+        ("variable", "variable"),
+    ]
+    expected_members = [(alias, *read_active_reference(name)) for name, alias in reference_members]
+    expected_members.extend((name, *read_optimizer_helper(name, source)) for name, source in [
+        ("vref", "bootstrap-assignment.bel"), ("rbel/public-form", "bootstrap-io.bel"),
+    ])
+    for name, params, body in expected_members:
+        out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
+                   for x in (name, syntax(params), syntax(body))) + "),")
+    out.extend([
+        "    ].iter().all(|(name, params, body)| {",
+        "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
+        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "            && closure.lexical.other_locals.is_empty()",
+        "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
+        "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "    })",
+        "}",
+    ])
+    params, body = read_optimizer_helper("evcall", "bootstrap-io.bel")
+    optional_table.append("    (" + ", ".join([
+        '"evcall"', "(5, 5)", json.dumps(syntax(params)), json.dumps(syntax(body)),
+        "Some(try_symbol_call_prefix)", "true", "&[]", "Some(canonical_symbol_call_prefix)",
+    ]) + "),")
+    dispatch_helpers = (
+        "rbel/expand-sequence-tail", "rbel/expansion-reverse", "rbel/copy-expansion-spine",
+        "rbel/expand-sequence", "rbel/expand-bindings", "rbel/expand-canonical-macro",
+    )
+    optimizer_helpers.update(dispatch_helpers)
+    region_globals.update(
+        "rbel/canonical-" + name for name in ("let", "with", "withs", "and", "or", "do", "vmark")
+    )
+    wrappers = (root / "areas/rbel/bootstrap-io.bel").read_text()
+    declarations = [parse(iter(tokens(wrappers[match.start():])))
+                    for match in re.finditer(r"(?m)^\(def applym(?=\s)", wrappers)]
+    _sequence, _function, (_, _, parameters, macro_dispatch) = declarations
+    out.extend([
+        "fn canonical_macro_dispatch_source(e: &Evaluator) -> bool {",
+        '    if !matches!(e.globals.get("rbel/fast-library"), Some(Value::Primitive(Primitive::FastLibrary))) {',
+        "        return false;",
+        "    }",
+        "    let read = |source| crate::Reader::new(source).read_one().ok();",
+        "    [",
+    ])
+    sources = [(name, *read_optimizer_helper(name, "bootstrap-io.bel")) for name in dispatch_helpers]
+    for name, params, body in sources:
+        out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
+                   for x in (name, syntax(params), syntax(body))) + "),")
+    out.extend([
+        "    ].iter().all(|(name, params, body)| {",
+        "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
+        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "            && closure.lexical.other_locals.is_empty()",
+        "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
+        "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "    })",
+        "}",
+    ])
+    for name in dispatch_helpers:
+        out.extend(lower_optimizer_helper(name, "bootstrap-io.bel"))
+    optional_table.append("    (" + ", ".join([
+        '"applym"', "(6, 6)", json.dumps(syntax(parameters)), json.dumps(syntax(macro_dispatch)),
+        "Some(try_canonical_macro_dispatch)", "true", "&[]", "Some(canonical_macro_dispatch_source)",
+    ]) + "),")
+    out.extend([
+        "fn canonical_plain_closure_binding_source(e: &Evaluator) -> bool {",
+        "    let read = |source| crate::Reader::new(source).read_one().ok();",
+        "    [",
+    ])
+    for name in ("pass", "destructure", "literal", "variable", "mev", "ev", "evmark"):
+        params, body = read_active_reference(name)
+        out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
+                   for x in (name, syntax(params), syntax(body))) + "),")
+    out.extend([
+        "    ].iter().all(|(name, params, body)| {",
+        "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
+        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "            && closure.lexical.other_locals.is_empty()",
+        "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
+        "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "    })",
+        "}",
+    ])
+    params, body = read_active_reference("applyclo")
+    optional_table.append("    (" + ", ".join([
+        '"applyclo"', "(7, 7)", json.dumps(syntax(params)), json.dumps(syntax(body)),
+        "Some(try_plain_closure_binding)", "true", "&[]", "Some(canonical_plain_closure_binding_source)",
+    ]) + "),")
+    operator_parameters, operator_source = read_active_reference("evcall")
+    ((operator_formals, operator_body),) = future_paths(operator_source)
+    operator_slot = literal_count
+    literal_count += 2
+    out.extend([
+        f"const OPERATOR_FUTURE_PARAMS: usize = {operator_slot};",
+        f"const OPERATOR_FUTURE_BODY: usize = {operator_slot + 1};",
+    ])
+    refs = f"&[({operator_slot}, {json.dumps(operator_formals)}), ({operator_slot + 1}, {json.dumps(operator_body)})]"
+    optional_table.append("    (" + ", ".join([
+        '"rbel/source-evcall"', "(5, 5)", json.dumps(syntax(operator_parameters)),
+        json.dumps(syntax(operator_source)), "None", "true", refs, "None",
+    ]) + "),")
+
+    assignment = (root / "areas/rbel/bootstrap-assignment.bel").read_text()
+    matcher = re.search(r"(?m)^\(form rbel/source-body(?=\s)", assignment)
+    assert matcher
+    form, source_name, source_parameters, source_body = parse(iter(tokens(assignment[matcher.start():])))
+    assert (form, source_name) == ("form", "rbel/source-body")
+    out.extend([
+        "fn canonical_source_body(e: &Evaluator) -> bool {",
+        '    let Some(forms) = e.globals.get("forms") else { return false; };',
+        '    let Some(entry) = live_association(&symbol("rbel/source-body"), forms.clone()) else { return false; };',
+        "    let Ok(Value::Closure(handler)) = pair_field(&entry, false) else { return false; };",
+        '    let Some(mark) = e.globals.get("rbel/source-mark") else { return false; };',
+        '    let Some(smark) = e.globals.get("smark") else { return false; };',
+        "    if identical(mark, smark) || !protected_syntax(mark) || !protected_syntax(smark) {",
+        "        return false;",
+        "    }",
+        "    let read = |source| crate::Reader::new(source).read_one().ok();",
+        "    protected_closure_source(&handler) && handler.lexical.local_pair.iter().all(Option::is_none)",
+        "        && handler.lexical.other_locals.is_empty()",
+        "        && read(" + json.dumps(syntax(source_parameters)) + ").is_some_and(|expected| same_syntax(&expected, &handler.parameters))",
+        "        && read(" + json.dumps(syntax(source_body)) + ").is_some_and(|expected| same_syntax(&expected, &handler.body))",
+        "}",
+    ])
+    args, source = read_optimizer_helper("rbel/source-frame", "bootstrap-assignment.bel")
+    optional_table.append("    (" + ", ".join([
+        '"rbel/source-frame"', "(2, 2)", json.dumps(syntax(args)), json.dumps(syntax(source)),
+        "Some(try_source_frame)", "true", "&[]", "Some(canonical_source_body)",
+    ]) + "),")
+    out.extend([
+        "fn canonical_variable_access_source(e: &Evaluator) -> bool {",
+        "    let read = |source| crate::Reader::new(source).read_one().ok();",
+        "    [",
+    ])
+    for original, bound in [
+        ("vref", "rbel/reference-vref"), ("inwhere", "inwhere"),
+        ("lookup", "lookup"), ("mev", "mev"),
+    ]:
+        params, body = read_active_reference(original)
+        out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
+                   for x in (bound, syntax(params), syntax(body))) + "),")
+    out.extend([
+        "    ].iter().all(|(name, params, body)| {",
+        "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
+        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "            && closure.lexical.other_locals.is_empty()",
+        "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
+        "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "    })",
+        "}",
+    ])
+    variable_parameters, variable_body = read_optimizer_helper("vref", "bootstrap-assignment.bel")
+    optional_table.append("    (" + ", ".join([
+        '"vref"', "(5, 5)", json.dumps(syntax(variable_parameters)), json.dumps(syntax(variable_body)),
+        "Some(try_variable_access)", "true", "&[]", "Some(canonical_variable_access_source)",
+    ]) + "),")
+    # Certify the existing source-aware function constructor and its
+    # canonical branch. The predicate leaves other operator paths intact.
+    wrappers = (root / "areas/rbel/bootstrap-io.bel").read_text()
+    constructors = [parse(iter(tokens(wrappers[match.start():])))
+                    for match in re.finditer(r"(?m)^\(def applym(?=\s)", wrappers)]
+    _, original_fn, current_dispatch = constructors
+    def read_form_handler(file, name):
+        source = (root / "areas/rbel" / file).read_text()
+        match = re.search(r"(?m)^\(form " + name + r"(?=\s)", source)
+        assert match
+        _, _, parameters, body = parse(iter(tokens(source[match.start():])))
+        return parameters, body
+    out.extend([
+        "#[cfg(rbel_startup_images)]",
+        "pub(in crate::eval) fn canonical_immediate_public_function(e: &Evaluator) -> bool {",
+        "    let read = |source| crate::Reader::new(source).read_one().ok();",
+        "    [",
+    ])
+    for name, (params, body) in [
+        ("rbel/reference-canonical-applym", original_fn[2:]),
+        ("applym", current_dispatch[2:]),
+        ("rbel/source-fn-handler", read_form_handler("bootstrap-assignment.bel", "fn")),
+        ("rbel/reference-fn-form", read_form_handler("bootstrap-library.bel", "fn")),
+    ]:
+        out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
+                   for x in (name, syntax(params), syntax(body))) + "),")
+    out.extend([
+        "    ].iter().all(|(name, params, body)| {",
+        "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
+        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "            && closure.lexical.other_locals.is_empty()",
+        "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
+        "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "    })",
+        "}",
+    ])
+    out.extend([
+        "fn canonical_call_source_adapter(e: &Evaluator) -> bool {",
+        "    let read = |source| crate::Reader::new(source).read_one().ok();",
+        "    [",
+    ])
+    for name in ("rbel/source-call", "rbel/stack-source", "rbel/source-frame"):
+        params, body = read_optimizer_helper(name, "bootstrap-assignment.bel")
+        out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
+                   for x in (name, syntax(params), syntax(body))) + "),")
+    out.extend([
+        "    ].iter().all(|(name, params, body)| {",
+        "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
+        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "            && closure.lexical.other_locals.is_empty()",
+        "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
+        "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "    })",
+        "}",
+    ])
+    branch_matches = [
+        name[match.start():]
+        for name in re.findall(r"^\x60\x60\x60rbel code runtime\n(.*?)^\x60\x60\x60$", (root / "areas/rbel/bel.rbel.md").read_text(), re.M | re.S)
+        if (match := re.search(r"(?m)^\(form if(?=\s)", name))
+    ]
+    assert len(branch_matches) == 1
+    _, _, branch_params, branch_body = parse(iter(tokens(branch_matches[0])))
+    ((branch_future_params, branch_future_body),) = future_paths(branch_body)
+    start_slot = literal_count
+    literal_count += 2
+    out.extend([
+        "#[cfg(rbel_startup_images)]",
+        f"const BRANCH_FUTURE_PARAMETERS: usize = {start_slot};",
+        "#[cfg(rbel_startup_images)]",
+        f"const BRANCH_FUTURE_BODY: usize = {start_slot + 1};",
+        "#[cfg(rbel_startup_images)]",
+        f"const BRANCH_FUTURE_PARAMETERS_PATH: &str = {json.dumps(branch_future_params)};",
+        "#[cfg(rbel_startup_images)]",
+        f"const BRANCH_FUTURE_BODY_PATH: &str = {json.dumps(branch_future_body)};",
+        "#[cfg(rbel_startup_images)]",
+        "fn canonical_public_branch_source(handler: &super::Closure) -> bool {",
+        "    let read = |source| crate::Reader::new(source).read_one().ok();",
+        "    read(" + json.dumps(syntax(branch_params)) + ").is_some_and(|value| same_syntax(&value, &handler.parameters))",
+        "        && read(" + json.dumps(syntax(branch_body)) + ").is_some_and(|value| same_syntax(&value, &handler.body))",
+        "}",
+    ])
+    resume_params, resume_body = read_active_reference("if2")
+    optional_table.append("    (" + ", ".join([
+        '"if2"', "(5, 5)", json.dumps(syntax(resume_params)), json.dumps(syntax(resume_body)),
+        "Some(try_resume_public_branch)", "true", "&[]", "None",
+    ]) + "),")
     source_params, source_body = read_optimizer_helper("evcall2", "bootstrap-assignment.bel")
     reference_params, reference_body = read_active_reference("evcall2")
     ((future_params, future_body),) = future_paths(reference_body)
@@ -1271,7 +1540,8 @@ def render():
     ]:
         optional_table.append("    (" + ", ".join([
             json.dumps(name), "(5, 5)", json.dumps(syntax(params)), json.dumps(syntax(body)),
-            f"Some({code})", "true", refs, "None",
+            f"Some({code})", "true", refs,
+            "Some(canonical_call_source_adapter)" if name == "evcall2" else "None",
         ]) + "),")
     out.extend([
         "fn canonical_quasiquote_family(e: &Evaluator) -> bool {",

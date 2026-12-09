@@ -176,6 +176,12 @@ pub(super) struct Evaluator {
     #[cfg(rbel_startup_images)]
     binding_template: Option<base::aot::BindingTemplate>,
     #[cfg(rbel_startup_images)]
+    public_leaf_quote: bool,
+    #[cfg(rbel_startup_images)]
+    public_function_constructor: bool,
+    #[cfg(rbel_startup_images)]
+    text_entry_index: Option<base::aot::TextEntryIndex>,
+    #[cfg(rbel_startup_images)]
     private_case: Option<base::aot::PrivateCase>,
     #[cfg(rbel_startup_images)]
     repl_field_bindings: Option<base::aot::ReplFieldBindings>,
@@ -456,7 +462,7 @@ impl Evaluator {
                 return false;
             }
             let globe = self.globals["globe"].clone();
-            self.library.matches(self.expansion_revision, &globe)
+            self.library.matches(&globe)
         }
         #[cfg(not(rbel_startup_images))]
         false
@@ -511,6 +517,11 @@ impl Evaluator {
                 self.short_circuit = base::aot::ShortCircuitMacros::certify(self);
                 self.fixed_quasiquote = base::aot::FixedQuasiquote::certify(self);
                 self.binding_template = base::aot::BindingTemplate::certify(self);
+                self.public_leaf_quote = base::aot::canonical_public_leaf_quote(self);
+                base::aot::install_public_branch(self);
+                self.public_function_constructor = base::aot::canonical_immediate_public_function(self);
+                base::aot::install_function_macro_route(self);
+                base::aot::install_public_function_constructor(self);
                 self.private_case = base::aot::PrivateCase::certify(self);
             }
         }
