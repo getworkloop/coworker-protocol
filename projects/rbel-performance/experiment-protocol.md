@@ -47,6 +47,27 @@ Give each distinct, repeatable bottleneck a representative case in the [benchmar
 
 Work first on the components that account for the most total time. For example, if ten distinct small operations each take 10 ms, track all ten against the 1 ms target. When several share a VM cost, try one general change and measure each affected case. Optimize the caller itself when the profile attributes substantial time to its own work, such as redundant calls. After each confirmed change, rerun the original workload and rank the remaining costs again.
 
+### Trace a slow or blocked REPL operation
+
+Use runtime tracing to find where an operation spends time before changing the caller. In an initialized REPL, start a trace with a new file path. [RBel runtime tracer](https://github.com/getworkloop/coworker-protocol/blob/2813e133c1659019a2067129e3bb74e333eefe83/areas/rbel/stdlib.rbel.md#live-runtime-trace)
+
+```lisp
+(std/trace/start "/tmp/rbel-request.tsv")
+```
+
+Follow the file from another terminal, then run the slow operation unchanged in the REPL. Stop tracing with `(std/trace/stop)` after it returns.
+
+```sh
+tail -f /tmp/rbel-request.tsv
+```
+
+- While the REPL is blocked, a `begin` row without its matching `end` shows a pending span. Follow the parent IDs to place it in the request. An open `io/wait-readable` under `subprocess/read-line` means RBel is waiting for pipe readability. Use the child's own diagnostics to investigate what it is doing during that wait.
+- Use monotonic timestamps and completed durations to account for the request. Separate the pipe poll from the rest of the line read, JSON conversion, and writes. Subtract nested intervals only once. Record the remaining time as unattributed until a narrower trace or benchmark identifies it.
+- Keep the raw TSV with the workload, revision, inputs, outcome, and tracing state in the experiment notes. The file is self-contained and can be copied or renamed. Span IDs are local to one file. The tracer omits argument and reply contents by default and emits a `truncated` row after 1,024 spans. An unfinished span in a capture from an exited process is incomplete evidence.
+- Use tracing for diagnosis and turn it off for baseline and candidate timings. Check the same result with tracing on and off and measure the observer's overhead separately. This tracer covers evaluation entry points and selected host operations. Use a narrower profile for individual Bel calls inside an entry.
+
+In the first Codex app-server capture, the pipe wait accounted for 298 of 302 ms during initialization and 1,831 of 1,847 ms during thread start. The thread-start trace also showed 9.38 ms between decoding a notification and issuing the next read. To measure that RBel-side path separately, replay 0, 1, and 10 prequeued JSONL notifications before the same checked reply. Exclude pipe setup and writes from the timer. Use the 1 ms bucket for 0 and 1 notifications and the 10 ms bucket for the burst. Report the marginal cost per notification alongside the case medians. [Adapter example](https://github.com/getworkloop/coworker-protocol/pull/140) · [Tracer implementation](https://github.com/getworkloop/coworker-protocol/pull/141)
+
 ## Capture newly discovered slow cases
 
 When profiling reveals a repeatable slow case that the existing suite misses, add a representative benchmark through its normal entry point. Use the public entry point for public behavior and the prepared bootstrap closure entry point for private VM call setup. Give the case a stable ID, fixed input and expected result. Prepare arguments, captures and input data outside the timed interval when measuring call overhead. Keep dynamic `lock` and `err` in the timed call when they are part of the observed path. For a compiler-admission case, verify the expected route and use a fresh template for each cold sample with a matching warm-reuse control. Run the same inputs on the baseline and candidate and record the reproducer and timings.
