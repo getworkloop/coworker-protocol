@@ -174,6 +174,8 @@ pub(super) struct Evaluator {
     #[cfg(rbel_startup_images)]
     fixed_quasiquote: Option<base::aot::FixedQuasiquote>,
     #[cfg(rbel_startup_images)]
+    private_case: Option<base::aot::PrivateCase>,
+    #[cfg(rbel_startup_images)]
     repl_field_bindings: Option<base::aot::ReplFieldBindings>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     compiled_literals: Vec<Value>,
@@ -506,6 +508,7 @@ impl Evaluator {
                 self.image_let = base::ImageLetMacros::certify(self);
                 self.short_circuit = base::aot::ShortCircuitMacros::certify(self);
                 self.fixed_quasiquote = base::aot::FixedQuasiquote::certify(self);
+                self.private_case = base::aot::PrivateCase::certify(self);
             }
         }
     }
