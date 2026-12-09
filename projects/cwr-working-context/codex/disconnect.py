@@ -20,6 +20,14 @@ def app_server(mode):
     thread = "fixture-thread"
     turn = "fixture-turn"
     starts = 0
+
+    def reject_server_request(method, request_id):
+        send({"id": request_id, "method": method,
+              "params": {"threadId": thread, "turnId": turn}})
+        response = json.loads(sys.stdin.readline())
+        assert response["id"] == request_id, response
+        assert response["error"]["code"] == -32601, response
+
     for line in sys.stdin:
         request = json.loads(line)
         request_id = request.get("id")
@@ -46,9 +54,11 @@ def app_server(mode):
                         assert params["sandbox"] == "read-only"
                         assert params["environments"] == []
                         assert params["runtimeWorkspaceRoots"] == []
-                else:
+                elif mode != "approvals":
                     assert params["config"]["web_search"] == "disabled"
                     assert params["config"]["features.shell_tool"] is False
+                if mode == "approvals":
+                    reject_server_request("item/commandExecution/requestApproval", request_id)
                 reply(request_id, {"thread": {"id": thread}})
             case "thread/inject_items":
                 call, result = request["params"]["items"]
@@ -66,6 +76,15 @@ def app_server(mode):
                 if mode == "before-turn":
                     return
                 reply(request_id, {})
+            case "turn/start" if mode == "approvals":
+                reject_server_request("item/commandExecution/requestApproval", "approval-before-ack")
+                reply(request_id, {"turn": {"id": turn}})
+                reject_server_request("item/fileChange/requestApproval", "approval-after-ack")
+                reject_server_request("item/unknown/request", "unknown-request")
+                send({"method": "item/completed", "params": {"threadId": thread, "turnId": turn,
+                    "item": {"type": "agentMessage", "text": "DONE"}}})
+                send({"method": "turn/completed", "params": {"threadId": thread,
+                    "turn": {"id": turn, "status": "completed"}}})
             case "turn/start":
                 assert request["params"]["input"] == []
                 reply(request_id, {"turn": {"id": turn}})
@@ -102,6 +121,13 @@ def verify():
         cwd=root,
         env=dict(os.environ, RBEL_CODEX=str(script), CWR_FIXTURE_DISCONNECT="settings"),
         check=True,
+    )
+    subprocess.run(
+        [root / "coworkers/bin/rbel", script.with_name("approvals.rbel.md")],
+        cwd=root,
+        env=dict(os.environ, RBEL_CODEX=str(script), CWR_FIXTURE_DISCONNECT="approvals"),
+        check=True,
+        timeout=30,
     )
     for mode in ("before-turn", "after-tool"):
         subprocess.run(

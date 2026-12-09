@@ -104,11 +104,20 @@ Initialization and thread setup use a 30-second deadline.
 (def codex-app-server/result (message)
   (or (codex-app-server/field message "result") (codex-app-server/fail 'codex-request-failed)))
 
+(def codex-app-server/reject-unsupported-request (message)
+  (codex-app-server/send
+    (list 'object (list "id" (codex-app-server/field message "id"))
+      (list "error" (list 'object (list "code" (list 'number "-32601"))
+        '("message" "Unsupported server request"))))))
+
 (def codex-app-server/call (method params)
   (withs (request (codex-app-server/request method params)
           deadline (rbel/deadline 30)
           message (codex-app-server/receive deadline))
     (while (and (no (id message 'timeout)) (no (codex-app-server/response-p message request)))
+      (if (and (codex-app-server/field message "method")
+               (codex-app-server/field message "id"))
+          (codex-app-server/reject-unsupported-request message))
       (set message (codex-app-server/receive deadline)))
     (if (id message 'timeout) (codex-app-server/fail 'codex-app-server-timed-out))
     (codex-app-server/result message)))
@@ -303,6 +312,8 @@ call ID with different input produces an unsuccessful result.
 
 The adapter holds early events for the thread until the acknowledgement
 identifies the active turn. It then matches replies and calls to that turn.
+Unsupported server requests, including approval requests, receive a protocol
+error rather than waiting indefinitely. This client does not grant approvals.
 
 ```rbel code=codex-receive-turn
 (def codex-app-server/terminal-failure (reason retain-thread)
@@ -331,7 +342,10 @@ identifies the active turn. It then matches replies and calls to that turn.
                     same-thread (= thread (codex-app-server/field params "threadId"))
                     completed (codex-app-server/field params "turn")
                     active (and turn same-thread (= turn (codex-app-server/field params "turnId"))))
-              (if (and (no turn) same-thread)
+              (if (and method (codex-app-server/field message "id")
+                       (no (= method "item/tool/call")))
+                    (codex-app-server/reject-unsupported-request message)
+                  (and (no turn) same-thread)
                     (set early (cons message early))
                   (= method "item/tool/call")
                     (codex-app-server/tool-call message params (and active (no finished)) tools callback)
