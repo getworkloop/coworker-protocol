@@ -1,71 +1,20 @@
 # The CWR coworker
 
-The runtime provides these actions for an explicitly included `cwr` coworker.
-They read the requesting coworker's conversation at its source checkpoint.
-The caller's grants and access to the underlying records still apply.
+The `cwr` coworker provides actions for reading shared conversation history
+and recovering the current request. A pack can include it explicitly and
+supply the grants for its software integration. Each read uses the requesting
+coworker's session, grants, and source checkpoint, so access to a conversation
+does not give access to other coworkers' private work.
 
-```rbel code=cwr-coworker
+```rbel code=cwr-coworker-runtime
 (load "runtime.rbel.md")
-
-(set cwr/tool-namespace-description "Coworker Runtime operations")
-
-(def cwr/context-contract (description fields)
-  (list '(capability read-resource)
-        (list 'description description)
-        (list 'input fields)
-        (list 'input_valid (fn (input) (std/field input 'parent)))
-        (list 'output_valid (fn (input output) (string (std/field output 'text))))))
-
-(set cwr/context-actions
-  (list
-    (list 'browse_conversation
-      (cwr/context-contract
-        "Read one earlier shared message by its index, starting at 1 for the oldest. Optional chunk offset starts at 0."
-        '((index (integer) (required) (minimum 1)) (offset (integer) (minimum 0)))))
-    (list 'browse_progress
-      (cwr/context-contract
-        "Read one earlier shared progress record by its index, starting at 1 for the oldest. Optional chunk offset starts at 0."
-        '((index (integer) (required) (minimum 1)) (offset (integer) (minimum 0)))))
-    (list 'read_current_request
-      (cwr/context-contract
-        "Recover the current invocation and full source after compaction. Optional chunk offset starts at 0."
-        '((offset (integer) (minimum 0)))))))
-
-(def cwr/context-handler (session invocation input)
-  (let (actor graph) (cwr/demo-session session)
-    (withs (latest (car (cwr/demo-state graph))
-            child (cadr (cddr (cwr/demo-read graph actor invocation latest)))
-            caller (std/field child 'caller_ref)
-            parent-ref (std/field input 'parent)
-            parent (cadr (cddr (cwr/demo-read graph caller parent-ref latest)))
-            integration (std/field parent 'execution_integration_ref)
-            caller-session (cwr/open-session (std/field (car graph) 'runtime_ref)
-                              graph caller integration)
-            grants (std/field child 'requested_grant_refs))
-      (if (no (and (= parent-ref (std/field child 'parent_invocation_ref))
-                   (id caller (std/field parent 'executor_ref))
-                   (id 'pending (std/field parent 'state))))
-          (err 'invalid-context-parent))
-      (let snapshot (cwr/working-snapshot caller-session parent-ref
-                       (std/field parent 'source_message_ref)
-                       (std/field parent 'conversation_ref) grants)
-        (list (list 'text
-          (cwr/working-browse caller-session snapshot
-            (append "cwr." (nom (std/field child 'action)))
-            input grants)))))))
-
-(set cwr/coworker
-  (cwp/define-coworker
-    (list '(ref cwr)
-          (list 'actions cwr/context-actions)
-          '(integrations ((cwr-software software action)))
-          '(default_integration cwr-software)
-          (list 'action_bindings
-            (map (fn ((name contract)) (list 'cwr-software name cwr/context-handler))
-                 cwr/context-actions)))))
 ```
 
-## Shared conversation reads
+## Read shared records
+
+`cwr/working-read` returns the data visible to a session at a checkpoint.
+`cwr/working-record` pairs that data with its reference, so a recipient can
+identify the original record.
 
 ```rbel code=cwr-working-read
 (def cwr/working-read (session ref at grants)
@@ -74,6 +23,13 @@ The caller's grants and access to the underlying records still apply.
 (def cwr/working-record (session ref at grants)
   (list (list 'ref ref) (list 'data (cwr/working-read session ref at grants))))
 ```
+
+## Encode records
+
+A record is delivered as JSON. When encoding an action's `input`, preserve
+symbols, characters, lists, and pairs with explicit type tags; ordinary record
+fields use their JSON representation. `cwr/working-record-text` encodes the
+result as text for delivery or chunking.
 
 ```rbel code=cwr-record-json
 (def cwr/working-json (value (o typed))
@@ -96,6 +52,25 @@ The caller's grants and access to the underlying records still apply.
   (json/encode (cwr/working-json record)))
 ```
 
+A typed symbol retains its type and spelling. Without typed encoding, it is a
+JSON string.
+
+```rbel example=cwr-working-json
+(cwr/working-json 'ready t)
+=> (array "symbol" "ready")
+
+(cwr/working-json 'ready)
+=> "ready"
+```
+
+## Select recent records
+
+The wake can include a bounded selection of recent records. Count each block
+as 100 encoded characters; `cwr/working-text-within` checks whether the whole
+text fits. `cwr/working-recent` reads the newest requested references at the
+checkpoint and keeps records of at most 2,000 encoded characters. Longer
+records can still be browsed.
+
 ```rbel code=cwr-recent-records
 (def cwr/working-text-within (text blocks)
   (while (and text (> blocks 0))
@@ -108,6 +83,24 @@ The caller's grants and access to the underlying records still apply.
     (map (fn (ref) (cwr/working-record-text (cwr/working-record session ref at grants)))
       (rev (first count (rev refs))))))
 ```
+
+A short record fits one block, but not a zero-block allowance.
+
+```rbel example=cwr-working-text-within
+(cwr/working-text-within "hello" 1)
+=> t
+
+(cwr/working-text-within "hello" 0)
+=> nil
+```
+
+## Capture the source checkpoint
+
+A response sees shared messages and progress as they stood when its source
+message arrived. Read the response invocation and its original request at
+admission. The source must be the last message at that checkpoint. The
+snapshot contains the checkpoint, earlier message references, progress
+references, and the current invocation, request, and source records.
 
 ```rbel code=cwr-source-snapshot
 (def cwr/working-snapshot (session parent source conversation grants)
@@ -124,6 +117,14 @@ The caller's grants and access to the underlying records still apply.
                       (list 'input request))
                 current))))
 ```
+
+## Browse the snapshot
+
+A browse call reads one earlier message or progress record by its one-based
+index. An offset selects a 300-character chunk of the encoded record, starting
+at zero. The response provides the text, a next offset when more is available,
+and a flag if the maximum offset is reached. Recovering the current request
+uses the same chunk format. Each call checks the requesting session's read grant.
 
 ```rbel code=cwr-browse-records
 (def cwr/working-chunk (value offset)
@@ -153,4 +154,95 @@ The caller's grants and access to the underlying records still apply.
               (cwr/working-chunk
                 (cwr/working-record session (nth index records) at grants) offset)
               (err 'shared-message-index-unavailable))))))
+```
+
+## Define context actions
+
+Each action requires `read-resource`, names its input fields, and returns text.
+The runtime supplies the parent response reference in the action input. The
+namespace description and action descriptions travel with these declarations
+when an integration exposes the actions as tools.
+
+```rbel code=cwr-context-contract
+(set cwr/tool-namespace-description "Coworker Runtime operations")
+
+(def cwr/context-contract (description fields)
+  (list '(capability read-resource)
+        (list 'description description)
+        (list 'input fields)
+        (list 'input_valid (fn (input) (std/field input 'parent)))
+        (list 'output_valid (fn (input output) (string (std/field output 'text))))))
+```
+
+The two browse actions take an index and optional offset. Recovering the
+current request takes only the optional offset.
+
+```rbel code=cwr-context-actions
+(set cwr/context-actions
+  (list
+    (list 'browse_conversation
+      (cwr/context-contract
+        "Read one earlier shared message by its index, starting at 1 for the oldest. Optional chunk offset starts at 0."
+        '((index (integer) (required) (minimum 1)) (offset (integer) (minimum 0)))))
+    (list 'browse_progress
+      (cwr/context-contract
+        "Read one earlier shared progress record by its index, starting at 1 for the oldest. Optional chunk offset starts at 0."
+        '((index (integer) (required) (minimum 1)) (offset (integer) (minimum 0)))))
+    (list 'read_current_request
+      (cwr/context-contract
+        "Recover the current invocation and full source after compaction. Optional chunk offset starts at 0."
+        '((offset (integer) (minimum 0)))))))
+```
+
+## Handle a context action
+
+The handler verifies that the action belongs to the pending response and that
+the caller is its executor. It opens the caller's integration session, then
+reads the snapshot under the grants recorded on the action. This preserves
+the caller's access checks when `cwr` executes the request.
+
+```rbel code=cwr-context-handler
+(def cwr/context-handler (session invocation input)
+  (let (actor graph) (cwr/demo-session session)
+    (withs (latest (car (cwr/demo-state graph))
+            child (cadr (cddr (cwr/demo-read graph actor invocation latest)))
+            caller (std/field child 'caller_ref)
+            parent-ref (std/field input 'parent)
+            parent (cadr (cddr (cwr/demo-read graph caller parent-ref latest)))
+            integration (std/field parent 'execution_integration_ref)
+            caller-session (cwr/open-session (std/field (car graph) 'runtime_ref)
+                              graph caller integration)
+            grants (std/field child 'requested_grant_refs))
+      (if (no (and (= parent-ref (std/field child 'parent_invocation_ref))
+                   (id caller (std/field parent 'executor_ref))
+                   (id 'pending (std/field parent 'state))))
+          (err 'invalid-context-parent))
+      (let snapshot (cwr/working-snapshot caller-session parent-ref
+                       (std/field parent 'source_message_ref)
+                       (std/field parent 'conversation_ref) grants)
+        (list (list 'text
+          (cwr/working-browse caller-session snapshot
+            (append "cwr." (nom (std/field child 'action)))
+            input grants)))))))
+```
+
+## Declare the coworker
+
+The `cwr` coworker binds its context actions to the software handler. A pack
+can include this declaration and install the `software` action adapter. The
+[working-context fixture](../../projects/cwr-working-context/codex/fixture.rbel.md)
+shows the coworker, adapter, and grants assembled into a graph; the
+[context check](../../projects/cwr-working-context/codex/context-check.rbel.md)
+exercises browsing and denied access.
+
+```rbel code=cwr-coworker
+(set cwr/coworker
+  (cwp/define-coworker
+    (list '(ref cwr)
+          (list 'actions cwr/context-actions)
+          '(integrations ((cwr-software software action)))
+          '(default_integration cwr-software)
+          (list 'action_bindings
+            (map (fn ((name contract)) (list 'cwr-software name cwr/context-handler))
+                 cwr/context-actions)))))
 ```
