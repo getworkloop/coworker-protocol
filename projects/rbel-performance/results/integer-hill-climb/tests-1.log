@@ -1,0 +1,23 @@
+
+running 15 tests
+test eval::base::large_integer_tests::map_scan_stops_at_the_shortest_input ... ok
+test eval::base::large_integer_tests::membership_guard_follows_comparison_order_and_declines_uncertainty ... ok
+test eval::base::large_integer_tests::compact_scanners_validate_digits_and_find_nested_values ... ok
+test eval::base::large_integer_tests::compact_scanners_terminate_on_cyclic_and_mutated_values ... ok
+test eval::base::large_integer_tests::optimization_scan_declines_on_budget_exhaustion ... ok
+test eval::base::large_integer_tests::compact_equality_scan_preserves_short_circuit_and_cycles ... ok
+test eval::base::large_integer_tests::full_scan_handles_long_shared_cyclic_and_improper_spines ... ok
+test json::tests::preserves_large_integer_digits_in_nested_json ... ok
+warning: rbel/integer/compact? was first assigned in bel.rbel.md:39 and overwritten from an unknown source
+test eval::base::large_integer_tests::private_predicate_rebinding_does_not_split_number_recognition ... ok
+test eval::base::large_integer_tests::compact_membership_does_not_bypass_equality_inside_boolean_forms ... ok
+test eval::base::large_integer_tests::captured_compact_membership_uses_public_equality ... ok
+test eval::base::large_integer_tests::documented_large_integer_examples_run ... ok
+test eval::base::large_integer_tests::callback_membership_does_not_bypass_compact_equality ... ok
+test eval::base::large_integer_tests::long_callback_inputs_preserve_compact_values_and_effect_order ... ok
+test eval::base::large_integer_tests::fresh_bootstrap_installs_compact_equality ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 349 filtered out; finished in 24.57s
+
+
+exit=0

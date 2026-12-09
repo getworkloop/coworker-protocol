@@ -1,0 +1,262 @@
+[
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(list (number '(lit num (+ (t t) (t)) (+ nil (t)))) (int '(lit num (+ (t t) (t)) (+ nil (t)))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t t)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(number '(lit num (+ (t t) (t))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(number '(lit num (+ (t t) (t)) (+ nil (t)) extra))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(number '(lit num (+ (t t) (t)) (+ nil (t)) . tail))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(number '(lit num (+ (t t) (t) extra) (+ nil (t))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(number '(lit num (+ (t t) (t) . tail) (+ nil (t))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(list (number '(lit num (+ (t t) (t t)) (+ nil (t)))) (int '(lit num (+ (t t) (t t)) (+ nil (t)))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t nil)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(list (number '(lit num (+ (t t) (t)) (+ (t) (t)))) (int '(lit num (+ (t t) (t)) (+ (t) (t)))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t nil)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(let tail '(t t) (let n (list 'lit 'num (list '+ (join t tail) (list t)) (list '+ nil (list t))) (list (number n) (int n))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t t)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(dyn = (fn args nil) (list (number '(lit num (+ (t t) (t)) (+ nil (t)))) (int '(lit num (+ (t t) (t)) (+ nil (t))))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(nil nil)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(dyn litnum (fn args 'other) (list (number '(lit num (+ (t t) (t)) (+ nil (t)))) (int '(lit num (+ (t t) (t)) (+ nil (t))))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t t)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(dyn i1 '(t t) (list (number '(lit num (+ (t t) (t)) (+ nil (t)))) (int '(lit num (+ (t t) (t)) (+ nil (t))))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t nil)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "aot": true,
+    "expression": "(dyn srzero '(+ (t) (t)) (list (number '(lit num (+ (t t) (t)) (+ nil (t)))) (int '(lit num (+ (t t) (t)) (+ nil (t))))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t nil)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(list (number '(lit num (+ (t t) (t)) (+ nil (t)))) (int '(lit num (+ (t t) (t)) (+ nil (t)))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t t)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(number '(lit num (+ (t t) (t))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(number '(lit num (+ (t t) (t)) (+ nil (t)) extra))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(number '(lit num (+ (t t) (t)) (+ nil (t)) . tail))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(number '(lit num (+ (t t) (t) extra) (+ nil (t))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(number '(lit num (+ (t t) (t) . tail) (+ nil (t))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(list (number '(lit num (+ (t t) (t t)) (+ nil (t)))) (int '(lit num (+ (t t) (t t)) (+ nil (t)))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t nil)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(list (number '(lit num (+ (t t) (t)) (+ (t) (t)))) (int '(lit num (+ (t t) (t)) (+ (t) (t)))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t nil)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(let tail '(t t) (let n (list 'lit 'num (list '+ (join t tail) (list t)) (list '+ nil (list t))) (list (number n) (int n))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t t)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(dyn = (fn args nil) (list (number '(lit num (+ (t t) (t)) (+ nil (t)))) (int '(lit num (+ (t t) (t)) (+ nil (t))))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(nil nil)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(dyn litnum (fn args 'other) (list (number '(lit num (+ (t t) (t)) (+ nil (t)))) (int '(lit num (+ (t t) (t)) (+ nil (t))))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t t)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(dyn i1 '(t t) (list (number '(lit num (+ (t t) (t)) (+ nil (t)))) (int '(lit num (+ (t t) (t)) (+ nil (t))))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t nil)\n",
+      "stderr": ""
+    }
+  },
+  {
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "aot": true,
+    "expression": "(dyn srzero '(+ (t) (t)) (list (number '(lit num (+ (t t) (t)) (+ nil (t)))) (int '(lit num (+ (t t) (t)) (+ nil (t))))))",
+    "outcome": {
+      "exit": 0,
+      "stdout": "(t nil)\n",
+      "stderr": ""
+    }
+  }
+]
