@@ -10,23 +10,23 @@ CWR turns JSON object keys into Bel symbols and reads decimal integer text
 as Bel integers so the action validator can check it.
 
 ```rbel code=model-tools
-(def cwr/model/tool/number (value)
+(def cwr/model/tool/number/convert (value)
   (if (and (pair value) (id 'number (car value)))
       (let text (cadr value)
         (let digits (if (id \- (car text)) (cdr text) text)
           (if (and digits (all digit digits)) (read (list text)) value)))
       value))
 
-(def cwr/model/tool/input (arguments)
+(def cwr/model/tool/input/convert (arguments)
   (if (no (and (pair arguments) (id 'object (car arguments))))
       (err 'expected-tool-argument-object))
-  (map (fn ((name value)) (list (sym name) (cwr/model/tool/number value)))
+  (map (fn ((name value)) (list (sym name) (cwr/model/tool/number/convert value)))
        (cdr arguments)))
 
 ```
 
 ```rbel example=model-tool-input
-(cwr/model/tool/input '(object ("sides" 6)))
+(cwr/model/tool/input/convert '(object ("sides" 6)))
 => ((sides 6))
 ```
 
@@ -51,7 +51,7 @@ An optional trace reports the admission and outcome with both invocation IDs.
 (def cwr/model/tool/run (session parent name call-id arguments
                          request-grants execution-grants read-grants (o trace))
   (withs (tool (cwr/resolve-tool session)
-          input (cwr/model/tool/input arguments)
+          input (cwr/model/tool/input/convert arguments)
           invocation (cwr/request-tool session parent name call-id input request-grants)
           record (std/field (cwr/read-resource session invocation 'latest read-grants) 'data)
           actor (car (cwr/demo-session session)))

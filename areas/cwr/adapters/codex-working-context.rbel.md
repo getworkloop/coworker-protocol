@@ -103,7 +103,7 @@ invocation path. Failures return the recorded reason.
   (eif result
        (if (cwr/context-tool-action name)
            (let outcome (cwr/invoke-context-action session parent (cwr/context-tool-action name)
-                            call-id (cwr/model/tool/input args) read-grants)
+                            call-id (cwr/model/tool/input/convert args) read-grants)
                (list (= 200 (std/field outcome 'status_code))
                      (or (std/field (std/field outcome 'result) 'text)
                          (prs (std/field outcome 'result)))))
