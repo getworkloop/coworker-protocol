@@ -1,0 +1,72 @@
+//! Opt-in, bounded snapshots served independently of the evaluator thread.
+#[cfg(unix)]
+mod native {
+    use std::io::Write;
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    use std::os::unix::net::UnixListener;
+    use std::path::PathBuf;
+    use std::sync::{Mutex, OnceLock};
+    use std::time::Instant;
+
+    struct Frame { label: String, started: Instant }
+    struct State { frames: Vec<Frame>, omitted: usize }
+    static STATE: OnceLock<Mutex<State>> = OnceLock::new();
+    const LIMIT: usize = 16;
+
+    pub struct Server(PathBuf);
+    impl Drop for Server { fn drop(&mut self) { let _ = std::fs::remove_file(&self.0); } }
+
+    pub fn start() -> Result<Option<Server>, String> {
+        let Some(dir) = std::env::var_os("RBEL_OBSERVE_DIR") else { return Ok(None) };
+        let dir = PathBuf::from(dir);
+        let metadata = std::fs::symlink_metadata(&dir).map_err(|e| e.to_string())?;
+        extern "C" { fn geteuid() -> u32; }
+        if !metadata.is_dir() || metadata.uid() != unsafe { geteuid() } || metadata.permissions().mode() & 0o077 != 0 {
+            return Err("RBEL_OBSERVE_DIR must be an owned directory inaccessible to group and others".into());
+        }
+        let path = dir.join(format!("rbel-{}.sock", std::process::id()));
+        let listener = UnixListener::bind(&path).map_err(|e| e.to_string())?;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).map_err(|e| { let _ = std::fs::remove_file(&path); e.to_string() })?;
+        STATE.set(Mutex::new(State { frames: Vec::new(), omitted: 0 })).map_err(|_| "observer already initialized")?;
+        std::thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                // An observer that stops reading must not prevent future observations.
+                let _ = stream.set_write_timeout(Some(std::time::Duration::from_millis(100)));
+                let snapshot = {
+                    let state = STATE.get().unwrap().lock().unwrap_or_else(|e| e.into_inner());
+                    let mut out = format!("RBel process {}\n", std::process::id());
+                    if state.frames.is_empty() { out.push_str("activity: unavailable (outside instrumented evaluation)\n"); }
+                    for frame in &state.frames {
+                        out.push_str(&format!("{}: {:.3}s\n", frame.label, frame.started.elapsed().as_secs_f64()));
+                    }
+                    if state.omitted > 0 { out.push_str(&format!("additional nested activities omitted: {}\n", state.omitted)); }
+                    out.push_str("Call stack, arguments, results and uninstrumented waits: unavailable\n");
+                    out
+                };
+                let _ = stream.write_all(snapshot.as_bytes());
+            }
+        });
+        Ok(Some(Server(path)))
+    }
+
+    pub fn enabled() -> bool { STATE.get().is_some() }
+
+    pub struct Guard(bool);
+    pub fn enter(label: &str) -> Guard {
+        let Some(state) = STATE.get() else { return Guard(false) };
+        let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+        if state.frames.len() == LIMIT || state.omitted > 0 { state.omitted += 1; }
+        else { state.frames.push(Frame { label: label.chars().take(128).collect(), started: Instant::now() }); }
+        Guard(true)
+    }
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            if !self.0 { return; }
+            let mut state = STATE.get().unwrap().lock().unwrap_or_else(|e| e.into_inner());
+            if state.omitted > 0 { state.omitted -= 1; } else { state.frames.pop(); }
+        }
+    }
+}
+#[cfg(unix)] pub use native::{enabled, enter, start};
+#[cfg(not(unix))] pub fn enabled() -> bool { false }
+#[cfg(not(unix))] pub fn enter(_: &str) {}

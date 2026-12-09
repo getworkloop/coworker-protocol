@@ -611,6 +611,18 @@ impl Evaluator {
     }
 
     pub(super) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {
+        let _observation = if super::observe::enabled() {
+            let label = match &form {
+                Value::Pair(pair) => match &pair.borrow().0 {
+                    Value::Symbol(name) if name.len() <= 80 && name.chars().all(|c|
+                        c.is_ascii_alphanumeric() || "_-/?!*+<>=.".contains(c)) =>
+                        format!("evaluating {name} (execution or uninstrumented wait)"),
+                    _ => "evaluating RBel form (execution or uninstrumented wait)".to_owned(),
+                },
+                _ => "evaluating RBel form (execution or uninstrumented wait)".to_owned(),
+            };
+            Some(super::observe::enter(&label))
+        } else { None };
         let span = self.trace.as_ref().and_then(|trace| {
             if let Value::Pair(pair) = &form {
                 if let Value::Symbol(name) = &pair.borrow().0 {
