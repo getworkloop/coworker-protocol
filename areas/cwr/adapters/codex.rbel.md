@@ -180,7 +180,17 @@ Thread settings `approval-policy`, `sandbox`, `environments`, and
                      (codex-app-server/fail 'codex-missing-thread-id)))
     thread))
 
-(def codex-app-server/inject-delivery (thread name arguments text)
+(def codex-app-server/serialize-output (value)
+  (if (string value) value (json/encode value)))
+
+(def codex-app-server/output-fits-p (value blocks)
+  (let text (codex-app-server/serialize-output value)
+    (while (and text (> blocks 0))
+      (set text (drop 100 text))
+      (set blocks (- blocks 1)))
+    (no text)))
+
+(def codex-app-server/inject-delivery (thread name arguments output)
   (let call-id (append "delivery-" (rev (codex-app-server/next-id codex-app-server/request-id)))
     (codex-app-server/call "thread/inject_items"
       (list 'object (list "threadId" thread)
@@ -188,7 +198,7 @@ Thread settings `approval-policy`, `sandbox`, `environments`, and
           (list 'object '("type" "function_call") (list "name" name)
                         (list "arguments" arguments) (list "call_id" call-id))
           (list 'object '("type" "function_call_output") (list "call_id" call-id)
-                        (list "output" text))))))))
+                        (list "output" (codex-app-server/serialize-output output)))))))))
 
 (def codex-app-server/start-turn (thread prompt schema (o reasoning-effort) (o empty-input))
   (codex-app-server/request "turn/start"
@@ -347,8 +357,9 @@ identifies the active turn. It then matches replies and calls to that turn.
 A conversation, its tool declarations, and its standing instructions identify a thread.
 A caller can supply text or build the input once the adapter knows the thread ID
 and whether it just opened that thread. A callback may return
-`(codex-delivery name arguments text)` to inject one matched tool exchange before starting a
-turn with empty user input. An optional continuation requirement refuses to
+`(codex-delivery name arguments output)` to inject one matched tool exchange before starting a
+turn with empty user input. Structured output is encoded as JSON text; text
+is passed through. An optional continuation requirement refuses to
 start a replacement thread. Once a turn returns a reply, the adapter marks the child healthy for reuse.
 
 ```rbel code=codex-turn

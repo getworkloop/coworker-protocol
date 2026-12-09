@@ -27,7 +27,8 @@ executing coworker’s CWR session and carry each record’s reference.
 ```
 
 The [CWR coworker](../coworker.rbel.md) reads the source checkpoint and selects
-recent records. The adapter encodes them and applies Codex's delivery limits.
+recent records. The adapter prepares structured delivery data and applies
+Codex's delivery limits to the text the app-server client will serialize.
 Action inputs retain their value types in JSON.
 
 ### Assemble the wake
@@ -37,26 +38,25 @@ when the combined payload fits the delivery limit.
 
 ```rbel code=codex-wake-delivery
 (def cwr/adapters/codex/get-recent (session refs count at grants)
-  (keep (fn (text) (cwr/text/fits-in-blocks-p text 20))
-    (map cwr/working-record-text (cwr/read-recent-records session refs count at grants))))
+  (keep (fn (record) (codex-app-server/output-fits-p record 20))
+    (map cwr/working-json (cwr/read-recent-records session refs count at grants))))
 
-(def cwr/adapters/codex/encode-delivery (request messages count progress progress-count)
-  (json/encode
-    (list 'object (list "request" (cwr/working-json (car request)))
+(def cwr/adapters/codex/prepare-delivery (request messages count progress progress-count)
+  (list 'object (list "request" (cwr/working-json (car request)))
                   (list "source" (cwr/working-json (cadr request)))
                   (list "earlier_message_count" count)
                   (list "earlier_progress_count" progress-count)
                   (list "recent_messages" (cons 'array messages))
-                  (list "recent_progress" (cons 'array progress)))))
+                  (list "recent_progress" (cons 'array progress))))
 
 (def cwr/adapters/codex/prepare-wake (session snapshot grants)
   (let (at refs updates request) snapshot
-    (let required (cwr/adapters/codex/encode-delivery request nil (len refs) nil (len updates))
-      (if (no (cwr/text/fits-in-blocks-p required 240)) (err 'request-exceeds-codex-delivery-capacity))
-      (let full (cwr/adapters/codex/encode-delivery request
+    (let required (cwr/adapters/codex/prepare-delivery request nil (len refs) nil (len updates))
+      (if (no (codex-app-server/output-fits-p required 240)) (err 'request-exceeds-codex-delivery-capacity))
+      (let full (cwr/adapters/codex/prepare-delivery request
                    (cwr/adapters/codex/get-recent session refs 4 at grants) (len refs)
                    (cwr/adapters/codex/get-recent session updates 2 at grants) (len updates))
-        (if (cwr/text/fits-in-blocks-p full 240) full required)))))
+        (if (codex-app-server/output-fits-p full 240) full required)))))
 ```
 
 ## Read past context and delegate work
@@ -123,10 +123,9 @@ the request envelope.
 ```rbel code=codex-action-wake
 (def cwr/adapters/codex/prepare-action-wake (session invocation grants)
   (let action (cwr/resource/read-data session invocation 'latest grants)
-    (json/encode
-      (list 'object (list "request" (cwr/working-json
-        (list (list 'ref invocation)
-              (list 'data (keep (fn (field) (no (id 'input (car field)))) action)))))))))
+    (list 'object (list "request" (cwr/working-json
+      (list (list 'ref invocation)
+            (list 'data (keep (fn (field) (no (id 'input (car field)))) action))))))))
 ```
 
 ## Map provider failures
@@ -162,7 +161,7 @@ becomes the action result. Reject a request that cannot fit before delivery.
 ```rbel code=codex-standalone-action
 (def cwr/adapters/codex/run-action (session invocation key read-grants instructions preferences)
   (let delivery (cwr/adapters/codex/prepare-action-wake session invocation read-grants)
-    (if (no (cwr/text/fits-in-blocks-p delivery 240))
+    (if (no (codex-app-server/output-fits-p delivery 240))
         (err 'request-exceeds-codex-delivery-capacity))
     (list (list 'text (codex-app-server/turn key
       (fn (thread opened) (list 'codex-delivery "cwr_deliver" "{}" delivery))

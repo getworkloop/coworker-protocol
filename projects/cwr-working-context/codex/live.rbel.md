@@ -62,8 +62,8 @@ coworker's second request.
           first-response (context-check/read context-check/reader first-wake 'reader-grant)
           children (std/field first-response 'delegated_invocation_refs)
           first-snapshot (context-check/observation first-wake first-source)
-          first-observation (json/decode (cwr/adapters/codex/prepare-wake context-check/reader first-snapshot
-                                           '(reader-grant)))
+          first-observation (cwr/adapters/codex/prepare-wake context-check/reader first-snapshot
+                                           '(reader-grant))
           recent (cdr (codex-app-server/field first-observation "recent_messages")))
     (context-check/require (= "STORED" first-reply) 'unexpected-first-reply)
     (context-check/require (= 1 (len children)) 'unexpected-delegated-action-count)

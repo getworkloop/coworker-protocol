@@ -56,9 +56,13 @@ def app_server(mode):
                 assert result["type"] == "function_call_output"
                 assert call["call_id"] == result["call_id"]
                 if mode == "settings":
-                    assert call["name"] == "other_tool"
-                    assert call["arguments"] == '{"value":1}'
-                    assert result["output"] == "payload"
+                    if call["name"] == "other_tool":
+                        assert call["arguments"] == '{"value":1}'
+                        assert result["output"] == "payload"
+                    else:
+                        assert call["name"] == "structured_tool"
+                        assert call["arguments"] == '{}'
+                        assert json.loads(result["output"]) == {"items": [{"text": "hello"}]}
                 if mode == "before-turn":
                     return
                 reply(request_id, {})

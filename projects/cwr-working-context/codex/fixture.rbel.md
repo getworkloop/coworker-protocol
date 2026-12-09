@@ -169,7 +169,7 @@ the live walkthrough and the interruption check use this graph.
     '(reader-grant)))
 
 (def context-check/record-field (record field)
-  (codex-app-server/field (codex-app-server/field (json/decode record) "data") field))
+  (codex-app-server/field (codex-app-server/field record "data") field))
 
 (def context-check/contains (text pattern)
   (with (width (len pattern) found nil)
