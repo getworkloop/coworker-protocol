@@ -67,10 +67,10 @@ JSON string.
 
 `cwr/read-recent-records` reads the newest requested references at the checkpoint.
 It returns the records without selecting a provider's encoding or size limit.
-`cwr/working-text-within` checks whether text fits in blocks of 100 characters.
+`cwr/text/fits-in-blocks-p` checks whether text fits in blocks of 100 characters.
 
 ```rbel code=cwr-recent-records
-(def cwr/working-text-within (text blocks)
+(def cwr/text/fits-in-blocks-p (text blocks)
   (while (and text (> blocks 0))
     (set text (drop 100 text))
     (set blocks (- blocks 1)))
@@ -84,10 +84,10 @@ It returns the records without selecting a provider's encoding or size limit.
 A short record fits one block, but not a zero-block allowance.
 
 ```rbel example=cwr-working-text-within
-(cwr/working-text-within "hello" 1)
+(cwr/text/fits-in-blocks-p "hello" 1)
 => t
 
-(cwr/working-text-within "hello" 0)
+(cwr/text/fits-in-blocks-p "hello" 0)
 => nil
 ```
 

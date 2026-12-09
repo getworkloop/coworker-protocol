@@ -37,7 +37,7 @@ when the combined payload fits the delivery limit.
 
 ```rbel code=codex-wake-delivery
 (def cwr/adapters/codex/get-recent (session refs count at grants)
-  (keep (fn (text) (cwr/working-text-within text 20))
+  (keep (fn (text) (cwr/text/fits-in-blocks-p text 20))
     (map cwr/working-record-text (cwr/read-recent-records session refs count at grants))))
 
 (def cwr/adapters/codex/encode-delivery (request messages count progress progress-count)
@@ -52,11 +52,11 @@ when the combined payload fits the delivery limit.
 (def cwr/adapters/codex/prepare-wake (session snapshot grants)
   (let (at refs updates request) snapshot
     (let required (cwr/adapters/codex/encode-delivery request nil (len refs) nil (len updates))
-      (if (no (cwr/working-text-within required 240)) (err 'request-exceeds-codex-delivery-capacity))
+      (if (no (cwr/text/fits-in-blocks-p required 240)) (err 'request-exceeds-codex-delivery-capacity))
       (let full (cwr/adapters/codex/encode-delivery request
                    (cwr/adapters/codex/get-recent session refs 4 at grants) (len refs)
                    (cwr/adapters/codex/get-recent session updates 2 at grants) (len updates))
-        (if (cwr/working-text-within full 240) full required)))))
+        (if (cwr/text/fits-in-blocks-p full 240) full required)))))
 ```
 
 ## Read past context and delegate work
@@ -162,7 +162,7 @@ becomes the action result. Reject a request that cannot fit before delivery.
 ```rbel code=codex-standalone-action
 (def cwr/adapters/codex/run-action (session invocation key read-grants instructions preferences)
   (let delivery (cwr/adapters/codex/prepare-action-wake session invocation read-grants)
-    (if (no (cwr/working-text-within delivery 240))
+    (if (no (cwr/text/fits-in-blocks-p delivery 240))
         (err 'request-exceeds-codex-delivery-capacity))
     (list (list 'text (codex-app-server/turn key
       (fn (thread opened) (list 'codex-delivery "cwr_deliver" "{}" delivery))
