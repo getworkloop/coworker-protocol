@@ -92,15 +92,6 @@ Codex history is published with the reply.
 
 ```
 
-### Read shared records in chunks
-
-Each browse call checks the session’s read grant. An index starts at one for
-the oldest record of its kind. An offset starts at zero and selects a chunk
-of the record. The same chunk format lets Codex recover the current request
-after compaction.
-
-
-
 ### Dispatch the tool call
 
 Route history tools to the CWR coworker and delegated tools through the
@@ -134,16 +125,6 @@ invocation path. Failures return the recorded reason.
 ```
 
 ## Route the response and keep its private context
-
-Each provider registration remembers which graph, coworker, integration and
-conversation have used a thread. CWR supplies a stable in-process graph ID,
-including when two graphs use the same configured reference. The app-server
-owns the working history. If Codex loses an active thread, the next request
-reports that its working context is unavailable. The integration may configure
-Codex tools through its preferences. Native tools operate under Codex's
-authority; delegated CWR actions pass through CWR's checks.
-
-The adapter passes the supplied instructions through without adding language.
 
 ### Prepare a standalone action
 
