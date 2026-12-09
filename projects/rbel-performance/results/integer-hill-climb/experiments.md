@@ -83,6 +83,16 @@ bootstrap closure calls were 188 ns versus 186 ns, and reader-only paste
 medians were 0.496 ms versus 0.491 ms (`nano-3.json`, `reader-3.json`).
 All 15 focused large-integer tests also passed under Wasm
 (`wasm-focused.log`). The full-suite benchmark remains outstanding.
+The AOT-disabled documented-integer test did not finish after 109 seconds
+and was stopped; AOT-disabled parity remains unverified. It overlapped the
+first full-suite test sample, so that sample is subject to contention.
+
+All five native test runs in the full benchmark passed (median 58.69 s).
+The workflow portion initially stalled because the replay expected the old
+clear-screen prompt sequence. The driver now accepts both the old sequence
+and the current clear-line sequence; a full Dungeon replay completed with
+the expected results (`replay-proof.log`). Rerun the benchmark buckets with
+the corrected driver; the earlier stalled workflow produced no measurements.
 
 ## Experiment 4: combine unary validation passes
 
