@@ -12,16 +12,16 @@ does not give access to other coworkers' private work.
 
 ## Read shared records
 
-`cwr/working-read` returns the data visible to a session at a checkpoint.
+`cwr/resource/read-data` returns the data visible to a session at a checkpoint.
 `cwr/working-record` pairs that data with its reference, so a recipient can
 identify the original record.
 
 ```rbel code=cwr-working-read
-(def cwr/working-read (session ref at grants)
+(def cwr/resource/read-data (session ref at grants)
   (std/field (cwr/read-resource session ref at grants) 'data))
 
 (def cwr/working-record (session ref at grants)
-  (list (list 'ref ref) (list 'data (cwr/working-read session ref at grants))))
+  (list (list 'ref ref) (list 'data (cwr/resource/read-data session ref at grants))))
 ```
 
 ## Encode records
@@ -103,9 +103,9 @@ references, and the current invocation, request, and source records.
 (def cwr/working-snapshot (session parent source conversation grants)
   (withs (at (caddr source)
           current (cwr/working-record session source at grants)
-          thread (cwr/working-read session conversation at grants)
+          thread (cwr/resource/read-data session conversation at grants)
           messages (std/field thread 'message_refs)
-          response (cwr/working-read session parent (caddr parent) grants)
+          response (cwr/resource/read-data session parent (caddr parent) grants)
           request (cwr/working-record session (std/field response 'request_ref)
                     (caddr parent) grants))
     (if (no (= source (last messages))) (err 'source-message-not-in-conversation))
@@ -274,5 +274,5 @@ represent the resulting outcome.
                       (list 'input (cons (list 'parent parent) input))) read-grants))
             executor (cwr/open-session (std/field (car graph) 'runtime_ref) graph 'cwr integration)
             outcome-ref (cwr/run-invocation executor child grants))
-      (cwr/working-read session outcome-ref 'latest read-grants))))
+      (cwr/resource/read-data session outcome-ref 'latest read-grants))))
 ```

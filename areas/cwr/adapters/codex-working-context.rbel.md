@@ -122,7 +122,7 @@ the request envelope.
 
 ```rbel code=codex-action-wake
 (def cwr/adapters/codex/prepare-action-wake (session invocation grants)
-  (let action (cwr/working-read session invocation 'latest grants)
+  (let action (cwr/resource/read-data session invocation 'latest grants)
     (json/encode
       (list 'object (list "request" (cwr/working-json
         (list (list 'ref invocation)
