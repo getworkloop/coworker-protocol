@@ -1,3 +1,27 @@
+; Extend the standard character stream mapping lazily. Explicit entries in
+; chars always win, and a changed table retains its ordinary Bel behavior.
+(bootstrap-bind-global globe 'prc
+  (bel '(fn (c (o s outs))
+          (if (atom s)
+              (let entry (or (get c chars)
+                             (car (rbel/unicode-stream-entry 'encode c chars)))
+                (if entry (map [wrb _ s] (cdr entry)) (err 'unknown char)))
+              (enq c s))
+          c)))
+
+(bootstrap-bind-global globe 'bitc
+  (bel '(fn ((o s ins))
+          (let bits (get s bbuf)
+            (let encoded (rev (cdr bits))
+              (let entry (or (gets encoded chars)
+                             (car (rbel/unicode-stream-entry 'decode encoded chars)))
+                (if entry
+                    (do (pull s bbuf caris) (car entry))
+                    (let b (rdb s)
+                      (if (in b nil 'eof) b
+                          (do (if bits (push b (cdr bits)) (push (list s b) bbuf))
+                              (bitc s)))))))))))
+
 ; The reference checks string before consulting its list of shared cells.
 ; A cdr cycle cannot be a string. Let the normal pair printer label it.
 (set bootstrap-primitives (cons (cons 'rbel/finite-spine rbel/finite-spine) bootstrap-primitives))
@@ -244,7 +268,9 @@
 ; Publish every bit before requesting another. A miss leaves the partial byte
 ; available to the interpreter. Let its error handler handle failed primitives.
 (def rbel/decode-stream-bits (stream buffer bits chars)
-  (let entry (car (rbel/gets-text-entry (bootstrap-reverse-onto (cdr bits) nil) chars))
+  (let encoded (bootstrap-reverse-onto (cdr bits) nil)
+    (let entry (or (car (rbel/gets-text-entry encoded chars))
+                   (car (rbel/unicode-stream-entry 'decode encoded chars)))
     (if entry
         (let removed (xdr buffer nil) (list (car entry)))
         (let result (rbel/primitive-result rdb (list stream))
@@ -256,7 +282,7 @@
                   (rbel/decode-stream-bits stream buffer bits chars))
                 (let first (list stream bit)
                   (let written (xdr buffer (list first))
-                    (rbel/decode-stream-bits stream buffer first chars)))))))))
+                    (rbel/decode-stream-bits stream buffer first chars))))))))))
 
 ; Other shapes, including multiple streams with partial bytes, take the
 ; ordinary reader. Shared compiler syntax must remain on its mutation path.

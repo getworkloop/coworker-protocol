@@ -5338,7 +5338,7 @@ fn bind_plain_parameters(
                     lexical = Value::pair(Value::pair(pattern, value), lexical);
                     continue;
                 }
-                if matches!(&fields.0, Value::Character(_))
+                if matches!(&fields.0, Value::Character(_) | Value::Surrogate(_))
                     || ["t", "o", "lit"].iter().any(|tag| named(&fields.0, tag))
                 {
                     return None;

@@ -87,6 +87,8 @@ enum Value {
     Nil,
     Symbol(Rc<str>),
     Character(char),
+    // Surrogate code points are retained for interchange but are not Rust chars.
+    Surrogate(u16),
     Stream(u32),
     Process(Rc<subprocess::Process>),
     Deadline(std::time::Instant),
@@ -153,7 +155,7 @@ impl Value {
     fn value_type(&self) -> ValueType {
         match self {
             Self::Nil | Self::Symbol(_) => ValueType::Symbol,
-            Self::Character(_) => ValueType::Character,
+            Self::Character(_) | Self::Surrogate(_) => ValueType::Character,
             Self::Stream(_) => ValueType::Stream,
             Self::Process(_) => ValueType::Process,
             Self::Deadline(_) => ValueType::Deadline,

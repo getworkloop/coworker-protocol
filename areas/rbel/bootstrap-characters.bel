@@ -1,0 +1,15 @@
+; Preserve Bel's comparator for the existing table and for any custom table or
+; changed charn. The default table is in code-point order, so missing entries
+; can be compared without constructing a million-cell unary integer.
+(bel '(do
+(set rbel/reference-char-number charn)
+(set rbel/reference-char-comparator (cdr (get char comfns id)))
+(com char
+  (fn (a b)
+    (if (and (id charn rbel/reference-char-number)
+             (or (no (get a chars)) (no (get b chars))))
+        (aif (rbel/unicode-char-order a b chars)
+             (car it)
+             (rbel/reference-char-comparator a b))
+        (rbel/reference-char-comparator a b))))
+))

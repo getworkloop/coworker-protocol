@@ -395,6 +395,26 @@ impl Primitive {
             }
             return evaluator.runtime_call("=", args.to_vec());
         }
+        if self == Self::UnicodeCharOrder {
+            let [a, b, chars] = args else { return Err("rbel/unicode-char-order expects three arguments".into()) };
+            let codepoint = |value: &Value| match value {
+                Value::Character(c) => Some(*c as u32),
+                Value::Surrogate(c) => Some(*c as u32),
+                _ => None,
+            };
+            return match (codepoint(a), codepoint(b)) {
+                (Some(a), Some(b)) if super::super::streams::standard_characters_intact(chars.clone()) => {
+                    Ok(list([Value::truth(a < b)]))
+                }
+                _ => Ok(Value::Nil),
+            };
+        }
+        if self == Self::UnicodeStreamEntry {
+            let [query, chars, mode] = args else {
+                return Err("rbel/unicode-stream-entry expects three arguments".into());
+            };
+            return super::super::streams::unicode_stream_entry(query, chars, mode);
+        }
         if self == Self::FastLibrary {
             if let [Value::Symbol(operation), value] = args {
                 if operation.as_ref() == "data-cell" {
@@ -467,10 +487,10 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
-            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
         };
         if args.len() > arity {
             return Err("too many arguments to bootstrap primitive".into());
@@ -478,6 +498,25 @@ impl Primitive {
         let first = args.first().unwrap_or(&Value::Nil);
         let second = args.get(1).unwrap_or(&Value::Nil);
         match self {
+            Self::CharFromCodepoint => {
+                let input = super::super::document_repl::bel_text(first.clone())
+                    .map_err(|_| "rbel/char-from-codepoint expects hexadecimal text".to_string())?;
+                if input.is_empty() || input.len() > 6 || !input.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    return Err("rbel/char-from-codepoint expects one to six hexadecimal digits".into());
+                }
+                let codepoint = u32::from_str_radix(&input, 16).map_err(|_| "invalid code point")?;
+                if (0xD800..=0xDFFF).contains(&codepoint) {
+                    return Ok(Value::Surrogate(codepoint as u16));
+                }
+                let character = char::from_u32(codepoint)
+                    .ok_or("rbel/char-from-codepoint: code point exceeds U+10FFFF")?;
+                Ok(Value::Character(character))
+            }
+            Self::CharCodepoint => match first {
+                Value::Character(character) => Ok(text_value(&format!("{:X}", *character as u32))),
+                Value::Surrogate(character) => Ok(text_value(&format!("{character:X}"))),
+                _ => Err("rbel/char-codepoint expects a character".into()),
+            },
             Self::Id => Ok(Value::truth(identical(first, second))),
             Self::Type => Ok(first.type_symbol()),
             Self::Car | Self::Cdr => pair_field(first, self == Self::Car),
@@ -630,7 +669,7 @@ impl Primitive {
             }
             Self::Error => Err(evaluator.error_text(first.clone())),
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
-            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
         }
     }
 }
@@ -1435,6 +1474,10 @@ impl Evaluator {
             ("rbel/exact/native-compare", Primitive::ExactCompare),
             ("rbel/exact/native-materialize", Primitive::ExactMaterialize),
             ("rbel/exact/native-decimal-text", Primitive::ExactDecimalText),
+            ("rbel/char-from-codepoint", Primitive::CharFromCodepoint),
+            ("rbel/char-codepoint", Primitive::CharCodepoint),
+            ("rbel/unicode-stream-entry", Primitive::UnicodeStreamEntry),
+            ("rbel/unicode-char-order", Primitive::UnicodeCharOrder),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
@@ -1789,7 +1832,8 @@ impl Evaluator {
             }
         }
         let operands = machine.read_operands(operands)?;
-        if matches!(operator, Value::Character(_)) && operands.iter().all(|v| matches!(v, Value::Character(_))) {
+        if matches!(operator, Value::Character(_) | Value::Surrogate(_))
+            && operands.iter().all(|v| matches!(v, Value::Character(_) | Value::Surrogate(_))) {
             return Ok(Step::Done(Value::Pair(pair)));
         }
         if let Value::Symbol(name) = &operator {
@@ -2382,6 +2426,76 @@ thread_local! {
 mod tests {
     use super::*;
     use crate::Reader;
+
+    #[test]
+    fn codepoints_round_trip_and_invalid_inputs_fail() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        for (spelling, expected) in [("0", '\0'), ("41", 'A'), ("E9", 'é'),
+            ("20AC", '€'), ("1F600", '😀'), ("10FFFF", '\u{10ffff}')] {
+            let character = Primitive::CharFromCodepoint.call(&mut evaluator, &[text_value(spelling)]).unwrap();
+            assert!(identical(&character, &Value::Character(expected)), "{spelling}");
+            let result = Primitive::CharCodepoint.call(&mut evaluator, &[character]).unwrap();
+            assert_eq!(super::super::super::document_repl::bel_text(result).unwrap(), spelling);
+        }
+        for spelling in ["", "110000", "xyz", "0x41", " 41", "1000000"] {
+            assert!(Primitive::CharFromCodepoint.call(&mut evaluator, &[text_value(spelling)]).is_err(), "{spelling}");
+        }
+        let lower = Primitive::CharFromCodepoint.call(&mut evaluator, &[text_value("1f600")]).unwrap();
+        assert!(identical(&lower, &Value::Character('😀')));
+        assert!(Primitive::CharCodepoint.call(&mut evaluator, &[symbol("not-a-character")]).is_err());
+    }
+
+    #[test]
+    fn surrogate_codepoints_are_characters_in_ordinary_strings() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let run = |evaluator: &mut Evaluator, source: &str| {
+            evaluator.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap()
+        };
+        for (spelling, code) in [("D800", 0xD800), ("DFFF", 0xDFFF)] {
+            let character = run(&mut evaluator, &format!("(rbel/char-from-codepoint \"{spelling}\")"));
+            assert!(identical(&character, &Value::Surrogate(code)));
+            assert!(identical(&Primitive::Type.call(&mut evaluator, &[character.clone()]).unwrap(), &symbol("char")));
+            let result = Primitive::CharCodepoint.call(&mut evaluator, &[character.clone()]).unwrap();
+            assert_eq!(super::super::super::document_repl::bel_text(result).unwrap(), spelling);
+            assert!(identical(&character, &Value::Surrogate(code)));
+        }
+        for items in [vec![Value::Surrogate(0xD800), Value::Surrogate(0xDFFF)],
+            vec![Value::Character('a'), Value::Surrogate(0xD800), Value::Character('😀')],
+            vec![Value::Surrogate(0xD800), Value::Character('a')]] {
+            let input = list(items.clone());
+            let evaluated = evaluator.runtime_form(input).unwrap();
+            let actual = proper_list(evaluated).unwrap();
+            assert_eq!(actual.len(), items.len());
+            assert!(actual.iter().zip(items.iter()).all(|(a,b)| identical(a,b)));
+        }
+        let result = run(&mut evaluator, "(let s (list (rbel/char-from-codepoint \"D800\") (rbel/char-from-codepoint \"DFFF\")) (rbel/char-codepoint (cadr s)))");
+        assert_eq!(super::super::super::document_repl::bel_text(result).unwrap(), "DFFF");
+    }
+
+    #[test]
+    fn unicode_character_order_preserves_live_bel_customizations() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let run = |evaluator: &mut Evaluator, source: &str| {
+            evaluator.evaluate_bel(Reader::new(source).read_one().unwrap())
+        };
+        for expression in [
+            "(< (rbel/char-from-codepoint \"41\") (rbel/char-from-codepoint \"1F600\"))",
+            "(< (list (rbel/char-from-codepoint \"41\")) (list (rbel/char-from-codepoint \"1F600\")))",
+            "(< (rbel/char-from-codepoint \"D800\") (rbel/char-from-codepoint \"DFFF\"))",
+            "(> (rbel/char-from-codepoint \"10FFFF\") (rbel/char-from-codepoint \"1F600\"))",
+        ] {
+            assert!(identical(&run(&mut evaluator, expression).unwrap(), &symbol("t")), "{expression}");
+        }
+        assert!(matches!(run(&mut evaluator, "(< (rbel/char-from-codepoint \"1F600\") (rbel/char-from-codepoint \"41\"))").unwrap(), Value::Nil));
+        assert!(matches!(run(&mut evaluator, "(do (set chars '((\\b . \"0\") (\\a . \"1\"))) (< \\a \\b))").unwrap(), Value::Nil));
+        assert!(matches!(Primitive::UnicodeCharOrder.call(&mut evaluator,
+            &[Value::Character('a'), Value::Character('😀'), Value::Nil]).unwrap(), Value::Nil));
+
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        assert!(matches!(run(&mut evaluator, "(do (set rbel/reference-char-comparator (fn (a b) nil)) (set charn (fn (x) 0)) (< \\a (rbel/char-from-codepoint \"1F600\")))").unwrap(), Value::Nil));
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        assert!(identical(&run(&mut evaluator, "(do (com char (fn (a b) t)) (< \\b \\a))").unwrap(), &symbol("t")));
+    }
 
     #[test]
     fn host_capability_calls_are_scoped_and_report_failures() {

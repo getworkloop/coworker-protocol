@@ -129,6 +129,7 @@ pub(super) enum Primitive {
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
     RegionBindPrefix, Subprocess, Json, Capability, Trace, CompactEqual, CompactIs, CompactCandidate, CompactMembership, DecimalIs, ExactIs, ExactArithmetic, ExactFormat, ExactPart, ExactCompare, ExactMaterialize, ExactDecimalText,
+    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder,
 }
 
 struct BundledCompiler {
@@ -257,6 +258,7 @@ pub(super) fn identical(left: &Value, right: &Value) -> bool {
         (Value::Process(a), Value::Process(b)) => Rc::ptr_eq(a, b),
         (Value::Deadline(a), Value::Deadline(b)) => a == b,
         (Value::Character(a), Value::Character(b)) => a == b,
+        (Value::Surrogate(a), Value::Surrogate(b)) => a == b,
         (Value::Pair(a), Value::Pair(b)) => Rc::ptr_eq(a, b),
         (Value::Closure(a), Value::Closure(b)) => Rc::ptr_eq(a, b),
         (Value::Primitive(a), Value::Primitive(b)) => a == b,

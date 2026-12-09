@@ -423,6 +423,74 @@ fn stdin_read(buf: &mut [u8], timeout: i32) -> io::Result<usize> {
     }
 }
 
+// Supply an implicit UTF-8 mapping only for the intact standard table.  The
+// public list remains authoritative after any change, including edits inside
+// entries. This avoids allocating a list containing every Unicode scalar.
+pub(super) fn standard_characters_intact(mut table: Value) -> bool {
+    use std::sync::OnceLock;
+    static EXPECTED: OnceLock<Vec<(char, String)>> = OnceLock::new();
+    let expected = EXPECTED.get_or_init(|| {
+        let chars: std::collections::BTreeSet<_> = (0..=255).map(|n| char::from(n as u8))
+            .chain(include_str!("../../areas/rbel/bel.rbel.md").chars()).collect();
+        chars.into_iter().map(|c| {
+            let bits = c.to_string().bytes().flat_map(|byte| (0..8).rev().map(move |shift|
+                if byte & (1 << shift) == 0 { '0' } else { '1' })).collect();
+            (c, bits)
+        }).collect()
+    });
+    for (character, bits) in expected {
+        let Value::Pair(link) = table else { return false };
+        let (entry, rest) = link.borrow().clone();
+        let Value::Pair(entry) = entry else { return false };
+        let (actual, mut actual_bits) = entry.borrow().clone();
+        if !matches!(actual, Value::Character(c) if c == *character) { return false }
+        for bit in bits.chars() {
+            let Value::Pair(cell) = actual_bits else { return false };
+            let (actual_bit, tail) = cell.borrow().clone();
+            if !matches!(actual_bit, Value::Character(c) if c == bit) { return false }
+            actual_bits = tail;
+        }
+        if !matches!(actual_bits, Value::Nil) { return false }
+        table = rest;
+    }
+    matches!(table, Value::Nil)
+}
+
+// The primitive returns an entry in a one-element list, or nil on a miss.
+// `decode` only accepts complete scalar UTF-8 sequences; partial sequences are
+// left in Bel's existing nonblocking bit buffer. Surrogates have no UTF-8 form.
+pub(super) fn unicode_stream_entry(operation: &Value, input: &Value, chars: &Value) -> Result<Value, String> {
+    let Value::Symbol(operation) = operation else { return Err("invalid Unicode stream operation".into()) };
+    let (character, bits) = match operation.as_ref() {
+        "encode" => {
+            let Value::Character(character) = input else { return Ok(Value::Nil) };
+            let bits = character.to_string().bytes().flat_map(|byte| (0..8).rev().map(move |shift|
+                if byte & (1 << shift) == 0 { '0' } else { '1' })).collect::<String>();
+            (*character, bits)
+        }
+        "decode" => {
+            let mut bits = String::new();
+            let mut cursor = input.clone();
+            while let Value::Pair(pair) = cursor {
+                let (bit, rest) = pair.borrow().clone();
+                match bit { Value::Character(c @ ('0' | '1')) => bits.push(c), _ => return Ok(Value::Nil) }
+                if bits.len() > 32 { return Ok(Value::Nil) }
+                cursor = rest;
+            }
+            if !matches!(cursor, Value::Nil) || bits.is_empty() || bits.len() % 8 != 0 { return Ok(Value::Nil) }
+            let bytes: Vec<_> = bits.as_bytes().chunks(8).map(|chunk| chunk.iter().fold(0u8, |n, bit| (n << 1) | (bit - b'0'))).collect();
+            let Ok(text) = std::str::from_utf8(&bytes) else { return Ok(Value::Nil) };
+            let mut text = text.chars();
+            let Some(character) = text.next() else { return Ok(Value::Nil) };
+            if text.next().is_some() { return Ok(Value::Nil) }
+            (character, bits)
+        }
+        _ => return Err("invalid Unicode stream operation".into()),
+    };
+    if !standard_characters_intact(chars.clone()) { return Ok(Value::Nil) }
+    Ok(Value::pair(Value::pair(Value::Character(character), text_value(&bits)), Value::Nil))
+}
+
 pub(super) fn characters() -> Value {
     // Latin-1 covers the reference reader's syntax (including broken bar).
     // Include other characters present in the bundled guide as well.
@@ -438,6 +506,61 @@ pub(super) fn characters() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unicode_stream_entries_preserve_standard_and_custom_tables() {
+        use super::super::eval::{identical, proper_list};
+        let chars = characters();
+        let encoded = unicode_stream_entry(&symbol("encode"), &Value::Character('😀'), &chars).unwrap();
+        let entry = proper_list(encoded).unwrap().remove(0);
+        let Value::Pair(pair) = entry else { panic!("expected entry") };
+        let (character, bits) = pair.borrow().clone();
+        assert!(identical(&character, &Value::Character('😀')));
+        let decoded = unicode_stream_entry(&symbol("decode"), &bits, &chars).unwrap();
+        let Value::Pair(decoded) = proper_list(decoded).unwrap().remove(0) else { panic!("expected entry") };
+        assert!(identical(&decoded.borrow().0, &character));
+        let partial = text_value("11110000");
+        assert!(matches!(unicode_stream_entry(&symbol("decode"), &partial, &chars).unwrap(), Value::Nil));
+        let invalid = text_value("11111111");
+        assert!(matches!(unicode_stream_entry(&symbol("decode"), &invalid, &chars).unwrap(), Value::Nil));
+        let Value::Pair(root) = &chars else { panic!("expected table") };
+        let Value::Pair(entry) = root.borrow().0.clone() else { panic!("expected first row") };
+        entry.borrow_mut().1 = text_value("11111111");
+        assert!(matches!(unicode_stream_entry(&symbol("encode"), &Value::Character('😀'), &chars).unwrap(), Value::Nil));
+        assert!(matches!(unicode_stream_entry(&symbol("decode"), &bits, &chars).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    fn bel_character_stream_round_trips_supplementary_and_respects_custom_table() {
+        use super::super::eval::{identical, list, Evaluator};
+        fn public_call(e: &mut Evaluator, name: &str, args: Vec<Value>) -> Result<Value, String> {
+            e.evaluate_bel(list(std::iter::once(symbol(name)).chain(args.into_iter().map(|v| list([symbol("quote"), v])))))
+        }
+        let path = std::env::temp_dir().join(format!("rbel-unicode-stream-{}", std::process::id()));
+        let path_text = text_value(path.to_str().unwrap());
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let output = public_call(&mut e, "open", vec![path_text.clone(), symbol("out")]).unwrap();
+        let characters = ['\u{4e00}', '😀', '\u{10ffff}'];
+        for character in characters {
+            public_call(&mut e, "prc", vec![Value::Character(character), output.clone()]).unwrap();
+        }
+        public_call(&mut e, "close", vec![output]).unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), characters.iter().collect::<String>().as_bytes());
+        let input = public_call(&mut e, "open", vec![path_text, symbol("in")]).unwrap();
+        for character in characters {
+            let got = public_call(&mut e, "rdc", vec![input.clone()]).unwrap();
+            assert!(identical(&got, &Value::Character(character)));
+        }
+        public_call(&mut e, "close", vec![input]).unwrap();
+        std::fs::remove_file(path).unwrap();
+
+        let path = std::env::temp_dir().join(format!("rbel-unicode-custom-{}", std::process::id()));
+        e.evaluate_bel(super::super::Reader::new("(set chars nil)").read_one().unwrap()).unwrap();
+        let output = public_call(&mut e, "open", vec![text_value(path.to_str().unwrap()), symbol("out")]).unwrap();
+        assert!(public_call(&mut e, "prc", vec![Value::Character('😀'), output.clone()]).is_err());
+        public_call(&mut e, "close", vec![output]).unwrap();
+        std::fs::remove_file(&path).unwrap();
+    }
 
     #[test]
     fn utf8_text_continues_pending_bits_and_requires_an_open_output() {
