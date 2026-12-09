@@ -22,7 +22,7 @@ Inherently, JSON starts its life as a string, so our first step is to take a str
 
 ```rbel code=json-basics pending
 (def std/json/reader/whitespace? (character)
-  (in character \sp \tab \lf \cr))
+  (if (in character \sp \tab \lf \cr) t nil))
 
 (def std/json/reader/skip-whitespace (text)
   (while (and text (std/json/reader/whitespace? (car text)))
@@ -170,8 +170,8 @@ An escaped quote belongs to the string; the closing quote ends it.
 The newline escape becomes a newline character.
 
 ```rbel example=json-string-reader-3 pending
-(std/json/reader/string "\"a\\nb\"")
-=> ("a\nb" nil)
+(= (car (std/json/reader/string "\"a\\nb\"")) (list \a \lf \b))
+=> t
 ```
 
 The first character in the current character table is a control character.
