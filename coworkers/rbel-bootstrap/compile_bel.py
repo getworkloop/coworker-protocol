@@ -16,7 +16,7 @@ bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 host-expand-pattern-fn bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
 proper pair char string literal bootstrap-global-cell inwhere get variable ev mev binding lookup append evmark
-rbel/number-ratio-shape rbel/number-shape rbel/plain-symbol-tail rbel/quoted-chars rbel/tree-seen rbel/tree-string
+rbel/number-ratio-shape rbel/number-shape rbel/plain-symbol-tail rbel/quoted-chars rbel/tree-seen rbel/tree-string rbel/display-tree-items rbel/display-tree-item
 rbel/printable-count rbel/decimal-digit rbel/decimal-count-text rbel/zero-imaginary rbel/decimal-ratio-text rbel/real-number-text
 rbel/decimal-digit-value rbel/decimal-reader-ratio rbel/decimal-reader-word
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
@@ -98,7 +98,7 @@ public-plan-exit-value public-plan-continuation-exit
 public-plan-immediate-catch public-plan-ccc-body public-plan-immediate-ccc
 public-plan-real-value public-plan-real-operand public-plan-real-arithmetic
 """.split())
-fallback = frozenset("""sym nom host-pattern-bind coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+fallback = frozenset("""rbel/tree-token rbel/plain-symbol-name sym nom host-pattern-bind coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-rejoin-output rbel/repl-output-begin rbel/repl-output-end rbel/repl-output-lines rbel/repl-example-result-with-output
 rbel/repl-render rbel/evaluate-form repl-fold rbel/repl-finish-example rbel/repl-saved-result""".split())
 fallback = fallback | frozenset("""rbel/repl-run-example-with-output
@@ -1160,7 +1160,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/base.bel': '46e502413784f525056710991672da2b056e11fca3fcdf5d129caf522d7ccaa6',
     'areas/rbel/bel.rbel.md': '3a27aa3872cdee58785e0efa7bcb5fabbd6e819a8112adbb017dfa88c0437788',
     'areas/rbel/bootstrap-arithmetic.bel': 'e68f1e401e64b5e7bf1265a83cd1952a68249a355f2601107fafc65ec2ac1019',
-    'areas/rbel/bootstrap-assignment.bel': 'f1a6bf715ec4af8d5701254d7d3f7fd7f263f26f27ce4c4ab2d1c2dc0697a708',
+    'areas/rbel/bootstrap-assignment.bel': '5e6947a62dac088866ddaf54f404d358937d784cce208268fe321257b49f9c39',
     'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
     'areas/rbel/bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
     'areas/rbel/bootstrap-dispatch.bel': 'eb44adfeaec5e85e71ec4d1726aa75318d1174d310c32131731c3f6e43823fda',
