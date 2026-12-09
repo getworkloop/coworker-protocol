@@ -14,5 +14,5 @@ SECOND_BEGIN
 (rbel/write-text "
 DONE
 " rbel/stdout)
-(codex/shutdown)
+(codex-app-server/shutdown)
 ```

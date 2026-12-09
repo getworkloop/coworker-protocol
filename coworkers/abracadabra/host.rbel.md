@@ -42,7 +42,7 @@ integrations using the same adapter need runtime support.
                       (err 'unsupported-provider-preference))
                   (or model-turn
                     (fn (key prompt instructions)
-                      (codex/turn key prompt nil nil nil codex/progress instructions preferences)))))
+                      (codex-app-server/turn key prompt nil nil nil codex-app-server/progress instructions preferences)))))
               (list 'apple-response
                 (fn (preferences)
                   (if preferences (err 'unsupported-provider-preference))

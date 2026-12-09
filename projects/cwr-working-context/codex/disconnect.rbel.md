@@ -53,6 +53,6 @@ CWR graph, Codex adapter, and vault action for both cases.
           "Verified unknown delivery retains its completed action without replay"))))
 
 (eif checked (context-check/disconnect)
-  (do (codex/shutdown) (err checked))
-  (do (pr checked (list \lf)) (codex/shutdown)))
+  (do (codex-app-server/shutdown) (err checked))
+  (do (pr checked (list \lf)) (codex-app-server/shutdown)))
 ```

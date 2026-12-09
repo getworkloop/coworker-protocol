@@ -55,6 +55,10 @@ def app_server(mode):
                 assert call["type"] == "function_call"
                 assert result["type"] == "function_call_output"
                 assert call["call_id"] == result["call_id"]
+                if mode == "settings":
+                    assert call["name"] == "other_tool"
+                    assert call["arguments"] == '{"value":1}'
+                    assert result["output"] == "payload"
                 if mode == "before-turn":
                     return
                 reply(request_id, {})

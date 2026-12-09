@@ -35,7 +35,7 @@ while the Codex app-server is still stopped.
 (load "play-pocket-monsters.rbel.md")
 (load "../../cwr/adapters/tools.rbel.md")
 
-(if codex/server (err 'roller-expected-stopped-app-server))
+(if codex-app-server/server (err 'roller-expected-stopped-app-server))
 
 (set roller-demo/invocation nil)
 (set roller-demo/call-id nil)
@@ -123,13 +123,13 @@ seed 7 on a d20 and returns 8.
 
 ```rbel code=roll-d6-and-d20
 (roller-demo/check "Roll a d6 without a seed." '((sides 6)))
-(let child (car codex/server)
+(let child (car codex-app-server/server)
   (pr "Initialized Codex app-server." (list \lf))
   (roller-demo/check "Roll a d20 with seed 7." '((sides 20) (seed 7)))
-  (if (no (id child (car codex/server))) (err 'roller-app-server-not-reused))
+  (if (no (id child (car codex-app-server/server))) (err 'roller-app-server-not-reused))
   (pr "Reused Codex app-server." (list \lf))
-  (codex/shutdown)
-  (if (or codex/server (id 'running (subprocess/status child)))
+  (codex-app-server/shutdown)
+  (if (or codex-app-server/server (id 'running (subprocess/status child)))
       (err 'roller-app-server-still-running))
   "Verified Codex app-server shut down")
 ```

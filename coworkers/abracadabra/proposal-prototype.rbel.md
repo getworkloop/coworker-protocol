@@ -113,7 +113,7 @@ the turn.
 
 ```rbel code=respond-to-transcript
 (def abracadabra/codex-turn (key prompt instructions)
-  (codex/turn key prompt nil nil nil codex/progress instructions))
+  (codex-app-server/turn key prompt nil nil nil codex-app-server/progress instructions))
 
 (load "../../areas/cwr/adapters/model-response.rbel.md")
 (def abracadabra/respond (model-turn session-id session invocation source conversation)

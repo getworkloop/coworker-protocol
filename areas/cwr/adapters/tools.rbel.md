@@ -37,6 +37,17 @@ the action. CWR checks the recorded caller and parent before execution.
 An optional trace reports the admission and outcome with both invocation IDs.
 
 ```rbel code=run-model-tool
+(def cwr/model-allowed-tool (session request-grants)
+  (let (actor graph integration) (cwr/demo-session-binding session)
+    (let tool (safe (cwr/resolve-tool session))
+      (if (and tool
+               (cwr/action-permitted graph actor
+                 (std/field (cwr/action-contract graph (std/field tool 'target)
+                              (std/field tool 'action)) 'capability) request-grants))
+          (let execution (std/field (std/field (car graph) 'execution_grants)
+                            (list (std/field tool 'target) (std/field tool 'integration)))
+            (if execution (list tool execution)))))))
+
 (def cwr/run-model-tool (session parent name call-id arguments
                          request-grants execution-grants read-grants (o trace))
   (withs (tool (cwr/resolve-tool session)

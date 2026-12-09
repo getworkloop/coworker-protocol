@@ -25,24 +25,24 @@ coworker's second request.
 
 ```rbel code=working-context-two-wakes
 (def context-check/compact (thread)
-  (with (request (codex/request "thread/compact/start"
+  (with (request (codex-app-server/request "thread/compact/start"
                    (list 'object (list "threadId" thread)))
          deadline (rbel/deadline 120)
          accepted nil compacted nil finished nil)
     (while (no (and accepted finished))
-      (let event (codex/receive deadline)
+      (let event (codex-app-server/receive deadline)
         (if (id event 'timeout) (err 'compaction-timed-out))
-        (if (codex/response-p event request)
-            (do (codex/result event) (set accepted t))
-            (withs (method (codex/field event "method")
-                    params (codex/field event "params"))
-              (if (= thread (codex/field params "threadId"))
+        (if (codex-app-server/response-p event request)
+            (do (codex-app-server/result event) (set accepted t))
+            (withs (method (codex-app-server/field event "method")
+                    params (codex-app-server/field event "params"))
+              (if (= thread (codex-app-server/field params "threadId"))
                   (if (and (= method "item/completed")
-                           (= "contextCompaction" (codex/field (codex/field params "item") "type")))
+                           (= "contextCompaction" (codex-app-server/field (codex-app-server/field params "item") "type")))
                         (set compacted t)
                       (= method "turn/completed")
                         (do (context-check/require
-                              (= "completed" (codex/field (codex/field params "turn") "status"))
+                              (= "completed" (codex-app-server/field (codex-app-server/field params "turn") "status"))
                               'compaction-turn-failed)
                             (set finished t))))))))
     (context-check/require compacted 'compaction-event-missing)))
@@ -58,13 +58,13 @@ coworker's second request.
                                  "your private working context for later. Reply exactly STORED."))
           first-wake (context-check/respond 'reader "store-response" first-source)
           first-reply (context-check/reply first-wake first-source 'reader)
-          first-thread (car codex/threads)
+          first-thread (car codex-app-server/threads)
           first-response (context-check/read context-check/reader first-wake 'reader-grant)
           children (std/field first-response 'delegated_invocation_refs)
           first-snapshot (context-check/observation first-wake first-source)
-          first-observation (json/decode (cwr/working-wake context-check/reader first-snapshot
+          first-observation (json/decode (cwr/adapters/codex/wake context-check/reader first-snapshot
                                            '(reader-grant)))
-          recent (cdr (codex/field first-observation "recent_messages")))
+          recent (cdr (codex-app-server/field first-observation "recent_messages")))
     (context-check/require (= "STORED" first-reply) 'unexpected-first-reply)
     (context-check/require (= 1 (len children)) 'unexpected-delegated-action-count)
     (let request-ref (std/field first-response 'request_ref)
@@ -99,7 +99,7 @@ coworker's second request.
             other-wake (context-check/respond 'witness "witness-response" other-source))
       (context-check/require (= "SEPARATE-THREAD" (context-check/reply other-wake other-source 'witness))
                              'private-conversation-leaked)
-      (context-check/require (and (= 2 (len codex/threads)) (mem first-thread codex/threads))
+      (context-check/require (and (= 2 (len codex-app-server/threads)) (mem first-thread codex-app-server/threads))
                              'coworker-thread-isolation-failed))
     (withs (second-source (context-check/post "retrieve"
                              (context-check/padded
@@ -115,9 +115,9 @@ coworker's second request.
             second-wake (context-check/respond 'reader "retrieve-response" second-source)
             second-reply (context-check/reply second-wake second-source 'reader)
             snapshot (context-check/observation second-wake second-source)
-            recent (cwr/working-recent context-check/reader (cadr snapshot) 4 (car snapshot)
+            recent (cwr/adapters/codex/recent context-check/reader (cadr snapshot) 4 (car snapshot)
                      '(reader-grant))
-            progress (cwr/working-recent context-check/reader (caddr snapshot) 2 (car snapshot)
+            progress (cwr/adapters/codex/recent context-check/reader (caddr snapshot) 2 (car snapshot)
                        '(reader-grant)))
       (context-check/require
         (= (append context-check/private-code " " context-check/shared-code " DELIVERY-692")
@@ -133,7 +133,7 @@ coworker's second request.
              (= "witness" (context-check/record-field (cadr progress) "author_ref")))
         'shared-progress-missing-attribution)
       (context-check/require
-        (and (= 2 (len codex/threads)) (mem first-thread codex/threads)
+        (and (= 2 (len codex-app-server/threads)) (mem first-thread codex-app-server/threads)
              (= 1 context-check/vault-reads)
              (= first-wake (context-check/respond 'reader "store-response" first-source))
              (= 1 context-check/vault-reads))
@@ -160,7 +160,7 @@ coworker's second request.
       (context-check/require
         (and (= (append context-check/shared-code " COMPACT-384") reply)
              (= 1 context-check/vault-reads)
-             (= 2 (len codex/threads)) (mem first-thread codex/threads))
+             (= 2 (len codex-app-server/threads)) (mem first-thread codex-app-server/threads))
         (list 'unexpected-compaction-wake-reply reply))
       "Verified same-thread compaction followed by a complete request and shared browsing")))
 ```
@@ -213,6 +213,6 @@ It then requests a direct action through CWR using the same provider binding.
                  (context-check/report (context-check/oversized))
                  (context-check/report (context-check/direct-oversized))
                  (context-check/direct))
-  (do (codex/shutdown) (err checked))
-  (do (context-check/report checked) (codex/shutdown)))
+  (do (codex-app-server/shutdown) (err checked))
+  (do (context-check/report checked) (codex-app-server/shutdown)))
 ```

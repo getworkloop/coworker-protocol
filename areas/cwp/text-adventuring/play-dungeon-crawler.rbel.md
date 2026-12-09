@@ -9,7 +9,7 @@ nix develop -c ./coworkers/bin/rbel
 Load this document, then call `(dungeon-crawler/move "Let's play.")`.
 Loading creates a graph and conversation, without contacting Codex. Each move
 sends this graph's scenario and conversation to Codex. Both adventures can be
-loaded in the same REPL; each conversation retains its own thread. Call `(codex/shutdown)` to stop the app-server.
+loaded in the same REPL; each conversation retains its own thread. Call `(codex-app-server/shutdown)` to stop the app-server.
 
 ```rbel code=play-dungeon-crawler
 (load "instance-dungeon-crawler.rbel.md")

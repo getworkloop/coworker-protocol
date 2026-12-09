@@ -20,5 +20,5 @@ between marker lines. Closing stdin ends the worker.
     (rbel/write-text "
 CWR_END
 " rbel/stdout)))
-(codex/shutdown)
+(codex-app-server/shutdown)
 ```

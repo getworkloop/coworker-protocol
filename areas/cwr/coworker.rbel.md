@@ -65,11 +65,9 @@ JSON string.
 
 ## Select recent records
 
-The wake can include a bounded selection of recent records. Count each block
-as 100 encoded characters; `cwr/working-text-within` checks whether the whole
-text fits. `cwr/working-recent` reads the newest requested references at the
-checkpoint and keeps records of at most 2,000 encoded characters. Longer
-records can still be browsed.
+`cwr/working-recent` reads the newest requested references at the checkpoint.
+It returns the records without selecting a provider's encoding or size limit.
+`cwr/working-text-within` checks whether text fits in blocks of 100 characters.
 
 ```rbel code=cwr-recent-records
 (def cwr/working-text-within (text blocks)
@@ -79,9 +77,8 @@ records can still be browsed.
   (no text))
 
 (def cwr/working-recent (session refs count at grants)
-  (keep (fn (text) (cwr/working-text-within text 20))
-    (map (fn (ref) (cwr/working-record-text (cwr/working-record session ref at grants)))
-      (rev (first count (rev refs))))))
+  (map (fn (ref) (cwr/working-record session ref at grants))
+       (rev (first count (rev refs)))))
 ```
 
 A short record fits one block, but not a zero-block allowance.
@@ -245,4 +242,37 @@ exercises browsing and denied access.
           (list 'action_bindings
             (map (fn ((name contract)) (list 'cwr-software name cwr/context-handler))
                  cwr/context-actions)))))
+```
+
+## Invoke a context action
+
+The caller's session requests the action and reads its recorded outcome. CWR
+links it to the response and runs it under the coworker's execution grants.
+The caller supplies decoded action input; provider adapters choose how to
+represent the resulting outcome.
+
+```rbel code=cwr-invoke-context-action
+(def cwr/context-tool-actions (session)
+  (let (actor graph) (cwr/demo-session session)
+    (keep (fn ((name contract)) contract)
+      (map (fn ((name contract)) (list name (cwr/action-contract graph 'cwr name)))
+           cwr/context-actions))))
+
+(def cwr/context-tool-action (name)
+  (let entry (find (fn ((action contract)) (= name (append "cwr." (nom action))))
+                   cwr/context-actions)
+    (if entry (car entry))))
+
+(def cwr/invoke-context-action (session parent action call-id input read-grants)
+  (let (actor graph) (cwr/demo-session session)
+    (withs (integration (std/field (std/field (car graph) 'bindings) 'cwr)
+            grants (std/field (std/field (car graph) 'execution_grants) (list 'cwr integration))
+            child (cwr/demo-link-delegated-invocation session parent
+              (cwr/request-invocation session 'cwr action
+                (list (list 'request_id (prs (list parent call-id)))
+                      (list 'parent_invocation_ref parent)
+                      (list 'input (cons (list 'parent parent) input))) read-grants))
+            executor (cwr/open-session (std/field (car graph) 'runtime_ref) graph 'cwr integration)
+            outcome-ref (cwr/run-invocation executor child grants))
+      (cwr/working-read session outcome-ref 'latest read-grants))))
 ```

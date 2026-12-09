@@ -37,7 +37,7 @@ for line in sys.stdin:
             assert 'You are @gm.' in params['developerInstructions'], params
             assert 'Opening game state:' not in params['developerInstructions'], params
         assert isinstance(params['dynamicTools'], list), params
-        assert params['sandbox'] == 'read-only' and params['ephemeral'] is True, params
+        assert 'sandbox' not in params and params['ephemeral'] is True, params
         thread = f'thread-{len(threads) + 1}'
         threads[thread] = 0
         tool_sets[thread] = params.get('dynamicTools', [])
@@ -135,14 +135,14 @@ def main():
         env = dict(os.environ, RBEL_CODEX=str(fake), RBEL_TEST_CODEX_STARTS=str(starts))
         result = subprocess.run([str(ROOT / 'coworkers/bin/rbel'), '--eval',
             '(load "areas/cwp/text-adventuring/private-gm-notes.rbel.md")',
-            '(if codex/server (err (quote eager-codex-process)))',
-            """(if (or (safe (list (codex/invoke-callback (fn () (err 'failed-callback)) nil)))
-                       codex/in-callback)
+            '(if codex-app-server/server (err (quote eager-codex-process)))',
+            """(if (or (safe (list (codex-app-server/invoke-callback (fn () (err 'failed-callback)) nil)))
+                       codex-app-server/in-callback)
                    (err 'codex-callback-guard-not-cleared))""",
             '(text-adventuring/codex-live-text "monster" "first move")',
-            '(set first-codex-process (car codex/server))',
+            '(set first-codex-process (car codex-app-server/server))',
             '(load "areas/cwr/adapters/codex.rbel.md")',
-            '(do (set codex/request-id "53556") nil)',
+            '(do (set codex-app-server/request-id "53556") nil)',
             '(text-adventuring/codex-live-text "dungeon" "first move")',
             '(text-adventuring/codex-live-text "monster" "slow move")',
             '(text-adventuring/codex-live-text "dungeon" "second move")',
@@ -151,15 +151,15 @@ def main():
                  '(array (object ("type" "namespace") ("name" "cwp")
                    ("tools" (array (object ("type" "function") ("name" "roller--roll--die"))))))
                  (fn (name call-id arguments)
-                   (if (or (safe (list (codex/turn "nested" "Unexpected nested turn.")))
-                           (safe (list (codex/shutdown))))
+                   (if (or (safe (list (codex-app-server/turn "nested" "Unexpected nested turn.")))
+                           (safe (list (codex-app-server/shutdown))))
                        (err 'codex-callback-replaced-server))
                    (set test-calls (cons call-id test-calls))
                    (list t "4")))""",
             'test-calls',
-            '(if (no (id first-codex-process (car codex/server))) (err (quote new-codex-process)))',
-            '(codex/shutdown)',
-            '(if (or codex/server (id (subprocess/status first-codex-process) (quote running)))'
+            '(if (no (id first-codex-process (car codex-app-server/server))) (err (quote new-codex-process)))',
+            '(codex-app-server/shutdown)',
+            '(if (or codex-app-server/server (id (subprocess/status first-codex-process) (quote running)))'
             ' (err (quote codex-process-still-running)))'], cwd=ROOT, capture_output=True, text=True,
             env=env, timeout=120)
         assert result.returncode == 0, (result.stdout, result.stderr)
@@ -172,16 +172,16 @@ def main():
         assert 'PRIVATE' not in result.stdout + result.stderr
         assert 'stale commentary' not in result.stderr, result.stderr
         assert 'You approach the door.' in result.stderr, result.stderr
-        assert result.stderr.count('I’m working through what happens next.') == 4, result.stderr
+        assert 'I’m working through what happens next.' not in result.stderr, result.stderr
         assert len(starts.read_text().splitlines()) == 1, starts.read_text()
         starts.unlink()
         adventure = subprocess.run([str(ROOT / 'coworkers/bin/rbel'), '--eval',
             '(load "areas/cwp/text-adventuring/play-pocket-monsters.rbel.md")',
             '(pocket-monster/move "first marker")',
             '(pocket-monster/move "second marker")',
-            '(codex/shutdown)',
+            '(codex-app-server/shutdown)',
             '(pocket-monster/move "third marker")',
-            '(codex/shutdown)'], cwd=ROOT, capture_output=True, text=True,
+            '(codex-app-server/shutdown)'], cwd=ROOT, capture_output=True, text=True,
             env=dict(env, RBEL_TEST_ADVENTURE='1'), timeout=240)
         assert adventure.returncode == 0, (adventure.stdout, adventure.stderr)
         assert len(starts.read_text().splitlines()) == 2, starts.read_text()
