@@ -4,6 +4,28 @@ These cases cover short walks, small allocations and computations, and loaded Be
 
 Run `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 0-micro` from the repository root.
 
+## Exact integer interchange
+
+Round-trip decimal text through the public integer conversion functions. The
+first two cases straddle the ordinary and compact representation boundary; the
+third exercises a negative value beyond 64 bits. Each includes construction
+and extraction and targets below 1 ms.
+
+```rbel id=integer-roundtrip-999 example
+(rbel/integer/to-text (rbel/integer/from-text "999"))
+=> "999"
+```
+
+```rbel id=integer-roundtrip-1000 example
+(rbel/integer/to-text (rbel/integer/from-text "1000"))
+=> "1000"
+```
+
+```rbel id=integer-roundtrip-negative-large example
+(rbel/integer/to-text (rbel/integer/from-text "-18446744073709551616000000000000000000"))
+=> "-18446744073709551616000000000000000000"
+```
+
 ## Nested bootstrap arguments
 
 Keep 384 pending calls to `id` while a bootstrap closure walks a list.
