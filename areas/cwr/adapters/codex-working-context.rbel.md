@@ -68,27 +68,27 @@ keeps the existing access rules. Neither the raw tool output nor private
 Codex history is published with the reply.
 
 ```rbel code=codex-working-tools
-(def cwr/adapters/codex/tool/make-function (name description fields)
+(def cwr/adapters/codex/tool/declarations/make-function (name description fields)
   (append (list 'object '("type" "function") (list "name" name))
     (if description (list (list "description" description)))
     (list (list "inputSchema" (json-schema/integer-record-schema fields)))))
 
-(def cwr/adapters/codex/tool/make-namespace (name tools)
+(def cwr/adapters/codex/tool/declarations/make-namespace (name tools)
   (list 'object '("type" "namespace") (list "name" name)
     (list "description" cwr/tool-namespace-description) (list "tools" (cons 'array tools))))
 
-(def cwr/adapters/codex/tool/prepare (session tool)
+(def cwr/adapters/codex/tool/declarations/build (session tool)
   (cons 'array
       (append
         (let actions (cwr/context-tool-actions session)
           (if actions
-            (list (cwr/adapters/codex/tool/make-namespace "cwr"
+            (list (cwr/adapters/codex/tool/declarations/make-namespace "cwr"
               (map (fn ((name contract))
-                     (cwr/adapters/codex/tool/make-function (nom name) (std/field contract 'description)
+                     (cwr/adapters/codex/tool/declarations/make-function (nom name) (std/field contract 'description)
                                            (std/field contract 'input))) actions)))))
         (if tool
-            (list (cwr/adapters/codex/tool/make-namespace "cwp"
-              (list (cwr/adapters/codex/tool/make-function (std/field tool 'name)
+            (list (cwr/adapters/codex/tool/declarations/make-namespace "cwp"
+              (list (cwr/adapters/codex/tool/declarations/make-function (std/field tool 'name)
                       (std/field tool 'description) (std/field tool 'input)))))))))
 
 ```
@@ -203,7 +203,7 @@ so a later request cannot silently replace lost working context.
                  (do (cwr/adapters/codex/publish-progress session invocation conversation progress-grants)
                      (codex-app-server/turn key
                        (fn (thread opened) (list 'codex-delivery "cwr_deliver" "{}" wake))
-                       (cwr/adapters/codex/tool/prepare session tool)
+                       (cwr/adapters/codex/tool/declarations/build session tool)
                        (fn (name call-id args)
                          (cwr/adapters/codex/tool/dispatch session invocation snapshot read-grants
                            request-grants execution name call-id args))
