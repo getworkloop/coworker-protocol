@@ -212,6 +212,30 @@ fn dynamic_flag(name: &str) -> u8 {
     }
 }
 
+// A source closure retains the surrounding environment, including bindings it
+// never reads. Only names present in its body can influence the generated
+// region; include quoted and shadowed names conservatively.
+fn body_names(body: &Value) -> Option<HashSet<Rc<str>>> {
+    let mut names = HashSet::new();
+    let mut seen = HashSet::new();
+    let mut pending = vec![body.clone()];
+    let mut budget = 16384usize;
+    while let Some(value) = pending.pop() {
+        if budget == 0 { return None; }
+        budget -= 1;
+        match value {
+            Value::Symbol(name) => { names.insert(name); }
+            Value::Pair(pair) if seen.insert(Rc::as_ptr(&pair)) => {
+                let (head, tail) = pair.borrow().clone();
+                pending.push(head);
+                pending.push(tail);
+            }
+            _ => {}
+        }
+    }
+    Some(names)
+}
+
 fn canonical_references(e: &mut Evaluator, target: &Value) -> u8 {
     let Value::Closure(closure) = target else {
         return 0;
@@ -699,6 +723,12 @@ impl Evaluator {
         // Environments are mutable public data; bound speculative discovery.
         bounded_list(lexical.clone(),256)?;
         let captures = symbol_bindings(lexical.clone())?;
+        // Generated membership bridges must not bypass equality for a
+        // captured integer. Captures are mutable, so recheck every entry.
+        let referenced = body_names(body)?;
+        if captures.iter().any(|(name, value)| referenced.contains(name) && base::contains_compact_candidate(value)) {
+            return None;
+        }
         let mut names: Vec<_> = captures.keys().cloned().collect();
         names.sort();
         if names

@@ -160,6 +160,23 @@ fn callback_membership_does_not_bypass_compact_equality() {
 }
 
 #[test]
+fn captured_compact_membership_uses_public_equality() {
+    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
+    for expression in [
+        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x) (in x v)) (onerr 'handled (if (f 'a) 'yes 'no))))",
+        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x) (mem x (list v))) (onerr 'handled (if (f 'a) 'yes 'no))))",
+        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x) (in x v)) (onerr 'handled (do (map f '(a)) 'wrong))))",
+        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x) (mem x (list v))) (onerr 'handled (do (find f '(a)) 'wrong))))",
+        "(let v 'ordinary (let f (fn (x) (in x v)) (do (f 'a) (set v (rbel/integer/from-text \"1000\")) (onerr 'handled (if (f 'a) 'yes 'no)))))",
+        "(let v (rbel/integer/from-text \"1000\") (let events (list 'start) (let f (fn (x) (do (xdr events (join 'hit (cdr events))) (in x v))) (let result (onerr 'handled (map f '(a))) (if (and (id result 'handled) (id (cadr events) 'hit) (no (cddr events))) 'handled 'wrong)))))",
+    ] {
+        let form = super::super::super::document_repl::read_one(&mut evaluator, expression).unwrap();
+        let result = evaluator.evaluate_bel(form).unwrap();
+        super::super::super::assert_value(&result, "handled");
+    }
+}
+
+#[test]
 fn documented_large_integer_examples_run() {
     let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
     super::super::super::document::check_examples(

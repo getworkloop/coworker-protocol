@@ -663,6 +663,7 @@ pub(super) fn map_inputs_may_contain_compact(arguments: &Value) -> bool {
     if !matches!(rest, Value::Nil) { return true; }
     if lists.is_empty() { return false; }
     let mut seen = std::collections::HashSet::new();
+    let mut value_seen = std::collections::HashSet::new();
     let mut checked_callback = false;
     loop {
         if lists.iter().any(|value| matches!(value, Value::Nil)) { return false; }
@@ -678,21 +679,24 @@ pub(super) fn map_inputs_may_contain_compact(arguments: &Value) -> bool {
         }
         if !seen.insert(ids) { return true; }
         if !checked_callback {
-            if contains_compact_candidate_for_full_traversal(&callback) { return true; }
+            if scan_compact_candidate_with_seen(&callback, None, &mut value_seen) { return true; }
             checked_callback = true;
         }
-        if elements.iter().any(contains_compact_candidate_for_full_traversal) { return true; }
+        if elements.iter().any(|element| scan_compact_candidate_with_seen(element, None, &mut value_seen)) { return true; }
         lists = tails;
     }
 }
 
 fn scan_compact_candidate(value: &Value, scan_limit: Option<usize>) -> bool {
+    scan_compact_candidate_with_seen(value, scan_limit, &mut std::collections::HashSet::new())
+}
+
+fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, seen: &mut std::collections::HashSet<*const Pair>) -> bool {
     const UNARY_LIMIT: usize = 4096;
     fn named(value: &Value, expected: &str) -> bool {
         matches!(value, Value::Symbol(name) if name.as_ref() == expected)
     }
     let mut pending = vec![value.clone()];
-    let mut seen = std::collections::HashSet::new();
     let mut ordinary_pairs = 0usize;
     let mut unary_pairs = 0usize;
     while let Some(value) = pending.pop() {
