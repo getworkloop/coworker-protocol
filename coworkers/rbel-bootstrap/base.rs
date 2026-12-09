@@ -669,6 +669,8 @@ impl Evaluator {
             #[cfg(rbel_startup_images)]
             fixed_quasiquote: None,
             #[cfg(rbel_startup_images)]
+            private_case: None,
+            #[cfg(rbel_startup_images)]
             repl_field_bindings: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_applyprim: None,
@@ -1019,6 +1021,17 @@ impl Evaluator {
                         machine.scope = Rc::new(scope);
                     }
                     return Ok(Step::Eval(body));
+                }
+            }
+            #[cfg(rbel_startup_images)]
+            if name.as_ref() == "case" && pair.restored && pair.compiled_syntax.get() {
+                if let Some(arm) = self.private_case.as_ref().and_then(|plan|
+                    plan.select(self, &callable, &operands, &machine.scope, machine.depth))
+                {
+                    #[cfg(test)]
+                    PRIVATE_CASE_HITS.with(|hits| hits.set(hits.get() + 1));
+                    machine.recycle_operands(operands);
+                    return Ok(Step::Eval(arm));
                 }
             }
             #[cfg(rbel_startup_images)]
@@ -1477,6 +1490,7 @@ impl Evaluator {
 #[cfg(all(test, rbel_startup_images))]
 thread_local! {
     static IMAGE_LET_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static PRIVATE_CASE_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static SHORT_CIRCUIT_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 

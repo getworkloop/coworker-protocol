@@ -4,6 +4,12 @@ use super::{identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Resul
 mod accumulator;
 pub(in super::super) use accumulator::AccumulatorLoop;
 
+#[cfg(rbel_startup_images)]
+#[path = "private_case.rs"]
+mod private_case;
+#[cfg(rbel_startup_images)]
+pub(in super::super) use private_case::PrivateCase;
+
 pub(super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Option<Step>>;
 type PublicLowerer = fn(&mut Evaluator, &[Value]) -> Result<Value>;
 
