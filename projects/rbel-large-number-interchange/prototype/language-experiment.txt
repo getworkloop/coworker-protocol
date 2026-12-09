@@ -1,0 +1,51 @@
+## Described numbers
+
+RBel can carry an integer from another representation without expanding it
+into a unary list. Its descriptor records the integer's digits for interchange.
+For now, `number` recognizes these values; arithmetic and printing for them
+are not implemented yet.
+
+```rbel code=rbel-described-numbers
+(def rbel/number/described-integer? (value)
+  (and (pair value) (id (car value) 'lit)
+       (pair (cdr value)) (id (cadr value) 'num)
+       (pair (cddr value)) (id (car (cddr value)) 'foreign)
+       (pair (cdr (cddr value))) (= (cadr (cddr value)) srzero)
+       (let tail (cdr (cdr (cddr value)))
+         (and (pair tail) (no (cdr tail)) (pair (car tail))
+              (let descriptor (car tail)
+                (and (id (car descriptor) 'foreign-integer)
+                     (pair (cdr descriptor)) (no (cddr descriptor))
+                     (string (cadr descriptor))
+                     (let text (cadr descriptor)
+                       (let digits (if (id (car text) \-) (cdr text) text)
+                         (and digits (all (fn (digit) (mem digit "0123456789")) digits))))))))))
+
+(def rbel/number (value)
+  (or (rbel/number/described-integer? value)
+      (let r (fn (component)
+                (match component (list [in _ '+ '-] proper proper)))
+        (match value `(lit num ,r ,r)))))
+
+(set number rbel/number)
+
+(def rbel/number/described-integer (text)
+  (let value (list 'lit 'num 'foreign srzero (list 'foreign-integer text))
+    (if (rbel/number/described-integer? value) value
+        (err 'invalid-described-integer))))
+
+(def rbel/number/described-integer-text (value)
+  (let (literal kind real imaginary descriptor) value
+    (cadr descriptor)))
+```
+
+```rbel example=rbel-number-recognition
+(number 42)
+=> t
+
+(number (rbel/number/described-integer "9007199254740993"))
+=> t
+
+(number 'not-a-number)
+=> nil
+```

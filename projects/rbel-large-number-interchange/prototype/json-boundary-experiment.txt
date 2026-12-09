@@ -1,0 +1,293 @@
+# JSON serialization and deserialization
+
+[[JSON]] is the lingua franca of data on the web, and while we think [[RBel]] will be the de-facto standard someday, we have to work with JSON to interface with other systems and programming languages for now. Our core principles are very simple:
+
+1. Use JSON schema at interchange boundries so that we can represent external JSON faithfully inside RBel, and we can represent it faithfully when it leaves RBel.
+2. We do not use JSON datatypes (undefined, null, false, for instance) inside of RBel ever. Ever. We find those distinctions inelegant and JavaScript's warts should not be passed to RBel.
+3. JavaScript's `JSON.parse()` is a good enough example of how to handle JSON for most cases. It supports revivers and serializers to take rich JS objects and turn them into compatible strings.
+
+## Read JSON into RBel
+
+`std/json/schema` exists, and we can use it to describe how we want objects to work.
+
+The schema uses ordinary RBel records. We start with the number spelling that
+the JSON reader uses for decimals and large numbers. The result is an RBel
+number; the JSON spelling stays at the boundary.
+
+This is an experiment, not a settled large-number solution. A large integer
+uses a descriptor carrying its exact digits instead of expanding into a unary
+list. RBel's `number` predicate recognizes it, and the boundary can send it
+back. Arithmetic and printing for described numbers are not implemented yet.
+
+```rbel code=json-read-number
+(def std/json/boundary/read-small-number (mantissa exponent)
+  (if (> (len mantissa) 4) (err 'json-number-out-of-range))
+  (if (and exponent (> (len (cdr exponent)) 2)) (err 'json-number-out-of-range))
+  (withs (value (parsenum mantissa i10)
+          power (if exponent (parsenum (cdr exponent) i10) 0))
+    (if (or (no value) (no power) (no (int power)))
+        (err 'invalid-json-number))
+    (if (> (abs power) 4) (err 'json-number-out-of-range))
+    (while (> power 0)
+      (if (> (abs value) 100) (err 'json-number-out-of-range))
+      (set value (* value 10) power (- power 1)))
+    (while (< power 0)
+      (if (> (len (srden (numr value))) 100) (err 'json-number-out-of-range))
+      (set value (/ value 10) power (+ power 1)))
+    value))
+
+(def std/json/boundary/read-number (text)
+  (let (mantissa exponent) (split (fn (c) (or (id c \e) (id c \E))) text)
+    (if (and (> (len mantissa) 4) (no exponent) (no (mem \. mantissa)))
+        (rbel/number/described-integer text)
+        (std/json/boundary/read-small-number mantissa exponent))))
+```
+
+We infer the shape of values that don't have a schema. A schema can give a
+type and child schemas through `properties` and `items`. Unmentioned object
+fields are still read.
+
+```rbel code=json-read-values
+(def std/json/boundary/wire-type (value)
+  (if (id value t) "boolean"
+      (id value 'false) "boolean"
+      (id value 'null) "null"
+      (real value) "number"
+      (and (pair value) (id (car value) 'number)) "number"
+      (and (pair value) (id (car value) 'object)) "object"
+      (and (pair value) (id (car value) 'array)) "array"
+      (string value) "string"
+      (err 'unsupported-json-value)))
+
+(def std/json/boundary/read-value (value schema)
+  (withs (wire-type (std/json/boundary/wire-type value)
+          expected (std/get schema "type" wire-type)
+          number-value (if (= wire-type "number")
+                         (if (real value) value (std/json/boundary/read-number (cadr value)))))
+    (if (and (no (= expected wire-type))
+             (no (and (= expected "integer") (= wire-type "number")
+                      (or (rbel/number/described-integer? number-value) (int number-value)))))
+        (err 'json-schema-mismatch))
+    (let result
+      (if (= wire-type "boolean") (id value t)
+          (= wire-type "null") nil
+          (= wire-type "number") number-value
+          (= wire-type "string") value
+          (= wire-type "array")
+            (map (fn (item) (std/json/boundary/read-value item (std/get schema "items")))
+                 (cdr value))
+          (= wire-type "object")
+            (map (fn ((key item))
+                   (list key (std/json/boundary/read-value item
+                               (std/get (std/get schema "properties") key))))
+                 (cdr value)))
+      (let revive (std/get schema 'read)
+        (if revive (revive result) result)))))
+
+(def std/from-json (text (o schema))
+  (std/json/boundary/read-value (std/json/decode text) schema))
+```
+
+Booleans and null become ordinary RBel values. Arrays become lists and objects
+become records with string keys.
+
+```rbel example=read-json-values
+(std/from-json "true" '(("type" "boolean")))
+=> t
+
+(std/from-json "false" '(("type" "boolean")))
+=> nil
+
+(std/from-json "null" '(("type" "null")))
+=> nil
+
+(std/from-json "\"hello\"" '(("type" "string")))
+=> "hello"
+
+(std/from-json "1.5" '(("type" "number")))
+=> 3/2
+
+(std/from-json "1e2" '(("type" "number")))
+=> 100
+
+(let value (std/from-json "9007199254740993" '(("type" "integer")))
+  (number value))
+=> t
+
+(std/from-json "[1,2]" '(("type" "array")))
+=> (1 2)
+
+(std/from-json "{\"name\":\"Ada\",\"extra\":3}" '(("type" "object")))
+=> (("extra" 3) ("name" "Ada"))
+```
+
+All three empty values become `nil`; their schema gives them meaning when we
+write them back.
+
+```rbel example=read-empty-json-values
+(std/from-json "\"\"" '(("type" "string")))
+=> nil
+
+(std/from-json "[]" '(("type" "array")))
+=> nil
+
+(std/from-json "{}" '(("type" "object")))
+=> nil
+```
+
+A schema can also carry a `read` function for a domain-specific value.
+
+```rbel example=read-json-reviver
+(std/from-json "\"Ada\""
+  (list '("type" "string") (list 'read (fn (name) (append "Hello, " name)))))
+=> "Hello, Ada"
+```
+
+## Write RBel as JSON
+
+Similarly, when converting from RBel types back to JSON, `std/json/schema` is your friend.
+
+RBel numbers may be fractions. JSON can represent fractions with a finite
+decimal expansion; we report an error if the expansion doesn't terminate.
+This first experiment stops after 16 fractional digits, so it can also reject a
+finite decimal that needs more digits.
+
+```rbel code=json-write-number
+(def std/json/boundary/write-number (value)
+  (if (rbel/number/described-integer? value)
+        (list 'number (rbel/number/described-integer-text value))
+      (int value) value
+      (withs (sign (if (< value 0) "-" "")
+              positive (abs value)
+              whole (floor positive)
+              remainder (- positive whole)
+              digits nil)
+        (while (and (> remainder 0) (< (len digits) 16))
+          (set remainder (* remainder 10))
+          (let digit (floor remainder)
+            (set digits (cons (car (prs digit)) digits))
+            (set remainder (- remainder digit))))
+        (if (> remainder 0) (err 'nonterminating-json-number))
+        (list 'number (append sign (prs whole) (list \.) (rev digits))))))
+```
+
+When the value could mean several JSON things, the schema chooses the shape.
+Without that guidance, an ambiguous `nil` is an error.
+
+```rbel code=json-write-values
+(def std/json/boundary/write-value (value schema)
+  (let prepare (std/get schema 'write)
+    (if prepare (set value (prepare value))))
+  (let expected (std/get schema "type")
+    (if (no expected)
+        (set expected (if (no value) (err 'ambiguous-json-value)
+                          (id value t) "boolean"
+                          (rbel/number/described-integer? value) "number"
+                          (real value) "number"
+                          (string value) "string"
+                          (and (proper value) (all pair value)) (err 'ambiguous-json-value)
+                          (proper value) "array"
+                          (err 'unsupported-rbel-value))))
+    (if (= expected "boolean")
+          (if (id value t) t (no value) 'false (err 'json-schema-mismatch))
+        (= expected "null")
+          (if (no value) 'null (err 'json-schema-mismatch))
+        (= expected "string")
+          (if (string value) value (err 'json-schema-mismatch))
+        (or (= expected "number") (= expected "integer"))
+          (if (or (rbel/number/described-integer? value)
+                  (and (real value) (or (= expected "number") (int value))))
+              (std/json/boundary/write-number value)
+              (err 'json-schema-mismatch))
+        (= expected "array")
+          (do (if (no (proper value)) (err 'json-schema-mismatch))
+              (cons 'array
+                (map (fn (item) (std/json/boundary/write-value item (std/get schema "items"))) value)))
+        (= expected "object")
+          (do (if (no (proper value)) (err 'json-schema-mismatch))
+              (cons 'object
+                (map (fn (entry)
+                       (if (no (and (proper entry) (= (len entry) 2) (string (car entry))))
+                           (err 'json-schema-mismatch))
+                       (list (car entry)
+                         (std/json/boundary/write-value (cadr entry)
+                           (std/get (std/get schema "properties") (car entry)))))
+                     value)))
+        (err 'unsupported-json-schema))))
+
+(def std/to-json (value (o schema))
+  (std/json/encode (std/json/boundary/write-value value schema)))
+```
+
+```rbel example=write-json-values
+(std/to-json t '(("type" "boolean")))
+=> "true"
+
+(std/to-json nil '(("type" "boolean")))
+=> "false"
+
+(std/to-json nil '(("type" "null")))
+=> "null"
+
+(std/to-json "hello" '(("type" "string")))
+=> "\"hello\""
+
+(std/to-json 1.5 '(("type" "number")))
+=> "1.5"
+
+(std/to-json (std/from-json "9007199254740993" '(("type" "integer")))
+  '(("type" "integer")))
+=> "9007199254740993"
+
+(std/to-json (std/from-json "-9007199254740993"))
+=> "-9007199254740993"
+
+(std/to-json '(1 2) '(("type" "array")))
+=> "[1,2]"
+
+(std/to-json '(("name" "Ada")) '(("type" "object")))
+=> "{\"name\":\"Ada\"}"
+```
+
+The same RBel `nil` can be written in different ways when the schema says
+which shape we need.
+
+```rbel example=write-empty-json-values
+(std/to-json nil '(("type" "string")))
+=> "\"\""
+
+(std/to-json nil '(("type" "array")))
+=> "[]"
+
+(std/to-json nil '(("type" "object")))
+=> "{}"
+```
+
+A `write` function can prepare a domain value before it is encoded.
+
+```rbel example=write-json-reviver
+(std/to-json "Ada"
+  (list '("type" "string") (list 'write (fn (name) (append "Hello, " name)))))
+=> "\"Hello, Ada\""
+```
+
+## Handle conversion errors
+
+Values that don't match the schema, ambiguous values without guidance, and
+unsupported numeric representations raise errors at the boundary.
+
+```rbel example=json-conversion-errors
+(onerr 'mismatch (std/from-json "null" '(("type" "boolean"))))
+=> mismatch
+
+(onerr 'needs-schema (std/to-json nil))
+=> needs-schema
+
+(onerr 'needs-schema (std/to-json '(("name" "Ada"))))
+=> needs-schema
+
+(onerr 'not-finite-decimal (std/to-json 1/3 '(("type" "number"))))
+=> not-finite-decimal
+```
+
+##
