@@ -4,6 +4,9 @@
 
 An adapter connects a coworker to the system that carries its messages or
 performs its actions. The host resolves the named adapter to an implementation.
+Adapters translate and deliver supplied work without adding their own language
+or instructions to a coworker. Coworkers and integrations define the content
+and actions they provide.
 
 - A **communication adapter** carries messages between CWR and a surface such
   as Slack or Gmail.

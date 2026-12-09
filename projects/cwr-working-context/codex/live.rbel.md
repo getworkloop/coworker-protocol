@@ -81,7 +81,7 @@ coworker's second request.
                           (context-check/record-field record "text"))))
                 recent)
            (no (safe (cwr/working-browse context-check/reader first-snapshot
-                       "cwr.browse_conversation" '(object ("index" 1)) '(player-grant)))))
+                       "cwr.browse_conversation" '((index 1)) '(player-grant)))))
       'observation-bound-or-browse-authority-mismatch)
     (let child (car children)
       (withs (record (context-check/read context-check/reader child 'reader-grant)

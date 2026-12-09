@@ -89,6 +89,12 @@ def verify():
         env=dict(os.environ, RBEL_CODEX=str(script), CWR_FIXTURE_DISCONNECT="settings"),
         check=True,
     )
+    subprocess.run(
+        [root / "coworkers/bin/rbel", script.with_name("context-check.rbel.md")],
+        cwd=root,
+        env=dict(os.environ, RBEL_CODEX=str(script), CWR_FIXTURE_DISCONNECT="settings"),
+        check=True,
+    )
     for mode in ("before-turn", "after-tool"):
         subprocess.run(
             [root / "coworkers/bin/rbel", script.with_suffix(".rbel.md")],
