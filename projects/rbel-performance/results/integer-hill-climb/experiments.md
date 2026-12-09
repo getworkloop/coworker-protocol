@@ -81,7 +81,8 @@ dynamic rebinding produced identical results (`differential.json`). The
 five-pair nano and reader sweeps showed no repeatable regression over 10%;
 bootstrap closure calls were 188 ns versus 186 ns, and reader-only paste
 medians were 0.496 ms versus 0.491 ms (`nano-3.json`, `reader-3.json`).
-Full-suite benchmark and Wasm verification remain outstanding.
+All 15 focused large-integer tests also passed under Wasm
+(`wasm-focused.log`). The full-suite benchmark remains outstanding.
 
 ## Experiment 4: combine unary validation passes
 
