@@ -124,9 +124,7 @@ invocation path. Failures return the recorded reason.
 
 ```
 
-## Route the response and keep its private context
-
-### Prepare a standalone action
+## Prepare a standalone action
 
 Include the original action request once. Its input is already present in
 the request envelope.
@@ -140,7 +138,7 @@ the request envelope.
               (list 'data (keep (fn (field) (no (id 'input (car field)))) action)))))))))
 ```
 
-### Map provider failures
+## Map provider failures
 
 Codex reports provider-specific errors. Map the known conditions to CWR's
 adapter failure reasons; unexpected errors retain the runtime's fallback.
@@ -165,7 +163,7 @@ adapter failure reasons; unexpected errors retain the runtime's fallback.
 => unexpected-error
 ```
 
-### Run a standalone action
+## Run a standalone action
 
 A standalone action uses its invocation as the thread key. Its final text
 becomes the action result. Reject a request that cannot fit before delivery.
@@ -180,7 +178,7 @@ becomes the action result. Reject a request that cannot fit before delivery.
       nil nil nil (fn (text) nil) instructions preferences nil)))))
 ```
 
-### Publish response progress
+## Publish response progress
 
 When the integration supplies progress grants, mark the invocation as
 responding. Repeated publication uses the invocation as its submission ID.
@@ -194,7 +192,7 @@ responding. Repeated publication uses the invocation as its submission ID.
               '(activity responding)) progress-grants)))
 ```
 
-### Continue a conversation
+## Continue a conversation
 
 A response uses the source checkpoint to prepare its wake and exposes a
 declared action only when the coworker may request it and the target has
@@ -243,7 +241,7 @@ so a later request cannot silently replace lost working context.
         reply-grants))))
 ```
 
-### Register the provider
+## Register the provider
 
 The provider scopes a standalone thread to its invocation and a response thread
 to its conversation. It passes only the supplied instructions to Codex and maps
