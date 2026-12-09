@@ -563,6 +563,57 @@ mod tests {
     }
 
     #[test]
+    fn unicode_stream_fallback_respects_rebound_public_lookups() {
+        use super::super::{eval::Evaluator, Reader};
+        let output = std::env::temp_dir().join(format!("rbel-unicode-rebound-out-{}", std::process::id()));
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let source = format!("(let s (open \"{}\" 'out) (set get (fn args nil)) (prc \\a s) (close s))", output.display());
+        let result = evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap());
+        assert!(result.is_err(), "rebound get must not get an implicit Unicode mapping");
+        drop(evaluator);
+        assert_eq!(std::fs::read(&output).unwrap(), b"");
+        std::fs::remove_file(&output).unwrap();
+
+        let input = std::env::temp_dir().join(format!("rbel-unicode-rebound-in-{}", std::process::id()));
+        std::fs::write(&input, "a").unwrap();
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let source = format!("(let s (open \"{}\" 'in) (set gets (fn args nil)) (rdc s))", input.display());
+        let result = evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
+        assert!(matches!(result, Value::Nil), "rebound gets must not decode an implicit Unicode mapping");
+        drop(evaluator);
+        std::fs::remove_file(&input).unwrap();
+
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let source = format!("(let s (open \"{}\" 'out) (xdr get (cdr (fn args nil))) (prc \\a s) (close s))", output.display());
+        assert!(evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).is_err());
+        drop(evaluator);
+        assert_eq!(std::fs::read(&output).unwrap(), b"");
+        std::fs::remove_file(output).unwrap();
+
+        std::fs::write(&input, "a").unwrap();
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let source = format!("(let s (open \"{}\" 'in) (xdr gets (cdr (fn args nil))) (rdc s))", input.display());
+        let result = evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
+        assert!(matches!(result, Value::Nil), "mutated gets must not decode an implicit Unicode mapping");
+        drop(evaluator);
+        std::fs::remove_file(input).unwrap();
+    }
+
+    #[test]
+    fn character_lookup_snapshot_detects_in_place_callable_mutation() {
+        use super::super::{eval::Evaluator, Reader};
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let value = |e: &mut Evaluator, source: &str| e.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
+        let lookup = value(&mut evaluator, "get");
+        let shape = value(&mut evaluator, "rbel/character-get-shape");
+        let matches = |e: &mut Evaluator| e.runtime_call("rbel/fast-library", vec![symbol("matches-syntax"), lookup.clone(), shape.clone()]).unwrap();
+        assert!(!matches!(matches(&mut evaluator), Value::Nil));
+        let Value::Pair(pair) = &lookup else { panic!("expected public callable") };
+        pair.borrow_mut().0 = symbol("changed-callable");
+        assert!(matches!(matches(&mut evaluator), Value::Nil));
+    }
+
+    #[test]
     fn utf8_text_continues_pending_bits_and_requires_an_open_output() {
         let path = std::env::temp_dir().join(format!("rbel-text-stream-{}", std::process::id()));
         let mut streams = Streams::default();
