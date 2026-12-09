@@ -29,11 +29,11 @@
 (set context-check/parent (std/field (cwr/demo-admit-response context-check/graph 'player 'reader 'reader-codex
   (list '(request_id "check") (list 'source_message_ref context-check/source))
   '(respond_to--message player "check")) 'invocation_ref))
-(let result (cwr/adapters/codex/dispatch-tool-call context-check/reader context-check/parent nil '(reader-grant) nil nil
+(let result (cwr/adapters/codex/tool/dispatch context-check/reader context-check/parent nil '(reader-grant) nil nil
                "cwr.browse_conversation" "call" '(object ("index" 1)))
   (context-check/require (and (car result) (context-check/contains (cadr result) "ARCHIVE"))
                          (list 'browse-failed result)))
-(let denied (cwr/adapters/codex/dispatch-tool-call context-check/reader context-check/parent nil '(player-grant) nil nil
+(let denied (cwr/adapters/codex/tool/dispatch context-check/reader context-check/parent nil '(player-grant) nil nil
                "cwr.browse_conversation" "denied" '(object ("index" 1)))
   (context-check/require (no (car denied)) 'browse-without-read-grant-succeeded))
 (let parent (context-check/read context-check/reader context-check/parent 'reader-grant)

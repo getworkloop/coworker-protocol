@@ -68,27 +68,27 @@ keeps the existing access rules. Neither the raw tool output nor private
 Codex history is published with the reply.
 
 ```rbel code=codex-working-tools
-(def cwr/adapters/codex/make-function (name description fields)
+(def cwr/adapters/codex/tool/make-function (name description fields)
   (append (list 'object '("type" "function") (list "name" name))
     (if description (list (list "description" description)))
     (list (list "inputSchema" (json-schema/integer-record-schema fields)))))
 
-(def cwr/adapters/codex/make-namespace (name tools)
+(def cwr/adapters/codex/tool/make-namespace (name tools)
   (list 'object '("type" "namespace") (list "name" name)
     (list "description" cwr/tool-namespace-description) (list "tools" (cons 'array tools))))
 
-(def cwr/adapters/codex/prepare-tools (session tool)
+(def cwr/adapters/codex/tool/prepare (session tool)
   (cons 'array
       (append
         (let actions (cwr/context-tool-actions session)
           (if actions
-            (list (cwr/adapters/codex/make-namespace "cwr"
+            (list (cwr/adapters/codex/tool/make-namespace "cwr"
               (map (fn ((name contract))
-                     (cwr/adapters/codex/make-function (nom name) (std/field contract 'description)
+                     (cwr/adapters/codex/tool/make-function (nom name) (std/field contract 'description)
                                            (std/field contract 'input))) actions)))))
         (if tool
-            (list (cwr/adapters/codex/make-namespace "cwp"
-              (list (cwr/adapters/codex/make-function (std/field tool 'name)
+            (list (cwr/adapters/codex/tool/make-namespace "cwp"
+              (list (cwr/adapters/codex/tool/make-function (std/field tool 'name)
                       (std/field tool 'description) (std/field tool 'input)))))))))
 
 ```
@@ -99,7 +99,7 @@ Route history tools to the CWR coworker and delegated tools through the
 invocation path. Failures return the recorded reason.
 
 ```rbel code=codex-dispatch-tool
-(def cwr/adapters/codex/dispatch-tool-call (session parent snapshot read-grants request-grants execution-grants name call-id args)
+(def cwr/adapters/codex/tool/dispatch (session parent snapshot read-grants request-grants execution-grants name call-id args)
   (eif result
        (if (cwr/context-tool-action name)
            (let outcome (cwr/invoke-context-action session parent (cwr/context-tool-action name)
@@ -204,9 +204,9 @@ so a later request cannot silently replace lost working context.
                  (do (cwr/adapters/codex/publish-progress session invocation conversation progress-grants)
                      (codex-app-server/turn key
                        (fn (thread opened) (list 'codex-delivery "cwr_deliver" "{}" wake))
-                       (cwr/adapters/codex/prepare-tools session tool)
+                       (cwr/adapters/codex/tool/prepare session tool)
                        (fn (name call-id args)
-                         (cwr/adapters/codex/dispatch-tool-call session invocation snapshot read-grants
+                         (cwr/adapters/codex/tool/dispatch session invocation snapshot read-grants
                            request-grants execution name call-id args))
                        nil
                        (fn (note) (cwr/adapters/codex/publish-progress session invocation conversation progress-grants))
