@@ -389,15 +389,30 @@ own session. The response links to the original request, which the caller and
 executor can read under their usual grants. Repeating the request returns the
 original invocation ref.
 
+Adapters may raise `(err (cwr/adapter-failure reason))`. The runtime
+records its provider-independent reason for both responses and actions:
+`delivery-capacity-exceeded` means the request did not fit;
+`working-context-unavailable` means required prior context cannot be resumed;
+`delivery-outcome-unknown` means delivery may have had effects;
+`execution-interrupted` and `execution-failed` describe the execution status;
+and `result-unavailable` means execution finished without a usable result.
+Except for the capacity failure, these reasons do not assert that execution had
+no effects or that retrying is safe. Untagged errors use the generic fallback.
+
 ```rbel code=demo-request-response
+(set cwr/adapter-failure-reasons
+  '(delivery-capacity-exceeded working-context-unavailable delivery-outcome-unknown
+    execution-interrupted execution-failed result-unavailable))
+
+(def cwr/adapter-failure (reason)
+  (if (mem reason cwr/adapter-failure-reasons)
+      (list 'adapter-failure reason)
+      (err 'invalid-adapter-failure-reason)))
+
 (def cwr/adapter-failure-reason (reason fallback)
-  (if (mem reason '(request-exceeds-codex-delivery-capacity
-                    codex-working-context-unavailable
-                    codex-delivery-outcome-unknown
-                    codex-turn-interrupted
-                    codex-turn-failed
-                    codex-completed-without-reply))
-      reason fallback))
+  (if (and (proper reason) (= 2 (len reason)) (id 'adapter-failure (car reason))
+           (mem (cadr reason) cwr/adapter-failure-reasons))
+      (cadr reason) fallback))
 
 (def cwr/demo-fail-unfinished-response (instance actor invocation
                                         (o reason 'software-response-failed))

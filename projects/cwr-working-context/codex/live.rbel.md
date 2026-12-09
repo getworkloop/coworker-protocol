@@ -178,7 +178,7 @@ It then requests a direct action through CWR using the same provider binding.
             outcome (context-check/outcome context-check/player invocation 'player-grant)
             original (context-check/read context-check/player source 'player-grant))
       (context-check/require
-        (and (id 'request-exceeds-codex-delivery-capacity
+        (and (id 'delivery-capacity-exceeded
                  (std/field (std/field outcome 'result) 'reason))
              (id body (std/field original 'text)))
         'oversized-request-lost-or-silently-delivered)
@@ -196,8 +196,22 @@ It then requests a direct action through CWR using the same provider binding.
         outcome)
       "Verified a direct action through the configured CWR integration")))
 
+(def context-check/direct-oversized ()
+  (let receipt (context-check/padded "Oversized receipt. " 490 "End of oversized receipt.")
+    (let invocation (cwr/request-invocation context-check/player 'reader 'echo--receipt
+                       (list '(request_id "direct-oversized")
+                             (list 'input (list (list 'receipt receipt)))) '(player-grant))
+      (cwr/run-invocation context-check/reader invocation '(reader-grant))
+      (let outcome (context-check/outcome context-check/player invocation 'player-grant)
+        (context-check/require
+          (and (= 500 (std/field outcome 'status_code))
+               (id 'delivery-capacity-exceeded (std/field (std/field outcome 'result) 'reason)))
+          'direct-capacity-failure-not-preserved)
+        "Verified direct action capacity failure"))))
+
 (eif checked (do (context-check/report (context-check/run))
                  (context-check/report (context-check/oversized))
+                 (context-check/report (context-check/direct-oversized))
                  (context-check/direct))
   (do (codex/shutdown) (err checked))
   (do (context-check/report checked) (codex/shutdown)))

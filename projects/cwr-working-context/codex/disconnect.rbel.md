@@ -34,7 +34,7 @@ CWR graph, Codex adapter, and vault action for both cases.
           "Verified disconnect before the turn with no delegated action")
         (do
           (context-check/require
-            (and (id reason 'codex-delivery-outcome-unknown)
+            (and (id reason 'delivery-outcome-unknown)
                  (= 1 context-check/vault-reads) (= 1 (len children)))
             'unknown-delivery-replayed-action)
           (let child-outcome (context-check/outcome context-check/reader (car children) 'reader-grant)
@@ -46,7 +46,7 @@ CWR graph, Codex adapter, and vault action for both cases.
                   wake (context-check/respond 'reader "following-response" following)
                   final (context-check/outcome context-check/player wake 'player-grant))
             (context-check/require
-              (and (id 'codex-working-context-unavailable
+              (and (id 'working-context-unavailable
                        (std/field (std/field final 'result) 'reason))
                    (= 1 context-check/vault-reads))
               'missing-private-history-was-replaced))

@@ -163,10 +163,22 @@ the request envelope.
 
 The provider uses the invocation to scope a standalone turn and the
 conversation to scope a response thread. For a response, it exposes the
-permitted tools and submits Codex’s final text as a CWR reply.
+permitted tools and submits Codex’s final text as a CWR reply. It maps known
+Codex errors to the runtime's adapter failure reasons; unexpected errors use
+the runtime's generic fallback.
 
 ```rbel code=codex-provider-registration
-(def cwr/codex-provider (instructions read-grants reply-grants progress-grants request-grants (o preferences))
+(def cwr/codex-failure (reason)
+  (let mapped
+    (if (id reason 'request-exceeds-codex-delivery-capacity) 'delivery-capacity-exceeded
+        (id reason 'codex-working-context-unavailable) 'working-context-unavailable
+        (id reason 'codex-delivery-outcome-unknown) 'delivery-outcome-unknown
+        (id reason 'codex-turn-interrupted) 'execution-interrupted
+        (id reason 'codex-turn-failed) 'execution-failed
+        (id reason 'codex-completed-without-reply) 'result-unavailable)
+    (if mapped (cwr/adapter-failure mapped) reason)))
+
+(def cwr/codex-provider-implementation (instructions read-grants reply-grants progress-grants request-grants (o preferences))
   (let used nil
     (fn (session invocation action input contract)
       (withs ((actor graph integration) (cwr/demo-session-binding session)
@@ -228,6 +240,14 @@ permitted tools and submits Codex’s final text as a CWR reply.
                       (list 'fulfills_invocation_ref invocation)
                       (list 'reply (list (list 'text text))))
                 reply-grants)))))))
+
+(def cwr/codex-provider (instructions read-grants reply-grants progress-grants request-grants (o preferences))
+  (let implementation (cwr/codex-provider-implementation instructions read-grants reply-grants
+                         progress-grants request-grants preferences)
+    (fn (session invocation action input contract)
+      (eif result (implementation session invocation action input contract)
+        (err (cwr/codex-failure result))
+        result))))
 ```
 
 The [live fixture](../../../projects/cwr-working-context/codex/live.rbel.md)

@@ -2,6 +2,22 @@
 
 ```rbel code=check
 (load "fixture.rbel.md")
+(context-check/require
+  (and (id 'delivery-outcome-unknown
+           (cwr/adapter-failure-reason (cwr/codex-failure 'codex-delivery-outcome-unknown) 'fallback))
+       (id 'working-context-unavailable
+           (cwr/adapter-failure-reason (cwr/codex-failure 'codex-working-context-unavailable) 'fallback))
+       (id 'delivery-capacity-exceeded
+           (cwr/adapter-failure-reason (cwr/codex-failure 'request-exceeds-codex-delivery-capacity) 'fallback))
+       (id 'execution-interrupted
+           (cwr/adapter-failure-reason (cwr/codex-failure 'codex-turn-interrupted) 'fallback))
+       (id 'execution-failed
+           (cwr/adapter-failure-reason (cwr/codex-failure 'codex-turn-failed) 'fallback))
+       (id 'result-unavailable
+           (cwr/adapter-failure-reason (cwr/codex-failure 'codex-completed-without-reply) 'fallback))
+       (id 'fallback (cwr/adapter-failure-reason 'unexpected-error 'fallback))
+       (id 'fallback (cwr/adapter-failure-reason '(adapter-failure unrecognized) 'fallback)))
+  'adapter-failure-mapping-invalid)
 (context-check/post "old" "ARCHIVE")
 (set context-check/source (context-check/post "new" "Read archive"))
 (set context-check/parent (std/field (cwr/demo-admit-response context-check/graph 'player 'reader 'reader-codex
