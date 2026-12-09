@@ -376,8 +376,17 @@ impl Primitive {
 
     fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
         if self == Self::CompactEqual {
-            if args.len() > 1 && args.iter().any(contains_valid_compact) {
-                return Err("unsupported-compact-integer-equality".into());
+            if args.len() > 1 {
+                let comparison = match args {
+                    [left, right] => compare_compact_aware(left, right),
+                    values => compare_many_compact_aware(values),
+                };
+                match comparison {
+                    CompactComparison::Unsupported => return Err("unsupported-compact-integer-equality".into()),
+                    CompactComparison::Equal if evaluator.trusted_bundled_dependencies_current() => return Ok(Value::truth(true)),
+                    CompactComparison::Different if evaluator.trusted_bundled_dependencies_current() => return Ok(Value::Nil),
+                    _ => {}
+                }
             }
             return evaluator.runtime_call("=", args.to_vec());
         }
@@ -624,20 +633,40 @@ fn pair_field(value: &Value, head: bool) -> Result<Value> {
     }
 }
 
-// This conservative scan detects possible compact integers anywhere in a
-// tree. It follows pair identity so cyclic data terminates. Validation still
-// belongs to the language predicate; a malformed candidate merely takes the
-// slower equality path.
+// This conservative optimization check follows pair identity so cyclic data
+// terminates. A possible candidate or an exhausted budget declines the fast
+// path; validation and the result belong to the public language functions.
 pub(super) fn contains_compact_candidate(value: &Value) -> bool {
+    const SCAN_LIMIT: usize = 512;
+    const UNARY_LIMIT: usize = 4096;
     fn named(value: &Value, expected: &str) -> bool {
         matches!(value, Value::Symbol(name) if name.as_ref() == expected)
+    }
+    // A finite spine containing only `t` has no nested candidate. Check it
+    // without spending the graph-scan budget on ordinary unary integers.
+    fn short_unary(value: &Value) -> bool {
+        let mut rest = value.clone();
+        for _ in 0..=UNARY_LIMIT {
+            match rest {
+                Value::Nil => return true,
+                Value::Pair(pair) => {
+                    let (head, tail) = pair.borrow().clone();
+                    if !named(&head, "t") { return false; }
+                    rest = tail;
+                }
+                _ => return false,
+            }
+        }
+        false
     }
     let mut pending = vec![value.clone()];
     let mut seen = std::collections::HashSet::new();
     while let Some(value) = pending.pop() {
         let Value::Pair(pair) = value else { continue };
         if !seen.insert(Rc::as_ptr(&pair)) { continue; }
+        if seen.len() > SCAN_LIMIT { return true; }
         let (head, tail) = pair.borrow().clone();
+        if named(&head, "t") && short_unary(&Value::Pair(pair.clone())) { continue; }
         if named(&head, "lit") {
             if let Value::Pair(second) = &tail {
                 let (kind, rest) = second.borrow().clone();
@@ -689,19 +718,72 @@ pub(super) fn is_valid_compact(value: &Value) -> bool {
         && !(digits.starts_with('0') && (digits.len() > 1 || negative))
 }
 
-fn contains_valid_compact(value: &Value) -> bool {
-    if !matches!(value, Value::Pair(_)) { return false; }
-    let mut pending = vec![value.clone()];
+// Follow the reference equality's car-before-cdr comparisons and stop at the
+// first mismatch. This avoids walking an unexamined tail while still refusing
+// a compact number whenever equality would reach it. Cycles and opaque host
+// values are replayed through the original equality implementation.
+enum CompactComparison { Equal, Different, Unsupported, Replay }
+
+fn equality_atom(value: &Value) -> bool {
+    matches!(value, Value::Nil | Value::Symbol(_) | Value::Character(_)
+        | Value::Stream(_) | Value::Process(_) | Value::Deadline(_))
+}
+
+fn compact_root(value: &Value) -> bool {
+    matches!(value, Value::Pair(pair) if compact_named(&pair.borrow().0, "lit"))
+        && is_valid_compact(value)
+}
+
+fn compare_compact_aware(left: &Value, right: &Value) -> CompactComparison {
+    let mut pending = vec![(left.clone(), right.clone())];
     let mut seen = std::collections::HashSet::new();
-    while let Some(value) = pending.pop() {
-        let Value::Pair(pair) = &value else { continue };
-        if !seen.insert(Rc::as_ptr(pair)) { continue; }
-        let (head, tail) = pair.borrow().clone();
-        if compact_named(&head, "lit") && is_valid_compact(&value) { return true; }
-        pending.push(head);
-        pending.push(tail);
+    while let Some((left, right)) = pending.pop() {
+        if compact_root(&left) || compact_root(&right) { return CompactComparison::Unsupported; }
+        if equality_atom(&left) || equality_atom(&right) {
+            if !identical(&left, &right) { return CompactComparison::Different; }
+            continue;
+        }
+        let (Value::Pair(a), Value::Pair(b)) = (&left, &right) else { return CompactComparison::Replay };
+        if !seen.insert((Rc::as_ptr(a), Rc::as_ptr(b))) { return CompactComparison::Replay; }
+        let (left_head, left_tail) = a.borrow().clone();
+        let (right_head, right_tail) = b.borrow().clone();
+        pending.push((left_tail, right_tail));
+        pending.push((left_head, right_head));
     }
-    false
+    CompactComparison::Equal
+}
+
+// Variadic Bel equality compares all heads together before any tails. Keep
+// that ordering rather than reducing the inputs pairwise.
+fn compare_many_compact_aware(values: &[Value]) -> CompactComparison {
+    let mut pending = vec![values.to_vec()];
+    let mut seen = std::collections::HashSet::new();
+    while let Some(values) = pending.pop() {
+        if values.iter().any(equality_atom) {
+            for value in &values[1..] {
+                if compact_root(&values[0]) || compact_root(value) {
+                    return CompactComparison::Unsupported;
+                }
+                if !identical(&values[0], value) { return CompactComparison::Different; }
+            }
+            continue;
+        }
+        if values.iter().any(compact_root) { return CompactComparison::Unsupported; }
+        let mut ids = Vec::with_capacity(values.len());
+        let mut heads = Vec::with_capacity(values.len());
+        let mut tails = Vec::with_capacity(values.len());
+        for value in &values {
+            let Value::Pair(pair) = value else { return CompactComparison::Replay };
+            ids.push(Rc::as_ptr(pair));
+            let (head, tail) = pair.borrow().clone();
+            heads.push(head);
+            tails.push(tail);
+        }
+        if !seen.insert(ids) { return CompactComparison::Replay; }
+        pending.push(tails);
+        pending.push(heads);
+    }
+    CompactComparison::Equal
 }
 
 enum CachedStep {

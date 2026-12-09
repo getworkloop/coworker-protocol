@@ -3,9 +3,10 @@
 The functions below carry an integer's decimal digits without constructing a
 unary numerator. `rbel/integer/from-text` accepts an optional minus sign and
 decimal digits; `rbel/integer/to-text` returns canonical decimal text. The
-compact representation is recognized by `number`. Comparing two or more
-values signals an error if either value contains a compact integer, including
-inside a collection. Arithmetic, ordering, numeric indexing, and ordinary
+compact representation is recognized by `number`. Equality signals an error
+when its comparison reaches a compact integer, including inside a collection;
+it can return a result when an earlier mismatch settles the comparison.
+Arithmetic, ordering, numeric indexing, and ordinary
 printing of compact integers also signal an error. Use the text function when
 sending a compact integer to another system.
 
@@ -69,6 +70,18 @@ copy. Changing either string does not change the stored integer.
   (onerr 'unsupported (= (list value) (list 42))))
 => unsupported
 
+(let value (rbel/integer/from-text "9007199254740993")
+  (= (list 'a value) (list 'b value)))
+=> nil
+
+(let value (rbel/integer/from-text "9007199254740993")
+  (= 'first 'different value))
+=> nil
+
+(let value (rbel/integer/from-text "9007199254740993")
+  (onerr 'unsupported (= 'first 'first value)))
+=> unsupported
+
 (let value (list 'lit 'num 'foreign 'integer (list 'foreign-integer "42"))
   (onerr 'unsupported (mem (list value) (list (list 42)))))
 => unsupported
@@ -76,6 +89,10 @@ copy. Changing either string does not change the stored integer.
 (let value (list 'lit 'num 'foreign 'integer (list 'foreign-integer "42"))
   (onerr 'unsupported (get (list value) (list (list (list 42) 'found)))))
 => unsupported
+
+(let value (rbel/integer/from-text "9007199254740993")
+  (get 'wanted (list (list (list value) 'skipped) '(wanted found))))
+=> (wanted found)
 
 (let value (rbel/integer/from-text "9007199254740993")
   (let text (cadr (car (cdr (cdr (cddr value)))))

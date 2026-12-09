@@ -1,4 +1,4 @@
-use super::{contains_compact_candidate, contains_valid_compact};
+use super::{compare_compact_aware, compare_many_compact_aware, contains_compact_candidate, is_valid_compact, CompactComparison};
 use super::super::{list, symbol, text_value, Value};
 
 fn compact(text: &str) -> Value {
@@ -13,16 +13,17 @@ fn compact_scanners_validate_digits_and_find_nested_values() {
     for text in ["0", "42", "9007199254740993", "-9007199254740993"] {
         let value = compact(text);
         assert!(contains_compact_candidate(&value), "{text}");
-        assert!(contains_valid_compact(&value), "{text}");
-        assert!(contains_valid_compact(&list([symbol("outer"), value])), "{text}");
+        assert!(is_valid_compact(&value), "{text}");
+        assert!(matches!(compare_compact_aware(&list([symbol("outer"), value.clone()]),
+                                               &list([symbol("outer"), value])), CompactComparison::Unsupported));
     }
     for text in ["", "-", "-0", "01", "-01", "1.5", "1e5", "x"] {
         let value = compact(text);
         assert!(contains_compact_candidate(&value), "{text}");
-        assert!(!contains_valid_compact(&value), "{text}");
+        assert!(!is_valid_compact(&value), "{text}");
     }
     assert!(!contains_compact_candidate(&list([symbol("ordinary"), text_value("42")])));
-    assert!(!contains_valid_compact(&list([symbol("ordinary"), text_value("42")])));
+    assert!(!is_valid_compact(&list([symbol("ordinary"), text_value("42")])));
 }
 
 #[test]
@@ -32,7 +33,7 @@ fn compact_scanners_terminate_on_cyclic_and_mutated_values() {
         pair.borrow_mut().1 = cycle.clone();
     }
     assert!(!contains_compact_candidate(&cycle));
-    assert!(!contains_valid_compact(&cycle));
+    assert!(!is_valid_compact(&cycle));
 
     let text = Value::pair(Value::Character('1'), Value::Nil);
     if let Value::Pair(pair) = &text {
@@ -43,7 +44,42 @@ fn compact_scanners_terminate_on_cyclic_and_mutated_values() {
         list([symbol("foreign-integer"), text]),
     ]);
     assert!(contains_compact_candidate(&malformed));
-    assert!(!contains_valid_compact(&malformed));
+    assert!(!is_valid_compact(&malformed));
+}
+
+#[test]
+fn compact_equality_scan_preserves_short_circuit_and_cycles() {
+    let value = compact("9007199254740993");
+    let tail = list([value.clone()]);
+    let left = Value::pair(symbol("a"), tail.clone());
+    let right = Value::pair(symbol("b"), tail.clone());
+    assert!(matches!(compare_compact_aware(&left, &right), CompactComparison::Different));
+    let other = Value::pair(symbol("a"), tail);
+    assert!(matches!(compare_compact_aware(&left, &other), CompactComparison::Unsupported));
+    // A pairwise reduction would reach the compact tail in the first two
+    // inputs before noticing the third input's different head.
+    assert!(matches!(compare_many_compact_aware(&[left.clone(), other.clone(), right]), CompactComparison::Different));
+    assert!(matches!(compare_many_compact_aware(&[left.clone(), other.clone(), other]), CompactComparison::Unsupported));
+    assert!(matches!(compare_many_compact_aware(&[symbol("first"), symbol("different"), value.clone()]), CompactComparison::Different));
+    assert!(matches!(compare_many_compact_aware(&[symbol("first"), symbol("first"), value]), CompactComparison::Unsupported));
+
+    let cycle = Value::pair(symbol("a"), Value::Nil);
+    if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = cycle.clone(); }
+    assert!(matches!(compare_compact_aware(&cycle, &cycle), CompactComparison::Replay));
+    if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = Value::Nil; }
+}
+
+#[test]
+fn optimization_scan_declines_on_budget_exhaustion() {
+    let long = list((0..600).map(|_| symbol("ordinary")));
+    assert!(contains_compact_candidate(&long));
+    assert!(!is_valid_compact(&long));
+    let unary = list((0..999).map(|_| symbol("t")));
+    assert!(!contains_compact_candidate(&unary));
+    let cyclic = Value::pair(symbol("t"), Value::Nil);
+    if let Value::Pair(pair) = &cyclic { pair.borrow_mut().1 = cyclic.clone(); }
+    assert!(!contains_compact_candidate(&cyclic));
+    if let Value::Pair(pair) = &cyclic { pair.borrow_mut().1 = Value::Nil; }
 }
 
 #[test]

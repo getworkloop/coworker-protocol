@@ -1,4 +1,4 @@
-use super::{contains_compact_candidate, contains_valid_compact, identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Scope, Step, Value};
+use super::{contains_compact_candidate, is_valid_compact, identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Scope, Step, Value};
 
 #[path = "accumulator.rs"]
 mod accumulator;
@@ -201,7 +201,7 @@ fn compact_aware_atomic_get(key: &Value, entries: &Value) -> Result<Option<Step>
                 if !seen.insert(Rc::as_ptr(&pair)) { return Err("rbel-region-declined".into()); }
                 let (entry, tail) = pair.borrow().clone();
                 let Ok(entry_key) = pair_field(&entry, true) else { return Err("rbel-region-declined".into()) };
-                if contains_valid_compact(&entry_key) { return Err("unsupported-compact-integer-equality".into()); }
+                if is_valid_compact(&entry_key) { return Err("unsupported-compact-integer-equality".into()); }
                 if identical(key, &entry_key) { return Ok(Some(Step::Done(entry))); }
                 remaining = tail;
             }
