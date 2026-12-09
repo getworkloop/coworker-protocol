@@ -1,6 +1,6 @@
 # Model tool calls
 
-A model adapter calls `cwr/run-model-tool` with the active response and the
+A model adapter calls `cwr/model/tool/run` with the active response and the
 model's tool request. CWR checks the action contract, runs admitted work under
 the executor's grant, and returns the recorded outcome.
 
@@ -10,23 +10,23 @@ CWR turns JSON object keys into Bel symbols and reads decimal integer text
 as Bel integers so the action validator can check it.
 
 ```rbel code=model-tools
-(def cwr/model-tool-number (value)
+(def cwr/model/tool/number (value)
   (if (and (pair value) (id 'number (car value)))
       (let text (cadr value)
         (let digits (if (id \- (car text)) (cdr text) text)
           (if (and digits (all digit digits)) (read (list text)) value)))
       value))
 
-(def cwr/model-tool-input (arguments)
+(def cwr/model/tool/input (arguments)
   (if (no (and (pair arguments) (id 'object (car arguments))))
       (err 'expected-tool-argument-object))
-  (map (fn ((name value)) (list (sym name) (cwr/model-tool-number value)))
+  (map (fn ((name value)) (list (sym name) (cwr/model/tool/number value)))
        (cdr arguments)))
 
 ```
 
 ```rbel example=model-tool-input
-(cwr/model-tool-input '(object ("sides" 6)))
+(cwr/model/tool/input '(object ("sides" 6)))
 => ((sides 6))
 ```
 
@@ -37,7 +37,7 @@ the action. CWR checks the recorded caller and parent before execution.
 An optional trace reports the admission and outcome with both invocation IDs.
 
 ```rbel code=run-model-tool
-(def cwr/model-allowed-tool (session request-grants)
+(def cwr/model/tool/resolve (session request-grants)
   (let (actor graph integration) (cwr/demo-session-binding session)
     (let tool (safe (cwr/resolve-tool session))
       (if (and tool
@@ -48,10 +48,10 @@ An optional trace reports the admission and outcome with both invocation IDs.
                             (list (std/field tool 'target) (std/field tool 'integration)))
             (if execution (list tool execution)))))))
 
-(def cwr/run-model-tool (session parent name call-id arguments
+(def cwr/model/tool/run (session parent name call-id arguments
                          request-grants execution-grants read-grants (o trace))
   (withs (tool (cwr/resolve-tool session)
-          input (cwr/model-tool-input arguments)
+          input (cwr/model/tool/input arguments)
           invocation (cwr/request-tool session parent name call-id input request-grants)
           record (std/field (cwr/read-resource session invocation 'latest read-grants) 'data)
           actor (car (cwr/demo-session session)))

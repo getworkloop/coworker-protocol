@@ -103,11 +103,11 @@ invocation path. Failures return the recorded reason.
   (eif result
        (if (cwr/context-tool-action name)
            (let outcome (cwr/invoke-context-action session parent (cwr/context-tool-action name)
-                            call-id (cwr/model-tool-input args) read-grants)
+                            call-id (cwr/model/tool/input args) read-grants)
                (list (= 200 (std/field outcome 'status_code))
                      (or (std/field (std/field outcome 'result) 'text)
                          (prs (std/field outcome 'result)))))
-           (let outcome (cwr/run-model-tool session parent name call-id args
+           (let outcome (cwr/model/tool/run session parent name call-id args
                            request-grants execution-grants read-grants)
              (list (= 200 (std/field outcome 'status_code)) (prs (std/field outcome 'result)))))
     (list nil (prs result))
@@ -195,7 +195,7 @@ so a later request cannot silently replace lost working context.
                         read-grants reply-grants progress-grants request-grants preferences)
   (withs (snapshot (cwr/working-snapshot session invocation source conversation read-grants)
             wake (cwr/adapters/codex/wake session snapshot read-grants)
-            allowed (cwr/model-allowed-tool session request-grants)
+            allowed (cwr/model/tool/resolve session request-grants)
             tool (car allowed)
             execution (cadr allowed)
             previous (mem key (car used) =)

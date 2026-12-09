@@ -59,7 +59,7 @@ recorded die value as text for Codex.
       (list nil "Only one roll is available for this response.")
       (do
         (set roller-demo/call-id call-id)
-        (let outcome (safe (cwr/run-model-tool session parent name call-id arguments
+        (let outcome (safe (cwr/model/tool/run session parent name call-id arguments
                              '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant)
                              roller-demo/trace))
           (if (and outcome (= 200 (std/field outcome 'status_code)))

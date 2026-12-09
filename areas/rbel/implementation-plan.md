@@ -14,7 +14,14 @@ The reference reader, printer, and their dependencies are available to programs.
 
 The [library naming intent](../../projects/rbel-library-naming/INTENT.md) defines the migration and verification scope.
 
-Use `/` between a library and a name, with kebab-case within each segment:
+Use `/` between a library and a name, with kebab-case within each segment.
+Use nested segments when they clarify ownership or group related operations.
+Prefer a single word for the final segment when it clearly names the operation;
+a compound name is fine when it communicates the meaning better. For example,
+`cwr/model/tool/resolve` and `cwr/model/tool/run` group related operations.
+Prefixes need not mirror file paths and do not create modules.
+
+Examples:
 
 - Keep original Bel names unchanged, such as `get`, `car`, and `cdr`.
 - Use `std/…` for general library helpers, including `std/field`.

@@ -94,7 +94,7 @@ call twice and checks that CWR returns the original invocation and outcome.
 (set scripted-roller/parent nil)
 
 (def scripted-roller/call (session parent name call-id)
-  (cwr/run-model-tool session parent name call-id '(object ("sides" 6))
+  (cwr/model/tool/run session parent name call-id '(object ("sides" 6))
     '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant)))
 ```
 
