@@ -169,6 +169,18 @@ fn captured_compact_membership_uses_public_equality() {
         "(let v (rbel/integer/from-text \"1000\") (let f (fn (x) (mem x (list v))) (onerr 'handled (do (find f '(a)) 'wrong))))",
         "(let v 'ordinary (let f (fn (x) (in x v)) (do (f 'a) (set v (rbel/integer/from-text \"1000\")) (onerr 'handled (if (f 'a) 'yes 'no)))))",
         "(let v (rbel/integer/from-text \"1000\") (let events (list 'start) (let f (fn (x) (do (xdr events (join 'hit (cdr events))) (in x v))) (let result (onerr 'handled (map f '(a))) (if (and (id result 'handled) (id (cadr events) 'hit) (no (cddr events))) 'handled 'wrong)))))",
+        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x (o y (in v 'foo))) y) (onerr 'handled (f 'x))))",
+        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x (o y (in v 'foo))) y) (onerr 'handled (do (map f '(x)) 'wrong))))",
+        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x (o y (in v 'foo))) y) (onerr 'handled (do (find f '(x)) 'wrong))))",
+        "(let v 'foo (let f (fn (x (o y (in v 'foo))) y) (do (f 'x) (set v (rbel/integer/from-text \"1000\")) (onerr 'handled (f 'x)))))",
+        "(let f (fn (x) (in '(lit num foreign integer (foreign-integer \"1000\")) x)) (onerr 'handled (f 'foo)))",
+        "(let f (fn (x) (in '(lit num foreign integer (foreign-integer \"1000\")) x)) (onerr 'handled (do (map f '(foo)) 'wrong)))",
+        "(let f (fn (x) (in '(lit num foreign integer (foreign-integer \"1000\")) x)) (onerr 'handled (do (find f '(foo)) 'wrong)))",
+        "(let f (fn (x (o y (in '(lit num foreign integer (foreign-integer \"1000\")) 'foo))) y) (onerr 'handled (f 'x)))",
+        "(do (set rbel-test-global-v (rbel/integer/from-text \"1000\")) (let f (fn (x) (in x rbel-test-global-v)) (onerr 'handled (f 'a))))",
+        "(do (set rbel-test-global-v 'a) (let f (fn (x) (in x rbel-test-global-v)) (do (f 'a) (set rbel-test-global-v (rbel/integer/from-text \"1000\")) (onerr 'handled (f 'a)))))",
+        "(do (set rbel-test-global-v (rbel/integer/from-text \"1000\")) (let f (fn (x) (mem x (list rbel-test-global-v))) (onerr 'handled (do (map f '(a)) 'wrong))))",
+        "(let v (rbel/integer/from-text \"1000\") (let events (list 'start) (let f (fn (x) (in (do (xdr events (join 'hit (cdr events))) x) v)) (let result (onerr 'handled (f 'a)) (if (and (id result 'handled) (id (cadr events) 'hit) (no (cddr events))) 'handled 'wrong)))))",
     ] {
         let form = super::super::super::document_repl::read_one(&mut evaluator, expression).unwrap();
         let result = evaluator.evaluate_bel(form).unwrap();
