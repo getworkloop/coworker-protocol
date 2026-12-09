@@ -270,10 +270,12 @@ impl Streams {
     }
 
     pub(super) fn read_line(&mut self, input: &Value) -> Result<Value, String> {
-        self.read_line_until(input, None)
+        self.read_line_until(input, None, None)
     }
 
-    pub(super) fn read_line_until(&mut self, input: &Value, deadline: Option<Instant>) -> Result<Value, String> {
+    pub(super) fn read_line_until(
+        &mut self, input: &Value, deadline: Option<Instant>, trace: Option<&super::trace::Trace>,
+    ) -> Result<Value, String> {
         let stream = self.stream(input, STDIN)?;
         if !matches!(stream.port, Port::Stdin | Port::Input(..)) {
             return Err("expected an input stream".into());
@@ -313,8 +315,18 @@ impl Streams {
             let read = match &mut stream.port {
                 Port::Stdin => stdin_read(&mut buffer.bytes, timeout),
                 Port::Input(file, true) => file.read(&mut buffer.bytes),
-                Port::Input(file, false) => ready(raw_fd(file), timeout)
-                    .and_then(|_| file.read(&mut buffer.bytes)),
+                Port::Input(file, false) => {
+                    let span = trace.and_then(|trace| trace.begin("io/wait-readable"));
+                    let ready = ready(raw_fd(file), timeout);
+                    let status = match &ready {
+                        Ok(()) => "ready",
+                        Err(error) if error.kind() == io::ErrorKind::WouldBlock => "timeout",
+                        Err(error) if error.kind() == io::ErrorKind::Interrupted => "interrupted",
+                        Err(_) => "error",
+                    };
+                    super::trace::finish(span, status);
+                    ready.and_then(|_| file.read(&mut buffer.bytes))
+                },
                 _ => unreachable!(),
             };
             match read {

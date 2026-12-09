@@ -218,7 +218,7 @@ impl<'a> Input<'a> {
                     Primitive::Xar, Primitive::Sym, Primitive::Nom, Primitive::Wrb, Primitive::Rdb,
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
                     Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine,
-                    Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json, Primitive::Capability];
+                    Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json, Primitive::Capability, Primitive::Trace];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
@@ -438,7 +438,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            streams: Default::default(), capabilities: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
+            trace: None, streams: Default::default(), capabilities: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false,
             expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),

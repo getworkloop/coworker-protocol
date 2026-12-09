@@ -128,7 +128,7 @@ pub(super) enum Primitive {
     ReplHost,
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
-    RegionBindPrefix, Subprocess, Json, Capability,
+    RegionBindPrefix, Subprocess, Json, Capability, Trace,
 }
 
 struct BundledCompiler {
@@ -155,6 +155,7 @@ pub(super) struct Evaluator {
     pub(super) spike_request_id: u64,
 
     globals: GlobalBindings,
+    pub(super) trace: Option<super::trace::Trace>,
     pub(super) streams: super::streams::Streams,
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
     document: Document,
@@ -610,16 +611,34 @@ impl Evaluator {
     }
 
     pub(super) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {
+        let span = self.trace.as_ref().and_then(|trace| {
+            if let Value::Pair(pair) = &form {
+                if let Value::Symbol(name) = &pair.borrow().0 {
+                    return trace.begin(name);
+                }
+            }
+            trace.begin("rbel/evaluate")
+        });
+        let result = self.evaluate_bel_inner(form);
+        super::trace::finish(span, if result.is_ok() { "ok" } else { "error" });
+        result
+    }
+
+    fn evaluate_bel_inner(&mut self, form: Value) -> Result<Value> {
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if let Some(plan) = self.public_plan(&form) {
-            if let Ok(value) = self.eval(plan, &Scope::default(), 0) {
-                return Ok(value);
-            }
+            let span = self.trace.as_ref().and_then(|trace| trace.begin("rbel/compiled-entry"));
+            let result = self.eval(plan, &Scope::default(), 0);
+            super::trace::finish(span, if result.is_ok() { "ok" } else { "fallback" });
+            if let Ok(value) = result { return Ok(value); }
         }
         let evaluator = self.globals.get("bootstrap-evaluator").cloned()
             .ok_or("bundled Bel evaluator was not installed")?;
-        self.call(evaluator, vec![form], &Scope::default(), 0)
-            .map_err(|error| format!("Bel evaluator: {error}"))
+        let span = self.trace.as_ref().and_then(|trace| trace.begin("rbel/reference-entry"));
+        let result = self.call(evaluator, vec![form], &Scope::default(), 0)
+            .map_err(|error| format!("Bel evaluator: {error}"));
+        super::trace::finish(span, if result.is_ok() { "ok" } else { "error" });
+        result
     }
 
     pub(super) fn format_value(&mut self, value: Value) -> Result<String> {

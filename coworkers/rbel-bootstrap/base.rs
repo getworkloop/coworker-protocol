@@ -443,7 +443,7 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
@@ -502,7 +502,8 @@ impl Primitive {
             },
             Self::WriteText => {
                 let text = super::super::document_repl::bel_text(first.clone())?;
-                evaluator.streams.write_text(&text, second)?;
+                super::super::trace::observe(evaluator.trace.as_ref(), "io/write-text",
+                    || evaluator.streams.write_text(&text, second))?;
                 evaluator.repl_output(false)?;
                 Ok(Value::Nil)
             }
@@ -517,8 +518,37 @@ impl Primitive {
                 region_prefix_arguments(evaluator, steps, subject)
             }
             Self::ReadLine => evaluator.streams.read_line(first),
-            Self::Subprocess => super::super::subprocess::request(&mut evaluator.streams, first),
-            Self::Json => super::super::json::request(first),
+            Self::Subprocess => super::super::subprocess::request(&mut evaluator.streams, first, evaluator.trace.as_ref()),
+            Self::Json => {
+                if evaluator.trace.is_none() { return super::super::json::request(first); }
+                let label = match first {
+                    Value::Pair(pair) => match &pair.borrow().0 {
+                        Value::Symbol(name) if name.as_ref() == "encode" => "json/encode",
+                        Value::Symbol(name) if name.as_ref() == "decode" => "json/decode",
+                        _ => "rbel/json",
+                    },
+                    _ => "rbel/json",
+                };
+                super::super::trace::observe(evaluator.trace.as_ref(), label, || super::super::json::request(first))
+            }
+            Self::Trace => {
+                let fields = proper_list(first.clone())?;
+                match fields.as_slice() {
+                    [Value::Symbol(operation), path] if operation.as_ref() == "start" => {
+                        if evaluator.trace.is_some() { return Err("a trace is already running".into()); }
+                        let path = super::super::document_repl::bel_text(path.clone())?;
+                        evaluator.trace = Some(super::super::trace::Trace::start(path.as_ref())?);
+                        Ok(Value::Nil)
+                    }
+                    [Value::Symbol(operation)] if operation.as_ref() == "stop" => {
+                        if evaluator.trace.take().is_some_and(|trace| trace.failed()) {
+                            return Err("trace output failed".into());
+                        }
+                        Ok(Value::Nil)
+                    }
+                    _ => Err("expected (start path) or (stop)".into()),
+                }
+            }
             Self::Capability => {
                 let name = match first {
                     Value::Symbol(name) => name.to_string(),
@@ -624,7 +654,7 @@ impl Evaluator {
             ("rdb", Primitive::Rdb), ("ops", Primitive::Ops), ("cls", Primitive::Cls),
             ("stat", Primitive::Stat), ("coin", Primitive::Coin), ("sys", Primitive::Sys),
             ("rbel/subprocess", Primitive::Subprocess), ("rbel/json", Primitive::Json),
-            ("rbel/capability", Primitive::Capability),
+            ("rbel/capability", Primitive::Capability), ("rbel/trace", Primitive::Trace),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
@@ -689,7 +719,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            streams: Default::default(), capabilities: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
+            trace: None, streams: Default::default(), capabilities: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
