@@ -464,7 +464,7 @@ impl Primitive {
         let arity = match self {
             Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate => 1,
             Self::Coin => 0,
-            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability => 2,
+            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
         };
         if args.len() > arity {
@@ -609,6 +609,7 @@ impl Primitive {
             }
             Self::CompactIs => Ok(Value::truth(is_valid_compact(first))),
             Self::CompactCandidate => Ok(Value::truth(contains_compact_candidate(first))),
+            Self::CompactMembership => Ok(Value::truth(membership_requires_public(first, second))),
             Self::Coin => {
                 use std::hash::BuildHasher;
                 let bits = std::collections::hash_map::RandomState::new().hash_one(0u8);
@@ -797,6 +798,40 @@ fn compare_compact_aware(left: &Value, right: &Value) -> CompactComparison {
         pending.push((left_head, right_head));
     }
     CompactComparison::Equal
+}
+
+// Certify only the comparisons membership actually reaches. An unsupported
+// value, a cyclic/improper input, or an unfamiliar calling shape replays the
+// public operation. Comparisons stop at the first match, as `mem` does.
+fn membership_requires_public(mode: &Value, arguments: &Value) -> bool {
+    let Value::Pair(first) = arguments else { return true };
+    let (needle, mut items) = first.borrow().clone();
+    match mode {
+        Value::Symbol(name) if name.as_ref() == "in" => {}
+        Value::Symbol(name) if name.as_ref() == "mem" => {
+            let Value::Pair(second) = items else { return true };
+            let (values, remaining) = second.borrow().clone();
+            if !matches!(remaining, Value::Nil) { return true; }
+            items = values;
+        }
+        _ => return true,
+    }
+    let mut seen = std::collections::HashSet::new();
+    loop {
+        match items {
+            Value::Nil => return false,
+            Value::Pair(pair) => {
+                if !seen.insert(Rc::as_ptr(&pair)) { return true; }
+                let (item, tail) = pair.borrow().clone();
+                match compare_compact_aware(&needle, &item) {
+                    CompactComparison::Equal => return false,
+                    CompactComparison::Different => items = tail,
+                    CompactComparison::Unsupported | CompactComparison::Replay => return true,
+                }
+            }
+            _ => return true,
+        }
+    }
 }
 
 // Variadic Bel equality compares all heads together before any tails. Keep

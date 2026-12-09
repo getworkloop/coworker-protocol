@@ -1,4 +1,4 @@
-use super::{compare_compact_aware, compare_many_compact_aware, contains_compact_candidate, contains_compact_candidate_for_full_traversal, is_valid_compact, map_inputs_may_contain_compact, CompactComparison};
+use super::{compare_compact_aware, compare_many_compact_aware, contains_compact_candidate, contains_compact_candidate_for_full_traversal, is_valid_compact, map_inputs_may_contain_compact, membership_requires_public, CompactComparison};
 use super::super::{list, symbol, text_value, Value};
 
 fn compact(text: &str) -> Value {
@@ -66,6 +66,23 @@ fn compact_equality_scan_preserves_short_circuit_and_cycles() {
     let cycle = Value::pair(symbol("a"), Value::Nil);
     if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = cycle.clone(); }
     assert!(matches!(compare_compact_aware(&cycle, &cycle), CompactComparison::Replay));
+    if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = Value::Nil; }
+}
+
+#[test]
+fn membership_guard_follows_comparison_order_and_declines_uncertainty() {
+    let v = compact("1000");
+    let ordinary = list([symbol("value"), symbol("value")]);
+    assert!(!membership_requires_public(&symbol("in"), &list([ordinary, symbol("foo")])));
+    assert!(membership_requires_public(&symbol("in"), &list([v.clone(), symbol("foo")])));
+    assert!(!membership_requires_public(&symbol("in"), &list([symbol("a"), symbol("a"), v.clone()])));
+    assert!(membership_requires_public(&symbol("in"), &list([symbol("a"), symbol("b"), v.clone()])));
+    assert!(membership_requires_public(&symbol("mem"), &list([symbol("a"), list([v.clone()])])));
+    assert!(membership_requires_public(&symbol("mem"), &list([symbol("a"), symbol("improper")])));
+    assert!(membership_requires_public(&symbol("mem"), &list([symbol("a"), Value::Nil, symbol("id")])));
+    let cycle = Value::pair(symbol("b"), Value::Nil);
+    if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = cycle.clone(); }
+    assert!(membership_requires_public(&symbol("mem"), &list([symbol("a"), cycle.clone()])));
     if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = Value::Nil; }
 }
 
