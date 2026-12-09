@@ -16,7 +16,7 @@ bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 host-expand-pattern-fn bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
 proper pair char string literal bootstrap-global-cell inwhere get variable ev mev binding lookup append evmark
-rbel/number-ratio-shape rbel/number-shape rbel/plain-symbol-tail rbel/quoted-chars rbel/tree-seen
+rbel/number-ratio-shape rbel/number-shape rbel/plain-symbol-tail rbel/quoted-chars rbel/tree-seen rbel/tree-string
 rbel/printable-count rbel/decimal-digit rbel/decimal-count-text rbel/zero-imaginary rbel/decimal-ratio-text rbel/real-number-text
 rbel/decimal-digit-value rbel/decimal-reader-ratio rbel/decimal-reader-word
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
@@ -1641,6 +1641,27 @@ def render():
             ]) + "),")
             continue
         lower = Lower(name, params)
+        if name == "rbel/tree-seen":
+            lines = lower.render(body)
+            signature = "fn rbel_tree_seen(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {"
+            assert lines.count(signature) == 1
+            position = lines.index(signature)
+            lines[position] = signature.replace("rbel_tree_seen", "rbel_tree_seen_reference")
+            out.extend([
+                signature,
+                "    if let Some(result) = evaluator.printer_tree_seen(&args[0], &args[1]) {",
+                "        return Ok(Value::truth(result));",
+                "    }",
+                "    rbel_tree_seen_reference(evaluator, args)",
+                "}", "",
+            ])
+            out.extend(lines)
+            table.append("    (" + ", ".join([
+                json.dumps(name), "(2, 2)", json.dumps(syntax(params)), json.dumps(syntax(body)),
+                "Some(|eval, args| rbel_tree_seen(eval, args).map(|value| Some(Step::Done(value))))",
+                "true", "&[]", "None",
+            ]) + "),")
+            continue
         if name != "rbel/evaluate-form":
             out.extend(lower.render(body))
         if name in predicate_helpers:

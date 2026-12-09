@@ -163,6 +163,7 @@ pub(super) struct Evaluator {
     pub(super) block_kind: Option<&'static str>,
     pub(super) loaded_output: Vec<Value>,
     formatting: bool,
+    printer_seen: Option<(std::collections::HashSet<*const super::Pair>, Value, Value)>,
     expansion_revision: u64,
     bundled_compiler: Option<BundledCompiler>,
     trusted_bundled_dependencies: Option<(u64, u64)>,
@@ -658,6 +659,30 @@ impl Evaluator {
         result
     }
 
+    fn printer_tree_seen(&mut self, cell: &Value, seen: &Value) -> Option<bool> {
+        let Some((identities, previous, previous_seen)) = self.printer_seen.as_mut() else { return None };
+        let valid = match (seen, &*previous) {
+            (Value::Nil, Value::Nil) => true,
+            (Value::Pair(head), Value::Pair(_)) => {
+                let fields = head.borrow();
+                identical(&fields.0, previous) && identical(&fields.1, previous_seen)
+            },
+            _ => false,
+        };
+        let Value::Pair(pair) = cell else {
+            self.printer_seen = None;
+            return None;
+        };
+        if !valid {
+            self.printer_seen = None;
+            return None;
+        }
+        let repeated = !identities.insert(Rc::as_ptr(pair));
+        *previous = cell.clone();
+        *previous_seen = seen.clone();
+        Some(repeated)
+    }
+
     pub(super) fn format_value(&mut self, value: Value) -> Result<String> {
         if self.formatting {
             return Err("Bel printer is already running".into());
@@ -666,7 +691,11 @@ impl Evaluator {
             return Err("Bel printer was not initialized".into());
         }
         self.formatting = true;
+        if self.stable_embedded_printer_spelling() {
+            self.printer_seen = Some((std::collections::HashSet::new(), Value::Nil, Value::Nil));
+        }
         let result = self.runtime_call("rbel/print-text", vec![value]);
+        self.printer_seen = None;
         self.formatting = false;
         super::document_repl::bel_text(result?)
     }
