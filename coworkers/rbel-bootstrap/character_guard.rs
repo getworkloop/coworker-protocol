@@ -315,7 +315,6 @@ impl CharacterGuard {
                 Value::Symbol(name) if expression && !bound.contains(&name) => {
                     if matches!(name.as_ref(), "get" | "gets" | "chars" | "apply" | "bel" | "eval") { return false; }
                     if global_seen.insert(name.clone()) {
-                        if let Some(value) = globals.get(&name) { pending.push((value.clone(), false, bound.clone())); }
                         if let Some(value) = bel_globals.get(&name) { pending.push((value.clone(), false, bound)); }
                     }
                 }
