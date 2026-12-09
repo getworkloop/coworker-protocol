@@ -93,6 +93,10 @@ clear-screen prompt sequence. The driver now accepts both the old sequence
 and the current clear-line sequence; a full Dungeon replay completed with
 the expected results (`replay-proof.log`). Rerun the benchmark buckets with
 the corrected driver; the earlier stalled workflow produced no measurements.
+The rerun reached the 2,048-byte text-read case, which took over 30 seconds
+on both the base and candidate builds; the candidate completed its first
+sample, but the sweep was stopped during the second to continue the integer
+work. No full-bucket comparison is claimed.
 
 ## Experiment 4: combine unary validation passes
 
