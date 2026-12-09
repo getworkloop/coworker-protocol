@@ -114,6 +114,7 @@ enum Step {
     Eval(Value),
     Call(Value, Vec<Value>),
     Template(Rc<TemplateCall>, u64),
+    AtSource { source: Value, action: Box<Step> },
 }
 
 enum Argument {
@@ -668,6 +669,8 @@ impl Evaluator {
             short_circuit: None,
             #[cfg(rbel_startup_images)]
             fixed_quasiquote: None,
+            #[cfg(rbel_startup_images)]
+            binding_template: None,
             #[cfg(rbel_startup_images)]
             private_case: None,
             #[cfg(rbel_startup_images)]
@@ -1277,24 +1280,7 @@ impl Evaluator {
                 Step::Eval(value)
             }
             Continuation::Macro => Step::Eval(value),
-            Continuation::Source { body } => {
-                let Value::Pair(pair) = value else { return Ok(Step::Eval(body)) };
-                let Some(site) = pair.source.get() else {
-                    return Ok(Step::Eval(body));
-                };
-                if self.origin == site.file {
-                    return Ok(Step::Eval(body));
-                }
-                let previous = std::mem::replace(&mut self.origin, site.file.clone());
-                // Adjacent restorations have no intervening evaluation that can observe the
-                // intermediate origin. Keep the outer restoration in a tail call.
-                if matches!(machine.frames.last(), Some(Frame {
-                    continuation: Continuation::RestoreSource(_), ..
-                })) {
-                    return Ok(Step::Eval(body));
-                }
-                machine.await_step(Step::Eval(body), Continuation::RestoreSource(previous))
-            }
+            Continuation::Source { body } => self.start_source_action(machine, value, Step::Eval(body)),
             Continuation::RestoreSource(previous) => {
                 self.origin = previous;
                 Step::Done(value)
@@ -1340,9 +1326,29 @@ impl Evaluator {
         result
     }
 
+    fn start_source_action(&mut self, machine: &mut Machine, value: Value, action: Step) -> Step {
+        let Value::Pair(pair) = value else { return action };
+        let Some(site) = pair.source.get() else {
+            return action;
+        };
+        if self.origin == site.file {
+            return action;
+        }
+        let previous = std::mem::replace(&mut self.origin, site.file.clone());
+        // Adjacent restorations have no intervening evaluation that can observe the
+        // intermediate origin. Keep the outer restoration in a tail call.
+        if matches!(machine.frames.last(), Some(Frame {
+            continuation: Continuation::RestoreSource(_), ..
+        })) {
+            return action;
+        }
+        machine.await_step(action, Continuation::RestoreSource(previous))
+    }
+
     fn run_machine(&mut self, mut step: Step, mut machine: Machine) -> Result<Value> {
         loop {
             step = match step {
+                Step::AtSource { source, action } => self.start_source_action(&mut machine, source, *action),
                 Step::Done(value) => {
                     let Some(frame) = machine.frames.pop() else { return Ok(value) };
                     machine.scope = frame.scope;
@@ -1395,6 +1401,29 @@ impl Evaluator {
                     }
                 }
                 Step::Call(Value::Closure(closure), mut arguments) => {
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    if machine.depth < 1800 {
+                        if let Some(action) = aot::try_argument_future(self, &closure, &arguments) {
+                            machine.recycle_operands(arguments);
+                            step = action;
+                            continue;
+                        }
+                    }
+                    #[cfg(rbel_startup_images)]
+                    if let Some(plan) = &self.fixed_quasiquote {
+                        if Rc::ptr_eq(&closure, &plan.expander)
+                            && machine.depth < 1700
+                            && self.trusted_bundled_dependencies_current()
+                        {
+                            if let [template] = arguments.as_slice() {
+                                if let Some(expansion) = plan.compile_small_template(template) {
+                                    machine.recycle_operands(arguments);
+                                    step = Step::Done(expansion);
+                                    continue;
+                                }
+                            }
+                        }
+                    }
                     // The bundled dispatcher receives the reference evaluator's
                     // pending stack, results and scheduler state as arguments.
                     // Retain those values before the synchronous host call.

@@ -15,7 +15,7 @@ paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbe
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
 host-expand-pattern-fn bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
-proper pair char string literal bootstrap-global-cell inwhere get variable ev mev binding append evmark
+proper pair char string literal bootstrap-global-cell inwhere get variable ev mev binding lookup append evmark
 rbel/number-ratio-shape rbel/number-shape rbel/plain-symbol-tail rbel/quoted-chars
 rbel/printable-count rbel/decimal-digit rbel/decimal-count-text rbel/zero-imaginary rbel/decimal-ratio-text rbel/real-number-text
 rbel/decimal-digit-value rbel/decimal-reader-ratio rbel/decimal-reader-word
@@ -853,21 +853,15 @@ def lower_inwhere(params, body):
 def lower_binding(params, body):
     assert params == ["v", "s"]
     assert syntax(body) == "(get v (map caddr (keep [begins _ (list smark 'bind) id] (map car s))) id)"
-    name = "bootstrap-stack-binding"
-    out = lower_optimizer_helper(name)
-    return out + [
-        "thread_local! { static BINDING_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512)); }",
-        "fn try_binding(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
-        '    let Some(marker) = evaluator.globals.get("smark").cloned() else { return Ok(None); };',
-        "    if matches!(args[0], Value::Nil) { return Ok(None); }",
-        "    let fuel = BINDING_SCAN_FUEL.with(Clone::clone);",
-        "    let input = [args[1].clone(), marker, args[0].clone(), Value::Nil, fuel];",
-        "    match bootstrap_stack_binding(evaluator, &input) {",
-        "        Ok(Value::Pair(result)) => Ok(Some(Step::Done(result.borrow().0.clone()))),",
-        "        _ => Ok(None),",
-        "    }",
-        "}", "",
-    ]
+    return []
+
+
+def lower_live_lookup(params, body):
+    assert params == ["e", "a", "s", "g"]
+    assert syntax(body) == (
+        "(or (binding e s) (get e a id) (get e g id) (case e scope (cons e a) globe (cons e g)))"
+    )
+    return []
 
 
 def lower_binary_equal(params, body):
@@ -1189,6 +1183,7 @@ def canonical_prs_image_sources():
 
 
 def render():
+    global literal_count
     verify_reference()
     definitions = list(read_defs())
     out, table = lower_optimizer_helper("bootstrap-reduce-join"), []
@@ -1228,6 +1223,80 @@ def render():
         parameter, *remaining = params
         specialized_body = bind_predicate(body, function, parameter, predicate, specialized)
         out.extend(Lower(specialized, remaining).render(specialized_body))
+    dispatch_params, dispatch_body = read_optimizer_helper("applylit", "bootstrap-dispatch.bel")
+    apply_params, apply_body = read_active_reference("applyf")
+    builtin_params, builtin_body = read_active_reference("applylit")
+    assert syntax(dispatch_params) == syntax(apply_params) == syntax(builtin_params) == "(f args a s r m)"
+    out.extend([
+        "fn canonical_builtin_dispatch(e: &Evaluator) -> bool {",
+        '    let Some(Value::Closure(closure)) = e.globals.get("rbel/builtin-applylit") else { return false; };',
+        '    let Ok(expected) = crate::Reader::new(' + json.dumps(syntax(builtin_body), ensure_ascii=False)
+        + ').read_one() else { return false; };',
+        '    let Ok(parameters) = crate::Reader::new("(f args a s r m)").read_one() else { return false; };',
+        "    protected_closure_source(closure) && same_syntax(&expected, &closure.body)",
+        "        && same_syntax(&parameters, &closure.parameters)",
+        "        && closure.lexical.local_pair.iter().all(Option::is_none) && closure.lexical.other_locals.is_empty()",
+        "}",
+    ])
+    for name, params, body, code, condition in [
+        ("applyf", apply_params, apply_body, "try_dispatch_applyf", "None"),
+        ("applylit", dispatch_params, dispatch_body, "try_dispatch_applylit", "Some(canonical_builtin_dispatch)"),
+    ]:
+        optional_table.append("    (" + ", ".join([
+            json.dumps(name), "(6, 6)", json.dumps(syntax(params), ensure_ascii=False),
+            json.dumps(syntax(body), ensure_ascii=False), f"Some({code})", "true", "&[]", condition,
+        ]) + "),")
+    def future_paths(form, path=""):
+        if not isinstance(form, list):
+            return []
+        if form and form[0] == "fu":
+            assert len(form) == 3 and form[1] == ["s", "r", "m"]
+            return [(path + "da", path + "dda")]
+        return [found for index, child in enumerate(form)
+                for found in future_paths(child, path + "d" * index + "a")]
+
+    source_params, source_body = read_optimizer_helper("evcall2", "bootstrap-assignment.bel")
+    reference_params, reference_body = read_active_reference("evcall2")
+    ((future_params, future_body),) = future_paths(reference_body)
+    first_slot = literal_count
+    literal_count += 2
+    out.extend([
+        f"const ARGUMENT_FUTURE_PARAMS: usize = {first_slot};",
+        f"const ARGUMENT_FUTURE_BODY: usize = {first_slot + 1};",
+    ])
+    for name, params, body, code, refs in [
+        ("evcall2", source_params, source_body, "try_call_source_adapter", "&[]"),
+        ("rbel/reference-evcall2", reference_params, reference_body, "try_call_setup",
+         f"&[({first_slot}, {json.dumps(future_params)}), ({first_slot + 1}, {json.dumps(future_body)})]"),
+    ]:
+        optional_table.append("    (" + ", ".join([
+            json.dumps(name), "(5, 5)", json.dumps(syntax(params)), json.dumps(syntax(body)),
+            f"Some({code})", "true", refs, "None",
+        ]) + "),")
+    out.extend([
+        "fn canonical_quasiquote_family(e: &Evaluator) -> bool {",
+        "    let read = |source| crate::Reader::new(source).read_one().ok();",
+        "    [",
+    ])
+    for name in ("bqthru", "bqexpair"):
+        params, body = read_active_reference(name)
+        out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
+                   for x in (name, syntax(params), syntax(body))) + "),")
+    out.extend([
+        "    ].iter().all(|(name, params, body)| {",
+        "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
+        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "            && closure.lexical.other_locals.is_empty()",
+        "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
+        "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "    })",
+        "}",
+    ])
+    params, body = read_active_reference("bqex")
+    optional_table.append("    (" + ", ".join([
+        '"bqex"', "(2, 2)", json.dumps(syntax(params), ensure_ascii=False), json.dumps(syntax(body), ensure_ascii=False),
+        "Some(try_full_quasiquote)", "true", "&[]", "Some(canonical_quasiquote_family)",
+    ]) + "),")
     for name in sorted(guarded_helpers):
         params, body = read_active_reference(name)
         if name == "begins":
@@ -1273,6 +1342,7 @@ def render():
         "repl-fold": (lower_fold, 3, 3),
         "inwhere": (lower_inwhere, 1, 1),
         "binding": (lower_binding, 2, 2),
+        "lookup": (lower_live_lookup, 4, 4),
         "append": (lower_append, 0, 13),
         "host-expand-pattern-fn": (lower_host_expand_pattern_fn, 2, 2),
         "rbel/read-alphabetic-word": (lower_alphabetic_word, 3, 3),
@@ -1292,10 +1362,11 @@ def render():
         if name in specializations:
             lower_plan, minimum, maximum = specializations[name]
             out.extend(lower_plan(params, body))
+            routine = "live_lookup" if name == "lookup" else call_name(name)
             condition = 'Some(|e| protected_body(e, "append"))' if name == "append" else "None"
             table.append("    (" + ", ".join([
                 json.dumps(name), f"({minimum}, {maximum})", json.dumps(syntax(params)),
-                json.dumps(syntax(body)), f"Some(try_{call_name(name)})",
+                json.dumps(syntax(body)), f"Some(try_{routine})",
                 str(name in bootstrap_compiled).lower(), "&[]", condition,
             ]) + "),")
             continue
