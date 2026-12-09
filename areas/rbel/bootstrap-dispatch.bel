@@ -18,6 +18,18 @@
     (let loc (if (inwhere s) (rbel/find-location f (cdr (get 'locfns g id)) g))
       (if loc
           (rbel/call-library (cadr loc) (list f args a s r m) g)
+          (and (id (cadr f) 'clo) (car m) (no (inwhere s)))
+          (let token (rbel/fast-library 'character-pending-start f args s g)
+            (if token
+                (rbel/builtin-applylit f args a
+                  (cons (fu (s r m)
+                          (let found (or (car r)
+                                         (car (rbel/fast-library 'character-pending-finish
+                                                                 f args s (cadr m) token)))
+                            (mev s (cons found (cdr r)) m)))
+                        s)
+                  r m)
+                (rbel/builtin-applylit f args a s r m)))
           (and (id (cadr f) 'clo) (no (car m)) (no (inwhere s)))
           (let result (rbel/fast-library f args s g)
             (if (no result) (rbel/builtin-applylit f args a s r m)

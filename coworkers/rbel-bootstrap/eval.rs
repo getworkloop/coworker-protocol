@@ -3,6 +3,8 @@
 mod startup_image;
 #[path = "base.rs"]
 mod base;
+#[path = "character_guard.rs"]
+mod character_guard;
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
 #[path = "library.rs"]
 mod library;
@@ -162,6 +164,8 @@ pub(super) struct Evaluator {
     component_aliases: Vec<(std::rc::Weak<super::Pair>, std::rc::Weak<super::Pair>, base::ComponentSharing)>,
     pub(super) trace: Option<super::trace::Trace>,
     pub(super) streams: super::streams::Streams,
+    character_guard: Option<character_guard::CharacterGuard>,
+    character_stream_context: Option<(Value, Value)>,
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
     document: Document,
     origin: Option<Rc<Source>>,
@@ -327,6 +331,12 @@ impl Evaluator {
         Ok(evaluator)
     }
 
+    fn prepare_character_guard(&mut self) {
+        self.character_guard = self.globals.get("globe").cloned().zip(self.globals.get("smark").cloned())
+            .and_then(|(globe, marker)| character_guard::CharacterGuard::capture(
+                globe, marker, self.globals.get("rbel/source-mark").cloned()));
+    }
+
     pub(super) fn for_document(path: &Path) -> Result<Self> {
         Self::for_execution(Document::file(path)?)
     }
@@ -348,6 +358,7 @@ impl Evaluator {
                 Some(Value::Closure(reference)) => Some(reference.clone()),
                 _ => None,
             };
+            evaluator.prepare_character_guard();
             Ok(evaluator)
         }
     }
@@ -364,6 +375,7 @@ impl Evaluator {
         evaluator.seal_trusted_bundled_dependencies();
         // Source certification fails closed when a bundled printer-image input changes.
         evaluator.trusted_printer_image = base::aot::has_canonical_prs_sources();
+        evaluator.prepare_character_guard();
         Ok((evaluator, state))
     }
 
@@ -650,6 +662,7 @@ impl Evaluator {
         let profiling = base::function_observer::start(self)?;
         let result = self.evaluate_bel_inner(form);
         let profile_result = if profiling { base::function_observer::finish() } else { Ok(()) };
+        if let Some(guard) = self.character_guard.as_mut() { guard.sweep_pending(); }
         super::trace::finish(span, if result.is_ok() { "ok" } else { "error" });
         profile_result?;
         result
@@ -659,10 +672,16 @@ impl Evaluator {
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if !base::function_observer::active() {
             if let Some(plan) = self.public_plan(&form) {
+            // A nested host get/gets lacks the Bel caller stack needed to
+            // admit sparse rows. Decline before executing any plan effects.
+            let lookup_target = self.character_guard.as_ref().is_some_and(|guard|
+                !guard.avoids_compiled_lookup(&plan, &self.globals));
+                if !lookup_target {
                 let span = self.trace.as_ref().and_then(|trace| trace.begin("rbel/compiled-entry"));
                 let result = self.eval(plan, &Scope::default(), 0);
                 super::trace::finish(span, if result.is_ok() { "ok" } else { "fallback" });
                 if let Ok(value) = result { return Ok(value); }
+                }
             }
         }
         let evaluator = self.globals.get("bootstrap-evaluator").cloned()

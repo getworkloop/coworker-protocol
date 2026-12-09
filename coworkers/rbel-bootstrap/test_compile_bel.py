@@ -11,6 +11,22 @@ from compile_bel import lower_symbol_tree_scan, parse, tokens
 
 
 class PrinterImageSourceTests(unittest.TestCase):
+    def test_changed_dispatch_disables_specialized_dispatch(self):
+        self.assertTrue(compile_bel.canonical_dispatch_source())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            destination = root / "areas/rbel/bootstrap-dispatch.bel"
+            destination.parent.mkdir(parents=True)
+            shutil.copyfile(compile_bel.root / "areas/rbel/bootstrap-dispatch.bel", destination)
+            with patch.object(compile_bel, "root", root):
+                self.assertTrue(compile_bel.canonical_dispatch_source())
+                with destination.open("a") as stream:
+                    stream.write("\n; changed dispatcher\n")
+                self.assertFalse(compile_bel.canonical_dispatch_source())
+        with patch.object(compile_bel, "canonical_dispatch_source", return_value=False):
+            output = compile_bel.render()
+        entry = next(line for line in output.splitlines() if line.startswith('    ("applylit", (6, 6),'))
+        self.assertIn(", None, true, &[], Some(canonical_builtin_dispatch)", entry)
     def test_embedded_startup_sources_are_in_the_certificate(self):
         bootstrap = compile_bel.root / "coworkers/rbel-bootstrap"
         for name in ("source.rs", "base.rs", "document.rs"):

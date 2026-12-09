@@ -31,8 +31,9 @@ can therefore report an error; constructing one does not replace or discard it.
 => (char "DFFF")
 ```
 
-With the standard `chars` table, character and string comparisons order the
-expanded range by code point, including retained surrogate values. Entries in
-a customized `chars` table continue to follow Bel's table-based comparison.
-The traditional `charn` and `nchar` functions still describe positions in that
-finite table; use the code point operations above for the wider range.
+With the standard `chars` table, two-argument `get` and `gets` can obtain stable,
+mutable entries for Unicode scalars on demand. The entries are cached separately;
+traversing `chars` or using an optional comparison function sees only its
+physical entries. Character ordering and `charn` continue to follow Bel's
+physical table, not Unicode code-point order. Use the code point operations
+above when working beyond that table.

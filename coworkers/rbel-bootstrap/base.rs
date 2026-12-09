@@ -372,6 +372,21 @@ fn region_prefix_arguments(evaluator: &mut Evaluator, mut plan: Value, subject: 
     Err("compiled binding plan too long".into())
 }
 
+fn try_character_lookup(evaluator: &mut Evaluator, args: &[Value], stream: bool) -> Option<Value> {
+    let mut guard = evaluator.character_guard.take()?;
+    let result = if stream { guard.lookup_stream(args) } else { guard.lookup(args) };
+    evaluator.character_guard = Some(guard);
+    let (value, changed) = result?;
+    if let Some(pair) = changed {
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        super::library::notify_binding_write(&pair, false);
+        if pair.compiled_syntax.get() { evaluator.syntax_revision += 1; }
+        if pair.public_syntax.get() { evaluator.public_syntax_revision += 1; }
+        evaluator.expansion_revision += 1;
+    }
+    Some(value)
+}
+
 impl Primitive {
     fn is_effect_free(self) -> bool {
         matches!(self, Self::Id | Self::Type | Self::Car | Self::Cdr | Self::Join)
@@ -416,6 +431,33 @@ impl Primitive {
             return super::super::streams::unicode_stream_entry(query, chars, mode);
         }
         if self == Self::FastLibrary {
+            if let [Value::Symbol(operation), callable, arguments, stack, globe] = args {
+                if operation.as_ref() == "character-pending-start" {
+                    let call = [callable.clone(), arguments.clone(), stack.clone(), globe.clone()];
+                    return Ok(evaluator.character_guard.as_mut().and_then(|guard| guard.pending_start(&call)).unwrap_or(Value::Nil));
+                }
+            }
+            if let [Value::Symbol(operation), callable, arguments, stack, globe, token] = args {
+                if operation.as_ref() == "character-pending-finish" {
+                    let call = [callable.clone(), arguments.clone(), stack.clone(), globe.clone()];
+                    let valid = evaluator.character_guard.as_mut().is_some_and(|guard| guard.pending_finish(token, &call));
+                    if !valid { return Ok(Value::Nil); }
+                    let result = try_character_lookup(evaluator, &call, false);
+                    return Ok(result.unwrap_or(Value::Nil));
+                }
+            }
+            if let [Value::Symbol(operation), bits, table] = args {
+                if operation.as_ref() == "character-stream-entry" {
+                    let Some((stack, globe)) = evaluator.character_stream_context.clone() else { return Ok(Value::Nil) };
+                    let Some(guard) = evaluator.character_guard.as_ref() else { return Ok(Value::Nil) };
+                    let Some(virtual_match) = guard.has_matching_virtual_bits(bits) else { return Ok(Value::Nil) };
+                    if !virtual_match && super::character_guard::complete_scalar_bits(bits.clone()).is_none() { return Ok(Value::Nil); }
+                    let Some(gets) = guard.binding("gets") else { return Ok(Value::Nil) };
+                    let call = [gets, list([bits.clone(), table.clone()]), stack, globe];
+                    return Ok(try_character_lookup(evaluator, &call, true).unwrap_or(Value::Nil));
+                }
+            }
+            if let Some(value) = try_character_lookup(evaluator, args, false) { return Ok(value); }
             if let [Value::Symbol(operation), value] = args {
                 if operation.as_ref() == "data-cell" {
                     return Ok(if matches!(value, Value::Pair(pair) if !pair.compiled_syntax.get() && !pair.public_syntax.get()) {
@@ -522,6 +564,7 @@ impl Primitive {
             Self::Car | Self::Cdr => pair_field(first, self == Self::Car),
             Self::Xar | Self::Xdr => {
                 let Value::Pair(pair) = first else { return Err("expected a pair".into()) };
+                super::character_guard::CharacterGuard::note_write(pair, self == Self::Xar);
                 if self == Self::Xar { pair.borrow_mut().0 = second.clone(); }
                 else { pair.borrow_mut().1 = second.clone(); }
                 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -1544,7 +1587,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            trace: None, streams: Default::default(), capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
+            trace: None, streams: Default::default(), character_guard: None, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -2470,31 +2513,6 @@ mod tests {
         }
         let result = run(&mut evaluator, "(let s (list (rbel/char-from-codepoint \"D800\") (rbel/char-from-codepoint \"DFFF\")) (rbel/char-codepoint (cadr s)))");
         assert_eq!(super::super::super::document_repl::bel_text(result).unwrap(), "DFFF");
-    }
-
-    #[test]
-    fn unicode_character_order_preserves_live_bel_customizations() {
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let run = |evaluator: &mut Evaluator, source: &str| {
-            evaluator.evaluate_bel(Reader::new(source).read_one().unwrap())
-        };
-        for expression in [
-            "(< (rbel/char-from-codepoint \"41\") (rbel/char-from-codepoint \"1F600\"))",
-            "(< (list (rbel/char-from-codepoint \"41\")) (list (rbel/char-from-codepoint \"1F600\")))",
-            "(< (rbel/char-from-codepoint \"D800\") (rbel/char-from-codepoint \"DFFF\"))",
-            "(> (rbel/char-from-codepoint \"10FFFF\") (rbel/char-from-codepoint \"1F600\"))",
-        ] {
-            assert!(identical(&run(&mut evaluator, expression).unwrap(), &symbol("t")), "{expression}");
-        }
-        assert!(matches!(run(&mut evaluator, "(< (rbel/char-from-codepoint \"1F600\") (rbel/char-from-codepoint \"41\"))").unwrap(), Value::Nil));
-        assert!(matches!(run(&mut evaluator, "(do (set chars '((\\b . \"0\") (\\a . \"1\"))) (< \\a \\b))").unwrap(), Value::Nil));
-        assert!(matches!(Primitive::UnicodeCharOrder.call(&mut evaluator,
-            &[Value::Character('a'), Value::Character('😀'), Value::Nil]).unwrap(), Value::Nil));
-
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        assert!(matches!(run(&mut evaluator, "(do (set rbel/reference-char-comparator (fn (a b) nil)) (set charn (fn (x) 0)) (< \\a (rbel/char-from-codepoint \"1F600\")))").unwrap(), Value::Nil));
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        assert!(identical(&run(&mut evaluator, "(do (com char (fn (a b) t)) (< \\b \\a))").unwrap(), &symbol("t")));
     }
 
     #[test]

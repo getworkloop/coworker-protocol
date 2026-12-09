@@ -116,6 +116,8 @@ struct Pair {
     compiled_syntax: Cell<bool>,
     public_syntax: Cell<bool>,
     library_binding_fields: Cell<u8>,
+    character_watch: Cell<u8>,
+    character_revision: Cell<u64>,
     // Cached lowering of trusted bootstrap instructions.
     host_expansion: RefCell<Option<HostExpansion>>,
     stable_expansion_shape: Cell<bool>,
@@ -186,7 +188,7 @@ impl Value {
     }
 
     fn pair_at(car: Self, cdr: Self, source: Option<Rc<source::SourceSite>>) -> Self {
-        Self::Pair(Rc::new(Pair { restored: false, parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), public_syntax: Cell::new(false), library_binding_fields: Cell::new(0), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
+        Self::Pair(Rc::new(Pair { restored: false, parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), public_syntax: Cell::new(false), library_binding_fields: Cell::new(0), character_watch: Cell::new(0), character_revision: Cell::new(0), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
     }
 
     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {

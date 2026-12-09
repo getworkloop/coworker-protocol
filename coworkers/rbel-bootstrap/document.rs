@@ -158,8 +158,6 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
         read_forms(include_str!("../../areas/rbel/bootstrap-numeric.bel"), evaluator.source(),
                    |form| evaluator.runtime_form(form).map(Some))?;
     }
-    read_forms(include_str!("../../areas/rbel/bootstrap-characters.bel"), evaluator.source(),
-               |form| evaluator.runtime_form(form).map(Some))?;
     read_forms(include_str!("../../areas/rbel/bootstrap-io.bel"), evaluator.source(),
                |form| evaluator.runtime_form(form).map(Some))?;
     read_source_forms(evaluator, include_str!("../../areas/rbel/bootstrap-large-integers.bel"), 1,

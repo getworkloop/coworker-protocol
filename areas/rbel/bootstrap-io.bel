@@ -37,55 +37,6 @@
       (join (rbel/copy-syntax (car syntax)) (rbel/copy-syntax (cdr syntax)))
       syntax))
 
-; Keep independent copies so changing a captured callable in place does not
-; make the implicit mapping bypass its new behavior.
-(set bootstrap-primitives (cons (cons 'rbel/fast-library rbel/fast-library) bootstrap-primitives))
-(bootstrap-bind-global globe 'rbel/character-get-shape (rbel/copy-syntax (cdr (get 'get globe id))))
-(bootstrap-bind-global globe 'rbel/character-gets-shape (rbel/copy-syntax (cdr (get 'gets globe id))))
-(bootstrap-bind-global globe 'rbel/character-equal-shape (rbel/copy-syntax (cdr (get '= globe id))))
-(bootstrap-bind-global globe 'rbel/character-find-shape (rbel/copy-syntax (cdr (get 'find globe id))))
-(bootstrap-bind-global globe 'rbel/character-lookup-intact
-  (bel '(fn (actual original shape)
-          (and (id actual original)
-               ((lit prim rbel/fast-library) 'matches-syntax actual shape)))))
-
-; Extend the standard character stream mapping lazily. Explicit entries in
-; chars always win, and a changed table retains its ordinary Bel behavior.
-(bootstrap-bind-global globe 'prc
-  (bel '(let original-get get
-          (let original-equal =
-            (let original-find find
-              (fn (c (o s outs))
-                (if (atom s)
-                    (let entry (or (get c chars)
-                                   (and (rbel/character-lookup-intact get original-get rbel/character-get-shape)
-                                        (rbel/character-lookup-intact = original-equal rbel/character-equal-shape)
-                                        (rbel/character-lookup-intact find original-find rbel/character-find-shape)
-                                        (car (rbel/unicode-stream-entry 'encode c chars))))
-                      (if entry (map [wrb _ s] (cdr entry)) (err 'unknown char)))
-                    (enq c s))
-                c))))))
-
-(bootstrap-bind-global globe 'bitc
-  (bel '(let original-gets gets
-          (let original-equal =
-            (let original-find find
-              (fn ((o s ins))
-                (let bits (get s bbuf)
-                  (let encoded (rev (cdr bits))
-                    (let entry (or (gets encoded chars)
-                                   (and (rbel/character-lookup-intact gets original-gets rbel/character-gets-shape)
-                                        (rbel/character-lookup-intact = original-equal rbel/character-equal-shape)
-                                        (rbel/character-lookup-intact find original-find rbel/character-find-shape)
-                                        (car (rbel/unicode-stream-entry 'decode encoded chars))))
-                      (if entry
-                          (do (pull s bbuf caris) (car entry))
-                          (let b (rdb s)
-                            (if (in b nil 'eof) b
-                                (do (if bits (push b (cdr bits)) (push (list s b) bbuf))
-                                    (bitc s))))))))))))))
-
-
 (def rbel/expansion-dependency (name)
   (let value (cdr (get name globe id))
     (list name value (rbel/copy-syntax value))))
@@ -295,7 +246,7 @@
 (def rbel/decode-stream-bits (stream buffer bits chars)
   (let encoded (bootstrap-reverse-onto (cdr bits) nil)
     (let entry (or (car (rbel/gets-text-entry encoded chars))
-                   (car (rbel/unicode-stream-entry 'decode encoded chars)))
+                   (car (rbel/fast-library 'character-stream-entry encoded chars)))
     (if entry
         (let removed (xdr buffer nil) (list (car entry)))
         (let result (rbel/primitive-result rdb (list stream))
