@@ -6130,6 +6130,11 @@ fn try_function_macro_route(e: &mut Evaluator, args: &[Value]) -> Result<Option<
     }
     let [target, operands, environment, stack, results, machine] = args else { return Ok(None); };
     if !identical(target, &e.globals["rbel/source-fn"]) {
+        if e.compiled_literals.get(LITERALS).is_some_and(|case| identical(case, target)) {
+            if let Some(step) = try_public_case_selection(e, target, operands, environment, stack, results, machine) {
+                return Ok(Some(step));
+            }
+        }
         return Ok(Some(dispatch_step(e, "rbel/apply-source-macro", args.to_vec())));
     }
     let Some([Value::Nil, globe]) = fixed_fields(machine) else { return Ok(None); };
@@ -6173,5 +6178,157 @@ mod function_macro_route_tests {
         let Some(Step::Call(fallback, state)) = (plan.code)(&mut e, &args).unwrap() else { unreachable!() };
         assert!(identical(&fallback, &e.globals["rbel/apply-source-macro"]));
         assert!(state.iter().zip(args.iter()).all(|(actual, expected)| identical(actual, expected)));
+    }
+}
+
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn install_public_case_selection(e: &mut Evaluator) {
+    // The generated entries occupy 0..LITERALS. The image seal runs once,
+    // and a later reattachment discards this additional proof.
+    if e.compiled_literals.len() == LITERALS {
+        if let Some(operator) = canonical_public_case(e) {
+            e.compiled_literals.push(operator);
+        }
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn canonical_public_case(e: &mut Evaluator) -> Option<Value> {
+    let globe = e.globals.get("globe")?.clone();
+    let read = |source| crate::Reader::new(source).read_one().ok();
+    let operator = pair_field(&public_binding(e, &symbol("case"), &globe), false).ok()?;
+    let authored = read("(lit mac (lit clo nil (expr . args)
+        (if (no (cdr args)) (car args)
+            (let v (uvar)
+              (bquote (let (comma v) (comma expr)
+                        (if (= (comma v) (quote (comma (car args))))
+                            (comma (cadr args)) (case (comma v) (comma-at (cddr args))))))))))")?;
+    if !same_syntax(&authored, &operator) || !protected_syntax(&operator) { return None; }
+    let uvar = pair_field(&public_binding(e, &symbol("uvar"), &globe), false).ok()?;
+    if !same_syntax(&read("(lit clo nil nil (list vmark))")?, &uvar) || !protected_syntax(&uvar) {
+        return None;
+    }
+    Some(operator)
+}
+
+#[cfg(rbel_startup_images)]
+#[inline(never)]
+fn try_public_case_selection(
+    e: &mut Evaluator, operator: &Value, operands: &Value, lexical: &Value,
+    stack: &Value, results: &Value, machine: &Value,
+) -> Option<Step> {
+    if !e.trusted_bundled_dependencies_current() || !identical(e.compiled_literals.get(LITERALS)?, operator)
+        || !bounded_macro_spine(operands) {
+        return None;
+    }
+    let [Value::Nil, globe] = fixed_fields(machine)? else { return None; };
+    if !identical(&globe, &e.globals["globe"]) || no_location(stack, &e.globals["smark"]) != Some(true) {
+        return None;
+    }
+    let public_forms = pair_field(&public_binding(e, &symbol("forms"), &globe), false).ok()?;
+    for name in ["case", "let", "fn", "if", "=", "quote"] {
+        let name = symbol(name);
+        if !matches!(live_association(&name, lexical.clone())?, Value::Nil)
+            || !matches!(public_binding(e, &name, &public_forms), Value::Nil) {
+            return None;
+        }
+    }
+    if matches!(e.fast_library(&[symbol("canonical-expansion"), stack.clone(), globe.clone()]).ok()?, Value::Nil)
+        || !e.public_leaf_quote || !e.public_function_constructor {
+        return None;
+    }
+    let equality = symbol("=");
+    let target = pair_field(&public_binding(e, &equality, &globe), false).ok()?;
+    let LiteralCall::Primitive(primitive) = literal_call(&target)? else { return None; };
+    if !identical(&equality, &primitive) { return None; }
+    let Value::Closure(equality) = e.resolve_primitive(&primitive)? else { return None; };
+    let plan = equality.aot.get()?;
+    if !std::ptr::fn_addr_eq(plan.code, try_binary_equal as Native)
+        || plan.dependencies != e.compiler_dependencies() { return None; }
+
+    let mut alternatives = pair_field(operands, false).ok()?;
+    if !matches!(pair_field(&alternatives, false).ok()?, Value::Pair(_)) { return None; }
+    let key = leaf_operand_value(e, &pair_field(operands, true).ok()?, lexical, stack, &globe)?;
+    if !matches!(&key, Value::Nil | Value::Symbol(_) | Value::Character(_)) { return None; }
+    let marker = pair_field(&public_binding(e, &symbol("vmark"), &globe), false).ok()?;
+    if !identical(&marker, &e.globals["vmark"]) { return None; }
+    let mut bindings = lexical.clone();
+    let mut remaining = 4;
+    let arm = loop {
+        if matches!(alternatives, Value::Nil) { break Value::Nil; }
+        let Value::Pair(link) = alternatives else { return None; };
+        let (label, tail) = link.borrow().clone();
+        if matches!(tail, Value::Nil) { break label; }
+        if remaining == 0 || !matches!(label, Value::Symbol(_)) { return None; }
+        remaining -= 1;
+        let Value::Pair(arm) = tail else { return None; };
+        let fields = arm.borrow();
+        // Each authored recursive comparison binds a fresh generated variable.
+        // Reflective scope and closures must still see these same kinds of cells.
+        bindings = Value::pair(Value::pair(list([marker.clone()]), key.clone()), bindings);
+        if identical(&key, &label) { break fields.0.clone(); }
+        alternatives = fields.1.clone();
+    };
+    let site = live_stack_cell(&e.globals["rbel/source-mark"], stack.clone(), &e.globals["smark"])?;
+    let site = pair_field(&site, false).ok()?;
+    let stack = if matches!(site, Value::Nil) { stack.clone() } else { compiled_source_frame(e, site, stack)? };
+    let next = Value::pair(list([arm, bindings]), stack);
+    Some(dispatch_step(e, "mev", vec![next, results.clone(), machine.clone()]))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod public_case_selection_tests {
+    use super::*;
+
+    #[test]
+    fn public_case_selection_keeps_original_arm_scope_source_and_fallbacks() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let read = |source| crate::Reader::new(source).read_one().unwrap();
+        let globe = e.globals["globe"].clone();
+        let cell = public_binding(&mut e, &symbol("case"), &globe);
+        let operator = pair_field(&cell, false).unwrap();
+        assert!(e.compiled_literals.get(LITERALS).is_some_and(|expected| identical(expected, &operator)));
+        let machine = list([Value::Nil, globe]);
+        let key = Value::pair(symbol("key"), symbol("wanted"));
+        let lexical = list([key]);
+        let source = read("(expansion-site)");
+        let stack = compiled_source_frame(&e, source.clone(), &Value::Nil).unwrap();
+        let original_arm = list([symbol("join"), symbol("key"), Value::Nil]);
+        let operands = list([symbol("key"), symbol("wanted"), original_arm.clone(),
+                             symbol("wanted"), read("(err 'duplicate)"), read("(err 'default)")]);
+        let results = list([symbol("result-tail")]);
+        let Some(Step::Call(mev, state)) =
+            try_public_case_selection(&mut e, &operator, &operands, &lexical, &stack, &results, &machine)
+        else { panic!("canonical public case declined"); };
+        assert!(identical(&mev, &e.globals["mev"]));
+        let [arm, captured] = fixed_fields(&pair_field(&state[0], true).unwrap()).unwrap();
+        assert!(identical(&arm, &original_arm));
+        assert!(identical(&pair_field(&captured, false).unwrap(), &lexical));
+        let binding = pair_field(&captured, true).unwrap();
+        assert!(named(&pair_field(&binding, false).unwrap(), "wanted"));
+        let [marker] = fixed_fields(&pair_field(&binding, true).unwrap()).unwrap();
+        assert!(identical(&marker, &e.globals["vmark"]));
+        assert!(identical(&state[1], &results) && identical(&state[2], &machine));
+        let effective = e.runtime_call("rbel/stack-source", vec![pair_field(&state[0], false).unwrap()]).unwrap();
+        assert!(identical(&effective, &source));
+
+        for helper in ["case", "let", "fn", "if", "=", "quote"] {
+            let shadowed = Value::pair(Value::pair(symbol(helper), Value::Nil), lexical.clone());
+            assert!(try_public_case_selection(&mut e, &operator, &operands, &shadowed, &stack, &results, &machine).is_none());
+        }
+        let computed = read("((err 'computed) wanted 'taken 'default)");
+        assert!(try_public_case_selection(&mut e, &operator, &computed, &lexical, &stack, &results, &machine).is_none());
+        let dotted = read("(key wanted 'taken . invalid)");
+        assert!(try_public_case_selection(&mut e, &operator, &dotted, &lexical, &stack, &results, &machine).is_none());
+        let example = read("(let x (join 'old nil) (let tag 'wanted (list (case tag wanted (xar x 'new) wanted (err 'duplicate) (err 'default)) (car x))))");
+        crate::assert_value(&e.evaluate_bel(example).unwrap(), "(new new)");
+
+        let reflective = || read("(let caller 'kept (case 'wanted missing (err 'unselected) wanted (list (cdr (car scope)) (cdr (cadr scope)) (cdr (caddr scope))) 'default))");
+        let actual = e.evaluate_bel(reflective()).unwrap();
+        let saved = e.compiled_literals.pop().unwrap();
+        let reference = e.evaluate_bel(reflective()).unwrap();
+        e.compiled_literals.push(saved);
+        assert!(same_syntax(&actual, &reference));
+        crate::assert_value(&actual, "(wanted wanted kept)");
     }
 }

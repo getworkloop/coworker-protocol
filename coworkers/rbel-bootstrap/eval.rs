@@ -522,6 +522,7 @@ impl Evaluator {
                 self.public_function_constructor = base::aot::canonical_immediate_public_function(self);
                 base::aot::install_function_macro_route(self);
                 base::aot::install_public_function_constructor(self);
+                base::aot::install_public_case_selection(self);
                 self.private_case = base::aot::PrivateCase::certify(self);
             }
         }
