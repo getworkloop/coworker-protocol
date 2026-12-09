@@ -446,9 +446,16 @@ fn draw(output: &mut impl Write, prompt: &str, pending: &[u8], previous: &mut St
     let rows = display_rows(previous, columns).min(height.saturating_sub(1));
     write!(output, "\r")?;
     if rows != 0 { write!(output, "\x1b[{}A", rows)?; }
+    // Erase individual lines: clearing to the end of the screen from the
+    // top row makes tmux preserve the old screen in scrollback on each edit.
+    for row in 0..=rows {
+        write!(output, "\x1b[2K")?;
+        if row < rows { write!(output, "\x1b[1B")?; }
+    }
+    if rows != 0 { write!(output, "\x1b[{}A", rows)?; }
     let lines = viewport_lines(&format!("{prompt}{}", visible(pending)), columns, height);
     *previous = lines.join("\n");
-    write!(output, "\x1b[J{}", lines.join("\r\n"))?;
+    write!(output, "{}", lines.join("\r\n"))?;
     output.flush()
 }
 
