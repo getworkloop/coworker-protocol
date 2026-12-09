@@ -50,7 +50,6 @@ pub(super) struct CharacterGuard {
     table: Value,
     table_nodes: Vec<Node>,
     rows: Vec<Value>,
-    row_births: Vec<char>,
     materialized: HashSet<char>,
     watched: HashMap<*const Pair, Rc<Pair>>,
     pending: HashMap<*const Pair, Pending>,
@@ -60,7 +59,6 @@ struct Pending {
     token: std::rc::Weak<Pair>,
     call: [Value; 4],
     versions: Vec<(Rc<Pair>, u64)>,
-    row_count: usize,
 }
 
 impl CharacterGuard {
@@ -127,7 +125,7 @@ impl CharacterGuard {
             cursor = tail;
         }
         Some(Self { globe, marker, source_marker, expected, absent, nodes, table, table_nodes,
-                    rows: Vec::new(), row_births: Vec::new(), materialized: HashSet::new(), watched, pending: HashMap::new() })
+                    rows: Vec::new(), materialized: HashSet::new(), watched, pending: HashMap::new() })
     }
 
     pub(super) fn note_write(pair: &Pair, head: bool) {
@@ -158,8 +156,7 @@ impl CharacterGuard {
         let token = Value::pair(Value::Nil, Value::Nil);
         let Value::Pair(pair) = &token else { unreachable!() };
         let mut versions: Vec<_> = self.watched.values().map(|pair| (pair.clone(), pair.character_revision.get())).collect();
-        let mut roots = vec![arguments.clone(), stack.clone()];
-        roots.extend(self.rows.iter().cloned());
+        let roots = vec![arguments.clone(), stack.clone()];
         let mut seen: HashSet<_> = self.watched.keys().copied().collect();
         for root in roots {
             let mut pending = vec![root];
@@ -178,7 +175,7 @@ impl CharacterGuard {
             }
         }
         self.pending.insert(Rc::as_ptr(pair), Pending { token: Rc::downgrade(pair),
-            call: [callable.clone(), arguments.clone(), stack.clone(), globe.clone()], versions, row_count: self.rows.len() });
+            call: [callable.clone(), arguments.clone(), stack.clone(), globe.clone()], versions });
         Some(token)
     }
 
@@ -189,19 +186,8 @@ impl CharacterGuard {
     pub(super) fn pending_finish(&mut self, token: &Value, call: &[Value]) -> bool {
         let Value::Pair(pair) = token else { return false };
         let Some(pending) = self.pending.remove(&Rc::as_ptr(pair)) else { return false };
-        let unaffected_new_rows = proper_list(pending.call[1].clone()).ok().is_some_and(|args| {
-            let [_, _] = args.as_slice() else { return false };
-            self.rows.iter().zip(&self.row_births).skip(pending.row_count).all(|(entry, birth)| {
-                let Value::Pair(row) = entry else { return false };
-                let (character, bits) = row.borrow().clone();
-                let encoded: String = birth.to_string().bytes().flat_map(|byte| (0..8).rev().map(move |shift|
-                    if byte & (1 << shift) == 0 { '0' } else { '1' })).collect();
-                identical(&character, &Value::Character(*birth)) && bounded_equal(&bits, &text_value(&encoded)) == Some(true)
-            })
-        });
         pending.token.upgrade().is_some_and(|saved| Rc::ptr_eq(&saved, pair))
             && call.len() == 4 && pending.call.iter().zip(call).all(|(a, b)| identical(a, b))
-            && unaffected_new_rows
             && pending.versions.iter().all(|(pair, revision)| pair.character_revision.get() == *revision)
     }
 
@@ -267,7 +253,6 @@ impl CharacterGuard {
         let entry = Value::pair(Value::Character(character), text_value(&bits));
         self.materialized.insert(character);
         self.rows.push(entry.clone());
-        self.row_births.push(character);
         Some((list([entry]), None))
     }
 
@@ -498,7 +483,7 @@ mod tests {
     }
 
     #[test]
-    fn pending_revision_watches_arguments_and_cached_rows() {
+    fn pending_revision_watches_arguments_but_uses_live_cached_rows() {
         let (mut guard, globe, _, _) = fixture();
         let get = guard.binding("get").unwrap();
         let args = list([Value::Character('😀'), guard.table.clone()]);
@@ -513,14 +498,51 @@ mod tests {
         argument.borrow_mut().0 = Value::Character('😃');
         CharacterGuard::note_write(argument, true);
         argument.borrow_mut().0 = original;
-        assert!(!guard.pending_finish(&token, &call));
+        assert!(!guard.pending_finish(&token, &call), "argument edits must invalidate the pending call");
         let token = guard.pending_start(&call).unwrap();
         CharacterGuard::note_write(&row, false);
-        let original = row.borrow().1.clone();
         row.borrow_mut().1 = text_value("11111111");
+        assert!(guard.pending_finish(&token, &call), "cached row edits should be observed at completion");
+        let reverse = [guard.binding("gets").unwrap(), list([text_value("11111111"), guard.table.clone()]), Value::Nil, guard.globe.clone()];
+        let (result, _) = guard.lookup(&reverse).unwrap();
+        let Value::Pair(envelope) = result else { unreachable!() };
+        assert!(identical(&envelope.borrow().0, &Value::Pair(row)));
+    }
+
+    #[test]
+    fn pending_lookup_observes_unrelated_new_edited_row() {
+        let (mut guard, globe, _, _) = fixture();
+        let get = guard.binding("get").unwrap();
+        let first = [get.clone(), list([Value::Character('😀'), guard.table.clone()]), Value::Nil, globe.clone()];
+        let token = guard.pending_start(&first).unwrap();
+        let other = [get, list([Value::Character('😁'), guard.table.clone()]), Value::Nil, globe];
+        let (entry, _) = guard.lookup(&other).unwrap();
+        let Value::Pair(envelope) = entry else { unreachable!() };
+        let Value::Pair(row) = envelope.borrow().0.clone() else { unreachable!() };
         CharacterGuard::note_write(&row, false);
-        row.borrow_mut().1 = original;
-        assert!(!guard.pending_finish(&token, &call));
+        row.borrow_mut().1 = text_value("0");
+        assert!(guard.pending_finish(&token, &first), "an unrelated new edited row blocked pending lookup");
+        let (result, _) = guard.lookup(&first).unwrap();
+        let Value::Pair(envelope) = result else { unreachable!() };
+        assert!(matches!(envelope.borrow().0, Value::Pair(_)));
+    }
+
+    #[test]
+    fn pending_lookup_observes_new_row_renamed_to_requested_key() {
+        let (mut guard, globe, _, _) = fixture();
+        let get = guard.binding("get").unwrap();
+        let first = [get.clone(), list([Value::Character('😀'), guard.table.clone()]), Value::Nil, globe.clone()];
+        let token = guard.pending_start(&first).unwrap();
+        let other = [get, list([Value::Character('😁'), guard.table.clone()]), Value::Nil, globe];
+        let (entry, _) = guard.lookup(&other).unwrap();
+        let Value::Pair(envelope) = entry else { unreachable!() };
+        let Value::Pair(row) = envelope.borrow().0.clone() else { unreachable!() };
+        CharacterGuard::note_write(&row, true);
+        row.borrow_mut().0 = Value::Character('😀');
+        assert!(guard.pending_finish(&token, &first));
+        let (result, _) = guard.lookup(&first).unwrap();
+        let Value::Pair(envelope) = result else { unreachable!() };
+        assert!(identical(&envelope.borrow().0, &Value::Pair(row)));
     }
 
     #[test]
@@ -543,7 +565,6 @@ mod tests {
             let bits: String = character.to_string().bytes().flat_map(|byte| (0..8).rev().map(move |shift|
                 if byte & (1 << shift) == 0 { '0' } else { '1' })).collect();
             guard.rows.push(Value::pair(Value::Character(character), text_value(&bits)));
-            guard.row_births.push(character);
         }
         let call = [guard.binding("get").unwrap(),
             list([Value::Character('😀'), guard.table.clone()]), Value::Nil, globe];
