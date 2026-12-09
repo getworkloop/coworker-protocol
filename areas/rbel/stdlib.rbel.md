@@ -71,3 +71,27 @@ their spelling as `(number text)`.
 (def json/encode (value)
   (rbel/json (list 'encode value)))
 ```
+
+## Live runtime trace
+
+Run `(std/trace/start "/path/to/new-trace.tsv")` in the REPL, then run
+the operation to inspect. Follow the file from another terminal with
+`tail -f /path/to/new-trace.tsv`. A `begin` row without a matching
+`end` row is still in progress. Rows carry monotonic microsecond timestamps,
+span and parent IDs, names, status, and completed duration. A pending
+`io/wait-readable` under `subprocess/read-line` identifies a pipe poll.
+`(std/trace/stop)` closes the session.
+
+This trace records REPL evaluation entries, compiled and reference entry
+paths, JSON conversion, text writes, and selected subprocess operations.
+Individual Bel calls inside those entries are not recorded. Argument values,
+response contents, and error messages are omitted. The file must be new.
+After 1,024 spans, a `truncated` row marks that new spans were skipped.
+
+```rbel code
+(def std/trace/start (path)
+  (rbel/trace (list 'start path)))
+
+(def std/trace/stop ()
+  (rbel/trace '(stop)))
+```

@@ -70,6 +70,7 @@ mod json;
 mod source;
 mod streams;
 mod subprocess;
+mod trace;
 #[cfg(test)]
 mod loader_tests;
 

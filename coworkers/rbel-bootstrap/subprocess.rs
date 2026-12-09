@@ -25,17 +25,28 @@ pub(super) enum Completion {
 pub(super) fn request(
     streams: &mut super::streams::Streams,
     request: &Value,
+    trace: Option<&super::trace::Trace>,
 ) -> Result<Value, String> {
     let fields = proper_list(request.clone())?;
     match fields.as_slice() {
-        [Value::Symbol(op), args @ ..] if op.as_ref() == "start" => start(streams, args),
+        [Value::Symbol(op), args @ ..] if op.as_ref() == "start" =>
+            super::trace::observe(trace, "subprocess/start", || start(streams, args)),
         [Value::Symbol(op), input, deadline] if op.as_ref() == "read-line" => {
             let deadline = match deadline {
                 Value::Nil => None,
                 Value::Deadline(deadline) => Some(*deadline),
                 _ => return Err("subprocess/read-line expects a deadline or nil".into()),
             };
-            streams.read_line_until(input, deadline)
+            let span = trace.and_then(|trace| trace.begin("subprocess/read-line"));
+            let result = streams.read_line_until(input, deadline, trace);
+            let outcome = match &result {
+                Err(_) => "error",
+                Ok(Value::Nil) => "eof",
+                Ok(Value::Symbol(name)) if name.as_ref() == "timeout" => "timeout",
+                Ok(_) => "ok",
+            };
+            super::trace::finish(span, outcome);
+            result
         }
         [Value::Symbol(op), seconds] if op.as_ref() == "deadline" => {
             let seconds = integer(seconds)
@@ -66,7 +77,7 @@ pub(super) fn request(
         }
         [Value::Symbol(op), Value::Process(process)] => match op.as_ref() {
             "wait" => {
-                process.wait()?;
+                super::trace::observe(trace, "subprocess/wait", || process.wait())?;
                 Ok(Value::Nil)
             }
             "pid" => Ok(unsigned_value(process.pid()?)),
@@ -342,7 +353,7 @@ mod tests {
         let values = launch(&mut streams, &["/bin/cat"]);
         streams.write_text("partial", &values[2]).unwrap();
         let deadline = Instant::now() + Duration::from_millis(100);
-        let read = streams.read_line_until(&values[1], Some(deadline)).unwrap();
+        let read = streams.read_line_until(&values[1], Some(deadline), None).unwrap();
         assert!(matches!(read, Value::Symbol(value) if value.as_ref() == "timeout"));
         streams.write_text(" line\n", &values[2]).unwrap();
         streams.close(&values[2]).unwrap();
@@ -547,6 +558,7 @@ mod tests {
         let status = request(
             &mut evaluator.streams,
             &list([symbol("status"), values[0].clone()]),
+            None,
         )
         .unwrap();
         assert_eq!(evaluator.format_value(status).unwrap(), "(exit 0)");
