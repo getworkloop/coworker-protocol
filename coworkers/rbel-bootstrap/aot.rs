@@ -32,6 +32,84 @@ fn fixed_fields<const SIZE: usize>(value: &Value) -> Option<[Value; SIZE]> {
     matches!(rest, Value::Nil).then_some(items)
 }
 
+// Lower the canonical binding pipeline to a traversal over the live stack.
+// Scan past the first match so malformed later frames still reach Bel.
+fn live_stack_cell(key: &Value, mut stack: Value, marker: &Value) -> Option<Value> {
+    if matches!(key, Value::Nil) { return None; }
+    let mut found = Value::Nil;
+    for _ in 0..512 {
+        let Value::Pair(link) = stack else {
+            return matches!(stack, Value::Nil).then_some(found);
+        };
+        let (frame, rest) = link.borrow().clone();
+        stack = rest;
+        let expression = pair_field(&frame, true).ok()?;
+        let expression = match expression {
+            Value::Pair(expression) => expression,
+            Value::Closure(_) | Value::Primitive(_) => return None,
+            _ => continue,
+        };
+        let expression = expression.borrow();
+        if !identical(&expression.0, marker) { continue; }
+        let tags = match &expression.1 {
+            Value::Pair(tags) => tags,
+            Value::Closure(_) | Value::Primitive(_) => return None,
+            _ => continue,
+        };
+        let tags = tags.borrow();
+        if !named(&tags.0, "bind") { continue; }
+        let cell = pair_field(&tags.1, true).ok()?;
+        if !matches!(cell, Value::Nil)
+            && identical(&pair_field(&cell, true).ok()?, key)
+            && matches!(found, Value::Nil)
+        {
+            found = cell;
+        }
+    }
+    matches!(stack, Value::Nil).then_some(found)
+}
+
+fn try_binding(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !evaluator.trusted_bundled_dependencies_current() { return Ok(None); }
+    let [key, stack] = args else { return Ok(None); };
+    Ok(live_stack_cell(key, stack.clone(), &evaluator.globals["smark"]).map(Step::Done))
+}
+
+fn live_association(key: &Value, mut entries: Value) -> Option<Value> {
+    for _ in 0..512 {
+        let Value::Pair(link) = entries else {
+            return matches!(entries, Value::Nil).then_some(Value::Nil);
+        };
+        let (cell, tail) = link.borrow().clone();
+        if identical(&pair_field(&cell, true).ok()?, key) {
+            return Some(cell);
+        }
+        entries = tail;
+    }
+    None
+}
+
+fn try_live_lookup(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !evaluator.trusted_bundled_dependencies_current() { return Ok(None); }
+    let [key, lexical, stack, globe] = args else { return Ok(None); };
+    let Some(dynamic) = live_stack_cell(key, stack.clone(), &evaluator.globals["smark"]) else {
+        return Ok(None);
+    };
+    if !matches!(dynamic, Value::Nil) { return Ok(Some(Step::Done(dynamic))); }
+    let Some(local) = live_association(key, lexical.clone()) else { return Ok(None); };
+    if !matches!(local, Value::Nil) { return Ok(Some(Step::Done(local))); }
+    let Some(global) = evaluator.public_cell(key, globe).or_else(|| live_association(key, globe.clone())) else {
+        return Ok(None);
+    };
+    if !matches!(global, Value::Nil) { return Ok(Some(Step::Done(global))); }
+    let result = match key {
+        Value::Symbol(name) if name.as_ref() == "scope" => Value::pair(key.clone(), lexical.clone()),
+        Value::Symbol(name) if name.as_ref() == "globe" => Value::pair(key.clone(), globe.clone()),
+        _ => Value::Nil,
+    };
+    Ok(Some(Step::Done(result)))
+}
+
 fn unary_length(mut digits: Value, limit: usize) -> Option<usize> {
     for len in 0..=limit {
         match digits {
@@ -271,6 +349,8 @@ fn identity_prefix_context_current(evaluator: &Evaluator) -> bool {
 pub(in super::super) struct FixedQuasiquote {
     pub(super) operator: Value,
     pub(super) quote: Value,
+    pub(super) expander: Rc<super::Closure>,
+    join_literal: Value,
 }
 
 #[cfg(rbel_startup_images)]
@@ -312,7 +392,38 @@ impl FixedQuasiquote {
             || !expander.lexical.other_locals.is_empty()
             || !protected_closure_source(expander)
         { return None; }
-        Some(Self { operator: operator.clone(), quote: evaluator.globals.get("quote")?.clone() })
+        let join_literal = literal_at(expander.body.clone(), "ddadddadada")?;
+        if !same_syntax(&read("(lit prim join)")?, &join_literal) {
+            return None;
+        }
+        Some(Self { operator: operator.clone(), quote: evaluator.globals.get("quote")?.clone(),
+                    expander: expander.clone(), join_literal })
+    }
+
+    pub(super) fn compile_small_template(&self, template: &Value) -> Option<Value> {
+        self.compile_node(template, &mut 192, 32)
+    }
+
+    fn compile_node(&self, node: &Value, budget: &mut usize, depth: usize) -> Option<Value> {
+        *budget = budget.checked_sub(1)?;
+        let depth = depth.checked_sub(1)?;
+        match node {
+            Value::Pair(pair) => {
+                let (head, tail) = &*pair.borrow();
+                if named(head, "unquote") {
+                    let Value::Pair(input) = tail else { return None; };
+                    let input = input.borrow();
+                    return matches!(input.1, Value::Nil).then(|| input.0.clone());
+                }
+                let left = self.compile_node(head, budget, depth)?;
+                let right = self.compile_node(tail, budget, depth)?;
+                Some(list([self.join_literal.clone(), left, right]))
+            }
+            // The private Bel type system calls these pairs, but car and cdr
+            // reject them. Let the original expander handle that case.
+            Value::Closure(_) | Value::Primitive(_) => None,
+            atom => Some(list([symbol("quote"), atom.clone()])),
+        }
     }
 }
 
@@ -3744,4 +3855,686 @@ fn some_no_one_declines_unprotected_predicate_parameter_source() {
     }
     let Value::Closure(some) = &alternate.globals["some"] else { panic!("restored private closure") };
     assert!(some.aot.get().is_none(), "private some must decline an unprotected predicate");
+}
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn bounded_template_matches_ordinary_expansion_and_literal_identity() {
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let read = |source: &str| crate::Reader::new(source).read_one().unwrap();
+    if std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+        assert!(e.fixed_quasiquote.is_none());
+        assert!(e.runtime_call("bootstrap-expand-quasiquote", vec![read("(unquote a b)")]).is_err());
+        return;
+    }
+    assert!(e.fixed_quasiquote.is_some());
+    for source in ["nil", "leaf", "(outer (unquote (join a b)) . tail)", "(unquote shared)"] {
+        let template = read(source);
+        let expected_plan = e.fixed_quasiquote.take();
+        let ordinary = e.runtime_call("bootstrap-expand-quasiquote", vec![template.clone()]).unwrap();
+        e.fixed_quasiquote = expected_plan;
+        let fast = e.runtime_call("bootstrap-expand-quasiquote", vec![template]).unwrap();
+        assert!(crate::eval::structurally_equal(&ordinary, &fast));
+        assert!(identical(&car(&ordinary).unwrap_or(Value::Nil), &car(&fast).unwrap_or(Value::Nil)));
+    }
+    let plan = e.fixed_quasiquote.as_ref().unwrap();
+    let form = Value::pair(symbol("circular"), Value::Nil);
+    let Value::Pair(pair) = &form else { unreachable!(); };
+    pair.borrow_mut().1 = form.clone();
+    assert!(plan.compile_small_template(&form).is_none());
+    pair.borrow_mut().1 = Value::Nil;
+    assert!(plan.compile_small_template(&read("(unquote a b)")).is_none());
+    assert!(e.runtime_call("bootstrap-expand-quasiquote", vec![read("(unquote a b)")]).is_err());
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod live_lookup_probe_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_lookup_reads_live_cells_and_keeps_the_reference_fallback() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(lookup) = &evaluator.globals["lookup"] else { unreachable!() };
+        let plan = lookup.aot.get().expect("lookup compiler plan");
+        let key = symbol("live-lookup-probe");
+        let frame = |marker, cell| list([list([marker, symbol("bind"), cell]), Value::Nil]);
+        let marker = evaluator.globals["smark"].clone();
+        let in_stack = Value::pair(key.clone(), symbol("dynamic"));
+        let decoy = Value::pair(key.clone(), symbol("decoy"));
+        let local = Value::pair(key.clone(), symbol("lexical"));
+        let global = Value::pair(key.clone(), symbol("global"));
+        let valid = frame(marker, in_stack.clone());
+        let fake = frame(Value::pair(Value::Nil, Value::Nil), decoy);
+        let lexical = list([local.clone()]);
+        let globe = list([global.clone()]);
+        let run = |e: &mut Evaluator, stack, lexical| (plan.code)(e, &[key.clone(), lexical, stack, globe.clone()]).unwrap();
+        assert!(matches!(run(&mut evaluator, list([fake.clone(), valid.clone()]), lexical.clone()),
+                         Some(Step::Done(cell)) if identical(&cell, &in_stack)));
+        assert!(matches!(run(&mut evaluator, list([fake]), lexical.clone()),
+                         Some(Step::Done(cell)) if identical(&cell, &local)));
+        assert!(matches!(run(&mut evaluator, Value::Nil, Value::Nil),
+                         Some(Step::Done(cell)) if identical(&cell, &global)));
+        assert!(run(&mut evaluator, list([valid.clone(), symbol("bad-frame")]), lexical.clone()).is_none());
+        let opaque = list([Value::Primitive(Primitive::Id), Value::Nil]);
+        assert!(run(&mut evaluator, list([valid, opaque]), lexical.clone()).is_none());
+        let Value::Pair(cell) = &local else { unreachable!() };
+        cell.borrow_mut().1 = symbol("new-value");
+        assert!(matches!(run(&mut evaluator, Value::Nil, lexical),
+                         Some(Step::Done(value)) if identical(&value, &local)));
+    }
+}
+
+// These branches dispatch live evaluator operations. No closure handler or
+// fast-library result is learned from a previous evaluation.
+enum LiteralCall {
+    Primitive(Value),
+    Closure([Value; 3]),
+}
+
+fn literal_call(value: &Value) -> Option<LiteralCall> {
+    if let Some([literal, tag, name]) = fixed_fields::<3>(value) {
+        if named(&literal, "lit") && named(&tag, "prim") {
+            return Some(LiteralCall::Primitive(name));
+        }
+    } else if let Some([literal, tag, env, params, body]) = fixed_fields::<5>(value) {
+        if named(&literal, "lit") && named(&tag, "clo") {
+            return Some(LiteralCall::Closure([env, params, body]));
+        }
+    }
+    None
+}
+
+fn no_location(stack: &Value, smark: &Value) -> Option<bool> {
+    // The bundled marker is (nil). Match the same first two items as
+    // inwhere, including an independently allocated equal marker.
+    let [head] = fixed_fields::<1>(smark)?;
+    if !matches!(head, Value::Nil) { return None; }
+    let top = pair_field(stack, true).ok()?;
+    let expression = pair_field(&top, true).ok()?;
+    match expression {
+        Value::Nil => Some(true),
+        Value::Pair(pair) => {
+            let fields = pair.borrow();
+            if matches!(&fields.0, Value::Closure(_) | Value::Primitive(_)) {
+                return None;
+            }
+            let marker = fixed_fields::<1>(&fields.0).is_some_and(|[head]| matches!(head, Value::Nil));
+            Some(!marker || !named(&pair_field(&fields.1, true).ok()?, "loc"))
+        }
+        _ => None,
+    }
+}
+
+fn plain_environment(mut value: Value) -> bool {
+    for _ in 0..256 {
+        let Value::Pair(pair) = value else { return matches!(value, Value::Nil); };
+        let (cell, tail) = pair.borrow().clone();
+        if !matches!(cell, Value::Pair(_)) { return false; }
+        value = tail;
+    }
+    matches!(value, Value::Nil)
+}
+
+fn plain_parameters(value: &Value, vmark: &Value, budget: &mut usize, depth: usize) -> bool {
+    let (Some(next), Some(depth)) = (budget.checked_sub(1), depth.checked_sub(1)) else {
+        return false;
+    };
+    *budget = next;
+    match value {
+        Value::Nil => true,
+        Value::Symbol(name) => !matches!(name.as_ref(), "t" | "o" | "apply"),
+        Value::Pair(pair) => {
+            let fields = pair.borrow();
+            if identical(&fields.0, vmark) { return true; }
+            if named(&fields.0, "t")
+                || matches!(&fields.0, Value::Pair(child) if named(&child.borrow().0, "o"))
+            {
+                return false;
+            }
+            plain_parameters(&fields.0, vmark, budget, depth)
+                && plain_parameters(&fields.1, vmark, budget, depth)
+        }
+        _ => false,
+    }
+}
+
+fn dispatch_step(e: &Evaluator, name: &str, args: Vec<Value>) -> Step {
+    Step::Call(e.globals[name].clone(), args)
+}
+
+fn builtin_literal(
+    evaluator: &Evaluator, call: LiteralCall, args: &[Value],
+) -> Step {
+    let [_, operands, _, stack, results, machine] = args else { unreachable!() };
+    match call {
+        LiteralCall::Primitive(name) => dispatch_step(evaluator, "applyprim",
+            vec![name, operands.clone(), stack.clone(), results.clone(), machine.clone()]),
+        LiteralCall::Closure([env, params, body]) => {
+            if plain_environment(env.clone()) && plain_parameters(&params, &evaluator.globals["vmark"], &mut 256, 32) {
+                dispatch_step(evaluator, "applyclo",
+                    vec![params, operands.clone(), env, body, stack.clone(), results.clone(), machine.clone()])
+            } else {
+                dispatch_step(evaluator, "rbel/builtin-applylit", args.to_vec())
+            }
+        }
+    }
+}
+
+fn try_dispatch_applyf(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    #[cfg(rbel_startup_images)]
+    if let Some(action) = try_binding_template(e, args) {
+        return Ok(Some(action));
+    }
+    if !e.trusted_bundled_dependencies_current() || args.len() != 6
+        || literal_call(&args[0]).is_none()
+    {
+        return Ok(None);
+    }
+    Ok(Some(dispatch_step(e, "applylit", args.to_vec())))
+}
+
+fn try_dispatch_applylit(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() { return Ok(None); }
+    let [target, operands, lexical, stack, results, machine] = args else { return Ok(None); };
+    let Some(call) = literal_call(target) else { return Ok(None); };
+    if no_location(stack, &e.globals["smark"]) != Some(true) { return Ok(None); }
+    let Ok(globe) = pair_field(machine, false).and_then(|tail| pair_field(&tail, true)) else {
+        return Ok(None);
+    };
+    if matches!(call, LiteralCall::Closure(_)) {
+        let Ok(pending) = pair_field(machine, true) else { return Ok(None); };
+        if matches!(pending, Value::Nil) {
+            let fast = e.fast_library(&[target.clone(), operands.clone(), stack.clone(), globe])?;
+            if !matches!(fast, Value::Nil) {
+                let head = pair_field(&fast, true)?;
+                let tail = pair_field(&fast, false)?;
+                // The live library was called once. Consume its actual result
+                // here, including a control transfer or the original error.
+                let step = if matches!(tail, Value::Nil) {
+                    dispatch_step(e, "mev",
+                        vec![stack.clone(), Value::pair(head, results.clone()), machine.clone()])
+                } else if matches!(head, Value::Nil) {
+                    dispatch_step(e, "sigerr",
+                        vec![pair_field(&tail, true)?, stack.clone(), results.clone(), machine.clone()])
+                } else {
+                    dispatch_step(e, "applyf",
+                        vec![head, pair_field(&tail, true)?, lexical.clone(), stack.clone(), results.clone(), machine.clone()])
+                };
+                return Ok(Some(step));
+            }
+        }
+    }
+    Ok(Some(builtin_literal(e, call, args)))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod literal_dispatch_probe_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_dispatch_preserves_live_handlers_and_leaves_location_calls_in_bel() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(applyf) = &e.globals["applyf"] else { unreachable!() };
+        let entry = applyf.aot.get().expect("applyf compiler plan");
+        let Value::Closure(applylit) = &e.globals["applylit"] else { unreachable!() };
+        let dispatch = applylit.aot.get().expect("applylit compiler plan");
+        let prim = list([symbol("lit"), symbol("prim"), symbol("car")]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let mut args = [prim, Value::Nil, Value::Nil, Value::Nil, Value::Nil, machine.clone()];
+        let Some(Step::Call(target, arguments)) = (entry.code)(&mut e, &args).unwrap() else {
+            panic!("expected live literal handoff");
+        };
+        assert!(identical(&target, &e.globals["applylit"]));
+        assert!(identical(&arguments[5], &machine));
+        let Some(Step::Call(target, arguments)) = (dispatch.code)(&mut e, &args).unwrap() else {
+            panic!("expected live primitive handoff");
+        };
+        assert!(identical(&target, &e.globals["applyprim"]));
+        assert!(identical(&arguments[4], &machine));
+
+        let marker = list([Value::Nil]);
+        assert!(!identical(&marker, &e.globals["smark"]));
+        args[3] = list([list([list([marker, symbol("loc"), symbol("a")]), Value::Nil])]);
+        assert!((dispatch.code)(&mut e, &args).unwrap().is_none());
+
+        let params = list([symbol("x")]);
+        let env = list([Value::pair(symbol("y"), symbol("outer"))]);
+        let body = symbol("x");
+        args[0] = list([symbol("lit"), symbol("clo"), env.clone(), params.clone(), body.clone()]);
+        args[3] = Value::Nil;
+        args[5] = list([list([symbol("pending")]), e.globals["globe"].clone()]);
+        let Some(Step::Call(target, arguments)) = (dispatch.code)(&mut e, &args).unwrap() else {
+            panic!("expected live closure handoff");
+        };
+        assert!(identical(&target, &e.globals["applyclo"]));
+        assert!(identical(&arguments[0], &params));
+        assert!(identical(&arguments[2], &env));
+        assert!(identical(&arguments[3], &body));
+        assert!(identical(&arguments[6], &args[5]));
+
+        let typed = list([list([symbol("t"), symbol("x"), symbol("pair")])]);
+        args[0] = list([symbol("lit"), symbol("clo"), env, typed, body]);
+        let Some(Step::Call(target, _)) = (dispatch.code)(&mut e, &args).unwrap() else {
+            panic!("expected fallback to canonical literal dispatcher");
+        };
+        assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+    }
+}
+
+fn ordinary_call_operator(value: &Value) -> bool {
+    match literal_call(value) {
+        Some(LiteralCall::Closure(_)) => true,
+        Some(LiteralCall::Primitive(name)) => !named(&name, "load"),
+        None => false,
+    }
+}
+
+fn try_call_source_adapter(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() || args.len() != 5 { return Ok(None); }
+    let Ok(operator) = pair_field(&args[3], true) else { return Ok(None); };
+    if !ordinary_call_operator(&operator) { return Ok(None); }
+    Ok(Some(dispatch_step(e, "rbel/reference-evcall2", args.to_vec())))
+}
+
+fn call_future_syntax(e: &Evaluator) -> Option<(&Value, &Value)> {
+    let params = e.compiled_literals.get(ARGUMENT_FUTURE_PARAMS)?;
+    let body = e.compiled_literals.get(ARGUMENT_FUTURE_BODY)?;
+    matches!((params, body), (Value::Pair(_), Value::Pair(_))).then_some((params, body))
+}
+
+fn try_call_setup(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() { return Ok(None); }
+    let [call, environment, stack, results, machine] = args else { return Ok(None); };
+    let Ok(operator) = pair_field(results, true) else { return Ok(None); };
+    if !ordinary_call_operator(&operator) { return Ok(None); }
+    let Ok(returned) = pair_field(results, false) else { return Ok(None); };
+    let Ok(operands) = pair_field(call, false) else { return Ok(None); };
+    let Some((params, body)) = call_future_syntax(e) else { return Ok(None); };
+    let mut pending = operands.clone();
+    let mut expressions = Vec::new();
+    for _ in 0..128 {
+        let Value::Pair(cell) = pending else { break; };
+        let (expression, tail) = cell.borrow().clone();
+        expressions.push(list([expression, environment.clone()]));
+        pending = tail;
+    }
+    if !matches!(pending, Value::Nil) { return Ok(None); }
+    let mut scope = Scope::default();
+    for (name, value) in [
+        ("call", call.clone()), ("a", environment.clone()), ("s", stack.clone()),
+        ("results", results.clone()), ("m", machine.clone()), ("op", operator),
+        ("r", returned.clone()), ("es", operands),
+    ] {
+        scope.insert(Rc::from(name), value);
+    }
+    let future = Value::Closure(Rc::new(super::Closure {
+        aot: std::cell::Cell::new(None),
+        accumulator: None,
+        parameters: params.clone(),
+        body: body.clone(),
+        program: super::Program::compile(body, e.syntax_revision)
+            .map(std::cell::OnceCell::from).unwrap_or_default(),
+        lexical: Rc::new(scope),
+    }));
+    let frame = list([list([e.globals["smark"].clone(), symbol("fut"), future]), Value::Nil]);
+    let next = Value::list(expressions.into_iter(), Value::pair(frame, stack.clone()));
+    Ok(Some(dispatch_step(e, "mev", vec![next, returned, machine.clone()])))
+}
+
+pub(super) fn try_argument_future(e: &Evaluator, closure: &Rc<super::Closure>, args: &[Value]) -> Option<Step> {
+    let [stack, results, machine] = args else { return None; };
+    let (params, body) = call_future_syntax(e)?;
+    if !identical(&closure.body, body) || !identical(&closure.parameters, params)
+        || !e.trusted_bundled_dependencies_current()
+    {
+        return None;
+    }
+    let scope = &closure.lexical;
+    let mut operands = scope.get("es")?.clone();
+    let mut tail = results.clone();
+    let mut reversed = Vec::new();
+    for _ in 0..128 {
+        let Value::Pair(item) = operands else { break; };
+        operands = item.borrow().1.clone();
+        let Value::Pair(cell) = tail else { return None; };
+        let (value, rest) = cell.borrow().clone();
+        reversed.push(value);
+        tail = rest;
+    }
+    if !matches!(operands, Value::Nil) { return None; }
+
+    // All operands already ran. An unsuccessful shape check above returns
+    // to the original future, never to the call that scheduled it.
+    let args = list(reversed.into_iter().rev());
+    let action = dispatch_step(e, "applyf", vec![
+        scope.get("op")?.clone(), args, scope.get("a")?.clone(),
+        stack.clone(), tail, machine.clone(),
+    ]);
+    Some(Step::AtSource { source: scope.get("call")?.clone(), action: Box::new(action) })
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod argument_continuation_probe_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_future_reads_the_live_operand_spine_and_keeps_the_result_tail() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(reference) = &evaluator.globals["rbel/reference-evcall2"] else { unreachable!() };
+        let plan = reference.aot.get().expect("reference call setup compiler plan");
+        let operands = list([symbol("operand-1"), symbol("operand-2")]);
+        let call = Value::pair(symbol("test"), operands.clone());
+        let operator = list([symbol("lit"), symbol("prim"), symbol("car")]);
+        let args = [call.clone(), Value::Nil, Value::Nil,
+                    list([operator.clone()]), list([Value::Nil, evaluator.globals["globe"].clone()])];
+        let Some(Step::Call(mev, state)) = (plan.code)(&mut evaluator, &args).unwrap() else {
+            panic!("expected eager argument setup");
+        };
+        assert!(identical(&mev, &evaluator.globals["mev"]));
+        let [first, second, future] = fixed_fields::<3>(&state[0]).unwrap();
+        assert!(matches!(fixed_fields::<2>(&first).unwrap()[0], Value::Symbol(ref name) if name.as_ref() == "operand-1"));
+        assert!(matches!(fixed_fields::<2>(&second).unwrap()[0], Value::Symbol(ref name) if name.as_ref() == "operand-2"));
+        let [marker, _] = fixed_fields::<2>(&future).unwrap();
+        let [_, _, Value::Closure(future)] = fixed_fields::<3>(&marker).unwrap() else { unreachable!() };
+        let recorded_tail = list([symbol("unconsumed"), symbol("tail")]);
+        let results = Value::pair(symbol("last-value"), recorded_tail.clone());
+        let Value::Pair(operand_spine) = &operands else { unreachable!(); };
+        operand_spine.borrow_mut().1 = Value::Nil;
+        let live = [Value::Nil, results, args[4].clone()];
+        let Some(Step::AtSource { source, action }) = try_argument_future(&evaluator, &future, &live) else {
+            panic!("expected live argument completion");
+        };
+        assert!(identical(&source, &call));
+        let Step::Call(applyf, args) = *action else { panic!("expected live apply"); };
+        assert!(identical(&applyf, &evaluator.globals["applyf"]));
+        assert!(identical(&args[0], &operator));
+        assert!(matches!(fixed_fields::<1>(&args[1]).unwrap()[0], Value::Symbol(ref name) if name.as_ref() == "last-value"));
+        assert!(identical(&args[4], &recorded_tail));
+        operand_spine.borrow_mut().1 = symbol("dotted");
+        assert!(try_argument_future(&evaluator, &future, &live).is_none());
+    }
+}
+
+// A bounded lowering of the certified private backquote expansion group.
+// This builds the expansion as syntax; it never evaluates an operand.
+fn quote_syntax(value: Value) -> Value {
+    list([symbol("quote"), value])
+}
+
+fn splice_operand(value: &Value) -> Option<Option<Value>> {
+    let Value::Pair(pair) = value else {
+        return if matches!(value, Value::Closure(_) | Value::Primitive(_)) { None } else { Some(None) };
+    };
+    let fields = pair.borrow();
+    if named(&fields.0, "splice") {
+        Some(Some(pair_field(&fields.1, true).ok()?))
+    } else {
+        Some(None)
+    }
+}
+
+fn expand_quasiquote(
+    value: &Value, nesting: usize, budget: &mut usize, depth: usize,
+) -> Option<(Value, bool)> {
+    *budget = budget.checked_sub(1)?;
+    let depth = depth.checked_sub(1)?;
+    let Value::Pair(pair) = value else {
+        return match value {
+            Value::Nil => Some((Value::Nil, false)),
+            Value::Symbol(_) | Value::Character(_) => Some((quote_syntax(value.clone()), false)),
+            _ => None,
+        };
+    };
+    let (head, tail) = pair.borrow().clone();
+    if let Value::Symbol(name) = &head {
+        let op = name.as_ref();
+        if matches!(op, "bquote" | "comma" | "comma-at") {
+            let [operand] = fixed_fields::<1>(&tail)?;
+            if nesting == 0 && op != "bquote" {
+                let value = if op == "comma-at" { list([symbol("splice"), operand]) } else { operand };
+                return Some((value, true));
+            }
+            let child_level = if op == "bquote" { nesting + 1 } else { nesting - 1 };
+            let (sub, changed) = expand_quasiquote(&operand, child_level, budget, depth)?;
+            if !changed { return Some((quote_syntax(value.clone()), false)); }
+            let op = quote_syntax(head);
+            let generated = if let Some(splice) = splice_operand(&sub)? {
+                list([symbol("cons"), op, splice])
+            } else {
+                list([symbol("list"), op, sub])
+            };
+            return Some((generated, true));
+        }
+    }
+    let (left, left_changed) = expand_quasiquote(&head, nesting, budget, depth)?;
+    let (right, right_changed) = expand_quasiquote(&tail, nesting, budget, depth)?;
+    if !left_changed && !right_changed {
+        return Some((quote_syntax(value.clone()), false));
+    }
+    let expansion = match (splice_operand(&left)?, splice_operand(&right)?) {
+        (None, None) => list([symbol("cons"), left, right]),
+        (Some(left), None) => list([symbol("append"), list([symbol("spa"), left]), right]),
+        (None, Some(right)) => list([symbol("apply"), symbol("cons"), left, list([symbol("spd"), right])]),
+        (Some(left), Some(right)) => list([
+            symbol("apply"), symbol("append"),
+            list([symbol("spa"), left]), list([symbol("spd"), right]),
+        ]),
+    };
+    Some((expansion, true))
+}
+
+fn try_full_quasiquote(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() { return Ok(None); }
+    let [value, Value::Nil] = args else { return Ok(None); };
+    Ok(expand_quasiquote(value, 0, &mut 4096, 64)
+        .map(|(expansion, changed)| Step::Done(list([expansion, Value::truth(changed)]))))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod full_quasiquote_probe_tests {
+    use super::*;
+
+    // All pairs from the input should remain shared where the interpreter
+    // shares them. Independently constructed pairs must retain aliasing.
+    fn matching_pairs(a: &Value, b: &Value, input: &Value) -> bool {
+        use std::collections::{HashMap, HashSet};
+        let mut sources = HashSet::new();
+        let mut pending = vec![input.clone()];
+        while let Some(Value::Pair(pair)) = pending.pop() {
+            if !sources.insert(Rc::as_ptr(&pair)) { continue; }
+            let fields = pair.borrow();
+            for field in [&fields.0, &fields.1] {
+                if matches!(field, Value::Pair(_)) { pending.push(field.clone()); }
+            }
+        }
+        let mut left = HashMap::new();
+        let mut right = HashMap::new();
+        let mut pending = vec![(a.clone(), b.clone())];
+        while let Some((a, b)) = pending.pop() {
+            match (&a, &b) {
+                (Value::Pair(a), Value::Pair(b)) => {
+                    let (ap, bp) = (Rc::as_ptr(a), Rc::as_ptr(b));
+                    if (sources.contains(&ap) || sources.contains(&bp)) && ap != bp {
+                        return false;
+                    }
+                    if let Some(old) = left.insert(ap, bp) {
+                        if old != bp { return false; }
+                        continue;
+                    }
+                    if right.insert(bp, ap).is_some() { return false; }
+                    let (a, b) = (a.borrow(), b.borrow());
+                    pending.push((a.0.clone(), b.0.clone()));
+                    pending.push((a.1.clone(), b.1.clone()));
+                }
+                _ if identical(&a, &b) => {}
+                _ => return false,
+            }
+        }
+        true
+    }
+
+    #[test]
+    fn compiled_quasiquote_preserves_nested_splice_shapes_and_aliases() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(expander) = &e.globals["bqex"] else { unreachable!() };
+        let plan = expander.aot.get().expect("canonical bqex compiler plan");
+        for source in [
+            "nil", "word", "(a b c)", "(a (comma x) (omega . (comma y)))",
+            "((comma-at xs) . (comma-at ys))", "((comma v) . (comma-at right))",
+            "((comma-at left) (comma v))", "(bquote (comma (comma x)))",
+            "(bquote (comma (comma-at xs)))", "(bquote (comma-at (comma rest)))",
+            "((comma (splice xs)) . (comma (splice ys)))",
+        ] {
+            let input = crate::Reader::new(source).read_one().unwrap();
+            let args = [input.clone(), Value::Nil];
+            let Some(Step::Done(fast)) = (plan.code)(&mut e, &args).unwrap() else {
+                panic!("compiled bqex declined {source}");
+            };
+            let trusted = e.trusted_bundled_dependencies.take();
+            let ordinary = e.runtime_call("bqex", args.to_vec()).unwrap();
+            e.trusted_bundled_dependencies = trusted;
+            assert!(same_syntax(&fast, &ordinary), "syntax mismatch for {source}");
+            assert!(matching_pairs(&fast, &ordinary, &input), "alias mismatch for {source}");
+        }
+        let bad = crate::Reader::new("(comma a b)").read_one().unwrap();
+        assert!((plan.code)(&mut e, &[bad, Value::Nil]).unwrap().is_none());
+        assert!((plan.code)(&mut e, &[Value::Primitive(Primitive::Id), Value::Nil]).unwrap().is_none());
+    }
+}
+
+#[cfg(rbel_startup_images)]
+pub(in super::super) struct BindingTemplate {
+    target: Value,
+    single_init: Value,
+    parallel_init: Value,
+    variable_marker: Value,
+}
+
+#[cfg(rbel_startup_images)]
+impl BindingTemplate {
+    pub(in super::super) fn certify(e: &Evaluator) -> Option<Self> {
+        let globe = e.globals.get("rbel/printer-globe")?.clone();
+        let descriptor = super::super::value_for(&symbol("letu"), globe.clone())?;
+        let [literal, macro_tag, target] = fixed_fields(&descriptor)?;
+        if !named(&literal, "lit") || !named(&macro_tag, "mac") || !protected_syntax(&descriptor) {
+            return None;
+        }
+        let expected = crate::Reader::new(
+            "(lit clo nil (v . body) (if ((cor variable atom) v)
+              (bquote (let (comma v) (uvar) (comma-at body)))
+              (bquote (with (comma (fuse (fn (_) (list _ (quote (uvar)))) v)) (comma-at body)))))"
+        ).read_one().ok()?;
+        if !same_syntax(&target, &expected) { return None; }
+        let [_, _, _, _, body] = fixed_fields(&target)?;
+        let [_, _, single, parallel] = fixed_fields(&body)?;
+        let [_, single] = fixed_fields(&single)?;
+        let [_, _, single_init, _] = fixed_fields(&single)?;
+        let [_, parallel] = fixed_fields(&parallel)?;
+        let [_, bindings, _] = fixed_fields(&parallel)?;
+        let [_, fusion] = fixed_fields(&bindings)?;
+        let [_, callback, _] = fixed_fields(&fusion)?;
+        let [_, _, constructor] = fixed_fields(&callback)?;
+        let [_, _, quoted] = fixed_fields(&constructor)?;
+        let [_, parallel_init] = fixed_fields(&quoted)?;
+        let variable_marker = super::super::value_for(&symbol("vmark"), globe)?;
+        Some(Self { target, single_init, parallel_init, variable_marker })
+    }
+
+    fn binding_name(&self, value: &Value) -> bool {
+        matches!(value, Value::Symbol(name) if !matches!(name.as_ref(), "t" | "o" | "apply"))
+            || matches!(value, Value::Pair(pair) if identical(&pair.borrow().0, &self.variable_marker))
+    }
+
+    fn materialize(&self, operands: &Value) -> Option<Value> {
+        let Value::Pair(first) = operands else { return None; };
+        let (bindings, body) = first.borrow().clone();
+        let mut forms = Vec::new();
+        let mut tail = body;
+        while let Value::Pair(cell) = tail {
+            if forms.len() == 64 { return None; }
+            let (head, rest) = cell.borrow().clone();
+            forms.push(head);
+            tail = rest;
+        }
+        if !matches!(tail, Value::Nil) { return None; }
+
+        if self.binding_name(&bindings) {
+            let prefix = [symbol("let"), bindings, self.single_init.clone()];
+            return Some(list(prefix.into_iter().chain(forms)));
+        }
+        let mut variables = Vec::new();
+        let mut tail = bindings;
+        while let Value::Pair(cell) = tail {
+            if variables.len() == 32 { return None; }
+            let (name, rest) = cell.borrow().clone();
+            if !self.binding_name(&name) { return None; }
+            variables.push(name);
+            tail = rest;
+        }
+        if !matches!(tail, Value::Nil) || variables.is_empty() { return None; }
+        let sequence = list(variables.into_iter().flat_map(|name| [name, self.parallel_init.clone()]));
+        Some(list([symbol("with"), sequence].into_iter().chain(forms)))
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn try_binding_template(e: &mut Evaluator, args: &[Value]) -> Option<Step> {
+    let [target, operands, _, stack, results, machine] = args else { return None; };
+    let template = e.binding_template.as_ref()?;
+    if !identical(target, &template.target) || no_location(stack, &e.globals["smark"]) != Some(true) {
+        return None;
+    }
+    let Value::Nil = pair_field(machine, true).ok()? else { return None; };
+    let globe = pair_field(&pair_field(machine, false).ok()?, true).ok()?;
+    // Materialization uses only the borrowed syntax and builds no live
+    // bindings. Decline to Bel before installing the returned expansion.
+    let expansion = template.materialize(operands)?;
+    if !e.binding_template_allowed(stack, &globe) { return None; }
+    Some(dispatch_step(e, "mev", vec![stack.clone(), Value::pair(expansion, results.clone()), machine.clone()]))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod binding_template_probe_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_binding_template_keeps_initializer_aliases_and_dynamic_fallback() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let template = e.binding_template.as_ref().expect("trusted binding template");
+        let target = template.target.clone();
+        let single_init = template.single_init.clone();
+        let parallel_init = template.parallel_init.clone();
+        let marker = e.globals["smark"].clone();
+        let body = list([symbol("quote"), symbol("body")]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        for (bindings, parallel) in [(symbol("x"), false), (list([symbol("x"), symbol("y")]), true)] {
+            let args = [target.clone(), list([bindings, body.clone()]), Value::Nil,
+                        Value::Nil, Value::Nil, machine.clone()];
+            let Some(Step::Call(mev, state)) = try_binding_template(&mut e, &args) else {
+                panic!("expected canonical public binding template");
+            };
+            assert!(identical(&mev, &e.globals["mev"]));
+            let fast = pair_field(&state[1], true).unwrap();
+            let saved = e.binding_template.take();
+            let ordinary = e.runtime_call("applyf", args.to_vec()).unwrap();
+            e.binding_template = saved;
+            assert!(same_syntax(&fast, &ordinary));
+            if parallel {
+                let [_, bindings, result_body] = fixed_fields::<3>(&fast).unwrap();
+                let [_, first, _, second] = fixed_fields::<4>(&bindings).unwrap();
+                assert!(identical(&first, &second) && identical(&first, &parallel_init));
+                assert!(identical(&result_body, &body));
+                let [_, bindings, _] = fixed_fields::<3>(&ordinary).unwrap();
+                assert!(identical(&pair_field(&pair_field(&bindings, false).unwrap(), true).unwrap(),
+                                  &parallel_init));
+            } else {
+                let [_, _, initializer, result_body] = fixed_fields::<4>(&fast).unwrap();
+                let [_, _, ordinary_initializer, _] = fixed_fields::<4>(&ordinary).unwrap();
+                assert!(identical(&initializer, &single_init) && identical(&initializer, &ordinary_initializer));
+                assert!(identical(&result_body, &body));
+            }
+        }
+        let stack = list([list([list([marker, symbol("bind"), Value::pair(symbol("atom"), symbol("replacement"))]), Value::Nil])]);
+        assert!(try_binding_template(&mut e, &[target, list([symbol("x"), body]), Value::Nil,
+                                               stack, Value::Nil, machine]).is_none());
+    }
 }

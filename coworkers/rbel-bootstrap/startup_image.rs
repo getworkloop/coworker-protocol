@@ -420,6 +420,8 @@ impl Evaluator {
             #[cfg(rbel_startup_images)]
             fixed_quasiquote: None,
             #[cfg(rbel_startup_images)]
+            binding_template: None,
+            #[cfg(rbel_startup_images)]
             private_case: None,
             #[cfg(rbel_startup_images)]
             repl_field_bindings: None,

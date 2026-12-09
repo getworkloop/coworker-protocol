@@ -140,6 +140,10 @@ mod tests {
     fn private_case_reaches_the_bundled_bqex_site() {
         let mut e = Evaluator::for_stdin_document().unwrap();
         assert_eq!(e.private_case.is_some(), enabled());
+        // Exercise the inner case plan via the original backquote expander.
+        // The whole-expansion plan would skip this private dispatch site.
+        let Value::Closure(expander) = &e.globals["bqex"] else { unreachable!() };
+        expander.aot.set(None);
         let args = vec![read("(a (comma b) c)"), Value::Nil];
         hits();
         let value = e.runtime_call("bqex", args.clone()).unwrap();

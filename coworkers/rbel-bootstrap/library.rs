@@ -76,6 +76,7 @@ pub(super) struct Library {
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
     all: LibraryGuard,
     characters: LibraryGuard,
+    binding_template: LibraryGuard,
     printer: LibraryGuard,
 }
 
@@ -142,6 +143,7 @@ impl Library {
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
         library.all.expected = reachable_bindings(&bindings, roots.copied());
+        library.binding_template.expected = reachable_bindings(&bindings, ["letu", "spa", "spd"].into_iter());
         library.characters.expected = reachable_bindings(&bindings,
             ["rdc", "peek", "bitc", "forms", "locfns", "virfns"].into_iter());
         if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) =
@@ -171,7 +173,9 @@ impl Library {
             if let Value::Pair(cell) = cell { cell.compiled_syntax.set(true); }
             entries = tail;
         }
-        pending.extend(Self::prepare(globals).all.expected.into_values());
+        let library = Self::prepare(globals);
+        pending.extend(library.all.expected.into_values());
+        pending.extend(library.binding_template.expected.into_values());
     }
 
     pub(super) fn initial_forms(&self, globe: &Value) -> bool {
@@ -337,6 +341,14 @@ fn region_stack(mut stack: Value, marker: &Value, source_mark: &Value) -> Option
 }
 
 impl Evaluator {
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn binding_template_allowed(&mut self, stack: &Value, globe: &Value) -> bool {
+        self.stable_printer_spelling()
+            && identical(globe, &self.globals["globe"])
+            && self.library.binding_template.matches(self.expansion_revision, globe)
+            && ordinary_stack(stack.clone(), &self.globals["smark"])
+    }
+
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
         if let [Value::Symbol(op), stack, globe] = arguments {
             if op.as_ref() == "canonical-expansion" {
