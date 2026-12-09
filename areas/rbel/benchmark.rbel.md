@@ -21,6 +21,8 @@ Run only the checked [616-byte](benchmark-read-text-1ms.rbel.md) and [2 KiB](ben
 
 For a single document sample, use `./coworkers/bin/rbel --benchmark areas/rbel/benchmark-0-micro.rbel.md`. The document command emits seconds per operation. The suite report uses nanoseconds, microseconds, milliseconds, or seconds according to the bucket.
 
+The opt-in [nested JSON reply printer benchmark](benchmark-print-json-reply.rbel.md) uses the 1 ms text serialization target. Run that document directly to measure the full flat result from the REPL load investigation.
+
 ## Sampling
 
 Choose a warm benchmark bucket by the expected work inside its timer. Keep larger guardrails such as authorized reads and complete Dungeon moves alongside isolated VM cases. For examples of workload selection, exact PTY comparison and profiling, see the [performance experiment protocol](../../projects/rbel-performance/experiment-protocol.md).

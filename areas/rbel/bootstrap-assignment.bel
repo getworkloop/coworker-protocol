@@ -253,28 +253,51 @@
       (and (pair value) (id (car value) 'lit)
            (rbel/real-number-text value fuel))))
 
+(def rbel/tree-seen (cell seen)
+  (if seen
+      (if (id cell (car seen)) t
+          (rbel/tree-seen cell (cdr seen)))))
+
 ; Each step returns the reversed output, visited pairs, and remaining fuel.
-(def rbel/tree-items (items reversed seen fuel)
+; Every string cell participates in the same sharing check as the surrounding list.
+(def rbel/tree-string (chars reversed seen fuel)
+  (if (no chars) (list (join \" reversed) seen fuel)
+      (and fuel (pair chars) (char (car chars)) (no (rbel/tree-seen chars seen)))
+      (let c (car chars)
+        (rbel/tree-string (cdr chars)
+          (if (or (id c \") (id c \\))
+              (join c (join \\ reversed))
+              (join c reversed))
+          (join chars seen) (cdr fuel)))))
+
+(def rbel/tree-items (items reversed seen fuel nested-strings)
   (if (no items) (list (join \) reversed) seen fuel)
-      (and fuel (pair items) (no (mem items seen id))
+      (and fuel (pair items) (no (rbel/tree-seen items seen))
            (no (id (car items) 'lit)) (no (char (car items))))
-      (let item (rbel/tree-item (car items) reversed (join items seen) (cdr fuel))
+      (let item (rbel/tree-item (car items) reversed (join items seen) (cdr fuel) nested-strings)
         (if item
             (rbel/tree-items (cdr items)
               (if (cdr items) (join \sp (car item)) (car item))
-              (cadr item) (car (cddr item)))))))
+              (cadr item) (car (cddr item)) nested-strings)))))
 
-(def rbel/tree-item (value reversed seen fuel)
+(def rbel/tree-item (value reversed seen fuel nested-strings)
   (let token (rbel/tree-token value fuel)
     (if token (list (rbel/repl-reverse-onto token reversed) seen fuel)
-        (pair value) (rbel/tree-items value (join \( reversed) seen fuel))))
+        (and nested-strings (pair value) (char (car value)))
+        (rbel/tree-string value (join \" reversed) seen fuel)
+        (pair value) (rbel/tree-items value (join \( reversed) seen fuel nested-strings))))
+
+(def rbel/readable-tree-text (value nested-strings)
+  (if (and (pair value) (rbel/repl-host 'stable-printer-spelling))
+      (if (char (car value)) (and (rbel/finite-spine value value) (rbel/quoted-chars value (list \")))
+          ; Nested strings spend fuel on character cells as well as list cells.
+          (let nested (and nested-strings (rbel/repl-host 'stable-printer-spelling 'embedded))
+            (let fuel (if nested (rbel/repl-host 'printer-tree-budget) (rbel/repl-host 'reader-budget))
+              (let result (rbel/tree-item value nil nil fuel nested)
+                (if result (repl-reverse (car result)))))))))
 
 (def rbel/fresh-readable-text (value)
-  (if (and (pair value) (rbel/repl-host 'stable-printer-spelling))
-      (let fuel (rbel/repl-host 'reader-budget)
-        (if (char (car value)) (and (rbel/finite-spine value value) (rbel/quoted-chars value (list \")))
-            (let result (rbel/tree-item value nil nil fuel)
-              (if result (repl-reverse (car result))))))))
+  (rbel/readable-tree-text value nil))
 
  ; Public prs prints shared acyclic subtrees repeatedly; the general printer
 ; still needs the stricter global sharing check for graph labels.
@@ -355,7 +378,7 @@
                            (list value (rbel/repl-host 'reader-budget)))
              (if (car result) (cdr result))))
       (and (pair value)
-           (let result (rbel/primitive-result rbel/fresh-readable-text (list value))
+           (let result (rbel/primitive-result rbel/readable-tree-text (list value t))
              (if (car result) (cdr result))))
       (prstring-text value)
       (rbel/evaluate-printing

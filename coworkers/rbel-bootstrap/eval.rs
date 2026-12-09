@@ -443,6 +443,11 @@ impl Evaluator {
         matches!(self.globals.get("rbel/printer-globe"), Some(Value::Pair(_)))
     }
 
+    pub(super) fn stable_embedded_printer_spelling(&self) -> bool {
+        self.trusted_printer_image && self.trusted_bundled_dependencies_current()
+            && self.stable_printer_spelling()
+    }
+
     pub(super) fn stable_printer_spelling(&self) -> bool {
         // Attached compiler dependencies mark the snapshot's shared pair values.
         // A write to a marked value invalidates bare spelling for this evaluator.

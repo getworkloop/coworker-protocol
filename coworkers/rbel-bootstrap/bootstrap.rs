@@ -680,6 +680,52 @@ mod tests {
 
     #[cfg(rbel_startup_images)]
     #[test]
+    fn fresh_printer_nested_text_preserves_identity_and_reference_spelling() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        if !evaluator.stable_embedded_printer_spelling() { return; }
+        let fresh = |evaluator: &mut eval::Evaluator, value: Value|
+            evaluator.runtime_call("rbel/readable-tree-text", vec![value, eval::symbol("t")]).unwrap();
+        let reference = |evaluator: &mut eval::Evaluator, value: Value| {
+            let printer = Reader::new("(fn (value queue) (do (print value queue) (car queue)))")
+                .read_one().unwrap();
+            let quoted = eval::list([eval::symbol("quote"), value]);
+            let queue = eval::list([eval::symbol("newq")]);
+            let form = eval::list([printer, quoted, queue]);
+            document_repl::bel_text(evaluator.runtime_call("rbel/evaluate-printing", vec![form]).unwrap()).unwrap()
+        };
+
+        let distinct = eval::list([eval::text_value("a\"b\\c\n中"), eval::list([eval::text_value("café")])]);
+        let rendered = document_repl::bel_text(fresh(&mut evaluator, distinct.clone())).unwrap();
+        assert_eq!(rendered, reference(&mut evaluator, distinct.clone()));
+        assert_eq!(evaluator.format_value(distinct).unwrap(), rendered);
+        let suffix = eval::text_value("tail");
+        let shared_suffix = eval::list([
+            Value::pair(Value::Character('x'), suffix.clone()),
+            Value::pair(Value::Character('y'), suffix.clone()),
+        ]);
+        let shared = eval::list([suffix.clone(), suffix]);
+        let dotted = eval::list([Value::pair(Value::Character('x'), eval::symbol("tail"))]);
+        let char_tail = eval::list([Value::pair(eval::symbol("head"), eval::text_value("tail"))]);
+        for value in [shared_suffix, shared, dotted, char_tail] {
+            assert!(matches!(fresh(&mut evaluator, value.clone()), Value::Nil));
+            assert_eq!(evaluator.format_value(value.clone()).unwrap(), reference(&mut evaluator, value));
+        }
+        let cycle = Value::pair(Value::Character('x'), Value::Nil);
+        let Value::Pair(cell) = &cycle else { unreachable!() };
+        cell.borrow_mut().1 = cycle.clone();
+        assert!(matches!(fresh(&mut evaluator, eval::list([cycle.clone()])), Value::Nil));
+        cell.borrow_mut().1 = Value::Nil;
+
+        let at_limit = "x".repeat(1_023);
+        let value = eval::list([eval::text_value(&at_limit)]);
+        assert_eq!(document_repl::bel_text(fresh(&mut evaluator, value)).unwrap(),
+            format!(r#"("{at_limit}")"#));
+        let over_limit = eval::list([eval::text_value(&"x".repeat(1_024))]);
+        assert!(matches!(fresh(&mut evaluator, over_limit), Value::Nil));
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
     fn prs_tree_matches_reference_for_nested_text_and_shared_values() {
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         for source in [
@@ -746,6 +792,10 @@ mod tests {
         let mut alternate = eval::Evaluator::restore_library(
             source::Document::stdin().unwrap(), &image).unwrap();
         alternate.seal_trusted_bundled_dependencies();
+        let value = eval::list([eval::text_value("abc")]);
+        assert!(matches!(alternate.runtime_call("rbel/readable-tree-text",
+            vec![value.clone(), eval::symbol("t")]).unwrap(), Value::Nil));
+        assert_eq!(alternate.format_value(value).unwrap(), r#"("X")"#);
         let form = document_repl::read_one(&mut alternate,
             r#"(let v (list "abc") (= (prs v) (record (pr v))))"#).unwrap();
         let result = alternate.evaluate_bel(form).unwrap();
