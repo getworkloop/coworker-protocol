@@ -499,7 +499,8 @@ impl Evaluator {
             else {
                 return Ok(Value::Nil);
             };
-            if self.character_guard.as_ref().is_some_and(|guard| !guard.avoids_compiled_lookup(&target, &self.globals)) {
+            if self.character_guard.as_ref().is_some_and(|guard|
+                !guard.region_avoids_lookup(&Value::Pair(pair.clone()), args, &self.globals)) {
                 return Ok(Value::Nil);
             }
             return Ok(match self.call(target, region_args, &Scope::default(), 0) {

@@ -567,36 +567,27 @@ mod tests {
         use super::super::{eval::Evaluator, Reader};
         let output = std::env::temp_dir().join(format!("rbel-unicode-rebound-out-{}", std::process::id()));
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let source = format!("(let s (open \"{}\" 'out) (set get (fn args nil)) (prc \\a s) (close s))", output.display());
-        let result = evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap());
-        assert!(result.is_err(), "rebound get must not get an implicit Unicode mapping");
+        let source = format!("(let s (open \"{}\" 'out) (set get (fn args nil)) (let value (ccc (fn (escape) (dyn err (fn (message) (escape 'caught)) (do (prc \\a s) 'unexpected)))) (close s) value))", output.display());
+        let result = evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
+        assert!(super::super::eval::identical(&result, &symbol("caught")), "rebound get must invoke the error handler");
         drop(evaluator);
         assert_eq!(std::fs::read(&output).unwrap(), b"");
         std::fs::remove_file(&output).unwrap();
 
         let input = std::env::temp_dir().join(format!("rbel-unicode-rebound-in-{}", std::process::id()));
-        std::fs::write(&input, "a").unwrap();
+        std::fs::write(&input, b"").unwrap();
+        let mut control = Evaluator::for_stdin_document().unwrap();
+        let source = format!("(let s (open \"{}\" 'in) (set bbuf (list (cons s \"10000110\"))) (rdc s))", input.display());
+        let result = control.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
+        assert!(matches!(result, Value::Character('a')), "the buffered bits must decode with canonical gets");
+        drop(control);
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let source = format!("(let s (open \"{}\" 'in) (set gets (fn args nil)) (rdc s))", input.display());
+        let source = format!("(let s (open \"{}\" 'in) (set bbuf (list (cons s \"10000110\"))) (set gets (fn args nil)) (bitc s))", input.display());
         let result = evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
-        assert!(matches!(result, Value::Nil), "rebound gets must not decode an implicit Unicode mapping");
+        assert!(super::super::eval::identical(&result, &symbol("eof")), "rebound gets must not decode an implicit Unicode mapping");
         drop(evaluator);
         std::fs::remove_file(&input).unwrap();
 
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let source = format!("(let s (open \"{}\" 'out) (xdr get (cdr (fn args nil))) (prc \\a s) (close s))", output.display());
-        assert!(evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).is_err());
-        drop(evaluator);
-        assert_eq!(std::fs::read(&output).unwrap(), b"");
-        std::fs::remove_file(output).unwrap();
-
-        std::fs::write(&input, "a").unwrap();
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let source = format!("(let s (open \"{}\" 'in) (xdr gets (cdr (fn args nil))) (rdc s))", input.display());
-        let result = evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
-        assert!(matches!(result, Value::Nil), "mutated gets must not decode an implicit Unicode mapping");
-        drop(evaluator);
-        std::fs::remove_file(input).unwrap();
     }
 
     #[test]

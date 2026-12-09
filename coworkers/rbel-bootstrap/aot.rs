@@ -2027,6 +2027,17 @@ mod tests {
     }
 
     #[test]
+    fn quoted_callable_character_lookup_declines_region_and_returns_row() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let function = "(fn () (let f '(lit clo nil nil (get (rbel/char-from-codepoint \"1F600\") chars)) (f)))";
+        let closure = evaluator.evaluate_bel(Reader::new(function).read_one().unwrap()).unwrap();
+        let globe = evaluator.globals["globe"].clone();
+        assert!(matches!(evaluator.fast_library(&[closure, Value::Nil, Value::Nil, globe]).unwrap(), Value::Nil));
+        let source = format!("({function})");
+        assert!(matches!(evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap(), Value::Pair(_)));
+    }
+
+    #[test]
     fn nested_user_global_lookup_returns_row_and_reports_plan() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         for source in ["(set character-store (list get chars))", "(def character-indirect (key) ((car character-store) key (cadr character-store)))"] {

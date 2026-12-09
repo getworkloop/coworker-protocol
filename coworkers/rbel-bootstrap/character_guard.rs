@@ -265,6 +265,120 @@ impl CharacterGuard {
         Some(false)
     }
 
+    // Inspect public source and actual data, not the compiler's private
+    // dispatcher. Binding positions and quoted data are not global calls.
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    pub(super) fn region_avoids_lookup(&self, source: &Value, arguments: &Value, globals: &super::GlobalBindings) -> bool {
+        fn fields(mut value: Value, limit: usize) -> Option<Vec<Value>> {
+            let mut out = Vec::new();
+            let mut seen = HashSet::new();
+            loop {
+                match value {
+                    Value::Nil => return Some(out),
+                    Value::Pair(pair) if out.len() < limit && seen.insert(Rc::as_ptr(&pair)) => {
+                        let (head, tail) = pair.borrow().clone();
+                        out.push(head); value = tail;
+                    }
+                    _ => return None,
+                }
+            }
+        }
+        fn names(pattern: Value, bound: &mut HashSet<Rc<str>>) -> bool {
+            let mut pending = vec![pattern];
+            let mut seen = HashSet::new();
+            while let Some(value) = pending.pop() {
+                match value {
+                    Value::Nil => {}
+                    Value::Symbol(name) => { bound.insert(name); }
+                    Value::Pair(pair) if seen.insert(Rc::as_ptr(&pair)) && seen.len() < 256 => {
+                        let (head, tail) = pair.borrow().clone();
+                        // Typed and optional patterns can evaluate code.
+                        if identical(&head, &symbol("t")) || identical(&head, &symbol("o")) { return false; }
+                        pending.push(head); pending.push(tail);
+                    }
+                    _ => return false,
+                }
+            }
+            true
+        }
+        let Some(bel_globals) = bindings(self.globe.clone()) else { return false };
+        let mut pending = vec![(source.clone(), false, HashSet::new()), (arguments.clone(), false, HashSet::new())];
+        let mut data_seen = HashSet::new();
+        let mut closure_seen = HashSet::new();
+        let mut global_seen = HashSet::new();
+        for _ in 0..LIMIT {
+            let Some((value, expression, bound)) = pending.pop() else { return true };
+            if identical(&value, &self.table) || self.callable("get", &value) || self.callable("gets", &value)
+                || globals.get("get").is_some_and(|v| identical(v, &value))
+                || globals.get("gets").is_some_and(|v| identical(v, &value)) { return false; }
+            match value {
+                Value::Symbol(name) if expression && !bound.contains(&name) => {
+                    if matches!(name.as_ref(), "get" | "gets" | "chars" | "apply" | "bel" | "eval") { return false; }
+                    if global_seen.insert(name.clone()) {
+                        if let Some(value) = globals.get(&name) { pending.push((value.clone(), false, bound.clone())); }
+                        if let Some(value) = bel_globals.get(&name) { pending.push((value.clone(), false, bound)); }
+                    }
+                }
+                Value::Closure(closure) if closure_seen.insert(Rc::as_ptr(&closure)) => {
+                    let mut local = HashSet::new();
+                    if !names(closure.parameters.clone(), &mut local) { return false; }
+                    for (name, value) in closure.lexical.local_pair.iter().flatten() {
+                        local.insert(name.clone()); pending.push((value.clone(), false, HashSet::new()));
+                    }
+                    for (name, value) in &closure.lexical.other_locals {
+                        local.insert(name.clone()); pending.push((value.clone(), false, HashSet::new()));
+                    }
+                    pending.push((closure.body.clone(), true, local));
+                }
+                Value::Pair(pair) if !expression => {
+                    if !data_seen.insert(Rc::as_ptr(&pair)) { continue; }
+                    let value = Value::Pair(pair.clone());
+                    if let Some(parts) = fields(value, 5) {
+                        if let [tag, kind, lexical, parameters, body] = parts.as_slice() {
+                            if identical(tag, &symbol("lit")) && identical(kind, &symbol("clo")) {
+                                let mut local = HashSet::new();
+                                if !names(parameters.clone(), &mut local) { return false; }
+                                let Some(captures) = bindings(lexical.clone()) else { return false };
+                                for (name, value) in captures { local.insert(name); pending.push((value, false, HashSet::new())); }
+                                pending.push((body.clone(), true, local));
+                                continue;
+                            }
+                        }
+                    }
+                    let (head, tail) = pair.borrow().clone();
+                    pending.push((head, false, bound.clone())); pending.push((tail, false, bound));
+                }
+                Value::Pair(pair) => {
+                    let Some(parts) = fields(Value::Pair(pair.clone()), 256) else { return false };
+                    let Some(head) = parts.first() else { continue };
+                    if identical(head, &symbol("quote")) {
+                        for item in parts.into_iter().skip(1) { pending.push((item, false, bound.clone())); }
+                        continue;
+                    }
+                    if identical(head, &symbol("lit")) {
+                        pending.push((Value::Pair(pair), false, bound));
+                        continue;
+                    }
+                    if identical(head, &symbol("fn")) && parts.len() == 3 {
+                        let mut local = bound;
+                        if !names(parts[1].clone(), &mut local) { return false; }
+                        pending.push((parts[2].clone(), true, local));
+                    } else if identical(head, &symbol("let")) && parts.len() == 4 {
+                        pending.push((parts[2].clone(), true, bound.clone()));
+                        let mut local = bound;
+                        if !names(parts[1].clone(), &mut local) { return false; }
+                        pending.push((parts[3].clone(), true, local));
+                    } else {
+                        for item in parts { pending.push((item, true, bound.clone())); }
+                    }
+                }
+                Value::Primitive(super::Primitive::FastLibrary) => return false,
+                _ => {}
+            }
+        }
+        false
+    }
+
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     pub(super) fn avoids_compiled_lookup(&self, value: &Value, globals: &super::GlobalBindings) -> bool {
         let Some(bel_globals) = bindings(self.globe.clone()) else { return false };
@@ -557,6 +671,24 @@ mod tests {
         assert!(guard.pending.is_empty());
     }
 
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    #[test]
+    fn region_declines_optional_defaults_for_omitted_and_supplied_arguments() {
+        let (guard, _, _, _) = fixture();
+        let source = crate::Reader::new("(lit clo nil ((o x (get key chars))) x)").read_one().unwrap();
+        let globals = super::super::GlobalBindings::default();
+        assert!(!guard.region_avoids_lookup(&source, &Value::Nil, &globals));
+        assert!(!guard.region_avoids_lookup(&source, &list([symbol("supplied")]), &globals));
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    #[test]
+    fn region_inspects_quoted_callable_bodies() {
+        let (guard, _, _, _) = fixture();
+        let source = crate::Reader::new("(lit clo nil nil (let f '(lit clo nil nil (get (rbel/char-from-codepoint \"1F600\") chars)) (f)))").read_one().unwrap();
+        assert!(!guard.region_avoids_lookup(&source, &Value::Nil, &super::super::GlobalBindings::default()));
+    }
+
     #[test]
     fn pending_lookup_has_no_lifetime_limit_for_valid_cached_rows() {
         let (mut guard, globe, _, _) = fixture();
@@ -614,6 +746,21 @@ mod tests {
         let args = list([Value::Character('😀'), guard.table.clone()]);
         let call = vec![get, args, Value::Nil, guard.globe.clone()];
         assert!(guard.lookup(&call).is_some(), "guard declined its own initial table");
+    }
+
+    #[test]
+    fn mutated_public_lookup_closures_disable_character_materialization() {
+        for name in ["get", "gets"] {
+            let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
+            let guard = evaluator.character_guard.as_ref().unwrap();
+            let callable = guard.binding(name).unwrap();
+            let globe = guard.globe.clone();
+            let table = guard.table.clone();
+            let key = if name == "get" { Value::Character('😀') } else { text_value("11110000100111111001100010000000") };
+            evaluator.runtime_call("xdr", vec![callable.clone(), Value::Nil]).unwrap();
+            let guard = evaluator.character_guard.as_mut().unwrap();
+            assert!(guard.lookup(&[callable, list([key, table]), Value::Nil, globe]).is_none(), "mutated {name} must decline");
+        }
     }
 
     #[test]
