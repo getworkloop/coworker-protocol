@@ -637,36 +637,78 @@ fn pair_field(value: &Value, head: bool) -> Result<Value> {
 // terminates. A possible candidate or an exhausted budget declines the fast
 // path; validation and the result belong to the public language functions.
 pub(super) fn contains_compact_candidate(value: &Value) -> bool {
-    const SCAN_LIMIT: usize = 512;
+    scan_compact_candidate(value, Some(512))
+}
+
+// These callback operations visit their complete input. One exact, cycle-aware
+// scan avoids a budget cliff while keeping unknown callbacks on the public path
+// whenever any compact candidate can be reached.
+pub(super) fn contains_compact_candidate_for_full_traversal(value: &Value) -> bool {
+    scan_compact_candidate(value, None)
+}
+
+// Map stops when the first input list ends. Inspect only the callback and the
+// element tuples that can actually be passed to it, not unused longer tails.
+pub(super) fn map_inputs_may_contain_compact(arguments: &Value) -> bool {
+    let Value::Pair(first) = arguments else { return true };
+    let (callback, mut rest) = first.borrow().clone();
+    let mut arguments_seen = std::collections::HashSet::new();
+    let mut lists = Vec::new();
+    while let Value::Pair(pair) = rest {
+        if !arguments_seen.insert(Rc::as_ptr(&pair)) { return true; }
+        let (head, tail) = pair.borrow().clone();
+        lists.push(head);
+        rest = tail;
+    }
+    if !matches!(rest, Value::Nil) { return true; }
+    if lists.is_empty() { return false; }
+    let mut seen = std::collections::HashSet::new();
+    let mut checked_callback = false;
+    loop {
+        if lists.iter().any(|value| matches!(value, Value::Nil)) { return false; }
+        let mut ids = Vec::with_capacity(lists.len());
+        let mut elements = Vec::with_capacity(lists.len());
+        let mut tails = Vec::with_capacity(lists.len());
+        for value in &lists {
+            let Value::Pair(pair) = value else { return true };
+            ids.push(Rc::as_ptr(pair));
+            let (head, tail) = pair.borrow().clone();
+            elements.push(head);
+            tails.push(tail);
+        }
+        if !seen.insert(ids) { return true; }
+        if !checked_callback {
+            if contains_compact_candidate_for_full_traversal(&callback) { return true; }
+            checked_callback = true;
+        }
+        if elements.iter().any(contains_compact_candidate_for_full_traversal) { return true; }
+        lists = tails;
+    }
+}
+
+fn scan_compact_candidate(value: &Value, scan_limit: Option<usize>) -> bool {
     const UNARY_LIMIT: usize = 4096;
     fn named(value: &Value, expected: &str) -> bool {
         matches!(value, Value::Symbol(name) if name.as_ref() == expected)
     }
-    // A finite spine containing only `t` has no nested candidate. Check it
-    // without spending the graph-scan budget on ordinary unary integers.
-    fn short_unary(value: &Value) -> bool {
-        let mut rest = value.clone();
-        for _ in 0..=UNARY_LIMIT {
-            match rest {
-                Value::Nil => return true,
-                Value::Pair(pair) => {
-                    let (head, tail) = pair.borrow().clone();
-                    if !named(&head, "t") { return false; }
-                    rest = tail;
-                }
-                _ => return false,
-            }
-        }
-        false
-    }
     let mut pending = vec![value.clone()];
     let mut seen = std::collections::HashSet::new();
+    let mut ordinary_pairs = 0usize;
+    let mut unary_pairs = 0usize;
     while let Some(value) = pending.pop() {
         let Value::Pair(pair) = value else { continue };
         if !seen.insert(Rc::as_ptr(&pair)) { continue; }
-        if seen.len() > SCAN_LIMIT { return true; }
         let (head, tail) = pair.borrow().clone();
-        if named(&head, "t") && short_unary(&Value::Pair(pair.clone())) { continue; }
+        // Unary cells have atomic heads. Traverse their tails once, but give
+        // ordinary numbers their own budget in the bounded fast-path scan.
+        if named(&head, "t") {
+            unary_pairs += 1;
+            if scan_limit.is_some() && unary_pairs > UNARY_LIMIT { return true; }
+            pending.push(tail);
+            continue;
+        }
+        ordinary_pairs += 1;
+        if scan_limit.is_some_and(|limit| ordinary_pairs > limit) { return true; }
         if named(&head, "lit") {
             if let Value::Pair(second) = &tail {
                 let (kind, rest) = second.borrow().clone();

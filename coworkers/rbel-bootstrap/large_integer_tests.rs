@@ -1,4 +1,4 @@
-use super::{compare_compact_aware, compare_many_compact_aware, contains_compact_candidate, is_valid_compact, CompactComparison};
+use super::{compare_compact_aware, compare_many_compact_aware, contains_compact_candidate, contains_compact_candidate_for_full_traversal, is_valid_compact, map_inputs_may_contain_compact, CompactComparison};
 use super::super::{list, symbol, text_value, Value};
 
 fn compact(text: &str) -> Value {
@@ -80,6 +80,83 @@ fn optimization_scan_declines_on_budget_exhaustion() {
     if let Value::Pair(pair) = &cyclic { pair.borrow_mut().1 = cyclic.clone(); }
     assert!(!contains_compact_candidate(&cyclic));
     if let Value::Pair(pair) = &cyclic { pair.borrow_mut().1 = Value::Nil; }
+}
+
+#[test]
+fn full_scan_handles_long_shared_cyclic_and_improper_spines() {
+    let mut long = symbol("tail");
+    for _ in 0..5000 { long = Value::pair(symbol("t"), long); }
+    let shared = list([long.clone(), long.clone()]);
+    assert!(contains_compact_candidate(&shared)); // bounded scan declines
+    assert!(!contains_compact_candidate_for_full_traversal(&shared));
+    let dotted = Value::pair(symbol("t"), compact("9007199254740993"));
+    assert!(contains_compact_candidate_for_full_traversal(&dotted));
+    let cycle = Value::pair(symbol("t"), Value::Nil);
+    if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = cycle.clone(); }
+    assert!(!contains_compact_candidate_for_full_traversal(&cycle));
+    if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = Value::Nil; }
+    // Drop the long spine iteratively to avoid recursive Rc destruction.
+    drop(shared);
+    while let Value::Pair(pair) = long {
+        long = std::mem::replace(&mut pair.borrow_mut().1, Value::Nil);
+    }
+}
+
+#[test]
+fn map_scan_stops_at_the_shortest_input() {
+    let value = compact("9007199254740993");
+    let longer = list([symbol("first"), value.clone()]);
+    let shorter = list([symbol("first")]);
+    assert!(!map_inputs_may_contain_compact(&list([symbol("callback"), longer.clone(), Value::Nil])));
+    assert!(!map_inputs_may_contain_compact(&list([symbol("callback"), longer.clone(), shorter])));
+    assert!(map_inputs_may_contain_compact(&list([symbol("callback"), longer.clone(), longer])));
+    let captured = list([symbol("callback"), value]);
+    assert!(!map_inputs_may_contain_compact(&list([captured.clone(), Value::Nil])));
+    assert!(map_inputs_may_contain_compact(&list([captured, list([symbol("item")])])));
+}
+
+#[test]
+fn long_callback_inputs_preserve_compact_values_and_effect_order() {
+    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
+    let zeros = vec!["0"; 520].join(",");
+    let source = format!(r#"
+      (let ordinary (cdr (json/decode "[{zeros}]"))
+        (let value (rbel/integer/from-text "9007199254740993")
+          (let values (append ordinary (list value))
+            (and (id (car (rev (map idfn values))) value)
+                 (id (onerr 'handled (map (fn (x) (= x 0)) values)) 'handled)
+                 (id (find (fn (x) (= x 'hit)) (cons 'hit values)) 'hit)
+                 (id (onerr 'handled (find (fn (x) (= x 'hit))
+                                          (append ordinary (list value 'hit)))) 'handled)
+                 (let events (list 'start)
+                   (let result
+                     (onerr 'handled
+                       (map (fn (x) (do (xdr events (join 'hit (cdr events))) (= x 0))) values))
+                     (and (id result 'handled) (= (len (cdr events)) 521))))))))
+    "#);
+    let form = super::super::super::document_repl::read_one(&mut evaluator, &source).unwrap();
+    let result = evaluator.evaluate_bel(form).unwrap();
+    assert!(matches!(result, Value::Symbol(name) if name.as_ref() == "t"));
+}
+
+#[test]
+fn callback_membership_does_not_bypass_compact_equality() {
+    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
+    let zeros = vec!["0"; 520].join(",");
+    let source = format!(r#"
+      (let ordinary (cdr (json/decode "[{zeros}]"))
+        (let value (rbel/integer/from-text "9007199254740993")
+          (let values (append ordinary (list value))
+            (and (id (onerr 'handled (do (map (fn (x) (in x 'foo)) values) 'wrong)) 'handled)
+                 (id (onerr 'handled (do (find (fn (x) (in x 'foo)) values) 'wrong)) 'handled)
+                 (id (onerr 'handled (do (keep (fn (x) (in x 'foo)) values) 'wrong)) 'handled)
+                 (id (onerr 'handled (do (some (fn (x) (in x 'foo)) values) 'wrong)) 'handled)
+                 (id (onerr 'handled (do (all (fn (x) (no (in x 'foo))) values) 'wrong)) 'handled)
+                 (id (onerr 'handled (do (reduce (fn (x y) (in y 'foo)) values) 'wrong)) 'handled)))))
+    "#);
+    let form = super::super::super::document_repl::read_one(&mut evaluator, &source).unwrap();
+    let result = evaluator.evaluate_bel(form).unwrap();
+    assert!(matches!(result, Value::Symbol(name) if name.as_ref() == "t"));
 }
 
 #[test]
