@@ -37,6 +37,7 @@ pub(super) fn request(
                 Value::Deadline(deadline) => Some(*deadline),
                 _ => return Err("subprocess/read-line expects a deadline or nil".into()),
             };
+            let _observation = super::observe::enter("waiting for subprocess line (may also process buffered input)");
             let span = trace.and_then(|trace| trace.begin("subprocess/read-line"));
             let result = streams.read_line_until(input, deadline, trace);
             let outcome = match &result {
@@ -77,6 +78,7 @@ pub(super) fn request(
         }
         [Value::Symbol(op), Value::Process(process)] => match op.as_ref() {
             "wait" => {
+                let _observation = super::observe::enter("waiting for subprocess exit");
                 super::trace::observe(trace, "subprocess/wait", || process.wait())?;
                 Ok(Value::Nil)
             }

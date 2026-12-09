@@ -62,6 +62,7 @@ impl RbelHost {
 
 #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
 mod wasm_host;
+mod observe;
 mod benchmark;
 mod document;
 mod document_repl;
@@ -486,6 +487,11 @@ fn main() -> Result<(), String> {
 
 #[cfg(not(rbel_startup_builder))]
 fn main() -> ExitCode {
+    #[cfg(unix)]
+    let _observer = match observe::start() {
+        Ok(server) => server,
+        Err(error) => { eprintln!("rbel: observer unavailable: {error}"); None }
+    };
     let args: Vec<_> = std::env::args().skip(1).collect();
     let action = match cli_action(&args, io::stdin().is_terminal()) {
         Ok(action) => action,
