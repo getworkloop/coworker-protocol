@@ -159,15 +159,12 @@ the request envelope.
               (list 'data (keep (fn (field) (no (id 'input (car field)))) action)))))))))
 ```
 
-### Register the provider
+### Map provider failures
 
-The provider uses the invocation to scope a standalone turn and the
-conversation to scope a response thread. For a response, it exposes the
-permitted tools and submits Codex’s final text as a CWR reply. It maps known
-Codex errors to the runtime's adapter failure reasons; unexpected errors use
-the runtime's generic fallback.
+Codex reports provider-specific errors. Map the known conditions to CWR's
+adapter failure reasons; unexpected errors retain the runtime's fallback.
 
-```rbel code=codex-provider-registration
+```rbel code=codex-failure-mapping
 (def cwr/codex-failure (reason)
   (let mapped
     (if (id reason 'request-exceeds-codex-delivery-capacity) 'delivery-capacity-exceeded
@@ -177,75 +174,114 @@ the runtime's generic fallback.
         (id reason 'codex-turn-failed) 'execution-failed
         (id reason 'codex-completed-without-reply) 'result-unavailable)
     (if mapped (cwr/adapter-failure mapped) reason)))
+```
 
-(def cwr/codex-provider-implementation (instructions read-grants reply-grants progress-grants request-grants (o preferences))
-  (let used nil
-    (fn (session invocation action input contract)
-      (withs ((actor graph integration) (cwr/demo-session-binding session)
-              conversation (std/field input 'conversation_ref)
-              direct (no (id action 'respond_to--message))
-              key (list 'cwr-working (caddr graph) actor integration (if direct invocation conversation))
-              standing instructions)
-        (if direct
-            (let delivery (cwr/working-action-wake session invocation read-grants)
-              (if (no (cwr/working-text-within delivery 240)) (err 'request-exceeds-codex-delivery-capacity))
-              (list (list 'text (codex/turn key
-                (fn (thread opened) (list 'codex-delivery delivery))
-                nil nil nil (fn (text) nil) standing preferences nil))))
-            (withs (source (std/field input 'source_message_ref)
-                    snapshot (cwr/working-snapshot session invocation source conversation read-grants)
-                    wake (cwr/working-wake session snapshot read-grants)
-                    tool (safe (cwr/resolve-tool session))
-                    allowed (and tool
-                      (cwr/action-permitted graph actor
-                        (std/field (cwr/action-contract graph (std/field tool 'target)
-                                     (std/field tool 'action)) 'capability)
-                        request-grants))
-                    execution (if allowed
-                      (std/field (std/field (car graph) 'execution_grants)
-                        (list (std/field tool 'target) (std/field tool 'integration))))
-                    previous (mem key used =)
-                    text
-                    (eif result
-                         (do (if progress-grants
-                               (cwr/publish-progress session invocation
-                                 (list (list 'submission_id (prs invocation))
-                                       (list 'audience_ref conversation)
-                                       '(activity responding)) progress-grants))
-                         (codex/turn key
-                           (fn (thread opened) (list 'codex-delivery wake))
-                           (cwr/working-tools session (if execution tool))
-                           (fn (name call-id args)
-                             (cwr/working-tool-call session invocation snapshot read-grants
-                               request-grants execution name call-id args))
-                           nil
-                           (fn (note)
-                             (if progress-grants
-                                 (cwr/publish-progress session invocation
-                                   (list (list 'submission_id (prs invocation))
-                                         (list 'audience_ref conversation)
-                                         '(activity responding))
-                                   progress-grants)))
-                           standing preferences previous))
-                      (do (if (and (no previous)
-                                   (mem result '(codex-delivery-outcome-unknown codex-turn-interrupted
-                                                 codex-turn-failed codex-completed-without-reply)))
-                              (set used (cons key used)))
-                          (err result))
-                      (do (if (no previous) (set used (cons key used)))
-                          result)))
+```rbel example=codex-failure-mapping
+(cwr/codex-failure 'codex-delivery-outcome-unknown)
+=> (adapter-failure delivery-outcome-unknown)
 
-              (cwr/request-invocation session conversation 'reply_to--message
-                (list (list 'request_id (prs invocation))
-                      (list 'fulfills_invocation_ref invocation)
-                      (list 'reply (list (list 'text text))))
-                reply-grants)))))))
+(cwr/codex-failure 'unexpected-error)
+=> unexpected-error
+```
 
+### Run a standalone action
+
+A standalone action uses its invocation as the thread key. Its final text
+becomes the action result. Reject a request that cannot fit before delivery.
+
+```rbel code=codex-standalone-action
+(def cwr/codex-direct (session invocation key read-grants instructions preferences)
+  (let delivery (cwr/working-action-wake session invocation read-grants)
+    (if (no (cwr/working-text-within delivery 240))
+        (err 'request-exceeds-codex-delivery-capacity))
+    (list (list 'text (codex/turn key
+      (fn (thread opened) (list 'codex-delivery delivery))
+      nil nil nil (fn (text) nil) instructions preferences nil)))))
+```
+
+### Publish response progress
+
+When the integration supplies progress grants, mark the invocation as
+responding. Repeated publication uses the invocation as its submission ID.
+
+```rbel code=codex-response-progress
+(def cwr/codex-progress (session invocation conversation progress-grants)
+  (if progress-grants
+      (cwr/publish-progress session invocation
+        (list (list 'submission_id (prs invocation))
+              (list 'audience_ref conversation)
+              '(activity responding)) progress-grants)))
+```
+
+### Continue a conversation
+
+A response uses the source checkpoint to prepare its wake and exposes a
+declared action only when the coworker may request it and the target has
+execution grants. The `used` cell records conversation keys that have started,
+so a later request cannot silently replace lost working context.
+
+```rbel code=codex-conversation-response
+(def cwr/codex-response (session invocation source conversation key used instructions
+                        read-grants reply-grants progress-grants request-grants preferences)
+  (let (actor graph integration) (cwr/demo-session-binding session)
+    (withs (snapshot (cwr/working-snapshot session invocation source conversation read-grants)
+            wake (cwr/working-wake session snapshot read-grants)
+            tool (safe (cwr/resolve-tool session))
+            allowed (and tool
+              (cwr/action-permitted graph actor
+                (std/field (cwr/action-contract graph (std/field tool 'target)
+                             (std/field tool 'action)) 'capability)
+                request-grants))
+            execution (if allowed
+              (std/field (std/field (car graph) 'execution_grants)
+                (list (std/field tool 'target) (std/field tool 'integration))))
+            previous (mem key (car used) =)
+            text
+            (eif result
+                 (do (cwr/codex-progress session invocation conversation progress-grants)
+                     (codex/turn key
+                       (fn (thread opened) (list 'codex-delivery wake))
+                       (cwr/working-tools session (if execution tool))
+                       (fn (name call-id args)
+                         (cwr/working-tool-call session invocation snapshot read-grants
+                           request-grants execution name call-id args))
+                       nil
+                       (fn (note) (cwr/codex-progress session invocation conversation progress-grants))
+                       instructions preferences previous))
+              (do (if (and (no previous)
+                           (mem result '(codex-delivery-outcome-unknown codex-turn-interrupted
+                                         codex-turn-failed codex-completed-without-reply)))
+                      (xar used (cons key (car used))))
+                  (err result))
+              (do (if (no previous) (xar used (cons key (car used))))
+                  result)))
+      (cwr/request-invocation session conversation 'reply_to--message
+        (list (list 'request_id (prs invocation))
+              (list 'fulfills_invocation_ref invocation)
+              (list 'reply (list (list 'text text))))
+        reply-grants))))
+```
+
+### Register the provider
+
+The provider scopes a standalone thread to its invocation and a response thread
+to its conversation. It passes only the supplied instructions to Codex and maps
+known provider failures before the runtime records them.
+
+```rbel code=codex-provider-registration
 (def cwr/codex-provider (instructions read-grants reply-grants progress-grants request-grants (o preferences))
-  (let implementation (cwr/codex-provider-implementation instructions read-grants reply-grants
-                         progress-grants request-grants preferences)
+  (let used (list nil)
     (fn (session invocation action input contract)
-      (eif result (implementation session invocation action input contract)
+      (eif result
+           (withs ((actor graph integration) (cwr/demo-session-binding session)
+                   conversation (std/field input 'conversation_ref)
+                   direct (no (id action 'respond_to--message))
+                   key (list 'cwr-working (caddr graph) actor integration (if direct invocation conversation)))
+             (if direct
+                 (cwr/codex-direct session invocation key read-grants instructions preferences)
+                 (cwr/codex-response session invocation (std/field input 'source_message_ref)
+                   conversation key used instructions read-grants reply-grants
+                   progress-grants request-grants preferences)))
         (err (cwr/codex-failure result))
         result))))
 ```
