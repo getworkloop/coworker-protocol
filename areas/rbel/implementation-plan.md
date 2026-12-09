@@ -16,11 +16,12 @@ The [library naming intent](../../projects/rbel-library-naming/INTENT.md) define
 
 Use `/` between a library and a name, with kebab-case within each segment.
 Use nested segments when they clarify ownership or group related operations.
-Prefer a single word for the final segment when it clearly names the operation;
-a compound name is fine when it communicates the meaning better. For example,
-`cwr/model/tool/resolve` and `cwr/model/tool/run` group related operations.
 Use nouns for global data and verbs for functions, so the final segment
-helps readers distinguish a value from an operation. For example,
+helps readers distinguish a value from an operation. Clarity comes first:
+`get-recent` names an operation more clearly than `recent`. Prefer a single
+word when it is clear; use multiple words when they better express the meaning.
+`cwr/model/tool/resolve` and `cwr/model/tool/run` group related operations.
+For example,
 `cwr/model/tool/input/convert` names a function, while a data binding could
 be named `cwr/model/tool/input/schema`. Predicates should read as questions;
 keep established names when a verb or noun would make them less clear.

@@ -65,7 +65,7 @@ JSON string.
 
 ## Select recent records
 
-`cwr/working-recent` reads the newest requested references at the checkpoint.
+`cwr/read-recent-records` reads the newest requested references at the checkpoint.
 It returns the records without selecting a provider's encoding or size limit.
 `cwr/working-text-within` checks whether text fits in blocks of 100 characters.
 
@@ -76,7 +76,7 @@ It returns the records without selecting a provider's encoding or size limit.
     (set blocks (- blocks 1)))
   (no text))
 
-(def cwr/working-recent (session refs count at grants)
+(def cwr/read-recent-records (session refs count at grants)
   (map (fn (ref) (cwr/working-record session ref at grants))
        (rev (first count (rev refs)))))
 ```

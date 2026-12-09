@@ -1,6 +1,6 @@
 # Codex working context
 
-Register `cwr/adapters/codex/provider` as a CWR `provider` adapter. CWR routes
+Register `cwr/adapters/codex/create-provider` as a CWR `provider` adapter. CWR routes
 conversation responses and standalone actions to it under the executing
 coworker's session. All grants supplied to the adapter pass through CWR's
 normal checks. The adapter uses the experimental app-server
@@ -36,11 +36,11 @@ The current invocation and source must fit on their own. Add recent records
 when the combined payload fits the delivery limit.
 
 ```rbel code=codex-wake-delivery
-(def cwr/adapters/codex/recent (session refs count at grants)
+(def cwr/adapters/codex/get-recent (session refs count at grants)
   (keep (fn (text) (cwr/working-text-within text 20))
-    (map cwr/working-record-text (cwr/working-recent session refs count at grants))))
+    (map cwr/working-record-text (cwr/read-recent-records session refs count at grants))))
 
-(def cwr/adapters/codex/delivery (request messages count progress progress-count)
+(def cwr/adapters/codex/encode-delivery (request messages count progress progress-count)
   (json/encode
     (list 'object (list "request" (cwr/working-json (car request)))
                   (list "source" (cwr/working-json (cadr request)))
@@ -49,13 +49,13 @@ when the combined payload fits the delivery limit.
                   (list "recent_messages" (cons 'array messages))
                   (list "recent_progress" (cons 'array progress)))))
 
-(def cwr/adapters/codex/wake (session snapshot grants)
+(def cwr/adapters/codex/prepare-wake (session snapshot grants)
   (let (at refs updates request) snapshot
-    (let required (cwr/adapters/codex/delivery request nil (len refs) nil (len updates))
+    (let required (cwr/adapters/codex/encode-delivery request nil (len refs) nil (len updates))
       (if (no (cwr/working-text-within required 240)) (err 'request-exceeds-codex-delivery-capacity))
-      (let full (cwr/adapters/codex/delivery request
-                   (cwr/adapters/codex/recent session refs 4 at grants) (len refs)
-                   (cwr/adapters/codex/recent session updates 2 at grants) (len updates))
+      (let full (cwr/adapters/codex/encode-delivery request
+                   (cwr/adapters/codex/get-recent session refs 4 at grants) (len refs)
+                   (cwr/adapters/codex/get-recent session updates 2 at grants) (len updates))
         (if (cwr/working-text-within full 240) full required)))))
 ```
 
@@ -68,27 +68,27 @@ keeps the existing access rules. Neither the raw tool output nor private
 Codex history is published with the reply.
 
 ```rbel code=codex-working-tools
-(def cwr/adapters/codex/function (name description fields)
+(def cwr/adapters/codex/make-function (name description fields)
   (append (list 'object '("type" "function") (list "name" name))
     (if description (list (list "description" description)))
     (list (list "inputSchema" (json-schema/integer-record-schema fields)))))
 
-(def cwr/adapters/codex/namespace (name tools)
+(def cwr/adapters/codex/make-namespace (name tools)
   (list 'object '("type" "namespace") (list "name" name)
     (list "description" cwr/tool-namespace-description) (list "tools" (cons 'array tools))))
 
-(def cwr/adapters/codex/tools (session tool)
+(def cwr/adapters/codex/prepare-tools (session tool)
   (cons 'array
       (append
         (let actions (cwr/context-tool-actions session)
           (if actions
-            (list (cwr/adapters/codex/namespace "cwr"
+            (list (cwr/adapters/codex/make-namespace "cwr"
               (map (fn ((name contract))
-                     (cwr/adapters/codex/function (nom name) (std/field contract 'description)
+                     (cwr/adapters/codex/make-function (nom name) (std/field contract 'description)
                                            (std/field contract 'input))) actions)))))
         (if tool
-            (list (cwr/adapters/codex/namespace "cwp"
-              (list (cwr/adapters/codex/function (std/field tool 'name)
+            (list (cwr/adapters/codex/make-namespace "cwp"
+              (list (cwr/adapters/codex/make-function (std/field tool 'name)
                       (std/field tool 'description) (std/field tool 'input)))))))))
 
 ```
@@ -99,7 +99,7 @@ Route history tools to the CWR coworker and delegated tools through the
 invocation path. Failures return the recorded reason.
 
 ```rbel code=codex-dispatch-tool
-(def cwr/adapters/codex/tool-call (session parent snapshot read-grants request-grants execution-grants name call-id args)
+(def cwr/adapters/codex/dispatch-tool-call (session parent snapshot read-grants request-grants execution-grants name call-id args)
   (eif result
        (if (cwr/context-tool-action name)
            (let outcome (cwr/invoke-context-action session parent (cwr/context-tool-action name)
@@ -121,7 +121,7 @@ Include the original action request once. Its input is already present in
 the request envelope.
 
 ```rbel code=codex-action-wake
-(def cwr/adapters/codex/action-wake (session invocation grants)
+(def cwr/adapters/codex/prepare-action-wake (session invocation grants)
   (let action (cwr/working-read session invocation 'latest grants)
     (json/encode
       (list 'object (list "request" (cwr/working-json
@@ -135,7 +135,7 @@ Codex reports provider-specific errors. Map the known conditions to CWR's
 adapter failure reasons; unexpected errors retain the runtime's fallback.
 
 ```rbel code=codex-failure-mapping
-(def cwr/adapters/codex/failure (reason)
+(def cwr/adapters/codex/map-failure (reason)
   (let mapped
     (if (id reason 'request-exceeds-codex-delivery-capacity) 'delivery-capacity-exceeded
         (id reason 'codex-working-context-unavailable) 'working-context-unavailable
@@ -147,10 +147,10 @@ adapter failure reasons; unexpected errors retain the runtime's fallback.
 ```
 
 ```rbel example=codex-failure-mapping
-(cwr/adapters/codex/failure 'codex-delivery-outcome-unknown)
+(cwr/adapters/codex/map-failure 'codex-delivery-outcome-unknown)
 => (adapter-failure delivery-outcome-unknown)
 
-(cwr/adapters/codex/failure 'unexpected-error)
+(cwr/adapters/codex/map-failure 'unexpected-error)
 => unexpected-error
 ```
 
@@ -160,8 +160,8 @@ A standalone action uses its invocation as the thread key. Its final text
 becomes the action result. Reject a request that cannot fit before delivery.
 
 ```rbel code=codex-standalone-action
-(def cwr/adapters/codex/direct (session invocation key read-grants instructions preferences)
-  (let delivery (cwr/adapters/codex/action-wake session invocation read-grants)
+(def cwr/adapters/codex/run-action (session invocation key read-grants instructions preferences)
+  (let delivery (cwr/adapters/codex/prepare-action-wake session invocation read-grants)
     (if (no (cwr/working-text-within delivery 240))
         (err 'request-exceeds-codex-delivery-capacity))
     (list (list 'text (codex-app-server/turn key
@@ -175,7 +175,7 @@ When the integration supplies progress grants, mark the invocation as
 responding. Repeated publication uses the invocation as its submission ID.
 
 ```rbel code=codex-response-progress
-(def cwr/adapters/codex/progress (session invocation conversation progress-grants)
+(def cwr/adapters/codex/publish-progress (session invocation conversation progress-grants)
   (if progress-grants
       (cwr/publish-progress session invocation
         (list (list 'submission_id (prs invocation))
@@ -191,25 +191,25 @@ execution grants. The `used` cell records conversation keys that have started,
 so a later request cannot silently replace lost working context.
 
 ```rbel code=codex-conversation-response
-(def cwr/adapters/codex/response (session invocation source conversation key used instructions
+(def cwr/adapters/codex/respond (session invocation source conversation key used instructions
                         read-grants reply-grants progress-grants request-grants preferences)
   (withs (snapshot (cwr/working-snapshot session invocation source conversation read-grants)
-            wake (cwr/adapters/codex/wake session snapshot read-grants)
+            wake (cwr/adapters/codex/prepare-wake session snapshot read-grants)
             allowed (cwr/model/tool/resolve session request-grants)
             tool (car allowed)
             execution (cadr allowed)
             previous (mem key (car used) =)
             text
             (eif result
-                 (do (cwr/adapters/codex/progress session invocation conversation progress-grants)
+                 (do (cwr/adapters/codex/publish-progress session invocation conversation progress-grants)
                      (codex-app-server/turn key
                        (fn (thread opened) (list 'codex-delivery "cwr_deliver" "{}" wake))
-                       (cwr/adapters/codex/tools session tool)
+                       (cwr/adapters/codex/prepare-tools session tool)
                        (fn (name call-id args)
-                         (cwr/adapters/codex/tool-call session invocation snapshot read-grants
+                         (cwr/adapters/codex/dispatch-tool-call session invocation snapshot read-grants
                            request-grants execution name call-id args))
                        nil
-                       (fn (note) (cwr/adapters/codex/progress session invocation conversation progress-grants))
+                       (fn (note) (cwr/adapters/codex/publish-progress session invocation conversation progress-grants))
                        instructions preferences previous))
               (do (if (and (no previous)
                            (mem result '(codex-delivery-outcome-unknown codex-turn-interrupted
@@ -232,7 +232,7 @@ to its conversation. It passes only the supplied instructions to Codex and maps
 known provider failures before the runtime records them.
 
 ```rbel code=codex-provider-registration
-(def cwr/adapters/codex/provider (instructions read-grants reply-grants progress-grants request-grants (o preferences))
+(def cwr/adapters/codex/create-provider (instructions read-grants reply-grants progress-grants request-grants (o preferences))
   (let used (list nil)
     (fn (session invocation action input contract)
       (eif result
@@ -241,11 +241,11 @@ known provider failures before the runtime records them.
                    direct (no (id action 'respond_to--message))
                    key (list 'cwr-working (caddr graph) actor integration (if direct invocation conversation)))
              (if direct
-                 (cwr/adapters/codex/direct session invocation key read-grants instructions preferences)
-                 (cwr/adapters/codex/response session invocation (std/field input 'source_message_ref)
+                 (cwr/adapters/codex/run-action session invocation key read-grants instructions preferences)
+                 (cwr/adapters/codex/respond session invocation (std/field input 'source_message_ref)
                    conversation key used instructions read-grants reply-grants
                    progress-grants request-grants preferences)))
-        (err (cwr/adapters/codex/failure result))
+        (err (cwr/adapters/codex/map-failure result))
         result))))
 ```
 
