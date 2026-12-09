@@ -109,3 +109,8 @@ Press Esc and enter `:w notes.rbel.md` to save submitted text and results.
 `:w` saves to the same path again. Use Ctrl+D or Esc followed by `:q` to exit.
 
 Press Esc and enter `:clear` to clear the screen and redraw the current prompt.
+
+The editable view scrolls to keep the end of long input visible; the full
+input is submitted and saved. Resizing is reflected on the next edit. The
+adapter measures Unicode grapheme clusters, though terminals that use different
+character-width rules can still redraw some characters imperfectly.

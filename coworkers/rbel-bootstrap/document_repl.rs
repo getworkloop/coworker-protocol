@@ -1,3 +1,13 @@
+// Vendored Unicode tables keep the standalone rustc build self-contained.
+#[allow(unused_attributes, invalid_doc_attributes, mismatched_lifetime_syntaxes, unused_imports, dead_code)]
+#[path = "vendor/unicode-segmentation/src/lib.rs"]
+mod unicode_segmentation;
+#[allow(unused_attributes, invalid_doc_attributes, unused_imports, dead_code)]
+#[path = "vendor/unicode-width/src/lib.rs"]
+mod unicode_width;
+use self::unicode_segmentation::UnicodeSegmentation;
+use self::unicode_width::UnicodeWidthStr;
+
 use super::{eval::{Evaluator, list, proper_list, symbol, text_value}, source::{Source, SourceSite}, Reader, Value};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
@@ -266,6 +276,19 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
         ("pair", [value]) => Ok(if matches!(value, Value::Pair(_)) { symbol("t") } else { Value::Nil }),
         ("loaded-output", []) => Ok(list(std::mem::take(&mut evaluator.loaded_output))),
         ("bytes-text", [bytes]) => Ok(text_value(&String::from_utf8_lossy(&editing_bytes(bytes.clone())?))),
+        ("backspace-grapheme", [bytes]) => {
+            let bytes = editing_bytes(bytes.clone())?;
+            let end = match std::str::from_utf8(&bytes) {
+                Ok(text) => text.grapheme_indices(true).last().map_or(0, |(index, _)| index),
+                Err(_) => {
+                    // Preserve the previous byte-oriented behavior for incomplete UTF-8.
+                    let mut end = bytes.len();
+                    while end > 0 && bytes[end - 1] & 0xc0 == 0x80 { end -= 1; }
+                    end.saturating_sub(1)
+                }
+            };
+            Ok(list(bytes[..end].iter().rev().map(|byte| Value::Character(char::from(*byte)))))
+        }
         ("continuation-byte", [Value::Character(byte)]) => Ok(if (*byte as u32 & 0xc0) == 0x80 { symbol("t") } else { Value::Nil }),
         _ => Err(format!("invalid REPL host call: {operation}")),
     }
@@ -362,14 +385,85 @@ pub(super) fn visible(bytes: &[u8]) -> String {
     }).collect()
 }
 
-fn draw(output: &mut impl Write, prompt: &str, pending: &[u8], previous: &mut usize) -> io::Result<()> {
-    write!(output, "\r")?;
-    if *previous != 0 {
-        write!(output, "\x1b[{}A", *previous)?;
+// Ask the terminal for its current width on every redraw so a resize is reflected
+// in the next edit. Non-terminal callers (including tests) use 80 columns.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn terminal_size() -> (usize, usize) {
+    #[repr(C)]
+    struct WinSize { rows: u16, columns: u16, xpixel: u16, ypixel: u16 }
+    unsafe extern "C" { fn ioctl(fd: i32, request: usize, ...) -> i32; }
+    #[cfg(target_os = "macos")]
+    const TIOCGWINSZ: usize = 0x40087468;
+    #[cfg(target_os = "linux")]
+    const TIOCGWINSZ: usize = 0x5413;
+    let mut size = WinSize { rows: 0, columns: 0, xpixel: 0, ypixel: 0 };
+    if unsafe { ioctl(1, TIOCGWINSZ, &mut size) } == 0 && size.columns > 0 {
+        (size.columns as usize, (size.rows as usize).max(1))
+    } else { (80, 24) }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+fn terminal_size() -> (usize, usize) { (80, 24) }
+
+// Render explicit physical rows. Keeping the editable view shorter than the
+// viewport lets us clear it even after very large pastes. The buffer remains
+// untouched; only this view is clipped.
+fn display_lines(text: &str, columns: usize) -> Vec<String> {
+    let columns = columns.max(1);
+    let mut lines = vec![String::new()];
+    let mut column = 0;
+    for grapheme in text.graphemes(true) {
+        if grapheme == "\n" || grapheme == "\r\n" {
+            lines.push(String::new());
+            column = 0;
+            continue;
+        }
+        if grapheme == "\t" {
+            // Expand tabs so the layout does not depend on terminal tab stops.
+            let spaces = (8 - column % 8).min(columns.saturating_sub(column));
+            lines.last_mut().unwrap().push_str(&" ".repeat(spaces));
+            column += spaces;
+            continue;
+        }
+        let width = UnicodeWidthStr::width(grapheme);
+        if width > 0 && column + width > columns && column > 0 {
+            lines.push(String::new());
+            column = 0;
+        }
+        lines.last_mut().unwrap().push_str(grapheme);
+        column += width;
     }
-    write!(output, "\x1b[J{prompt}{}", visible(pending))?;
-    *previous = pending.iter().filter(|&&byte| byte == b'\n').count();
+    lines
+}
+
+fn display_rows(text: &str, columns: usize) -> usize {
+    display_lines(text, columns).len() - 1
+}
+
+fn draw(output: &mut impl Write, prompt: &str, pending: &[u8], previous: &mut String) -> io::Result<()> {
+    let (columns, height) = terminal_size();
+    let columns = columns.max(1);
+    let rows = display_rows(previous, columns).min(height.saturating_sub(1));
+    write!(output, "\r")?;
+    if rows != 0 { write!(output, "\x1b[{}A", rows)?; }
+    let lines = viewport_lines(&format!("{prompt}{}", visible(pending)), columns, height);
+    *previous = lines.join("\n");
+    write!(output, "\x1b[J{}", lines.join("\r\n"))?;
     output.flush()
+}
+
+fn viewport_lines(text: &str, columns: usize, height: usize) -> Vec<String> {
+    let mut lines = display_lines(text, columns);
+    let limit = height.saturating_sub(1).max(1);
+    if lines.len() > limit {
+        if limit > 1 {
+            lines = lines.split_off(lines.len() - limit + 1);
+            lines.insert(0, "…".into());
+        } else {
+            lines = lines.split_off(lines.len() - 1);
+        }
+    }
+    lines
 }
 
 fn runtime(evaluator: &mut Evaluator, name: &str, args: Vec<Value>) -> io::Result<Vec<Value>> {
@@ -384,7 +478,7 @@ fn view(evaluator: &mut Evaluator, state: Value) -> io::Result<(String, Vec<u8>)
 
 fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
             input: &mut impl Read, output: &mut impl Write) -> io::Result<()> {
-    let mut previous = 0;
+    let mut previous = String::new();
     let mut queued = None;
     write!(output, "{startup}")?;
     let (mut prompt, mut editing) = view(evaluator, state.clone())?;
@@ -405,10 +499,10 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
         };
         let displayed_input = event == "enter" && prompt != "rbel command> ";
         if displayed_input {
-            draw(output, "", &editing, &mut previous)?;
-            writeln!(output)?;
+            draw(output, "", &[], &mut previous)?;
+            writeln!(output, "{}", visible(&editing))?;
             output.flush()?;
-            previous = 0;
+            previous.clear();
         }
         let result = runtime(evaluator, "rbel/repl-event", vec![state, symbol(event), data]);
         // Also clear on an unexpected runtime failure before returning control.
@@ -427,11 +521,11 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
                     if !matches!(echo, Value::Nil) { draw(output, "", &editing, &mut previous)?; }
                     writeln!(output)?;
                 }
-                previous = 0;
+                previous.clear();
             }
             "write" => {
                 writeln!(output)?;
-                previous = 0;
+                previous.clear();
                 let fields = proper_list(lines.clone()).map_err(io::Error::other)?;
                 let [destination, overwrite, transcript, closing] = fields.as_slice() else {
                     return Err(io::Error::other("invalid REPL write request"));
@@ -452,7 +546,7 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
             }
             "clear" => {
                 write!(output, "\x1b[2J\x1b[H")?;
-                previous = 0;
+                previous.clear();
             }
             "draw" => {}
             _ => return Err(io::Error::other("invalid REPL terminal action")),
@@ -640,6 +734,38 @@ mod tests {
         assert_eq!(saved.matches("bind=output-bound").count(), 1, "{saved}");
         document::load_example_document(&mut evaluator, std::path::Path::new("saved-output.rbel.md"), &saved, |_, _| Ok(())).unwrap();
         crate::assert_value(&evaluator.evaluate_bel(symbol("output-bound")).unwrap(), "ready");
+    }
+
+    #[test]
+    fn redraw_counts_wrapping_and_explicit_lines() {
+            assert_eq!(display_rows("1234567890", 10), 0);
+        assert_eq!(display_rows("12345678901", 10), 1);
+        assert_eq!(display_rows("1234567890\nabc", 10), 1);
+        assert_eq!(display_rows("12345678901\n12345678901", 10), 3);
+        assert_eq!(display_rows("12345678\tXY", 10), 1);
+        assert_eq!(display_rows("123456789界", 10), 1);
+        assert_eq!(display_rows("123456789a\u{301}", 10), 0);
+        assert_eq!(display_rows("12345678👩‍💻", 10), 0);
+    }
+
+    #[test]
+    fn viewport_keeps_tail_and_graphemes_without_changing_input() {
+        let input = "first\nsecond\nthird\n👩‍💻x";
+        let lines = viewport_lines(input, 12, 4);
+        assert_eq!(lines, vec!["…", "third", "👩‍💻x"]);
+        assert_eq!(input, "first\nsecond\nthird\n👩‍💻x");
+        assert_eq!(viewport_lines("abc", 10, 2), vec!["abc"]);
+        assert_eq!(viewport_lines("one\ntwo", 10, 1), vec!["two"]);
+    }
+
+    #[test]
+    fn backspace_removes_whole_graphemes() {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        for (input, expected) in [("a👩‍💻", "a"), ("xe\u{301}", "x"), ("x🇺🇸", "x")] {
+            let reversed = list(input.bytes().rev().map(|byte| Value::Character(char::from(byte))));
+            let result = host(&mut evaluator, &[symbol("backspace-grapheme"), reversed]).unwrap();
+            assert_eq!(editing_bytes(result).unwrap(), expected.as_bytes());
+        }
     }
 
     #[test]

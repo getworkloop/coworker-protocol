@@ -823,16 +823,14 @@ updated fence and transcript with its display lines.
 The startup document supplies the setup blocks and any open fence. The
 REPL runs setup through the submission path, collecting its diagnostics
 and transcript without rendering code results that would be discarded.
-The edit buffers hold UTF-8 bytes in reverse order, so backspace skips
-continuation bytes before removing the leading byte of the last character.
+The edit buffers hold UTF-8 bytes in reverse order. Backspace removes the
+last grapheme, including any combining characters or joined emoji.
 
 ```rbel code runtime
 ; Input buffers are reversed UTF-8 bytes. The terminal adapter decodes keys
 ; and normalizes paste line endings before emitting events.
 (def rbel/repl-backspace (bytes)
-  (if (and bytes (rbel/repl-host 'continuation-byte (car bytes)))
-      (rbel/repl-backspace (cdr bytes))
-      (cdr bytes)))
+  (rbel/repl-host 'backspace-grapheme bytes))
 ```
 
 ```rbel example=backspace
