@@ -726,24 +726,6 @@ mod tests {
 
     #[cfg(rbel_startup_images)]
     #[test]
-    fn compiled_printer_tree_observes_rebound_token_helper() {
-        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
-        let args = || vec![
-            eval::symbol("alpha"), Value::Nil, Value::Nil, Value::Nil, eval::symbol("t"),
-        ];
-        let before = evaluator.runtime_call("rbel/display-tree-item", args()).unwrap();
-        let form = Reader::new(
-            r#"(rbel-bind 'rbel/tree-token (rbel-closure (value fuel) "z"))"#)
-            .read_one().unwrap();
-        evaluator.runtime_form(form).unwrap();
-        let after = evaluator.runtime_call("rbel/display-tree-item", args()).unwrap();
-        assert!(!eval::structurally_equal(&before, &after));
-        assert!(eval::structurally_equal(
-            &after, &eval::list([eval::text_value("z"), Value::Nil, Value::Nil])));
-    }
-
-    #[cfg(rbel_startup_images)]
-    #[test]
     fn prs_tree_matches_reference_for_nested_text_and_shared_values() {
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         for source in [

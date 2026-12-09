@@ -914,6 +914,37 @@ mod tests {
     }
 
     #[test]
+    #[cfg(rbel_startup_images)]
+    fn compiled_printer_tree_observes_rebound_token_helper() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(traversal) = evaluator.globals["rbel/display-tree-item"].clone() else {
+            panic!("display traversal must be a closure");
+        };
+        let plan = traversal.aot.get().expect("display traversal must have an attached native plan");
+        assert_eq!(plan.dependencies, evaluator.compiler_dependencies());
+        let args = [symbol("alpha"), Value::Nil, Value::Nil, Value::Nil, symbol("t")];
+        let Some(Step::Done(before)) = (plan.code)(&mut evaluator, &args).unwrap() else {
+            panic!("native display traversal must return a result");
+        };
+
+        let rebind = Reader::new(
+            r#"(rbel-bind 'rbel/tree-token (rbel-closure (value fuel) "z"))"#)
+            .read_one().unwrap();
+        evaluator.runtime_form(rebind).unwrap();
+        assert_ne!(plan.dependencies, evaluator.compiler_dependencies());
+        let Some(Step::Done(after)) = (plan.code)(&mut evaluator, &args).unwrap() else {
+            panic!("native display traversal must return the rebound result");
+        };
+        assert!(!same_syntax(&before, &after));
+        assert!(same_syntax(
+            &after, &list([text_value("z"), Value::Nil, Value::Nil])));
+        assert!(same_syntax(
+            &evaluator.runtime_call("rbel/display-tree-item", args.to_vec()).unwrap(),
+            &after));
+    }
+
+    #[test]
     fn compiled_symbol_tree_scan_preserves_order_and_falls_back_for_opaque_cells() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let Value::Closure(scan) = evaluator.globals["host-pattern-contains"].clone() else { unreachable!() };
