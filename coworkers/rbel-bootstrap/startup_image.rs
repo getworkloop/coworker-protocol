@@ -250,6 +250,7 @@ impl<'a> Input<'a> {
                     parts: RefCell::new((Value::Nil, Value::Nil)),
                     compiled_syntax: Cell::new(compiled),
                     public_syntax: Cell::new(false),
+                    library_binding_fields: Cell::new(0),
                     host_expansion: RefCell::new(None),
                     stable_expansion_shape: Cell::new(false),
                     source: source.map(OnceCell::from).unwrap_or_default(),
@@ -421,6 +422,12 @@ impl Evaluator {
             fixed_quasiquote: None,
             #[cfg(rbel_startup_images)]
             binding_template: None,
+            #[cfg(rbel_startup_images)]
+            public_leaf_quote: false,
+            #[cfg(rbel_startup_images)]
+            public_function_constructor: false,
+            #[cfg(rbel_startup_images)]
+            text_entry_index: None,
             #[cfg(rbel_startup_images)]
             private_case: None,
             #[cfg(rbel_startup_images)]

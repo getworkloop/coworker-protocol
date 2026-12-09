@@ -461,6 +461,8 @@ impl Primitive {
                 let Value::Pair(pair) = first else { return Err("expected a pair".into()) };
                 if self == Self::Xar { pair.borrow_mut().0 = second.clone(); }
                 else { pair.borrow_mut().1 = second.clone(); }
+                #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                super::library::notify_binding_write(pair, self == Self::Xar);
                 if pair.compiled_syntax.get() {
                     evaluator.syntax_revision += 1;
                 }
@@ -671,6 +673,12 @@ impl Evaluator {
             fixed_quasiquote: None,
             #[cfg(rbel_startup_images)]
             binding_template: None,
+            #[cfg(rbel_startup_images)]
+            public_leaf_quote: false,
+            #[cfg(rbel_startup_images)]
+            public_function_constructor: false,
+            #[cfg(rbel_startup_images)]
+            text_entry_index: None,
             #[cfg(rbel_startup_images)]
             private_case: None,
             #[cfg(rbel_startup_images)]
@@ -1403,7 +1411,9 @@ impl Evaluator {
                 Step::Call(Value::Closure(closure), mut arguments) => {
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     if machine.depth < 1800 {
-                        if let Some(action) = aot::try_argument_future(self, &closure, &arguments) {
+                        if let Some(action) = aot::try_argument_future(self, &closure, &arguments)
+                            .or_else(|| aot::try_operator_future(self, &closure, &arguments))
+                        {
                             machine.recycle_operands(arguments);
                             step = action;
                             continue;

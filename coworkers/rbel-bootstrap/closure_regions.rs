@@ -9,6 +9,7 @@ pub(super) struct Regions {
     templates: HashMap<Key, Template>,
     order: VecDeque<Key>,
     host_references: HashMap<usize, u8>,
+    bridge_rows: Option<(((u64, u64), u64), Value)>,
     pub(super) host_if: Option<Value>,
 }
 // Library reattachment may follow a live host binding change. Trust only
@@ -481,6 +482,18 @@ fn dependencies(
 }
 impl Evaluator {
     pub(in super::super) fn public_region_bridges(&mut self) -> Option<Value> {
+        let epoch = (self.compiler_dependencies(), self.public_syntax_revision);
+        if let Some((cached, rows)) = &self.library.regions.bridge_rows {
+            if *cached == epoch { return Some(rows.clone()); }
+        }
+        let rows = self.build_public_region_bridges()?;
+        if epoch == (self.compiler_dependencies(), self.public_syntax_revision) {
+            self.library.regions.bridge_rows = Some((epoch, rows.clone()));
+        }
+        Some(rows)
+    }
+
+    fn build_public_region_bridges(&mut self) -> Option<Value> {
         let mut rows = Vec::new();
         for name in FUNCTIONS.iter().chain(NUMERIC) {
             let Some(public) = self.library.all.expected.get(*name).cloned() else {
@@ -824,6 +837,29 @@ mod tests {
         e.protect_bundled_compiler();
         e
     }
+    #[test]
+    fn region_bridge_rows_reuse_exact_epoch_and_expire_after_syntax_edits() {
+        let mut e = evaluator();
+        let first = e.public_region_bridges().expect("bundled bridge table");
+        let second = e.public_region_bridges().unwrap();
+        assert!(identical(&first, &second));
+
+        let data = Value::pair(symbol("data"), Value::Nil);
+        e.runtime_call("xdr", vec![data, symbol("changed")]).unwrap();
+        assert!(identical(&first, &e.public_region_bridges().unwrap()));
+
+        let syntax = Value::pair(symbol("form"), Value::Nil);
+        let Value::Pair(node) = &syntax else { unreachable!() };
+        node.public_syntax.set(true);
+        e.runtime_call("xdr", vec![syntax, symbol("changed")]).unwrap();
+        let refreshed = e.public_region_bridges().unwrap();
+        assert!(!identical(&first, &refreshed));
+        assert!(identical(&refreshed, &e.public_region_bridges().unwrap()));
+
+        e.runtime_call("rbel-bind", vec![symbol("test-private-revision"), symbol("changed")]).unwrap();
+        assert!(!identical(&refreshed, &e.public_region_bridges().unwrap()));
+    }
+
     #[test]
     fn region_binding_index_requires_complete_pair_entries_and_current_shape() {
         let mut e = evaluator();
@@ -1325,6 +1361,34 @@ mod tests {
         assert!(e.pure_public_closure_with_shadows(&source, &globe, &[Rc::from("err")]).is_some());
         assert!(e.pure_public_closure_with_shadows(&source, &globe, &[Rc::from("lock")]).is_some());
     }
+    #[test]
+    fn lexical_dispatch_allows_absent_optional_callbacks_but_preserves_live_ones() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let mut evaluate = |text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
+        let predicate = evaluate("(let f caris (let x 'drop (fn (_) (no (f _ x)))))");
+        let callback = evaluate("(fn (x) (xdr region-optional-callback-events (join x (cdr region-optional-callback-events))))");
+        evaluate("(set region-optional-callback-events (join nil nil))");
+        let keep = value_for(&symbol("keep"), globe.clone()).unwrap();
+        let retained = list([symbol("retain")]);
+        let data = list([list([symbol("drop")]), retained.clone()]);
+        let result = e.fast_library(&[keep, list([predicate, data]), Value::Nil, globe.clone()]).unwrap();
+        let filtered = bounded_list(result, 1).expect("bridged keep result");
+        assert_eq!(filtered.len(), 1);
+        let items = bounded_list(filtered[0].clone(), 1).unwrap();
+        assert_eq!(items.len(), 1);
+        assert!(identical(&items[0], &retained));
+
+        let source = public(
+            list([symbol("f"), symbol("value"), symbol("key"), symbol("callback")]),
+            crate::Reader::new("(f value key callback)").read_one().unwrap(), Value::Nil,
+        );
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        let caris = value_for(&symbol("caris"), globe).unwrap();
+        assert!(e.call(target, vec![caris, retained, symbol("retain"), callback], &Scope::default(), 0).is_err());
+        crate::assert_value(&e.evaluate_bel(symbol("region-optional-callback-events")).unwrap(), "(nil)");
+    }
+
     #[test]
     fn lexical_dispatch_refuses_callback_bridges_before_running_user_code() {
         let mut e = evaluator();
