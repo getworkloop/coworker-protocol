@@ -569,6 +569,14 @@ impl Evaluator {
                 ]));
             }
         }
+        if let Some(public) = self.library.all.expected.get("=") {
+            if base::aot::same_syntax(public, &list([symbol("lit"), symbol("prim"), symbol("=")]))
+                && matches!(value_for(&symbol("="), self.globals["bootstrap-primitives"].clone()),
+                            Some(Value::Primitive(Primitive::CompactEqual)))
+            {
+                rows.push(list([public.clone(), Value::Primitive(Primitive::CompactEqual), Value::Nil, Value::Nil]));
+            }
+        }
         for (name, primitive) in [
             ("id", Primitive::Id),
             ("car", Primitive::Car),

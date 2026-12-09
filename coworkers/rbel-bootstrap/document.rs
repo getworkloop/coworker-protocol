@@ -160,6 +160,9 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     }
     read_forms(include_str!("../../areas/rbel/bootstrap-io.bel"), evaluator.source(),
                |form| evaluator.runtime_form(form).map(Some))?;
+    read_source_forms(evaluator, include_str!("../../areas/rbel/bootstrap-large-integers.bel"), 1,
+        |evaluator, form| evaluate_document_form(evaluator, form, &mut |_, _| Ok(())))?;
+    evaluator.install_compact_equality()?;
     evaluator.runtime_call("rbel/install-printer-bindings", vec![]).map(|_| ())
 }
 

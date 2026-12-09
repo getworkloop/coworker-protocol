@@ -485,13 +485,15 @@
   (if (and (pair operands) (pair (cdr operands)) (no (cddr operands))
            (public-plan-same-syntax (list 'lit 'prim '=)
              (cdr (public-plan-cell '= (car environment) (cadr (cddr environment)))))
-           (id (cdr (public-plan-cell '= bootstrap-primitives (cadr (cddr environment)))) =))
+           (or (id (cdr (public-plan-cell '= bootstrap-primitives (cadr (cddr environment)))) =)
+               (id (cdr (public-plan-cell '= bootstrap-primitives (cadr (cddr environment))))
+                   rbel/integer/native-equal)))
       (let prepared (public-plan-arguments operands parameters owners environment fuel)
         (if prepared
             (let arguments (car prepared)
               (if (or (public-plan-quoted-atom (car arguments))
                       (public-plan-quoted-atom (cadr arguments)))
-                  (join (join (list 'lit 'prim 'id) arguments) (cdr prepared))))))))
+                  (join (join (list 'lit 'prim '=) arguments) (cdr prepared))))))))
 
 (def public-plan-bind-locals (locals parameters)
   (if locals
@@ -552,7 +554,7 @@
 ; A predicate case can be flattened only while its predicates and
 ; transformer are the original, effect-free bindings.
 (def public-plan-pcase-test (name subject parameters environment)
-  (if (and (in name 'symbol 'char 'stream 'number)
+  (if (and (in name 'symbol 'char 'stream)
            (no (public-plan-member name parameters))
            (no (public-plan-form-entry name environment))
            (public-plan-current-library-binding name environment))
@@ -720,7 +722,8 @@
                 (let implementation (public-plan-cell '= bootstrap-primitives fuel)
                   (if (and (pair key) (id (car key) 'quote) (atom (cadr key))
                            equality (public-plan-same-syntax (list 'lit 'prim '=) (cdr equality))
-                           implementation (id (cdr implementation) =))
+                           implementation (or (id (cdr implementation) =)
+                                              (id (cdr implementation) rbel/integer/native-equal)))
                       arguments
                       nil))))))
       nil))

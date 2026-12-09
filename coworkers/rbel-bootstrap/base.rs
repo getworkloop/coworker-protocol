@@ -15,6 +15,10 @@ use super::super::{source::{Source, SourceSite}, HostExpansion, ImmediateCall, P
 #[path = "aot.rs"]
 pub(super) mod aot;
 
+#[cfg(test)]
+#[path = "large_integer_tests.rs"]
+mod large_integer_tests;
+
 pub(super) struct Program {
     pub(super) revision: u64,
     form: ControlForm,
@@ -371,6 +375,12 @@ impl Primitive {
     }
 
     fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+        if self == Self::CompactEqual {
+            if args.len() > 1 && args.iter().any(contains_valid_compact) {
+                return Err("unsupported-compact-integer-equality".into());
+            }
+            return evaluator.runtime_call("=", args.to_vec());
+        }
         if self == Self::FastLibrary {
             if let [Value::Symbol(operation), value] = args {
                 if operation.as_ref() == "data-cell" {
@@ -443,10 +453,10 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability => 2,
-            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
         };
         if args.len() > arity {
             return Err("too many arguments to bootstrap primitive".into());
@@ -588,6 +598,8 @@ impl Primitive {
                     if status.success() { Ok(Value::Nil) } else { Err(format!("sys: {status}")) }
                 }
             }
+            Self::CompactIs => Ok(Value::truth(is_valid_compact(first))),
+            Self::CompactCandidate => Ok(Value::truth(contains_compact_candidate(first))),
             Self::Coin => {
                 use std::hash::BuildHasher;
                 let bits = std::collections::hash_map::RandomState::new().hash_one(0u8);
@@ -595,7 +607,7 @@ impl Primitive {
             }
             Self::Error => Err(evaluator.error_text(first.clone())),
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
-            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
         }
     }
 }
@@ -610,6 +622,86 @@ fn pair_field(value: &Value, head: bool) -> Result<Value> {
         }
         _ => Err("expected a pair".into()),
     }
+}
+
+// This conservative scan detects possible compact integers anywhere in a
+// tree. It follows pair identity so cyclic data terminates. Validation still
+// belongs to the language predicate; a malformed candidate merely takes the
+// slower equality path.
+pub(super) fn contains_compact_candidate(value: &Value) -> bool {
+    fn named(value: &Value, expected: &str) -> bool {
+        matches!(value, Value::Symbol(name) if name.as_ref() == expected)
+    }
+    let mut pending = vec![value.clone()];
+    let mut seen = std::collections::HashSet::new();
+    while let Some(value) = pending.pop() {
+        let Value::Pair(pair) = value else { continue };
+        if !seen.insert(Rc::as_ptr(&pair)) { continue; }
+        let (head, tail) = pair.borrow().clone();
+        if named(&head, "lit") {
+            if let Value::Pair(second) = &tail {
+                let (kind, rest) = second.borrow().clone();
+                if named(&kind, "num") {
+                    if let Value::Pair(third) = rest {
+                        if named(&third.borrow().0, "foreign") { return true; }
+                    }
+                }
+            }
+        }
+        pending.push(head);
+        pending.push(tail);
+    }
+    false
+}
+
+fn fields<const N: usize>(value: &Value) -> Option<[Value; N]> {
+    let mut rest = value.clone();
+    let mut out = std::array::from_fn(|_| Value::Nil);
+    for item in &mut out {
+        let Value::Pair(pair) = rest else { return None };
+        let (head, tail) = pair.borrow().clone();
+        *item = head;
+        rest = tail;
+    }
+    matches!(rest, Value::Nil).then_some(out)
+}
+fn compact_named(value: &Value, name: &str) -> bool {
+    matches!(value, Value::Symbol(value) if value.as_ref() == name)
+}
+pub(super) fn is_valid_compact(value: &Value) -> bool {
+    let Some([lit, num, foreign, imaginary, descriptor]) = fields(value) else { return false };
+    if !compact_named(&lit, "lit") || !compact_named(&num, "num") || !compact_named(&foreign, "foreign")
+        || !compact_named(&imaginary, "integer") { return false; }
+    let Some([tag, mut chars]) = fields(&descriptor) else { return false };
+    if !compact_named(&tag, "foreign-integer") { return false; }
+    let mut seen = std::collections::HashSet::new();
+    let mut text = String::new();
+    while let Value::Pair(pair) = chars {
+        if !seen.insert(Rc::as_ptr(&pair)) { return false; }
+        let (head, tail) = pair.borrow().clone();
+        let Value::Character(ch) = head else { return false };
+        text.push(ch);
+        chars = tail;
+    }
+    if !matches!(chars, Value::Nil) { return false; }
+    let (negative, digits) = text.strip_prefix('-').map_or((false, text.as_str()), |rest| (true, rest));
+    !digits.is_empty() && digits.bytes().all(|ch| ch.is_ascii_digit())
+        && !(digits.starts_with('0') && (digits.len() > 1 || negative))
+}
+
+fn contains_valid_compact(value: &Value) -> bool {
+    if !matches!(value, Value::Pair(_)) { return false; }
+    let mut pending = vec![value.clone()];
+    let mut seen = std::collections::HashSet::new();
+    while let Some(value) = pending.pop() {
+        let Value::Pair(pair) = &value else { continue };
+        if !seen.insert(Rc::as_ptr(pair)) { continue; }
+        let (head, tail) = pair.borrow().clone();
+        if compact_named(&head, "lit") && is_valid_compact(&value) { return true; }
+        pending.push(head);
+        pending.push(tail);
+    }
+    false
 }
 
 enum CachedStep {
@@ -639,6 +731,20 @@ impl ImmediateCall {
 }
 
 impl Evaluator {
+    pub(in super::super) fn install_compact_equality(&mut self) -> Result<()> {
+        for entry in proper_list(self.globals["bootstrap-primitives"].clone())? {
+            if let Value::Pair(cell) = entry {
+                let is_equal = matches!(&cell.borrow().0, Value::Symbol(name) if name.as_ref() == "=");
+                if is_equal {
+                    cell.borrow_mut().1 = Value::Primitive(Primitive::CompactEqual);
+                    self.primitive_resolution = (self.expansion_revision, Bindings::new());
+                    return Ok(());
+                }
+            }
+        }
+        Err("missing equality primitive".into())
+    }
+
     pub(in super::super) fn bootstrap_core(document: Document) -> Result<Self> {
         let mut globals = GlobalBindings::default();
         let mut primitives = Vec::new();
@@ -655,6 +761,7 @@ impl Evaluator {
             ("stat", Primitive::Stat), ("coin", Primitive::Coin), ("sys", Primitive::Sys),
             ("rbel/subprocess", Primitive::Subprocess), ("rbel/json", Primitive::Json),
             ("rbel/capability", Primitive::Capability), ("rbel/trace", Primitive::Trace),
+            ("rbel/integer/native-compact?", Primitive::CompactIs),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
@@ -686,6 +793,8 @@ impl Evaluator {
             public.push(entry(symbol(name), marker).with_source(builtin.clone()));
         }
         globals.insert(Rc::from("rbel/fast-library"), Value::Primitive(Primitive::FastLibrary));
+        globals.insert(Rc::from("rbel/integer/contains-candidate"), Value::Primitive(Primitive::CompactCandidate));
+        globals.insert(Rc::from("rbel/integer/native-equal"), Value::Primitive(Primitive::CompactEqual));
         globals.insert(Rc::from("rbel/primitive-result"), Value::Primitive(Primitive::PrimitiveResult));
         globals.insert(Rc::from("rbel/read-line"), Value::Primitive(Primitive::ReadLine));
         globals.insert(Rc::from("rbel/write-text"), Value::Primitive(Primitive::WriteText));
