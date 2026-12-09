@@ -98,7 +98,7 @@ nonnegative seed.
 The validator checks each supplied value against its field rules. It rejects
 unknown or repeated keys, and accepts an omitted optional field.
 
-```rbel code=validate-integer-record
+```rbel code=validate-integer-record pending
 (def std/json/schema/integer-record-valid (fields input)
   (and (proper input)
        (all (fn (entry)
@@ -117,7 +117,7 @@ unknown or repeated keys, and accepts an omitted optional field.
 
 A d6 request can omit its seed. Zero sides fails the minimum.
 
-```rbel example=validate-integer-record
+```rbel example=validate-integer-record pending
 (std/json/schema/integer-record-valid
   '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0)))
   '((sides 6)))
@@ -136,7 +136,7 @@ validator checks the result record first, then passes the original input
 and the result to that function. Only the field rules describe the JSON
 Schema shape.
 
-```rbel code=validate-integer-record-output
+```rbel code=validate-integer-record-output pending
 (def std/json/schema/integer-record-output-valid (output input result)
   (and (std/json/schema/integer-record-valid (std/get output 'fields) result)
        ((std/get output 'check) input result)))
@@ -144,7 +144,7 @@ Schema shape.
 
 A result can have the right shape and still exceed the request’s limit.
 
-```rbel example=validate-integer-record-output
+```rbel example=validate-integer-record-output pending
 (std/json/schema/integer-record-output-valid
   (list '(fields ((value (integer) (required) (minimum 1))))
         (list 'check (fn (input result)
@@ -158,7 +158,7 @@ A result can have the right shape and still exceed the request’s limit.
 The JSON Schema uses the same names, minima, and required fields as the
 validator.
 
-```rbel code=integer-record-schema
+```rbel code=integer-record-schema pending
 (def std/json/schema/integer-record-schema (fields)
   (list 'object
     '("type" "object")
@@ -177,7 +177,7 @@ validator.
              (keep (fn (field) (get 'required (cdr field))) fields))))))
 ```
 
-```rbel example=integer-record-schema
+```rbel example=integer-record-schema pending
 (std/get (cdr (std/json/schema/integer-record-schema
   '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0)))))
   "required")

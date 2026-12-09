@@ -261,6 +261,10 @@ An uppercase exponent with a negative sign is also part of the number.
 
 ### Converting numbers
 
+Number conversion does not yet limit exponent size. A short input with a very
+large exponent can require excessive work, so this needs a limit before the
+reader handles untrusted input.
+
 ```rbel code=json-number-value pending
 (def std/json/reader/number (text)
   (withs (remaining (std/json/reader/number-end text)
@@ -667,6 +671,10 @@ An externally supplied schema can describe a boolean without constructors.
 ```
 
 ## Customize conversion
+
+Callbacks run as values are read, before the entire document is checked. An
+invalid document can therefore invoke an `on-read` callback before decoding
+fails.
 
 Conversion rules are separate from schemas. They can transform a value,
 each array item, or named object properties.
