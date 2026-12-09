@@ -206,7 +206,10 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
     };
     match (operation.as_ref(), args) {
         ("reader-budget", []) => Ok(reader_budget()),
+        ("printer-tree-budget", []) => Ok(list(std::iter::repeat_n(Value::Nil, 1_024))),
         ("stable-printer-spelling", []) => Ok(if evaluator.stable_printer_spelling() { symbol("t") } else { Value::Nil }),
+        ("stable-printer-spelling", [Value::Symbol(mode)]) if mode.as_ref() == "embedded" =>
+            Ok(Value::truth(evaluator.stable_embedded_printer_spelling())),
         ("space", [value]) => Ok(if space(value) {
             symbol("t")
         } else {
