@@ -225,9 +225,9 @@ Each provider registration remembers which graph, coworker, integration and
 conversation have used a thread. CWR supplies a stable in-process graph ID,
 including when two graphs use the same configured reference. The app-server
 owns the working history. If Codex loses an active thread, the next request
-reports that its working context is unavailable. The adapter disables
-ambient app-server tools before delivery so delegated actions go through
-CWR’s tool checks.
+reports that its working context is unavailable. The integration may configure
+Codex tools through its preferences. Native tools operate under Codex's
+authority; delegated CWR actions pass through CWR's checks.
 
 The standing instructions tell Codex where to find the current request and
 where its final answer goes. Conversation responses also get instructions
@@ -281,7 +281,7 @@ permitted tools and submits Codex’s final text as a CWR reply.
               (if (no (cwr/working-text-within delivery 240)) (err 'request-exceeds-codex-delivery-capacity))
               (list (list 'text (codex/turn key
                 (fn (thread opened) (list 'codex-delivery delivery))
-                nil nil nil (fn (text) nil) standing preferences nil t))))
+                nil nil nil (fn (text) nil) standing preferences nil))))
             (withs (source (std/field input 'source_message_ref)
                     snapshot (cwr/working-snapshot session invocation source conversation read-grants)
                     wake (cwr/working-wake session snapshot read-grants)
@@ -311,7 +311,7 @@ permitted tools and submits Codex’s final text as a CWR reply.
                                          (list 'audience_ref conversation)
                                          '(activity responding))
                                    progress-grants)))
-                           standing preferences previous t)
+                           standing preferences previous)
                       (do (if (and (no previous)
                                    (mem result '(codex-delivery-outcome-unknown codex-turn-interrupted
                                                  codex-turn-failed codex-completed-without-reply)))

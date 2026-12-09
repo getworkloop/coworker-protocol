@@ -19,6 +19,7 @@ def send(message):
 def app_server(mode):
     thread = "fixture-thread"
     turn = "fixture-turn"
+    starts = 0
     for line in sys.stdin:
         request = json.loads(line)
         request_id = request.get("id")
@@ -34,6 +35,20 @@ def app_server(mode):
             case "mcpServerStatus/list":
                 reply(request_id, {"data": [], "nextCursor": None})
             case "thread/start":
+                params = request["params"]
+                if mode == "settings":
+                    starts += 1
+                    if starts == 1:
+                        assert not {"config", "approvalPolicy", "sandbox", "environments", "runtimeWorkspaceRoots"} & params.keys()
+                    else:
+                        assert params["config"] == {"web_search": "live", "features.shell_tool": False}
+                        assert params["approvalPolicy"] == "never"
+                        assert params["sandbox"] == "read-only"
+                        assert params["environments"] == []
+                        assert params["runtimeWorkspaceRoots"] == []
+                else:
+                    assert params["config"]["web_search"] == "disabled"
+                    assert params["config"]["features.shell_tool"] is False
                 reply(request_id, {"thread": {"id": thread}})
             case "thread/inject_items":
                 call, result = request["params"]["items"]
@@ -68,6 +83,12 @@ def app_server(mode):
 def verify():
     script = Path(__file__).resolve()
     root = script.parents[3]
+    subprocess.run(
+        [root / "coworkers/bin/rbel", script.with_name("settings.rbel.md")],
+        cwd=root,
+        env=dict(os.environ, RBEL_CODEX=str(script), CWR_FIXTURE_DISCONNECT="settings"),
+        check=True,
+    )
     for mode in ("before-turn", "after-tool"):
         subprocess.run(
             [root / "coworkers/bin/rbel", script.with_suffix(".rbel.md")],

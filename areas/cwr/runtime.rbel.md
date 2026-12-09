@@ -396,8 +396,7 @@ original invocation ref.
                     codex-delivery-outcome-unknown
                     codex-turn-interrupted
                     codex-turn-failed
-                    codex-completed-without-reply
-                    codex-ambient-tools-unavailable))
+                    codex-completed-without-reply))
       reason fallback))
 
 (def cwr/demo-fail-unfinished-response (instance actor invocation

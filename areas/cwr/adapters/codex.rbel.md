@@ -149,60 +149,35 @@ diagnostics can drain independently of the JSON stream.
 ## Threads
 
 Threads are ephemeral and use an empty working directory. The adapter selects
-the default model advertised by the app-server. Each thread carries the tool
-declarations selected for its conversation and runs with read-only access,
-approvals disabled, and shell execution and web search disabled.
+the default model advertised by the app-server. The integration may supply
+Codex configuration and thread settings in preferences. Omitted settings are
+left to Codex's normal configuration and defaults. The `config` preference is
+a JSON object using Codex configuration keys, including feature and MCP settings.
+Thread settings `approval-policy`, `sandbox`, `environments`, and
+`runtime-workspace-roots` map to their app-server equivalents.
 
 ```rbel code=codex-threads
-(def codex/thread-config (restricted)
-  (append
-    '(object ("features.shell_tool" false)
-             ("features.unified_exec" false)
-             ("web_search" "disabled"))
-    (if restricted
-        (let servers (codex/field (codex/field
-                       (codex/call "config/read" '(object)) "config") "mcp_servers")
-          (append
-            '(("features.apps" false) ("features.plugins" false)
-              ("features.in_app_browser" false) ("features.hooks" false)
-              ("features.multi_agent" false) ("features.skill_search" false)
-              ("features.skill_mcp_dependency_install" false))
-            (list (list "mcp_servers"
-              (cons 'object (map (fn (entry)
-                (list (car entry) '(object ("enabled" false)))) (cdr servers))))))))))
+(def codex/thread-options (preferences)
+  (keep (fn (entry) entry)
+    (map (fn ((key wire))
+           (let entry (find (fn (item) (id key (car item))) preferences)
+             (if entry (list wire (cadr entry)))))
+         '((config "config") (approval-policy "approvalPolicy")
+           (sandbox "sandbox") (environments "environments")
+           (runtime-workspace-roots "runtimeWorkspaceRoots")))))
 
-(def codex/check-thread-tools (thread)
-  (with (cursor nil more t)
-    (while more
-      (let result (codex/call "mcpServerStatus/list"
-                    (append (list 'object (list "threadId" thread))
-                      (if cursor (list (list "cursor" cursor)))))
-        (let servers (codex/field result "data")
-          (if (no (and (id 'array (car servers))
-                    (all (fn (server)
-                           (and (= '(object) (codex/field server "tools"))
-                                (= '(array) (codex/field server "resources"))
-                                (= '(array) (codex/field server "resourceTemplates"))))
-                         (cdr servers))))
-              (codex/fail 'codex-ambient-tools-unavailable)))
-        (set cursor (codex/field result "nextCursor"))
-        (set more (and cursor (string cursor)))))))
-
-(def codex/start-thread (tools instructions (o requested-model) (o restricted))
+(def codex/start-thread (tools instructions (o preferences))
   (withs (models (codex/field (codex/call "model/list" '(object)) "data")
           default (find (fn (model) (id t (codex/field model "isDefault"))) (cdr models))
-          model (or requested-model (codex/field default "model") (codex/fail 'codex-no-default-model))
+          model (or (std/field preferences 'model) (codex/field default "model") (codex/fail 'codex-no-default-model))
           result (codex/call "thread/start"
-                   (append '(object ("ephemeral" t) ("approvalPolicy" "never")
-                             ("sandbox" "read-only"))
+                   (append '(object ("ephemeral" t))
                            (list (list "cwd" codex/cwd) (list "model" model)
-                                 (list "config" (codex/thread-config restricted))
                                  (list "dynamicTools" tools))
-                           (if restricted '(("environments" (array)) ("runtimeWorkspaceRoots" (array))))
+                           (codex/thread-options preferences)
                            (if instructions (list (list "developerInstructions" instructions)))))
           thread (or (codex/field (codex/field result "thread") "id")
                      (codex/fail 'codex-missing-thread-id)))
-    (if restricted (codex/check-thread-tools thread))
     thread))
 
 (def codex/inject-delivery (thread text)
@@ -225,6 +200,15 @@ approvals disabled, and shell execution and web search disabled.
             (if schema (list (list "outputSchema" schema)))
             (if reasoning-effort (list (list "effort" reasoning-effort))))))
 
+```
+
+```rbel example=codex-thread-options
+(codex/thread-options nil)
+=> nil
+
+(codex/thread-options '((config (object ("web_search" "live") ("features.shell_tool" false)))
+                        (approval-policy "never") (environments (array))))
+=> (("config" (object ("web_search" "live") ("features.shell_tool" false))) ("approvalPolicy" "never") ("environments" (array)))
 ```
 
 ## Deliver tool calls
@@ -371,11 +355,11 @@ start a replacement thread. Once a turn returns a reply, the adapter marks the c
 ```rbel code=codex-turn
 (def codex/turn (conversation-key prompt (o declarations) (o callback)
                  (o output-schema) (o progress codex/progress) (o instructions) (o preferences)
-                 (o require-existing) (o restricted))
+                 (o require-existing))
   (if codex/in-callback (err 'codex-turn-already-running))
   (withs (cold (no (codex/healthy-p))
           tools (or declarations '(array))
-          key (list conversation-key tools instructions preferences restricted))
+          key (list conversation-key tools instructions preferences))
     (if (and require-existing (or cold (no (std/field codex/threads key))))
         (err 'codex-working-context-unavailable))
     (if cold (codex/invoke-callback progress '("I’m working through what happens next.")))
@@ -384,7 +368,7 @@ start a replacement thread. Once a turn returns a reply, the adapter marks the c
     (withs (existing (std/field codex/threads key)
             thread (or existing
                      (do (if (no cold) (codex/invoke-callback progress '("I’m working through what happens next.")))
-                         (let opened (codex/start-thread tools instructions (std/field preferences 'model) restricted)
+                         (let opened (codex/start-thread tools instructions preferences)
                            (set codex/threads (cons (list key opened) codex/threads))
                            opened)))
             input (if (string prompt) prompt
