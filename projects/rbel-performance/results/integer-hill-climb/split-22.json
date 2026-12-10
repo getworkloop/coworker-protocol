@@ -1,0 +1,152 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861404997977000,
+    "values": {
+      "original-dot": "0.001994292",
+      "control-dot": "0.000711500",
+      "original-first": "0.000502833",
+      "control-first": "0.000186458",
+      "original-middle": "0.001431917",
+      "control-middle": "0.000569042"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861405028480000,
+    "values": {
+      "original-dot": "0.001938125",
+      "control-dot": "0.000708375",
+      "original-first": "0.000499000",
+      "control-first": "0.000208292",
+      "original-middle": "0.001348209",
+      "control-middle": "0.000513959"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861405058988000,
+    "values": {
+      "original-dot": "0.001906083",
+      "control-dot": "0.000735917",
+      "original-first": "0.000485125",
+      "control-first": "0.000181958",
+      "original-middle": "0.001471916",
+      "control-middle": "0.000545958"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861405088413000,
+    "values": {
+      "original-dot": "0.001807208",
+      "control-dot": "0.000692375",
+      "original-first": "0.000471500",
+      "control-first": "0.000333083",
+      "original-middle": "0.001357042",
+      "control-middle": "0.000523375"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861405119771000,
+    "values": {
+      "original-dot": "0.001994250",
+      "control-dot": "0.000747917",
+      "original-first": "0.000515334",
+      "control-first": "0.000181625",
+      "original-middle": "0.001516375",
+      "control-middle": "0.000650292"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861405151574000,
+    "values": {
+      "original-dot": "0.001815875",
+      "control-dot": "0.000704709",
+      "original-first": "0.000480333",
+      "control-first": "0.000177834",
+      "original-middle": "0.001687542",
+      "control-middle": "0.000556542"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861405183152000,
+    "values": {
+      "original-dot": "0.001807000",
+      "control-dot": "0.000970208",
+      "original-first": "0.000529833",
+      "control-first": "0.000196042",
+      "original-middle": "0.001594625",
+      "control-middle": "0.000532167"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861405213928000,
+    "values": {
+      "original-dot": "0.001775375",
+      "control-dot": "0.000697084",
+      "original-first": "0.000695542",
+      "control-first": "0.000183042",
+      "original-middle": "0.001536333",
+      "control-middle": "0.000599625"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861405244377000,
+    "values": {
+      "original-dot": "0.001821666",
+      "control-dot": "0.000700708",
+      "original-first": "0.000474709",
+      "control-first": "0.000175583",
+      "original-middle": "0.001437500",
+      "control-middle": "0.000527500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861405274671000,
+    "values": {
+      "original-dot": "0.001811125",
+      "control-dot": "0.000756833",
+      "original-first": "0.000474541",
+      "control-first": "0.000175209",
+      "original-middle": "0.001397291",
+      "control-middle": "0.000524583"
+    },
+    "stderr": ""
+  }
+]

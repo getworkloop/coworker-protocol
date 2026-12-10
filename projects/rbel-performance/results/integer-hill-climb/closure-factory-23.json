@@ -1,0 +1,122 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861456890461000,
+    "values": {
+      "factory-immediate": "0.000023708",
+      "factory-named": "0.000068750",
+      "factory-plain": "0.000001000"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861456913183000,
+    "values": {
+      "factory-immediate": "0.000023167",
+      "factory-named": "0.000084750",
+      "factory-plain": "0.000000958"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861456935330000,
+    "values": {
+      "factory-immediate": "0.000024708",
+      "factory-named": "0.000084708",
+      "factory-plain": "0.000000916"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861456957804000,
+    "values": {
+      "factory-immediate": "0.000022167",
+      "factory-named": "0.000086875",
+      "factory-plain": "0.000000958"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861456980547000,
+    "values": {
+      "factory-immediate": "0.000025709",
+      "factory-named": "0.000070459",
+      "factory-plain": "0.000000875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861457002513000,
+    "values": {
+      "factory-immediate": "0.000021333",
+      "factory-named": "0.000068375",
+      "factory-plain": "0.000000875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861457025511000,
+    "values": {
+      "factory-immediate": "0.000022834",
+      "factory-named": "0.000072916",
+      "factory-plain": "0.000000875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861457048979000,
+    "values": {
+      "factory-immediate": "0.000024250",
+      "factory-named": "0.000082459",
+      "factory-plain": "0.000000958"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861457072692000,
+    "values": {
+      "factory-immediate": "0.000039708",
+      "factory-named": "0.000077042",
+      "factory-plain": "0.000000875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861457095544000,
+    "values": {
+      "factory-immediate": "0.000022958",
+      "factory-named": "0.000082416",
+      "factory-plain": "0.000000958"
+    },
+    "stderr": ""
+  }
+]
