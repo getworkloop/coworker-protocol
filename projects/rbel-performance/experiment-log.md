@@ -3271,3 +3271,12 @@ against both bridge generations, the simulated reviewer passed, and
 the focused reader regression checked syntax, source markers, fresh
 pairs, errors, and public parser rebinding.
 The optimized native matcher retained its target at 0.326 ms median.
+
+## December 10. Bound JSON string control checks
+
+The synthetic notification benchmark spent most of its time in string parsing.
+The original control check searched the character table for every character;
+only its first 32 entries can be controls. Prepare that prefix once per string,
+while falling back to ordinary calls if either character reader is rebound.
+The trial record includes the profile, initial candidates, paired samples,
+correctness checks, and confirmation status. [Results](results/json-decode-2026-12-10/README.md)

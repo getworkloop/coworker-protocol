@@ -118,12 +118,15 @@ The current `chars` table starts with Latin-1 characters in code-point
 order, and Bel lists are one-indexed. Entries 9 and 13 therefore provide
 backspace and form feed; the first 32 entries are the JSON control characters.
 These lookups depend on that table order. Once RBel has general Unicode
-character operations, use those instead.
+character operations, use those instead. The string reader prepares the first
+32 entries once per string and reuses them for each character when the standard
+character readers are in use. Rebound readers still receive their usual inputs.
 
 ```rbel code=json-string-reader
-(def std/json/reader/control-character? (character)
-  (let position (pos character chars caris)
-    (and position (< position 33))))
+(def std/json/reader/control-character? (character (o controls))
+  (if (mem character (or controls (first 32 chars)) caris) t nil))
+
+(set std/json/reader/default-control-character? std/json/reader/control-character?)
 
 (def std/json/reader/string-escape (character)
   (if (in character (car "\"") (car "\\") \/) character
@@ -139,16 +142,21 @@ character operations, use those instead.
 Read one ordinary or escaped character and return the remaining input.
 
 ```rbel code=json-string-character
-(def std/json/reader/string-character (text)
+(def std/json/reader/string-character (text (o controls))
   (let character (car text)
     (if (id character (car "\\"))
         (if (cdr text)
             (list (std/json/reader/string-escape (cadr text)) (cddr text))
             (err 'invalid-json-string))
-        (if (std/json/reader/control-character? character)
+        (if (if controls (std/json/reader/control-character? character controls)
+                (std/json/reader/control-character? character))
             (err 'invalid-json-string)
             (list character (cdr text))))))
 
+```
+
+```rbel code=json-string-character-reference
+(set std/json/reader/default-string-character std/json/reader/string-character)
 ```
 
 Read characters until the closing quote, then return the string and remaining input.
@@ -158,9 +166,13 @@ Read characters until the closing quote, then return the string and remaining in
   (if (no (and text (id (car text) (car "\""))))
       (err 'invalid-json-string))
   (set text (cdr text))
-  (let characters nil
+  (withs (characters nil
+          controls (if (and (id std/json/reader/control-character? std/json/reader/default-control-character?)
+                            (id std/json/reader/string-character std/json/reader/default-string-character))
+                       (first 32 chars) nil))
     (while (and text (no (id (car text) (car "\""))))
-      (let (character remaining) (std/json/reader/string-character text)
+      (let (character remaining) (if controls (std/json/reader/string-character text controls)
+                                    (std/json/reader/string-character text))
         (set characters (join character characters))
         (set text remaining)))
     (if (no text) (err 'invalid-json-string))
@@ -200,6 +212,40 @@ An ordinary letter is not a control character.
 ```rbel example=json-string-reader-5
 (std/json/reader/control-character? \a)
 => nil
+```
+
+Every entry in the control range is rejected, while the next entry and a
+character absent from the table are not classified as controls.
+
+```rbel example=json-string-control-boundaries
+(list (all std/json/reader/control-character? (map car (first 32 chars)))
+      (std/json/reader/control-character? (car (nth 33 chars)))
+      (std/json/reader/control-character? \😀))
+=> (t nil nil)
+```
+
+An unescaped control character inside a JSON string is invalid.
+
+```rbel example=json-string-reject-raw-control
+(onerr 'invalid
+  (std/json/reader/string (list (car "\"") (car (nth 1 chars)) (car "\""))))
+=> invalid
+```
+
+Rebinding a character reader still affects a string read.
+
+```rbel example=json-string-rebound-reader
+(dyn std/json/reader/string-character (fn (text) (list \x (cdr text)))
+  (std/json/reader/string "\"a\""))
+=> ("x" nil)
+```
+
+```rbel example=json-string-rebound-control-reader
+(dyn std/json/reader/control-character? (fn (character) nil)
+  (id (car (car (std/json/reader/string
+                  (list (car "\"") (car (car chars)) (car "\"")))))
+      (car (car chars))))
+=> t
 ```
 
 The `b` escape represents backspace.
