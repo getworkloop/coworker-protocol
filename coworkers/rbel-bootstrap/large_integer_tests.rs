@@ -9,6 +9,36 @@ fn compact(text: &str) -> Value {
 }
 
 #[test]
+fn experimental_decimal_public_equality() {
+    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
+    let cases = [
+        r#"(number (rbel/decimal/from-text "0.5"))"#,
+        r#"(= (rbel/decimal/to-text (rbel/decimal/from-text "1e-8")) "1e-8")"#,
+        r#"(id (onerr 'unsupported (+ (rbel/decimal/from-text "0.5") 1)) 'unsupported)"#,
+        r#"(let f (fn (x) (+ x 1)) (id (onerr 'unsupported (f (rbel/decimal/from-text "0.5"))) 'unsupported))"#,
+        r#"(let text (list \1) (xdr text text) (no (number (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal text)))))"#,
+        r#"(id (onerr 'unsupported (prs (rbel/decimal/from-text "0.5"))) 'unsupported)"#,
+        r#"(id (onerr 'unsupported (prs (list 'outer (rbel/decimal/from-text "0.5")))) 'unsupported)"#,
+        r#"(id (onerr 'invalid (rbel/decimal/from-text "1e+")) 'invalid)"#,
+        r#"(= (list (rbel/decimal/from-text "0.5")) (list (/ 1 2)))"#,
+        r#"(= (rbel/decimal/from-text "0.5") (/ 1 2) (rbel/decimal/from-text "5e-1"))"#,
+        r#"(= (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.5")) (/ 1 2))"#,
+        r#"(= (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "1e-8")) (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.00000001")))"#,
+        r#"(= (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "10e999999999999999999999")) (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "1e1000000000000000000000")))"#,
+        r#"(= (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "-0e99999999999999999999")) 0)"#,
+        r#"(= (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "1000.0")) (rbel/integer/from-text "1000"))"#,
+        r#"(mem (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.5")) (list (/ 1 2)))"#,
+        r#"(id (cadr (get (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.5")) (list (list (/ 1 2) 'found)))) 'found)"#,
+        r#"(no (= (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.5")) (/ 1 3)))"#,
+    ];
+    for expression in cases {
+        let form = super::super::super::document_repl::read_one(&mut evaluator, expression).unwrap();
+        let result = evaluator.evaluate_bel(form).unwrap();
+        assert!(!matches!(result, Value::Nil), "{expression}");
+    }
+}
+
+#[test]
 fn compact_scanners_validate_digits_and_find_nested_values() {
     for text in ["0", "42", "9007199254740993", "-9007199254740993"] {
         let value = compact(text);
