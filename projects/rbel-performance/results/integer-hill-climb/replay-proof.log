@@ -1,0 +1,7 @@
+startup 0.743 seconds
+load_prepared_adventure 2.004 seconds
+examine_bell 0.057 seconds
+leave_crypt 0.065 seconds
+Saved projects/rbel-performance/results/integer-hill-climb/replay-proof.json
+
+exit=0

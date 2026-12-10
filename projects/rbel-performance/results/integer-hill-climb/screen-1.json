@@ -1,0 +1,132 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855476660852000,
+    "values": {
+      "integer-roundtrip-999": "0.149150791",
+      "integer-roundtrip-1000": "0.000874958",
+      "integer-roundtrip-positive": "0.003250542",
+      "integer-roundtrip-negative": "0.003121666"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-1",
+    "time_ns": 1796855476784949000,
+    "values": {
+      "integer-roundtrip-999": "0.042136917",
+      "integer-roundtrip-1000": "0.000673459",
+      "integer-roundtrip-positive": "0.002844459",
+      "integer-roundtrip-negative": "0.003110750"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-1",
+    "time_ns": 1796855476913090000,
+    "values": {
+      "integer-roundtrip-999": "0.043045250",
+      "integer-roundtrip-1000": "0.000668417",
+      "integer-roundtrip-positive": "0.002796625",
+      "integer-roundtrip-negative": "0.002907792"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855477275431000,
+    "values": {
+      "integer-roundtrip-999": "0.162671792",
+      "integer-roundtrip-1000": "0.000749250",
+      "integer-roundtrip-positive": "0.002866916",
+      "integer-roundtrip-negative": "0.003307958"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855477649783000,
+    "values": {
+      "integer-roundtrip-999": "0.167815792",
+      "integer-roundtrip-1000": "0.000719416",
+      "integer-roundtrip-positive": "0.003238167",
+      "integer-roundtrip-negative": "0.003282709"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-1",
+    "time_ns": 1796855477779168000,
+    "values": {
+      "integer-roundtrip-999": "0.043698000",
+      "integer-roundtrip-1000": "0.000828750",
+      "integer-roundtrip-positive": "0.002965917",
+      "integer-roundtrip-negative": "0.003187458"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-1",
+    "time_ns": 1796855477906391000,
+    "values": {
+      "integer-roundtrip-999": "0.043130041",
+      "integer-roundtrip-1000": "0.000684583",
+      "integer-roundtrip-positive": "0.003207000",
+      "integer-roundtrip-negative": "0.003035542"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855478253629000,
+    "values": {
+      "integer-roundtrip-999": "0.153662500",
+      "integer-roundtrip-1000": "0.000650792",
+      "integer-roundtrip-positive": "0.002888292",
+      "integer-roundtrip-negative": "0.002822541"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855478593548000,
+    "values": {
+      "integer-roundtrip-999": "0.149538625",
+      "integer-roundtrip-1000": "0.000625416",
+      "integer-roundtrip-positive": "0.002663709",
+      "integer-roundtrip-negative": "0.002628084"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-1",
+    "time_ns": 1796855478710908000,
+    "values": {
+      "integer-roundtrip-999": "0.039038417",
+      "integer-roundtrip-1000": "0.000626209",
+      "integer-roundtrip-positive": "0.002796875",
+      "integer-roundtrip-negative": "0.002912750"
+    },
+    "stderr": ""
+  }
+]

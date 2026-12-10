@@ -1,0 +1,132 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855459173839000,
+    "values": {
+      "integer-roundtrip-999": "0.143340417",
+      "integer-roundtrip-1000": "0.000634333",
+      "integer-roundtrip-positive": "0.002546084",
+      "integer-roundtrip-negative": "0.002604833"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855459498297000,
+    "values": {
+      "integer-roundtrip-999": "0.144430500",
+      "integer-roundtrip-1000": "0.000758625",
+      "integer-roundtrip-positive": "0.002618125",
+      "integer-roundtrip-negative": "0.002858833"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855459819586000,
+    "values": {
+      "integer-roundtrip-999": "0.145225125",
+      "integer-roundtrip-1000": "0.000601166",
+      "integer-roundtrip-positive": "0.002551042",
+      "integer-roundtrip-negative": "0.002522458"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855460138087000,
+    "values": {
+      "integer-roundtrip-999": "0.140926750",
+      "integer-roundtrip-1000": "0.000651458",
+      "integer-roundtrip-positive": "0.002488000",
+      "integer-roundtrip-negative": "0.002608709"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855460451943000,
+    "values": {
+      "integer-roundtrip-999": "0.140459042",
+      "integer-roundtrip-1000": "0.000592625",
+      "integer-roundtrip-positive": "0.002709625",
+      "integer-roundtrip-negative": "0.002521375"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855460768369000,
+    "values": {
+      "integer-roundtrip-999": "0.141447083",
+      "integer-roundtrip-1000": "0.000622667",
+      "integer-roundtrip-positive": "0.002706375",
+      "integer-roundtrip-negative": "0.002603583"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855461087020000,
+    "values": {
+      "integer-roundtrip-999": "0.143836583",
+      "integer-roundtrip-1000": "0.000766375",
+      "integer-roundtrip-positive": "0.002499125",
+      "integer-roundtrip-negative": "0.002789542"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855461401141000,
+    "values": {
+      "integer-roundtrip-999": "0.141456000",
+      "integer-roundtrip-1000": "0.000580209",
+      "integer-roundtrip-positive": "0.002449042",
+      "integer-roundtrip-negative": "0.002640375"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855461713430000,
+    "values": {
+      "integer-roundtrip-999": "0.139979417",
+      "integer-roundtrip-1000": "0.000590958",
+      "integer-roundtrip-positive": "0.002465834",
+      "integer-roundtrip-negative": "0.002676500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796855462023886000,
+    "values": {
+      "integer-roundtrip-999": "0.139071750",
+      "integer-roundtrip-1000": "0.000579959",
+      "integer-roundtrip-positive": "0.002724042",
+      "integer-roundtrip-negative": "0.002539083"
+    },
+    "stderr": ""
+  }
+]

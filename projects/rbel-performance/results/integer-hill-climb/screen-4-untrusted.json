@@ -1,0 +1,202 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-1",
+    "time_ns": 1796856056249156000,
+    "values": {
+      "construct-999": "0.016079791",
+      "extract-999": "0.021576459",
+      "public-prs-999": "0.019952916",
+      "reference-number-999": "0.000674458",
+      "int-999": "0.000654625",
+      "construct-1000": "0.000585250",
+      "extract-1000": "0.000040625",
+      "construct-large": "0.002783042",
+      "validate-large-text": "0.002391000",
+      "canonical-large-text": "0.002334625",
+      "extract-large": "0.000048166"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-4-untrusted",
+    "time_ns": 1796856056468681000,
+    "values": {
+      "construct-999": "0.016169959",
+      "extract-999": "0.029037541",
+      "public-prs-999": "0.023860167",
+      "reference-number-999": "0.002254167",
+      "int-999": "0.002211041",
+      "construct-1000": "0.000589750",
+      "extract-1000": "0.000042541",
+      "construct-large": "0.002853958",
+      "validate-large-text": "0.002268958",
+      "canonical-large-text": "0.002413125",
+      "extract-large": "0.000048292"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-4-untrusted",
+    "time_ns": 1796856056689487000,
+    "values": {
+      "construct-999": "0.016460375",
+      "extract-999": "0.028502708",
+      "public-prs-999": "0.023440500",
+      "reference-number-999": "0.002215583",
+      "int-999": "0.002320083",
+      "construct-1000": "0.000588209",
+      "extract-1000": "0.000042250",
+      "construct-large": "0.002513750",
+      "validate-large-text": "0.002416000",
+      "canonical-large-text": "0.002336917",
+      "extract-large": "0.000044917"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-1",
+    "time_ns": 1796856056874363000,
+    "values": {
+      "construct-999": "0.016569250",
+      "extract-999": "0.021346375",
+      "public-prs-999": "0.019801875",
+      "reference-number-999": "0.000705500",
+      "int-999": "0.000675917",
+      "construct-1000": "0.000576292",
+      "extract-1000": "0.000040500",
+      "construct-large": "0.002580625",
+      "validate-large-text": "0.002236209",
+      "canonical-large-text": "0.002336292",
+      "extract-large": "0.000046708"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-1",
+    "time_ns": 1796856057062320000,
+    "values": {
+      "construct-999": "0.016560083",
+      "extract-999": "0.022838750",
+      "public-prs-999": "0.020803792",
+      "reference-number-999": "0.000664458",
+      "int-999": "0.000673333",
+      "construct-1000": "0.000615375",
+      "extract-1000": "0.000041375",
+      "construct-large": "0.002625666",
+      "validate-large-text": "0.002284375",
+      "canonical-large-text": "0.002289458",
+      "extract-large": "0.000044959"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-4-untrusted",
+    "time_ns": 1796856057283372000,
+    "values": {
+      "construct-999": "0.016772750",
+      "extract-999": "0.028743625",
+      "public-prs-999": "0.023625834",
+      "reference-number-999": "0.002347250",
+      "int-999": "0.002228792",
+      "construct-1000": "0.000564167",
+      "extract-1000": "0.000040750",
+      "construct-large": "0.002982208",
+      "validate-large-text": "0.002185166",
+      "canonical-large-text": "0.002325917",
+      "extract-large": "0.000045416"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-4-untrusted",
+    "time_ns": 1796856057501198000,
+    "values": {
+      "construct-999": "0.016480375",
+      "extract-999": "0.028244709",
+      "public-prs-999": "0.023613458",
+      "reference-number-999": "0.002280750",
+      "int-999": "0.002196625",
+      "construct-1000": "0.000631208",
+      "extract-1000": "0.000041375",
+      "construct-large": "0.002534208",
+      "validate-large-text": "0.002398750",
+      "canonical-large-text": "0.002462417",
+      "extract-large": "0.000045584"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-1",
+    "time_ns": 1796856057686310000,
+    "values": {
+      "construct-999": "0.016345334",
+      "extract-999": "0.021938959",
+      "public-prs-999": "0.020126125",
+      "reference-number-999": "0.000684166",
+      "int-999": "0.000697375",
+      "construct-1000": "0.000576250",
+      "extract-1000": "0.000041959",
+      "construct-large": "0.002732625",
+      "validate-large-text": "0.002273959",
+      "canonical-large-text": "0.002458917",
+      "extract-large": "0.000046167"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-1",
+    "time_ns": 1796856057869181000,
+    "values": {
+      "construct-999": "0.015983500",
+      "extract-999": "0.021382416",
+      "public-prs-999": "0.020255292",
+      "reference-number-999": "0.000748292",
+      "int-999": "0.000692667",
+      "construct-1000": "0.000603708",
+      "extract-1000": "0.000042125",
+      "construct-large": "0.002519334",
+      "validate-large-text": "0.002393208",
+      "canonical-large-text": "0.002382708",
+      "extract-large": "0.000045042"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-4-untrusted",
+    "time_ns": 1796856058084142000,
+    "values": {
+      "construct-999": "0.016333416",
+      "extract-999": "0.027925250",
+      "public-prs-999": "0.023272500",
+      "reference-number-999": "0.002278959",
+      "int-999": "0.002230666",
+      "construct-1000": "0.000578917",
+      "extract-1000": "0.000042125",
+      "construct-large": "0.002563750",
+      "validate-large-text": "0.002306584",
+      "canonical-large-text": "0.002462708",
+      "extract-large": "0.000044375"
+    },
+    "stderr": ""
+  }
+]

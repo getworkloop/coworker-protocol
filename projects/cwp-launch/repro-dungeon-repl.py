@@ -13,7 +13,7 @@ fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',40,120,0,0))
 started=time.perf_counter()
 p=subprocess.Popen(['nix','develop','-c','./coworkers/bin/rbel'],stdin=slave,stdout=slave,stderr=slave,start_new_session=True,cwd=root)
 os.close(slave)
-prompt=re.compile(rb'\x1b\[Jrbel (?:example|code|md)> $')
+prompt=re.compile(rb'\x1b\[(?:J|2K)rbel (?:example|code|md)> $')
 ansi=re.compile(r'\x1b\[[0-9;?<>]*[A-Za-z]')
 records=[]
 shutdown="normal exit"

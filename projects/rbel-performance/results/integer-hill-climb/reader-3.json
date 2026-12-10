@@ -1,0 +1,122 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796856448433863000,
+    "values": {
+      "repl-example-paste": "0.000496154",
+      "repl-checked-submission": "0.011023709",
+      "repl-checked-single": "0.000340792"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "time_ns": 1796856452000958000,
+    "values": {
+      "repl-example-paste": "0.000508917",
+      "repl-checked-submission": "0.011721125",
+      "repl-checked-single": "0.000294584"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "time_ns": 1796856455599494000,
+    "values": {
+      "repl-example-paste": "0.000491333",
+      "repl-checked-submission": "0.011396500",
+      "repl-checked-single": "0.000308709"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796856459216202000,
+    "values": {
+      "repl-example-paste": "0.000503912",
+      "repl-checked-submission": "0.012012667",
+      "repl-checked-single": "0.000308875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796856462787639000,
+    "values": {
+      "repl-example-paste": "0.000489212",
+      "repl-checked-submission": "0.011343166",
+      "repl-checked-single": "0.000464125"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "time_ns": 1796856466360497000,
+    "values": {
+      "repl-example-paste": "0.000489754",
+      "repl-checked-submission": "0.012218458",
+      "repl-checked-single": "0.000317583"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "time_ns": 1796856469917067000,
+    "values": {
+      "repl-example-paste": "0.000505988",
+      "repl-checked-submission": "0.011316708",
+      "repl-checked-single": "0.000299875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796856473574609000,
+    "values": {
+      "repl-example-paste": "0.000498067",
+      "repl-checked-submission": "0.011406833",
+      "repl-checked-single": "0.000317125"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796856477139523000,
+    "values": {
+      "repl-example-paste": "0.000473775",
+      "repl-checked-submission": "0.011224584",
+      "repl-checked-single": "0.000298666"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-3",
+    "time_ns": 1796856480715068000,
+    "values": {
+      "repl-example-paste": "0.000487812",
+      "repl-checked-submission": "0.011650334",
+      "repl-checked-single": "0.000301916"
+    },
+    "stderr": ""
+  }
+]
