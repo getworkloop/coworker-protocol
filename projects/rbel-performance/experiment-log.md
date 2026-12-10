@@ -3272,6 +3272,14 @@ the focused reader regression checked syntax, source markers, fresh
 pairs, errors, and public parser rebinding.
 The optimized native matcher retained its target at 0.326 ms median.
 
+## Decimal comparison after #175
+
+On merged main `fd471457`, the public decimal comparison diagnostic took
+2.761 ms median and `bin<` took 2.415 ms. A sampled profile showed evaluator
+and compact-candidate scan work. Two general visited-set experiments failed
+paired screening and were discarded; no runtime change was retained. See the
+[profile, methods, and raw measurements](results/decimal-scan-2026-12-10/README.md).
+
 ## December 10. Bound JSON string control checks
 
 The synthetic notification benchmark spent most of its time in string parsing.
@@ -3280,3 +3288,8 @@ only its first 32 entries can be controls. Prepare that prefix once per string,
 while falling back to ordinary calls if either character reader is rebound.
 The trial record includes the profile, initial candidates, paired samples,
 correctness checks, and confirmation status. [Results](results/json-decode-2026-12-10/README.md)
+
+The subsequent guarded default-registry experiment reduced compact decimal
+comparison from 1.600 ms to 12.35 µs median on the updated bootstrap. The
+implementation, mutation and profiler guards, source-digest refresh, and
+paired measurements are in the same [experiment record](results/decimal-scan-2026-12-10/README.md).

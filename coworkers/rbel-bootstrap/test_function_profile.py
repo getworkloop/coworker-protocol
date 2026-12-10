@@ -62,6 +62,12 @@ class FunctionProfile(unittest.TestCase):
         self.assertIn("inconsistent=false", end)
         self.assertEqual(functions["trace-check/inner"][:2], (2, 2))
 
+    def test_decimal_comparison_keeps_nested_profile_visible(self):
+        expression = '(< (rbel/decimal/from-text "0.25") (rbel/decimal/from-text "0.5"))'
+        end, functions, _ = self.profile("bin<", expression, "t")
+        self.assertIn("inconsistent=false", end)
+        self.assertEqual(functions["bin<"][:2], (1, 1))
+
     def test_existing_output_is_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "profile.tsv"

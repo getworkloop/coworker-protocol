@@ -1,0 +1,604 @@
+{
+  "areas/rbel/benchmark-0-nano.rbel.md": [
+    [
+      {
+        "exact-compact-integer-predicate": 8.26e-06,
+        "exact-compact-decimal-predicate": 8.745e-06,
+        "bootstrap-closure-calls": 2.76e-07,
+        "vm-captured-fixed-one": 1.36e-07,
+        "vm-uncaptured-fixed-one": 1.31e-07,
+        "vm-captured-fixed-two": 1.92e-07,
+        "vm-uncaptured-fixed-two": 1.5e-07,
+        "vm-captured-rest-two": 2.04e-07,
+        "vm-uncaptured-rest-two": 1.71e-07,
+        "vm-captured-rest-three": 2.4e-07,
+        "vm-uncaptured-rest-three": 2.05e-07,
+        "scope-overflow-miss-prepared": 7.8e-08,
+        "private-branch-operands-true": 3.22e-07,
+        "bel-two-parameter-call": 1.108e-06,
+        "bel-list-allocation": 2.208e-06,
+        "bootstrap-some-no-one": 2.99e-07,
+        "bootstrap-reduce-join-two": 4.88e-07,
+        "runtime-append-eight": 1.152e-06,
+        "public-get-first-id": 1.084e-06,
+        "launch-apply-or": 1.5e-07,
+        "bel-continuation-dynamic-abort": 2.09e-07,
+        "bel-catch-throw": 1.67e-07
+      },
+      {
+        "exact-compact-integer-predicate": 8.087e-06,
+        "exact-compact-decimal-predicate": 8.613e-06,
+        "bootstrap-closure-calls": 2.74e-07,
+        "vm-captured-fixed-one": 1.3e-07,
+        "vm-uncaptured-fixed-one": 1.28e-07,
+        "vm-captured-fixed-two": 1.82e-07,
+        "vm-uncaptured-fixed-two": 1.42e-07,
+        "vm-captured-rest-two": 1.96e-07,
+        "vm-uncaptured-rest-two": 1.66e-07,
+        "vm-captured-rest-three": 2.3e-07,
+        "vm-uncaptured-rest-three": 1.98e-07,
+        "scope-overflow-miss-prepared": 8e-08,
+        "private-branch-operands-true": 3.27e-07,
+        "bel-two-parameter-call": 1.067e-06,
+        "bel-list-allocation": 1.983e-06,
+        "bootstrap-some-no-one": 2.79e-07,
+        "bootstrap-reduce-join-two": 4.67e-07,
+        "runtime-append-eight": 1.105e-06,
+        "public-get-first-id": 1.042e-06,
+        "launch-apply-or": 1.46e-07,
+        "bel-continuation-dynamic-abort": 2.09e-07,
+        "bel-catch-throw": 1.67e-07
+      }
+    ],
+    [
+      {
+        "exact-compact-integer-predicate": 8.378e-06,
+        "exact-compact-decimal-predicate": 8.902e-06,
+        "bootstrap-closure-calls": 2.79e-07,
+        "vm-captured-fixed-one": 1.38e-07,
+        "vm-uncaptured-fixed-one": 1.34e-07,
+        "vm-captured-fixed-two": 2.02e-07,
+        "vm-uncaptured-fixed-two": 1.56e-07,
+        "vm-captured-rest-two": 2.08e-07,
+        "vm-uncaptured-rest-two": 1.73e-07,
+        "vm-captured-rest-three": 2.42e-07,
+        "vm-uncaptured-rest-three": 2.08e-07,
+        "scope-overflow-miss-prepared": 7.9e-08,
+        "private-branch-operands-true": 3.29e-07,
+        "bel-two-parameter-call": 1.083e-06,
+        "bel-list-allocation": 2.092e-06,
+        "bootstrap-some-no-one": 3.02e-07,
+        "bootstrap-reduce-join-two": 5.1e-07,
+        "runtime-append-eight": 1.236e-06,
+        "public-get-first-id": 1e-06,
+        "launch-apply-or": 1.71e-07,
+        "bel-continuation-dynamic-abort": 2.5e-07,
+        "bel-catch-throw": 2.08e-07
+      },
+      {
+        "exact-compact-integer-predicate": 8.213e-06,
+        "exact-compact-decimal-predicate": 8.671e-06,
+        "bootstrap-closure-calls": 2.75e-07,
+        "vm-captured-fixed-one": 1.3e-07,
+        "vm-uncaptured-fixed-one": 1.29e-07,
+        "vm-captured-fixed-two": 1.86e-07,
+        "vm-uncaptured-fixed-two": 1.43e-07,
+        "vm-captured-rest-two": 1.98e-07,
+        "vm-uncaptured-rest-two": 1.67e-07,
+        "vm-captured-rest-three": 2.42e-07,
+        "vm-uncaptured-rest-three": 2.02e-07,
+        "scope-overflow-miss-prepared": 8.1e-08,
+        "private-branch-operands-true": 3.34e-07,
+        "bel-two-parameter-call": 1.038e-06,
+        "bel-list-allocation": 2.033e-06,
+        "bootstrap-some-no-one": 2.74e-07,
+        "bootstrap-reduce-join-two": 4.63e-07,
+        "runtime-append-eight": 1.228e-06,
+        "public-get-first-id": 1.166e-06,
+        "launch-apply-or": 1.5e-07,
+        "bel-continuation-dynamic-abort": 2.08e-07,
+        "bel-catch-throw": 1.67e-07
+      }
+    ],
+    [
+      {
+        "exact-compact-integer-predicate": 9.13e-06,
+        "exact-compact-decimal-predicate": 9.154e-06,
+        "bootstrap-closure-calls": 2.82e-07,
+        "vm-captured-fixed-one": 1.41e-07,
+        "vm-uncaptured-fixed-one": 1.39e-07,
+        "vm-captured-fixed-two": 1.99e-07,
+        "vm-uncaptured-fixed-two": 1.59e-07,
+        "vm-captured-rest-two": 2.12e-07,
+        "vm-uncaptured-rest-two": 1.77e-07,
+        "vm-captured-rest-three": 2.49e-07,
+        "vm-uncaptured-rest-three": 2.15e-07,
+        "scope-overflow-miss-prepared": 7.9e-08,
+        "private-branch-operands-true": 3.32e-07,
+        "bel-two-parameter-call": 1.133e-06,
+        "bel-list-allocation": 2.1e-06,
+        "bootstrap-some-no-one": 3.01e-07,
+        "bootstrap-reduce-join-two": 4.81e-07,
+        "runtime-append-eight": 1.177e-06,
+        "public-get-first-id": 1.084e-06,
+        "launch-apply-or": 1.58e-07,
+        "bel-continuation-dynamic-abort": 2.08e-07,
+        "bel-catch-throw": 1.66e-07
+      },
+      {
+        "exact-compact-integer-predicate": 8.742e-06,
+        "exact-compact-decimal-predicate": 8.727e-06,
+        "bootstrap-closure-calls": 2.8e-07,
+        "vm-captured-fixed-one": 1.31e-07,
+        "vm-uncaptured-fixed-one": 1.29e-07,
+        "vm-captured-fixed-two": 1.86e-07,
+        "vm-uncaptured-fixed-two": 1.43e-07,
+        "vm-captured-rest-two": 1.96e-07,
+        "vm-uncaptured-rest-two": 1.66e-07,
+        "vm-captured-rest-three": 2.36e-07,
+        "vm-uncaptured-rest-three": 2.02e-07,
+        "scope-overflow-miss-prepared": 8e-08,
+        "private-branch-operands-true": 3.32e-07,
+        "bel-two-parameter-call": 1.075e-06,
+        "bel-list-allocation": 2.025e-06,
+        "bootstrap-some-no-one": 2.83e-07,
+        "bootstrap-reduce-join-two": 4.63e-07,
+        "runtime-append-eight": 1.255e-06,
+        "public-get-first-id": 1.041e-06,
+        "launch-apply-or": 1.46e-07,
+        "bel-continuation-dynamic-abort": 1.67e-07,
+        "bel-catch-throw": 4.16e-07
+      }
+    ],
+    [
+      {
+        "exact-compact-integer-predicate": 8.39e-06,
+        "exact-compact-decimal-predicate": 9.172e-06,
+        "bootstrap-closure-calls": 2.8e-07,
+        "vm-captured-fixed-one": 1.4e-07,
+        "vm-uncaptured-fixed-one": 1.36e-07,
+        "vm-captured-fixed-two": 1.98e-07,
+        "vm-uncaptured-fixed-two": 1.56e-07,
+        "vm-captured-rest-two": 2.13e-07,
+        "vm-uncaptured-rest-two": 1.77e-07,
+        "vm-captured-rest-three": 2.49e-07,
+        "vm-uncaptured-rest-three": 2.08e-07,
+        "scope-overflow-miss-prepared": 7.9e-08,
+        "private-branch-operands-true": 3.35e-07,
+        "bel-two-parameter-call": 1.221e-06,
+        "bel-list-allocation": 2.15e-06,
+        "bootstrap-some-no-one": 3.32e-07,
+        "bootstrap-reduce-join-two": 5.27e-07,
+        "runtime-append-eight": 1.15e-06,
+        "public-get-first-id": 1.042e-06,
+        "launch-apply-or": 1.54e-07,
+        "bel-continuation-dynamic-abort": 2.5e-07,
+        "bel-catch-throw": 2.5e-07
+      },
+      {
+        "exact-compact-integer-predicate": 8.881e-06,
+        "exact-compact-decimal-predicate": 9.019e-06,
+        "bootstrap-closure-calls": 2.78e-07,
+        "vm-captured-fixed-one": 1.28e-07,
+        "vm-uncaptured-fixed-one": 1.28e-07,
+        "vm-captured-fixed-two": 1.83e-07,
+        "vm-uncaptured-fixed-two": 1.47e-07,
+        "vm-captured-rest-two": 1.97e-07,
+        "vm-uncaptured-rest-two": 1.66e-07,
+        "vm-captured-rest-three": 2.37e-07,
+        "vm-uncaptured-rest-three": 2.02e-07,
+        "scope-overflow-miss-prepared": 7.8e-08,
+        "private-branch-operands-true": 3.3e-07,
+        "bel-two-parameter-call": 1.038e-06,
+        "bel-list-allocation": 2.025e-06,
+        "bootstrap-some-no-one": 2.87e-07,
+        "bootstrap-reduce-join-two": 4.66e-07,
+        "runtime-append-eight": 1.347e-06,
+        "public-get-first-id": 1.167e-06,
+        "launch-apply-or": 1.46e-07,
+        "bel-continuation-dynamic-abort": 2.09e-07,
+        "bel-catch-throw": 1.67e-07
+      }
+    ],
+    [
+      {
+        "exact-compact-integer-predicate": 9.051e-06,
+        "exact-compact-decimal-predicate": 1.1844e-05,
+        "bootstrap-closure-calls": 2.84e-07,
+        "vm-captured-fixed-one": 1.4e-07,
+        "vm-uncaptured-fixed-one": 1.36e-07,
+        "vm-captured-fixed-two": 1.97e-07,
+        "vm-uncaptured-fixed-two": 1.58e-07,
+        "vm-captured-rest-two": 2.09e-07,
+        "vm-uncaptured-rest-two": 1.88e-07,
+        "vm-captured-rest-three": 2.73e-07,
+        "vm-uncaptured-rest-three": 2.33e-07,
+        "scope-overflow-miss-prepared": 9.2e-08,
+        "private-branch-operands-true": 3.73e-07,
+        "bel-two-parameter-call": 1.096e-06,
+        "bel-list-allocation": 2.7e-06,
+        "bootstrap-some-no-one": 3.1e-07,
+        "bootstrap-reduce-join-two": 4.96e-07,
+        "runtime-append-eight": 1.229e-06,
+        "public-get-first-id": 1.042e-06,
+        "launch-apply-or": 1.54e-07,
+        "bel-continuation-dynamic-abort": 1.25e-07,
+        "bel-catch-throw": 5e-07
+      },
+      {
+        "exact-compact-integer-predicate": 8.607e-06,
+        "exact-compact-decimal-predicate": 9.204e-06,
+        "bootstrap-closure-calls": 2.78e-07,
+        "vm-captured-fixed-one": 1.34e-07,
+        "vm-uncaptured-fixed-one": 1.33e-07,
+        "vm-captured-fixed-two": 1.85e-07,
+        "vm-uncaptured-fixed-two": 1.43e-07,
+        "vm-captured-rest-two": 1.96e-07,
+        "vm-uncaptured-rest-two": 1.68e-07,
+        "vm-captured-rest-three": 2.36e-07,
+        "vm-uncaptured-rest-three": 2.01e-07,
+        "scope-overflow-miss-prepared": 8.1e-08,
+        "private-branch-operands-true": 3.27e-07,
+        "bel-two-parameter-call": 1.033e-06,
+        "bel-list-allocation": 2.042e-06,
+        "bootstrap-some-no-one": 2.77e-07,
+        "bootstrap-reduce-join-two": 4.75e-07,
+        "runtime-append-eight": 1.121e-06,
+        "public-get-first-id": 1.083e-06,
+        "launch-apply-or": 1.54e-07,
+        "bel-continuation-dynamic-abort": 2.08e-07,
+        "bel-catch-throw": 3.75e-07
+      }
+    ]
+  ],
+  "areas/rbel/benchmark-graph-micro.rbel.md": [
+    [
+      {
+        "dungeon-find-record": 0.000569077,
+        "dungeon-find-record-dynamic-err": 0.000594587,
+        "dungeon-session-binding-dynamic": 0.000399054,
+        "dungeon-find-record-lock-err": 0.00062255,
+        "dungeon-demo-read-lock-err": 0.000670281
+      },
+      {
+        "dungeon-find-record": 0.000553885,
+        "dungeon-find-record-dynamic-err": 0.000584598,
+        "dungeon-session-binding-dynamic": 0.000392694,
+        "dungeon-find-record-lock-err": 0.000607621,
+        "dungeon-demo-read-lock-err": 0.00065595
+      }
+    ],
+    [
+      {
+        "dungeon-find-record": 0.000554948,
+        "dungeon-find-record-dynamic-err": 0.000608585,
+        "dungeon-session-binding-dynamic": 0.000398398,
+        "dungeon-find-record-lock-err": 0.0006418,
+        "dungeon-demo-read-lock-err": 0.000673542
+      },
+      {
+        "dungeon-find-record": 0.000584756,
+        "dungeon-find-record-dynamic-err": 0.000599687,
+        "dungeon-session-binding-dynamic": 0.000393402,
+        "dungeon-find-record-lock-err": 0.000615731,
+        "dungeon-demo-read-lock-err": 0.000693973
+      }
+    ],
+    [
+      {
+        "dungeon-find-record": 0.000563592,
+        "dungeon-find-record-dynamic-err": 0.000593973,
+        "dungeon-session-binding-dynamic": 0.000397592,
+        "dungeon-find-record-lock-err": 0.000617869,
+        "dungeon-demo-read-lock-err": 0.000682594
+      },
+      {
+        "dungeon-find-record": 0.000564158,
+        "dungeon-find-record-dynamic-err": 0.000624125,
+        "dungeon-session-binding-dynamic": 0.000405858,
+        "dungeon-find-record-lock-err": 0.000634869,
+        "dungeon-demo-read-lock-err": 0.000677742
+      }
+    ],
+    [
+      {
+        "dungeon-find-record": 0.000561473,
+        "dungeon-find-record-dynamic-err": 0.000591506,
+        "dungeon-session-binding-dynamic": 0.000397994,
+        "dungeon-find-record-lock-err": 0.000616779,
+        "dungeon-demo-read-lock-err": 0.000666867
+      },
+      {
+        "dungeon-find-record": 0.000577617,
+        "dungeon-find-record-dynamic-err": 0.000627773,
+        "dungeon-session-binding-dynamic": 0.000438846,
+        "dungeon-find-record-lock-err": 0.000645379,
+        "dungeon-demo-read-lock-err": 0.000733479
+      }
+    ],
+    [
+      {
+        "dungeon-find-record": 0.000589394,
+        "dungeon-find-record-dynamic-err": 0.000631354,
+        "dungeon-session-binding-dynamic": 0.000410652,
+        "dungeon-find-record-lock-err": 0.000662052,
+        "dungeon-demo-read-lock-err": 0.00072206
+      },
+      {
+        "dungeon-find-record": 0.000567742,
+        "dungeon-find-record-dynamic-err": 0.000588071,
+        "dungeon-session-binding-dynamic": 0.00039549,
+        "dungeon-find-record-lock-err": 0.000611546,
+        "dungeon-demo-read-lock-err": 0.000660502
+      }
+    ]
+  ],
+  "areas/rbel/benchmark-1ms.rbel.md": [
+    [
+      {
+        "repl-example-paste": 0.000729212,
+        "repl-checked-submission": 0.017358209,
+        "repl-checked-single": 0.000443667
+      },
+      {
+        "repl-example-paste": 0.000750158,
+        "repl-checked-submission": 0.016333667,
+        "repl-checked-single": 0.000438125
+      }
+    ],
+    [
+      {
+        "repl-example-paste": 0.000724858,
+        "repl-checked-submission": 0.01653075,
+        "repl-checked-single": 0.00045075
+      },
+      {
+        "repl-example-paste": 0.000748862,
+        "repl-checked-submission": 0.016235542,
+        "repl-checked-single": 0.000426292
+      }
+    ],
+    [
+      {
+        "repl-example-paste": 0.000749529,
+        "repl-checked-submission": 0.01757775,
+        "repl-checked-single": 0.000443417
+      },
+      {
+        "repl-example-paste": 0.000740696,
+        "repl-checked-submission": 0.016748542,
+        "repl-checked-single": 0.000439125
+      }
+    ],
+    [
+      {
+        "repl-example-paste": 0.001469425,
+        "repl-checked-submission": 0.017816083,
+        "repl-checked-single": 0.000436417
+      },
+      {
+        "repl-example-paste": 0.000730529,
+        "repl-checked-submission": 0.016426666,
+        "repl-checked-single": 0.0005555
+      }
+    ],
+    [
+      {
+        "repl-example-paste": 0.000723829,
+        "repl-checked-submission": 0.017159958,
+        "repl-checked-single": 0.0004395
+      },
+      {
+        "repl-example-paste": 0.000745971,
+        "repl-checked-submission": 0.016740917,
+        "repl-checked-single": 0.000432917
+      }
+    ]
+  ],
+  "areas/rbel/benchmark-graph.rbel.md": [
+    [
+      {
+        "dungeon-read-resource-lock-err": 0.003229785,
+        "authorize-gm-read-resource-lock-err": 0.0023634
+      },
+      {
+        "dungeon-read-resource-lock-err": 0.003135112,
+        "authorize-gm-read-resource-lock-err": 0.002340498
+      }
+    ],
+    [
+      {
+        "dungeon-read-resource-lock-err": 0.003083217,
+        "authorize-gm-read-resource-lock-err": 0.002279458
+      },
+      {
+        "dungeon-read-resource-lock-err": 0.003134565,
+        "authorize-gm-read-resource-lock-err": 0.002340558
+      }
+    ],
+    [
+      {
+        "dungeon-read-resource-lock-err": 0.003293935,
+        "authorize-gm-read-resource-lock-err": 0.002396681
+      },
+      {
+        "dungeon-read-resource-lock-err": 0.003043619,
+        "authorize-gm-read-resource-lock-err": 0.002290919
+      }
+    ],
+    [
+      {
+        "dungeon-read-resource-lock-err": 0.003186033,
+        "authorize-gm-read-resource-lock-err": 0.002416173
+      },
+      {
+        "dungeon-read-resource-lock-err": 0.00320691,
+        "authorize-gm-read-resource-lock-err": 0.00233081
+      }
+    ],
+    [
+      {
+        "dungeon-read-resource-lock-err": 0.003071237,
+        "authorize-gm-read-resource-lock-err": 0.002309692
+      },
+      {
+        "dungeon-read-resource-lock-err": 0.00305571,
+        "authorize-gm-read-resource-lock-err": 0.002361925
+      }
+    ]
+  ],
+  "areas/rbel/benchmark-text.rbel.md": [
+    [
+      {
+        "prs-string-64": 0.044327125,
+        "prs-nested-string-64": 0.000761833,
+        "prs-nested-string-256": 0.002469042,
+        "format-string-256": 6.9292e-05,
+        "prs-proposal-thread-key": 0.000584375,
+        "prs-proposal-history-one": 0.001274959,
+        "prs-proposal-history-three": 0.005867667
+      },
+      {
+        "prs-string-64": 0.042104292,
+        "prs-nested-string-64": 0.000705833,
+        "prs-nested-string-256": 0.002402958,
+        "format-string-256": 6.975e-05,
+        "prs-proposal-thread-key": 0.0005725,
+        "prs-proposal-history-one": 0.001249959,
+        "prs-proposal-history-three": 0.005956125
+      }
+    ],
+    [
+      {
+        "prs-string-64": 0.043290584,
+        "prs-nested-string-64": 0.000756542,
+        "prs-nested-string-256": 0.0024195,
+        "format-string-256": 7.1083e-05,
+        "prs-proposal-thread-key": 0.000593166,
+        "prs-proposal-history-one": 0.001315417,
+        "prs-proposal-history-three": 0.005946625
+      },
+      {
+        "prs-string-64": 0.043120666,
+        "prs-nested-string-64": 0.000712459,
+        "prs-nested-string-256": 0.002365,
+        "format-string-256": 6.9208e-05,
+        "prs-proposal-thread-key": 0.000666167,
+        "prs-proposal-history-one": 0.001752584,
+        "prs-proposal-history-three": 0.005654417
+      }
+    ],
+    [
+      {
+        "prs-string-64": 0.042743459,
+        "prs-nested-string-64": 0.000743125,
+        "prs-nested-string-256": 0.002394333,
+        "format-string-256": 6.9959e-05,
+        "prs-proposal-thread-key": 0.000595667,
+        "prs-proposal-history-one": 0.001300166,
+        "prs-proposal-history-three": 0.006023625
+      },
+      {
+        "prs-string-64": 0.043164667,
+        "prs-nested-string-64": 0.000704917,
+        "prs-nested-string-256": 0.002301791,
+        "format-string-256": 6.875e-05,
+        "prs-proposal-thread-key": 0.00068425,
+        "prs-proposal-history-one": 0.001267167,
+        "prs-proposal-history-three": 0.005719625
+      }
+    ],
+    [
+      {
+        "prs-string-64": 0.042871542,
+        "prs-nested-string-64": 0.000737458,
+        "prs-nested-string-256": 0.002416291,
+        "format-string-256": 7.0833e-05,
+        "prs-proposal-thread-key": 0.000595125,
+        "prs-proposal-history-one": 0.001319083,
+        "prs-proposal-history-three": 0.005911958
+      },
+      {
+        "prs-string-64": 0.042516583,
+        "prs-nested-string-64": 0.0007145,
+        "prs-nested-string-256": 0.002297375,
+        "format-string-256": 6.9208e-05,
+        "prs-proposal-thread-key": 0.000565375,
+        "prs-proposal-history-one": 0.001287334,
+        "prs-proposal-history-three": 0.005731875
+      }
+    ],
+    [
+      {
+        "prs-string-64": 0.042844375,
+        "prs-nested-string-64": 0.00074125,
+        "prs-nested-string-256": 0.002371209,
+        "format-string-256": 6.8417e-05,
+        "prs-proposal-thread-key": 0.0005845,
+        "prs-proposal-history-one": 0.00127975,
+        "prs-proposal-history-three": 0.005910625
+      },
+      {
+        "prs-string-64": 0.043687,
+        "prs-nested-string-64": 0.000706208,
+        "prs-nested-string-256": 0.002297042,
+        "format-string-256": 7.125e-05,
+        "prs-proposal-thread-key": 0.000567333,
+        "prs-proposal-history-one": 0.001249958,
+        "prs-proposal-history-three": 0.005749041
+      }
+    ]
+  ],
+  "areas/rbel/benchmark-source-match.rbel.md": [
+    [
+      {
+        "source-match-early-1006": 0.000657125,
+        "source-match-late-1006": 0.091004
+      },
+      {
+        "source-match-early-1006": 0.000627875,
+        "source-match-late-1006": 0.092331417
+      }
+    ],
+    [
+      {
+        "source-match-early-1006": 0.000650875,
+        "source-match-late-1006": 0.090897708
+      },
+      {
+        "source-match-early-1006": 0.00073175,
+        "source-match-late-1006": 0.092244
+      }
+    ],
+    [
+      {
+        "source-match-early-1006": 0.00064125,
+        "source-match-late-1006": 0.09201225
+      },
+      {
+        "source-match-early-1006": 0.000648166,
+        "source-match-late-1006": 0.090646458
+      }
+    ],
+    [
+      {
+        "source-match-early-1006": 0.000649459,
+        "source-match-late-1006": 0.092001041
+      },
+      {
+        "source-match-early-1006": 0.000655042,
+        "source-match-late-1006": 0.091588459
+      }
+    ],
+    [
+      {
+        "source-match-early-1006": 0.000667209,
+        "source-match-late-1006": 0.092411458
+      },
+      {
+        "source-match-early-1006": 0.000670542,
+        "source-match-late-1006": 0.092546833
+      }
+    ]
+  ]
+}
