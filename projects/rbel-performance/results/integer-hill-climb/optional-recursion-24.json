@@ -1,0 +1,112 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861550368750000,
+    "values": {
+      "fixed-recursion": "0.000010833",
+      "optional-recursion": "0.001784209"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861550390597000,
+    "values": {
+      "fixed-recursion": "0.000010750",
+      "optional-recursion": "0.001886042"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861550412536000,
+    "values": {
+      "fixed-recursion": "0.000010958",
+      "optional-recursion": "0.001759375"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861550434687000,
+    "values": {
+      "fixed-recursion": "0.000011000",
+      "optional-recursion": "0.001800041"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861550456278000,
+    "values": {
+      "fixed-recursion": "0.000010917",
+      "optional-recursion": "0.001751750"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861550478738000,
+    "values": {
+      "fixed-recursion": "0.000011125",
+      "optional-recursion": "0.001883584"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861550501475000,
+    "values": {
+      "fixed-recursion": "0.000011000",
+      "optional-recursion": "0.001770292"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861550523503000,
+    "values": {
+      "fixed-recursion": "0.000011167",
+      "optional-recursion": "0.001926959"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861550545604000,
+    "values": {
+      "fixed-recursion": "0.000011083",
+      "optional-recursion": "0.001726667"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861550569086000,
+    "values": {
+      "fixed-recursion": "0.000010792",
+      "optional-recursion": "0.001851709"
+    },
+    "stderr": ""
+  }
+]

@@ -1,0 +1,182 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861584659235000,
+    "values": {
+      "original-dot": "0.001892875",
+      "control-dot": "0.000724833",
+      "original-first": "0.000523042",
+      "control-first": "0.000171084",
+      "original-middle": "0.001421208",
+      "control-middle": "0.000640708",
+      "control-fixed-dot": "0.000368958",
+      "control-fixed-first": "0.000103750",
+      "control-fixed-middle": "0.000337042"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861584697218000,
+    "values": {
+      "original-dot": "0.001813000",
+      "control-dot": "0.000685667",
+      "original-first": "0.000539792",
+      "control-first": "0.000177542",
+      "original-middle": "0.001399875",
+      "control-middle": "0.000531625",
+      "control-fixed-dot": "0.000365208",
+      "control-fixed-first": "0.000107791",
+      "control-fixed-middle": "0.000339875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861584734440000,
+    "values": {
+      "original-dot": "0.001803625",
+      "control-dot": "0.000679583",
+      "original-first": "0.000612667",
+      "control-first": "0.000173917",
+      "original-middle": "0.001351000",
+      "control-middle": "0.000521458",
+      "control-fixed-dot": "0.000428458",
+      "control-fixed-first": "0.000117875",
+      "control-fixed-middle": "0.000330584"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861584771429000,
+    "values": {
+      "original-dot": "0.001820875",
+      "control-dot": "0.000700375",
+      "original-first": "0.000501500",
+      "control-first": "0.000169542",
+      "original-middle": "0.001334041",
+      "control-middle": "0.000513667",
+      "control-fixed-dot": "0.000349458",
+      "control-fixed-first": "0.000100583",
+      "control-fixed-middle": "0.000305625"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861584809887000,
+    "values": {
+      "original-dot": "0.002172875",
+      "control-dot": "0.000703250",
+      "original-first": "0.000464333",
+      "control-first": "0.000168083",
+      "original-middle": "0.001392000",
+      "control-middle": "0.000520750",
+      "control-fixed-dot": "0.000379625",
+      "control-fixed-first": "0.000117000",
+      "control-fixed-middle": "0.000366500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861584848496000,
+    "values": {
+      "original-dot": "0.001890666",
+      "control-dot": "0.000960708",
+      "original-first": "0.000466458",
+      "control-first": "0.000172209",
+      "original-middle": "0.001355417",
+      "control-middle": "0.000517917",
+      "control-fixed-dot": "0.000374708",
+      "control-fixed-first": "0.000114459",
+      "control-fixed-middle": "0.000344875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861584886789000,
+    "values": {
+      "original-dot": "0.001994208",
+      "control-dot": "0.000687667",
+      "original-first": "0.000481208",
+      "control-first": "0.000172750",
+      "original-middle": "0.001511167",
+      "control-middle": "0.000529416",
+      "control-fixed-dot": "0.000363375",
+      "control-fixed-first": "0.000107375",
+      "control-fixed-middle": "0.000374000"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861584925188000,
+    "values": {
+      "original-dot": "0.001908250",
+      "control-dot": "0.000693500",
+      "original-first": "0.000477958",
+      "control-first": "0.000172792",
+      "original-middle": "0.001356958",
+      "control-middle": "0.000526458",
+      "control-fixed-dot": "0.000377917",
+      "control-fixed-first": "0.000114625",
+      "control-fixed-middle": "0.000313625"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861584963386000,
+    "values": {
+      "original-dot": "0.001913542",
+      "control-dot": "0.000754916",
+      "original-first": "0.000556500",
+      "control-first": "0.000176667",
+      "original-middle": "0.001349583",
+      "control-middle": "0.000515208",
+      "control-fixed-dot": "0.000368625",
+      "control-fixed-first": "0.000106666",
+      "control-fixed-middle": "0.000314250"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861585002180000,
+    "values": {
+      "original-dot": "0.001909750",
+      "control-dot": "0.000698208",
+      "original-first": "0.000609291",
+      "control-first": "0.000172375",
+      "original-middle": "0.001501292",
+      "control-middle": "0.000659625",
+      "control-fixed-dot": "0.000373500",
+      "control-fixed-first": "0.000223500",
+      "control-fixed-middle": "0.000318083"
+    },
+    "stderr": ""
+  }
+]

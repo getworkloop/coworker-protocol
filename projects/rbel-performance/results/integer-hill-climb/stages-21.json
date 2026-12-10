@@ -1,0 +1,152 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861343791139000,
+    "values": {
+      "split-dot-999": "0.001850292",
+      "split-sign-999": "0.001932334",
+      "reverse-999-digits": "0.000021584",
+      "charint-9": "0.000629458",
+      "append-999-and-nine": "0.000773542",
+      "parsed-999": "0.004853541"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861343834148000,
+    "values": {
+      "split-dot-999": "0.002074334",
+      "split-sign-999": "0.001852750",
+      "reverse-999-digits": "0.000023042",
+      "charint-9": "0.000623625",
+      "append-999-and-nine": "0.000769083",
+      "parsed-999": "0.004714500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861343876243000,
+    "values": {
+      "split-dot-999": "0.001955500",
+      "split-sign-999": "0.001835708",
+      "reverse-999-digits": "0.000021041",
+      "charint-9": "0.000610750",
+      "append-999-and-nine": "0.000747042",
+      "parsed-999": "0.004345250"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861343919083000,
+    "values": {
+      "split-dot-999": "0.001794250",
+      "split-sign-999": "0.002104584",
+      "reverse-999-digits": "0.000023584",
+      "charint-9": "0.000678667",
+      "append-999-and-nine": "0.000760875",
+      "parsed-999": "0.004443875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861343960468000,
+    "values": {
+      "split-dot-999": "0.002119458",
+      "split-sign-999": "0.001821584",
+      "reverse-999-digits": "0.000021125",
+      "charint-9": "0.000596584",
+      "append-999-and-nine": "0.000728792",
+      "parsed-999": "0.004280292"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861344004244000,
+    "values": {
+      "split-dot-999": "0.002174500",
+      "split-sign-999": "0.001875459",
+      "reverse-999-digits": "0.000021292",
+      "charint-9": "0.000625875",
+      "append-999-and-nine": "0.000771291",
+      "parsed-999": "0.004580583"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861344046730000,
+    "values": {
+      "split-dot-999": "0.001820875",
+      "split-sign-999": "0.001816417",
+      "reverse-999-digits": "0.000021000",
+      "charint-9": "0.000609667",
+      "append-999-and-nine": "0.000754833",
+      "parsed-999": "0.004970584"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861344090446000,
+    "values": {
+      "split-dot-999": "0.002119833",
+      "split-sign-999": "0.002119250",
+      "reverse-999-digits": "0.000024500",
+      "charint-9": "0.000632666",
+      "append-999-and-nine": "0.000754542",
+      "parsed-999": "0.004767750"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861344133578000,
+    "values": {
+      "split-dot-999": "0.002080292",
+      "split-sign-999": "0.001879833",
+      "reverse-999-digits": "0.000022417",
+      "charint-9": "0.000654750",
+      "append-999-and-nine": "0.000774584",
+      "parsed-999": "0.004497584"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-17",
+    "time_ns": 1796861344176859000,
+    "values": {
+      "split-dot-999": "0.001944542",
+      "split-sign-999": "0.001848583",
+      "reverse-999-digits": "0.000021500",
+      "charint-9": "0.000605416",
+      "append-999-and-nine": "0.000743708",
+      "parsed-999": "0.004691334"
+    },
+    "stderr": ""
+  }
+]

@@ -4078,6 +4078,33 @@ fn plain_parameters(value: &Value, vmark: &Value, budget: &mut usize, depth: usi
     }
 }
 
+// The ordinary binder can also handle a final optional symbol with an implicit
+// nil default. Other optional patterns still go through the public interpreter.
+fn simple_optional_names(pattern: &Value) -> Option<Vec<Value>> {
+    let mut cursor = pattern.clone();
+    let mut names = Vec::new();
+    for _ in 0..128 {
+        let Value::Pair(pair) = cursor else { return None };
+        let (head, tail) = pair.borrow().clone();
+        if let Some([tag, name]) = fixed_fields::<2>(&head) {
+            let Value::Symbol(symbol_name) = &name else { return None };
+            if !named(&tag, "o") || !matches!(tail, Value::Nil)
+                || matches!(symbol_name.as_ref(), "t" | "o" | "apply") {
+                return None;
+            }
+            names.push(name);
+            return Some(names);
+        }
+        let Value::Symbol(symbol_name) = &head else { return None };
+        // A parameter-list suffix headed by `lit` is a literal pattern,
+        // not an ordinary parameter; let the reference evaluator reject it.
+        if matches!(symbol_name.as_ref(), "t" | "o" | "apply" | "lit") { return None; }
+        names.push(head);
+        cursor = tail;
+    }
+    None
+}
+
 fn dispatch_step(e: &Evaluator, name: &str, args: Vec<Value>) -> Step {
     Step::Call(e.globals[name].clone(), args)
 }
@@ -4090,7 +4117,7 @@ fn builtin_literal(
         LiteralCall::Primitive(name) => dispatch_step(evaluator, "applyprim",
             vec![name, operands.clone(), stack.clone(), results.clone(), machine.clone()]),
         LiteralCall::Closure([env, params, body]) => {
-            if plain_environment(env.clone()) && plain_parameters(&params, &evaluator.globals["vmark"], &mut 256, 32) {
+            if plain_environment(env.clone()) && (plain_parameters(&params, &evaluator.globals["vmark"], &mut 256, 32) || simple_optional_names(&params).is_some()) {
                 dispatch_step(evaluator, "applyclo",
                     vec![params, operands.clone(), env, body, stack.clone(), results.clone(), machine.clone()])
             } else {
@@ -5285,6 +5312,29 @@ fn bind_plain_parameters(
     Some(lexical)
 }
 
+#[cfg(test)]
+thread_local! { static OPTIONAL_BIND_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+fn bind_simple_optional(pattern: &Value, arguments: &Value, mut lexical: Value) -> Option<Value> {
+    let names = simple_optional_names(pattern)?;
+    let mut values = arguments.clone();
+    for (index, name) in names.iter().enumerate() {
+        let value = match values {
+            Value::Pair(ref pair) => {
+                let (head, tail) = pair.borrow().clone();
+                values = tail;
+                head
+            }
+            Value::Nil if index + 1 == names.len() => Value::Nil,
+            _ => return None,
+        };
+        lexical = Value::pair(Value::pair(name.clone(), value), lexical);
+    }
+    if !matches!(values, Value::Nil) { return None; }
+    #[cfg(test)] OPTIONAL_BIND_HITS.with(|hits| hits.set(hits.get() + 1));
+    Some(lexical)
+}
+
 fn try_plain_closure_binding(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     if !e.trusted_bundled_dependencies_current() {
         return Ok(None);
@@ -5292,6 +5342,7 @@ fn try_plain_closure_binding(e: &mut Evaluator, args: &[Value]) -> Result<Option
     let [pattern, arguments, lexical, body, stack, results, machine] = args else { return Ok(None) };
     let Some([Value::Nil, globe]) = fixed_fields(machine) else { return Ok(None) };
     let Some(bound) = bind_plain_parameters(pattern, arguments, lexical.clone(), &e.globals["vmark"])
+        .or_else(|| bind_simple_optional(pattern, arguments, lexical.clone()))
     else { return Ok(None) };
     let machine = list([Value::Nil, globe]);
     if let Some(action) = source_body_entry(e, body, &bound, stack, results, &machine) {
@@ -5304,6 +5355,65 @@ fn try_plain_closure_binding(e: &mut Evaluator, args: &[Value]) -> Result<Option
 #[cfg(all(test, rbel_startup_images))]
 mod compiled_plain_closure_binding_tests {
     use super::*;
+
+    #[test]
+    fn simple_optional_binder_preserves_values_and_declines_complex_patterns() {
+        let parse = |text| crate::Reader::new(text).read_one().unwrap();
+        let pattern = parse("(first (o last))");
+        let outer = list([Value::pair(symbol("outer"), symbol("value"))]);
+        let shared = list([symbol("shared")]);
+        let supplied = list([symbol("one"), shared.clone()]);
+        let bound = bind_simple_optional(&pattern, &supplied, outer.clone()).unwrap();
+        let binding = car(&bound).unwrap();
+        assert!(identical(&car(&binding).unwrap(), &symbol("last")));
+        assert!(identical(&cdr(&binding).unwrap(), &shared));
+        assert!(identical(&cdr(&cdr(&bound).unwrap()).unwrap(), &outer));
+        let omitted = bind_simple_optional(&pattern, &list([symbol("one")]), outer).unwrap();
+        assert!(matches!(cdr(&car(&omitted).unwrap()).unwrap(), Value::Nil));
+        assert!(bind_simple_optional(&pattern, &Value::Nil, Value::Nil).is_none());
+        assert!(bind_simple_optional(&pattern, &parse("(one two three)"), Value::Nil).is_none());
+        assert!(bind_simple_optional(&pattern, &parse("(one . two)"), Value::Nil).is_none());
+        for text in ["(lit (o x))", "(a lit (o x))"] {
+            assert!(simple_optional_names(&parse(text)).is_none(), "{}", text);
+        }
+        let optional_lit = parse("((o lit))");
+        assert!(bind_simple_optional(&optional_lit, &list([symbol("value")]), Value::Nil).is_some());
+        for text in ["(first (o last (side-effect)))", "(first (t last pair))", "(first (o (x)))", "(first (o last) extra)", "(first . (o last))"] {
+            assert!(simple_optional_names(&parse(text)).is_none(), "{}", text);
+        }
+        let mutable = parse("(first (o last))");
+        assert!(simple_optional_names(&mutable).is_some());
+        let optional = car(&cdr(&mutable).unwrap()).unwrap();
+        let Value::Pair(optional_tail) = cdr(&optional).unwrap() else { unreachable!() };
+        optional_tail.borrow_mut().1 = list([symbol("late-default")]);
+        assert!(simple_optional_names(&mutable).is_none());
+
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        for machine in [list([symbol("pending"), globe.clone()]), list([Value::Nil, globe, Value::Nil])] {
+            let args = [pattern.clone(), list([symbol("one")]), Value::Nil, symbol("body"),
+                        Value::Nil, Value::Nil, machine];
+            assert!(try_plain_closure_binding(&mut e, &args).unwrap().is_none());
+        }
+        let eval = |e: &mut Evaluator, text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
+        crate::assert_value(&eval(&mut e, "((fn (x (o y)) (list x y)) 'one)"), "(one nil)");
+        crate::assert_value(&eval(&mut e, "((fn (x (o y)) (list x y)) 'one 'two)"), "(one two)");
+        for text in ["((fn (lit (o x)) 'ran) 'value)", "((fn (a lit (o x)) 'ran) 'a 'value)"] {
+            assert!(e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).is_err(), "{}", text);
+        }
+        crate::assert_value(&eval(&mut e, "((fn ((o lit)) lit) 'value)"), "value");
+        crate::assert_value(&eval(&mut e, "(let calls nil (list (split (fn (x) (do (set calls (cons x calls)) (id x 'b))) '(a b c)) calls))"), "(((a) (b c)) (b a))");
+        OPTIONAL_BIND_HITS.with(|hits| hits.set(0));
+        crate::assert_value(&eval(&mut e, "(split (is \\.) \"999\")"), "(\"999\" nil)");
+        if e.trusted_bundled_dependencies_current() {
+            assert!(OPTIONAL_BIND_HITS.with(|hits| hits.get()) > 0, "split uses the optional binder");
+        }
+        if e.trusted_bundled_dependencies_current() {
+            OPTIONAL_BIND_HITS.with(|hits| hits.set(0));
+            crate::assert_value(&eval(&mut e, "(rbel/integer/to-text (rbel/integer/from-text \"999\"))"), "\"999\"");
+            assert!(OPTIONAL_BIND_HITS.with(|hits| hits.get()) > 0, "999 round trip uses the optional binder");
+        }
+    }
 
     #[test]
     fn compiled_plain_closure_binding_keeps_rest_identity_and_live_body() {

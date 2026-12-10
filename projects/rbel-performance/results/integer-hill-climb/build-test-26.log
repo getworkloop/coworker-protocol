@@ -1,0 +1,146 @@
+warning: Git tree '/Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4' has uncommitted changes
+warning: variable does not need to be mutable
+    --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/aot.rs:3032:9
+     |
+3032 |     let mut v_0 = args[0].clone();
+     |         ----^^^
+     |         |
+     |         help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `evaluator`
+    --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/aot.rs:3031:31
+     |
+3031 | ...rence_public_plan_cell(evaluator: &mut Evaluator, args: &[Value]) -...
+     |                           ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_evaluator`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `rbel_repl_word_span_symbol` is never used
+    --> /tmp/nix-shell.NRP9hg/rbel-images.mMat4kJD/compiled.rs:5166:4
+     |
+5166 | fn rbel_repl_word_span_symbol(evaluator: &mut Evaluator, args: &[Value...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `symbol_span_fallback` is never used
+    --> /tmp/nix-shell.NRP9hg/rbel-images.mMat4kJD/compiled.rs:5189:4
+     |
+5189 | fn symbol_span_fallback(evaluator: &mut Evaluator, args: &[Value]) -> ...
+     |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: 4 warnings emitted
+
+
+running 1 test
+test eval::base::aot::compiled_plain_closure_binding_tests::simple_optional_binder_preserves_values_and_declines_complex_patterns ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 369 filtered out; finished in 0.03s
+
+warning: function `install_runtime_blocks` is never used
+  --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/document.rs:70:15
+   |
+70 | pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'...
+   |               ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `start_bel` is never used
+  --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/document.rs:84:15
+   |
+84 | pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Resu...
+   |               ^^^^^^^^^
+
+warning: function `read_forms` is never used
+   --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/document.rs:410:15
+    |
+410 | pub(super) fn read_forms(source: &str, origin: Option<Rc<Source>>,
+    |               ^^^^^^^^^^
+
+warning: function `check_examples_inner` is never used
+   --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/document.rs:445:4
+    |
+445 | fn check_examples_inner(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `check_example_block` is never used
+   --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/document.rs:465:4
+    |
+465 | fn check_example_block(evaluator: &mut Evaluator, body: &str, line: usi...
+    |    ^^^^^^^^^^^^^^^^^^^
+
+warning: associated items `restore_library`, `start_bel`, and `install_reader` are never used
+   --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/eval.rs:361:19
+    |
+275 | impl Evaluator {
+    | -------------- associated items in this implementation
+...
+361 |     pub(super) fn restore_library(document: Document, image: &[u8]) -> ...
+    |                   ^^^^^^^^^^^^^^^
+...
+367 |     fn start_bel(&mut self) -> Result<()> {
+    |        ^^^^^^^^^
+...
+460 |     pub(super) fn install_reader(&mut self) -> Result<()> {
+    |                   ^^^^^^^^^^^^^^
+
+warning: associated items `install_compact_equality`, `bootstrap_core`, and `bootstrap` are never used
+    --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/base.rs:897:29
+     |
+ 896 | impl Evaluator {
+     | -------------- associated items in this implementation
+ 897 |     pub(in super::super) fn install_compact_equality(&mut self) -> Res...
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 911 |     pub(in super::super) fn bootstrap_core(document: Document) -> Resu...
+     |                             ^^^^^^^^^^^^^^
+...
+1018 |     pub(super) fn bootstrap(document: Document) -> Result<Self> {
+     |                   ^^^^^^^^^
+
+warning: function `rbel_repl_word_span_symbol` is never used
+    --> /tmp/nix-shell.NRP9hg/rbel-images.rQGv0tIU/compiled.rs:5166:4
+     |
+5166 | fn rbel_repl_word_span_symbol(evaluator: &mut Evaluator, args: &[Value...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `symbol_span_fallback` is never used
+    --> /tmp/nix-shell.NRP9hg/rbel-images.rQGv0tIU/compiled.rs:5189:4
+     |
+5189 | fn symbol_span_fallback(evaluator: &mut Evaluator, args: &[Value]) -> ...
+     |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `has_generated_native_entries` is never used
+   --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/aot.rs:467:25
+    |
+467 | pub(in super::super) fn has_generated_native_entries() -> bool { !NATIV...
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `collect_numeric` is never used
+  --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/library.rs:50:19
+   |
+49 | impl Evaluator {
+   | -------------- method in this implementation
+50 |     pub(crate) fn collect_numeric(&self, form: &Value, definitions: &mut...
+   |                   ^^^^^^^^^^^^^^^
+
+warning: method `pure_public_closure` is never used
+   --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/closure_regions.rs:648:19
+    |
+484 | impl Evaluator {
+    | -------------- method in this implementation
+...
+648 |     pub(super) fn pure_public_closure(&mut self, source: &Value, globe:...
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: function `characters` is never used
+   --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-4/coworkers/rbel-bootstrap/streams.rs:426:15
+    |
+426 | pub(super) fn characters() -> Value {
+    |               ^^^^^^^^^^
+
+warning: 13 warnings emitted
+
+exit=0
