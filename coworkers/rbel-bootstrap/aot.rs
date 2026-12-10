@@ -2056,7 +2056,6 @@ mod tests {
             evaluator.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
         }
         assert!(evaluator.globals.get("character-store").is_none());
-        assert!(!evaluator.character_guard.as_ref().unwrap().avoids_compiled_lookup(&symbol("character-store"), &evaluator.globals));
         let form = list([symbol("character-indirect"), list([symbol("quote"), Value::Character('🪐')])]);
         let result = evaluator.evaluate_bel(form.clone()).unwrap();
         let planned = matches!(&evaluator.public_plan, Some((source, Some(_), _)) if identical(source, &form));
@@ -2073,9 +2072,8 @@ mod tests {
         let inner = list([symbol("lookup-key"), quote(key.clone()), quote(evaluator.globals["chars"].clone())]);
         let form = list([symbol("car"), inner]);
         let result = evaluator.evaluate_bel(form.clone()).unwrap();
-        let Some((source, Some(plan), _)) = &evaluator.public_plan else { panic!("expected admitted nested public plan") };
+        let Some((source, Some(_), _)) = &evaluator.public_plan else { panic!("expected admitted nested public plan") };
         assert!(identical(source, &form));
-        assert!(!evaluator.character_guard.as_ref().unwrap().avoids_compiled_lookup(plan, &evaluator.globals));
         assert!(identical(&result, &key));
     }
 
@@ -2107,6 +2105,20 @@ mod tests {
         assert!(identical(source, &form));
         assert!(identical(&car(plan).unwrap(), &evaluator.globals["get"]));
         assert!(matches!(first, Value::Pair(_)), "aliased lookup returned no character row");
+        let second = evaluator.evaluate_bel(form).unwrap();
+        assert!(identical(&first, &second));
+    }
+
+    #[test]
+    fn reverse_character_lookup_materializes_and_reuses_entry() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.evaluate_bel(Reader::new("(set lookup-bits gets)").read_one().unwrap()).unwrap();
+        let table = evaluator.globals["chars"].clone();
+        let bits = text_value("11110000100111111001100010000000");
+        let quote = |value| list([symbol("quote"), value]);
+        let form = list([symbol("lookup-bits"), quote(bits), quote(table)]);
+        let first = evaluator.evaluate_bel(form.clone()).unwrap();
+        assert!(matches!(&first, Value::Pair(pair) if identical(&pair.borrow().0, &Value::Character('😀'))), "reverse lookup must materialize the expected entry");
         let second = evaluator.evaluate_bel(form).unwrap();
         assert!(identical(&first, &second));
     }

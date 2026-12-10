@@ -165,6 +165,7 @@ pub(super) struct Evaluator {
     pub(super) trace: Option<super::trace::Trace>,
     pub(super) streams: super::streams::Streams,
     character_guard: Option<character_guard::CharacterGuard>,
+    compiled_character_check: bool,
     character_stream_context: Option<(Value, Value)>,
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
     document: Document,
@@ -672,16 +673,15 @@ impl Evaluator {
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if !base::function_observer::active() {
             if let Some(plan) = self.public_plan(&form) {
-            // A nested host get/gets lacks the Bel caller stack needed to
-            // admit sparse rows. Decline before executing any plan effects.
-            let lookup_target = self.character_guard.as_ref().is_some_and(|guard|
-                !guard.avoids_compiled_lookup(&plan, &self.globals));
-                if !lookup_target {
-                let span = self.trace.as_ref().and_then(|trace| trace.begin("rbel/compiled-entry"));
-                let result = self.eval(plan, &Scope::default(), 0);
-                super::trace::finish(span, if result.is_ok() { "ok" } else { "fallback" });
-                if let Ok(value) = result { return Ok(value); }
-                }
+            // Public plans are effect-free and may be retried in Bel. A
+            // character-table lookup declines at the actual host call, where
+            // its arguments are known, because that call lacks the Bel stack.
+            let span = self.trace.as_ref().and_then(|trace| trace.begin("rbel/compiled-entry"));
+            let previous = std::mem::replace(&mut self.compiled_character_check, true);
+            let result = self.eval(plan, &Scope::default(), 0);
+            self.compiled_character_check = previous;
+            super::trace::finish(span, if result.is_ok() { "ok" } else { "fallback" });
+            if let Ok(value) = result { return Ok(value); }
             }
         }
         let evaluator = self.globals.get("bootstrap-evaluator").cloned()
