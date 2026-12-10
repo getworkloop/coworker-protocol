@@ -1,10 +1,11 @@
 # Characters and code points
 
-RBel supports characters from languages around the world, including Unicode
-characters beyond the initial `chars` table. Programs can construct and inspect
-characters by Unicode code point, including unpaired surrogates. These operations
-accept and return integers, including compact integers for large code points.
-An RBel string is a list of characters.
+RBel supports characters from languages around the world. The initial `chars`
+table includes Latin-1 characters, and RBel can also represent Unicode code
+points beyond that table. Programs can construct a character from an integer
+code point and retrieve its code point as an integer. This includes surrogate
+code points, which can be retained even when unpaired. An RBel string is a
+list of characters.
 
 `rbel/char-from-codepoint` accepts an integer from 0 through 1,114,111
 (U+10FFFF). It reports an error for negative, nonintegral, or out-of-range
