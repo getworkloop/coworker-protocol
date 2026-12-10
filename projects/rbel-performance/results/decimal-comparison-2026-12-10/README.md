@@ -33,9 +33,21 @@ Five alternating pairs each for the nano, graph micro, 1 ms, graph, text,
 and source-matching documents found no case with a median regression above
 10% in at least four of five pairs. [Raw samples](neighboring-buckets.json).
 These samples did not include a separate A/A cohort for each document. The
-full native suite passed once (411 tests); the Wasm numeric suite passed
-(38 tests). The complete benchmark suite and five full correctness-suite
-timings were not run.
+full native suite passed (411 tests), as did the Wasm numeric suite (38 tests).
+
+The complete benchmark runner subsequently passed five native correctness
+runs, median 142.32 s (range 123.89–166.15 s), and collected all benchmark
+buckets. The [candidate report](full-175-report.txt) and [baseline report](full-baseline-report.txt)
+were collected in separate cohorts under changing load and are not paired;
+many unrelated cases were slower in the candidate cohort. The full candidate
+report shows decimal comparison at 2.127 ms, above the 1 ms target. For the
+newly missed targets, the existing alternating samples showed changes of
+4.3% for `bel-pcase-number` (baseline drift 9.8%), -3.6% for
+`authorize-gm-read-resource-lock-err`, and +0.6% for `prs-nested-string-256`.
+Five alternating startup replays showed a -1.7% median change against 10.9%
+baseline drift (three A/A pairs); [raw replay samples](startup-paired.json)
+also include the other workflow phases. These results do not establish
+absence of smaller regressions.
 
 Samples were serial and alternated baseline/candidate order; five or six
 baseline/baseline pairs estimated variation. [Raw samples](paired.json) are

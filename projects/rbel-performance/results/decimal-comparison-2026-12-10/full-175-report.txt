@@ -1,0 +1,148 @@
+Run 1: 150.07 s
+Run 2: 166.15 s
+Run 3: 138.21 s
+Run 4: 142.32 s
+Run 5: 123.89 s
+Suite median 142.32 s (range 123.89–166.15 s)
+
+Target tier 0-nano (median and range, ns/op)
+bel-catch-throw 167.000000 (125.000000–542.000000) [meets target]
+bel-continuation-dynamic-abort 208.000000 (125.000000–250.000000) [meets target]
+bel-list-allocation 1700.000000 (1550.000000–2258.000000) [meets target]
+bel-two-parameter-call 963.000000 (800.000000–1062.000000) [meets target]
+bootstrap-closure-calls 233.000000 (205.000000–267.000000) [meets target]
+bootstrap-reduce-join-two 386.000000 (363.000000–471.000000) [meets target]
+bootstrap-some-no-one 237.000000 (221.000000–368.000000) [meets target]
+exact-compact-decimal-predicate 8259.000000 (6641.000000–10749.000000) [meets target]
+exact-compact-integer-predicate 7749.000000 (6361.000000–8580.000000) [meets target]
+launch-apply-or 125.000000 (108.000000–138.000000) [meets target]
+private-branch-operands-true 271.000000 (252.000000–316.000000) [meets target]
+public-get-first-id 834.000000 (708.000000–1083.000000) [meets target]
+runtime-append-eight 945.000000 (855.000000–1179.000000) [meets target]
+scope-overflow-miss-prepared 62.000000 (57.000000–76.000000) [meets target]
+vm-captured-fixed-one 109.000000 (98.000000–134.000000) [meets target]
+vm-captured-fixed-two 166.000000 (143.000000–203.000000) [meets target]
+vm-captured-rest-three 195.000000 (184.000000–230.000000) [meets target]
+vm-captured-rest-two 165.000000 (146.000000–206.000000) [meets target]
+vm-uncaptured-fixed-one 113.000000 (97.000000–133.000000) [meets target]
+vm-uncaptured-fixed-two 121.000000 (108.000000–160.000000) [meets target]
+vm-uncaptured-rest-three 181.000000 (152.000000–193.000000) [meets target]
+vm-uncaptured-rest-two 142.000000 (123.000000–169.000000) [meets target]
+
+Target tier 0-micro (median and range, µs/op)
+append-prefix-512 43.583000 (43.486000–47.167000) [meets target]
+bel-add-fractions 72.917000 (71.500000–88.916000) [meets target]
+bel-add-integers 5.583000 (5.125000–5.833000) [meets target]
+bel-append-eight 1.708000 (1.708000–2.167000) [meets target]
+bel-compare-integers 2.000000 (1.833000–2.167000) [meets target]
+bel-compare-ratios 2.667000 (2.291000–3.000000) [meets target]
+bel-dedup-characters 12.916000 (12.209000–15.834000) [meets target]
+bel-find-closure-predicate 3.792000 (3.625000–18.583000) [meets target]
+bel-format-fraction 19.250000 (18.667000–21.042000) [meets target]
+bel-format-integer 19.667000 (19.666000–21.917000) [meets target]
+bel-keep-rem-predicate-dynamic 123.602000 (117.242000–153.562000) [meets target]
+bel-list-traversal-16 10.444000 (9.681000–11.861000) [meets target]
+bel-list-traversal-32 19.653000 (18.320000–26.764000) [meets target]
+bel-list-traversal-8 5.639000 (5.319000–6.292000) [meets target]
+bel-map-two-lists 14.791000 (14.458000–16.709000) [meets target]
+bel-nof-rand-ten 140.084000 (124.834000–325.459000) [meets target]
+bel-pcase-number 1193.986000 (1052.847000–1547.167000) [exceeds target]
+bel-put-comparator-dynamic 87.129000 (81.842000–104.296000) [meets target]
+bel-put-eight 682.329000 (652.537000–734.063000) [meets target]
+bel-put-eight-dynamic 757.592000 (703.700000–812.729000) [meets target]
+bel-read-bracket-shorthand 140.500000 (134.708000–190.333000) [meets target]
+bel-read-decimal 32.375000 (31.833000–35.542000) [meets target]
+bel-reader-checked-example 78.254000 (66.829000–97.367000) [meets target]
+bel-set-generalized-place 394.917000 (385.667000–421.833000) [meets target]
+bel-sort-by-length 2.375000 (2.291000–3.166000) [meets target]
+bel-sort-integers 2.833000 (2.750000–3.208000) [meets target]
+bel-string-concatenation-25 62.000000 (61.000000–66.833000) [meets target]
+bel-string-concatenation-5 16.208000 (16.083000–17.542000) [meets target]
+bel-tokenize-words 14.375000 (14.208000–16.709000) [meets target]
+bootstrap-map-car-two 3.647000 (3.456000–3.864000) [meets target]
+bootstrap-nested-arguments 140.686000 (129.577000–162.087000) [meets target]
+captured-list-push-8 3893.416000 (3708.666000–4739.834000) [exceeds target]
+captured-list-set-8 2094.292000 (1877.750000–2353.250000) [exceeds target]
+dungeon-checkpoint-range 198.725000 (188.960000–254.110000) [meets target]
+dungeon-demo-read-lock-err 628.704000 (511.808000–1226.612000) [meets target]
+dungeon-find-record 546.340000 (440.998000–677.496000) [meets target]
+dungeon-find-record-dynamic-err 594.898000 (478.042000–701.960000) [meets target]
+dungeon-find-record-lock-err 578.367000 (485.858000–1090.883000) [meets target]
+dungeon-format-multiline-narration 44.667000 (43.500000–47.958000) [meets target]
+dungeon-prs-roller-request-id 140.834000 (132.250000–268.792000) [meets target]
+dungeon-record-version-lte-checkpoint 143.954000 (134.871000–221.500000) [meets target]
+dungeon-session-binding-dynamic 357.854000 (318.102000–602.137000) [meets target]
+exact-complex-multiply 599.722000 (505.154000–1311.957000) [meets target]
+exact-component-pop-control 521.606000 (475.598000–631.815000) [meets target]
+exact-decimal-add 594.564000 (526.842000–792.185000) [meets target]
+exact-decimal-compare 2126.568000 (1804.048000–3044.569000) [exceeds target]
+exact-decimal-expansion-power-100 627.294000 (569.242000–831.390000) [meets target]
+exact-decimal-expansion-power-8 625.756000 (508.348000–971.263000) [meets target]
+exact-decimal-first-component-thousandth 660.460000 (632.217000–938.702000) [meets target]
+exact-integer-first-component-1000 634.083000 (609.762000–850.390000) [meets target]
+exact-large-integer-cancellation 583.415000 (482.993000–791.350000) [meets target]
+exact-mixed-integer-decimal-add 543.750000 (492.200000–831.048000) [meets target]
+exact-nonterminating-fraction 617.810000 (516.577000–856.159000) [meets target]
+increment-seven-dynamic 57.080000 (50.298000–63.979000) [meets target]
+increment-thirty-one-dynamic 55.598000 (54.371000–64.860000) [meets target]
+integer-roundtrip-1000 784.584000 (500.375000–949.083000) [meets target]
+integer-roundtrip-999 3696.209000 (3360.833000–4063.666000) [exceeds target]
+integer-roundtrip-negative-large 739.542000 (721.334000–814.625000) [meets target]
+launch-cons-list 1.100000 (1.079000–2.729000) [meets target]
+launch-destructure 3.538000 (3.450000–4.975000) [meets target]
+len-eight-symbols-dynamic 171.162000 (127.342000–259.425000) [meets target]
+loaded-sequential-writes 556.779000 (498.646000–624.083000) [meets target]
+loaded-two-writes-dynamic 365.664000 (348.956000–391.525000) [meets target]
+loaded-two-writes-withs-dynamic 730.399000 (694.347000–787.584000) [meets target]
+loaded-writer-dynamic 227.074000 (216.120000–234.780000) [meets target]
+private-and-transformer-two 0.259000 (0.239000–0.282000) [meets target]
+public-get-last-default 2.959000 (2.875000–3.292000) [meets target]
+public-get-last-id 1.333000 (1.292000–1.917000) [meets target]
+pure-loaded-withs-dynamic 289.172000 (251.060000–323.584000) [meets target]
+
+Target tier 1ms (median and range, ms/op)
+authorize-gm-read-resource-lock-err 2.324977 (2.187415–2.370075) [exceeds buffer]
+dungeon-read-resource-lock-err 2.727531 (2.548262–3.203521) [exceeds buffer]
+format-string-256 0.057667 (0.055333–0.060666) [meets target]
+prs-nested-string-256 2.211834 (1.794583–2.900292) [exceeds buffer]
+prs-nested-string-64 0.639208 (0.550167–1.090625) [meets target]
+prs-proposal-history-one 1.101042 (1.005625–1.146625) [uses buffer]
+prs-proposal-history-three 4.990667 (4.648417–5.515250) [exceeds buffer]
+prs-proposal-thread-key 0.538291 (0.443375–0.845792) [meets target]
+prs-string-64 39.068416 (34.773625–50.251834) [exceeds buffer]
+read-text-single-byte 3.315875 (2.961250–3.594084) [exceeds buffer]
+read-text-small-616 810.683167 (682.407500–945.472708) [exceeds buffer]
+repl-checked-single 0.430041 (0.353917–0.578750) [meets target]
+repl-checked-submission 13.506792 (12.720000–18.158875) [exceeds buffer]
+repl-example-paste 0.641937 (0.571617–0.699633) [meets target]
+source-match-early-1006 0.551958 (0.519625–0.595667) [meets target]
+source-match-late-1006 80.969416 (74.508459–90.810417) [exceeds buffer]
+
+Target tier 10ms (median and range, ms/op)
+read-text-large-2048 3042.017833 (2747.154500–3372.708166) [exceeds target]
+
+Target tier 20ms (median and range, ms/op)
+bel-stdin-peek 20.474833 (16.603458–22.629167) [uses buffer]
+bel-stdin-rdc 22.333375 (18.055000–29.624875) [uses buffer]
+bel-stdin-read 22.220084 (18.319458–30.833375) [uses buffer]
+cold-add-and-print 22.408166 (15.527500–26.290041) [uses buffer]
+cold-print-integer 23.067417 (16.722708–23.751416) [uses buffer]
+cold-read-and-print-decimal 24.015959 (16.842209–28.506750) [uses buffer]
+cold-startup 22.279000 (18.270875–27.997292) [uses buffer]
+examine_bell 81.000000 (65.000000–111.000000) [exceeds buffer]
+leave_crypt 90.000000 (73.000000–111.000000) [exceeds buffer]
+
+Target tier 100ms (median and range, ms/op)
+No workloads assigned.
+
+Target tier 1s (median and range, s/op)
+startup 1.294000 (1.077000–1.843000) [exceeds target]
+
+Target tier 10s (median and range, s/op)
+No workloads assigned.
+
+Target tier 1min (median and range, s/op)
+load_prepared_adventure 2.612000 (2.384000–3.359000) [meets target]
+
+Tracking tier long (median and range, s/op)
+No workloads assigned.
