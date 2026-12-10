@@ -11,6 +11,7 @@ def emit(message):
 for line in sys.stdin:
     request = json.loads(line)
     method = request['method']
+    print('fixture received ' + method, file=sys.stderr, flush=True)
     if method == 'initialize':
         assert request['params']['clientInfo']['name'] == 'rbel'
         emit({'id': request['id'], 'result': {'ready': True}})
