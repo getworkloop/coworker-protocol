@@ -703,7 +703,7 @@ mod tests {
     #[test]
     fn region_inspects_quoted_callable_bodies() {
         let (guard, _, _, _) = fixture();
-        let source = crate::Reader::new("(lit clo nil nil (let f '(lit clo nil nil (get (rbel/char-from-codepoint \"1F600\") chars)) (f)))").read_one().unwrap();
+        let source = crate::Reader::new("(lit clo nil nil (let f '(lit clo nil nil (get (rbel/char-from-codepoint (rbel/integer/from-text \"128512\")) chars)) (f)))").read_one().unwrap();
         assert!(!guard.region_avoids_lookup(&source, &Value::Nil, &super::super::GlobalBindings::default()));
     }
 

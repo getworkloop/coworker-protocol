@@ -1,34 +1,34 @@
 # Characters and code points
 
 RBel programs can construct and inspect characters by Unicode code point. These
-operations accept and return hexadecimal text, avoiding a large unary integer
-for characters outside the Basic Multilingual Plane. They operate on RBel
-characters; a string is a list of those characters.
+operations accept and return integers, including compact integers for large
+code points. They operate on RBel characters; a string is a list of those
+characters.
 
-`rbel/char-from-codepoint` accepts one to six hexadecimal digits, in either
-case, without a prefix. It returns the character for a code point from `0`
-through `10FFFF` and reports an error for malformed or out-of-range input.
-`rbel/char-codepoint` takes a character and returns uppercase hexadecimal text
-without leading zeros.
+`rbel/char-from-codepoint` accepts an integer from 0 through 1,114,111
+(U+10FFFF). It reports an error for negative, nonintegral, or out-of-range
+values. `rbel/char-codepoint` takes a character and returns its exact integer
+code point.
 
 ```rbel example
-(rbel/char-codepoint (rbel/char-from-codepoint "1f600"))
-=> "1F600"
+(rbel/integer/to-text
+  (rbel/char-codepoint (rbel/char-from-codepoint (rbel/integer/from-text "128512"))))
+=> "128512"
 
-(rbel/char-codepoint (rbel/char-from-codepoint "000041"))
-=> "41"
+(rbel/integer/to-text (rbel/char-codepoint (rbel/char-from-codepoint (rbel/integer/from-text "65"))))
+=> "65"
 ```
 
-Surrogate code points from `D800` through `DFFF` can also be retained and
+Surrogate code points from U+D800 through U+DFFF can also be retained and
 inspected as RBel characters. They are not Unicode scalar values and cannot be
 encoded as ordinary UTF-8. A text output or host boundary that requires UTF-8
 can therefore report an error; constructing one does not replace or discard it.
 
 ```rbel example
-(let chars (list (rbel/char-from-codepoint "D800")
-                 (rbel/char-from-codepoint "DFFF"))
-  (list (type (car chars)) (rbel/char-codepoint (cadr chars))))
-=> (char "DFFF")
+(let chars (list (rbel/char-from-codepoint (rbel/integer/from-text "55296"))
+                 (rbel/char-from-codepoint (rbel/integer/from-text "57343")))
+  (list (type (car chars)) (rbel/integer/to-text (rbel/char-codepoint (cadr chars)))))
+=> (char "57343")
 ```
 
 With the standard `chars` table, two-argument `get` and `gets` can obtain stable,

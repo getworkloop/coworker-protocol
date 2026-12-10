@@ -2034,14 +2034,14 @@ mod tests {
         let closure = evaluator.evaluate_bel(Reader::new(function).read_one().unwrap()).unwrap();
         let globe = evaluator.globals["globe"].clone();
         assert!(matches!(evaluator.fast_library(&[closure, list([Value::Character('🛸')]), Value::Nil, globe]).unwrap(), Value::Nil));
-        let source = format!("({function} (rbel/char-from-codepoint \"1F6F8\"))");
+        let source = format!("({function} (rbel/char-from-codepoint (rbel/integer/from-text \"128760\")))");
         assert!(matches!(evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap(), Value::Pair(_)));
     }
 
     #[test]
     fn quoted_callable_character_lookup_declines_region_and_returns_row() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let function = "(fn () (let f '(lit clo nil nil (get (rbel/char-from-codepoint \"1F600\") chars)) (f)))";
+        let function = "(fn () (let f '(lit clo nil nil (get (rbel/char-from-codepoint (rbel/integer/from-text \"128512\")) chars)) (f)))";
         let closure = evaluator.evaluate_bel(Reader::new(function).read_one().unwrap()).unwrap();
         let globe = evaluator.globals["globe"].clone();
         assert!(matches!(evaluator.fast_library(&[closure, Value::Nil, Value::Nil, globe]).unwrap(), Value::Nil));

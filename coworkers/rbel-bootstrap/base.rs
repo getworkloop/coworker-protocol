@@ -541,24 +541,38 @@ impl Primitive {
         let second = args.get(1).unwrap_or(&Value::Nil);
         match self {
             Self::CharFromCodepoint => {
-                let input = super::super::document_repl::bel_text(first.clone())
-                    .map_err(|_| "rbel/char-from-codepoint expects hexadecimal text".to_string())?;
-                if input.is_empty() || input.len() > 6 || !input.bytes().all(|b| b.is_ascii_hexdigit()) {
-                    return Err("rbel/char-from-codepoint expects one to six hexadecimal digits".into());
+                let number = exact_number(first, 100_000)
+                    .ok_or("rbel/char-from-codepoint expects an integer")?;
+                let (imaginary_negative, imaginary, imaginary_denominator) = number.imaginary.parts();
+                let (negative, digits, denominator) = number.real.parts();
+                if imaginary_negative || imaginary != "0" || imaginary_denominator != "1" || negative || denominator != "1" {
+                    return Err("rbel/char-from-codepoint expects a nonnegative integer".into());
                 }
-                let codepoint = u32::from_str_radix(&input, 16).map_err(|_| "invalid code point")?;
+                let codepoint = digits.parse::<u32>().ok().filter(|n| *n <= 0x10ffff)
+                    .ok_or("rbel/char-from-codepoint: code point exceeds U+10FFFF")?;
                 if (0xD800..=0xDFFF).contains(&codepoint) {
                     return Ok(Value::Surrogate(codepoint as u16));
                 }
-                let character = char::from_u32(codepoint)
-                    .ok_or("rbel/char-from-codepoint: code point exceeds U+10FFFF")?;
-                Ok(Value::Character(character))
+                Ok(Value::Character(char::from_u32(codepoint).ok_or("invalid code point")?))
             }
-            Self::CharCodepoint => match first {
-                Value::Character(character) => Ok(text_value(&format!("{:X}", *character as u32))),
-                Value::Surrogate(character) => Ok(text_value(&format!("{character:X}"))),
-                _ => Err("rbel/char-codepoint expects a character".into()),
-            },
+            Self::CharCodepoint => {
+                let codepoint = match first {
+                    Value::Character(character) => *character as u32,
+                    Value::Surrogate(character) => *character as u32,
+                    _ => return Err("rbel/char-codepoint expects a character".into()),
+                };
+                let digits = codepoint.to_string();
+                if codepoint < 1000 {
+                    let numerator = list(std::iter::repeat_n(symbol("t"), codepoint as usize));
+                    let one = list([symbol("t")]);
+                    Ok(list([symbol("lit"), symbol("num"),
+                        list([symbol("+"), numerator, one.clone()]),
+                        list([symbol("+"), Value::Nil, one])]))
+                } else {
+                    Ok(list([symbol("lit"), symbol("num"), symbol("foreign"), symbol("integer"),
+                        list([symbol("foreign-integer"), text_value(&digits)])]))
+                }
+            }
             Self::Id => Ok(Value::truth(identical(first, second))),
             Self::Type => Ok(first.type_symbol()),
             Self::Car | Self::Cdr => pair_field(first, self == Self::Car),
@@ -2479,34 +2493,37 @@ mod tests {
     #[test]
     fn codepoints_round_trip_and_invalid_inputs_fail() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        for (spelling, expected) in [("0", '\0'), ("41", 'A'), ("E9", 'é'),
-            ("20AC", '€'), ("1F600", '😀'), ("10FFFF", '\u{10ffff}')] {
-            let character = Primitive::CharFromCodepoint.call(&mut evaluator, &[text_value(spelling)]).unwrap();
+        let number = |e: &mut Evaluator, text: &str| e.evaluate_bel(Reader::new(&format!("(rbel/integer/from-text \"{text}\")")).read_one().unwrap()).unwrap();
+        for (spelling, expected) in [("0", '\0'), ("65", 'A'), ("233", 'é'),
+            ("8364", '€'), ("55295", '\u{d7ff}'), ("57344", '\u{e000}'),
+            ("128512", '😀'), ("1114111", '\u{10ffff}')] {
+            let input = number(&mut evaluator, spelling);
+            let character = Primitive::CharFromCodepoint.call(&mut evaluator, &[input]).unwrap();
             assert!(identical(&character, &Value::Character(expected)), "{spelling}");
             let result = Primitive::CharCodepoint.call(&mut evaluator, &[character]).unwrap();
-            assert_eq!(super::super::super::document_repl::bel_text(result).unwrap(), spelling);
+            let value = exact_number(&result, 100_000).unwrap();
+            assert_eq!(value.real.parts(), (false, spelling.to_string(), "1".into()));
         }
-        for spelling in ["", "110000", "xyz", "0x41", " 41", "1000000"] {
-            assert!(Primitive::CharFromCodepoint.call(&mut evaluator, &[text_value(spelling)]).is_err(), "{spelling}");
+        for spelling in ["-1", "1114112", "99999999999999999999999999999"] {
+            let input = number(&mut evaluator, spelling);
+            assert!(Primitive::CharFromCodepoint.call(&mut evaluator, &[input]).is_err(), "{spelling}");
         }
-        let lower = Primitive::CharFromCodepoint.call(&mut evaluator, &[text_value("1f600")]).unwrap();
-        assert!(identical(&lower, &Value::Character('😀')));
+        assert!(Primitive::CharFromCodepoint.call(&mut evaluator, &[text_value("65")]).is_err());
+        let fraction = evaluator.evaluate_bel(Reader::new("(/ (rbel/integer/from-text \"1\") (rbel/integer/from-text \"2\"))").read_one().unwrap()).unwrap();
+        assert!(Primitive::CharFromCodepoint.call(&mut evaluator, &[fraction]).is_err());
         assert!(Primitive::CharCodepoint.call(&mut evaluator, &[symbol("not-a-character")]).is_err());
     }
 
     #[test]
     fn surrogate_codepoints_are_characters_in_ordinary_strings() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let run = |evaluator: &mut Evaluator, source: &str| {
-            evaluator.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap()
-        };
-        for (spelling, code) in [("D800", 0xD800), ("DFFF", 0xDFFF)] {
-            let character = run(&mut evaluator, &format!("(rbel/char-from-codepoint \"{spelling}\")"));
+        let run = |e: &mut Evaluator, source: &str| e.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
+        for (spelling, code) in [("55296", 0xD800), ("57343", 0xDFFF)] {
+            let character = run(&mut evaluator, &format!("(rbel/char-from-codepoint (rbel/integer/from-text \"{spelling}\"))"));
             assert!(identical(&character, &Value::Surrogate(code)));
             assert!(identical(&Primitive::Type.call(&mut evaluator, &[character.clone()]).unwrap(), &symbol("char")));
-            let result = Primitive::CharCodepoint.call(&mut evaluator, &[character.clone()]).unwrap();
-            assert_eq!(super::super::super::document_repl::bel_text(result).unwrap(), spelling);
-            assert!(identical(&character, &Value::Surrogate(code)));
+            let result = Primitive::CharCodepoint.call(&mut evaluator, &[character]).unwrap();
+            assert_eq!(exact_number(&result, 100_000).unwrap().real.parts(), (false, spelling.to_string(), "1".into()));
         }
         for items in [vec![Value::Surrogate(0xD800), Value::Surrogate(0xDFFF)],
             vec![Value::Character('a'), Value::Surrogate(0xD800), Value::Character('😀')],
@@ -2517,8 +2534,8 @@ mod tests {
             assert_eq!(actual.len(), items.len());
             assert!(actual.iter().zip(items.iter()).all(|(a,b)| identical(a,b)));
         }
-        let result = run(&mut evaluator, "(let s (list (rbel/char-from-codepoint \"D800\") (rbel/char-from-codepoint \"DFFF\")) (rbel/char-codepoint (cadr s)))");
-        assert_eq!(super::super::super::document_repl::bel_text(result).unwrap(), "DFFF");
+        let result = run(&mut evaluator, "(let s (list (rbel/char-from-codepoint (rbel/integer/from-text \"55296\")) (rbel/char-from-codepoint (rbel/integer/from-text \"57343\"))) (rbel/integer/to-text (rbel/char-codepoint (cadr s))))");
+        assert_eq!(super::super::super::document_repl::bel_text(result).unwrap(), "57343");
     }
 
     #[test]
