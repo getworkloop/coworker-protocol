@@ -1,0 +1,50 @@
+# Compact decimal comparison, 2026-12-10
+
+The baseline is optimized native `main` at `482a09d0`. The candidate adds a
+VM shortcut for the canonical public `real` predicate on compact numbers,
+using the existing library and dynamic-stack guards. It declines changed
+bindings, invalid inputs, resource-limit errors, and noncompact values.
+
+The checked [stage workload](stages.rbel.md) prepares `0.25` and `0.5`, then
+times 100 calls per sample. `public-less` is the public `<` expression;
+`public-bin-less`, `public-real`, and `native-less` are diagnostic paths,
+not an additive decomposition. The standard microbenchmark document supplies
+the independent `exact-decimal-compare` and guardrail measurements.
+
+| Workload | Baseline median | Candidate median | Median paired change | Improved pairs | A/A median absolute drift |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stage public `<` | 7.46 ms | 4.10 ms | -40.1% | 10/10 | 12.8% |
+| Existing decimal comparison | 5.43 ms | 3.16 ms | -41.8% | 5/5 | 15.9% |
+
+Samples were serial and alternated baseline/candidate order; five or six
+baseline/baseline pairs estimated variation. [Raw samples](paired.json) are
+seconds per operation. Other tests were heavily loading the machine, so the
+absolute times and unrelated guardrails are noisy. In particular, this run
+does not establish whether smaller arithmetic and formatting regressions are
+absent; repeat those guardrails when load permits. The separate
+[batched guardrail screen](guardrails-screen.json) used an earlier version of
+the same shortcut, so it is diagnostic rather than final-candidate evidence.
+
+A six-second macOS `sample` profile of 5,000 checked `<` calls in the baseline
+showed substantial time in evaluator dispatch, compact-candidate scans,
+and value allocation and release. The [raw profile](baseline-profile.sample.txt.gz)
+is retained alongside these results. Separate five-sample stage medians before
+the competing load rose were 2.36 ms for public `<`, 409 µs for public `real`,
+and 8.1 µs for the native comparison call. These stages include their own
+evaluator overhead; they are not a timing decomposition.
+
+An earlier experiment replaced the Bel predicate's imaginary-part check with
+a direct primitive call. Its median improvement was 3.3%, below the observed
+7.3% baseline drift, and it was discarded. The current shortcut is specific
+to the public `real` predicate and requires review of that host boundary.
+
+Both binaries were built before timing with `build.sh` under the same dev
+shell. SHA-256: baseline `06417f1529302046bb85d2a18f31f305facde8a3f0d697cac904f5670baedd05`;
+candidate `5c9d157b08776dd593b234983e037b02ad86d1084f162e2b8b8413ea37b5bdf3`.
+The candidate binary reflects the code in this change; the added tests do not
+change the executable. Run a sample with:
+
+```sh
+rbel --benchmark projects/rbel-performance/results/decimal-comparison-2026-12-10/stages.rbel.md
+rbel --benchmark areas/rbel/benchmark-0-micro.rbel.md
+```

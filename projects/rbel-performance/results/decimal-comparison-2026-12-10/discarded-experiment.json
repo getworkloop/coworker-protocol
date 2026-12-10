@@ -1,0 +1,262 @@
+{
+  "aa": [
+    [
+      {
+        "public-less": 0.002780044,
+        "public-bin-less": 0.002696575,
+        "public-real": 0.00054272,
+        "native-less": 9.83e-06,
+        "decimal-recognition": 7.808e-06
+      },
+      {
+        "public-less": 0.002928564,
+        "public-bin-less": 0.002881137,
+        "public-real": 0.00052272,
+        "native-less": 1.0952e-05,
+        "decimal-recognition": 7.307e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.00306688,
+        "public-bin-less": 0.002589482,
+        "public-real": 0.000491213,
+        "native-less": 9.331e-06,
+        "decimal-recognition": 6.808e-06
+      },
+      {
+        "public-less": 0.002633554,
+        "public-bin-less": 0.002515758,
+        "public-real": 0.000516749,
+        "native-less": 1.0143e-05,
+        "decimal-recognition": 7.103e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.003178575,
+        "public-bin-less": 0.00309487,
+        "public-real": 0.000633137,
+        "native-less": 1.1514e-05,
+        "decimal-recognition": 8.379e-06
+      },
+      {
+        "public-less": 0.003398987,
+        "public-bin-less": 0.005457643,
+        "public-real": 0.001091128,
+        "native-less": 1.0883e-05,
+        "decimal-recognition": 7.81e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.005015828,
+        "public-bin-less": 0.004162671,
+        "public-real": 0.000750285,
+        "native-less": 1.0615e-05,
+        "decimal-recognition": 7.722e-06
+      },
+      {
+        "public-less": 0.004105969,
+        "public-bin-less": 0.003225745,
+        "public-real": 0.000645827,
+        "native-less": 1.519e-05,
+        "decimal-recognition": 1.2451e-05
+      }
+    ],
+    [
+      {
+        "public-less": 0.003056529,
+        "public-bin-less": 0.002570917,
+        "public-real": 0.000479667,
+        "native-less": 9.42e-06,
+        "decimal-recognition": 6.683e-06
+      },
+      {
+        "public-less": 0.002819653,
+        "public-bin-less": 0.002438127,
+        "public-real": 0.000454149,
+        "native-less": 8.788e-06,
+        "decimal-recognition": 6.4e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.002491908,
+        "public-bin-less": 0.002244347,
+        "public-real": 0.000414892,
+        "native-less": 8.785e-06,
+        "decimal-recognition": 6.306e-06
+      },
+      {
+        "public-less": 0.002418066,
+        "public-bin-less": 0.002279777,
+        "public-real": 0.000456066,
+        "native-less": 8.649e-06,
+        "decimal-recognition": 6.25e-06
+      }
+    ]
+  ],
+  "paired": [
+    [
+      {
+        "public-less": 0.002594063,
+        "public-bin-less": 0.002428353,
+        "public-real": 0.00045266,
+        "native-less": 9.031e-06,
+        "decimal-recognition": 6.46e-06
+      },
+      {
+        "public-less": 0.002614613,
+        "public-bin-less": 0.002507335,
+        "public-real": 0.00046483,
+        "native-less": 9.786e-06,
+        "decimal-recognition": 6.732e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.002648104,
+        "public-bin-less": 0.002253575,
+        "public-real": 0.000415157,
+        "native-less": 8.107e-06,
+        "decimal-recognition": 5.912e-06
+      },
+      {
+        "public-less": 0.002783776,
+        "public-bin-less": 0.002604475,
+        "public-real": 0.000477898,
+        "native-less": 1.1339e-05,
+        "decimal-recognition": 6.685e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.002256944,
+        "public-bin-less": 0.002122683,
+        "public-real": 0.0004289,
+        "native-less": 8.161e-06,
+        "decimal-recognition": 5.835e-06
+      },
+      {
+        "public-less": 0.002544765,
+        "public-bin-less": 0.002257082,
+        "public-real": 0.000455835,
+        "native-less": 9.115e-06,
+        "decimal-recognition": 6.394e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.002667724,
+        "public-bin-less": 0.00277726,
+        "public-real": 0.000501455,
+        "native-less": 9.272e-06,
+        "decimal-recognition": 6.701e-06
+      },
+      {
+        "public-less": 0.002612563,
+        "public-bin-less": 0.00252304,
+        "public-real": 0.000470948,
+        "native-less": 9.89e-06,
+        "decimal-recognition": 6.846e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.002803647,
+        "public-bin-less": 0.002489616,
+        "public-real": 0.000462598,
+        "native-less": 9.625e-06,
+        "decimal-recognition": 6.349e-06
+      },
+      {
+        "public-less": 0.002567133,
+        "public-bin-less": 0.002285743,
+        "public-real": 0.000425537,
+        "native-less": 8.904e-06,
+        "decimal-recognition": 6.159e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.002855696,
+        "public-bin-less": 0.002782686,
+        "public-real": 0.000513299,
+        "native-less": 9.861e-06,
+        "decimal-recognition": 7.123e-06
+      },
+      {
+        "public-less": 0.002728432,
+        "public-bin-less": 0.002512394,
+        "public-real": 0.000521665,
+        "native-less": 9.659e-06,
+        "decimal-recognition": 7.087e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.002906876,
+        "public-bin-less": 0.002623991,
+        "public-real": 0.000481219,
+        "native-less": 8.751e-06,
+        "decimal-recognition": 6.322e-06
+      },
+      {
+        "public-less": 0.002617973,
+        "public-bin-less": 0.002291452,
+        "public-real": 0.000426496,
+        "native-less": 8.668e-06,
+        "decimal-recognition": 6.195e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.002876017,
+        "public-bin-less": 0.002763,
+        "public-real": 0.000523017,
+        "native-less": 1.0661e-05,
+        "decimal-recognition": 7.107e-06
+      },
+      {
+        "public-less": 0.002482671,
+        "public-bin-less": 0.002318752,
+        "public-real": 0.000442699,
+        "native-less": 8.818e-06,
+        "decimal-recognition": 6.317e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.002762276,
+        "public-bin-less": 0.002390616,
+        "public-real": 0.000433985,
+        "native-less": 8.425e-06,
+        "decimal-recognition": 6.063e-06
+      },
+      {
+        "public-less": 0.002515799,
+        "public-bin-less": 0.002547127,
+        "public-real": 0.000500855,
+        "native-less": 1.0107e-05,
+        "decimal-recognition": 6.913e-06
+      }
+    ],
+    [
+      {
+        "public-less": 0.002765443,
+        "public-bin-less": 0.002498828,
+        "public-real": 0.0005075,
+        "native-less": 9.631e-06,
+        "decimal-recognition": 6.87e-06
+      },
+      {
+        "public-less": 0.002827363,
+        "public-bin-less": 0.002686474,
+        "public-real": 0.000500235,
+        "native-less": 1.1864e-05,
+        "decimal-recognition": 7.152e-06
+      }
+    ]
+  ]
+}

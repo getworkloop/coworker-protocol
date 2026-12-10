@@ -833,6 +833,24 @@ fn exact_number(value: &Value, max_decimal_power: usize) -> Option<exact_arithme
     Some(Complex { real: component(&real)?, imaginary: component(&imaginary)? })
 }
 
+// The library bridge uses this only after proving the public real predicate
+// and its dependencies unchanged. Decline inputs that the public path would
+// reject, including decimals beyond the current expansion limit.
+pub(super) fn compact_real_candidate(value: &Value) -> bool {
+    let Some([lit, num, foreign, kind, _]) = fields(value) else { return false };
+    compact_named(&lit, "lit") && compact_named(&num, "num") && compact_named(&foreign, "foreign")
+        && (compact_named(&kind, "integer") || compact_named(&kind, "decimal") || compact_named(&kind, "exact"))
+}
+
+pub(super) fn compact_real(value: &Value) -> Option<bool> {
+    if !is_valid_compact(value) && !is_valid_compact_decimal(value) && !is_valid_exact(value) {
+        return None;
+    }
+    let number = exact_number(value, 100_000)?;
+    let zero = exact_arithmetic::Rational::from_parts(false, "0", "1")?;
+    Some(number.imaginary == zero)
+}
+
 fn exact_value(value: &exact_arithmetic::Complex) -> Value {
     fn component(value: &exact_arithmetic::Rational) -> Value {
         let (negative, numerator, denominator) = value.parts();

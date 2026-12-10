@@ -1,0 +1,510 @@
+{
+  "stages": {
+    "aa": [
+      [
+        {
+          "public-less": 0.008504221,
+          "public-bin-less": 0.01115822,
+          "public-real": 0.001497526,
+          "native-less": 1.2378e-05,
+          "decimal-recognition": 1.1083e-05
+        },
+        {
+          "public-less": 0.008103745,
+          "public-bin-less": 0.009501229,
+          "public-real": 0.001661883,
+          "native-less": 1.2539e-05,
+          "decimal-recognition": 8.637e-06
+        }
+      ],
+      [
+        {
+          "public-less": 0.008486521,
+          "public-bin-less": 0.009642484,
+          "public-real": 0.001545123,
+          "native-less": 3.5482e-05,
+          "decimal-recognition": 8.589e-06
+        },
+        {
+          "public-less": 0.008497538,
+          "public-bin-less": 0.011590436,
+          "public-real": 0.00120945,
+          "native-less": 6.6128e-05,
+          "decimal-recognition": 8.521e-06
+        }
+      ],
+      [
+        {
+          "public-less": 0.007651531,
+          "public-bin-less": 0.012039936,
+          "public-real": 0.001900996,
+          "native-less": 2.0942e-05,
+          "decimal-recognition": 1.5549e-05
+        },
+        {
+          "public-less": 0.011533588,
+          "public-bin-less": 0.012830612,
+          "public-real": 0.002896671,
+          "native-less": 2.8015e-05,
+          "decimal-recognition": 1.5608e-05
+        }
+      ],
+      [
+        {
+          "public-less": 0.012246562,
+          "public-bin-less": 0.01111987,
+          "public-real": 0.00235555,
+          "native-less": 2.0018e-05,
+          "decimal-recognition": 1.3636e-05
+        },
+        {
+          "public-less": 0.00969789,
+          "public-bin-less": 0.01080011,
+          "public-real": 0.001393459,
+          "native-less": 1.3742e-05,
+          "decimal-recognition": 9.558e-06
+        }
+      ],
+      [
+        {
+          "public-less": 0.011151598,
+          "public-bin-less": 0.010422986,
+          "public-real": 0.00153503,
+          "native-less": 2.7608e-05,
+          "decimal-recognition": 1.736e-05
+        },
+        {
+          "public-less": 0.011065276,
+          "public-bin-less": 0.013190875,
+          "public-real": 0.002473584,
+          "native-less": 2.5865e-05,
+          "decimal-recognition": 1.6726e-05
+        }
+      ],
+      [
+        {
+          "public-less": 0.012831283,
+          "public-bin-less": 0.012239946,
+          "public-real": 0.00233001,
+          "native-less": 1.4962e-05,
+          "decimal-recognition": 5.7731e-05
+        },
+        {
+          "public-less": 0.009242304,
+          "public-bin-less": 0.011807301,
+          "public-real": 0.002569802,
+          "native-less": 1.26e-05,
+          "decimal-recognition": 1.267e-05
+        }
+      ]
+    ],
+    "pairs": [
+      [
+        {
+          "public-less": 0.010166477,
+          "public-bin-less": 0.009656858,
+          "public-real": 0.001744293,
+          "native-less": 1.3591e-05,
+          "decimal-recognition": 9.401e-06
+        },
+        {
+          "public-less": 0.003969113,
+          "public-bin-less": 0.004948457,
+          "public-real": 1.2881e-05,
+          "native-less": 2.1681e-05,
+          "decimal-recognition": 9.387e-06
+        }
+      ],
+      [
+        {
+          "public-less": 0.007344405,
+          "public-bin-less": 0.008174385,
+          "public-real": 0.001283519,
+          "native-less": 1.2268e-05,
+          "decimal-recognition": 8.549e-06
+        },
+        {
+          "public-less": 0.004013877,
+          "public-bin-less": 0.005276009,
+          "public-real": 1.097e-05,
+          "native-less": 0.000136396,
+          "decimal-recognition": 1.3008e-05
+        }
+      ],
+      [
+        {
+          "public-less": 0.004862238,
+          "public-bin-less": 0.009162798,
+          "public-real": 0.000861205,
+          "native-less": 3.1709e-05,
+          "decimal-recognition": 2.7593e-05
+        },
+        {
+          "public-less": 0.00457009,
+          "public-bin-less": 0.006334545,
+          "public-real": 7.575e-06,
+          "native-less": 1.254e-05,
+          "decimal-recognition": 2.6757e-05
+        }
+      ],
+      [
+        {
+          "public-less": 0.009743251,
+          "public-bin-less": 0.008905815,
+          "public-real": 0.002032445,
+          "native-less": 1.2637e-05,
+          "decimal-recognition": 8.71e-06
+        },
+        {
+          "public-less": 0.00418317,
+          "public-bin-less": 0.00572367,
+          "public-real": 1.0224e-05,
+          "native-less": 1.5937e-05,
+          "decimal-recognition": 7.2531e-05
+        }
+      ],
+      [
+        {
+          "public-less": 0.008371074,
+          "public-bin-less": 0.009328871,
+          "public-real": 0.002118328,
+          "native-less": 0.000143225,
+          "decimal-recognition": 1.8437e-05
+        },
+        {
+          "public-less": 0.006239787,
+          "public-bin-less": 0.007703169,
+          "public-real": 7.575e-06,
+          "native-less": 0.000111558,
+          "decimal-recognition": 1.3137e-05
+        }
+      ],
+      [
+        {
+          "public-less": 0.006283848,
+          "public-bin-less": 0.00956003,
+          "public-real": 0.001557202,
+          "native-less": 2.0194e-05,
+          "decimal-recognition": 1.2108e-05
+        },
+        {
+          "public-less": 0.00396104,
+          "public-bin-less": 0.005948024,
+          "public-real": 0.00018343,
+          "native-less": 1.2483e-05,
+          "decimal-recognition": 8.515e-06
+        }
+      ],
+      [
+        {
+          "public-less": 0.00757899,
+          "public-bin-less": 0.008243205,
+          "public-real": 0.001203126,
+          "native-less": 4.8295e-05,
+          "decimal-recognition": 1.5527e-05
+        },
+        {
+          "public-less": 0.003737011,
+          "public-bin-less": 0.003650172,
+          "public-real": 7.202e-06,
+          "native-less": 1.2116e-05,
+          "decimal-recognition": 8.534e-06
+        }
+      ],
+      [
+        {
+          "public-less": 0.006661163,
+          "public-bin-less": 0.005778916,
+          "public-real": 0.001209529,
+          "native-less": 1.225e-05,
+          "decimal-recognition": 8.548e-06
+        },
+        {
+          "public-less": 0.004227756,
+          "public-bin-less": 0.004096619,
+          "public-real": 7.298e-06,
+          "native-less": 1.6197e-05,
+          "decimal-recognition": 1.469e-05
+        }
+      ],
+      [
+        {
+          "public-less": 0.008122725,
+          "public-bin-less": 0.007351696,
+          "public-real": 0.002257178,
+          "native-less": 3.5977e-05,
+          "decimal-recognition": 3.0806e-05
+        },
+        {
+          "public-less": 0.00496932,
+          "public-bin-less": 0.002638664,
+          "public-real": 8.096e-06,
+          "native-less": 1.3483e-05,
+          "decimal-recognition": 9.293e-06
+        }
+      ],
+      [
+        {
+          "public-less": 0.006101026,
+          "public-bin-less": 0.006920402,
+          "public-real": 0.000928487,
+          "native-less": 1.7782e-05,
+          "decimal-recognition": 2.554e-05
+        },
+        {
+          "public-less": 0.003575819,
+          "public-bin-less": 0.0030002,
+          "public-real": 8.213e-06,
+          "native-less": 1.2377e-05,
+          "decimal-recognition": 1.1804e-05
+        }
+      ]
+    ]
+  },
+  "micro": {
+    "aa": [
+      [
+        {
+          "exact-decimal-add": 0.000728016,
+          "exact-mixed-integer-decimal-add": 0.000789492,
+          "exact-nonterminating-fraction": 0.000980096,
+          "exact-complex-multiply": 0.000766973,
+          "exact-decimal-compare": 0.007811321,
+          "bel-add-integers": 1.9416e-05,
+          "bel-add-fractions": 8.8458e-05,
+          "bel-format-integer": 2.275e-05,
+          "bel-format-fraction": 2.1792e-05
+        },
+        {
+          "exact-decimal-add": 0.001123872,
+          "exact-mixed-integer-decimal-add": 0.001305404,
+          "exact-nonterminating-fraction": 0.000913513,
+          "exact-complex-multiply": 0.001370773,
+          "exact-decimal-compare": 0.00545188,
+          "bel-add-integers": 6.375e-06,
+          "bel-add-fractions": 8.5916e-05,
+          "bel-format-integer": 2.2375e-05,
+          "bel-format-fraction": 2.1417e-05
+        }
+      ],
+      [
+        {
+          "exact-decimal-add": 0.001071855,
+          "exact-mixed-integer-decimal-add": 0.001192584,
+          "exact-nonterminating-fraction": 0.00095914,
+          "exact-complex-multiply": 0.001112158,
+          "exact-decimal-compare": 0.005510472,
+          "bel-add-integers": 6.375e-06,
+          "bel-add-fractions": 8.5917e-05,
+          "bel-format-integer": 2.9625e-05,
+          "bel-format-fraction": 2.175e-05
+        },
+        {
+          "exact-decimal-add": 0.000824332,
+          "exact-mixed-integer-decimal-add": 0.000791898,
+          "exact-nonterminating-fraction": 0.000948573,
+          "exact-complex-multiply": 0.000960175,
+          "exact-decimal-compare": 0.004303678,
+          "bel-add-integers": 5.75e-06,
+          "bel-add-fractions": 8.6334e-05,
+          "bel-format-integer": 9.8833e-05,
+          "bel-format-fraction": 2.2333e-05
+        }
+      ],
+      [
+        {
+          "exact-decimal-add": 0.000676939,
+          "exact-mixed-integer-decimal-add": 0.000646503,
+          "exact-nonterminating-fraction": 0.00068733,
+          "exact-complex-multiply": 0.000698755,
+          "exact-decimal-compare": 0.004565098,
+          "bel-add-integers": 6.209e-06,
+          "bel-add-fractions": 8.5333e-05,
+          "bel-format-integer": 2.3208e-05,
+          "bel-format-fraction": 5.5583e-05
+        },
+        {
+          "exact-decimal-add": 0.000683583,
+          "exact-mixed-integer-decimal-add": 0.000676398,
+          "exact-nonterminating-fraction": 0.000686994,
+          "exact-complex-multiply": 0.000834018,
+          "exact-decimal-compare": 0.004553596,
+          "bel-add-integers": 6.416e-06,
+          "bel-add-fractions": 8.4375e-05,
+          "bel-format-integer": 2.4416e-05,
+          "bel-format-fraction": 2.225e-05
+        }
+      ],
+      [
+        {
+          "exact-decimal-add": 0.000749517,
+          "exact-mixed-integer-decimal-add": 0.000657797,
+          "exact-nonterminating-fraction": 0.000661232,
+          "exact-complex-multiply": 0.000707917,
+          "exact-decimal-compare": 0.004693785,
+          "bel-add-integers": 6.083e-06,
+          "bel-add-fractions": 8.5833e-05,
+          "bel-format-integer": 2.3375e-05,
+          "bel-format-fraction": 2.1916e-05
+        },
+        {
+          "exact-decimal-add": 0.000807893,
+          "exact-mixed-integer-decimal-add": 0.000858785,
+          "exact-nonterminating-fraction": 0.000859078,
+          "exact-complex-multiply": 0.000993997,
+          "exact-decimal-compare": 0.005439103,
+          "bel-add-integers": 6.417e-06,
+          "bel-add-fractions": 8.5583e-05,
+          "bel-format-integer": 2.6166e-05,
+          "bel-format-fraction": 2.325e-05
+        }
+      ],
+      [
+        {
+          "exact-decimal-add": 0.000961149,
+          "exact-mixed-integer-decimal-add": 0.001123338,
+          "exact-nonterminating-fraction": 0.001384658,
+          "exact-complex-multiply": 0.00088806,
+          "exact-decimal-compare": 0.005978767,
+          "bel-add-integers": 6.542e-06,
+          "bel-add-fractions": 9.9625e-05,
+          "bel-format-integer": 0.00010075,
+          "bel-format-fraction": 3.9292e-05
+        },
+        {
+          "exact-decimal-add": 0.000919555,
+          "exact-mixed-integer-decimal-add": 0.000961597,
+          "exact-nonterminating-fraction": 0.000947175,
+          "exact-complex-multiply": 0.000880469,
+          "exact-decimal-compare": 0.005047533,
+          "bel-add-integers": 5.917e-06,
+          "bel-add-fractions": 8.4667e-05,
+          "bel-format-integer": 2.2e-05,
+          "bel-format-fraction": 2.2542e-05
+        }
+      ]
+    ],
+    "pairs": [
+      [
+        {
+          "exact-decimal-add": 0.0010236,
+          "exact-mixed-integer-decimal-add": 0.001088262,
+          "exact-nonterminating-fraction": 0.001005466,
+          "exact-complex-multiply": 0.001117524,
+          "exact-decimal-compare": 0.005948288,
+          "bel-add-integers": 6.917e-06,
+          "bel-add-fractions": 8.4917e-05,
+          "bel-format-integer": 2.2292e-05,
+          "bel-format-fraction": 2.3083e-05
+        },
+        {
+          "exact-decimal-add": 0.000919567,
+          "exact-mixed-integer-decimal-add": 0.000878505,
+          "exact-nonterminating-fraction": 0.000824631,
+          "exact-complex-multiply": 0.000830251,
+          "exact-decimal-compare": 0.003759599,
+          "bel-add-integers": 5.833e-06,
+          "bel-add-fractions": 8.4041e-05,
+          "bel-format-integer": 2.3834e-05,
+          "bel-format-fraction": 2.2333e-05
+        }
+      ],
+      [
+        {
+          "exact-decimal-add": 0.00124692,
+          "exact-mixed-integer-decimal-add": 0.000846374,
+          "exact-nonterminating-fraction": 0.000864732,
+          "exact-complex-multiply": 0.001466028,
+          "exact-decimal-compare": 0.005422742,
+          "bel-add-integers": 7.083e-06,
+          "bel-add-fractions": 0.000127125,
+          "bel-format-integer": 2.2e-05,
+          "bel-format-fraction": 2.3875e-05
+        },
+        {
+          "exact-decimal-add": 0.000878561,
+          "exact-mixed-integer-decimal-add": 0.000849924,
+          "exact-nonterminating-fraction": 0.000775233,
+          "exact-complex-multiply": 0.00085775,
+          "exact-decimal-compare": 0.003157295,
+          "bel-add-integers": 5.917e-06,
+          "bel-add-fractions": 8.3583e-05,
+          "bel-format-integer": 2.6083e-05,
+          "bel-format-fraction": 2.3041e-05
+        }
+      ],
+      [
+        {
+          "exact-decimal-add": 0.000761678,
+          "exact-mixed-integer-decimal-add": 0.000851208,
+          "exact-nonterminating-fraction": 0.00098684,
+          "exact-complex-multiply": 0.000852825,
+          "exact-decimal-compare": 0.005425351,
+          "bel-add-integers": 7.5e-06,
+          "bel-add-fractions": 0.000276708,
+          "bel-format-integer": 2.45e-05,
+          "bel-format-fraction": 2.4792e-05
+        },
+        {
+          "exact-decimal-add": 0.000893022,
+          "exact-mixed-integer-decimal-add": 0.001090337,
+          "exact-nonterminating-fraction": 0.000759625,
+          "exact-complex-multiply": 0.000727235,
+          "exact-decimal-compare": 0.003344831,
+          "bel-add-integers": 6.75e-06,
+          "bel-add-fractions": 9.3542e-05,
+          "bel-format-integer": 2.6792e-05,
+          "bel-format-fraction": 2.4167e-05
+        }
+      ],
+      [
+        {
+          "exact-decimal-add": 0.000741265,
+          "exact-mixed-integer-decimal-add": 0.000719845,
+          "exact-nonterminating-fraction": 0.000788281,
+          "exact-complex-multiply": 0.000771916,
+          "exact-decimal-compare": 0.00467964,
+          "bel-add-integers": 5.709e-06,
+          "bel-add-fractions": 7.7291e-05,
+          "bel-format-integer": 2.1666e-05,
+          "bel-format-fraction": 2.075e-05
+        },
+        {
+          "exact-decimal-add": 0.000950312,
+          "exact-mixed-integer-decimal-add": 0.000821518,
+          "exact-nonterminating-fraction": 0.000859111,
+          "exact-complex-multiply": 0.000859732,
+          "exact-decimal-compare": 0.00270999,
+          "bel-add-integers": 6.041e-06,
+          "bel-add-fractions": 8.3e-05,
+          "bel-format-integer": 2.1583e-05,
+          "bel-format-fraction": 2.1084e-05
+        }
+      ],
+      [
+        {
+          "exact-decimal-add": 0.000951586,
+          "exact-mixed-integer-decimal-add": 0.000704838,
+          "exact-nonterminating-fraction": 0.000787613,
+          "exact-complex-multiply": 0.000742023,
+          "exact-decimal-compare": 0.00574383,
+          "bel-add-integers": 7.666e-06,
+          "bel-add-fractions": 0.000125916,
+          "bel-format-integer": 2.0667e-05,
+          "bel-format-fraction": 1.9541e-05
+        },
+        {
+          "exact-decimal-add": 0.000917916,
+          "exact-mixed-integer-decimal-add": 0.00083576,
+          "exact-nonterminating-fraction": 0.000778167,
+          "exact-complex-multiply": 0.000782588,
+          "exact-decimal-compare": 0.002787663,
+          "bel-add-integers": 5.834e-06,
+          "bel-add-fractions": 8.4334e-05,
+          "bel-format-integer": 2.2834e-05,
+          "bel-format-fraction": 2.2041e-05
+        }
+      ]
+    ]
+  }
+}
