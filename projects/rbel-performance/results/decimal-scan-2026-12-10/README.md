@@ -60,3 +60,31 @@ Optimized executable SHA-256: baseline
 `d1e863e4b4945cb21d7e1f4a7e859912f3c43465c461ea641d3f11f70139fe52`;
 final candidate
 `23d7144e36ae2dd6238334b623ba295ebafc845b232bcc5f3a617ff2d107034a`.
+
+## Updated main and profiler integration
+
+After `main` advanced to `67f54bb8`, the candidate was merged with the new
+Unicode and function-profile work. The shortcut declines while function
+profiling is active so a selected nested `bin<` call remains observable. The
+profiler regression and all nine Python function-profile tests passed; the
+focused native and Wasm tests and all 38 Wasm numeric tests passed.
+
+Ten alternating pairs against a fresh optimized `67f54bb8` baseline measured
+1.588 ms baseline and 13.32 µs candidate; the median paired change was -99.16%,
+with 10/10 improving and 1.35% A/A median absolute drift. A fresh ten-pair
+retry measured 1.554 ms and 12.44 µs, -99.2%, with 10/10 improving and 1.16%
+A/A drift. The earlier cohort showed +8.94% median integer-format change; the
+retry measured +0.78% against 3.76% A/A drift. The isolated formatting,
+reader and closure guardrails also showed no median regression over 10%.
+See [first pairs](confirm6.json), [retry](confirm6-retry.json), and
+[guardrails](guardrails6.json).
+
+The combined native suite has not finished: all but
+`loader_tests::unmodified_rbel_setup_reuses_the_already_loaded_reference`
+reported success, and this same test remains active on untouched `67f54bb8`.
+The earlier base passed the full suite and five full timed runs, as noted
+above; those runs are not represented as validation of this combined revision.
+
+Combined executables, SHA-256: baseline
+`42194cfd860c81f9a822b139cd1b5430c0e627dc192dcdc01de1330ed2b40e43`;
+candidate `00cbf5450d4b8c6e618eafb61b9d5c98b8edcf5bb6cbd8d540686a3dcefb1761`.

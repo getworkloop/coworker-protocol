@@ -1,0 +1,230 @@
+{
+  "baseline_baseline": [
+    [
+      {
+        "guard-format-integer": 1.4866e-05,
+        "guard-format-fraction": 1.5146e-05,
+        "guard-reader": 2.5634e-05,
+        "guard-bootstrap-closure": 1.94e-07
+      },
+      {
+        "guard-format-integer": 1.5046e-05,
+        "guard-format-fraction": 1.5515e-05,
+        "guard-reader": 2.3942e-05,
+        "guard-bootstrap-closure": 1.92e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4771e-05,
+        "guard-format-fraction": 1.4813e-05,
+        "guard-reader": 2.3647e-05,
+        "guard-bootstrap-closure": 1.88e-07
+      },
+      {
+        "guard-format-integer": 1.4635e-05,
+        "guard-format-fraction": 1.5321e-05,
+        "guard-reader": 2.4416e-05,
+        "guard-bootstrap-closure": 1.9e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.483e-05,
+        "guard-format-fraction": 1.5454e-05,
+        "guard-reader": 2.4076e-05,
+        "guard-bootstrap-closure": 1.89e-07
+      },
+      {
+        "guard-format-integer": 1.482e-05,
+        "guard-format-fraction": 1.5014e-05,
+        "guard-reader": 2.3544e-05,
+        "guard-bootstrap-closure": 1.89e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4503e-05,
+        "guard-format-fraction": 1.4959e-05,
+        "guard-reader": 2.4189e-05,
+        "guard-bootstrap-closure": 1.9e-07
+      },
+      {
+        "guard-format-integer": 1.4789e-05,
+        "guard-format-fraction": 1.5151e-05,
+        "guard-reader": 2.3806e-05,
+        "guard-bootstrap-closure": 1.94e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4772e-05,
+        "guard-format-fraction": 1.4882e-05,
+        "guard-reader": 2.3508e-05,
+        "guard-bootstrap-closure": 1.89e-07
+      },
+      {
+        "guard-format-integer": 1.4875e-05,
+        "guard-format-fraction": 1.483e-05,
+        "guard-reader": 2.3327e-05,
+        "guard-bootstrap-closure": 1.89e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4643e-05,
+        "guard-format-fraction": 1.4831e-05,
+        "guard-reader": 2.616e-05,
+        "guard-bootstrap-closure": 2.37e-07
+      },
+      {
+        "guard-format-integer": 1.4949e-05,
+        "guard-format-fraction": 1.5283e-05,
+        "guard-reader": 2.4004e-05,
+        "guard-bootstrap-closure": 1.91e-07
+      }
+    ]
+  ],
+  "baseline_candidate": [
+    [
+      {
+        "guard-format-integer": 1.5009e-05,
+        "guard-format-fraction": 1.5463e-05,
+        "guard-reader": 2.5006e-05,
+        "guard-bootstrap-closure": 1.89e-07
+      },
+      {
+        "guard-format-integer": 1.4939e-05,
+        "guard-format-fraction": 1.5012e-05,
+        "guard-reader": 2.3892e-05,
+        "guard-bootstrap-closure": 1.91e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4878e-05,
+        "guard-format-fraction": 1.5232e-05,
+        "guard-reader": 2.3538e-05,
+        "guard-bootstrap-closure": 1.89e-07
+      },
+      {
+        "guard-format-integer": 1.4725e-05,
+        "guard-format-fraction": 1.4909e-05,
+        "guard-reader": 2.4373e-05,
+        "guard-bootstrap-closure": 1.9e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4689e-05,
+        "guard-format-fraction": 1.4936e-05,
+        "guard-reader": 2.3454e-05,
+        "guard-bootstrap-closure": 1.9e-07
+      },
+      {
+        "guard-format-integer": 1.4333e-05,
+        "guard-format-fraction": 1.4696e-05,
+        "guard-reader": 2.3451e-05,
+        "guard-bootstrap-closure": 1.91e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.449e-05,
+        "guard-format-fraction": 1.4566e-05,
+        "guard-reader": 2.3756e-05,
+        "guard-bootstrap-closure": 1.87e-07
+      },
+      {
+        "guard-format-integer": 1.4659e-05,
+        "guard-format-fraction": 1.4618e-05,
+        "guard-reader": 2.3438e-05,
+        "guard-bootstrap-closure": 1.92e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4519e-05,
+        "guard-format-fraction": 1.4734e-05,
+        "guard-reader": 2.3123e-05,
+        "guard-bootstrap-closure": 1.88e-07
+      },
+      {
+        "guard-format-integer": 1.437e-05,
+        "guard-format-fraction": 1.4586e-05,
+        "guard-reader": 2.2931e-05,
+        "guard-bootstrap-closure": 1.88e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.462e-05,
+        "guard-format-fraction": 1.5074e-05,
+        "guard-reader": 2.3798e-05,
+        "guard-bootstrap-closure": 1.88e-07
+      },
+      {
+        "guard-format-integer": 1.4616e-05,
+        "guard-format-fraction": 1.4859e-05,
+        "guard-reader": 2.3487e-05,
+        "guard-bootstrap-closure": 1.9e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4611e-05,
+        "guard-format-fraction": 1.4892e-05,
+        "guard-reader": 2.3364e-05,
+        "guard-bootstrap-closure": 1.86e-07
+      },
+      {
+        "guard-format-integer": 1.4873e-05,
+        "guard-format-fraction": 1.4562e-05,
+        "guard-reader": 2.3362e-05,
+        "guard-bootstrap-closure": 1.88e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4489e-05,
+        "guard-format-fraction": 1.4604e-05,
+        "guard-reader": 2.3182e-05,
+        "guard-bootstrap-closure": 1.86e-07
+      },
+      {
+        "guard-format-integer": 1.438e-05,
+        "guard-format-fraction": 1.4702e-05,
+        "guard-reader": 2.3266e-05,
+        "guard-bootstrap-closure": 1.88e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4533e-05,
+        "guard-format-fraction": 1.4927e-05,
+        "guard-reader": 2.3171e-05,
+        "guard-bootstrap-closure": 1.85e-07
+      },
+      {
+        "guard-format-integer": 1.4551e-05,
+        "guard-format-fraction": 1.4783e-05,
+        "guard-reader": 2.3588e-05,
+        "guard-bootstrap-closure": 1.91e-07
+      }
+    ],
+    [
+      {
+        "guard-format-integer": 1.4444e-05,
+        "guard-format-fraction": 1.4565e-05,
+        "guard-reader": 2.3051e-05,
+        "guard-bootstrap-closure": 1.85e-07
+      },
+      {
+        "guard-format-integer": 1.4618e-05,
+        "guard-format-fraction": 1.4529e-05,
+        "guard-reader": 2.3232e-05,
+        "guard-bootstrap-closure": 1.86e-07
+      }
+    ]
+  ]
+}
