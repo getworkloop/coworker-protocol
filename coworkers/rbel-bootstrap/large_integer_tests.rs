@@ -545,7 +545,7 @@ fn compact_equality_survives_long_callback_sequences() {
     let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
     let zeros = vec!["0"; 520].join(",");
     let source = format!(r#"
-      (let ordinary (cdr (json/decode "[{zeros}]"))
+      (let ordinary (cdr (deprecated/json/decode "[{zeros}]"))
         (let value (rbel/integer/from-text "9007199254740993")
           (let values (append ordinary (list value))
             (let events (list 'start)

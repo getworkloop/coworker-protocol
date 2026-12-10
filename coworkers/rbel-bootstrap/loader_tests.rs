@@ -216,9 +216,14 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     files.write("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md"));
     files.write("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md"));
     files.write("subprocess.rbel.md", include_str!("../../areas/rbel/subprocess.rbel.md"));
+    files.write("stdlib/json/json.rbel.md", include_str!("../../areas/rbel/stdlib/json/json.rbel.md"));
+    files.write("stdlib/json/schema.rbel.md", include_str!("../../areas/rbel/stdlib/json/schema.rbel.md"));
     let path = files.document("caller.rbel.md", "(load \"rbel.rbel.md\")");
     let mut evaluator = run_with_recorded_warnings(&path);
     super::assert_value(&value(&mut evaluator, "(std/field '((name useful)) 'name)").unwrap(), "useful");
+    super::assert_value(&value(&mut evaluator, "(std/json/decode \"true\")").unwrap(), "t");
+    super::assert_value(&value(&mut evaluator, "(deprecated/json/decode \"[true]\")").unwrap(), "(array t)");
+    super::assert_value(&value(&mut evaluator, "(json/decode \"[true]\")").unwrap(), "(array t)");
     // Bel is reused. Explicit local library definitions still record their
     // assignments over the bundled standard library installed at startup.
     let mut affected_field = false;
@@ -228,7 +233,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
         let path = super::document_repl::bel_text(writer[0].clone()).unwrap();
         assert!(matches!(
             Path::new(&path).file_name().and_then(|name| name.to_str()),
-            Some("stdlib.rbel.md" | "subprocess.rbel.md")
+            Some("stdlib.rbel.md" | "subprocess.rbel.md" | "json.rbel.md" | "schema.rbel.md")
         ), "unexpected assignment from {path}");
         affected_field |= matches!(&event[0], super::Value::Symbol(name) if name.as_ref() == "std/field");
     }

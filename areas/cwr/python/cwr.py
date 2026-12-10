@@ -24,7 +24,7 @@ class CwrRuntime:
     @staticmethod
     def _arguments(args):
         return "".join(
-            " (json/decode " + json.dumps(json.dumps(arg, ensure_ascii=False), ensure_ascii=False) + ")"
+            " (deprecated/json/decode " + json.dumps(json.dumps(arg, ensure_ascii=False), ensure_ascii=False) + ")"
             for arg in args
         )
 

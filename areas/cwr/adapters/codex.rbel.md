@@ -67,7 +67,7 @@ a Bel integer. It reverses the digits when sending the ID.
       (std/field (cdr object) key)))
 
 (def codex/send (message)
-  (let encoded (json/encode message)
+  (let encoded (deprecated/json/encode message)
     (let output (caddr codex/server)
       (rbel/write-text encoded output)
       (rbel/write-text (list \lf) output))))
@@ -94,7 +94,7 @@ Initialization and thread setup use a 30-second deadline.
 (def codex/receive ((o deadline))
   (let line (subprocess/read-line (cadr codex/server) deadline)
     (if (id line 'timeout) 'timeout
-        line (json/decode line)
+        line (deprecated/json/decode line)
         (codex/fail 'codex-app-server-closed))))
 
 (def codex/response-p (message request)

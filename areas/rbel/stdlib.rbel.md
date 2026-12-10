@@ -57,19 +57,23 @@ Loading the library defines functions without opening any OS resources.
 
 ## JSON values
 
-JSON objects decode to `(object (key value) ...)` with string keys in sorted order. Arrays are
-`(array value ...)`. Strings are Bel character lists, including `nil` for
-the empty string. The symbols `t`, `false`, and `null` represent the JSON
-literals. Integers within the bridge's unary representation limit decode
-to Bel integers. Larger integers and decimal or exponent numbers retain
-their spelling as `(number text)`.
+The JSON library reads and writes ordinary RBel values using schemas to describe
+their representation at the interchange boundary. The deprecated helpers retain
+the bridge representation: objects and arrays use `object` and `array` tags,
+and JSON literals use `t`, `false`, and `null`.
 
 ```rbel code
-(def json/decode (text)
+(load "stdlib/json/json.rbel.md")
+
+(def deprecated/json/decode (text)
   (rbel/json (list 'decode text)))
 
-(def json/encode (value)
+(def deprecated/json/encode (value)
   (rbel/json (list 'encode value)))
+
+; Keep the old names available to existing callers.
+(def json/decode (text) (deprecated/json/decode text))
+(def json/encode (value) (deprecated/json/encode value))
 ```
 
 ## Live runtime trace
