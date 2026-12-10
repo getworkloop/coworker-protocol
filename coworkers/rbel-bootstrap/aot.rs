@@ -1,4 +1,4 @@
-use super::{contains_compact_candidate, is_valid_compact, identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Scope, Step, Value};
+use super::{contains_compact_candidate, is_valid_compact, is_valid_compact_decimal, identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Scope, Step, Value};
 
 #[path = "accumulator.rs"]
 mod accumulator;
@@ -189,7 +189,7 @@ fn car(value: &Value) -> Result<Value> { pair_field(value, true) }
 fn cdr(value: &Value) -> Result<Value> { pair_field(value, false) }
 
 // `get` with an atomic default key normally reduces to identity. When an
-// entry key contains a compact number, public equality must signal instead.
+// entry key contains a compact number, defer to public equality.
 // Replay malformed or cyclic input through the public evaluator.
 fn compact_aware_atomic_get(key: &Value, entries: &Value) -> Result<Option<Step>> {
     let mut remaining = entries.clone();
@@ -201,7 +201,7 @@ fn compact_aware_atomic_get(key: &Value, entries: &Value) -> Result<Option<Step>
                 if !seen.insert(Rc::as_ptr(&pair)) { return Err("rbel-region-declined".into()); }
                 let (entry, tail) = pair.borrow().clone();
                 let Ok(entry_key) = pair_field(&entry, true) else { return Err("rbel-region-declined".into()) };
-                if is_valid_compact(&entry_key) { return Err("unsupported-compact-integer-equality".into()); }
+                if is_valid_compact(&entry_key) || is_valid_compact_decimal(&entry_key) { return Err("rbel-region-declined".into()); }
                 if identical(key, &entry_key) { return Ok(Some(Step::Done(entry))); }
                 remaining = tail;
             }

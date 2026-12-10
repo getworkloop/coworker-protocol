@@ -36,7 +36,21 @@
           digits))))
 
 (let compact rbel/integer/native-compact?
-  (set rbel/integer/compact? compact
+  (let decimal rbel/decimal/native-compact?
+  (let foreign (fn (value) (or (compact value) (decimal value)))
+  (set rbel/decimal/compact? decimal
+       rbel/decimal/from-text
+         (fn (text)
+           (if (no (and (rbel/integer/finite-spine text text) (string text)))
+               (err 'invalid-decimal-text))
+           (let value (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal (append text nil)))
+             (if (no (decimal value)) (err 'invalid-decimal-text))
+             value))
+       rbel/decimal/to-text
+         (fn (value)
+           (if (decimal value) (append (cadr (car (cdr (cdr (cddr value))))) nil)
+               (err 'expected-decimal)))
+       rbel/integer/compact? compact
        rbel/integer/from-text
          (fn (text)
            (let canonical (append (rbel/integer/canonical-text text) nil)
@@ -52,18 +66,18 @@
                (and (rbel/integer/reference-number value) (int value)) (prs value)
                (err 'expected-integer)))
        rbel/integer/public-number
-         (fn (value) (or (compact value) (rbel/integer/reference-number value)))
+         (fn (value) (or (foreign value) (rbel/integer/reference-number value)))
        rbel/integer/public-numr
-         (fn (value) (if (compact value) (err 'unsupported-compact-integer-operation)
+         (fn (value) (if (foreign value) (err 'unsupported-compact-integer-operation)
                          (rbel/integer/reference-numr value)))
        rbel/integer/public-numi
-         (fn (value) (if (compact value) (err 'unsupported-compact-integer-operation)
+         (fn (value) (if (foreign value) (err 'unsupported-compact-integer-operation)
                          (rbel/integer/reference-numi value)))
        rbel/integer/public-rpart
-         (fn (value) (if (compact value) (err 'unsupported-compact-integer-operation)
+         (fn (value) (if (foreign value) (err 'unsupported-compact-integer-operation)
                          (rbel/integer/reference-rpart value)))
        rbel/integer/public-ipart
-         (fn (value) (if (compact value) (err 'unsupported-compact-integer-operation)
+         (fn (value) (if (foreign value) (err 'unsupported-compact-integer-operation)
                          (rbel/integer/reference-ipart value)))
        rbel/integer/public-add
          (fn args (if (some compact args) (err 'unsupported-compact-integer-operation)
@@ -78,4 +92,4 @@
        rpart rbel/integer/public-rpart
        ipart rbel/integer/public-ipart
        + rbel/integer/public-add
-       * rbel/integer/public-multiply))
+       * rbel/integer/public-multiply))))
