@@ -16,12 +16,33 @@ the independent `exact-decimal-compare` and guardrail measurements.
 | Stage public `<` | 7.46 ms | 4.10 ms | -40.1% | 10/10 | 12.8% |
 | Existing decimal comparison | 5.43 ms | 3.16 ms | -41.8% | 5/5 | 15.9% |
 
+After the test load cleared, a fresh ten-pair run of the existing decimal
+comparison measured **2.764 ms baseline and 1.748 ms candidate**: a median
+paired change of -36.3%, with 10/10 pairs improving and 5.7% median absolute
+baseline drift. The same run measured mixed integer/decimal addition at
+-0.8% and integer formatting at +2.0% median paired change; baseline drift
+was 10.6% and 4.0%, respectively. [Raw samples](micro-confirmation.json).
+
+Fresh [batched guardrails](guardrails-confirmation.json) used six baseline
+pairs and ten alternating candidate pairs. Median paired changes were -2.2%
+for integer formatting, -0.7% for fraction formatting, -0.8% for reading,
+and +0.7% for bootstrap closure calls. Baseline absolute drift ranged from
+0.8% to 2.6%; none showed a repeatable regression above 10%.
+
+Five alternating pairs each for the nano, graph micro, 1 ms, graph, text,
+and source-matching documents found no case with a median regression above
+10% in at least four of five pairs. [Raw samples](neighboring-buckets.json).
+These samples did not include a separate A/A cohort for each document. The
+full native suite passed once (411 tests); the Wasm numeric suite passed
+(38 tests). The complete benchmark suite and five full correctness-suite
+timings were not run.
+
 Samples were serial and alternated baseline/candidate order; five or six
 baseline/baseline pairs estimated variation. [Raw samples](paired.json) are
 seconds per operation. Other tests were heavily loading the machine, so the
 absolute times and unrelated guardrails are noisy. In particular, this run
-does not establish whether smaller arithmetic and formatting regressions are
-absent; repeat those guardrails when load permits. The separate
+does not by itself establish whether smaller arithmetic and formatting
+regressions are absent. The separate
 [batched guardrail screen](guardrails-screen.json) used an earlier version of
 the same shortcut, so it is diagnostic rather than final-candidate evidence.
 
