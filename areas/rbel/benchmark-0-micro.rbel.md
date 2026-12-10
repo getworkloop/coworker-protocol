@@ -8,8 +8,11 @@ Run `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 0-micro` from the reposit
 
 Round-trip decimal text through the public integer conversion functions. The
 first two cases straddle the ordinary and compact representation boundary; the
-third exercises a negative value beyond 64 bits. Each includes construction
-and extraction and targets below 1 ms.
+third exercises a negative value beyond 64 bits. The Unicode-range cases cover
+zero, ASCII, the surrogate boundaries, a supplementary character, the maximum
+code point, and a valid integer just beyond it. These measure integer interchange;
+they do not construct characters or test Unicode validity. Each includes
+construction and extraction and targets below 1 ms.
 
 ```rbel id=integer-roundtrip-999 example
 (rbel/integer/to-text (rbel/integer/from-text "999"))
@@ -24,6 +27,51 @@ and extraction and targets below 1 ms.
 ```rbel id=integer-roundtrip-negative-large example
 (rbel/integer/to-text (rbel/integer/from-text "-18446744073709551616000000000000000000"))
 => "-18446744073709551616000000000000000000"
+```
+
+```rbel id=integer-roundtrip-unicode-zero example
+(rbel/integer/to-text (rbel/integer/from-text "0"))
+=> "0"
+```
+
+```rbel id=integer-roundtrip-unicode-ascii example
+(rbel/integer/to-text (rbel/integer/from-text "65"))
+=> "65"
+```
+
+```rbel id=integer-roundtrip-unicode-before-surrogate example
+(rbel/integer/to-text (rbel/integer/from-text "55295"))
+=> "55295"
+```
+
+```rbel id=integer-roundtrip-unicode-high-surrogate example
+(rbel/integer/to-text (rbel/integer/from-text "55296"))
+=> "55296"
+```
+
+```rbel id=integer-roundtrip-unicode-low-surrogate example
+(rbel/integer/to-text (rbel/integer/from-text "57343"))
+=> "57343"
+```
+
+```rbel id=integer-roundtrip-unicode-after-surrogate example
+(rbel/integer/to-text (rbel/integer/from-text "57344"))
+=> "57344"
+```
+
+```rbel id=integer-roundtrip-unicode-supplementary example
+(rbel/integer/to-text (rbel/integer/from-text "128512"))
+=> "128512"
+```
+
+```rbel id=integer-roundtrip-unicode-maximum example
+(rbel/integer/to-text (rbel/integer/from-text "1114111"))
+=> "1114111"
+```
+
+```rbel id=integer-roundtrip-unicode-outside-range example
+(rbel/integer/to-text (rbel/integer/from-text "1114112"))
+=> "1114112"
 ```
 
 ## Nested bootstrap arguments
