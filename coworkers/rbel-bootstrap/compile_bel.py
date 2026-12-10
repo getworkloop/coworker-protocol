@@ -74,7 +74,7 @@ tail_regions = {
     "evmark": {"mev", "sigerr"},
     "bootstrap-expand-or": {"bootstrap-or-form"},
 }
-region_globals = {"err", "rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
+region_globals = {"err", "rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "rbel/integer/native-equal", "rbel/integer/contains-candidate", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
 optimizer_helpers = {"bootstrap-reduce-join", "bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
 region_helpers = frozenset("""public-region-root public-region-callees public-region-binding-prefix public-region-subject public-region-residual public-region-compact-bind public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-owned-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
 public_helpers = frozenset("""
@@ -813,6 +813,9 @@ def lower_lookup(params, body):
     assert params == ["k", "kvs", ".", "options"] and syntax(body) == expected
     return [
         "fn try_get(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    if let [key @ (Value::Nil | Value::Symbol(_) | Value::Character(_)), entries] = args {",
+        "        if contains_compact_candidate(entries) { return compact_aware_atomic_get(key, entries); }",
+        "    }",
         "    let identity_comparison = match args {",
         "        [Value::Nil | Value::Symbol(_) | Value::Character(_), _] => true,",
         "        [_, _, Value::Primitive(Primitive::Id)] => true,",
@@ -1166,15 +1169,16 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-dispatch.bel': 'eb44adfeaec5e85e71ec4d1726aa75318d1174d310c32131731c3f6e43823fda',
     'areas/rbel/bootstrap-fences.bel': '2290d8c316a3840c3986724d97524f07938eca20fed5f60bc6e0d91d52081bcc',
     'areas/rbel/bootstrap-io.bel': '193a36158bfb70dbcf49695840d4cb7eac4bf1df4529af42db4078d7f0803b4d',
-    'areas/rbel/bootstrap-library.bel': '8cda302c6153dd2b7514049d197a5a3f25c774e98020520dde868fdfb2180c23',
+    'areas/rbel/bootstrap-library.bel': 'ba8faf6fad2758a6aff682c89d3cf71a2dae56c80c227d459c15b73d3aa099f0',
     'areas/rbel/bootstrap-numeric.bel': 'f80bde04faf1d838357360d070045f852e7a478ea6a9a6537d5c5252ab4ceefe',
-    'areas/rbel/bootstrap-optimizer.bel': '819457edea2014bd5bc77bfca38f760d39ecb5123375a983e3a75f393c73cc8e',
+    'areas/rbel/bootstrap-optimizer.bel': '6bd8790638c367d138c52351858840468c49817574edffe551319595f32ea7b8',
+    'areas/rbel/bootstrap-large-integers.bel': 'bd257301154bac4a8bf21caa426a95eaca0b10635e162fbbde30d9295de9e4a9',
     'areas/rbel/bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
     'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
     'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
     'areas/rbel/bootstrap-words.bel': '7372855cfe23d940416cae9b0c50a10db291557dba13fa48ce8b38b9762c1312',
     'areas/rbel/cli.rbel.md': 'e055a2cbf2447dc1eb531bd6dceda9f7dd8d54d238173a9a829c80cdccd19c45',
-    'areas/rbel/public-optimizer.bel': '7a884b8bcbf9f4370e98f74eb107b1c40d2cc5f7512da96bf44735eee1a78bb4',
+    'areas/rbel/public-optimizer.bel': '13e38af42bb2ef739b24bdfafdb0c636aa95d6fe4fff505d9ede22c954fcd96d',
     'areas/rbel/public-regions.bel': '43756a9a5dfd3e3c321504975de939ab14e689f2963999cf7fbfd01ff5763695',
     'areas/rbel/rbel.rbel.md': 'ad6ec0323bafce785817912b7021355faaf2a0820d07f5ea404f697ef4a49616',
     'areas/rbel/repl-reader.rbel.md': '27d39f8973c28d2e55e4290299ecddb9c574faf95ec5ce6862a565530141db92',

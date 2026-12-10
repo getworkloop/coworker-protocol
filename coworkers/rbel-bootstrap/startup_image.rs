@@ -218,7 +218,7 @@ impl<'a> Input<'a> {
                     Primitive::Xar, Primitive::Sym, Primitive::Nom, Primitive::Wrb, Primitive::Rdb,
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
                     Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine,
-                    Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json, Primitive::Capability, Primitive::Trace];
+                    Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json, Primitive::Capability, Primitive::Trace, Primitive::CompactEqual, Primitive::CompactIs, Primitive::CompactCandidate, Primitive::CompactMembership];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {

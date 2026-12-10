@@ -10,6 +10,7 @@ pub(super) struct Regions {
     order: VecDeque<Key>,
     host_references: HashMap<usize, u8>,
     bridge_rows: Option<(((u64, u64), u64), Value)>,
+    guarded_plus: Option<Value>,
     pub(super) host_if: Option<Value>,
 }
 // Library reattachment may follow a live host binding change. Trust only
@@ -481,6 +482,9 @@ fn dependencies(
     Some((dependencies, referenced))
 }
 impl Evaluator {
+    pub(in crate::eval) fn guarded_region_plus(&self) -> Option<Value> {
+        self.library.regions.guarded_plus.clone()
+    }
     pub(in super::super) fn public_region_bridges(&mut self) -> Option<Value> {
         let epoch = (self.compiler_dependencies(), self.public_syntax_revision);
         if let Some((cached, rows)) = &self.library.regions.bridge_rows {
@@ -540,6 +544,27 @@ impl Evaluator {
             } else {
                 target
             };
+            // Static region calls invoke bridge targets directly. Guard the
+            // evaluated operands here, including values from captures, globals,
+            // literals and defaults, before using legacy specialized code.
+            let target = if NUMERIC.contains(&resolved.as_ref()) || matches!(resolved.as_ref(),
+                "mem" | "in" | "get" | "begins" | "caris" | "find" | "keep" | "map" | "reduce" | "all" | "some") {
+                let args = symbol("rbel-region-guard-arguments");
+                let candidate = if matches!(resolved.as_ref(), "in" | "mem") {
+                    list([quote(Value::Primitive(Primitive::CompactMembership)), quote(symbol(&resolved)), args.clone()])
+                } else {
+                    list([quote(Value::Primitive(Primitive::CompactCandidate)), args.clone()])
+                };
+                let body = branch(
+                    candidate,
+                    list([quote(Value::Primitive(Primitive::Error)), quote(symbol("rbel-region-declined"))]),
+                    list([symbol("apply"), quote(target), args.clone()]),
+                );
+                self.runtime_form(list([symbol("rbel-closure"), args, body])).ok()?
+            } else { target };
+            if resolved.as_ref() == "+" {
+                self.library.regions.guarded_plus = Some(target.clone());
+            }
             let callback = match resolved.as_ref() {
                 "find" | "some" | "all" | "map" | "keep" | "reduce" => symbol("first"),
                 "mem" | "get" | "begins" | "caris" => symbol("third"),
@@ -567,6 +592,14 @@ impl Evaluator {
                     Value::Nil,
                     Value::Nil,
                 ]));
+            }
+        }
+        if let Some(public) = self.library.all.expected.get("=") {
+            if base::aot::same_syntax(public, &list([symbol("lit"), symbol("prim"), symbol("=")]))
+                && matches!(value_for(&symbol("="), self.globals["bootstrap-primitives"].clone()),
+                            Some(Value::Primitive(Primitive::CompactEqual)))
+            {
+                rows.push(list([public.clone(), Value::Primitive(Primitive::CompactEqual), Value::Nil, Value::Nil]));
             }
         }
         for (name, primitive) in [

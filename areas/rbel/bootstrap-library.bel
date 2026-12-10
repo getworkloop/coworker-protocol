@@ -19,7 +19,7 @@
 ; Only bridge rows with ordinary value arguments can run speculatively.
 (def rbel/region-dispatch (function bridges arguments)
   (let row (get function bridges id)
-    (if (and row
+    (if (and row (no (rbel/integer/contains-candidate arguments))
              (let callback (car (cddr row))
                (or (no callback)
                    (and (id callback 'third)

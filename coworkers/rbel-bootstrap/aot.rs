@@ -1,4 +1,4 @@
-use super::{identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Scope, Step, Value};
+use super::{contains_compact_candidate, is_valid_compact, identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Scope, Step, Value};
 
 #[path = "accumulator.rs"]
 mod accumulator;
@@ -187,6 +187,28 @@ fn car(value: &Value) -> Result<Value> { pair_field(value, true) }
 
 #[inline]
 fn cdr(value: &Value) -> Result<Value> { pair_field(value, false) }
+
+// `get` with an atomic default key normally reduces to identity. When an
+// entry key contains a compact number, public equality must signal instead.
+// Replay malformed or cyclic input through the public evaluator.
+fn compact_aware_atomic_get(key: &Value, entries: &Value) -> Result<Option<Step>> {
+    let mut remaining = entries.clone();
+    let mut seen = std::collections::HashSet::new();
+    loop {
+        match remaining {
+            Value::Nil => return Ok(Some(Step::Done(Value::Nil))),
+            Value::Pair(pair) => {
+                if !seen.insert(Rc::as_ptr(&pair)) { return Err("rbel-region-declined".into()); }
+                let (entry, tail) = pair.borrow().clone();
+                let Ok(entry_key) = pair_field(&entry, true) else { return Err("rbel-region-declined".into()) };
+                if is_valid_compact(&entry_key) { return Err("unsupported-compact-integer-equality".into()); }
+                if identical(key, &entry_key) { return Ok(Some(Step::Done(entry))); }
+                remaining = tail;
+            }
+            _ => return Err("rbel-region-declined".into()),
+        }
+    }
+}
 
 #[inline]
 fn space(value: &Value) -> Value {
@@ -6272,7 +6294,17 @@ fn try_public_case_selection(
     let target = pair_field(&public_binding(e, &equality, &globe), false).ok()?;
     let LiteralCall::Primitive(primitive) = literal_call(&target)? else { return None; };
     if !identical(&equality, &primitive) { return None; }
-    let Value::Closure(equality) = e.resolve_primitive(&primitive)? else { return None; };
+    let equality = match e.resolve_primitive(&primitive)? {
+        Value::Closure(equality) => equality,
+        // The compact-aware primitive delegates ordinary atom comparisons to
+        // this same closure; this case selector only accepts atomic keys and
+        // symbol labels below.
+        Value::Primitive(Primitive::CompactEqual) => match e.globals.get("=")? {
+            Value::Closure(equality) => equality.clone(),
+            _ => return None,
+        },
+        _ => return None,
+    };
     let plan = equality.aot.get()?;
     if !std::ptr::fn_addr_eq(plan.code, try_binary_equal as Native)
         || plan.dependencies != e.compiler_dependencies() { return None; }

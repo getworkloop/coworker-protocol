@@ -140,6 +140,18 @@ impl Library {
                 }
             }
         }
+        for (reference_name, dispatch_name, host_name) in [
+            ("rbel/integer/reference-add", "+", "+"),
+            ("rbel/integer/reference-multiply", "*", "*"),
+            ("rbel/integer/reference-number", "number", "rbel/whole-predicate"),
+        ] {
+            if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) =
+                (bindings.get(reference_name), globals.get(host_name))
+            {
+                library.targets.insert(Rc::as_ptr(callable),
+                    (Rc::from(dispatch_name), Value::Closure(host.clone())));
+            }
+        }
         // Follow names in the actual captured closures and transformers too.
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
@@ -403,6 +415,32 @@ impl Evaluator {
         }
         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
+        // Equality, callback and numeric specializations predate compact
+        // integers. Replay candidate-containing calls through public Bel.
+        // Shape-only list operations do not inspect their elements this way.
+        let callback_safe = target.as_ref().is_some_and(|(name, _)| {
+            if !matches!(name.as_ref(), "find" | "keep" | "map" | "reduce" | "all" | "some") {
+                return false;
+            }
+            let Value::Pair(link) = args else { return false };
+            let callback = link.borrow().0.clone();
+            self.library.predicate(&callback).is_some()
+                || self.library.all.expected.get("idfn").is_some_and(|original| identical(&callback, original))
+        });
+        let inspect_compact = target.as_ref().is_none_or(|(name, _)|
+            NUMERIC.contains(&name.as_ref()) || SPECIALIZED.iter().any(|(entry, _)| *entry == name.as_ref()) || matches!(name.as_ref(),
+            "mem" | "in" | "get" | "begins" | "caris" | "find" | "keep" | "map" | "reduce" | "all" | "some"
+            | "+" | "-" | "*" | "/" | "drop" | "nth" | "<" | ">"
+            | "<=" | ">=" | "number" | "real" | "int" | "whole" | "pint" | "floor"
+            | "mod" | "prs"));
+        let map_scan = target.as_ref().is_some_and(|(name, _)| name.as_ref() == "map");
+        let full_scan = target.as_ref().is_some_and(|(name, _)| matches!(name.as_ref(), "keep" | "reduce"));
+        if inspect_compact && !callback_safe &&
+            (if map_scan { super::base::map_inputs_may_contain_compact(args) }
+             else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
+             else { super::base::contains_compact_candidate(args) }) {
+            return Ok(Value::Nil);
+        }
         if target.is_none() {
             if self
                 .bundled_compiler

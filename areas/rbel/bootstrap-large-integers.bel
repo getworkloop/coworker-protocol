@@ -1,0 +1,81 @@
+(set rbel/integer/reference-number number
+     rbel/integer/reference-numr numr
+     rbel/integer/reference-numi numi
+     rbel/integer/reference-rpart rpart
+     rbel/integer/reference-ipart ipart
+     rbel/integer/reference-add +
+     rbel/integer/reference-multiply *)
+
+(def rbel/integer/digit (c)
+  (or (id c \0) (id c \1) (id c \2) (id c \3) (id c \4)
+      (id c \5) (id c \6) (id c \7) (id c \8) (id c \9)))
+
+(def rbel/integer/finite-spine (slow fast)
+  (if (atom fast) t
+      (atom (cdr fast)) t
+      (let next (cddr fast)
+        (if (id (cdr slow) next) nil
+            (rbel/integer/finite-spine (cdr slow) next)))))
+
+(def rbel/integer/text-valid (text)
+  (and (rbel/integer/finite-spine text text) (string text) text
+       (let digits (if (id (car text) \-) (cdr text) text)
+         (and digits (all rbel/integer/digit digits)))))
+
+(def rbel/integer/strip-zeroes (digits)
+  (if (and (id (car digits) \0) (cdr digits))
+      (rbel/integer/strip-zeroes (cdr digits))
+      digits))
+
+(def rbel/integer/canonical-text (text)
+  (if (no (rbel/integer/text-valid text)) (err 'invalid-integer-text))
+  (let negative (id (car text) \-)
+    (let digits (rbel/integer/strip-zeroes (if negative (cdr text) text))
+      (if (and negative (no (and (id (car digits) \0) (no (cdr digits)))))
+          (cons \- digits)
+          digits))))
+
+(let compact rbel/integer/native-compact?
+  (set rbel/integer/compact? compact
+       rbel/integer/from-text
+         (fn (text)
+           (let canonical (append (rbel/integer/canonical-text text) nil)
+             (let value (list 'lit 'num 'foreign 'integer (list 'foreign-integer canonical))
+               (if (no (compact value)) (err 'invalid-integer-text))
+               (let digits (if (id (car canonical) \-) (cdr canonical) canonical)
+                 (if (no (cdr (cdr (cdr digits))))
+                     (parsenum canonical i10)
+                     value)))))
+       rbel/integer/to-text
+         (fn (value)
+           (if (compact value) (append (cadr (car (cdr (cdr (cddr value))))) nil)
+               (and (rbel/integer/reference-number value) (int value)) (prs value)
+               (err 'expected-integer)))
+       rbel/integer/public-number
+         (fn (value) (or (compact value) (rbel/integer/reference-number value)))
+       rbel/integer/public-numr
+         (fn (value) (if (compact value) (err 'unsupported-compact-integer-operation)
+                         (rbel/integer/reference-numr value)))
+       rbel/integer/public-numi
+         (fn (value) (if (compact value) (err 'unsupported-compact-integer-operation)
+                         (rbel/integer/reference-numi value)))
+       rbel/integer/public-rpart
+         (fn (value) (if (compact value) (err 'unsupported-compact-integer-operation)
+                         (rbel/integer/reference-rpart value)))
+       rbel/integer/public-ipart
+         (fn (value) (if (compact value) (err 'unsupported-compact-integer-operation)
+                         (rbel/integer/reference-ipart value)))
+       rbel/integer/public-add
+         (fn args (if (some compact args) (err 'unsupported-compact-integer-operation)
+                      (apply rbel/integer/reference-add args)))
+       rbel/integer/public-multiply
+         (fn args (if (some compact args) (err 'unsupported-compact-integer-operation)
+                      (apply rbel/integer/reference-multiply args)))
+       simple (cor atom rbel/integer/public-number)
+       number rbel/integer/public-number
+       numr rbel/integer/public-numr
+       numi rbel/integer/public-numi
+       rpart rbel/integer/public-rpart
+       ipart rbel/integer/public-ipart
+       + rbel/integer/public-add
+       * rbel/integer/public-multiply))

@@ -42,6 +42,13 @@
 ; Return (t)/(nil) for a result, or bare nil when the optional plan must replay.
 (def bootstrap-binary-equal (left right pending fuel)
   (if (no fuel) nil
+      (and (pair left) (pair right)
+           (or (and (id (car left) 'lit) (pair (cdr left))
+                    (id (cadr left) 'num) (pair (cddr left))
+                    (id (car (cddr left)) 'foreign))
+               (and (id (car right) 'lit) (pair (cdr right))
+                    (id (cadr right) 'num) (pair (cddr right))
+                    (id (car (cddr right)) 'foreign)))) nil
       (pair left)
         (if (pair right)
             (bootstrap-binary-equal (car left) (car right)

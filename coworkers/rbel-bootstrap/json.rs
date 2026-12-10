@@ -314,6 +314,15 @@ mod tests {
     }
 
     #[test]
+    fn preserves_large_integer_digits_in_nested_json() {
+        let source = r#"[9007199254740993,-9007199254740993,18446744073709551616000000000000000000]"#;
+        let value = decode(source).unwrap();
+        let mut output = String::new();
+        encode(&value, &mut output, 0).unwrap();
+        assert_eq!(output, source);
+    }
+
+    #[test]
     fn rejects_incomplete_values_and_invalid_number_or_string_syntax() {
         for text in [
             r#"["\ud800"]"#,

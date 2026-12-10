@@ -15,6 +15,10 @@ use super::super::{source::{Source, SourceSite}, HostExpansion, ImmediateCall, P
 #[path = "aot.rs"]
 pub(super) mod aot;
 
+#[cfg(test)]
+#[path = "large_integer_tests.rs"]
+mod large_integer_tests;
+
 pub(super) struct Program {
     pub(super) revision: u64,
     form: ControlForm,
@@ -371,6 +375,21 @@ impl Primitive {
     }
 
     fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+        if self == Self::CompactEqual {
+            if args.len() > 1 {
+                let comparison = match args {
+                    [left, right] => compare_compact_aware(left, right),
+                    values => compare_many_compact_aware(values),
+                };
+                match comparison {
+                    CompactComparison::Unsupported => return Err("unsupported-compact-integer-equality".into()),
+                    CompactComparison::Equal if evaluator.trusted_bundled_dependencies_current() => return Ok(Value::truth(true)),
+                    CompactComparison::Different if evaluator.trusted_bundled_dependencies_current() => return Ok(Value::Nil),
+                    _ => {}
+                }
+            }
+            return evaluator.runtime_call("=", args.to_vec());
+        }
         if self == Self::FastLibrary {
             if let [Value::Symbol(operation), value] = args {
                 if operation.as_ref() == "data-cell" {
@@ -443,10 +462,10 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate => 1,
             Self::Coin => 0,
-            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability => 2,
-            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
+            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership => 2,
+            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
         };
         if args.len() > arity {
             return Err("too many arguments to bootstrap primitive".into());
@@ -588,6 +607,9 @@ impl Primitive {
                     if status.success() { Ok(Value::Nil) } else { Err(format!("sys: {status}")) }
                 }
             }
+            Self::CompactIs => Ok(Value::truth(is_valid_compact(first))),
+            Self::CompactCandidate => Ok(Value::truth(contains_compact_candidate(first))),
+            Self::CompactMembership => Ok(Value::truth(membership_requires_public(first, second))),
             Self::Coin => {
                 use std::hash::BuildHasher;
                 let bits = std::collections::hash_map::RandomState::new().hash_one(0u8);
@@ -595,7 +617,7 @@ impl Primitive {
             }
             Self::Error => Err(evaluator.error_text(first.clone())),
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
-            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
         }
     }
 }
@@ -610,6 +632,239 @@ fn pair_field(value: &Value, head: bool) -> Result<Value> {
         }
         _ => Err("expected a pair".into()),
     }
+}
+
+// This conservative optimization check follows pair identity so cyclic data
+// terminates. A possible candidate or an exhausted budget declines the fast
+// path; validation and the result belong to the public language functions.
+pub(super) fn contains_compact_candidate(value: &Value) -> bool {
+    scan_compact_candidate(value, Some(512))
+}
+
+// These callback operations visit their complete input. One exact, cycle-aware
+// scan avoids a budget cliff while keeping unknown callbacks on the public path
+// whenever any compact candidate can be reached.
+pub(super) fn contains_compact_candidate_for_full_traversal(value: &Value) -> bool {
+    scan_compact_candidate(value, None)
+}
+
+// Map stops when the first input list ends. Inspect only the callback and the
+// element tuples that can actually be passed to it, not unused longer tails.
+pub(super) fn map_inputs_may_contain_compact(arguments: &Value) -> bool {
+    let Value::Pair(first) = arguments else { return true };
+    let (callback, mut rest) = first.borrow().clone();
+    let mut arguments_seen = std::collections::HashSet::new();
+    let mut lists = Vec::new();
+    while let Value::Pair(pair) = rest {
+        if !arguments_seen.insert(Rc::as_ptr(&pair)) { return true; }
+        let (head, tail) = pair.borrow().clone();
+        lists.push(head);
+        rest = tail;
+    }
+    if !matches!(rest, Value::Nil) { return true; }
+    if lists.is_empty() { return false; }
+    let mut seen = std::collections::HashSet::new();
+    let mut value_seen = std::collections::HashSet::new();
+    let mut checked_callback = false;
+    loop {
+        if lists.iter().any(|value| matches!(value, Value::Nil)) { return false; }
+        let mut ids = Vec::with_capacity(lists.len());
+        let mut elements = Vec::with_capacity(lists.len());
+        let mut tails = Vec::with_capacity(lists.len());
+        for value in &lists {
+            let Value::Pair(pair) = value else { return true };
+            ids.push(Rc::as_ptr(pair));
+            let (head, tail) = pair.borrow().clone();
+            elements.push(head);
+            tails.push(tail);
+        }
+        if !seen.insert(ids) { return true; }
+        if !checked_callback {
+            if scan_compact_candidate_with_seen(&callback, None, &mut value_seen) { return true; }
+            checked_callback = true;
+        }
+        if elements.iter().any(|element| scan_compact_candidate_with_seen(element, None, &mut value_seen)) { return true; }
+        lists = tails;
+    }
+}
+
+fn scan_compact_candidate(value: &Value, scan_limit: Option<usize>) -> bool {
+    scan_compact_candidate_with_seen(value, scan_limit, &mut std::collections::HashSet::new())
+}
+
+fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, seen: &mut std::collections::HashSet<*const Pair>) -> bool {
+    const UNARY_LIMIT: usize = 4096;
+    fn named(value: &Value, expected: &str) -> bool {
+        matches!(value, Value::Symbol(name) if name.as_ref() == expected)
+    }
+    let mut pending = vec![value.clone()];
+    let mut ordinary_pairs = 0usize;
+    let mut unary_pairs = 0usize;
+    while let Some(value) = pending.pop() {
+        let Value::Pair(pair) = value else { continue };
+        if !seen.insert(Rc::as_ptr(&pair)) { continue; }
+        let (head, tail) = pair.borrow().clone();
+        // Unary cells have atomic heads. Traverse their tails once, but give
+        // ordinary numbers their own budget in the bounded fast-path scan.
+        if named(&head, "t") {
+            unary_pairs += 1;
+            if scan_limit.is_some() && unary_pairs > UNARY_LIMIT { return true; }
+            pending.push(tail);
+            continue;
+        }
+        ordinary_pairs += 1;
+        if scan_limit.is_some_and(|limit| ordinary_pairs > limit) { return true; }
+        if named(&head, "lit") {
+            if let Value::Pair(second) = &tail {
+                let (kind, rest) = second.borrow().clone();
+                if named(&kind, "num") {
+                    if let Value::Pair(third) = rest {
+                        if named(&third.borrow().0, "foreign") { return true; }
+                    }
+                }
+            }
+        }
+        pending.push(head);
+        pending.push(tail);
+    }
+    false
+}
+
+fn fields<const N: usize>(value: &Value) -> Option<[Value; N]> {
+    let mut rest = value.clone();
+    let mut out = std::array::from_fn(|_| Value::Nil);
+    for item in &mut out {
+        let Value::Pair(pair) = rest else { return None };
+        let (head, tail) = pair.borrow().clone();
+        *item = head;
+        rest = tail;
+    }
+    matches!(rest, Value::Nil).then_some(out)
+}
+fn compact_named(value: &Value, name: &str) -> bool {
+    matches!(value, Value::Symbol(value) if value.as_ref() == name)
+}
+pub(super) fn is_valid_compact(value: &Value) -> bool {
+    let Some([lit, num, foreign, imaginary, descriptor]) = fields(value) else { return false };
+    if !compact_named(&lit, "lit") || !compact_named(&num, "num") || !compact_named(&foreign, "foreign")
+        || !compact_named(&imaginary, "integer") { return false; }
+    let Some([tag, mut chars]) = fields(&descriptor) else { return false };
+    if !compact_named(&tag, "foreign-integer") { return false; }
+    let mut seen = std::collections::HashSet::new();
+    let mut text = String::new();
+    while let Value::Pair(pair) = chars {
+        if !seen.insert(Rc::as_ptr(&pair)) { return false; }
+        let (head, tail) = pair.borrow().clone();
+        let Value::Character(ch) = head else { return false };
+        text.push(ch);
+        chars = tail;
+    }
+    if !matches!(chars, Value::Nil) { return false; }
+    let (negative, digits) = text.strip_prefix('-').map_or((false, text.as_str()), |rest| (true, rest));
+    !digits.is_empty() && digits.bytes().all(|ch| ch.is_ascii_digit())
+        && !(digits.starts_with('0') && (digits.len() > 1 || negative))
+}
+
+// Follow the reference equality's car-before-cdr comparisons and stop at the
+// first mismatch. This avoids walking an unexamined tail while still refusing
+// a compact number whenever equality would reach it. Cycles and opaque host
+// values are replayed through the original equality implementation.
+enum CompactComparison { Equal, Different, Unsupported, Replay }
+
+fn equality_atom(value: &Value) -> bool {
+    matches!(value, Value::Nil | Value::Symbol(_) | Value::Character(_)
+        | Value::Stream(_) | Value::Process(_) | Value::Deadline(_))
+}
+
+fn compact_root(value: &Value) -> bool {
+    matches!(value, Value::Pair(pair) if compact_named(&pair.borrow().0, "lit"))
+        && is_valid_compact(value)
+}
+
+fn compare_compact_aware(left: &Value, right: &Value) -> CompactComparison {
+    let mut pending = vec![(left.clone(), right.clone())];
+    let mut seen = std::collections::HashSet::new();
+    while let Some((left, right)) = pending.pop() {
+        if compact_root(&left) || compact_root(&right) { return CompactComparison::Unsupported; }
+        if equality_atom(&left) || equality_atom(&right) {
+            if !identical(&left, &right) { return CompactComparison::Different; }
+            continue;
+        }
+        let (Value::Pair(a), Value::Pair(b)) = (&left, &right) else { return CompactComparison::Replay };
+        if !seen.insert((Rc::as_ptr(a), Rc::as_ptr(b))) { return CompactComparison::Replay; }
+        let (left_head, left_tail) = a.borrow().clone();
+        let (right_head, right_tail) = b.borrow().clone();
+        pending.push((left_tail, right_tail));
+        pending.push((left_head, right_head));
+    }
+    CompactComparison::Equal
+}
+
+// Certify only the comparisons membership actually reaches. An unsupported
+// value, a cyclic/improper input, or an unfamiliar calling shape replays the
+// public operation. Comparisons stop at the first match, as `mem` does.
+fn membership_requires_public(mode: &Value, arguments: &Value) -> bool {
+    let Value::Pair(first) = arguments else { return true };
+    let (needle, mut items) = first.borrow().clone();
+    match mode {
+        Value::Symbol(name) if name.as_ref() == "in" => {}
+        Value::Symbol(name) if name.as_ref() == "mem" => {
+            let Value::Pair(second) = items else { return true };
+            let (values, remaining) = second.borrow().clone();
+            if !matches!(remaining, Value::Nil) { return true; }
+            items = values;
+        }
+        _ => return true,
+    }
+    let mut seen = std::collections::HashSet::new();
+    loop {
+        match items {
+            Value::Nil => return false,
+            Value::Pair(pair) => {
+                if !seen.insert(Rc::as_ptr(&pair)) { return true; }
+                let (item, tail) = pair.borrow().clone();
+                match compare_compact_aware(&needle, &item) {
+                    CompactComparison::Equal => return false,
+                    CompactComparison::Different => items = tail,
+                    CompactComparison::Unsupported | CompactComparison::Replay => return true,
+                }
+            }
+            _ => return true,
+        }
+    }
+}
+
+// Variadic Bel equality compares all heads together before any tails. Keep
+// that ordering rather than reducing the inputs pairwise.
+fn compare_many_compact_aware(values: &[Value]) -> CompactComparison {
+    let mut pending = vec![values.to_vec()];
+    let mut seen = std::collections::HashSet::new();
+    while let Some(values) = pending.pop() {
+        if values.iter().any(equality_atom) {
+            for value in &values[1..] {
+                if compact_root(&values[0]) || compact_root(value) {
+                    return CompactComparison::Unsupported;
+                }
+                if !identical(&values[0], value) { return CompactComparison::Different; }
+            }
+            continue;
+        }
+        if values.iter().any(compact_root) { return CompactComparison::Unsupported; }
+        let mut ids = Vec::with_capacity(values.len());
+        let mut heads = Vec::with_capacity(values.len());
+        let mut tails = Vec::with_capacity(values.len());
+        for value in &values {
+            let Value::Pair(pair) = value else { return CompactComparison::Replay };
+            ids.push(Rc::as_ptr(pair));
+            let (head, tail) = pair.borrow().clone();
+            heads.push(head);
+            tails.push(tail);
+        }
+        if !seen.insert(ids) { return CompactComparison::Replay; }
+        pending.push(tails);
+        pending.push(heads);
+    }
+    CompactComparison::Equal
 }
 
 enum CachedStep {
@@ -639,6 +894,20 @@ impl ImmediateCall {
 }
 
 impl Evaluator {
+    pub(in super::super) fn install_compact_equality(&mut self) -> Result<()> {
+        for entry in proper_list(self.globals["bootstrap-primitives"].clone())? {
+            if let Value::Pair(cell) = entry {
+                let is_equal = matches!(&cell.borrow().0, Value::Symbol(name) if name.as_ref() == "=");
+                if is_equal {
+                    cell.borrow_mut().1 = Value::Primitive(Primitive::CompactEqual);
+                    self.primitive_resolution = (self.expansion_revision, Bindings::new());
+                    return Ok(());
+                }
+            }
+        }
+        Err("missing equality primitive".into())
+    }
+
     pub(in super::super) fn bootstrap_core(document: Document) -> Result<Self> {
         let mut globals = GlobalBindings::default();
         let mut primitives = Vec::new();
@@ -655,6 +924,7 @@ impl Evaluator {
             ("stat", Primitive::Stat), ("coin", Primitive::Coin), ("sys", Primitive::Sys),
             ("rbel/subprocess", Primitive::Subprocess), ("rbel/json", Primitive::Json),
             ("rbel/capability", Primitive::Capability), ("rbel/trace", Primitive::Trace),
+            ("rbel/integer/native-compact?", Primitive::CompactIs),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
@@ -686,6 +956,8 @@ impl Evaluator {
             public.push(entry(symbol(name), marker).with_source(builtin.clone()));
         }
         globals.insert(Rc::from("rbel/fast-library"), Value::Primitive(Primitive::FastLibrary));
+        globals.insert(Rc::from("rbel/integer/contains-candidate"), Value::Primitive(Primitive::CompactCandidate));
+        globals.insert(Rc::from("rbel/integer/native-equal"), Value::Primitive(Primitive::CompactEqual));
         globals.insert(Rc::from("rbel/primitive-result"), Value::Primitive(Primitive::PrimitiveResult));
         globals.insert(Rc::from("rbel/read-line"), Value::Primitive(Primitive::ReadLine));
         globals.insert(Rc::from("rbel/write-text"), Value::Primitive(Primitive::WriteText));

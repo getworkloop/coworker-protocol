@@ -82,6 +82,10 @@ impl AccumulatorLoop {
         if !std::ptr::fn_addr_eq(add.aot.get()?.code, try_whole_add as super::Native) {
             return None;
         }
+        // Generated regions call the guarded bridge; the loop kernel itself
+        // validates every whole-number operand before taking the fast path.
+        let guarded_plus = evaluator.guarded_region_plus();
+        let plus = guarded_plus.as_ref().unwrap_or(plus);
 
         let (parameters, body) = recursive_closure(lowered)?;
 
