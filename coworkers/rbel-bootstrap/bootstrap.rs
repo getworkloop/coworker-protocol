@@ -957,6 +957,20 @@ mod tests {
     }
 
     #[test]
+    fn scoped_mock_examples() {
+        let source = include_str!("../../areas/rbel/mocks.rbel.md");
+        for (mode, mut evaluator) in [
+            ("plain", eval::Evaluator::for_stdin_document().unwrap()),
+            ("library", eval::Evaluator::bundled_document("scratch.rbel.md").unwrap()),
+        ] {
+            document::check_examples_with_runtime_factory(&mut evaluator, source, || {
+                if mode == "plain" { eval::Evaluator::for_stdin_document() }
+                else { eval::Evaluator::bundled_document("scratch.rbel.md") }
+            }).unwrap_or_else(|error| panic!("mocks.rbel.md ({mode}):{error}"));
+        }
+    }
+
+    #[test]
     fn bel_reports_call_and_syntax_errors() {
         for (mode, mut evaluator) in [
             ("plain", eval::Evaluator::for_stdin_document().unwrap()),
