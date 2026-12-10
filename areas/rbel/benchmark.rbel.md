@@ -21,6 +21,8 @@ Run only the checked [616-byte](benchmark-read-text-1ms.rbel.md) and [2 KiB](ben
 
 For a single document sample, use `./coworkers/bin/rbel --benchmark areas/rbel/benchmark-0-micro.rbel.md`. The document command emits seconds per operation. The suite report uses nanoseconds, microseconds, milliseconds, or seconds according to the bucket.
 
+The JSON decoding case currently adds roughly 54 seconds to a five-sample `1ms` bucket run on the measured machine: each sample checks one decode before timing another. Run `./coworkers/bin/rbel --benchmark areas/rbel/benchmark-json-decode.rbel.md` for a single focused sample. Runtime varies by machine and load.
+
 The opt-in [nested JSON reply printer benchmark](benchmark-print-json-reply.rbel.md) uses the 1 ms text serialization target. Run that document directly to measure the full flat result from the REPL load investigation.
 
 The opt-in [large integer benchmarks](benchmark-large-integers.rbel.md) measure decimal interchange and report a comparison of ordinary workloads against a pre-change build.
