@@ -415,6 +415,17 @@ impl Evaluator {
         }
         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
+        if super::base::function_observer::active() {
+            let callback = target.as_ref().is_some_and(|(name, _)| matches!(name.as_ref(),
+                "find" | "keep" | "map" | "reduce" | "all" | "some" | "mem" | "get" | "begins" | "caris"));
+            // A compiled callback can itself call a selected function, even
+            // when the callback is not selected. Keep those calls in Bel.
+            if target.is_none() || callback
+                || super::base::function_observer::selected(&Value::Pair(pair.clone()))
+            {
+                return Ok(Value::Nil);
+            }
+        }
         // The captured public predicate normally builds a temporary number
         // just to test its imaginary part. Use the host value only when the
         // same library and dynamic-environment guards as the ordinary bridge

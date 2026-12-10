@@ -1,0 +1,298 @@
+use super::*;
+use std::{
+    cell::{Cell, RefCell},
+    collections::{BTreeMap, HashMap},
+    fs::{File, OpenOptions},
+    io::Write as _,
+    rc::Weak,
+    time::Instant,
+};
+
+const MAX_EVALUATIONS: u64 = 65_536;
+const MAX_FRAMES: usize = 4_096;
+
+#[derive(Default)]
+struct Stat {
+    starts: u64,
+    ends: u64,
+    inclusive: u128,
+    exclusive: u128,
+}
+struct Frame {
+    name: String,
+    stack: Option<Weak<Pair>>,
+    results: Option<Weak<Pair>>,
+    start: Instant,
+    children: u128,
+}
+struct Named {
+    name: String,
+    value: Weak<Pair>,
+}
+struct Profile {
+    id: u64,
+    applyf: usize,
+    mev: usize,
+    names: HashMap<usize, Named>,
+    frames: Vec<Frame>,
+    stats: BTreeMap<String, Stat>,
+    crossings: u64,
+    truncated: bool,
+    began: Instant,
+}
+struct Sink {
+    file: File,
+    evaluations: u64,
+}
+thread_local! { static ACTIVE: Cell<bool> = const { Cell::new(false) }; static STATE: RefCell<Option<Profile>> = const { RefCell::new(None) }; static SINK: RefCell<Option<Sink>> = const { RefCell::new(None) }; }
+pub(crate) fn active() -> bool {
+    ACTIVE.get()
+}
+pub(crate) fn selected(value: &Value) -> bool {
+    if !ACTIVE.get() {
+        return false;
+    }
+    STATE.with_borrow(|state| state.as_ref().is_some_and(|p| named(p, value).is_some()))
+}
+fn address(v: &Value) -> usize {
+    match v {
+        Value::Pair(p) => Rc::as_ptr(p) as usize,
+        Value::Closure(c) => Rc::as_ptr(c) as usize,
+        _ => 0,
+    }
+}
+fn named<'a>(profile: &'a Profile, value: &Value) -> Option<&'a str> {
+    let Value::Pair(actual) = value else {
+        return None;
+    };
+    let entry = profile.names.get(&(Rc::as_ptr(actual) as usize))?;
+    let original = entry.value.upgrade()?;
+    Rc::ptr_eq(actual, &original).then_some(entry.name.as_str())
+}
+fn stack_key(value: &Value) -> Option<Option<Weak<Pair>>> {
+    match value {
+        Value::Nil => Some(None),
+        Value::Pair(pair) => Some(Some(Rc::downgrade(pair))),
+        _ => None,
+    }
+}
+fn same_stack(left: &Option<Weak<Pair>>, right: &Option<Weak<Pair>>) -> bool {
+    match (left, right) {
+        (None, None) => true,
+        (Some(a), Some(b)) => Weak::ptr_eq(a, b),
+        _ => false,
+    }
+}
+pub(crate) fn start(e: &Evaluator) -> Result<bool> {
+    // Building startup images can itself evaluate Bel; never consume the
+    // user's output path in the image builder.
+    if cfg!(rbel_startup_builder) {
+        return Ok(false);
+    }
+    let Some(path) = std::env::var_os("RBEL_FUNCTION_PROFILE") else {
+        return Ok(false);
+    };
+    if active() {
+        return Ok(false);
+    }
+    let (Some(applyf), Some(mev), Some(globe)) = (
+        e.globals.get("applyf"),
+        e.globals.get("mev"),
+        e.globals.get("globe"),
+    ) else {
+        return Ok(false);
+    };
+    let mut names = HashMap::new();
+    let selected = std::env::var("RBEL_PROFILE_NAMES")
+        .map_err(|_| "RBEL_PROFILE_NAMES is required for function profiling".to_owned())?;
+    let requested: Vec<_> = selected
+        .split(',')
+        .filter(|name| !name.is_empty())
+        .collect();
+    if requested.is_empty() || requested.len() > 32
+        || requested.iter().any(|name| {
+            name.len() > 96
+                || !name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "_-/?!*+<>=.".contains(c))
+        })
+    {
+        return Err("function profile names must be at most 32 short symbols".into());
+    }
+    for name in requested {
+        let Some(descriptor @ Value::Pair(_)) = value_for(&symbol(name), globe.clone()) else {
+            continue;
+        };
+        let Ok(fields) = proper_list(descriptor.clone()) else {
+            continue;
+        };
+        if fields.len() != 5
+            || !identical(&fields[0], &symbol("lit"))
+            || !identical(&fields[1], &symbol("clo"))
+        {
+            continue;
+        }
+        let Value::Pair(pair) = &descriptor else {
+            unreachable!()
+        };
+        names.entry(address(&descriptor)).or_insert_with(|| Named {
+            name: name.to_owned(),
+            value: Rc::downgrade(pair),
+        });
+    }
+    if names.is_empty() {
+        return Ok(false);
+    }
+    let mut resolved: Vec<_> = names.values().map(|n| n.name.as_str()).collect();
+    resolved.sort();
+    let id = SINK.with_borrow_mut(|sink| -> Result<Option<u64>> {
+        if sink.is_none() {
+            let mut options = OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                options.mode(0o600);
+            }
+            let file = options
+                .open(&path)
+                .map_err(|error| format!("function profile output: {error}"))?;
+            *sink = Some(Sink {
+                file,
+                evaluations: 0,
+            });
+        }
+        let sink = sink.as_mut().unwrap();
+        if sink.evaluations == MAX_EVALUATIONS {
+            writeln!(sink.file, "truncated\tevaluation-limit")
+                .map_err(|error| format!("function profile output: {error}"))?;
+            sink.evaluations += 1;
+            return Ok(None);
+        }
+        if sink.evaluations > MAX_EVALUATIONS {
+            return Ok(None);
+        }
+        sink.evaluations += 1;
+        writeln!(
+            sink.file,
+            "evaluation\t{}\tbegin\t{}",
+            sink.evaluations,
+            resolved.join(",")
+        )
+        .map_err(|error| format!("function profile output: {error}"))?;
+        Ok(Some(sink.evaluations))
+    })?;
+    let Some(id) = id else { return Ok(false) };
+    STATE.with_borrow_mut(|p| {
+        *p = Some(Profile {
+            id,
+            applyf: address(applyf),
+            mev: address(mev),
+            names,
+            frames: Vec::new(),
+            stats: BTreeMap::new(),
+            crossings: 0,
+            truncated: false,
+            began: Instant::now(),
+        })
+    });
+    ACTIVE.set(true);
+    Ok(true)
+}
+pub(super) fn step(closure: &Rc<Closure>, args: &[Value]) {
+    if !ACTIVE.get() {
+        return;
+    }
+    STATE.with_borrow_mut(|state| {
+        let Some(p) = state.as_mut() else { return };
+        let call = Rc::as_ptr(closure) as usize;
+        if call == p.applyf && args.len() >= 5 {
+            if p.truncated {
+                return;
+            }
+            let Some(name) = named(p, &args[0]).map(str::to_owned) else {
+                return;
+            };
+            if p.frames.len() == MAX_FRAMES {
+                p.truncated = true;
+                return;
+            }
+            let Some(stack) = stack_key(&args[3]) else {
+                return;
+            };
+            let Some(results) = stack_key(&args[4]) else {
+                return;
+            };
+            p.stats.entry(name.clone()).or_default().starts += 1;
+            p.frames.push(Frame {
+                name,
+                stack,
+                results,
+                start: Instant::now(),
+                children: 0,
+            });
+        } else if call == p.mev && !args.is_empty() && !p.truncated {
+            let Some(stack) = stack_key(&args[0]) else {
+                return;
+            };
+            let Some(result_tail) = args
+                .get(1)
+                .and_then(|r| pair_field(r, false).ok())
+                .and_then(|r| stack_key(&r))
+            else {
+                return;
+            };
+            loop {
+                let Some(index) = p.frames.iter().rposition(|f| {
+                    same_stack(&f.results, &result_tail) && same_stack(&f.stack, &stack)
+                }) else {
+                    break;
+                };
+                if index + 1 != p.frames.len() {
+                    p.crossings += 1;
+                    break;
+                }
+                let frame = p.frames.pop().unwrap();
+                let elapsed = frame.start.elapsed().as_nanos();
+                let stat = p.stats.entry(frame.name).or_default();
+                stat.ends += 1;
+                stat.inclusive += elapsed;
+                stat.exclusive += elapsed.saturating_sub(frame.children);
+                if let Some(parent) = p.frames.last_mut() {
+                    parent.children += elapsed;
+                }
+            }
+        }
+    });
+}
+pub(crate) fn finish() -> Result<()> {
+    if !ACTIVE.replace(false) {
+        return Ok(());
+    }
+    let profile = STATE.with_borrow_mut(|state| state.take());
+    let Some(p) = profile else { return Ok(()) };
+    use std::fmt::Write;
+    let elapsed = p.began.elapsed().as_nanos();
+    let exclusive = p
+        .stats
+        .values()
+        .fold(0u128, |sum, stat| sum.saturating_add(stat.exclusive));
+    let inconsistent =
+        !p.frames.is_empty() || p.crossings != 0 || p.truncated || exclusive > elapsed;
+    let mut text = format!("evaluation\t{}\tend\ttotal_ns={}\tpending={}\tcrossings={}\ttruncated={}\tinconsistent={}\n", p.id, elapsed, p.frames.len(), p.crossings, p.truncated, inconsistent);
+    for (name, s) in p.stats {
+        writeln!(
+            text,
+            "function\t{}\t{name}\t{}\t{}\t{}\t{}",
+            p.id, s.starts, s.ends, s.inclusive, s.exclusive
+        )
+        .unwrap();
+    }
+    SINK.with_borrow_mut(|sink| {
+        sink.as_mut()
+            .unwrap()
+            .file
+            .write_all(text.as_bytes())
+            .map_err(|error| format!("function profile output: {error}"))
+    })
+}
