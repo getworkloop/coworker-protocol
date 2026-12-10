@@ -1,0 +1,118 @@
+{
+  "aa": [
+    [
+      {
+        "startup": 1.137,
+        "load_prepared_adventure": 2.238,
+        "examine_bell": 0.102,
+        "leave_crypt": 0.136
+      },
+      {
+        "startup": 0.75,
+        "load_prepared_adventure": 2.089,
+        "examine_bell": 0.058,
+        "leave_crypt": 0.067
+      }
+    ],
+    [
+      {
+        "startup": 0.752,
+        "load_prepared_adventure": 2.082,
+        "examine_bell": 0.061,
+        "leave_crypt": 0.067
+      },
+      {
+        "startup": 0.784,
+        "load_prepared_adventure": 2.155,
+        "examine_bell": 0.061,
+        "leave_crypt": 0.069
+      }
+    ],
+    [
+      {
+        "startup": 0.844,
+        "load_prepared_adventure": 2.428,
+        "examine_bell": 0.065,
+        "leave_crypt": 0.07
+      },
+      {
+        "startup": 0.752,
+        "load_prepared_adventure": 2.109,
+        "examine_bell": 0.062,
+        "leave_crypt": 0.071
+      }
+    ]
+  ],
+  "ab": [
+    [
+      {
+        "startup": 0.795,
+        "load_prepared_adventure": 2.082,
+        "examine_bell": 0.059,
+        "leave_crypt": 0.071
+      },
+      {
+        "startup": 1.015,
+        "load_prepared_adventure": 2.337,
+        "examine_bell": 0.063,
+        "leave_crypt": 0.079
+      }
+    ],
+    [
+      {
+        "startup": 0.838,
+        "load_prepared_adventure": 2.085,
+        "examine_bell": 0.061,
+        "leave_crypt": 0.065
+      },
+      {
+        "startup": 0.749,
+        "load_prepared_adventure": 2.173,
+        "examine_bell": 0.061,
+        "leave_crypt": 0.071
+      }
+    ],
+    [
+      {
+        "startup": 0.782,
+        "load_prepared_adventure": 2.098,
+        "examine_bell": 0.061,
+        "leave_crypt": 0.071
+      },
+      {
+        "startup": 0.807,
+        "load_prepared_adventure": 2.225,
+        "examine_bell": 0.066,
+        "leave_crypt": 0.071
+      }
+    ],
+    [
+      {
+        "startup": 0.758,
+        "load_prepared_adventure": 2.092,
+        "examine_bell": 0.061,
+        "leave_crypt": 0.07
+      },
+      {
+        "startup": 0.745,
+        "load_prepared_adventure": 2.145,
+        "examine_bell": 0.062,
+        "leave_crypt": 0.068
+      }
+    ],
+    [
+      {
+        "startup": 0.871,
+        "load_prepared_adventure": 2.535,
+        "examine_bell": 0.061,
+        "leave_crypt": 0.066
+      },
+      {
+        "startup": 0.796,
+        "load_prepared_adventure": 2.163,
+        "examine_bell": 0.064,
+        "leave_crypt": 0.069
+      }
+    ]
+  ]
+}

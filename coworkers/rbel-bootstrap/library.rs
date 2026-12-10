@@ -415,6 +415,27 @@ impl Evaluator {
         }
         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
+        // The captured public predicate normally builds a temporary number
+        // just to test its imaginary part. Use the host value only when the
+        // same library and dynamic-environment guards as the ordinary bridge
+        // hold; unfamiliar or invalid values replay through Bel.
+        if target.as_ref().is_some_and(|(name, _)| name.as_ref() == "real") {
+            if let Value::Pair(link) = args {
+                let (value, tail) = link.borrow().clone();
+                if matches!(tail, Value::Nil) && super::base::compact_real_candidate(&value)
+                    && self.trusted_printer_image
+                    && self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
+                    && identical(globe, &self.globals["globe"])
+                    && closure_regions::bounded_list(stack.clone(), 512).is_some()
+                    && ordinary_stack(stack.clone(), &self.globals["smark"])
+                    && self.library.all.matches(globe)
+                {
+                    if let Some(real) = super::base::compact_real(&value) {
+                        return Ok(list([Value::truth(real)]));
+                    }
+                }
+            }
+        }
         // Equality, callback and numeric specializations predate compact
         // integers. Replay candidate-containing calls through public Bel.
         // Shape-only list operations do not inspect their elements this way.
@@ -552,6 +573,48 @@ mod tests {
 
     fn evaluate(evaluator: &mut Evaluator, source: &str) -> Value {
         evaluator.evaluate_bel(crate::Reader::new(source).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn compact_real_bridge_declines_after_dependency_rebinding() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let predicate = evaluate(&mut evaluator, "real");
+        let value = evaluate(&mut evaluator, r#"(rbel/decimal/from-text "0.5")"#);
+        let globe = evaluator.globals["globe"].clone();
+        let args = list([value]);
+        let call = [predicate, args, Value::Nil, globe];
+        let result = evaluator.fast_library(&call).unwrap();
+        crate::assert_value(&result, "(t)");
+
+        let cycle = Value::pair(list([symbol("frame")]), Value::Nil);
+        let Value::Pair(cycle_pair) = &cycle else { unreachable!() };
+        cycle_pair.borrow_mut().1 = cycle.clone();
+        let cyclic_call = [call[0].clone(), call[1].clone(), cycle.clone(), call[3].clone()];
+        assert!(matches!(evaluator.fast_library(&cyclic_call).unwrap(), Value::Nil));
+        cycle_pair.borrow_mut().1 = Value::Nil;
+
+        evaluate(&mut evaluator, "(set numi (fn (value) srone))");
+        assert!(matches!(evaluator.fast_library(&call).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    fn compact_real_preserves_live_handlers_and_number_mutation() {
+        for (source, expected) in [
+            (r#"(let x (* (rbel/decimal/from-text "0.5") (litnum srone srone)) (list (real (rbel/decimal/from-text "0.5")) (real x)))"#, "(t nil)"),
+            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (set numi (fn (n) srone)) (real x))"#, "nil"),
+            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (set = (fn args nil)) (onerr 'failed (real x)))"#, "nil"),
+            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (set srzero (list '- (list t) (list t))) (real x))"#, "nil"),
+            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (dyn numi (fn (n) srone) (real x)))"#, "nil"),
+            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (set real (fn (n) nil)) (real x))"#, "nil"),
+            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (xar (numr x) '-) (real x))"#, "t"),
+            (r#"(onerr 'limited (real (rbel/decimal/from-text "1e100001")))"#, "limited"),
+            (r#"(let x (rbel/decimal/from-text "0.25") (let y (rbel/decimal/from-text "0.5") (< x y) (com (fn (v) (number v)) (fn (a b) nil)) (< x y)))"#, "nil"),
+        ] {
+            let mut evaluator = Evaluator::for_stdin_document().unwrap();
+            crate::assert_value(&evaluate(&mut evaluator, source), expected);
+        }
     }
 
     #[test]
