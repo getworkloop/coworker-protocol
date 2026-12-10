@@ -1,0 +1,31 @@
+# Codex model lifecycle check
+
+Two exchanges must each stop their server. A failed receive must also stop it
+and preserve the error, so a later exchange can start cleanly.
+
+```rbel code=check
+(load "codex-app-server.rbel.md")
+(load "codex-model.rbel.md")
+(load "mocks/codex-app-server.rbel.md")
+(load "../../rbel/mocks.rbel.md")
+(set check/codex-stops 0)
+(let results
+  (mocks/with ((codex-app-server/start mocks/codex-start)
+               (codex-app-server/stop (fn () (set check/codex-stops (+ check/codex-stops 1))))
+               (codex-app-server/send mocks/codex-send)
+               (codex-app-server/receive mocks/codex-receive))
+    (list (codex-app-server/model-turn nil "first" "test")
+          (codex-app-server/model-turn nil "second" "test")
+          (eif problem
+            (mocks/with ((codex-app-server/receive (fn (deadline) (err 'simulated))))
+              (codex-app-server/model-turn nil "failure" "test"))
+            problem 'unexpected-success)
+          (codex-app-server/model-turn nil "after failure" "test")))
+  (if (no (= results '("Fictional finding: benchmark improvement example."
+                        "Fictional finding: benchmark improvement example."
+                        simulated
+                        "Fictional finding: benchmark improvement example.")))
+      (err 'codex-lifecycle-result-failed)))
+(if (no (= check/codex-stops 4)) (err 'codex-lifecycle-cleanup-failed))
+(rbel/write-text (append "codex-lifecycle-passed" (list \lf)) rbel/stdout)
+```
