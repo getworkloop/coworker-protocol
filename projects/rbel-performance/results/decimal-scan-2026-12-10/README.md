@@ -110,3 +110,22 @@ closure guardrails showed no repeatable regression above 10%. Raw samples:
 Executable SHA-256: digest-refreshed baseline
 `9417931ef824c01ac515fa14a328d7e4e85d4419faaa172ef16a16a790c72c8e`;
 candidate `566171ac43c9818eda28cbb67de02a8bdc13a44b466a5164408c11cbc02aeffd`.
+
+## Updated JSON fixes
+
+After `main` advanced to `3f2c9259`, the upstream JSON fixes superseded the
+separate digest refresh. Ten alternating comparison pairs on that base and the
+merged candidate measured **1.550 ms baseline and 12.62 µs candidate**, a
+median paired change of -99.17% with all ten pairs improving. Five baseline
+pairs had 1.55% median absolute drift. Mixed addition, integer formatting, and
+number matching showed no median regression above 10% in these samples.
+[Raw samples](confirm9.json).
+
+On this combined revision, 453 native tests passed in a suite run that excluded
+the long loader test. Two tests failed because that run was launched outside
+the repository; both passed when individually rerun from the repository root.
+All 38 Wasm numeric tests, the two focused native and Wasm comparison tests,
+and six compiler/source-guard tests passed. The excluded loader test was
+interrupted after running for more than a minute; the same test on the earlier
+baseline and candidate consumed over ten minutes of CPU each without finishing
+and was interrupted. This is an unresolved test result, not a pass.
