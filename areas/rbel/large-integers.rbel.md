@@ -87,12 +87,12 @@ Zero is canonicalized. Magnitudes below 1,000 use ordinary Bel integers; larger 
 
 ## Compare and use integers in collections
 
-Equality reports an unsupported operation if it reaches a compact integer. An earlier mismatch can settle the comparison without reaching it. Collection lookups follow the same comparison order.
+Equality compares compact integers by value, including against ordinary integers. An earlier mismatch can settle a comparison before reaching a later value. Collection lookups use the same equality.
 
 ```rbel example=exact-integer-13
 (let value (list 'lit 'num 'foreign 'integer (list 'foreign-integer "42"))
-  (onerr 'unsupported (= (list value) (list 42))))
-=> unsupported
+  (= (list value) (list 42)))
+=> t
 ```
 
 ```rbel example=exact-integer-14
@@ -109,20 +109,20 @@ Equality reports an unsupported operation if it reaches a compact integer. An ea
 
 ```rbel example=exact-integer-16
 (let value (rbel/integer/from-text "9007199254740993")
-  (onerr 'unsupported (= 'first 'first value)))
-=> unsupported
+  (= 'first 'first value))
+=> nil
 ```
 
 ```rbel example=exact-integer-17
 (let value (list 'lit 'num 'foreign 'integer (list 'foreign-integer "42"))
-  (onerr 'unsupported (mem (list value) (list (list 42)))))
-=> unsupported
+  (no (no (mem (list value) (list (list 42))))))
+=> t
 ```
 
 ```rbel example=exact-integer-18
 (let value (list 'lit 'num 'foreign 'integer (list 'foreign-integer "42"))
-  (onerr 'unsupported (get (list value) (list (list (list 42) 'found)))))
-=> unsupported
+  (cadr (get (list value) (list (list (list 42) 'found)))))
+=> found
 ```
 
 ```rbel example=exact-integer-19
