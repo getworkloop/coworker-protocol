@@ -20,7 +20,7 @@ We use `std/json/schema` to describe how values enter and leave JSON. We'll load
 
 Inherently, JSON starts its life as a string, so our first step is to take a string and start doing stuff to it.
 
-```rbel code=json-basics pending
+```rbel code=json-basics
 (def std/json/reader/whitespace? (character)
   (if (in character \sp \tab \lf \cr) t nil))
 
@@ -29,49 +29,49 @@ Inherently, JSON starts its life as a string, so our first step is to take a str
     (set text (cdr text)))
   text)
 
- (def std/json/reader/next-character (text)
+(def std/json/reader/next-character (text)
   (let text (std/json/reader/skip-whitespace text)
     (if text (car text) nil)))
 ```
 
 A space is one of JSON’s whitespace characters.
 
-```rbel example=json-basics pending
+```rbel example=json-basics
 (std/json/reader/whitespace? \sp)
 => t
 ```
 
 An ordinary letter is not JSON whitespace.
 
-```rbel example=json-basics-2 pending
+```rbel example=json-basics-2
 (std/json/reader/whitespace? \a)
 => nil
 ```
 
 Skipping whitespace leaves the array’s opening bracket at the start of the remaining text.
 
-```rbel example=json-basics-3 pending
+```rbel example=json-basics-3
 (std/json/reader/skip-whitespace "  [1,2,3]")
 => "[1,2,3]"
 ```
 
 The next non-whitespace character identifies the beginning of an array.
 
-```rbel example=json-basics-4 pending
+```rbel example=json-basics-4
 (std/json/reader/next-character "  [1,2,3]")
 => \[
 ```
 
 The same lookup finds the first digit of a number.
 
-```rbel example=json-basics-5 pending
+```rbel example=json-basics-5
 (std/json/reader/next-character "  42")
 => \4
 ```
 
 Whitespace with no following value leaves no next character.
 
-```rbel example=json-basics-6 pending
+```rbel example=json-basics-6
 (std/json/reader/next-character "  ")
 => nil
 ```
