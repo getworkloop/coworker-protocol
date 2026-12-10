@@ -1,4 +1,4 @@
-use super::{document::{self, BlockKind}, document_repl, eval::{list, proper_list, text_value, Evaluator, Scope}, Value};
+use super::{document::{self, BlockKind}, document_repl, eval::{list, proper_list, text_value, Evaluator, ExecutionMode, Scope}, Value};
 use std::{collections::HashSet, hint::black_box, io::Write, path::Path, process::{Command, Stdio}, time::{Duration, Instant}};
 
 pub(super) fn run(path: &str) -> Result<(), String> {
@@ -6,12 +6,16 @@ pub(super) fn run(path: &str) -> Result<(), String> {
     if let Some(fixture) = source.lines().next().and_then(|line| {
         line.strip_prefix("<!-- benchmark-host-text: ")?.strip_suffix(" -->")
     }) {
+        if ExecutionMode::from_environment()? != ExecutionMode::Auto {
+            return Err("host-text benchmark supports only auto execution mode".into());
+        }
         return run_host_text(&Path::new(path).with_file_name(fixture));
     }
     let lines: Vec<_> = source.lines().collect();
     let mut evaluator = Evaluator::for_document(Path::new(path))?;
     evaluator.protect_bundled_compiler();
     document::run_source(&mut evaluator, Path::new(path), &source, |_, _| Ok(()))?;
+    evaluator.configure_execution_mode()?;
     let mut ids = HashSet::new();
     document::scan_document(&mut evaluator, &source, |evaluator, kind, line, body| {
         let BlockKind::Example(name) = kind else { return Ok(None) };
@@ -218,11 +222,11 @@ fn measure(evaluator: &mut Evaluator, header: &str, body: &str) -> Result<f64, S
         let callable = evaluator.runtime_form(function)?;
         let args = form.map(|arg| evaluator.runtime_form(arg)).collect::<Result<Vec<_>, _>>()?;
         let scope = Scope::default();
-        let actual = evaluator.call(callable.clone(), args.clone(), &scope, 0)?;
+        let actual = evaluator.call_workload(callable.clone(), args.clone(), &scope, 0)?;
         document::check_value(evaluator, actual, expected.clone(), true)?;
         let start = Instant::now();
         for _ in 0..calls {
-            black_box(evaluator.call(callable.clone(), args.clone(), &scope, 0)?);
+            black_box(evaluator.call_workload(callable.clone(), args.clone(), &scope, 0)?);
         }
         return Ok(start.elapsed().as_secs_f64() / f64::from(calls));
     }

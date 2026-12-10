@@ -16,6 +16,16 @@ impl RbelHost {
         })
     }
 
+    /// Select execution policy after the host evaluator has initialized.
+    pub fn set_execution_mode(&mut self, mode: &str) -> Result<(), String> {
+        let mode = eval::ExecutionMode::parse(mode)?;
+        if mode == eval::ExecutionMode::Optimized && std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+            return Err("optimized mode cannot be combined with RBEL_AOT_DISABLE".into());
+        }
+        self.evaluator.set_execution_mode(mode);
+        Ok(())
+    }
+
     /// Bind one named capability. Requests and responses use JSON text.
     pub fn bind<F>(&mut self, name: &str, callback: F)
     where F: Fn(&str) -> Result<String, String> + 'static {
@@ -454,11 +464,14 @@ fn cli_action(args: &[String], terminal: bool) -> Result<Value, String> {
 #[cfg(not(rbel_startup_builder))]
 fn cli_evaluator() -> Result<eval::Evaluator, String> {
     #[cfg(not(rbel_startup_images))]
-    return eval::Evaluator::bundled_document("scratch.rbel.md");
+    return eval::Evaluator::bundled_document("scratch.rbel.md").and_then(|mut evaluator| {
+        evaluator.configure_execution_mode()?;
+        Ok(evaluator)
+    });
     #[cfg(rbel_startup_images)]
     {
         eval::Evaluator::restore_embedded(source::Document::stdin()?, eval::EmbeddedImage::Eval)
-            .map(|(evaluator, _)| evaluator)
+            .and_then(|(mut evaluator, _)| { evaluator.configure_execution_mode()?; Ok(evaluator) })
     }
 }
 
@@ -487,12 +500,20 @@ fn main() -> Result<(), String> {
 
 #[cfg(not(rbel_startup_builder))]
 fn main() -> ExitCode {
+    if let Err(error) = eval::ExecutionMode::from_environment() {
+        eprintln!("rbel: {error}");
+        return ExitCode::FAILURE;
+    }
     #[cfg(unix)]
     let _observer = match observe::start() {
         Ok(server) => server,
         Err(error) => { eprintln!("rbel: observer unavailable: {error}"); None }
     };
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args.as_slice() == ["--optimization-inventory"] {
+        print!("{}", eval::optimization_inventory());
+        return ExitCode::SUCCESS;
+    }
     let action = match cli_action(&args, io::stdin().is_terminal()) {
         Ok(action) => action,
         Err(error) => {
@@ -547,7 +568,8 @@ fn main() -> ExitCode {
 
 fn load_document(path: &str, report: impl FnMut(&mut eval::Evaluator, Value) -> Result<(), String>) -> Result<eval::Evaluator, String> {
     let document = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
-    let evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
+    let mut evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
+    evaluator.configure_execution_mode()?;
     evaluate_document(path, &document, evaluator, report)
 }
 
@@ -566,7 +588,9 @@ fn run_stdin() -> Result<(), String> {
     let mut document = String::new();
     stdin.lock().read_to_string(&mut document)
         .map_err(|error| format!("stdin: {error}"))?;
-    evaluate_document("stdin", &document, eval::Evaluator::for_stdin_document()?, print_result).map(|_| ())
+    let mut evaluator = eval::Evaluator::for_stdin_document()?;
+    evaluator.configure_execution_mode()?;
+    evaluate_document("stdin", &document, evaluator, print_result).map(|_| ())
 }
 
 fn print_result(evaluator: &mut eval::Evaluator, value: Value) -> Result<(), String> {
@@ -593,6 +617,76 @@ fn assert_value(actual: &Value, expected: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn execution_modes_select_after_initialization_and_reject_invalid_values() {
+        let mut host = RbelHost::new().unwrap();
+        assert!(host.set_execution_mode("invalid").is_err());
+        for mode in ["auto", "optimized", "reference", "auto"] {
+            host.set_execution_mode(mode).unwrap();
+            assert_eq!(host.eval_json("(no nil)").unwrap(), "true", "{mode}");
+        }
+    }
+
+    #[test]
+    fn ordinary_error_after_effect_does_not_repeat_the_effect() {
+        let read = |source| Reader::new(source).read_one().unwrap();
+        for mode in [eval::ExecutionMode::Auto, eval::ExecutionMode::Optimized, eval::ExecutionMode::Reference] {
+            let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+            evaluator.evaluate_bel(read("(set execution-effect nil)")).unwrap();
+            evaluator.execution_mode = mode;
+            let form = read("(do (set execution-effect (join 'once execution-effect)) (err 'expected))");
+            let Err(error) = evaluator.evaluate_bel(form) else { panic!("expected program error in {mode:?}") };
+            assert!(error.contains("expected") && !error.contains("RBel optimization"), "{mode:?}: {error}");
+            evaluator.execution_mode = eval::ExecutionMode::Auto;
+            assert_value(&evaluator.evaluate_bel(read("execution-effect")).unwrap(), "(once)");
+        }
+    }
+
+    #[test]
+    fn optimized_mode_does_not_reject_an_ordinary_interpreted_function() {
+        let mut host = RbelHost::new().unwrap();
+        host.eval_json("(do (def ordinary-mode-test (x) x) t)").unwrap();
+        host.set_execution_mode("optimized").unwrap();
+        assert_eq!(host.eval_json("(ordinary-mode-test t)").unwrap(), "true");
+    }
+
+    #[test]
+    fn optimized_mode_keeps_ordinary_numeric_errors_as_program_errors() {
+        let mut e = eval::Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new("(+ 'foo 'bar)").read_one().unwrap();
+        let Err(expected) = e.evaluate_bel(form.clone()) else { panic!("expected numeric error") };
+        e.execution_mode = eval::ExecutionMode::Optimized;
+        let Err(actual) = e.evaluate_bel(form) else { panic!("expected numeric error") };
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn public_planner_preserves_bel_error_formatting_without_replay() {
+        let mut e = eval::Evaluator::for_stdin_document().unwrap();
+        for (source, expected) in [
+            ("(car 'x)", "Bel evaluator: ¦expected a pair¦"),
+            ("(cdr 'x)", "Bel evaluator: ¦expected a pair¦"),
+            ("(err 'alpha)", "Bel evaluator: alpha"),
+            ("(err '(a b))", "Bel evaluator: (a b)"),
+            ("((fn (x) x))", "Bel evaluator: underargs"),
+        ] {
+            let form = Reader::new(source).read_one().unwrap();
+            let Err(error) = e.evaluate_bel(form) else { panic!("expected {source} to fail") };
+            assert_eq!(error, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn optimization_inventory_exposes_names_arities_and_exclusions() {
+        let inventory = eval::optimization_inventory();
+        if cfg!(rbel_startup_images) {
+            assert!(inventory.contains("  no: arity 1..=1"), "{inventory}");
+            assert!(inventory.contains("compiler syntax/global revision"));
+            assert!(inventory.contains("sum at most 4096; canonical PRS image, trusted bundled state and canonical i1 unit"));
+            assert!(inventory.contains("Unchecked: other planner forms"));
+        }
+    }
 
     #[test]
     fn bootstrap_router_handles_terminal_and_command_operands() {

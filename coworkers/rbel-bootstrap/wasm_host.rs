@@ -7,6 +7,41 @@ thread_local! {
     static SESSION: RefCell<Option<RbelHost>> = const { RefCell::new(None) };
 }
 
+fn mode_name(mode: i32) -> Option<&'static str> {
+    match mode { 0 => Some("auto"), 1 => Some("optimized"), 2 => Some("reference"), _ => None }
+}
+
+/// Set the policy for the reusable session after it is initialized.
+/// Values 0, 1 and 2 mean auto, optimized and reference; invalid values return -1.
+#[no_mangle]
+pub extern "C" fn rbel_set_execution_mode(mode: i32) -> i32 {
+    let Some(name) = mode_name(mode) else { return -1; };
+    if !REUSE_EVALUATOR.with(Cell::get) { return -1; }
+    SESSION.with(|session| {
+        let Ok(mut session) = session.try_borrow_mut() else { return -1; };
+        if session.is_none() {
+            let Ok(host) = RbelHost::new() else { return -1; };
+            *session = Some(host);
+        }
+        if session.as_mut().unwrap().set_execution_mode(name).is_ok() { 0 } else { -1 }
+    })
+}
+
+/// Return the reusable session's selected policy, or -1 if it has not been created.
+#[no_mangle]
+pub extern "C" fn rbel_get_execution_mode() -> i32 {
+    if !REUSE_EVALUATOR.with(Cell::get) { return -1; }
+    SESSION.with(|session| {
+        let Ok(session) = session.try_borrow() else { return -1; };
+        match session.as_ref().map(|host| host.evaluator.execution_mode) {
+            Some(eval::ExecutionMode::Auto) => 0,
+            Some(eval::ExecutionMode::Optimized) => 1,
+            Some(eval::ExecutionMode::Reference) => 2,
+            None => -1,
+        }
+    })
+}
+
 #[link(wasm_import_module = "rbel_host")]
 extern "C" {
     #[link_name = "call"]
@@ -140,22 +175,24 @@ pub unsafe extern "C" fn rbel_eval_documents(input: *const u8, size: usize,
 #[no_mangle]
 pub unsafe extern "C" fn rbel_eval_documents_text(input: *const u8, size: usize,
                                                    output: *mut u8, capacity: usize) -> i32 {
-    let evaluate = || -> Result<(RbelHost, String), String> {
+    let evaluate = |mode: eval::ExecutionMode| -> Result<(RbelHost, String), String> {
         let mut input = std::slice::from_raw_parts(input, size);
         let documents = read_documents(&mut input)?;
         let receiver = read_text(&mut input)?;
         let text = std::str::from_utf8(input).map_err(|_| "text argument is not UTF-8")?;
         let mut host = document_host(documents)?;
+        host.evaluator.set_execution_mode(mode);
         let result = host.eval_text_json(receiver, text)?;
         Ok((host, result))
     };
 
     if !REUSE_EVALUATOR.with(Cell::get) {
-        return write_result(evaluate().map(|(_, result)| result), output, capacity);
+        return write_result(evaluate(eval::ExecutionMode::Auto).map(|(_, result)| result), output, capacity);
     }
     let result = SESSION.with(|session| {
         let mut session = session.try_borrow_mut().map_err(|_| "RBel evaluator session is already running")?;
-        let (host, result) = evaluate()?;
+        let mode = session.as_ref().map_or(eval::ExecutionMode::Auto, |host| host.evaluator.execution_mode);
+        let (host, result) = evaluate(mode)?;
         if result.len() <= capacity && result.len() <= i32::MAX as usize {
             *session = Some(host);
         }
@@ -189,6 +226,15 @@ pub unsafe extern "C" fn spike_host_free(host: *mut RbelHost) {
     if !host.is_null() { drop(Box::from_raw(host)); }
 }
 
+/// Change one stateful spike host after initialization. Returns -1 on invalid input.
+#[no_mangle]
+pub unsafe extern "C" fn spike_host_set_execution_mode(host: *mut RbelHost, mode: i32) -> i32 {
+    let Some(host) = host.as_mut() else { return -1; };
+    let Some(name) = mode_name(mode) else { return -1; };
+    if host.evaluator.spike_suspended.is_some() || host.spike_output.is_some() { return -1; }
+    if host.set_execution_mode(name).is_ok() { 0 } else { -1 }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn spike_host_eval(host: *mut RbelHost, input: *const u8, size: usize,
                                         output: *mut u8, capacity: usize) -> i32 {
@@ -220,7 +266,7 @@ pub unsafe extern "C" fn spike_host_resume(host: *mut RbelHost, input: *const u8
         let value = json::request(&eval::list([eval::symbol("decode"), eval::text_value(source)]))?;
         let (_, stack, results, machine) = (*host).evaluator.spike_suspended.take().ok_or("no pending request")?;
         consumed = true;
-        let value = (*host).evaluator.runtime_call("mev", vec![stack, Value::pair(value, results), machine])?;
+        let value = (*host).evaluator.resume_workload("mev", vec![stack, Value::pair(value, results), machine])?;
         let encoded = json::request(&eval::list([eval::symbol("encode"), value]))?;
         document_repl::bel_text(encoded)
     })();

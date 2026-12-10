@@ -34,6 +34,7 @@ pub(super) fn run(startup: &str) -> Result<(), String> {
         }
         _ => prepare(Evaluator::for_stdin_document()?, startup, &text)?,
     };
+    evaluator.configure_execution_mode()?;
     let _terminal = Terminal::enter()?;
     evaluator.streams.repl_live = true;
     interact(&mut evaluator, state, &text, &mut io::stdin().lock(), &mut io::stdout().lock())

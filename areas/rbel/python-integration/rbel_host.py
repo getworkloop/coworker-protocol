@@ -38,11 +38,30 @@ class RbelHost:
             ("memory", "rbel_alloc", "rbel_free", "rbel_eval", "rbel_eval_documents"))
         self.run_text = exports.get("rbel_eval_text")
         self.run_documents_text = exports.get("rbel_eval_documents_text")
+        self._set_execution_mode = exports.get("rbel_set_execution_mode")
+        self._get_execution_mode = exports.get("rbel_get_execution_mode")
+        self._reuse_evaluator = reuse_evaluator
         if reuse_evaluator:
             enable_reuse = exports.get("rbel_enable_reuse")
             if enable_reuse is None:
                 raise ValueError("RBel Wasm module does not support evaluator reuse")
             enable_reuse(self.store)
+
+    def set_execution_mode(self, mode):
+        """Select a policy on this host's reusable evaluator after initialization."""
+        modes = {"auto": 0, "optimized": 1, "reference": 2}
+        if mode not in modes:
+            raise ValueError("execution mode must be auto, optimized, or reference")
+        if not self._reuse_evaluator or self._set_execution_mode is None:
+            raise ValueError("execution modes require evaluator reuse and a supporting Wasm module")
+        if self._set_execution_mode(self.store, modes[mode]) != 0:
+            raise ValueError("could not set RBel execution mode")
+
+    def get_execution_mode(self):
+        """Read the reusable evaluator policy, or None before it is created."""
+        if not self._reuse_evaluator or self._get_execution_mode is None:
+            raise ValueError("execution modes require evaluator reuse and a supporting Wasm module")
+        return {0: "auto", 1: "optimized", 2: "reference"}.get(self._get_execution_mode(self.store))
 
     def eval(self, expression):
         return self._invoke(self.run, expression.encode())

@@ -28,10 +28,15 @@
     (let tail (host-pattern-bind (cdr pat) (list 'cdr value) body)
       (if (and (id (type head) 'pair) (id (car head) 'o))
           (let tmp (host-fresh-name 'rbel/argument (list pat value body))
-            (host-pattern-let tmp (list 'if value (list 'car value) (caddr head))
+            (host-pattern-let tmp
+              (list 'if value
+                    (list 'if (list 'id (list 'type value) ''pair)
+                          (list 'car value) '(err 'atom-arg))
+                    (caddr head))
               (host-pattern-bind (cadr head) tmp tail)))
           (list 'if (list 'id (list 'type value) ''pair)
-                (host-pattern-bind head (list 'car value) tail) '(err 'underargs))))))
+                (host-pattern-bind head (list 'car value) tail)
+                (list 'if value '(err 'atom-arg) '(err 'underargs)))))))
 
 (def host-expand-pattern-fn (parameters body)
   (if (bootstrap-parameter-list-p parameters)

@@ -1075,6 +1075,10 @@ impl Evaluator {
         globals.insert(Rc::from("bootstrap-primitives"), list(primitives));
         globals.insert(Rc::from("globe"), list(public));
         let mut evaluator = Self {
+            execution_mode: Default::default(),
+            execution_policy_active: false,
+            optimization_diagnostic_pending: std::cell::Cell::new(false),
+            program_error_formatted: std::cell::Cell::new(false),
             #[cfg(rbel_startup_images)]
             image_let: None,
             #[cfg(rbel_startup_images)]
@@ -1402,6 +1406,7 @@ impl Evaluator {
                 ("rbel-accumulator-closure", [parameters, body, Value::Closure(metadata)]) => {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
                         aot: std::cell::Cell::new(None),
+                        aot_candidate: std::cell::Cell::new(None),
                         accumulator: metadata.accumulator.clone(),
                         parameters: parameters.clone(),
                         body: body.clone(),
@@ -1413,6 +1418,8 @@ impl Evaluator {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
                         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                         aot: std::cell::Cell::new(None),
+                        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                        aot_candidate: std::cell::Cell::new(None),
                         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                         accumulator: None,
                         parameters: parameters.clone(),
@@ -1431,8 +1438,8 @@ impl Evaluator {
             }
             let callable = self.lookup_symbol(&machine.scope, name)?;
             #[cfg(rbel_startup_images)]
-            if name.as_ref() == "rbel/repl-let" && pair.compiled_syntax.get() {
-                if let Some((scope, body)) = self.lower_repl_field_bindings(&callable, &operands, machine) {
+            if self.active_execution_mode() != super::ExecutionMode::Reference && name.as_ref() == "rbel/repl-let" && pair.compiled_syntax.get() {
+                if let Some((scope, body)) = self.lower_repl_field_bindings(&callable, &operands, machine, true) {
                     #[cfg(test)]
                     REPL_FIELD_BINDING_HITS.with(|hits| hits.set(hits.get() + 1));
                     machine.recycle_operands(operands);
@@ -1442,28 +1449,55 @@ impl Evaluator {
                         machine.scope = Rc::new(scope);
                     }
                     return Ok(Step::Eval(body));
+                } else if self.active_execution_mode() == super::ExecutionMode::Optimized
+                    && self.lower_repl_field_bindings(&callable, &operands, machine, false).is_some() {
+                    let plan = self.repl_field_bindings.as_ref().unwrap();
+                    let scope = &machine.scope;
+                    let changed = [("let", scope.get("let").is_some_and(|v| !identical(v, &plan.binding.binding))),
+                        ("fn", scope.get("fn").is_some_and(|v| !identical(v, &plan.binding.function))),
+                        ("car", scope.get("car").is_some_and(|v| !matches!(v, Value::Primitive(Primitive::Car)))),
+                        ("cdr", scope.get("cdr").is_some_and(|v| !matches!(v, Value::Primitive(Primitive::Cdr))))]
+                        .into_iter().find(|(_, changed)| *changed).map(|(name, _)| name);
+                    let reason = changed.map(|name| format!("binding {name} changed"))
+                        .unwrap_or_else(|| if machine.depth >= 1800 { "execution depth limit".into() } else { "compiler dependency revision changed".into() });
+                    self.optimization_unavailable("REPL field bindings", &reason)?;
                 }
             }
             #[cfg(rbel_startup_images)]
-            if name.as_ref() == "case" && pair.restored && pair.compiled_syntax.get() {
-                if let Some(arm) = self.private_case.as_ref().and_then(|plan|
-                    plan.select(self, &callable, &operands, &machine.scope, machine.depth))
-                {
+            if self.active_execution_mode() != super::ExecutionMode::Reference && name.as_ref() == "case" && pair.restored && pair.compiled_syntax.get() {
+              if let Some(plan) = self.private_case.as_ref() {
+                if let Some(arm) = plan.select(self, &callable, &operands, &machine.scope, machine.depth) {
                     #[cfg(test)]
                     PRIVATE_CASE_HITS.with(|hits| hits.set(hits.get() + 1));
                     machine.recycle_operands(operands);
                     return Ok(Step::Eval(arm));
+                } else if self.active_execution_mode() == super::ExecutionMode::Optimized
+                    && plan.applicable(&callable, &operands, &machine.scope) {
+                    let changed = ["fn", "if", "id", "car", "cdr", "quote"].into_iter()
+                        .find(|name| machine.scope.get(name).is_some());
+                    let reason = changed.map(|name| format!("local binding {name} is present"))
+                        .unwrap_or_else(|| if machine.depth >= 1800 { "execution depth limit".into() } else { "trusted dependency revision changed".into() });
+                    self.optimization_unavailable("private case", &reason)?;
                 }
+              }
             }
             #[cfg(rbel_startup_images)]
-            if name.as_ref() == "quasiquote" && pair.restored && pair.compiled_syntax.get() {
+            if self.active_execution_mode() != super::ExecutionMode::Reference && name.as_ref() == "quasiquote" && pair.restored && pair.compiled_syntax.get() {
                 if let Some(value) = self.lower_fixed_quasiquote(&callable, &operands, machine) {
                     machine.recycle_operands(operands);
                     return Ok(Step::Done(value));
+                } else if self.active_execution_mode() == super::ExecutionMode::Optimized
+                    && self.fixed_quasiquote_applicable(&callable, &operands, machine) {
+                    let plan = self.fixed_quasiquote.as_ref().unwrap();
+                    let reason = if machine.scope.get("quote").is_some_and(|value| !identical(value, &plan.quote)) {
+                        "binding quote changed"
+                    } else if machine.depth >= 1800 { "execution depth limit" }
+                    else { "trusted dependency revision changed" };
+                    self.optimization_unavailable("fixed quasiquote", reason)?;
                 }
             }
             #[cfg(rbel_startup_images)]
-            if name.as_ref() == "let" && pair.restored {
+            if self.active_execution_mode() != super::ExecutionMode::Reference && name.as_ref() == "let" && pair.restored {
                 if let [Value::Symbol(binding), initializer, body @ Value::Pair(body_pair)] = operands.as_slice() {
                     if self.image_let_eligible(&callable, body_pair, machine) {
                         #[cfg(test)]
@@ -1475,18 +1509,36 @@ impl Evaluator {
                             Argument::Evaluate(form) => machine.await_step(Step::Eval(form),
                                 Continuation::LetBody { name: binding, body }),
                         });
+                    } else if self.active_execution_mode() == super::ExecutionMode::Optimized
+                        && body_pair.restored && !Program::may_compile(body_pair)
+                        && self.image_let.as_ref().is_some_and(|plan| identical(&callable, &plan.binding)) {
+                        let plan = self.image_let.as_ref().unwrap();
+                        let function = machine.scope.get("fn").or_else(|| self.globals.get("fn"));
+                        let reason = if !function.is_some_and(|value| identical(value, &plan.function)) {
+                            "binding fn changed"
+                        } else if machine.depth + 2 >= 1900 { "execution depth limit" }
+                        else { "trusted dependency revision changed" };
+                        self.optimization_unavailable("image let", reason)?;
                     }
                 }
             }
             #[cfg(rbel_startup_images)]
-            if name.as_ref() == "and" && (2..=12).contains(&operands.len())
-                && machine.depth + 1 < 1900 && self.trusted_bundled_dependencies_current()
+            if self.active_execution_mode() != super::ExecutionMode::Reference
+                && name.as_ref() == "and" && (2..=12).contains(&operands.len())
             {
                 if let Some(macros) = &self.short_circuit {
                     let conditional = machine.scope.get("if").or_else(|| self.globals.get("if"));
-                    if identical(&callable, &macros.conjunction)
-                        && conditional.is_some_and(|value| identical(value, &macros.conditional))
-                    {
+                    if identical(&callable, &macros.conjunction) {
+                        let reason = if machine.depth + 1 >= 1900 {
+                            Some("execution depth limit")
+                        } else if !self.trusted_bundled_dependencies_current() {
+                            Some("dependency revision changed")
+                        } else if !conditional.is_some_and(|value| identical(value, &macros.conditional)) {
+                            Some("if binding changed")
+                        } else { None };
+                        if let Some(reason) = reason {
+                            self.optimization_unavailable("short-circuit and", reason)?;
+                        } else {
                         // The native and and if expanders would produce a branch at
                         // this depth without running the caller. Capture the same
                         // fresh suffix spine and shared operand values before its
@@ -1501,6 +1553,7 @@ impl Evaluator {
                         };
                         machine.recycle_operands(operands);
                         return self.start_control(branch, machine);
+                        }
                     }
                 }
             }
@@ -1515,17 +1568,18 @@ impl Evaluator {
 
     #[cfg(rbel_startup_images)]
     fn lower_repl_field_bindings(
-        &self, callable: &Value, operands: &[Value], machine: &Machine,
+        &self, callable: &Value, operands: &[Value], machine: &Machine, check_guards: bool,
     ) -> Option<(Scope, Value)> {
         let plan = self.repl_field_bindings.as_ref()?;
-        if machine.depth >= 1800 || !identical(callable, &plan.operator)
-            || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
+        if !identical(callable, &plan.operator)
+            || (check_guards && (machine.depth >= 1800
+                || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())))
         { return None; }
         let scope = &machine.scope;
-        if scope.get("let").is_some_and(|value| !identical(value, &plan.binding.binding))
+        if check_guards && (scope.get("let").is_some_and(|value| !identical(value, &plan.binding.binding))
             || scope.get("fn").is_some_and(|value| !identical(value, &plan.binding.function))
             || scope.get("car").is_some_and(|value| !matches!(value, Value::Primitive(Primitive::Car)))
-            || scope.get("cdr").is_some_and(|value| !matches!(value, Value::Primitive(Primitive::Cdr)))
+            || scope.get("cdr").is_some_and(|value| !matches!(value, Value::Primitive(Primitive::Cdr))))
         { return None; }
         let [names, Value::Symbol(initializer), body] = operands else { return None };
         // The innermost generated let constructs a closure over this body.
@@ -1550,6 +1604,27 @@ impl Evaluator {
         scope.insert(plan.hidden.clone(), source.clone());
         for (name, value) in pending { scope.insert(name, value); }
         Some((scope, body.clone()))
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn fixed_quasiquote_applicable(&self, callable: &Value, operands: &[Value], machine: &Machine) -> bool {
+        (|| -> Option<()> {
+            let plan = self.fixed_quasiquote.as_ref()?;
+            if !identical(callable, &plan.operator) { return None; }
+            let [Value::Pair(template)] = operands else { return None; };
+            let template = template.borrow();
+            let (Value::Symbol(name), Value::Pair(tail)) = &*template else { return None; };
+            if name.as_ref() == "unquote" { return None; }
+            let tail = tail.borrow();
+            let (Value::Pair(substitution), Value::Nil) = &*tail else { return None; };
+            let substitution = substitution.borrow();
+            let (Value::Symbol(operator), Value::Pair(input)) = &*substitution else { return None; };
+            if operator.as_ref() != "unquote" { return None; }
+            let input = input.borrow();
+            let (Value::Symbol(variable), Value::Nil) = &*input else { return None; };
+            machine.scope.get(variable)?;
+            Some(())
+        })().is_some()
     }
 
     #[cfg(rbel_startup_images)]
@@ -1820,7 +1895,7 @@ impl Evaluator {
                 }
                 Step::Call(Value::Closure(closure), mut arguments) => {
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                    if machine.depth < 1800 {
+                    if self.active_execution_mode() != super::ExecutionMode::Reference && machine.depth < 1800 {
                         if let Some(action) = aot::try_argument_future(self, &closure, &arguments)
                             .or_else(|| aot::try_operator_future(self, &closure, &arguments))
                         {
@@ -1829,8 +1904,16 @@ impl Evaluator {
                             continue;
                         }
                     }
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    if self.active_execution_mode() == super::ExecutionMode::Optimized
+                        && (machine.depth >= 1800 || !self.trusted_bundled_dependencies_current())
+                        && (aot::argument_future_applicable(self, &closure, &arguments)
+                            || aot::operator_future_applicable(self, &closure, &arguments))
+                    {
+                        self.optimization_unavailable("future dispatch", "dependency or depth guard declined")?;
+                    }
                     #[cfg(rbel_startup_images)]
-                    if let Some(plan) = &self.fixed_quasiquote {
+                    if let Some(plan) = self.fixed_quasiquote.as_ref().filter(|_| self.active_execution_mode() != super::ExecutionMode::Reference) {
                         if Rc::ptr_eq(&closure, &plan.expander)
                             && machine.depth < 1700
                             && self.trusted_bundled_dependencies_current()
@@ -1870,8 +1953,8 @@ impl Evaluator {
                         continue;
                     }
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                    if let Some(plan) = &closure.accumulator {
-                        if let Some(value) = plan.run(self, &arguments, &closure.lexical, machine.depth) {
+                    if let Some(plan) = closure.accumulator.as_ref().filter(|_| self.active_execution_mode() != super::ExecutionMode::Reference) {
+                        if let Some(value) = plan.run(self, &arguments, &closure.lexical, machine.depth)? {
                             machine.recycle_operands(arguments);
                             step = Step::Done(value);
                             continue;
@@ -1879,13 +1962,46 @@ impl Evaluator {
                     }
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     if let Some(plan) = closure.aot.get() {
-                        if plan.dependencies == self.compiler_dependencies()
-                            && (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
+                        // A document/example wrapper can return a constant without
+                        // entering evaluate_bel. Reference mode must reach that
+                        // workload boundary even though the surrounding REPL and
+                        // document machinery are still running in auto mode.
+                        let reference_wrapper = self.execution_mode == super::ExecutionMode::Reference
+                            && plan.name == "rbel/evaluate-form";
+                        let checked_wrapper = self.execution_mode == super::ExecutionMode::Optimized
+                            && plan.name == "rbel/evaluate-form"
+                            && matches!(arguments.as_slice(), [Value::Symbol(kind), form, Value::Nil]
+                                if kind.as_ref() == "example" && self.public_quote_applicable(form));
+                        if self.active_execution_mode() != super::ExecutionMode::Reference
+                            && !reference_wrapper
+                            && (plan.arity.0..=plan.arity.1).contains(&arguments.len())
                         {
-                            if let Some(result) = (plan.code)(self, &arguments)? {
-                                machine.recycle_operands(arguments);
-                                step = result;
-                                continue;
+                            // Other generated routines specialize internal input shapes;
+                            // a decline there does not establish applicability.
+                            let policy = if checked_wrapper { self.execution_mode } else { self.active_execution_mode() };
+                            let checked = policy == super::ExecutionMode::Optimized
+                                && (aot::always_applicable(plan.name)
+                                    || aot::checked_specialization(plan.name, &arguments) || checked_wrapper);
+                            if plan.dependencies != self.compiler_dependencies() {
+                                if checked && plan.name != "append" { self.optimization_unavailable_in(policy, plan.name, "dependency revision changed")?; }
+                            } else if machine.depth >= 1900 {
+                                if checked && plan.name != "append" { self.optimization_unavailable_in(policy, plan.name, "execution depth limit")?; }
+                            } else {
+                                if let Some(result) = (plan.code)(self, &arguments)? {
+                                    machine.recycle_operands(arguments);
+                                    step = result;
+                                    continue;
+                                }
+                                if checked { self.optimization_unavailable_in(policy, plan.name, "fast path declined its inputs")?; }
+                            }
+                        }
+                    }
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    if self.active_execution_mode() == super::ExecutionMode::Optimized && closure.aot.get().is_none() {
+                        if let Some((name, arity)) = closure.aot_candidate.get() {
+                            if name != "append" && (aot::always_applicable(name) || aot::checked_specialization(name, &arguments))
+                                && (arity.0..=arity.1).contains(&arguments.len()) {
+                                self.optimization_unavailable(name, "attachment was declined")?;
                             }
                         }
                     }
@@ -2418,6 +2534,21 @@ mod repl_field_binding_tests {
     }
 
     #[test]
+    fn repl_fields_policy_detects_changed_binding() {
+        if !native() { return; }
+        let mut e = evaluator();
+        let mut scope = Scope::default();
+        scope.insert("source".into(), read("(left right)"));
+        let form = protected_form("(rbel/repl-let (one two) source one)");
+        e.execution_mode = super::super::ExecutionMode::Optimized;
+        e.execution_policy_active = true;
+        crate::assert_value(&e.eval(form.clone(), &scope, 0).unwrap(), "left");
+        scope.insert("car".into(), Value::Nil);
+        let Err(error) = e.eval(form, &scope, 0) else { panic!("expected field diagnostic") };
+        assert!(error.contains("REPL field bindings") && error.contains("binding car changed"), "{error}");
+    }
+
+    #[test]
     fn compiled_repl_fields_decline_an_alternate_restored_builder() {
         let mut seed = evaluator();
         let replacement = seed.runtime_form(read("(rbel-closure (names fields body) '(quote alternate))")).unwrap();
@@ -2530,6 +2661,20 @@ mod fixed_quasiquote_tests {
         scope.insert("item".into(), read("other-capture"));
         crate::assert_value(&evaluator.eval(probe, &scope, 0).unwrap(), "(prefix other-capture)");
         assert_eq!(hits(), usize::from(native()));
+    }
+
+    #[test]
+    fn fixed_quasiquote_policy_rejects_changed_quote_binding() {
+        if !native() { return; }
+        let (mut evaluator, probe) = restored_probe(Evaluator::for_stdin_document().unwrap());
+        let mut scope = Scope::default();
+        scope.insert("item".into(), read("held"));
+        evaluator.execution_mode = super::super::ExecutionMode::Optimized;
+        evaluator.execution_policy_active = true;
+        crate::assert_value(&evaluator.eval(probe.clone(), &scope, 0).unwrap(), "(prefix held)");
+        scope.insert("quote".into(), Value::Nil);
+        let Err(error) = evaluator.eval(probe, &scope, 0) else { panic!("expected quasiquote diagnostic") };
+        assert!(error.contains("fixed quasiquote") && error.contains("binding quote changed"), "{error}");
     }
 
     #[test]
@@ -2889,6 +3034,22 @@ mod image_let_tests {
     }
 
     #[test]
+    fn image_let_policy_stops_before_initializer_effect_on_invalidated_binding() {
+        if !aot_enabled() { return; }
+        let mut e = executor(true);
+        let form = restore_forms(&e, &["(let x (xar victim 'changed) (quote done))"]).pop().unwrap();
+        let mut scope = Scope::default();
+        let victim = read("(before)");
+        scope.insert("victim".into(), victim.clone());
+        scope.insert("fn".into(), Value::Nil);
+        e.execution_mode = super::super::ExecutionMode::Optimized;
+        e.execution_policy_active = true;
+        let Err(error) = e.eval(form, &scope, 0) else { panic!("expected image let diagnostic") };
+        assert!(error.contains("image let") && error.contains("binding fn changed"), "{error}");
+        crate::assert_value(&victim, "(before)");
+    }
+
+    #[test]
     fn image_let_capture_identity_mutation_and_effect_order() {
         for enabled in [false, true] {
             let mut e = executor(enabled);
@@ -3085,6 +3246,8 @@ fn direct_let_reuses_only_unaliased_scope_and_retains_values() {
     let mut shared = machine(Rc::new(outer.clone()));
     let capture = Value::Closure(Rc::new(Closure {
         aot: std::cell::Cell::new(None),
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        aot_candidate: std::cell::Cell::new(None),
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         accumulator: None,
         parameters: Value::Nil,

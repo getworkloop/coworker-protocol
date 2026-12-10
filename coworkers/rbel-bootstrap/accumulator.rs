@@ -54,6 +54,7 @@ fn decorate_form(evaluator: &Evaluator, form: &Value, budget: &mut usize) -> Opt
         };
         let metadata = Value::Closure(Rc::new(crate::eval::Closure {
             aot: std::cell::Cell::new(None),
+            aot_candidate: std::cell::Cell::new(None),
             accumulator: Some(Rc::new(plan)),
             parameters: Value::Nil,
             body: Value::Nil,
@@ -104,23 +105,35 @@ impl AccumulatorLoop {
     }
 
     pub(in super::super) fn run(&self, evaluator: &mut Evaluator, args: &[Value],
-                               captures: &Scope, depth: usize) -> Option<Value> {
-        if args.len() != self.parameters.len() || depth >= 1900 {
-            return None;
+                               captures: &Scope, depth: usize) -> Result<Option<Value>, String> {
+        macro_rules! candidate {
+            ($value:expr) => { match $value { Some(value) => value, None => return Ok(None) } };
         }
-        let unit = trusted_unit(evaluator)?;
+        macro_rules! evaluate {
+            ($form:expr, $scope:expr, $depth:expr) => {
+                match evaluator.eval($form, $scope, $depth) {
+                    Ok(value) => value,
+                    Err(error) if evaluator.optimization_diagnostic_pending.get() => return Err(error),
+                    Err(_) => { evaluator.program_error_formatted.set(false); return Ok(None) },
+                }
+            };
+        }
+        if args.len() != self.parameters.len() || depth >= 1900 {
+            return Ok(None);
+        }
+        let unit = candidate!(trusted_unit(evaluator));
         let initial = &args[self.counter];
-        let mut counter = whole_length(initial, MAX_WHOLE)?;
-        let increments: Vec<_> = self.increments.iter()
-            .map(|value| whole_length(value, MAX_WHOLE)).collect::<Option<_>>()?;
+        let mut counter = candidate!(whole_length(initial, MAX_WHOLE));
+        let increments: Vec<_> = candidate!(self.increments.iter()
+            .map(|value| whole_length(value, MAX_WHOLE)).collect::<Option<_>>());
         if let Some(direct) = &self.direct {
             match direct.execute(args, counter, &increments) {
                 Some(dispatch::Exit::Counter(result)) => {
-                    return Some(result.map_or_else(|| initial.clone(), |count| build_whole(count, unit)));
+                    return Ok(Some(result.map_or_else(|| initial.clone(), |count| build_whole(count, unit))));
                 }
                 Some(dispatch::Exit::Other(form, args)) => {
                     let scope = self.bind_slots(&args, captures);
-                    return evaluator.eval(form, &scope, depth).ok();
+                    return Ok(Some(evaluate!(form, &scope, depth)));
                 }
                 None => {}
             }
@@ -134,24 +147,24 @@ impl AccumulatorLoop {
         loop {
             match position {
                 LoopNode::Branch { test, yes, no } => {
-                    let condition = evaluator.eval(test.clone(), &scope, depth + 1).ok()?;
+                    let condition = evaluate!(test.clone(), &scope, depth + 1);
                     position = if matches!(condition, Value::Nil) { no } else { yes };
                 }
                 LoopNode::Repeat { next, increment } => {
                     // Evaluate new arguments against the old scope before writing slots.
                     for (index, form) in next {
-                        let value = evaluator.eval(form.clone(), &scope, depth + 1).ok()?;
+                        let value = evaluate!(form.clone(), &scope, depth + 1);
                         next_values.push((*index, value));
                     }
-                    counter = counter.checked_add(increments[*increment]).filter(|&value| value <= MAX_WHOLE)?;
+                    counter = candidate!(counter.checked_add(increments[*increment]).filter(|&value| value <= MAX_WHOLE));
                     changed = true;
                     for (index, value) in next_values.drain(..) {
                         scope.insert(self.parameters[index].clone(), value);
                     }
                     position = &self.body;
                 }
-                LoopNode::ReturnCounter => return Some(if changed { build_whole(counter, unit) } else { initial.clone() }),
-                LoopNode::Return(value) => return evaluator.eval(value.clone(), &scope, depth).ok(),
+                LoopNode::ReturnCounter => return Ok(Some(if changed { build_whole(counter, unit) } else { initial.clone() })),
+                LoopNode::Return(value) => return Ok(Some(evaluate!(value.clone(), &scope, depth))),
             }
         }
     }
@@ -328,5 +341,30 @@ mod tests {
         assert!(!independent(&form, "counter", &mut 64));
         let quoted = Reader::new("(id key (quote counter))").read_one().unwrap();
         assert!(independent(&quoted, "counter", &mut 64));
+    }
+
+    #[test]
+    fn policy_diagnostics_escape_the_accumulator_without_reclassifying_program_errors() {
+        fn decline(_: &mut Evaluator, _: &[Value]) -> Result<Option<super::super::Step>, String> { Ok(None) }
+        fn ordinary(_: &mut Evaluator, _: &[Value]) -> Result<Option<super::super::Step>, String> { Err("ordinary".into()) }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(target) = e.globals["no"].clone() else { unreachable!() };
+        let Some(mut native) = target.aot.get() else { return; };
+        let body = Value::pair(Value::Closure(target.clone()), super::super::list([Value::Nil]));
+        let plan = AccumulatorLoop {
+            parameters: vec![Rc::from("counter")], counter: 0, body: LoopNode::Return(body),
+            increments: Vec::new(), direct: None,
+        };
+        let args = [crate::eval::integer_value(1)];
+        native.code = decline;
+        target.aot.set(Some(native));
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        e.execution_policy_active = true;
+        let Err(error) = plan.run(&mut e, &args, &Scope::default(), 0) else { panic!("expected policy diagnostic") };
+        assert!(error.contains("optimization no"), "{error}");
+        e.optimization_diagnostic_pending.set(false);
+        native.code = ordinary;
+        target.aot.set(Some(native));
+        assert!(matches!(plan.run(&mut e, &args, &Scope::default(), 0), Ok(None)));
     }
 }

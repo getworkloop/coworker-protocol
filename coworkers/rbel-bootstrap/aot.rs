@@ -15,9 +15,54 @@ type PublicLowerer = fn(&mut Evaluator, &[Value]) -> Result<Value>;
 
 #[derive(Clone, Copy)]
 pub(in super::super) struct Plan {
+    pub(super) name: &'static str,
     pub(super) dependencies: (u64, u64),
     pub(super) arity: (usize, usize),
     pub(super) code: Native,
+}
+
+pub(in super::super) fn always_applicable(name: &str) -> bool {
+    EXACT_NATIVE.contains(&name)
+}
+
+pub(in super::super) fn optimization_inventory() -> String {
+    use std::fmt::Write;
+    let mut text = String::from("Generated compiled plans checked in optimized mode:\n");
+    for &(name, (min, max), _, _, code, _, _, _) in NATIVE.iter().chain(OPTIONAL_NATIVE).chain(MACRO_NATIVE) {
+        if code.is_none() { continue; }
+        let applicability = if always_applicable(name) { "matching arity" }
+            else if name == "+" { "two nonnegative real whole numbers (unit denominators, zero imaginary parts), each at most 4096 and sum at most 4096; canonical PRS image, trusted bundled state and canonical i1 unit" }
+            else if name == "=" { "two nil, symbol, or character values; trusted bundled dependencies" }
+            else if name == "list" { "matching arity; trusted bundled dependencies and canonical append plan with current compiler revisions" }
+            else if name == "append" { "2..=128 arguments; each non-final prefix is a proper list of at most 512 cells, with any final tail; decline is checked only while compiler dependencies are current" }
+            else { continue; };
+        let _ = writeln!(text, "  {name}: arity {min}..={max}; {applicability}; certified source and compiler syntax/global revision; specialized plans have additional live guards");
+    }
+    text.push_str("Other checked paths:\n  public planner quote: one operand, certified initial forms and unchanged syntax epoch; compiler dependencies and initial forms\n  constant REPL example: quoted example without expectation; certified wrapper and compiler dependencies\n  public library no: one argument and canonical target; compiler, public bindings and stack guards\n  short-circuit and: 2..=12 operands and canonical target; if binding, trusted dependencies and depth\n  private case: bounded local-symbol-key forms; canonical target, local bindings, trusted dependencies and depth\n  fixed quasiquote: certified literal/unquote-local shape; quote binding, trusted dependencies and depth\n  image let: restored simple binding and body; let/fn bindings, trusted dependencies and depth\n  REPL field bindings: bounded certified field binding shape; local bindings, compiler dependencies and depth\n  future dispatch: certified argument/operator future with a recognized frame; trusted dependencies and depth\nUnchecked: other planner forms, other specialized compiled-plan declines, other shortcut shapes, accumulator declines, native primitives and prepared VM templates. Reference mode also bypasses the public library bridge, compiled plans, and the listed installed shortcuts.\n");
+    text
+}
+
+pub(in super::super) fn checked_specialization(name: &str, args: &[Value]) -> bool {
+    fn bounded_proper_prefix(value: &Value) -> bool {
+        let mut cursor = value.clone();
+        for _ in 0..=512 {
+            match cursor {
+                Value::Nil => return true,
+                Value::Pair(pair) => cursor = pair.borrow().1.clone(),
+                _ => return false,
+            }
+        }
+        false
+    }
+    let bel_atom = |value: &Value| matches!(value, Value::Nil | Value::Symbol(_) | Value::Character(_));
+    match (name, args) {
+        ("list", _) => true,
+        ("+", [left, right]) => whole_length(left, 4096).zip(whole_length(right, 4096))
+            .is_some_and(|(left, right)| left + right <= 4096),
+        ("=", [left, right]) => bel_atom(left) && bel_atom(right),
+        ("append", [_, _, ..]) => args[..args.len() - 1].iter().all(bounded_proper_prefix),
+        _ => false,
+    }
 }
 
 fn fixed_fields<const SIZE: usize>(value: &Value) -> Option<[Value; SIZE]> {
@@ -801,7 +846,8 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
             || protected_closure_source(&closure);
         let descriptor_protected = !ordinary_macro || protected_syntax(&evaluator.globals[name]);
         let admitted = source_protected && descriptor_protected && condition.is_none_or(|check| check(evaluator));
-        closure.aot.set(admitted.then_some(Plan { dependencies, arity, code }));
+        closure.aot_candidate.set(Some((name, arity)));
+        closure.aot.set(admitted.then_some(Plan { name, dependencies, arity, code }));
     }
     true
 }
@@ -820,6 +866,165 @@ mod tests {
             assert!(closure.aot.get().is_some(), "the real bundled application must attach");
         }
         evaluator
+    }
+
+    #[test]
+    fn rejected_compiled_attachment_keeps_its_identity_for_diagnostics() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(closure) = e.globals["list"].clone() else { unreachable!() };
+        assert!(closure.aot.get().is_some());
+        assert!(closure.aot_candidate.get().is_some());
+        closure.aot.set(None);
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        e.execution_policy_active = true;
+        let result = e.call(Value::Closure(closure), vec![symbol("item")], &Scope::default(), 0);
+        let Err(error) = result else { panic!("expected attachment diagnostic") };
+        assert!(error.contains("list") && error.contains("attachment was declined"), "{error}");
+    }
+
+    #[test]
+    fn whole_add_excludes_values_above_its_limit_from_checked_applicability() {
+        let left = crate::eval::integer_value(2049);
+        let right = crate::eval::integer_value(2049);
+        assert!(!checked_specialization("+", &[left.clone(), right.clone()]));
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let target = e.globals["+"].clone();
+        let args = vec![left, right];
+        e.execution_mode = crate::eval::ExecutionMode::Auto;
+        let Err(expected) = e.call_workload(target.clone(), args.clone(), &Scope::default(), 0)
+            else { panic!("expected the reference depth error") };
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        let Err(actual) = e.call_workload(target, args, &Scope::default(), 0)
+            else { panic!("expected the same depth error") };
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn equality_does_not_classify_opaque_callable_values_as_bel_atoms() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let closure = e.runtime_form(Reader::new("(fn () 'opaque)").read_one().unwrap()).unwrap();
+        let primitive = Value::Primitive(Primitive::Car);
+        for value in [&closure, &primitive, &Value::pair(symbol("a"), Value::Nil)] {
+            assert!(!checked_specialization("=", &[value.clone(), value.clone()]));
+        }
+        assert!(checked_specialization("=", &[Value::Nil, symbol("a")]));
+        let target = e.globals["="].clone();
+        let args = vec![closure.clone(), closure];
+        let Err(expected) = e.call_workload(target.clone(), args.clone(), &Scope::default(), 0)
+            else { panic!("expected the reference error") };
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        let Err(actual) = e.call_workload(target, args, &Scope::default(), 0)
+            else { panic!("expected the same error") };
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn append_reports_a_real_scan_budget_decline_for_valid_bounded_prefixes() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let prefix = list(std::iter::repeat_n(symbol("t"), 512));
+        let mut args = vec![prefix; 5];
+        args.push(Value::Nil);
+        assert!(checked_specialization("append", &args));
+        let target = e.globals["append"].clone();
+        let value = e.call_workload(target.clone(), args.clone(), &Scope::default(), 0).unwrap();
+        assert_eq!(proper_list(value).unwrap().len(), 2560);
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        let Err(error) = e.call_workload(target, args, &Scope::default(), 0)
+            else { panic!("expected append scan-budget diagnostic") };
+        assert!(error.contains("append") && error.contains("declined"), "{error}");
+        assert!(!checked_specialization("append", &[Value::pair(symbol("x"), symbol("tail")), Value::Nil]));
+        assert!(!checked_specialization("append", &[list(std::iter::repeat_n(symbol("t"), 513)), Value::Nil]));
+    }
+
+    #[test]
+    fn fast_library_propagates_optimization_diagnostics_but_not_program_errors() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        fn decline(_: &mut Evaluator, _: &[Value]) -> Result<Option<Step>> { Ok(None) }
+        fn program_error(_: &mut Evaluator, _: &[Value]) -> Result<Option<Step>> { Err("ordinary error".into()) }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let public = crate::eval::value_for(&symbol("no"), globe.clone()).unwrap();
+        let Value::Closure(target) = e.globals["no"].clone() else { unreachable!() };
+        let mut plan = target.aot.get().expect("compiled no plan");
+        plan.code = decline;
+        target.aot.set(Some(plan));
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        e.execution_policy_active = true;
+        let args = [public, list([symbol("item")]), Value::Nil, globe];
+        let Err(error) = e.fast_library(&args) else { panic!("diagnostic was swallowed") };
+        assert!(error.contains("no") && error.contains("declined"), "{error}");
+        e.optimization_diagnostic_pending.set(false);
+        plan.code = program_error;
+        target.aot.set(Some(plan));
+        assert!(matches!(e.fast_library(&args), Ok(Value::Nil)), "ordinary speculative errors must retain their fallback");
+    }
+
+    #[test]
+    fn resumed_workload_applies_mode_and_restores_the_outer_policy() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        fn decline(_: &mut Evaluator, _: &[Value]) -> Result<Option<Step>> { Ok(None) }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(target) = e.globals["no"].clone() else { unreachable!() };
+        let mut plan = target.aot.get().expect("compiled no plan");
+        plan.code = decline;
+        target.aot.set(Some(plan));
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        let Err(error) = e.resume_workload("no", vec![Value::Nil]) else { panic!("expected mode diagnostic") };
+        assert!(error.contains("no") && error.contains("declined"), "{error}");
+        assert!(!e.execution_policy_active);
+        e.execution_mode = crate::eval::ExecutionMode::Auto;
+        crate::assert_value(&e.resume_workload("no", vec![Value::Nil]).unwrap(), "t");
+        assert!(!e.execution_policy_active);
+    }
+
+    #[test]
+    fn public_planner_reports_an_invalidated_quote_before_fallback() {
+        if PUBLIC_PLAN.is_none() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = Reader::new("(quote item)").read_one().unwrap();
+        assert!(make_public_plan(&mut e, form.clone()).is_some());
+        e.globals.insert("rbel/test-revision".into(), Value::Nil);
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        let Err(error) = e.evaluate_bel(form.clone()) else { panic!("expected planner diagnostic") };
+        assert!(error.contains("public planner quote"), "{error}");
+        e.execution_mode = crate::eval::ExecutionMode::Auto;
+        crate::assert_value(&e.evaluate_bel(form).unwrap(), "item");
+    }
+
+    #[test]
+    fn changed_quote_handler_is_not_misclassified_as_a_planner_decline() {
+        if PUBLIC_PLAN.is_none() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let forms = e.globals["forms"].clone();
+        let quote = crate::eval::association(&symbol("quote"), forms).unwrap();
+        let before = e.syntax_revision;
+        Primitive::Xdr.call(&mut e, &[quote, Value::Nil]).unwrap();
+        assert!(e.syntax_revision > before, "the protected form mutation must invalidate its syntax epoch");
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        let result = e.evaluate_bel(Reader::new("'item").read_one().unwrap());
+        if let Err(error) = result { assert!(!error.contains("public planner quote"), "{error}"); }
+    }
+
+    #[test]
+    fn reference_mode_enters_workload_for_constant_repl_example() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = evaluator();
+        let form = Reader::new("'ready").read_one().unwrap();
+        crate::eval::WORKLOAD_EVALUATIONS.with(|count| count.set(0));
+        e.runtime_call("rbel/evaluate-form", vec![symbol("example"), form.clone(), Value::Nil]).unwrap();
+        assert_eq!(crate::eval::WORKLOAD_EVALUATIONS.with(|count| count.get()), 0, "auto uses the constant result shortcut");
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        e.runtime_call("rbel/evaluate-form", vec![symbol("example"), form.clone(), Value::Nil]).unwrap();
+        assert_eq!(crate::eval::WORKLOAD_EVALUATIONS.with(|count| count.get()), 0, "optimized uses the available constant result shortcut");
+        e.globals.insert("rbel/test-wrapper-revision".into(), Value::Nil);
+        let Err(error) = e.runtime_call("rbel/evaluate-form", vec![symbol("example"), form.clone(), Value::Nil])
+            else { panic!("expected wrapper diagnostic") };
+        assert!(error.contains("rbel/evaluate-form") && error.contains("dependency revision changed"), "{error}");
+        e.execution_mode = crate::eval::ExecutionMode::Reference;
+        e.runtime_call("rbel/evaluate-form", vec![symbol("example"), form, Value::Nil]).unwrap();
+        assert_eq!(crate::eval::WORKLOAD_EVALUATIONS.with(|count| count.get()), 1, "reference evaluates the workload");
     }
 
     fn eval_example(evaluator: &mut Evaluator, form: Value, expectation: Value) -> Value {
@@ -1948,6 +2153,22 @@ mod tests {
         let Err(error) = evaluator.evaluate_bel(malformed) else { panic!("expected underargs") };
         assert!(reference_error.contains("underargs"), "{reference_error}");
         assert_eq!(error, format!("Bel evaluator: {reference_error}"));
+
+        for text in [
+            "(let (a b) 'first (list a b))",
+            "(let ((a b)) '(first) (list a b))",
+            "(let (a b) '(first second third) (list a b))",
+            "(let (a (o b 'default)) 'first (list a b))",
+        ] {
+            let form = read(text);
+            if text == "(let (a b) 'first (list a b))" && PUBLIC_PLAN.is_some() {
+                assert!(make_public_plan(&mut evaluator, form.clone()).is_some());
+            }
+            let Err(expected) = evaluator.call(evaluator.globals["bootstrap-evaluator"].clone(),
+                vec![form.clone()], &scope, 0) else { panic!("expected error: {text}") };
+            let Err(actual) = evaluator.evaluate_bel(form) else { panic!("expected error: {text}") };
+            assert_eq!(actual, format!("Bel evaluator: {expected}"), "{text}");
+        }
     }
 
     #[test]
@@ -4368,10 +4589,18 @@ fn try_call_setup(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
 }
 
 pub(super) fn try_argument_future(e: &Evaluator, closure: &Rc<super::Closure>, args: &[Value]) -> Option<Step> {
+    argument_future(e, closure, args, true)
+}
+
+pub(super) fn argument_future_applicable(e: &Evaluator, closure: &Rc<super::Closure>, args: &[Value]) -> bool {
+    argument_future(e, closure, args, false).is_some()
+}
+
+fn argument_future(e: &Evaluator, closure: &Rc<super::Closure>, args: &[Value], check_dependencies: bool) -> Option<Step> {
     let [stack, results, machine] = args else { return None; };
     let (params, body) = call_future_syntax(e)?;
     if !identical(&closure.body, body) || !identical(&closure.parameters, params)
-        || !e.trusted_bundled_dependencies_current()
+        || (check_dependencies && !e.trusted_bundled_dependencies_current())
     {
         return None;
     }
@@ -4427,6 +4656,16 @@ mod argument_continuation_probe_tests {
         let Value::Pair(operand_spine) = &operands else { unreachable!(); };
         operand_spine.borrow_mut().1 = Value::Nil;
         let live = [Value::Nil, results, args[4].clone()];
+        assert!(argument_future_applicable(&evaluator, &future, &live));
+        let trusted = evaluator.trusted_bundled_dependencies.take();
+        evaluator.execution_mode = crate::eval::ExecutionMode::Optimized;
+        evaluator.execution_policy_active = true;
+        let Err(error) = evaluator.call(Value::Closure(future.clone()), live.to_vec(), &Scope::default(), 0)
+            else { panic!("expected future dispatch diagnostic") };
+        assert!(error.contains("future dispatch"), "{error}");
+        evaluator.execution_policy_active = false;
+        evaluator.execution_mode = crate::eval::ExecutionMode::Auto;
+        evaluator.trusted_bundled_dependencies = trusted;
         let Some(Step::AtSource { source, action }) = try_argument_future(&evaluator, &future, &live) else {
             panic!("expected live argument completion");
         };
@@ -5506,6 +5745,7 @@ mod compiled_plain_closure_binding_tests {
 fn compiled_future_frame(e: &Evaluator, params: &Value, body: &Value, scope: Scope) -> Value {
     let future = Value::Closure(Rc::new(super::Closure {
         aot: std::cell::Cell::new(None),
+        aot_candidate: std::cell::Cell::new(None),
         accumulator: None,
         parameters: params.clone(),
         body: body.clone(),
@@ -5595,10 +5835,18 @@ fn prepare_computed_operator(
 pub(super) fn try_operator_future(
     e: &Evaluator, closure: &Rc<super::Closure>, args: &[Value],
 ) -> Option<Step> {
+    operator_future(e, closure, args, true)
+}
+
+pub(super) fn operator_future_applicable(e: &Evaluator, closure: &Rc<super::Closure>, args: &[Value]) -> bool {
+    operator_future(e, closure, args, false).is_some()
+}
+
+fn operator_future(e: &Evaluator, closure: &Rc<super::Closure>, args: &[Value], check_dependencies: bool) -> Option<Step> {
     let [stack, results, machine] = args else { return None };
     let (params, body) = operator_future_syntax(e)?;
     if !identical(&closure.parameters, params) || !identical(&closure.body, body)
-        || !e.trusted_bundled_dependencies_current()
+        || (check_dependencies && !e.trusted_bundled_dependencies_current())
     {
         return None;
     }
@@ -6162,7 +6410,7 @@ pub(in crate::eval) fn install_public_branch(e: &mut Evaluator) {
     e.compiled_literals[BRANCH_FUTURE_PARAMETERS] = parameters;
     e.compiled_literals[BRANCH_FUTURE_BODY] = body;
     handler.aot.set(Some(Plan {
-        dependencies: e.compiler_dependencies(), arity: (5, 5), code: try_start_public_branch,
+        name: "public branch", dependencies: e.compiler_dependencies(), arity: (5, 5), code: try_start_public_branch,
     }));
 }
 
@@ -6271,7 +6519,7 @@ pub(in crate::eval) fn install_public_function_constructor(e: &Evaluator) {
     let Some(Value::Closure(handler)) = e.globals.get("rbel/source-fn-handler") else { return; };
     if handler.aot.get().is_none() {
         handler.aot.set(Some(Plan {
-            dependencies: e.compiler_dependencies(), arity: (5, 5), code: try_source_function_constructor,
+            name: "public function constructor", dependencies: e.compiler_dependencies(), arity: (5, 5), code: try_source_function_constructor,
         }));
     }
 }
@@ -6348,7 +6596,7 @@ pub(in crate::eval) fn install_function_macro_route(e: &Evaluator) {
     let Some(Value::Closure(adapter)) = e.globals.get("rbel/reference-canonical-applym") else { return; };
     if adapter.aot.get().is_none() {
         adapter.aot.set(Some(Plan {
-            dependencies: e.compiler_dependencies(), arity: (6, 6), code: try_function_macro_route,
+            name: "function macro route", dependencies: e.compiler_dependencies(), arity: (6, 6), code: try_function_macro_route,
         }));
     }
 }

@@ -78,6 +78,18 @@ try {
       return { count, output };
     } finally { ex.rbel_free(dst, capacity); }
   }
+  check(ex.spike_host_set_execution_mode(host, 2) === 0, "could not select reference mode");
+  const modeRequest = start('(+ 1 (rbel/capability "test.echo" 0))');
+  check(modeRequest.request === 0 && ex.spike_host_pending(host) === 1, "reference request did not suspend");
+  check(ex.spike_host_set_execution_mode(host, 0) === -1, "mode changed while suspended");
+  check(resume(0) === 1, "reference continuation produced the wrong result");
+  check(ex.spike_host_set_execution_mode(host, 0) === 0, "could not restore auto mode");
+  check(ex.spike_host_set_execution_mode(host, 99) === -1, "invalid mode accepted");
+  check(ex.spike_host_set_execution_mode(host, 1) === 0, "could not select optimized mode");
+  const optimizedRequest = start('(do (rbel/capability "test.echo" 41) (+ 1 -1))');
+  check(optimizedRequest.request === 41, "optimized request did not suspend");
+  check(resume(41) === 0, "optimized continuation produced the wrong result");
+  check(ex.spike_host_set_execution_mode(host, 0) === 0, "could not restore auto mode after continuation");
   const short = invokeRaw(ex.spike_host_eval, '(+ 1 (rbel/capability "test.echo" 41))', 1);
   check(short.count === -2147483648 && ex.spike_host_pending(host) === 1, "short yield buffer lost suspension");
   check(takeOutput(1).count === -2147483648, "short retry unexpectedly succeeded");

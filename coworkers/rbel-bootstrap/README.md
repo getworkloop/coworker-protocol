@@ -16,6 +16,57 @@ checking their source and dependencies and falls back to interpretation when
 a dependency changes. The launcher caches this
 executable and regenerates it when the build inputs change. [Maintaining the compiler source hashes](../../memos/rbel-compiler-source-hashes.md)
 
+### Execution policy (work in progress)
+
+`RBEL_EXECUTION_MODE=auto` is the default. `optimized` stops when a covered
+fast path declines or an attached compiled plan's dependency revision changes;
+`reference` bypasses covered compiled plans and the public planner. The mode
+is applied after startup while a workload form is evaluated, including document
+forms and REPL submissions. `RBEL_AOT_DISABLE` retains its existing behavior;
+combining it with `optimized` is rejected. Invalid mode values are rejected.
+`--benchmark` applies the selected mode after its setup document, before timed
+examples. The separate host-text benchmark supports only `auto`.
+
+Current coverage is incomplete. Generated plans that unconditionally run for
+their supported arity, nonnegative-whole `+` with each operand and sum at most
+4096, `=` on nil, symbols, and characters, bounded proper-prefix `append`, and
+`list` specializations, and the
+separately certified short-circuit `and` path are checked for fallback. The
+private `case` shortcut is checked for its bounded, local-symbol-key forms. The
+public planner is bypassed in reference mode, and its one-argument `quote`
+forms are checked for a decline in optimized mode. Quoted REPL examples also
+use a constant-result shortcut, checked in optimized mode and bypassed in
+reference mode. The public-library bridge is bypassed in reference mode; its
+single-argument `no` calls are checked in optimized mode. Bounded REPL field
+bindings, fixed quasiquote, image-let, and
+argument/operator futures are checked when their recognized shapes hit a
+dependency, binding, or depth guard; those shortcuts are bypassed in reference
+mode. Other specialized compiled plans and the accumulator shortcut are
+bypassed in reference mode, but their declines are not checked. Native primitives and
+prepared VM templates are not disabled or checked. Do not interpret a
+successful optimized run as checking those paths.
+
+Run `rbel --optimization-inventory` to list the generated routines in this
+build, their supported arities, shared dependency guards, checked shortcut
+shapes, and known exclusions. Per-routine source and additional guards live in
+the [compiler](compile_bel.py) and [attachment policy](aot.rs).
+The checked `+` specialization requires valid nonnegative real whole values
+with unit denominators and zero imaginary parts, the canonical PRS image,
+trusted bundled dependencies, and the original `i1` unit binding.
+The checked `append` input has 2–128 arguments, with each non-final argument a
+proper list of at most 512 cells; the final tail is unrestricted. A scan-budget
+decline is diagnosed while the certified plan's compiler dependencies remain
+current; changed dependencies and malformed or larger prefixes are unchecked.
+
+An embedded Rust `RbelHost` can call `set_execution_mode` after initialization.
+For the experimental Python Wasm host this is available on a host created with
+`reuse_evaluator=True`. The Wasm ABI exposes `rbel_set_execution_mode` for the
+reusable session and `spike_host_set_execution_mode` for a stateful spike host;
+both accept 0 (auto), 1 (optimized), or 2 (reference), and return -1 for an
+invalid or unavailable setting. `rbel_get_execution_mode` reports the reusable
+session's setting. Fresh document evaluators are independent; replacing a reused
+session through the document-text API carries its mode after document setup.
+
 Pass `--target wasm32-wasip1` after the output path to build for Wasm. The
 image generator runs on the build host.
 

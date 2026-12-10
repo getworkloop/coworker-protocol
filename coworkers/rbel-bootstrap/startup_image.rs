@@ -302,6 +302,8 @@ impl<'a> Decoder<'a> {
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     aot: std::cell::Cell::new(None),
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    aot_candidate: std::cell::Cell::new(None),
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     accumulator: None,
                     parameters: self.value(*parameters)?,
                     body: self.value(*body)?,
@@ -414,6 +416,10 @@ impl Evaluator {
         let state = decoder.value(state)?;
         let globals = GlobalBindings { values: decoder.bindings(&bindings)?, ..GlobalBindings::default() };
         let evaluator = Self {
+            execution_mode: Default::default(),
+            execution_policy_active: false,
+            optimization_diagnostic_pending: std::cell::Cell::new(false),
+            program_error_formatted: std::cell::Cell::new(false),
             #[cfg(rbel_startup_images)]
             image_let: None,
             #[cfg(rbel_startup_images)]

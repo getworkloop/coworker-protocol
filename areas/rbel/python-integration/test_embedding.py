@@ -50,6 +50,22 @@ session = RbelHost(wasm, {}, reuse_evaluator=True)
 define = "(do (def bridge/receive (text) (join \\! text)) t)"
 assert session.eval(define) is True
 assert session.eval_text("bridge/receive", "ok") == "!ok"
+session.set_execution_mode("reference")
+assert session.get_execution_mode() == "reference"
+assert session.eval_text("bridge/receive", "mode") == "!mode"
+assert session.eval_documents_text([], "(fn (text) text)", "replacement") == "replacement"
+assert session.get_execution_mode() == "reference"
+try:
+    session.set_execution_mode("invalid")
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid execution mode unexpectedly accepted")
+assert session.get_execution_mode() == "reference"
+session.set_execution_mode("auto")
+assert session.get_execution_mode() == "auto"
+assert session.eval(define) is True
+assert session.eval_text("bridge/receive", "after") == "!after"
 try:
     session.eval_documents([], '(bridge/receive "isolated")')
 except ValueError as error:

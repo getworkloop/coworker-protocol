@@ -27,6 +27,18 @@ fn template_body(form: Value) -> Value {
 }
 
 impl PrivateCase {
+    pub(in crate::eval) fn applicable(&self, operator: &Value, args: &[Value], scope: &Scope) -> bool {
+        if !identical(&self.operator, operator) || !(2..=10).contains(&args.len()) || args.len() % 2 != 0 {
+            return false;
+        }
+        let Value::Symbol(name) = &args[0] else { return false; };
+        if scope.get(name).is_none() { return false; }
+        let Some((default, clauses)) = args[1..].split_last() else { return false; };
+        let may_mark = |arm: &Value| matches!(arm, Value::Pair(p) if super::super::Program::may_compile(p));
+        !may_mark(default) && clauses.chunks_exact(2).all(|clause|
+            matches!(clause[0], Value::Symbol(_)) && !may_mark(&clause[1]))
+    }
+
     pub(in crate::eval) fn certify(e: &Evaluator) -> Option<Self> {
         if !e.trusted_bundled_dependencies_current() || e.image_let.is_none()
             || !canonical_private_if_and_quote(e)
@@ -223,5 +235,23 @@ mod tests {
         Primitive::Xar.call(&mut e, &[body, original]).unwrap();
         crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "ok");
         assert_eq!(hits(), 0);
+    }
+
+    #[test]
+    fn private_case_policy_reports_a_changed_binding_before_evaluation() {
+        if !enabled() { return; }
+        let (mut e, forms) = probes(&["(case input wanted key alternatives)"]);
+        let mut scope = Scope::default();
+        scope.insert("input".into(), symbol("wanted"));
+        scope.insert("key".into(), symbol("selected"));
+        scope.insert("alternatives".into(), symbol("other"));
+        e.execution_mode = crate::eval::ExecutionMode::Optimized;
+        e.execution_policy_active = true;
+        crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "selected");
+        scope.insert("if".into(), e.globals["if"].clone());
+        let Err(error) = e.eval(forms[0].clone(), &scope, 0) else { panic!("expected case diagnostic") };
+        assert!(error.contains("private case") && error.contains("local binding if is present"), "{error}");
+        e.execution_mode = crate::eval::ExecutionMode::Reference;
+        crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "selected");
     }
 }

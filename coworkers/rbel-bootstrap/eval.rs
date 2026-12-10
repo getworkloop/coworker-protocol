@@ -15,7 +15,43 @@ use std::rc::Rc;
 type Bindings = HashMap<Rc<str>, Value>;
 type Result<T> = std::result::Result<T, String>;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum ExecutionMode {
+    #[default]
+    Auto,
+    Optimized,
+    Reference,
+}
+
+impl ExecutionMode {
+    pub(super) fn parse(value: &str) -> Result<Self> {
+        match value {
+            "auto" => Ok(Self::Auto),
+            "optimized" => Ok(Self::Optimized),
+            "reference" => Ok(Self::Reference),
+            _ => Err(format!("invalid RBel execution mode {value:?}; expected auto, optimized, or reference")),
+        }
+    }
+
+    pub(super) fn from_environment() -> Result<Self> {
+        let mode = match std::env::var("RBEL_EXECUTION_MODE") {
+            Ok(value) => Self::parse(&value)?,
+            Err(std::env::VarError::NotPresent) => Self::Auto,
+            Err(std::env::VarError::NotUnicode(_)) => return Err("RBEL_EXECUTION_MODE must be UTF-8".into()),
+        };
+        if mode == Self::Optimized && std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+            return Err("optimized mode cannot be combined with RBEL_AOT_DISABLE".into());
+        }
+        Ok(mode)
+    }
+}
+
 const GLOBAL_CACHE_SLOTS: usize = 512;
+
+#[cfg(test)]
+thread_local! {
+    pub(super) static WORKLOAD_EVALUATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 struct GlobalCacheEntry {
     revision: u64,
@@ -107,6 +143,8 @@ pub(super) struct Closure {
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     aot: std::cell::Cell<Option<base::aot::Plan>>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    aot_candidate: std::cell::Cell<Option<(&'static str, (usize, usize))>>,
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     accumulator: Option<Rc<base::aot::AccumulatorLoop>>,
     parameters: Value,
     body: Value,
@@ -147,6 +185,12 @@ struct PublicCellIndex {
 }
 
 pub(super) struct Evaluator {
+    pub(super) execution_mode: ExecutionMode,
+    pub(super) execution_policy_active: bool,
+    // Distinguishes policy diagnostics from ordinary speculative errors at
+    // boundaries that otherwise decline and retry through the reference path.
+    optimization_diagnostic_pending: std::cell::Cell<bool>,
+    program_error_formatted: std::cell::Cell<bool>,
     #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
     pub(super) spike_applyprim: Option<Rc<Closure>>,
     #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
@@ -198,6 +242,60 @@ pub(super) struct Evaluator {
     public_cells: Option<PublicCellIndex>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     library: library::Library,
+}
+
+impl Evaluator {
+    pub(super) fn set_execution_mode(&mut self, mode: ExecutionMode) {
+        self.execution_mode = mode;
+    }
+
+    pub(super) fn configure_execution_mode(&mut self) -> Result<()> {
+        self.set_execution_mode(ExecutionMode::from_environment()?);
+        Ok(())
+    }
+
+    pub(super) fn call_workload(&mut self, callable: Value, args: Vec<Value>, scope: &Scope, depth: usize) -> Result<Value> {
+        let was_active = std::mem::replace(&mut self.execution_policy_active, true);
+        if !was_active { self.optimization_diagnostic_pending.set(false); }
+        let result = self.call(callable, args, scope, depth);
+        self.execution_policy_active = was_active;
+        if !was_active { self.optimization_diagnostic_pending.set(false); }
+        result
+    }
+
+    #[cfg(any(test, all(target_os = "wasi", rbel_wasm_embed)))]
+    pub(super) fn resume_workload(&mut self, name: &str, arguments: Vec<Value>) -> Result<Value> {
+        let was_active = std::mem::replace(&mut self.execution_policy_active, true);
+        if !was_active { self.optimization_diagnostic_pending.set(false); }
+        let result = self.runtime_call(name, arguments);
+        self.execution_policy_active = was_active;
+        if !was_active { self.optimization_diagnostic_pending.set(false); }
+        result
+    }
+
+    fn active_execution_mode(&self) -> ExecutionMode {
+        if self.execution_policy_active && !self.formatting { self.execution_mode } else { ExecutionMode::Auto }
+    }
+
+    fn optimization_unavailable(&self, name: &str, reason: &str) -> Result<()> {
+        self.optimization_unavailable_in(self.active_execution_mode(), name, reason)
+    }
+
+    fn optimization_unavailable_in(&self, mode: ExecutionMode, name: &str, reason: &str) -> Result<()> {
+        if mode == ExecutionMode::Optimized {
+            if self.execution_policy_active { self.optimization_diagnostic_pending.set(true); }
+            Err(format!("RBel optimization {name} unavailable: {reason}"))
+        } else {
+            Ok(())
+        }
+    }
+}
+
+pub(super) fn optimization_inventory() -> String {
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    { return base::aot::optimization_inventory(); }
+    #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
+    { "This build has no compiled optimization inventory.\n".into() }
 }
 
 pub(super) fn symbol(name: &str) -> Value { Value::Symbol(Rc::from(name)) }
@@ -616,7 +714,26 @@ impl Evaluator {
         plan
     }
 
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    fn public_quote_applicable(&self, form: &Value) -> bool {
+        if !self.bundled_compiler.as_ref().and_then(|state| state.dependencies)
+            .is_some_and(|(syntax, _)| syntax == self.syntax_revision)
+            || !self.globals.get("globe").is_some_and(|globe| self.library.certified_initial_forms(globe)) {
+            return false;
+        }
+        let Value::Pair(call) = form else { return false; };
+        let call = call.borrow();
+        if !matches!(&call.0, Value::Symbol(name) if name.as_ref() == "quote") { return false; }
+        let Value::Pair(operand) = &call.1 else { return false; };
+        let proper = matches!(operand.borrow().1, Value::Nil);
+        proper
+    }
+
     pub(super) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {
+        #[cfg(test)]
+        WORKLOAD_EVALUATIONS.with(|count| count.set(count.get() + 1));
+        let was_active = std::mem::replace(&mut self.execution_policy_active, true);
+        if !was_active { self.optimization_diagnostic_pending.set(false); }
         let _observation = if super::observe::enabled() {
             let label = match &form {
                 Value::Pair(pair) => match &pair.borrow().0 {
@@ -638,17 +755,34 @@ impl Evaluator {
             trace.begin("rbel/evaluate")
         });
         let result = self.evaluate_bel_inner(form);
+        self.execution_policy_active = was_active;
+        if !was_active { self.optimization_diagnostic_pending.set(false); }
         super::trace::finish(span, if result.is_ok() { "ok" } else { "error" });
         result
     }
 
     fn evaluate_bel_inner(&mut self, form: Value) -> Result<Value> {
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-        if let Some(plan) = self.public_plan(&form) {
+        if self.execution_mode != ExecutionMode::Reference {
+          if let Some(plan) = self.public_plan(&form) {
             let span = self.trace.as_ref().and_then(|trace| trace.begin("rbel/compiled-entry"));
+            self.program_error_formatted.set(false);
             let result = self.eval(plan, &Scope::default(), 0);
             super::trace::finish(span, if result.is_ok() { "ok" } else { "fallback" });
-            if let Ok(value) = result { return Ok(value); }
+            return match result {
+                Ok(value) => Ok(value),
+                Err(error) if self.optimization_diagnostic_pending.get() || self.program_error_formatted.get() =>
+                    Err(format!("Bel evaluator: {error}")),
+                Err(error) => {
+                    let active = std::mem::replace(&mut self.execution_policy_active, false);
+                    let rendered = self.error_text(symbol(&error));
+                    self.execution_policy_active = active;
+                    Err(format!("Bel evaluator: {rendered}"))
+                }
+            };
+          } else if self.active_execution_mode() == ExecutionMode::Optimized && self.public_quote_applicable(&form) {
+            self.optimization_unavailable("public planner quote", "planner declined or its dependencies changed")?;
+          }
         }
         let evaluator = self.globals.get("bootstrap-evaluator").cloned()
             .ok_or("bundled Bel evaluator was not installed")?;
@@ -701,6 +835,7 @@ impl Evaluator {
     }
 
     pub(super) fn error_text(&mut self, value: Value) -> String {
+        self.program_error_formatted.set(true);
         if !self.formatting && self.has_printer_bindings() {
             match self.format_value(value.clone()) {
                 Ok(text) => return text,

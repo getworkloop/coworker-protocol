@@ -43,6 +43,7 @@ const LITERALS: usize = 0;
 const NATIVE: &[Entry] = &[];
 const OPTIONAL_NATIVE: &[Entry] = &[];
 const MACRO_NATIVE: &[Entry] = &[];
+const EXACT_NATIVE: &[&str] = &[];
 #[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];
 const PUBLIC_PLAN: Option<PublicLowerer> = None;
 const PUBLIC_REGION: Option<PublicLowerer> = None;

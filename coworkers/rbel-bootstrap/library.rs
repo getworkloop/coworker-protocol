@@ -201,6 +201,10 @@ impl Library {
                 bindings.get("forms").is_some_and(|actual| identical(actual, expected))))
     }
 
+    pub(super) fn certified_initial_forms(&self, globe: &Value) -> bool {
+        self.all.expected.contains_key("forms") && self.initial_forms(globe)
+    }
+
     pub(super) fn matches(&mut self, globe: &Value) -> bool {
         self.all.matches(globe)
     }
@@ -403,6 +407,7 @@ impl Evaluator {
     }
 
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
+        if self.active_execution_mode() == ExecutionMode::Reference { return Ok(Value::Nil); }
         if let [Value::Symbol(op), stack, globe] = arguments {
             if op.as_ref() == "canonical-expansion" {
                 // The dependency closure includes the public transformers and
@@ -415,6 +420,11 @@ impl Evaluator {
         }
         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
+        // `no` accepts every single argument and is safe to identify before
+        // the bridge's dynamic dependency and stack guards are checked.
+        let checked_no = self.active_execution_mode() == ExecutionMode::Optimized
+            && target.as_ref().is_some_and(|(name, _)| name.as_ref() == "no")
+            && matches!(args, Value::Pair(link) if matches!(link.borrow().1, Value::Nil));
         // Equality, callback and numeric specializations predate compact
         // integers. Replay candidate-containing calls through public Bel.
         // Shape-only list operations do not inspect their elements this way.
@@ -467,10 +477,11 @@ impl Evaluator {
             else {
                 return Ok(Value::Nil);
             };
-            return Ok(match self.call(target, region_args, &Scope::default(), 0) {
-                Ok(value) => list([value]),
-                Err(_) => Value::Nil,
-            });
+            return match self.call(target, region_args, &Scope::default(), 0) {
+                Ok(value) => Ok(list([value])),
+                Err(error) if self.optimization_diagnostic_pending.get() => Err(error),
+                Err(_) => { self.program_error_formatted.set(false); Ok(Value::Nil) },
+            };
         }
         let (name, mut target) = target.unwrap();
         // Preserve the original narrow bridge for unfamiliar startup images.
@@ -482,6 +493,7 @@ impl Evaluator {
         }
         if self.bundled_compiler.as_ref().and_then(|state| state.dependencies) != Some(self.compiler_dependencies())
             || !ordinary_stack(stack.clone(), &self.globals["smark"]) {
+            if checked_no { self.optimization_unavailable("public library no", "dependency or stack guard declined")?; }
             return Ok(Value::Nil);
         }
         if !identical(globe, &self.globals["rbel/printer-globe"]) {
@@ -501,6 +513,7 @@ impl Evaluator {
                 &mut self.library.all
             };
             if !identical(globe, &self.globals["globe"]) || !guard.matches(globe) {
+                if checked_no { self.optimization_unavailable("public library no", "public library dependencies changed")?; }
                 return Ok(Value::Nil);
             }
         }
@@ -538,17 +551,39 @@ impl Evaluator {
         let can_decline = name.as_ref() == "prs" || SPECIALIZED.iter().any(|&(public, _)| public == name.as_ref())
             || matches!(name.as_ref(), "drop" | "nth" | "<" | ">" | "<=" | ">="
                         | "number" | "real" | "int" | "whole" | "pint");
-        Ok(match self.call(target, args, &Scope::default(), 0) {
-            Ok(value) if can_decline => value,
-            Ok(value) => list([value]),
-            Err(_) => Value::Nil,
-        })
+        match self.call(target, args, &Scope::default(), 0) {
+            Ok(value) if can_decline => Ok(value),
+            Ok(value) => Ok(list([value])),
+            Err(error) if self.optimization_diagnostic_pending.get() => Err(error),
+            Err(_) => { self.program_error_formatted.set(false); Ok(Value::Nil) },
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn public_no_bridge_obeys_modes_and_reports_invalidated_dependencies() {
+        if !super::super::base::aot::has_generated_native_entries()
+            || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let public = value_for(&symbol("no"), globe.clone()).unwrap();
+        let args = [public, list([Value::Nil]), Value::Nil, globe];
+        e.execution_policy_active = true;
+        e.execution_mode = ExecutionMode::Auto;
+        crate::assert_value(&e.fast_library(&args).unwrap(), "(t)");
+        e.execution_mode = ExecutionMode::Optimized;
+        crate::assert_value(&e.fast_library(&args).unwrap(), "(t)");
+        e.execution_mode = ExecutionMode::Reference;
+        assert!(matches!(e.fast_library(&args).unwrap(), Value::Nil));
+        e.globals.insert("rbel/test-no-bridge".into(), Value::Nil);
+        e.execution_mode = ExecutionMode::Optimized;
+        let Err(error) = e.fast_library(&args) else { panic!("expected bridge diagnostic") };
+        assert!(error.contains("public library no"), "{error}");
+    }
 
     fn evaluate(evaluator: &mut Evaluator, source: &str) -> Value {
         evaluator.evaluate_bel(crate::Reader::new(source).read_one().unwrap()).unwrap()

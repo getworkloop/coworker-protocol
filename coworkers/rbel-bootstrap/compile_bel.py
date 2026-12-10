@@ -774,7 +774,7 @@ def lower_symbol_span(params, form):
 REFERENCE_SOURCES = {
     'bel.rbel.md': '3a27aa3872cdee58785e0efa7bcb5fabbd6e819a8112adbb017dfa88c0437788',
     'bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
-    'bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
+    'bootstrap-patterns.bel': '656d3cd75489b15f1cc7180339307ce02a8c320add465a4c914fa2b440adb671',
     'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
 }
 
@@ -1173,7 +1173,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-numeric.bel': '90031abb0109aa83ca1268187c1ac3e3f4c2f619614a17a52b403a7cd0c32fca',
     'areas/rbel/bootstrap-optimizer.bel': '6bd8790638c367d138c52351858840468c49817574edffe551319595f32ea7b8',
     'areas/rbel/bootstrap-large-integers.bel': 'b2520c0131f1a399a94110d5efade84e8cb48a50981fea8e60dc7d882ce5b206',
-    'areas/rbel/bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
+    'areas/rbel/bootstrap-patterns.bel': '656d3cd75489b15f1cc7180339307ce02a8c320add465a4c914fa2b440adb671',
     'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
     'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
     'areas/rbel/bootstrap-words.bel': '7372855cfe23d940416cae9b0c50a10db291557dba13fa48ce8b38b9762c1312',
@@ -1729,8 +1729,15 @@ def render():
           ("public-plan-cell", "public-region-contains", "public-region-fresh")],
         "];",
     ]
+    # These generated wrappers always execute for matching arity. Specialized
+    # `try_*` and tail-region routes need their own applicability predicates.
+    exact_names = []
+    for entry in table:
+        if ".map(|value| Some(Step::Done(value)))" in entry:
+            exact_names.append(json.loads(entry.strip().split(",", 1)[0][1:]))
+    exact_native = "const EXACT_NATIVE: &[&str] = &[" + ", ".join(map(json.dumps, exact_names)) + "];"
     return "\n".join(storage + [f"const LITERALS: usize = {literal_count};"] + public +
-                     out + planner_tests + ["const NATIVE: &[Entry] = &[", *table, "];",
+                     out + planner_tests + [exact_native, "const NATIVE: &[Entry] = &[", *table, "];",
                                              "const OPTIONAL_NATIVE: &[Entry] = &[", *optional_table, "];",
                                              "const MACRO_NATIVE: &[Entry] = &[", *macro_table, "];", ""])
 
@@ -1740,7 +1747,7 @@ if __name__ == "__main__":
         text = render()
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
         text = ("const CANONICAL_PRS_IMAGE_SOURCES: bool = false;\nconst CANONICAL_SIMPLE_FN_SOURCE: bool = false;\nconst LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\nconst OPTIONAL_NATIVE: &[Entry] = &[];\nconst MACRO_NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
-                "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
+                "const EXACT_NATIVE: &[&str] = &[];\nconst PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_LIBRARY: &[&str] = &[];\n")
     output.write_text(text, encoding="utf-8")
