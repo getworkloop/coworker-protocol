@@ -389,13 +389,11 @@ kind long enough to distinguish `false` from `null`.
 => "null"
 ```
 
-Each kind delegates to the reader that knows how to consume it.
+Scalar kinds delegate to the reader that knows how to consume them.
 
 ```rbel code=json-read-kind
-(def std/json/reader/read-kind (kind text schema conversion)
+(def std/json/reader/read-scalar (kind text)
   (if (= kind "string") (std/json/reader/string text)
-      (= kind "array") (std/json/reader/array text schema conversion)
-      (= kind "object") (std/json/reader/object text schema conversion)
       (= kind "number") (std/json/reader/number text)
       (id (car text) \t) (std/json/reader/literal-value text "true" t)
       (id (car text) \f) (std/json/reader/literal-value text "false" nil)
@@ -407,48 +405,136 @@ Reading a value combines those steps, checks its schema, and applies any
 
 ```rbel code=json-read-value
 (def std/json/reader/value (text (o schema) (o conversion))
-  (if (id schema 'false) (err 'json-schema-mismatch))
-  (if (id schema t) (set schema nil))
+  (let (node remaining) (std/json/reader/node text)
+    (list (std/json/reader/node-value node schema conversion) remaining)))
+```
+
+The reader keeps each value’s JSON kind while parsing, then applies the
+schema and conversion to the resulting structure. Object names use
+their last value.
+
+```rbel code=json-read-object-key
+(def std/json/reader/object-key (text)
+  (let text (std/json/reader/skip-whitespace text)
+    (if (and text (id (car text) (car "\"")))
+        (std/json/reader/string text)
+        (err "Expected a quoted object key"))))
+```
+
+```rbel code=json-read-object-colon
+(def std/json/reader/after-object-colon (text)
+  (let text (std/json/reader/skip-whitespace text)
+    (if (and text (id (car text) \:))
+        (cdr text)
+        (err "Expected a colon after the object key"))))
+```
+
+```rbel code=json-read-object-items
+(def std/json/last-fields (fields)
+  (withs (last-first (rev fields)
+          seen nil
+          result nil)
+    (each field last-first
+      (if (no (get (car field) seen))
+          (do (set seen (cons (list (car field) t) seen))
+              (set result (cons field result)))))
+    (map (fn (field) (get (car field) result))
+         (std/json/first-fields fields))))
+
+(def std/json/first-fields (fields)
+  (withs (seen nil result nil)
+    (each field fields
+      (if (no (get (car field) seen))
+          (do (set seen (cons (list (car field) t) seen))
+              (set result (cons field result)))))
+    (rev result)))
+
+```
+
+```rbel code=json-required-properties
+(def std/json/check-required (object schema)
+  (each name (std/field schema "required")
+    (if (no (get name object)) (err 'missing-required-json-property))))
+```
+
+```rbel code=json-read-nodes
+(def std/json/reader/node (text)
   (let text (std/json/reader/skip-whitespace text)
     (if (no text) (err "Expected a JSON value"))
-    (withs (kind (std/json/reader/kind (car text))
-            (value remaining) (std/json/reader/read-kind kind text schema conversion)
-            expected (std/field schema "type")
-            revive (std/field conversion 'on-read))
-      (if (and expected (no (= expected kind))
-               (no (and (= expected "integer") (= kind "number")
-                        (or (rbel/integer/compact? value) (int value)))))
-          (err 'json-schema-mismatch))
+    (let kind (std/json/reader/kind (car text))
+      (let (value remaining)
+           (if (= kind "array") (std/json/reader/node-array text)
+               (= kind "object") (std/json/reader/node-object text)
+               (std/json/reader/read-scalar kind text))
+        (list (list kind value) remaining)))))
+
+(def std/json/reader/node-array (text)
+  (let remaining (std/json/reader/skip-whitespace (cdr text))
+    (if (and remaining (id (car remaining) \]))
+        (list nil (cdr remaining))
+        (std/json/reader/node-array-items remaining))))
+
+(def std/json/reader/node-array-items (text)
+  (let (node remaining) (std/json/reader/node text)
+    (set remaining (std/json/reader/skip-whitespace remaining))
+    (if (and remaining (id (car remaining) \]))
+        (list (list node) (cdr remaining))
+        (and remaining (id (car remaining) \,))
+        (let (nodes rest) (std/json/reader/node-array-items (cdr remaining))
+          (list (cons node nodes) rest))
+        (err "Expected a comma or closing bracket after the array item"))))
+
+(def std/json/reader/node-object (text)
+  (let remaining (std/json/reader/skip-whitespace (cdr text))
+    (if (and remaining (id (car remaining) \}))
+        (list nil (cdr remaining))
+        (let (fields rest) (std/json/reader/node-object-items remaining)
+          (list (std/json/last-fields fields) rest)))))
+
+(def std/json/reader/node-object-items (text)
+  (withs ((key after-key) (std/json/reader/object-key text)
+          value-text (std/json/reader/after-object-colon after-key)
+          (node remaining) (std/json/reader/node value-text)
+          remaining (std/json/reader/skip-whitespace remaining)
+          field (list key node))
+    (if (and remaining (id (car remaining) \}))
+        (list (list field) (cdr remaining))
+        (and remaining (id (car remaining) \,))
+        (let (fields rest) (std/json/reader/node-object-items (cdr remaining))
+          (list (cons field fields) rest))
+        (err "Expected a comma or closing brace after the object field"))))
+
+(def std/json/reader/node-value (node (o schema) (o conversion))
+  (if (id schema 'false) (err 'json-schema-mismatch))
+  (if (id schema t) (set schema nil))
+  (withs ((kind raw) node
+          expected (std/field schema "type"))
+    (if (and expected (no (= expected kind))
+             (no (and (= expected "integer") (= kind "number")
+                      (or (rbel/integer/compact? raw) (int raw)))))
+        (err 'json-schema-mismatch))
+    (let value
+         (if (= kind "array")
+             (map (fn (item)
+                    (std/json/reader/node-value item (std/field schema "items")
+                                                (std/field conversion 'items)))
+                  raw)
+             (= kind "object")
+             (map (fn ((key item))
+                    (list key (std/json/reader/node-value
+                                item (std/field (std/field schema "properties") key)
+                                (std/field (std/field conversion 'properties) key))))
+                  raw)
+             raw)
       (if (= kind "object") (std/json/check-required value schema))
-      (list (if revive (revive value) value) remaining))))
+      (let revive (std/field conversion 'on-read)
+        (if revive (revive value) value)))))
 ```
 
 ### Arrays
 
-An array begins with an opening bracket. An immediate closing bracket represents an empty list.
-
-```rbel code=json-read-array
-(def std/json/reader/array (text (o schema) (o conversion))
-  (let remaining (std/json/reader/skip-whitespace (cdr text))
-    (if (and remaining (id (car remaining) \]))
-        (list nil (cdr remaining))
-        (std/json/reader/array-items remaining (std/field schema "items")
-                                     (std/field conversion 'items)))))
-```
-
-Otherwise, read each value and continue at a comma or finish at the closing bracket.
-
-```rbel code=json-read-array-items
-(def std/json/reader/array-items (text (o schema) (o conversion))
-  (let (value remaining) (std/json/reader/value text schema conversion)
-    (set remaining (std/json/reader/skip-whitespace remaining))
-    (if (and remaining (id (car remaining) \]))
-        (list (list value) (cdr remaining))
-        (and remaining (id (car remaining) \,))
-        (let (values rest) (std/json/reader/array-items (cdr remaining) schema conversion)
-          (list (join value values) rest))
-        (err "Expected a comma or closing bracket after the array item"))))
-```
+An array begins with an opening bracket. Values are separated by commas,
+and an immediate closing bracket represents an empty list.
 
 An array becomes a list; the comma after its closing bracket remains unread.
 
@@ -468,23 +554,8 @@ An empty array becomes `nil`.
 
 An object begins with an opening brace. An immediate closing brace represents an empty record.
 
-```rbel code=json-read-object
-(def std/json/reader/object (text (o schema) (o conversion))
-  (let remaining (std/json/reader/skip-whitespace (cdr text))
-    (if (and remaining (id (car remaining) \}))
-        (list nil (cdr remaining))
-        (std/json/reader/object-items remaining schema conversion))))
-```
-
 Each field has a string key, a colon, and a value. A property schema and separate conversion rules guide how that value is read.
 
-```rbel code=json-read-object-key
-(def std/json/reader/object-key (text)
-  (let text (std/json/reader/skip-whitespace text)
-    (if (and text (id (car text) (car "\"")))
-        (std/json/reader/string text)
-        (err "Expected a quoted object key"))))
-```
 
 Reading the key leaves the colon and value for the next step.
 
@@ -495,13 +566,6 @@ Reading the key leaves the colon and value for the next step.
 
 A colon separates the key from its value.
 
-```rbel code=json-read-object-colon
-(def std/json/reader/after-object-colon (text)
-  (let text (std/json/reader/skip-whitespace text)
-    (if (and text (id (car text) \:))
-        (cdr text)
-        (err "Expected a colon after the object key"))))
-```
 
 ```rbel example=json-read-object-colon
 (std/json/reader/after-object-colon " : 1")
@@ -533,57 +597,6 @@ When a name occurs more than once, its last value wins, as in `JSON.parse`.
 All values must be valid JSON, but only the retained value is checked against
 the property schema and passed to its conversion callback.
 
-```rbel code=json-read-object-items
-(def std/json/last-fields (fields)
-  (withs (last-first (rev fields)
-          seen nil
-          result nil)
-    (each field last-first
-      (if (no (get (car field) seen))
-          (do (set seen (cons (list (car field) t) seen))
-              (set result (cons field result)))))
-    (map (fn (field) (get (car field) result))
-         (std/json/first-fields fields))))
-
-(def std/json/first-fields (fields)
-  (withs (seen nil result nil)
-    (each field fields
-      (if (no (get (car field) seen))
-          (do (set seen (cons (list (car field) t) seen))
-              (set result (cons field result)))))
-    (rev result)))
-
-(def std/json/reader/raw-object-items (text)
-  (withs ((key after-key) (std/json/reader/object-key text)
-          value-text (std/json/reader/after-object-colon after-key)
-          (value remaining) (std/json/reader/value value-text)
-          field (list key value-text value)
-          remaining (std/json/reader/skip-whitespace remaining))
-    (if (and remaining (id (car remaining) \}))
-        (list (list field) (cdr remaining))
-        (and remaining (id (car remaining) \,))
-        (let (fields after) (std/json/reader/raw-object-items (cdr remaining))
-          (list (join field fields) after))
-        (err "Expected a comma or closing brace after the object field"))))
-
-(def std/json/reader/object-items (text (o schema) (o conversion))
-  (let (fields remaining) (std/json/reader/raw-object-items text)
-    (list (map (fn ((key value-text value))
-                 (list key
-                   (if (or schema conversion)
-                       (car (std/json/reader/value
-                              value-text
-                              (std/field (std/field schema "properties") key)
-                              (std/field (std/field conversion 'properties) key)))
-                       value)))
-               (std/json/last-fields fields))
-          remaining)))
-```
-
-```rbel example=json-object-duplicate-keys
-(std/json/decode "{\"a\":true,\"b\":null,\"a\":false}")
-=> (("a" nil) ("b" nil))
-```
 
 An object becomes a record, and its nested array becomes a list.
 
@@ -617,10 +630,6 @@ constraints rather than silently ignoring them, including in nested schemas.
 (def std/json/reader/check-required-names (names)
   (if (no (and (proper names) (all string names) (no (dups names))))
       (err 'invalid-json-schema-required)))
-
-(def std/json/check-required (object schema)
-  (each name (std/field schema "required")
-    (if (no (get name object)) (err 'missing-required-json-property))))
 
 (def std/json/reader/check-schema (schema)
   (if (in schema t 'false) (set schema nil))
@@ -671,6 +680,27 @@ Encoding still requires enough type information to choose a JSON representation.
     schema))
 ```
 
+### Decode a complete value
+
+Check the full value before applying conversions.
+
+```rbel code=implementation-for-std/json/decode
+(def std/json/decode (text (o schema) (o conversion))
+  (std/json/reader/check-schema schema)
+  (let (node remaining) (std/json/reader/node text)
+    (if (std/json/reader/skip-whitespace remaining)
+        (err "Unexpected text after the JSON value")
+        (let value (std/json/reader/node-value node schema)
+          (if conversion
+              (std/json/reader/node-value node schema conversion)
+              value)))))
+```
+
+```rbel example=json-object-duplicate-keys
+(std/json/decode "{\"a\":true,\"b\":null,\"a\":false}")
+=> (("a" nil) ("b" nil))
+```
+
 Boolean schemas and an empty object schema remain distinct, including inside
 `properties` and `items`.
 
@@ -710,21 +740,6 @@ Duplicate schema keywords and property names also use their last values.
   (list (std/json/decode "{\"a\":\"ignored\",\"a\":true}" schema)
         (onerr 'rejected (std/json/decode "{\"a\":true,\"a\":\"wrong\"}" schema))))
 => ((("a" t)) rejected)
-```
-
-### Decode a complete value
-
-OK, let's combine all of them into our final decoder.
-
-```rbel code=implementation-for-std/json/decode
-(def std/json/decode (text (o schema) (o conversion))
-  (std/json/reader/check-schema schema)
-  (let (value remaining) (std/json/reader/value text schema)
-    (if (std/json/reader/skip-whitespace remaining)
-        (err "Unexpected text after the JSON value")
-        (if conversion
-            (car (std/json/reader/value text schema conversion))
-            value))))
 ```
 
 The decoder reads nested arrays and converts `false` to `nil`.
@@ -882,8 +897,7 @@ An externally supplied schema can describe a boolean without constructors.
 ## Customize conversion
 
 The complete document is read and checked before any `on-read` callback runs.
-When conversion rules are supplied, the decoder reads the document again to
-apply them, from nested values outward.
+Conversions then apply from nested values outward.
 
 Conversion rules are separate from schemas. They can transform a value,
 each array item, or named object properties.
@@ -940,6 +954,21 @@ Only the retained property is converted.
                          (fn (value) (set calls (cons value calls)) value)))))
   (list (std/json/decode "{\"a\":true,\"a\":false}" nil conversion) calls))
 => ((("a" nil)) (nil))
+```
+
+Nested properties retain the last value before validation and conversion.
+
+```rbel example=json-conversion-nested-duplicate-keys
+(withs (schema (std/json/schema/decode
+                "{\"properties\":{\"outer\":{\"properties\":{\"inner\":{\"type\":\"boolean\"}}}}}")
+        conversion (std/json/conversion/properties
+                     (std/json/conversion/property "outer"
+                       (std/json/conversion/properties
+                         (std/json/conversion/property "inner"
+                           (std/json/conversion/on-read
+                             (fn (value) (if value 'yes 'no))))))))
+  (std/json/decode "{\"outer\":{\"inner\":1,\"inner\":true}}" schema conversion))
+=> (("outer" (("inner" yes))))
 ```
 
 A separate `on-read` callback converts a boolean `false` to `disabled`.
