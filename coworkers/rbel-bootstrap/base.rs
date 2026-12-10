@@ -372,6 +372,21 @@ fn region_prefix_arguments(evaluator: &mut Evaluator, mut plan: Value, subject: 
     Err("compiled binding plan too long".into())
 }
 
+fn try_character_lookup(evaluator: &mut Evaluator, args: &[Value], stream: bool) -> Option<Value> {
+    let mut guard = evaluator.character_guard.take()?;
+    let result = if stream { guard.lookup_stream(args) } else { guard.lookup(args) };
+    evaluator.character_guard = Some(guard);
+    let (value, changed) = result?;
+    if let Some(pair) = changed {
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        super::library::notify_binding_write(&pair, false);
+        if pair.compiled_syntax.get() { evaluator.syntax_revision += 1; }
+        if pair.public_syntax.get() { evaluator.public_syntax_revision += 1; }
+        evaluator.expansion_revision += 1;
+    }
+    Some(value)
+}
+
 impl Primitive {
     fn is_effect_free(self) -> bool {
         matches!(self, Self::Id | Self::Type | Self::Car | Self::Cdr | Self::Join)
@@ -395,7 +410,54 @@ impl Primitive {
             }
             return evaluator.runtime_call("=", args.to_vec());
         }
+        if self == Self::UnicodeCharOrder {
+            let [a, b, chars] = args else { return Err("rbel/unicode-char-order expects three arguments".into()) };
+            let codepoint = |value: &Value| match value {
+                Value::Character(c) => Some(*c as u32),
+                Value::Surrogate(c) => Some(*c as u32),
+                _ => None,
+            };
+            return match (codepoint(a), codepoint(b)) {
+                (Some(a), Some(b)) if super::super::streams::standard_characters_intact(chars.clone()) => {
+                    Ok(list([Value::truth(a < b)]))
+                }
+                _ => Ok(Value::Nil),
+            };
+        }
+        if self == Self::UnicodeStreamEntry {
+            let [query, chars, mode] = args else {
+                return Err("rbel/unicode-stream-entry expects three arguments".into());
+            };
+            return super::super::streams::unicode_stream_entry(query, chars, mode);
+        }
         if self == Self::FastLibrary {
+            if let [Value::Symbol(operation), callable, arguments, stack, globe] = args {
+                if operation.as_ref() == "character-pending-start" {
+                    let call = [callable.clone(), arguments.clone(), stack.clone(), globe.clone()];
+                    return Ok(evaluator.character_guard.as_mut().and_then(|guard| guard.pending_start(&call)).unwrap_or(Value::Nil));
+                }
+            }
+            if let [Value::Symbol(operation), callable, arguments, stack, globe, token] = args {
+                if operation.as_ref() == "character-pending-finish" {
+                    let call = [callable.clone(), arguments.clone(), stack.clone(), globe.clone()];
+                    let valid = evaluator.character_guard.as_mut().is_some_and(|guard| guard.pending_finish(token, &call));
+                    if !valid { return Ok(Value::Nil); }
+                    let result = try_character_lookup(evaluator, &call, false);
+                    return Ok(result.unwrap_or(Value::Nil));
+                }
+            }
+            if let [Value::Symbol(operation), bits, table] = args {
+                if operation.as_ref() == "character-stream-entry" {
+                    let Some((stack, globe)) = evaluator.character_stream_context.clone() else { return Ok(Value::Nil) };
+                    let Some(guard) = evaluator.character_guard.as_ref() else { return Ok(Value::Nil) };
+                    let Some(virtual_match) = guard.has_matching_virtual_bits(bits) else { return Ok(Value::Nil) };
+                    if !virtual_match && super::character_guard::complete_scalar_bits(bits.clone()).is_none() { return Ok(Value::Nil); }
+                    let Some(gets) = guard.binding("gets") else { return Ok(Value::Nil) };
+                    let call = [gets, list([bits.clone(), table.clone()]), stack, globe];
+                    return Ok(try_character_lookup(evaluator, &call, true).unwrap_or(Value::Nil));
+                }
+            }
+            if let Some(value) = try_character_lookup(evaluator, args, false) { return Ok(value); }
             if let [Value::Symbol(operation), value] = args {
                 if operation.as_ref() == "data-cell" {
                     return Ok(if matches!(value, Value::Pair(pair) if !pair.compiled_syntax.get() && !pair.public_syntax.get()) {
@@ -467,10 +529,10 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
-            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
         };
         if args.len() > arity {
             return Err("too many arguments to bootstrap primitive".into());
@@ -478,11 +540,45 @@ impl Primitive {
         let first = args.first().unwrap_or(&Value::Nil);
         let second = args.get(1).unwrap_or(&Value::Nil);
         match self {
+            Self::CharFromCodepoint => {
+                let number = exact_number(first, 100_000)
+                    .ok_or("rbel/char-from-codepoint expects an integer")?;
+                let (imaginary_negative, imaginary, imaginary_denominator) = number.imaginary.parts();
+                let (negative, digits, denominator) = number.real.parts();
+                if imaginary_negative || imaginary != "0" || imaginary_denominator != "1" || negative || denominator != "1" {
+                    return Err("rbel/char-from-codepoint expects a nonnegative integer".into());
+                }
+                let codepoint = digits.parse::<u32>().ok().filter(|n| *n <= 0x10ffff)
+                    .ok_or("rbel/char-from-codepoint: code point exceeds U+10FFFF")?;
+                if (0xD800..=0xDFFF).contains(&codepoint) {
+                    return Ok(Value::Surrogate(codepoint as u16));
+                }
+                Ok(Value::Character(char::from_u32(codepoint).ok_or("invalid code point")?))
+            }
+            Self::CharCodepoint => {
+                let codepoint = match first {
+                    Value::Character(character) => *character as u32,
+                    Value::Surrogate(character) => *character as u32,
+                    _ => return Err("rbel/char-codepoint expects a character".into()),
+                };
+                let digits = codepoint.to_string();
+                if codepoint < 1000 {
+                    let numerator = list(std::iter::repeat_n(symbol("t"), codepoint as usize));
+                    let one = list([symbol("t")]);
+                    Ok(list([symbol("lit"), symbol("num"),
+                        list([symbol("+"), numerator, one.clone()]),
+                        list([symbol("+"), Value::Nil, one])]))
+                } else {
+                    Ok(list([symbol("lit"), symbol("num"), symbol("foreign"), symbol("integer"),
+                        list([symbol("foreign-integer"), text_value(&digits)])]))
+                }
+            }
             Self::Id => Ok(Value::truth(identical(first, second))),
             Self::Type => Ok(first.type_symbol()),
             Self::Car | Self::Cdr => pair_field(first, self == Self::Car),
             Self::Xar | Self::Xdr => {
                 let Value::Pair(pair) = first else { return Err("expected a pair".into()) };
+                super::character_guard::CharacterGuard::note_write(pair, self == Self::Xar);
                 if self == Self::Xar { pair.borrow_mut().0 = second.clone(); }
                 else { pair.borrow_mut().1 = second.clone(); }
                 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -630,7 +726,7 @@ impl Primitive {
             }
             Self::Error => Err(evaluator.error_text(first.clone())),
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
-            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
+            Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
         }
     }
 }
@@ -1435,6 +1531,10 @@ impl Evaluator {
             ("rbel/exact/native-compare", Primitive::ExactCompare),
             ("rbel/exact/native-materialize", Primitive::ExactMaterialize),
             ("rbel/exact/native-decimal-text", Primitive::ExactDecimalText),
+            ("rbel/char-from-codepoint", Primitive::CharFromCodepoint),
+            ("rbel/char-codepoint", Primitive::CharCodepoint),
+            ("rbel/unicode-stream-entry", Primitive::UnicodeStreamEntry),
+            ("rbel/unicode-char-order", Primitive::UnicodeCharOrder),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
@@ -1501,7 +1601,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            trace: None, streams: Default::default(), capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
+            trace: None, streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -1789,7 +1889,8 @@ impl Evaluator {
             }
         }
         let operands = machine.read_operands(operands)?;
-        if matches!(operator, Value::Character(_)) && operands.iter().all(|v| matches!(v, Value::Character(_))) {
+        if matches!(operator, Value::Character(_) | Value::Surrogate(_))
+            && operands.iter().all(|v| matches!(v, Value::Character(_) | Value::Surrogate(_))) {
             return Ok(Step::Done(Value::Pair(pair)));
         }
         if let Value::Symbol(name) = &operator {
@@ -2254,6 +2355,12 @@ impl Evaluator {
                             }
                         }
                     }
+                    if self.compiled_character_check && arguments.len() == 2
+                        && self.character_guard.as_ref().is_some_and(|guard| guard.is_table(&arguments[1]))
+                        && ["get", "gets"].iter().any(|name| matches!(self.globals.get(*name),
+                            Some(Value::Closure(target)) if Rc::ptr_eq(target, &closure))) {
+                        return Err("rbel-character-lookup-declined".into());
+                    }
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     if machine.depth < 1800 {
                         if let Some(action) = aot::try_argument_future(self, &closure, &arguments)
@@ -2382,6 +2489,54 @@ thread_local! {
 mod tests {
     use super::*;
     use crate::Reader;
+
+    #[test]
+    fn codepoints_round_trip_and_invalid_inputs_fail() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let number = |e: &mut Evaluator, text: &str| e.evaluate_bel(Reader::new(&format!("(rbel/integer/from-text \"{text}\")")).read_one().unwrap()).unwrap();
+        for (spelling, expected) in [("0", '\0'), ("65", 'A'), ("233", 'é'),
+            ("8364", '€'), ("55295", '\u{d7ff}'), ("57344", '\u{e000}'),
+            ("128512", '😀'), ("1114111", '\u{10ffff}')] {
+            let input = number(&mut evaluator, spelling);
+            let character = Primitive::CharFromCodepoint.call(&mut evaluator, &[input]).unwrap();
+            assert!(identical(&character, &Value::Character(expected)), "{spelling}");
+            let result = Primitive::CharCodepoint.call(&mut evaluator, &[character]).unwrap();
+            let value = exact_number(&result, 100_000).unwrap();
+            assert_eq!(value.real.parts(), (false, spelling.to_string(), "1".into()));
+        }
+        for spelling in ["-1", "1114112", "99999999999999999999999999999"] {
+            let input = number(&mut evaluator, spelling);
+            assert!(Primitive::CharFromCodepoint.call(&mut evaluator, &[input]).is_err(), "{spelling}");
+        }
+        assert!(Primitive::CharFromCodepoint.call(&mut evaluator, &[text_value("65")]).is_err());
+        let fraction = evaluator.evaluate_bel(Reader::new("(/ (rbel/integer/from-text \"1\") (rbel/integer/from-text \"2\"))").read_one().unwrap()).unwrap();
+        assert!(Primitive::CharFromCodepoint.call(&mut evaluator, &[fraction]).is_err());
+        assert!(Primitive::CharCodepoint.call(&mut evaluator, &[symbol("not-a-character")]).is_err());
+    }
+
+    #[test]
+    fn surrogate_codepoints_are_characters_in_ordinary_strings() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let run = |e: &mut Evaluator, source: &str| e.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
+        for (spelling, code) in [("55296", 0xD800), ("57343", 0xDFFF)] {
+            let character = run(&mut evaluator, &format!("(rbel/char-from-codepoint (rbel/integer/from-text \"{spelling}\"))"));
+            assert!(identical(&character, &Value::Surrogate(code)));
+            assert!(identical(&Primitive::Type.call(&mut evaluator, &[character.clone()]).unwrap(), &symbol("char")));
+            let result = Primitive::CharCodepoint.call(&mut evaluator, &[character]).unwrap();
+            assert_eq!(exact_number(&result, 100_000).unwrap().real.parts(), (false, spelling.to_string(), "1".into()));
+        }
+        for items in [vec![Value::Surrogate(0xD800), Value::Surrogate(0xDFFF)],
+            vec![Value::Character('a'), Value::Surrogate(0xD800), Value::Character('😀')],
+            vec![Value::Surrogate(0xD800), Value::Character('a')]] {
+            let input = list(items.clone());
+            let evaluated = evaluator.runtime_form(input).unwrap();
+            let actual = proper_list(evaluated).unwrap();
+            assert_eq!(actual.len(), items.len());
+            assert!(actual.iter().zip(items.iter()).all(|(a,b)| identical(a,b)));
+        }
+        let result = run(&mut evaluator, "(let s (list (rbel/char-from-codepoint (rbel/integer/from-text \"55296\")) (rbel/char-from-codepoint (rbel/integer/from-text \"57343\"))) (rbel/integer/to-text (rbel/char-codepoint (cadr s))))");
+        assert_eq!(super::super::super::document_repl::bel_text(result).unwrap(), "57343");
+    }
 
     #[test]
     fn host_capability_calls_are_scoped_and_report_failures() {

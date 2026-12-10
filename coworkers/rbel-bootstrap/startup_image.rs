@@ -15,6 +15,7 @@ enum Key {
     Closure(*const Closure),
     Symbol(Rc<str>),
     Character(char),
+    Surrogate(u16),
     Stream(u32),
     Process(*const super::super::subprocess::Process),
     Deadline(std::time::Instant),
@@ -43,6 +44,7 @@ impl Encoder {
             Value::Process(process) => Key::Process(Rc::as_ptr(process)),
             Value::Deadline(deadline) => Key::Deadline(*deadline),
             Value::Character(character) => Key::Character(*character),
+            Value::Surrogate(character) => Key::Surrogate(*character),
             Value::Primitive(primitive) => Key::Primitive(*primitive as u8),
             Value::Nil => Key::Nil,
         };
@@ -97,6 +99,7 @@ impl Encoder {
             }
             Value::Symbol(value) => { bytes.push(1); text(bytes, &value); }
             Value::Character(value) => { bytes.push(2); word(bytes, value as u32); }
+            Value::Surrogate(value) => { bytes.push(2); word(bytes, value as u32); }
             Value::Primitive(value) => { bytes.push(3); bytes.push(value as u8); }
             Value::Pair(pair) => {
                 bytes.push(4);
@@ -210,7 +213,11 @@ impl<'a> Input<'a> {
         let value = match self.byte()? {
             0 => Value::Nil,
             1 => symbol(self.text()?),
-            2 => Value::Character(char::from_u32(self.word()?).ok_or("bad character")?),
+            2 => {
+                let value = self.word()?;
+                if (0xD800..=0xDFFF).contains(&value) { Value::Surrogate(value as u16) }
+                else { Value::Character(char::from_u32(value).ok_or("bad character")?) }
+            }
             3 => {
                 let primitives = [Primitive::Id, Primitive::Type, Primitive::Join,
                     Primitive::Car, Primitive::Cdr, Primitive::Error, Primitive::Load,
@@ -218,7 +225,8 @@ impl<'a> Input<'a> {
                     Primitive::Xar, Primitive::Sym, Primitive::Nom, Primitive::Wrb, Primitive::Rdb,
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
                     Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine,
-                    Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json, Primitive::Capability, Primitive::Trace, Primitive::CompactEqual, Primitive::CompactIs, Primitive::CompactCandidate, Primitive::CompactMembership, Primitive::DecimalIs, Primitive::ExactIs, Primitive::ExactArithmetic, Primitive::ExactFormat, Primitive::ExactPart, Primitive::ExactCompare, Primitive::ExactMaterialize, Primitive::ExactDecimalText];
+                    Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json, Primitive::Capability, Primitive::Trace, Primitive::CompactEqual, Primitive::CompactIs, Primitive::CompactCandidate, Primitive::CompactMembership, Primitive::DecimalIs, Primitive::ExactIs, Primitive::ExactArithmetic, Primitive::ExactFormat, Primitive::ExactPart, Primitive::ExactCompare, Primitive::ExactMaterialize, Primitive::ExactDecimalText,
+                    Primitive::CharFromCodepoint, Primitive::CharCodepoint, Primitive::UnicodeStreamEntry, Primitive::UnicodeCharOrder];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
@@ -251,6 +259,8 @@ impl<'a> Input<'a> {
                     compiled_syntax: Cell::new(compiled),
                     public_syntax: Cell::new(false),
                     library_binding_fields: Cell::new(0),
+                    character_watch: Cell::new(0),
+                    character_revision: Cell::new(0),
                     host_expansion: RefCell::new(None),
                     stable_expansion_shape: Cell::new(false),
                     source: source.map(OnceCell::from).unwrap_or_default(),
@@ -446,7 +456,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            trace: None, streams: Default::default(), capabilities: Default::default(), globals, reference_equality, reference_example_result, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None,
+            trace: None, streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality, reference_example_result, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None,
             expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
@@ -465,6 +475,18 @@ impl Evaluator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn image_preserves_surrogate_characters() {
+        let evaluator = Evaluator::bootstrap_core(Document::stdin().unwrap()).unwrap();
+        let state = list([Value::Surrogate(0xD800), Value::Surrogate(0xDFFF), Value::Character('😀')]);
+        let image = evaluator.encode_startup(&state).unwrap();
+        let (_, restored) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
+        let values = proper_list(restored).unwrap();
+        assert!(identical(&values[0], &Value::Surrogate(0xD800)));
+        assert!(identical(&values[1], &Value::Surrogate(0xDFFF)));
+        assert!(identical(&values[2], &Value::Character('😀')));
+    }
 
     #[cfg(rbel_startup_images)]
     #[test]
