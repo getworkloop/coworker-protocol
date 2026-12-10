@@ -31,3 +31,27 @@
 (prs (list print-small print-negative print-ratio))
 => "(42 -7 3/2)"
 ```
+
+```rbel id=numeric-output-fresh example
+(let first (prs print-small)
+  (let second (prs print-small)
+    (xar first \9)
+    (list (no (id first second)) second)))
+=> (t "42")
+```
+
+```rbel id=compact-print-declines example
+(onerr 'unsupported (prs (rbel/integer/from-text "1000")))
+=> unsupported
+```
+
+## Wide fraction
+
+```rbel code
+(set printer-wide-fraction (list 'lit 'num (list '+ (list 't) '(t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t)) (list '+ nil (list 't))))
+```
+
+```rbel id=wide-fraction-print example
+(prs printer-wide-fraction)
+=> "1/200"
+```

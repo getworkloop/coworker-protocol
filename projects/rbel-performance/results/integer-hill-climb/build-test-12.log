@@ -1,0 +1,47 @@
+warning: Git tree '/Users/randallb/code/getworkloop/coworker-protocol--integer-performance-2' has uncommitted changes
+warning: variable does not need to be mutable
+    --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-2/coworkers/rbel-bootstrap/aot.rs:3005:9
+     |
+3005 |     let mut v_0 = args[0].clone();
+     |         ----^^^
+     |         |
+     |         help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `evaluator`
+    --> /Users/randallb/code/getworkloop/coworker-protocol--integer-performance-2/coworkers/rbel-bootstrap/aot.rs:3004:31
+     |
+3004 | ...rence_public_plan_cell(evaluator: &mut Evaluator, args: &[Value]) -...
+     |                           ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_evaluator`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `rbel_repl_word_span_symbol` is never used
+    --> /tmp/nix-shell.533UCc/rbel-images.InXEsd2t/compiled.rs:5162:4
+     |
+5162 | fn rbel_repl_word_span_symbol(evaluator: &mut Evaluator, args: &[Value...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `symbol_span_fallback` is never used
+    --> /tmp/nix-shell.533UCc/rbel-images.InXEsd2t/compiled.rs:5185:4
+     |
+5185 | fn symbol_span_fallback(evaluator: &mut Evaluator, args: &[Value]) -> ...
+     |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: 4 warnings emitted
+
+
+running 1 test
+cycle-direct: admitted=true
+cycle-let: admitted=false
+cycle-nonrecursive: admitted=true
+rbel/integer/finite-spine: admitted=false
+test eval::library::closure_regions::tests::inspect_cycle_control_admission ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 365 filtered out; finished in 0.01s
+
+
+exit=0

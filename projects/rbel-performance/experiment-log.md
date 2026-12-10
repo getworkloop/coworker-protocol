@@ -4,6 +4,9 @@
 
 The current trials, baselines, measurements, and decisions are recorded in
 [integer interchange experiments](results/integer-hill-climb/experiments.md).
+The later [second](results/integer-hill-climb/experiments-2.md) and
+[third](results/integer-hill-climb/experiments-3.md) batches continue the
+measurements on the stacked changes.
 
 Record trials as they happen, including failed, inconclusive, and time-limited attempts. Keep raw results or durable links alongside the decision. Use the [experiment protocol](experiment-protocol.md) to decide when to keep a candidate and how to confirm it.
 

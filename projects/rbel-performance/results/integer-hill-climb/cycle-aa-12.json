@@ -1,0 +1,132 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-11",
+    "time_ns": 1796859207884093000,
+    "values": {
+      "cycle-control-direct": "0.000013416",
+      "cycle-control-let": "0.000022042",
+      "cycle-control-nonrecursive": "0.000003834",
+      "cycle-control-production": "0.002157916"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-11",
+    "time_ns": 1796859207908951000,
+    "values": {
+      "cycle-control-direct": "0.000013416",
+      "cycle-control-let": "0.000021833",
+      "cycle-control-nonrecursive": "0.000004083",
+      "cycle-control-production": "0.002080417"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-11",
+    "time_ns": 1796859207932898000,
+    "values": {
+      "cycle-control-direct": "0.000015292",
+      "cycle-control-let": "0.000022083",
+      "cycle-control-nonrecursive": "0.000004042",
+      "cycle-control-production": "0.002000500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-11",
+    "time_ns": 1796859207957099000,
+    "values": {
+      "cycle-control-direct": "0.000014209",
+      "cycle-control-let": "0.000022167",
+      "cycle-control-nonrecursive": "0.000004041",
+      "cycle-control-production": "0.002155750"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-11",
+    "time_ns": 1796859207981350000,
+    "values": {
+      "cycle-control-direct": "0.000013208",
+      "cycle-control-let": "0.000021458",
+      "cycle-control-nonrecursive": "0.000004250",
+      "cycle-control-production": "0.002136250"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-11",
+    "time_ns": 1796859208006178000,
+    "values": {
+      "cycle-control-direct": "0.000013417",
+      "cycle-control-let": "0.000021916",
+      "cycle-control-nonrecursive": "0.000003875",
+      "cycle-control-production": "0.002214834"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-11",
+    "time_ns": 1796859208031122000,
+    "values": {
+      "cycle-control-direct": "0.000013625",
+      "cycle-control-let": "0.000024166",
+      "cycle-control-nonrecursive": "0.000004541",
+      "cycle-control-production": "0.002092875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-11",
+    "time_ns": 1796859208056222000,
+    "values": {
+      "cycle-control-direct": "0.000013292",
+      "cycle-control-let": "0.000022375",
+      "cycle-control-nonrecursive": "0.000004167",
+      "cycle-control-production": "0.002195125"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-11",
+    "time_ns": 1796859208080702000,
+    "values": {
+      "cycle-control-direct": "0.000013541",
+      "cycle-control-let": "0.000023625",
+      "cycle-control-nonrecursive": "0.000004250",
+      "cycle-control-production": "0.001988958"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-11",
+    "time_ns": 1796859208105631000,
+    "values": {
+      "cycle-control-direct": "0.000013500",
+      "cycle-control-let": "0.000033959",
+      "cycle-control-nonrecursive": "0.000004000",
+      "cycle-control-production": "0.002101250"
+    },
+    "stderr": ""
+  }
+]

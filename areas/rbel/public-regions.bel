@@ -336,21 +336,24 @@
           (in operator 'and 'or)
             (public-region-logical operands locals owners environment fuel (id operator 'and))
           (id operator 'let)
-            (if (and
-                  (pair operands)
-                  (pair (cdr operands))
-                  (pair (cddr operands))
-                  (no (cdr (cddr operands))))
-                  (let value (public-plan-form (cadr operands) locals owners environment fuel nil)
-                    (if value
-                          (let function (public-region-function
-                              (list (car operands))
-                              (car (cddr operands))
-                              locals
-                              (join nil owners)
-                              environment
-                              (cdr value))
-                            (if function (join (list (car function) (car value)) (cdr function)))))))
+            (or (and (pair operands) (pair (cdr operands)) (pair (cddr operands))
+                     (no (cdr (cddr operands)))
+                     (public-plan-let operands locals owners environment fuel tail))
+                (if (and
+                      (pair operands)
+                      (pair (cdr operands))
+                      (pair (cddr operands))
+                      (no (cdr (cddr operands))))
+                      (let value (public-plan-form (cadr operands) locals owners environment fuel nil)
+                        (if value
+                              (let function (public-region-function
+                                  (list (car operands))
+                                  (car (cddr operands))
+                                  locals
+                                  (join nil owners)
+                                  environment
+                                  (cdr value))
+                                (if function (join (list (car function) (car value)) (cdr function))))))))
           (and (id operator 'list) (car (cddr (cddr environment)))
                (no (public-plan-form-entry 'list environment))
                (public-plan-current-library-binding 'list environment))

@@ -1,0 +1,30 @@
+
+running 8 tests
+test tests::fresh_printer_nested_text_preserves_identity_and_reference_spelling ... ok
+warning: print was first assigned in bel.rbel.md:6518 and overwritten from an unknown source
+warning: presc was first assigned in bel.rbel.md:6569 and overwritten from an unknown source
+test tests::host_printing_uses_the_initialized_bel_printer ... ok
+test subprocess::tests::public_api_and_printer_work_through_the_bel_evaluator ... ok
+test tests::prs_tree_respects_alternate_initial_printer ... ok
+test tests::wide_number_formatter_matches_public_printer_at_budget_boundaries ... ok
+test tests::real_number_spelling_matches_the_reference_and_observes_printer_mutation ... ok
+warning: prsymbol was first assigned in bel.rbel.md:6597 and overwritten from an unknown source
+test tests::fresh_printer_text_observes_sharing_dynamic_output_and_rebinding ... ok
+test eval::base::aot::planner_decline_tests::planner_decline_nested_region_budgets_never_enter_cyclic_globe_printer ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 360 filtered out; finished in 1.72s
+
+
+running 1 test
+test eval::library::closure_regions::tests::region_let_does_not_admit_multi_form_mutation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 367 filtered out; finished in 0.01s
+
+
+running 1 test
+test eval::library::closure_regions::tests::tail_recursion_under_let_keeps_live_binding_and_scope ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 367 filtered out; finished in 0.01s
+
+
+exit=0

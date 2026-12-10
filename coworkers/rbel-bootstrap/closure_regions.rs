@@ -871,6 +871,57 @@ mod tests {
         e
     }
     #[test]
+    fn tail_recursion_under_let_keeps_live_binding_and_scope() {
+        let mut e = evaluator();
+        let run = |e: &mut Evaluator, text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
+        run(&mut e, "(def region-let-walk (xs result) (if (no xs) result (let next (cdr xs) (region-let-walk next (car xs)))))");
+        let source = run(&mut e, "region-let-walk");
+        let globe = e.globals["globe"].clone();
+        let target = e.pure_public_closure(&source, &globe).expect("tail recursion under let");
+        let arguments = vec![list([symbol("first"), symbol("last")]), Value::Nil];
+        let result = e.call(target, arguments.clone(), &Scope::default(), 0).unwrap();
+        crate::assert_value(&result, "last");
+        run(&mut e, "(set region-let-walk (fn (xs result) 'replacement))");
+        let result = e.fast_library(&[source, list(arguments), Value::Nil, globe]).unwrap();
+        crate::assert_value(&result, "(replacement)");
+
+        for (source, expected) in [
+            ("(let x 'outer (let x 'inner x))", "inner"),
+            ("(let seen nil (list (let x (do (set seen (cons 'once seen)) 'value) x) seen))", "(value (once))"),
+        ] {
+            let actual = run(&mut e, source);
+            crate::assert_value(&actual, expected);
+        }
+        let shadow = crate::Reader::new("(let x 'outer (let fn (fn args 'shadowed) (let y x y)))").read_one().unwrap();
+        assert!(e.evaluate_bel(shadow).is_err());
+    }
+    #[test]
+    fn region_let_does_not_admit_multi_form_mutation() {
+        let mut e = evaluator();
+        let run = |e: &mut Evaluator, text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
+        run(&mut e, "(def region-let-multi (xs) (let x (car xs) (set x 'changed) x))");
+        let source = run(&mut e, "region-let-multi");
+        let globe = e.globals["globe"].clone();
+        assert!(e.pure_public_closure(&source, &globe).is_none());
+        crate::assert_value(&run(&mut e, "(region-let-multi '(original))"), "changed");
+    }
+    #[test]
+    fn compiled_public_cycle_check_handles_finite_dotted_and_cyclic_spines() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let source = value_for(&symbol("rbel/integer/finite-spine"), globe.clone()).unwrap();
+        let target = e.pure_public_closure(&source, &globe).expect("cycle-check region");
+        for value in [list([symbol("a"), symbol("b")]), Value::pair(symbol("a"), symbol("tail"))] {
+            let result = e.call(target.clone(), vec![value.clone(), value], &Scope::default(), 0).unwrap();
+            crate::assert_value(&result, "t");
+        }
+        let cycle = Value::pair(symbol("a"), Value::Nil);
+        if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = cycle.clone(); }
+        let result = e.call(target, vec![cycle.clone(), cycle.clone()], &Scope::default(), 0).unwrap();
+        if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = Value::Nil; }
+        assert!(matches!(result, Value::Nil));
+    }
+    #[test]
     fn region_bridge_rows_reuse_exact_epoch_and_expire_after_syntax_edits() {
         let mut e = evaluator();
         let first = e.public_region_bridges().expect("bundled bridge table");

@@ -380,12 +380,17 @@
 (def rbel/prs-tree-certified args
   (if (and (no (cdr args)) (pair (car args)) (no (char (car (car args))))
            (rbel/repl-host 'stable-printer-spelling))
-      (let legacy (rbel/fresh-readable-text (car args))
-        (if legacy (list legacy)
-            (let base (rbel/repl-host 'reader-budget)
-              (let result (rbel/prs-item (car args) nil nil
-                             (append base base base base base base base base))
-                (if result (list (repl-reverse (car result))))))))))
+      (let value (car args)
+        (let numeric (and (id (car value) 'lit) (id (cadr value) 'num)
+                           (or (rbel/real-number-text value (rbel/repl-host 'reader-budget))
+                               (rbel/real-number-text value (rbel/repl-host 'printer-tree-budget))))
+          (if numeric (list numeric)
+              (let legacy (rbel/fresh-readable-text value)
+                (if legacy (list legacy)
+                    (let base (rbel/repl-host 'reader-budget)
+                      (let result (rbel/prs-item value nil nil
+                                     (append base base base base base base base base))
+                        (if result (list (repl-reverse (car result)))))))))))))
 
 (def rbel/print-text (value)
   (or (and (char value) (rbel/repl-host 'stable-printer-spelling)
