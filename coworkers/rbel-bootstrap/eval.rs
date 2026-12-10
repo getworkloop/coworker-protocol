@@ -768,7 +768,7 @@ impl Evaluator {
             let span = self.trace.as_ref().and_then(|trace| trace.begin("rbel/compiled-entry"));
             self.program_error_formatted.set(false);
             let result = self.eval(plan, &Scope::default(), 0);
-            super::trace::finish(span, if result.is_ok() { "ok" } else { "fallback" });
+            super::trace::finish(span, if result.is_ok() { "ok" } else { "error" });
             return match result {
                 Ok(value) => Ok(value),
                 Err(error) if self.optimization_diagnostic_pending.get() || self.program_error_formatted.get() =>
@@ -989,4 +989,22 @@ fn cloned_scope_preserves_and_shadows_local_bindings() {
         assert!(identical(child.get(name).unwrap(), &symbol("new")));
     }
     assert!(child.get("missing").is_none());
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn committed_public_plan_error_is_traced_as_error() {
+    if !base::aot::has_generated_native_entries() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    let form = super::Reader::new("(car 'x)").read_one().unwrap();
+    assert!(evaluator.public_plan(&form).is_some(), "expected a committed plan");
+    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let path = std::env::temp_dir().join(format!("rbel-plan-error-{}-{nonce}.tsv", std::process::id()));
+    evaluator.trace = Some(super::trace::Trace::start(&path).unwrap());
+    assert!(evaluator.evaluate_bel(form).is_err());
+    evaluator.trace = None;
+    let rows = std::fs::read_to_string(&path).unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert!(rows.lines().any(|row| row.contains("\tend\t") && row.contains("\trbel/compiled-entry\terror\t")), "{rows}");
+    assert!(!rows.lines().any(|row| row.contains("\trbel/compiled-entry\tfallback\t")), "{rows}");
 }
