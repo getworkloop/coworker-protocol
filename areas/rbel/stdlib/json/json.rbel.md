@@ -134,21 +134,35 @@ character operations, use those instead.
       (id character \t) \tab
       (err 'unsupported-json-string-escape)))
 
+```
+
+Read one ordinary or escaped character and return the remaining input.
+
+```rbel code=json-string-character pending
+(def std/json/reader/string-character (text)
+  (let character (car text)
+    (if (id character (car "\\"))
+        (if (cdr text)
+            (list (std/json/reader/string-escape (cadr text)) (cddr text))
+            (err 'invalid-json-string))
+        (if (std/json/reader/control-character? character)
+            (err 'invalid-json-string)
+            (list character (cdr text))))))
+
+```
+
+Read characters until the closing quote, then return the string and remaining input.
+
+```rbel code=json-string pending
 (def std/json/reader/string (text)
   (if (no (and text (id (car text) (car "\""))))
       (err 'invalid-json-string))
   (set text (cdr text))
   (let characters nil
     (while (and text (no (id (car text) (car "\""))))
-      (let character (car text)
-        (set text (cdr text))
-        (if (id character (car "\\"))
-            (do (if (no text) (err 'invalid-json-string))
-                (set character (std/json/reader/string-escape (car text)))
-                (set text (cdr text)))
-            (if (std/json/reader/control-character? character)
-                (err 'invalid-json-string)))
-        (set characters (join character characters))))
+      (let (character remaining) (std/json/reader/string-character text)
+        (set characters (join character characters))
+        (set text remaining)))
     (if (no text) (err 'invalid-json-string))
     (list (rev characters) (cdr text))))
 ```
