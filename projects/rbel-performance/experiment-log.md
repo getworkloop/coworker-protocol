@@ -3271,3 +3271,11 @@ against both bridge generations, the simulated reviewer passed, and
 the focused reader regression checked syntax, source markers, fresh
 pairs, errors, and public parser rebinding.
 The optimized native matcher retained its target at 0.326 ms median.
+
+## Decimal comparison after #175
+
+On merged main `fd471457`, the public decimal comparison diagnostic took
+2.761 ms median and `bin<` took 2.415 ms. A sampled profile showed evaluator
+and compact-candidate scan work. Two general visited-set experiments failed
+paired screening and were discarded; no runtime change was retained. See the
+[profile, methods, and raw measurements](results/decimal-scan-2026-12-10/README.md).
