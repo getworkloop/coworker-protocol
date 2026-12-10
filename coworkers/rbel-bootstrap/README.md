@@ -64,7 +64,7 @@ RBEL_PROFILE_NAMES=std/json/decode,std/json/reader/node,std/json/reader/node-val
 ```
 
 Choose a new filename for each process. The runtime refuses to overwrite an
-existing file and uses owner-only permissions on Unix. It records the selected
+existing file and uses owner-only permissions in native Unix builds. It records the selected
 function names, counts and timings; it does not record arguments, results or
 error contents. Names are resolved once at the beginning of each evaluation;
 rebinding a function during that evaluation can make calls unobservable. Select
