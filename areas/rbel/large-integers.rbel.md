@@ -47,7 +47,7 @@ The constructor copies its input, and each extraction returns a fresh string. Mu
 
 ## Use ordinary and compact integers
 
-Zero is canonicalized. Magnitudes below 1,000 use ordinary Bel integers; larger values use a compact representation. Arithmetic on a compact integer signals an error, and invalid decimal text is rejected.
+Zero is canonicalized. Magnitudes below 1,000 use ordinary Bel integers; larger values use a compact representation. Arithmetic can combine compact and ordinary numbers, and invalid decimal text is rejected.
 
 ```rbel example=exact-integer-6
 (rbel/integer/to-text (rbel/integer/from-text "-0"))
@@ -65,13 +65,13 @@ Zero is canonicalized. Magnitudes below 1,000 use ordinary Bel integers; larger 
 ```
 
 ```rbel example=exact-integer-9
-(onerr 'unsupported (+ (rbel/integer/from-text "1000") 1))
-=> unsupported
+(= (+ (rbel/integer/from-text "1000") 1) (rbel/integer/from-text "1001"))
+=> t
 ```
 
 ```rbel example=exact-integer-10
-(onerr 'unsupported (+ (rbel/integer/from-text "9007199254740993") 1))
-=> unsupported
+(= (+ (rbel/integer/from-text "9007199254740993") 1) (rbel/integer/from-text "9007199254740994"))
+=> t
 ```
 
 ```rbel example=exact-integer-11
@@ -152,7 +152,7 @@ Recognition and equality share a representation check captured at installation. 
 
 ## Preserve equality and printing behavior
 
-The existing equality function remains a primitive. Ordinary printing cannot display a compact integer; extract its decimal text to send it to another system.
+The existing equality function remains a primitive. Ordinary printing displays compact integers in decimal notation.
 
 ```rbel example=exact-integer-22
 (list (type =) (car =) (cadr =) (caddr =))
@@ -161,6 +161,6 @@ The existing equality function remains a primitive. Ordinary printing cannot dis
 
 ```rbel example=exact-integer-23
 (let value (rbel/integer/from-text "9007199254740993")
-  (onerr 'unsupported (prs value)))
-=> unsupported
+  (prs value))
+=> "9007199254740993"
 ```

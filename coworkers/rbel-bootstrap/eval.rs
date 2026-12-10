@@ -128,7 +128,7 @@ pub(super) enum Primitive {
     ReplHost,
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
-    RegionBindPrefix, Subprocess, Json, Capability, Trace, CompactEqual, CompactIs, CompactCandidate, CompactMembership, DecimalIs,
+    RegionBindPrefix, Subprocess, Json, Capability, Trace, CompactEqual, CompactIs, CompactCandidate, CompactMembership, DecimalIs, ExactIs, ExactArithmetic, ExactFormat, ExactPart, ExactCompare, ExactMaterialize, ExactDecimalText,
 }
 
 struct BundledCompiler {
@@ -155,6 +155,10 @@ pub(super) struct Evaluator {
     pub(super) spike_request_id: u64,
 
     globals: GlobalBindings,
+    reference_equality: Option<Rc<Closure>>,
+    reference_example_result: Option<Rc<Closure>>,
+    materialized_decimals: std::collections::HashMap<usize, (std::rc::Weak<super::Pair>, String, base::exact_arithmetic::Complex)>,
+    component_aliases: Vec<(std::rc::Weak<super::Pair>, std::rc::Weak<super::Pair>, base::ComponentSharing)>,
     pub(super) trace: Option<super::trace::Trace>,
     pub(super) streams: super::streams::Streams,
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
@@ -338,6 +342,10 @@ impl Evaluator {
         {
             let mut evaluator = Self::bootstrap(document)?;
             evaluator.evaluate_source(Source::Bundled("rbel.rbel.md"))?;
+            evaluator.reference_example_result = match evaluator.globals.get("rbel/example-result") {
+                Some(Value::Closure(reference)) => Some(reference.clone()),
+                _ => None,
+            };
             Ok(evaluator)
         }
     }
@@ -778,6 +786,11 @@ impl Evaluator {
 
     pub(super) fn values_equal(&mut self, actual: Value, expected: Value) -> Result<bool> {
         if let Some(equality) = self.globals.get("=").cloned() {
+            if matches!((&equality, &self.reference_equality),
+                (Value::Closure(current), Some(reference)) if Rc::ptr_eq(current, reference)) {
+                return Primitive::CompactEqual.call(self, &[actual, expected])
+                    .map(|value| !matches!(value, Value::Nil));
+            }
             return self.call(equality, vec![actual, expected], &Scope::default(), 0)
                 .map(|value| !matches!(value, Value::Nil));
         }
