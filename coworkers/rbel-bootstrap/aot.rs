@@ -1713,28 +1713,55 @@ mod tests {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let Value::Closure(append) = &evaluator.globals["append"] else { unreachable!() };
         let Some(plan) = append.aot.get() else { return };
-        assert_eq!(plan.arity, (0, 13));
+        assert_eq!(plan.arity, (0, 128));
         let prefix = |length| list(std::iter::repeat_n(symbol("item"), length));
-        for length in [12, 13, 31, 511, 512] {
+        for length in [12, 13, 31, 511, 512, 513, 2048] {
             let result = (plan.code)(&mut evaluator, &[prefix(length), symbol("tail")]).unwrap();
             let Some(Step::Done(mut result)) = result else { panic!("declined {length}") };
             for _ in 0..length { result = cdr(&result).unwrap(); }
             crate::assert_value(&result, "tail");
         }
-        assert!((plan.code)(&mut evaluator, &[prefix(513), Value::Nil]).unwrap().is_none());
+        assert!((plan.code)(&mut evaluator, &[prefix(2049), Value::Nil]).unwrap().is_none());
         // Moving to another prefix spends one scan step, including an empty first prefix.
-        assert!((plan.code)(&mut evaluator, &[prefix(256), prefix(255), Value::Nil]).unwrap().is_some());
-        assert!((plan.code)(&mut evaluator, &[prefix(256), prefix(256), Value::Nil]).unwrap().is_none());
-        assert!((plan.code)(&mut evaluator, &[Value::Nil, prefix(511), Value::Nil]).unwrap().is_some());
-        assert!((plan.code)(&mut evaluator, &[Value::Nil, prefix(512), Value::Nil]).unwrap().is_none());
-        let mut arguments: Vec<_> = (0..12).map(|_| prefix(1)).collect();
+        assert!((plan.code)(&mut evaluator, &[prefix(1024), prefix(1023), Value::Nil]).unwrap().is_some());
+        assert!((plan.code)(&mut evaluator, &[prefix(1024), prefix(1024), Value::Nil]).unwrap().is_none());
+        assert!((plan.code)(&mut evaluator, &[Value::Nil, prefix(2047), Value::Nil]).unwrap().is_some());
+        assert!((plan.code)(&mut evaluator, &[Value::Nil, prefix(2048), Value::Nil]).unwrap().is_none());
+        let mut arguments: Vec<_> = (0..127).map(|_| prefix(1)).collect();
         arguments.push(symbol("tail"));
         assert!((plan.code)(&mut evaluator, &arguments).unwrap().is_some());
-        // Normal dispatch still uses the original body above the plan's 13-argument ceiling.
+        // Normal dispatch still uses the original body above the plan's 128-argument ceiling.
         arguments.insert(0, prefix(1));
         let mut actual = evaluator.runtime_call("append", arguments).unwrap();
-        for _ in 0..13 { actual = cdr(&actual).unwrap(); }
+        for _ in 0..128 { actual = cdr(&actual).unwrap(); }
         crate::assert_value(&actual, "tail");
+    }
+
+    #[test]
+    fn compiled_append_many_shared_prefixes_keep_only_final_tail() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(append) = &evaluator.globals["append"] else { unreachable!() };
+        let Some(plan) = append.aot.get() else { return };
+        let prefix = list(std::iter::repeat_n(symbol("t"), 10));
+        let arguments = vec![prefix.clone(); 99];
+        assert!((plan.arity.0..=plan.arity.1).contains(&arguments.len()));
+        let Some(Step::Done(mut result)) = (plan.code)(&mut evaluator, &arguments).unwrap() else {
+            panic!("99 prefixes should be admitted");
+        };
+        let source_cells: Vec<_> = {
+            let mut cells = Vec::new();
+            let mut cell = prefix.clone();
+            while matches!(cell, Value::Pair(_)) {
+                cells.push(cell.clone());
+                cell = cdr(&cell).unwrap();
+            }
+            cells
+        };
+        for _ in 0..980 {
+            assert!(!source_cells.iter().any(|source| identical(&result, source)));
+            result = cdr(&result).unwrap();
+        }
+        assert!(identical(&result, &prefix));
     }
 
     #[test]
@@ -1780,8 +1807,8 @@ mod tests {
         assert!((plan.code)(&mut evaluator, &[dotted.clone(), tail.clone()]).unwrap().is_none());
         assert_eq!(evaluator.runtime_call("append", vec![dotted, tail]).err().as_deref(), Some("expected a pair"));
         // A legitimate over-budget call still completes through the unchanged fallback.
-        let long = list(std::iter::repeat_n(symbol("item"), 513));
-        assert_eq!(proper_list(evaluator.runtime_call("append", vec![long, Value::Nil]).unwrap()).unwrap().len(), 513);
+        let long = list(std::iter::repeat_n(symbol("item"), 2049));
+        assert_eq!(proper_list(evaluator.runtime_call("append", vec![long, Value::Nil]).unwrap()).unwrap().len(), 2049);
     }
 
     #[test]

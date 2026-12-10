@@ -949,7 +949,7 @@ def lower_append(params, body):
     out = lower_optimizer_helper("bootstrap-reverse-onto", "bootstrap-words.bel")
     out.extend(lower_optimizer_helper("bootstrap-append-prefixes"))
     return out + [
-        "thread_local! { static APPEND_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 512)); }",
+        "thread_local! { static APPEND_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 2048)); }",
         "fn try_append(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
         "    let Some((tail, prefixes)) = args.split_last() else { return Ok(Some(Step::Done(Value::Nil))); };",
         "    let Some((front, pending)) = prefixes.split_first() else { return Ok(Some(Step::Done(tail.clone()))); };",
@@ -1617,7 +1617,7 @@ def render():
         "inwhere": (lower_inwhere, 1, 1),
         "binding": (lower_binding, 2, 2),
         "lookup": (lower_live_lookup, 4, 4),
-        "append": (lower_append, 0, 13),
+        "append": (lower_append, 0, 128),
         "host-expand-pattern-fn": (lower_host_expand_pattern_fn, 2, 2),
         "rbel/read-alphabetic-word": (lower_alphabetic_word, 3, 3),
         "rbel/reader-form": (lower_reader_form, 2, 2),
