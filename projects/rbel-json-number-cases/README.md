@@ -43,3 +43,22 @@ rational arithmetic. For large positive exponents, it builds expanded digits in
 the JSON reader, so that timing includes reader work and is not a measurement
 of the number representation alone. Results will vary with runtime version and
 machine; rerun the probes to compare changes.
+
+## Isolating fractional work
+
+With the same executable, `1e-3` completed in about 0.6 seconds and `1e-4`
+exceeded 3 seconds when the result was discarded. Directly computing `1 / 100`
+also exceeded 3 seconds, while dividing 1 by 10 twice completed in about 0.05
+seconds. The exponent timings include startup and fixture loading; the direct
+arithmetic timings include startup but did not load the fixture. They do not
+isolate one function. They show that slow rational work is reproducible without
+JSON and without printing the resulting number.
+
+Ordinary Bel rationals hold numerator and denominator as unary lists, and
+`buildnum` simplifies them using factorization. The JSON reader repeatedly
+divides by 10 for a negative exponent. For `1e-8`, a conventional reduced
+representation would need a denominator of 100,000,000 unary cells. A parser
+optimization alone cannot eliminate that representation cost; practical exact
+fractions need a compact representation or another way to avoid materializing
+those cells. Any change must also account for arithmetic, comparison, and
+printing, not just decoding.
