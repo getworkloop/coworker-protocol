@@ -23,8 +23,17 @@ The `repro/compact-json-reader` adapter uses the snapshot scanner and returns
 the number and unconsumed input in the same shape as the JSON reader's number
 function. It is not wired into the JSON reader in PR #155. The value is an
 experimental tagged list, **not an RBel number**: ordinary arithmetic,
-numeric equality, comparison, and printing do not work on it. Exponents remain
+the public numeric equality operator, comparison, and printing do not work on it. Exponents remain
 text and are not bounded; downstream arithmetic must handle them without
 expansion or impose an explicit limit. Large input lengths and hostile input
 have not been benchmarked. The prototype proves exact read and recovery only;
 it does not yet establish a production number representation.
+
+`repro/decimal-equal` is a separate equality experiment: it compares decimal
+values by stripping insignificant zeros and adjusting the exponent, and it can
+also compare against existing integer values. It treats signed zeros as equal.
+It signals an error for nonzero exponents whose significant magnitude needs
+more than two decimal digits, and for existing non-integer RBel numbers. The
+bound avoids constructing large unary exponent values; it is a limitation of
+this experiment, not a proposed numeric equality contract. This helper does
+not change public `=` or make the tagged values into numbers.

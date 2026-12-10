@@ -64,4 +64,25 @@ run('''(let value (repro/compact-decimal "-1.25e-8")
     (xar (car parts) \\9)
     (xar (caddr parts) \\9)
     (repro/compact-decimal-parts value)))''', '("-125" 2 "-8")')
+
+for left, right, expected in [
+    ('"1e-8"', '"0.00000001"', 't'),
+    ('"0.00100"', '"1e-3"', 't'),
+    ('"1e-8"', '"-0.00000001"', 'nil'),
+    ('"1e-8"', '"1e-9"', 'nil'),
+    ('"-0.00e999999"', '"0"', 't'),
+    ('"1e+0003"', '"1000.00"', 't'),
+    ('"1e-99"', '"0.1e-98"', 't'),
+]:
+    run(f"(repro/decimal-equal (repro/compact-decimal {left}) "
+        f"(repro/compact-decimal {right}))", expected)
+for decimal, integer in [('"-3.5e+2"', '-350'), ('"1000.0"',
+                         '(rbel/integer/from-text "1000")'), ('"-0.0"', '0')]:
+    run(f"(repro/decimal-equal (repro/compact-decimal {decimal}) {integer})", 't')
+run('''(onerr 'unsupported (repro/decimal-equal
+  (repro/compact-decimal "1e100") (repro/compact-decimal "10e99")))''', 'unsupported')
+run('''(onerr 'unsupported (repro/decimal-equal
+  (repro/compact-decimal "0.5") (/ 1 2)))''', 'unsupported')
+run('''(= (repro/compact-decimal "1e-8")
+  (repro/compact-decimal "0.00000001"))''', 'nil')
 print("All compact decimal checks passed.")
