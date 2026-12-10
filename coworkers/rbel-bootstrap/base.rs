@@ -382,7 +382,8 @@ impl Primitive {
                     values => compare_many_compact_aware(values),
                 };
                 match comparison {
-                    CompactComparison::Unsupported => return Err("unsupported-compact-integer-equality".into()),
+                    CompactComparison::NumericEqual => return Ok(Value::truth(true)),
+                    CompactComparison::NumericDifferent => return Ok(Value::Nil),
                     CompactComparison::Equal if evaluator.trusted_bundled_dependencies_current() => return Ok(Value::truth(true)),
                     CompactComparison::Different if evaluator.trusted_bundled_dependencies_current() => return Ok(Value::Nil),
                     _ => {}
@@ -744,6 +745,45 @@ fn fields<const N: usize>(value: &Value) -> Option<[Value; N]> {
 fn compact_named(value: &Value, name: &str) -> bool {
     matches!(value, Value::Symbol(value) if value.as_ref() == name)
 }
+
+// Return an exact canonical decimal for either integer representation. The
+// ordinary numerator is traversed with cycle detection: values are mutable.
+fn comparison_integer_text(value: &Value) -> Option<String> {
+    if is_valid_compact(value) {
+        let [_, _, _, _, descriptor] = fields(value)?;
+        let [_, mut chars] = fields(&descriptor)?;
+        let mut text = String::new();
+        while let Value::Pair(pair) = chars {
+            let (head, tail) = pair.borrow().clone();
+            if let Value::Character(ch) = head { text.push(ch); } else { return None; }
+            chars = tail;
+        }
+        return Some(text);
+    }
+    let [lit, num, real, imaginary] = fields(value)?;
+    if !compact_named(&lit, "lit") || !compact_named(&num, "num") { return None; }
+    fn component(value: &Value) -> Option<(bool, usize)> {
+        let [sign, mut numerator, denominator] = fields(value)?;
+        let negative = if compact_named(&sign, "-") { true }
+            else if compact_named(&sign, "+") { false } else { return None; };
+        let [one] = fields(&denominator)?;
+        if !compact_named(&one, "t") { return None; }
+        let mut seen = std::collections::HashSet::new();
+        let mut count = 0usize;
+        while let Value::Pair(pair) = numerator {
+            if !seen.insert(Rc::as_ptr(&pair)) { return None; }
+            let (head, tail) = pair.borrow().clone();
+            if !compact_named(&head, "t") { return None; }
+            count = count.checked_add(1)?;
+            numerator = tail;
+        }
+        if !matches!(numerator, Value::Nil) { return None; }
+        Some((negative, count))
+    }
+    let (negative, magnitude) = component(&real)?;
+    if component(&imaginary)?.1 != 0 { return None; }
+    Some(if negative && magnitude != 0 { format!("-{magnitude}") } else { magnitude.to_string() })
+}
 pub(super) fn is_valid_compact(value: &Value) -> bool {
     let Some([lit, num, foreign, imaginary, descriptor]) = fields(value) else { return false };
     if !compact_named(&lit, "lit") || !compact_named(&num, "num") || !compact_named(&foreign, "foreign")
@@ -766,10 +806,10 @@ pub(super) fn is_valid_compact(value: &Value) -> bool {
 }
 
 // Follow the reference equality's car-before-cdr comparisons and stop at the
-// first mismatch. This avoids walking an unexamined tail while still refusing
-// a compact number whenever equality would reach it. Cycles and opaque host
+// first mismatch. This avoids walking an unexamined tail while comparing
+// compact integers by value when reached. Cycles and opaque host
 // values are replayed through the original equality implementation.
-enum CompactComparison { Equal, Different, Unsupported, Replay }
+enum CompactComparison { Equal, Different, NumericEqual, NumericDifferent, Replay }
 
 fn equality_atom(value: &Value) -> bool {
     matches!(value, Value::Nil | Value::Symbol(_) | Value::Character(_)
@@ -784,10 +824,16 @@ fn compact_root(value: &Value) -> bool {
 fn compare_compact_aware(left: &Value, right: &Value) -> CompactComparison {
     let mut pending = vec![(left.clone(), right.clone())];
     let mut seen = std::collections::HashSet::new();
+    let mut numeric = false;
     while let Some((left, right)) = pending.pop() {
-        if compact_root(&left) || compact_root(&right) { return CompactComparison::Unsupported; }
+        if compact_root(&left) || compact_root(&right) {
+            numeric = true;
+            if comparison_integer_text(&left).zip(comparison_integer_text(&right))
+                .is_some_and(|(left, right)| left == right) { continue; }
+            return CompactComparison::NumericDifferent;
+        }
         if equality_atom(&left) || equality_atom(&right) {
-            if !identical(&left, &right) { return CompactComparison::Different; }
+            if !identical(&left, &right) { return if numeric { CompactComparison::NumericDifferent } else { CompactComparison::Different }; }
             continue;
         }
         let (Value::Pair(a), Value::Pair(b)) = (&left, &right) else { return CompactComparison::Replay };
@@ -797,10 +843,10 @@ fn compare_compact_aware(left: &Value, right: &Value) -> CompactComparison {
         pending.push((left_tail, right_tail));
         pending.push((left_head, right_head));
     }
-    CompactComparison::Equal
+    if numeric { CompactComparison::NumericEqual } else { CompactComparison::Equal }
 }
 
-// Certify only the comparisons membership actually reaches. An unsupported
+// Certify only the comparisons membership actually reaches. A compact
 // value, a cyclic/improper input, or an unfamiliar calling shape replays the
 // public operation. Comparisons stop at the first match, as `mem` does.
 fn membership_requires_public(mode: &Value, arguments: &Value) -> bool {
@@ -823,10 +869,12 @@ fn membership_requires_public(mode: &Value, arguments: &Value) -> bool {
             Value::Pair(pair) => {
                 if !seen.insert(Rc::as_ptr(&pair)) { return true; }
                 let (item, tail) = pair.borrow().clone();
+                // Compiled membership must defer to public numeric equality.
+                if contains_compact_candidate(&needle) || contains_compact_candidate(&item) { return true; }
                 match compare_compact_aware(&needle, &item) {
                     CompactComparison::Equal => return false,
                     CompactComparison::Different => items = tail,
-                    CompactComparison::Unsupported | CompactComparison::Replay => return true,
+                    CompactComparison::NumericEqual | CompactComparison::NumericDifferent | CompactComparison::Replay => return true,
                 }
             }
             _ => return true,
@@ -839,17 +887,25 @@ fn membership_requires_public(mode: &Value, arguments: &Value) -> bool {
 fn compare_many_compact_aware(values: &[Value]) -> CompactComparison {
     let mut pending = vec![values.to_vec()];
     let mut seen = std::collections::HashSet::new();
+    let mut numeric = false;
     while let Some(values) = pending.pop() {
         if values.iter().any(equality_atom) {
             for value in &values[1..] {
                 if compact_root(&values[0]) || compact_root(value) {
-                    return CompactComparison::Unsupported;
+                    return CompactComparison::NumericDifferent;
                 }
-                if !identical(&values[0], value) { return CompactComparison::Different; }
+                if !identical(&values[0], value) { return if numeric { CompactComparison::NumericDifferent } else { CompactComparison::Different }; }
             }
             continue;
         }
-        if values.iter().any(compact_root) { return CompactComparison::Unsupported; }
+        if values.iter().any(compact_root) {
+            numeric = true;
+            let Some(first) = comparison_integer_text(&values[0]) else { return CompactComparison::NumericDifferent; };
+            if values[1..].iter().any(|value| comparison_integer_text(value).as_ref() != Some(&first)) {
+                return CompactComparison::NumericDifferent;
+            }
+            continue;
+        }
         let mut ids = Vec::with_capacity(values.len());
         let mut heads = Vec::with_capacity(values.len());
         let mut tails = Vec::with_capacity(values.len());
@@ -864,7 +920,7 @@ fn compare_many_compact_aware(values: &[Value]) -> CompactComparison {
         pending.push(tails);
         pending.push(heads);
     }
-    CompactComparison::Equal
+    if numeric { CompactComparison::NumericEqual } else { CompactComparison::Equal }
 }
 
 enum CachedStep {

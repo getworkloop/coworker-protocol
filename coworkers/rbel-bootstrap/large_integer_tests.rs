@@ -15,7 +15,7 @@ fn compact_scanners_validate_digits_and_find_nested_values() {
         assert!(contains_compact_candidate(&value), "{text}");
         assert!(is_valid_compact(&value), "{text}");
         assert!(matches!(compare_compact_aware(&list([symbol("outer"), value.clone()]),
-                                               &list([symbol("outer"), value])), CompactComparison::Unsupported));
+                                               &list([symbol("outer"), value])), CompactComparison::NumericEqual));
     }
     for text in ["", "-", "-0", "01", "-01", "1.5", "1e5", "x"] {
         let value = compact(text);
@@ -55,13 +55,13 @@ fn compact_equality_scan_preserves_short_circuit_and_cycles() {
     let right = Value::pair(symbol("b"), tail.clone());
     assert!(matches!(compare_compact_aware(&left, &right), CompactComparison::Different));
     let other = Value::pair(symbol("a"), tail);
-    assert!(matches!(compare_compact_aware(&left, &other), CompactComparison::Unsupported));
+    assert!(matches!(compare_compact_aware(&left, &other), CompactComparison::NumericEqual));
     // A pairwise reduction would reach the compact tail in the first two
     // inputs before noticing the third input's different head.
     assert!(matches!(compare_many_compact_aware(&[left.clone(), other.clone(), right]), CompactComparison::Different));
-    assert!(matches!(compare_many_compact_aware(&[left.clone(), other.clone(), other]), CompactComparison::Unsupported));
+    assert!(matches!(compare_many_compact_aware(&[left.clone(), other.clone(), other]), CompactComparison::NumericEqual));
     assert!(matches!(compare_many_compact_aware(&[symbol("first"), symbol("different"), value.clone()]), CompactComparison::Different));
-    assert!(matches!(compare_many_compact_aware(&[symbol("first"), symbol("first"), value]), CompactComparison::Unsupported));
+    assert!(matches!(compare_many_compact_aware(&[symbol("first"), symbol("first"), value]), CompactComparison::NumericDifferent));
 
     let cycle = Value::pair(symbol("a"), Value::Nil);
     if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = cycle.clone(); }
@@ -133,76 +133,48 @@ fn map_scan_stops_at_the_shortest_input() {
 }
 
 #[test]
-fn long_callback_inputs_preserve_compact_values_and_effect_order() {
-    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
-    let zeros = vec!["0"; 520].join(",");
-    let source = format!(r#"
-      (let ordinary (cdr (json/decode "[{zeros}]"))
-        (let value (rbel/integer/from-text "9007199254740993")
-          (let values (append ordinary (list value))
-            (and (id (car (rev (map idfn values))) value)
-                 (id (onerr 'handled (map (fn (x) (= x 0)) values)) 'handled)
-                 (id (find (fn (x) (= x 'hit)) (cons 'hit values)) 'hit)
-                 (id (onerr 'handled (find (fn (x) (= x 'hit))
-                                          (append ordinary (list value 'hit)))) 'handled)
-                 (let events (list 'start)
-                   (let result
-                     (onerr 'handled
-                       (map (fn (x) (do (xdr events (join 'hit (cdr events))) (= x 0))) values))
-                     (and (id result 'handled) (= (len (cdr events)) 521))))))))
-    "#);
-    let form = super::super::super::document_repl::read_one(&mut evaluator, &source).unwrap();
-    let result = evaluator.evaluate_bel(form).unwrap();
-    assert!(matches!(result, Value::Symbol(name) if name.as_ref() == "t"));
-}
-
-#[test]
-fn callback_membership_does_not_bypass_compact_equality() {
-    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
-    let zeros = vec!["0"; 520].join(",");
-    let source = format!(r#"
-      (let ordinary (cdr (json/decode "[{zeros}]"))
-        (let value (rbel/integer/from-text "9007199254740993")
-          (let values (append ordinary (list value))
-            (and (id (onerr 'handled (do (map (fn (x) (in x 'foo)) values) 'wrong)) 'handled)
-                 (id (onerr 'handled (do (find (fn (x) (in x 'foo)) values) 'wrong)) 'handled)
-                 (id (onerr 'handled (do (keep (fn (x) (in x 'foo)) values) 'wrong)) 'handled)
-                 (id (onerr 'handled (do (some (fn (x) (in x 'foo)) values) 'wrong)) 'handled)
-                 (id (onerr 'handled (do (all (fn (x) (no (in x 'foo))) values) 'wrong)) 'handled)
-                 (id (onerr 'handled (do (reduce (fn (x y) (in y 'foo)) values) 'wrong)) 'handled)))))
-    "#);
-    let form = super::super::super::document_repl::read_one(&mut evaluator, &source).unwrap();
-    let result = evaluator.evaluate_bel(form).unwrap();
-    assert!(matches!(result, Value::Symbol(name) if name.as_ref() == "t"));
-}
-
-#[test]
-fn captured_compact_membership_uses_public_equality() {
+fn compact_equality_is_used_in_callbacks_and_collections() {
     let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
     for expression in [
-        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x) (in x v)) (onerr 'handled (if (f 'a) 'yes 'no))))",
-        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x) (mem x (list v))) (onerr 'handled (if (f 'a) 'yes 'no))))",
-        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x) (in x v)) (onerr 'handled (do (map f '(a)) 'wrong))))",
-        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x) (mem x (list v))) (onerr 'handled (do (find f '(a)) 'wrong))))",
-        "(let v 'ordinary (let f (fn (x) (in x v)) (do (f 'a) (set v (rbel/integer/from-text \"1000\")) (onerr 'handled (if (f 'a) 'yes 'no)))))",
-        "(let v (rbel/integer/from-text \"1000\") (let events (list 'start) (let f (fn (x) (do (xdr events (join 'hit (cdr events))) (in x v))) (let result (onerr 'handled (map f '(a))) (if (and (id result 'handled) (id (cadr events) 'hit) (no (cddr events))) 'handled 'wrong)))))",
-        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x (o y (in v 'foo))) y) (onerr 'handled (f 'x))))",
-        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x (o y (in v 'foo))) y) (onerr 'handled (do (map f '(x)) 'wrong))))",
-        "(let v (rbel/integer/from-text \"1000\") (let f (fn (x (o y (in v 'foo))) y) (onerr 'handled (do (find f '(x)) 'wrong))))",
-        "(let v 'foo (let f (fn (x (o y (in v 'foo))) y) (do (f 'x) (set v (rbel/integer/from-text \"1000\")) (onerr 'handled (f 'x)))))",
-        "(let f (fn (x) (in '(lit num foreign integer (foreign-integer \"1000\")) x)) (onerr 'handled (f 'foo)))",
-        "(let f (fn (x) (in '(lit num foreign integer (foreign-integer \"1000\")) x)) (onerr 'handled (do (map f '(foo)) 'wrong)))",
-        "(let f (fn (x) (in '(lit num foreign integer (foreign-integer \"1000\")) x)) (onerr 'handled (do (find f '(foo)) 'wrong)))",
-        "(let f (fn (x (o y (in '(lit num foreign integer (foreign-integer \"1000\")) 'foo))) y) (onerr 'handled (f 'x)))",
-        "(do (set rbel-test-global-v (rbel/integer/from-text \"1000\")) (let f (fn (x) (in x rbel-test-global-v)) (onerr 'handled (f 'a))))",
-        "(do (set rbel-test-global-v 'a) (let f (fn (x) (in x rbel-test-global-v)) (do (f 'a) (set rbel-test-global-v (rbel/integer/from-text \"1000\")) (onerr 'handled (f 'a)))))",
-        "(do (set rbel-test-global-v (rbel/integer/from-text \"1000\")) (let f (fn (x) (mem x (list rbel-test-global-v))) (onerr 'handled (do (map f '(a)) 'wrong))))",
-        "(let v (rbel/integer/from-text \"1000\") (let events (list 'start) (let f (fn (x) (in (do (xdr events (join 'hit (cdr events))) x) v)) (let result (onerr 'handled (f 'a)) (if (and (id result 'handled) (id (cadr events) 'hit) (no (cddr events))) 'handled 'wrong)))))",
+        r#"(let v (rbel/integer/from-text "128512") (let w (rbel/integer/from-text "128512") (if (and (= v w) (in v w) (mem v (list w)) (id (cadr (get v (list (list w 'found)))) 'found)) 'ok 'bad)))"#,
+        r#"(let v (rbel/integer/from-text "128512") (let events (list 'start) (let answer (map (fn (x) (do (xdr events (join 'hit (cdr events))) (= x v))) (list v 'other v)) (if (and (= answer '(t nil t)) (= (cdr events) '(hit hit hit))) 'ok 'bad))))"#,
+        r#"(let v (rbel/integer/from-text "128512") (let f (fn (x) (in x v)) (if (and (f v) (no (f 'other))) 'ok 'bad)))"#,
+        r#"(let v (rbel/integer/from-text "128512") (if (and (in v v) (no (in v 'other)) (and (in v v) t)) 'ok 'bad))"#,
+        r#"(let v (rbel/integer/from-text "128512") (let w (rbel/integer/from-text "128512") (let xs (list 'other w) (if (and (id (find (fn (x) (= x v)) xs) w) (= (keep (fn (x) (= x v)) xs) (list v)) (some (fn (x) (= x v)) xs) (all (fn (x) (in x 'other v)) xs)) 'ok 'bad))))"#,
+        r#"(let v 'other (let f (fn (x) (in x v)) (do (set v (rbel/integer/from-text "128512")) (if (and (f v) (no (f 'other))) 'ok 'bad))))"#,
     ] {
         let form = super::super::super::document_repl::read_one(&mut evaluator, expression).unwrap();
         let result = evaluator.evaluate_bel(form).unwrap();
-        super::super::super::assert_value(&result, "handled");
+        super::super::super::assert_value(&result, "ok");
     }
+}
+
+#[test]
+fn compact_equality_survives_long_callback_sequences() {
+    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
+    let zeros = vec!["0"; 520].join(",");
+    let source = format!(r#"
+      (let ordinary (cdr (json/decode "[{zeros}]"))
+        (let value (rbel/integer/from-text "9007199254740993")
+          (let values (append ordinary (list value))
+            (let events (list 'start)
+              (let results (map (fn (x) (do (xdr events (join 'hit (cdr events))) (= x value))) values)
+                (if (and (id (car (rev results)) t)
+                         (= (len (cdr events)) 521)
+                         (id (find (fn (x) (= x value)) values) value)) 'ok 'bad))))))
+    "#);
+    let form = super::super::super::document_repl::read_one(&mut evaluator, &source).unwrap();
+    let result = evaluator.evaluate_bel(form).unwrap();
+    super::super::super::assert_value(&result, "ok");
+}
+
+#[test]
+fn documented_compact_comparisons_run() {
+    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
+    super::super::super::document::check_examples(
+        &mut evaluator,
+        include_str!("../../areas/rbel/compact-integer-comparison.rbel.md"),
+    ).unwrap();
 }
 
 #[test]
@@ -219,10 +191,10 @@ fn fresh_bootstrap_installs_compact_equality() {
     let document = super::super::super::source::Document::stdin().unwrap();
     let mut evaluator = super::super::Evaluator::bootstrap(document).unwrap();
     let form = super::super::super::document_repl::read_one(&mut evaluator,
-        "(onerr 'unsupported (= (rbel/integer/from-text \"9007199254740993\") 1))",
+        "(= (rbel/integer/from-text \"9007199254740993\") 1)",
     ).unwrap();
     let result = evaluator.evaluate_bel(form).unwrap();
-    assert!(matches!(result, Value::Symbol(name) if name.as_ref() == "unsupported"));
+    assert!(matches!(result, Value::Nil));
 }
 
 #[test]
@@ -238,21 +210,7 @@ fn private_predicate_rebinding_does_not_split_number_recognition() {
     let values = super::super::proper_list(result).unwrap();
     assert_eq!(values.len(), 4);
     assert!(matches!(&values[0], Value::Symbol(name) if name.as_ref() == "t"));
-    assert!(matches!(&values[1], Value::Symbol(name) if name.as_ref() == "unsupported"));
+    assert!(matches!(&values[1], Value::Symbol(name) if name.as_ref() == "t"));
     assert_eq!(super::super::integer(&values[2]), Some(3));
     assert_eq!(super::super::integer(&values[3]), Some(2));
-}
-
-#[test]
-fn compact_membership_does_not_bypass_equality_inside_boolean_forms() {
-    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
-    for expression in [
-        "(let v (rbel/integer/from-text \"9007199254740993\") (onerr 'handled (if (in v v) 'yes 'no)))",
-        "(let v (rbel/integer/from-text \"9007199254740993\") (onerr 'handled (and (in v v) t)))",
-        "(let v (rbel/integer/from-text \"9007199254740993\") (onerr 'handled (if (in v 1) 'yes 'no)))",
-    ] {
-        let form = super::super::super::document_repl::read_one(&mut evaluator, expression).unwrap();
-        let result = evaluator.evaluate_bel(form).unwrap();
-        super::super::super::assert_value(&result, "handled");
-    }
 }
