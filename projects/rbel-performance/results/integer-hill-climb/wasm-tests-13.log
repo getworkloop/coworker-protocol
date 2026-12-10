@@ -1,0 +1,43 @@
+warning: Git tree '/Users/randallb/code/getworkloop/coworker-protocol--integer-performance-2' has uncommitted changes
+
+running 15 tests
+test eval::base::large_integer_tests::callback_membership_does_not_bypass_compact_equality ... ok
+test eval::base::large_integer_tests::captured_compact_membership_uses_public_equality ... ok
+test eval::base::large_integer_tests::compact_equality_scan_preserves_short_circuit_and_cycles ... ok
+test eval::base::large_integer_tests::compact_membership_does_not_bypass_equality_inside_boolean_forms ... ok
+test eval::base::large_integer_tests::compact_scanners_terminate_on_cyclic_and_mutated_values ... ok
+test eval::base::large_integer_tests::compact_scanners_validate_digits_and_find_nested_values ... ok
+test eval::base::large_integer_tests::documented_large_integer_examples_run ... ok
+test eval::base::large_integer_tests::fresh_bootstrap_installs_compact_equality ... ok
+test eval::base::large_integer_tests::full_scan_handles_long_shared_cyclic_and_improper_spines ... ok
+test eval::base::large_integer_tests::long_callback_inputs_preserve_compact_values_and_effect_order ... ok
+test eval::base::large_integer_tests::map_scan_stops_at_the_shortest_input ... ok
+test eval::base::large_integer_tests::membership_guard_follows_comparison_order_and_declines_uncertainty ... ok
+test eval::base::large_integer_tests::optimization_scan_declines_on_budget_exhaustion ... ok
+test eval::base::large_integer_tests::private_predicate_rebinding_does_not_split_number_recognition ... warning: rbel/integer/compact? was first assigned in bel.rbel.md:39 and overwritten from an unknown source
+ok
+test json::tests::preserves_large_integer_digits_in_nested_json ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 341 filtered out; finished in 38.52s
+
+warning: Git tree '/Users/randallb/code/getworkloop/coworker-protocol--integer-performance-2' has uncommitted changes
+these 2 paths will be fetched (1.6 MiB download, 8.2 MiB unpacked):
+  /nix/store/16imcy0hiwbc3c6j2n0cn17a6z1mncd5-bash-interactive-5.3p20
+  /nix/store/707kml2xwx5hmgvky0936jbzzc9m0a2l-bash-interactive-5.3p20-man
+copying path '/nix/store/707kml2xwx5hmgvky0936jbzzc9m0a2l-bash-interactive-5.3p20-man' from 'https://cache.nixos.org'...
+copying path '/nix/store/16imcy0hiwbc3c6j2n0cn17a6z1mncd5-bash-interactive-5.3p20' from 'https://cache.nixos.org'...
+
+running 1 test
+test eval::library::closure_regions::tests::tail_recursion_under_let_keeps_live_binding_and_scope ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 355 filtered out; finished in 0.01s
+
+warning: Git tree '/Users/randallb/code/getworkloop/coworker-protocol--integer-performance-2' has uncommitted changes
+
+running 1 test
+test eval::library::closure_regions::tests::compiled_public_cycle_check_handles_finite_dotted_and_cyclic_spines ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 355 filtered out; finished in 0.01s
+
+
+exit=0

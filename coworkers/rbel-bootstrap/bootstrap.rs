@@ -757,6 +757,37 @@ mod tests {
 
     #[cfg(rbel_startup_images)]
     #[test]
+    fn wide_number_formatter_matches_public_printer_at_budget_boundaries() {
+        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        for count in [0, 1, 127, 128, 129, 999, 1024, 1025] {
+            let numerator = eval::list((0..count).map(|_| eval::symbol("t")));
+            let one = eval::list([eval::symbol("t")]);
+            let real = eval::list([eval::symbol("+"), numerator, one.clone()]);
+            let imaginary = eval::list([eval::symbol("+"), Value::Nil, one]);
+            let value = eval::list([eval::symbol("lit"), eval::symbol("num"), real, imaginary]);
+            let fuel = eval::list(std::iter::repeat_n(Value::Nil, 1024));
+            let text = evaluator.runtime_call("rbel/real-number-text", vec![value.clone(), fuel]).unwrap();
+            if count > 1024 {
+                assert!(matches!(text, Value::Nil));
+                let define = eval::list([eval::symbol("set"), eval::symbol("formatter-boundary-value"),
+                    eval::list([eval::symbol("quote"), value])]);
+                evaluator.evaluate_bel(define).unwrap();
+                let compare = document_repl::read_one(&mut evaluator,
+                    "(= (prs formatter-boundary-value) (record (pr formatter-boundary-value)))").unwrap();
+                assert_value(&evaluator.evaluate_bel(compare).unwrap(), "t");
+            } else {
+                assert_eq!(document_repl::bel_text(text).unwrap(), count.to_string());
+                assert_eq!(evaluator.format_value(value.clone()).unwrap(), count.to_string());
+                let result = evaluator.runtime_call("rbel/prs-tree-certified", vec![value]).unwrap();
+                let fields = eval::proper_list(result).unwrap();
+                assert_eq!(fields.len(), 1);
+                assert_eq!(document_repl::bel_text(fields[0].clone()).unwrap(), count.to_string());
+            }
+        }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
     fn prs_tree_admits_nested_text_and_declines_cycles() {
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         let value = Reader::new(r#"("abc" a_b)"#).read_one().unwrap();

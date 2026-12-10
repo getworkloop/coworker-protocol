@@ -1,0 +1,172 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860664274484000,
+    "values": {
+      "small-print": "0.000020125",
+      "negative-print": "0.000014833",
+      "ratio-print": "0.000014583",
+      "large-unary-print": "0.000138417",
+      "nested-numbers": "0.000062667",
+      "numeric-output-fresh": "0.000288334",
+      "compact-print-declines": "0.004156250",
+      "wide-fraction-print": "0.000063667"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860664380112000,
+    "values": {
+      "small-print": "0.000022334",
+      "negative-print": "0.000019250",
+      "ratio-print": "0.000014708",
+      "large-unary-print": "0.000135334",
+      "nested-numbers": "0.000062333",
+      "numeric-output-fresh": "0.000255500",
+      "compact-print-declines": "0.004187667",
+      "wide-fraction-print": "0.000061042"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860664483406000,
+    "values": {
+      "small-print": "0.000022209",
+      "negative-print": "0.000015542",
+      "ratio-print": "0.000014750",
+      "large-unary-print": "0.000134583",
+      "nested-numbers": "0.000064875",
+      "numeric-output-fresh": "0.000258708",
+      "compact-print-declines": "0.004430209",
+      "wide-fraction-print": "0.000063292"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860664587691000,
+    "values": {
+      "small-print": "0.000032209",
+      "negative-print": "0.000015125",
+      "ratio-print": "0.000014459",
+      "large-unary-print": "0.000140458",
+      "nested-numbers": "0.000062875",
+      "numeric-output-fresh": "0.000259917",
+      "compact-print-declines": "0.004318916",
+      "wide-fraction-print": "0.000063208"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860664691811000,
+    "values": {
+      "small-print": "0.000021542",
+      "negative-print": "0.000014875",
+      "ratio-print": "0.000014708",
+      "large-unary-print": "0.000147375",
+      "nested-numbers": "0.000064000",
+      "numeric-output-fresh": "0.000303333",
+      "compact-print-declines": "0.004237125",
+      "wide-fraction-print": "0.000065750"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860664796792000,
+    "values": {
+      "small-print": "0.000020542",
+      "negative-print": "0.000014875",
+      "ratio-print": "0.000014917",
+      "large-unary-print": "0.000127375",
+      "nested-numbers": "0.000065250",
+      "numeric-output-fresh": "0.000250750",
+      "compact-print-declines": "0.004190875",
+      "wide-fraction-print": "0.000067042"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860664902921000,
+    "values": {
+      "small-print": "0.000022791",
+      "negative-print": "0.000015709",
+      "ratio-print": "0.000015083",
+      "large-unary-print": "0.000130000",
+      "nested-numbers": "0.000066875",
+      "numeric-output-fresh": "0.000260500",
+      "compact-print-declines": "0.004460708",
+      "wide-fraction-print": "0.000061583"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860665005213000,
+    "values": {
+      "small-print": "0.000019541",
+      "negative-print": "0.000014125",
+      "ratio-print": "0.000013708",
+      "large-unary-print": "0.000130750",
+      "nested-numbers": "0.000068333",
+      "numeric-output-fresh": "0.000257333",
+      "compact-print-declines": "0.003952292",
+      "wide-fraction-print": "0.000066792"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860665111016000,
+    "values": {
+      "small-print": "0.000023625",
+      "negative-print": "0.000015292",
+      "ratio-print": "0.000014750",
+      "large-unary-print": "0.000137833",
+      "nested-numbers": "0.000064375",
+      "numeric-output-fresh": "0.000279000",
+      "compact-print-declines": "0.004064958",
+      "wide-fraction-print": "0.000066500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860665214941000,
+    "values": {
+      "small-print": "0.000025000",
+      "negative-print": "0.000015125",
+      "ratio-print": "0.000014666",
+      "large-unary-print": "0.000134042",
+      "nested-numbers": "0.000064000",
+      "numeric-output-fresh": "0.000282959",
+      "compact-print-declines": "0.004268125",
+      "wide-fraction-print": "0.000062000"
+    },
+    "stderr": ""
+  }
+]

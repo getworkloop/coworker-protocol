@@ -1,0 +1,262 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796860267065626000,
+    "values": {
+      "integer-roundtrip-999": "0.140005167",
+      "integer-roundtrip-1000": "0.000604125",
+      "integer-roundtrip-positive": "0.002748292",
+      "integer-roundtrip-negative": "0.002631916"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860267125811000,
+    "values": {
+      "integer-roundtrip-999": "0.017541958",
+      "integer-roundtrip-1000": "0.000387875",
+      "integer-roundtrip-positive": "0.000520917",
+      "integer-roundtrip-negative": "0.000529833"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860267186293000,
+    "values": {
+      "integer-roundtrip-999": "0.017934584",
+      "integer-roundtrip-1000": "0.000399250",
+      "integer-roundtrip-positive": "0.000529292",
+      "integer-roundtrip-negative": "0.000711125"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796860267504243000,
+    "values": {
+      "integer-roundtrip-999": "0.143804459",
+      "integer-roundtrip-1000": "0.000599292",
+      "integer-roundtrip-positive": "0.002510209",
+      "integer-roundtrip-negative": "0.002532500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796860267827352000,
+    "values": {
+      "integer-roundtrip-999": "0.144676167",
+      "integer-roundtrip-1000": "0.000688875",
+      "integer-roundtrip-positive": "0.002553791",
+      "integer-roundtrip-negative": "0.002568542"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860267889755000,
+    "values": {
+      "integer-roundtrip-999": "0.018234417",
+      "integer-roundtrip-1000": "0.000401125",
+      "integer-roundtrip-positive": "0.000524000",
+      "integer-roundtrip-negative": "0.000533000"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860267950023000,
+    "values": {
+      "integer-roundtrip-999": "0.017164541",
+      "integer-roundtrip-1000": "0.000386959",
+      "integer-roundtrip-positive": "0.000513833",
+      "integer-roundtrip-negative": "0.000669875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796860268265822000,
+    "values": {
+      "integer-roundtrip-999": "0.140262875",
+      "integer-roundtrip-1000": "0.000595583",
+      "integer-roundtrip-positive": "0.002737791",
+      "integer-roundtrip-negative": "0.002727416"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796860268589230000,
+    "values": {
+      "integer-roundtrip-999": "0.143978375",
+      "integer-roundtrip-1000": "0.000835500",
+      "integer-roundtrip-positive": "0.002711750",
+      "integer-roundtrip-negative": "0.002855041"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860268649822000,
+    "values": {
+      "integer-roundtrip-999": "0.017737041",
+      "integer-roundtrip-1000": "0.000404791",
+      "integer-roundtrip-positive": "0.000549750",
+      "integer-roundtrip-negative": "0.000593041"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 6,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860268710152000,
+    "values": {
+      "integer-roundtrip-999": "0.017305834",
+      "integer-roundtrip-1000": "0.000376750",
+      "integer-roundtrip-positive": "0.000597792",
+      "integer-roundtrip-negative": "0.000534916"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 6,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796860269029819000,
+    "values": {
+      "integer-roundtrip-999": "0.142500625",
+      "integer-roundtrip-1000": "0.000609208",
+      "integer-roundtrip-positive": "0.002723292",
+      "integer-roundtrip-negative": "0.002537375"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 7,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796860269348208000,
+    "values": {
+      "integer-roundtrip-999": "0.141712250",
+      "integer-roundtrip-1000": "0.000699625",
+      "integer-roundtrip-positive": "0.002648500",
+      "integer-roundtrip-negative": "0.002582500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 7,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860269410023000,
+    "values": {
+      "integer-roundtrip-999": "0.017835083",
+      "integer-roundtrip-1000": "0.000401333",
+      "integer-roundtrip-positive": "0.000519667",
+      "integer-roundtrip-negative": "0.000603209"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 8,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860269470404000,
+    "values": {
+      "integer-roundtrip-999": "0.017541000",
+      "integer-roundtrip-1000": "0.000418000",
+      "integer-roundtrip-positive": "0.000518833",
+      "integer-roundtrip-negative": "0.000555459"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 8,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796860269786664000,
+    "values": {
+      "integer-roundtrip-999": "0.141276333",
+      "integer-roundtrip-1000": "0.000617875",
+      "integer-roundtrip-positive": "0.002670083",
+      "integer-roundtrip-negative": "0.002546708"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 9,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796860270104397000,
+    "values": {
+      "integer-roundtrip-999": "0.142065459",
+      "integer-roundtrip-1000": "0.000603083",
+      "integer-roundtrip-positive": "0.002561667",
+      "integer-roundtrip-negative": "0.002560000"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 9,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860270164900000,
+    "values": {
+      "integer-roundtrip-999": "0.017821583",
+      "integer-roundtrip-1000": "0.000384875",
+      "integer-roundtrip-positive": "0.000524375",
+      "integer-roundtrip-negative": "0.000531500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 10,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-13",
+    "time_ns": 1796860270224852000,
+    "values": {
+      "integer-roundtrip-999": "0.017276125",
+      "integer-roundtrip-1000": "0.000449750",
+      "integer-roundtrip-positive": "0.000522208",
+      "integer-roundtrip-negative": "0.000540083"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 10,
+    "label": "baseline",
+    "binary": "/Users/randallb/.cache/coworker-protocol/rbel/efc6f4e05a95efda160424bd101832f2ccb8b1d393f115109f768f571e30b80a",
+    "time_ns": 1796860270539253000,
+    "values": {
+      "integer-roundtrip-999": "0.140480125",
+      "integer-roundtrip-1000": "0.000613083",
+      "integer-roundtrip-positive": "0.002651292",
+      "integer-roundtrip-negative": "0.002541625"
+    },
+    "stderr": ""
+  }
+]
