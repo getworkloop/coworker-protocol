@@ -26,7 +26,7 @@ general implementation of this direction.
 
 These constructors build the same records accepted from another system.
 
-```rbel code=json-schema-constructors pending
+```rbel code=json-schema-constructors
 (def std/json/schema/type (name)
   (list (list "type" name)))
 
@@ -45,7 +45,7 @@ These constructors build the same records accepted from another system.
 
 An array schema can describe its items with another schema.
 
-```rbel example=json-schema-array pending
+```rbel example=json-schema-array
 (std/json/schema/array (std/json/schema/boolean))
 => (("type" "array") ("items" (("type" "boolean"))))
 ```
@@ -55,7 +55,7 @@ An array schema can describe its items with another schema.
 Check the whole schema before reading a value, including properties and items
 that might not appear in the input. Unsupported keywords raise an error.
 
-```rbel code=json-schema-supported pending
+```rbel code=json-schema-supported
 (def std/json/schema/check (schema)
   (if (no (proper schema)) (err "Expected a schema record"))
   (each entry schema
@@ -98,7 +98,7 @@ nonnegative seed.
 The validator checks each supplied value against its field rules. It rejects
 unknown or repeated keys, and accepts an omitted optional field.
 
-```rbel code=validate-integer-record pending
+```rbel code=validate-integer-record
 (def std/json/schema/integer-record-valid (fields input)
   (and (proper input)
        (all (fn (entry)
@@ -117,7 +117,7 @@ unknown or repeated keys, and accepts an omitted optional field.
 
 A d6 request can omit its seed. Zero sides fails the minimum.
 
-```rbel example=validate-integer-record pending
+```rbel example=validate-integer-record
 (std/json/schema/integer-record-valid
   '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0)))
   '((sides 6)))
@@ -136,7 +136,7 @@ validator checks the result record first, then passes the original input
 and the result to that function. Only the field rules describe the JSON
 Schema shape.
 
-```rbel code=validate-integer-record-output pending
+```rbel code=validate-integer-record-output
 (def std/json/schema/integer-record-output-valid (output input result)
   (and (std/json/schema/integer-record-valid (std/field output 'fields) result)
        ((std/field output 'check) input result)))
@@ -144,7 +144,7 @@ Schema shape.
 
 A result can have the right shape and still exceed the request’s limit.
 
-```rbel example=validate-integer-record-output pending
+```rbel example=validate-integer-record-output
 (std/json/schema/integer-record-output-valid
   (list '(fields ((value (integer) (required) (minimum 1))))
         (list 'check (fn (input result)
@@ -158,7 +158,7 @@ A result can have the right shape and still exceed the request’s limit.
 The JSON Schema uses the same names, minima, and required fields as the
 validator.
 
-```rbel code=integer-record-schema pending
+```rbel code=integer-record-schema
 (def std/json/schema/integer-record-schema (fields)
   (list 'object
     '("type" "object")
@@ -177,7 +177,7 @@ validator.
              (keep (fn (field) (get 'required (cdr field))) fields))))))
 ```
 
-```rbel example=integer-record-schema pending
+```rbel example=integer-record-schema
 (std/field (cdr (std/json/schema/integer-record-schema
   '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0)))))
   "required")

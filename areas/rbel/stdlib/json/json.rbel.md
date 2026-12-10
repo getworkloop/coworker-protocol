@@ -12,7 +12,7 @@ JSON is defined by JavaScript / ECMAScript, so when we talk about JSON, we'll de
 
 We use `std/json/schema` to describe how values enter and leave JSON. We'll load this up front so we can use it throughout.
 
-```rbel code=json-schema-dependency pending
+```rbel code=json-schema-dependency
 (load "schema.rbel.md")
 ```
 
@@ -80,7 +80,7 @@ Whitespace with no following value leaves no next character.
 
 OK. Now, let's take those strings and start making them RBel Data. We'll start with the constant-y kinds of values.
 
-```rbel code=json-decode pending
+```rbel code=json-decode
 (def std/json/reader/literal (text)
   (let text (std/json/reader/skip-whitespace text)
     (if (= text "true") t
@@ -91,21 +91,21 @@ OK. Now, let's take those strings and start making them RBel Data. We'll start w
 
 JSON `true` becomes RBel `t`.
 
-```rbel example=decode-json-literals pending
+```rbel example=decode-json-literals
 (std/json/reader/literal "true")
 => t
 ```
 
 JSON `false` becomes `nil`, even when whitespace comes before it.
 
-```rbel example=decode-json-literals-2 pending
+```rbel example=decode-json-literals-2
 (std/json/reader/literal "  false")
 => nil
 ```
 
 JSON `null` also becomes `nil`.
 
-```rbel example=decode-json-literals-3 pending
+```rbel example=decode-json-literals-3
 (std/json/reader/literal "null")
 => nil
 ```
@@ -120,7 +120,7 @@ backspace and form feed; the first 32 entries are the JSON control characters.
 These lookups depend on that table order. Once RBel has general Unicode
 character operations, use those instead.
 
-```rbel code=json-string-reader pending
+```rbel code=json-string-reader
 (def std/json/reader/control-character? (character)
   (let position (pos character chars caris)
     (and position (< position 33))))
@@ -138,7 +138,7 @@ character operations, use those instead.
 
 Read one ordinary or escaped character and return the remaining input.
 
-```rbel code=json-string-character pending
+```rbel code=json-string-character
 (def std/json/reader/string-character (text)
   (let character (car text)
     (if (id character (car "\\"))
@@ -153,7 +153,7 @@ Read one ordinary or escaped character and return the remaining input.
 
 Read characters until the closing quote, then return the string and remaining input.
 
-```rbel code=json-string pending
+```rbel code=json-string
 (def std/json/reader/string (text)
   (if (no (and text (id (car text) (car "\""))))
       (err 'invalid-json-string))
@@ -169,49 +169,49 @@ Read characters until the closing quote, then return the string and remaining in
 
 Reading a string returns its value and the input that follows it.
 
-```rbel example=json-string-reader pending
+```rbel example=json-string-reader
 (std/json/reader/string "\"hello\",")
 => ("hello" ",")
 ```
 
 An escaped quote belongs to the string; the closing quote ends it.
 
-```rbel example=json-string-reader-2 pending
+```rbel example=json-string-reader-2
 (std/json/reader/string "\"say \\\"hi\\\"\" ]")
 => ("say \"hi\"" " ]")
 ```
 
 The newline escape becomes a newline character.
 
-```rbel example=json-string-reader-3 pending
+```rbel example=json-string-reader-3
 (= (car (std/json/reader/string "\"a\\nb\"")) (list \a \lf \b))
 => t
 ```
 
 The first character in the current character table is a control character.
 
-```rbel example=json-string-reader-4 pending
+```rbel example=json-string-reader-4
 (std/json/reader/control-character? (car (nth 1 chars)))
 => t
 ```
 
 An ordinary letter is not a control character.
 
-```rbel example=json-string-reader-5 pending
+```rbel example=json-string-reader-5
 (std/json/reader/control-character? \a)
 => nil
 ```
 
 The `b` escape represents backspace.
 
-```rbel example=json-string-reader-6 pending
+```rbel example=json-string-reader-6
 (charn (std/json/reader/string-escape \b))
 => 8
 ```
 
 The `f` escape represents form feed.
 
-```rbel example=json-string-reader-7 pending
+```rbel example=json-string-reader-7
 (charn (std/json/reader/string-escape \f))
 => 12
 ```
@@ -220,7 +220,7 @@ The `f` escape represents form feed.
 
 Now numbers.
 
-```rbel code=json-number-reader pending
+```rbel code=json-number-reader
 (def std/json/reader/digit? (character)
   (in character \0 \1 \2 \3 \4 \5 \6 \7 \8 \9))
 
@@ -254,21 +254,21 @@ Now numbers.
 
 The scanner stops at the comma following an integer.
 
-```rbel example=json-number-reader pending
+```rbel example=json-number-reader
 (std/json/reader/number-end "42,")
 => ","
 ```
 
 A negative fraction and its exponent are consumed together, leaving the closing bracket.
 
-```rbel example=json-number-reader-2 pending
+```rbel example=json-number-reader-2
 (std/json/reader/number-end "-0.5e+10]")
 => "]"
 ```
 
 An uppercase exponent with a negative sign is also part of the number.
 
-```rbel example=json-number-reader-3 pending
+```rbel example=json-number-reader-3
 (std/json/reader/number-end "1E-400}")
 => "}"
 ```
@@ -279,7 +279,7 @@ Number conversion does not yet limit exponent size. A short input with a very
 large exponent can require excessive work, so this needs a limit before the
 reader handles untrusted input.
 
-```rbel code=json-number-value pending
+```rbel code=json-number-value
 (def std/json/reader/number (text)
   (withs (remaining (std/json/reader/number-end text)
           spelling (first (- (len text) (len remaining)) text)
@@ -295,28 +295,28 @@ reader handles untrusted input.
 
 An integer becomes an RBel number, with the following comma left for the enclosing reader.
 
-```rbel example=json-number-value pending
+```rbel example=json-number-value
 (std/json/reader/number "42,")
 => (42 ",")
 ```
 
 A negative decimal becomes an exact rational number.
 
-```rbel example=json-number-value-2 pending
+```rbel example=json-number-value-2
 (std/json/reader/number "-1.25]")
 => (-5/4 "]")
 ```
 
 A negative exponent scales the decimal down.
 
-```rbel example=json-number-value-3 pending
+```rbel example=json-number-value-3
 (std/json/reader/number "6.25e-2}")
 => (1/16 "}")
 ```
 
 A positive exponent scales the decimal up.
 
-```rbel example=json-number-value-4 pending
+```rbel example=json-number-value-4
 (std/json/reader/number "1.2E+2")
 => (120 nil)
 ```
@@ -325,7 +325,7 @@ A positive exponent scales the decimal up.
 
 The reader matches literal text and leaves any following input for its caller.
 
-```rbel code=json-composite-reader pending
+```rbel code=json-composite-reader
 (def std/json/reader/literal-value (text spelling value)
   (if (= (first (len spelling) text) spelling)
       (list value (drop (len spelling) text))
@@ -335,7 +335,7 @@ The reader matches literal text and leaves any following input for its caller.
 The first character tells us what kind of JSON value follows. We keep that
 kind long enough to distinguish `false` from `null`.
 
-```rbel code=json-value-kind pending
+```rbel code=json-value-kind
 (def std/json/reader/kind (character)
   (if (id character (car "\"")) "string"
       (id character \[) "array"
@@ -346,19 +346,19 @@ kind long enough to distinguish `false` from `null`.
       (err "Expected a JSON value")))
 ```
 
-```rbel example=json-value-kind-boolean pending
+```rbel example=json-value-kind-boolean
 (std/json/reader/kind \f)
 => "boolean"
 ```
 
-```rbel example=json-value-kind-null pending
+```rbel example=json-value-kind-null
 (std/json/reader/kind \n)
 => "null"
 ```
 
 Each kind delegates to the reader that knows how to consume it.
 
-```rbel code=json-read-kind pending
+```rbel code=json-read-kind
 (def std/json/reader/read-kind (kind text schema conversion)
   (if (= kind "string") (std/json/reader/string text)
       (= kind "array") (std/json/reader/array text schema conversion)
@@ -372,7 +372,7 @@ Each kind delegates to the reader that knows how to consume it.
 Reading a value combines those steps, checks its schema, and applies any
 `on-read` conversion.
 
-```rbel code=json-read-value pending
+```rbel code=json-read-value
 (def std/json/reader/value (text (o schema) (o conversion))
   (let text (std/json/reader/skip-whitespace text)
     (if (no text) (err "Expected a JSON value"))
@@ -390,7 +390,7 @@ Reading a value combines those steps, checks its schema, and applies any
 
 An array begins with an opening bracket. An immediate closing bracket represents an empty list.
 
-```rbel code=json-read-array pending
+```rbel code=json-read-array
 (def std/json/reader/array (text (o schema) (o conversion))
   (let remaining (std/json/reader/skip-whitespace (cdr text))
     (if (and remaining (id (car remaining) \]))
@@ -401,7 +401,7 @@ An array begins with an opening bracket. An immediate closing bracket represents
 
 Otherwise, read each value and continue at a comma or finish at the closing bracket.
 
-```rbel code=json-read-array-items pending
+```rbel code=json-read-array-items
 (def std/json/reader/array-items (text (o schema) (o conversion))
   (let (value remaining) (std/json/reader/value text schema conversion)
     (set remaining (std/json/reader/skip-whitespace remaining))
@@ -415,14 +415,14 @@ Otherwise, read each value and continue at a comma or finish at the closing brac
 
 An array becomes a list; the comma after its closing bracket remains unread.
 
-```rbel example=json-composite-reader pending
+```rbel example=json-composite-reader
 (std/json/reader/value "[1, true, null],")
 => ((1 t nil) ",")
 ```
 
 An empty array becomes `nil`.
 
-```rbel example=json-composite-reader-3 pending
+```rbel example=json-composite-reader-3
 (std/json/reader/value "[]")
 => (nil nil)
 ```
@@ -431,7 +431,7 @@ An empty array becomes `nil`.
 
 An object begins with an opening brace. An immediate closing brace represents an empty record.
 
-```rbel code=json-read-object pending
+```rbel code=json-read-object
 (def std/json/reader/object (text (o schema) (o conversion))
   (let remaining (std/json/reader/skip-whitespace (cdr text))
     (if (and remaining (id (car remaining) \}))
@@ -441,7 +441,7 @@ An object begins with an opening brace. An immediate closing brace represents an
 
 Each field has a string key, a colon, and a value. A property schema and separate conversion rules guide how that value is read.
 
-```rbel code=json-read-object-key pending
+```rbel code=json-read-object-key
 (def std/json/reader/object-key (text)
   (let text (std/json/reader/skip-whitespace text)
     (if (and text (id (car text) (car "\"")))
@@ -451,14 +451,14 @@ Each field has a string key, a colon, and a value. A property schema and separat
 
 Reading the key leaves the colon and value for the next step.
 
-```rbel example=json-read-object-key pending
+```rbel example=json-read-object-key
 (std/json/reader/object-key "\"name\" : 1")
 => ("name" " : 1")
 ```
 
 A colon separates the key from its value.
 
-```rbel code=json-read-object-colon pending
+```rbel code=json-read-object-colon
 (def std/json/reader/after-object-colon (text)
   (let text (std/json/reader/skip-whitespace text)
     (if (and text (id (car text) \:))
@@ -466,7 +466,7 @@ A colon separates the key from its value.
         (err "Expected a colon after the object key"))))
 ```
 
-```rbel example=json-read-object-colon pending
+```rbel example=json-read-object-colon
 (std/json/reader/after-object-colon " : 1")
 => " 1"
 ```
@@ -474,7 +474,7 @@ A colon separates the key from its value.
 The field reader combines the key and value, using any property schema
 and conversion for that key.
 
-```rbel code=json-read-object-field pending
+```rbel code=json-read-object-field
 (def std/json/reader/object-field (text (o schema) (o conversion))
   (withs ((key remaining) (std/json/reader/object-key text)
           value-text (std/json/reader/after-object-colon remaining)
@@ -486,14 +486,14 @@ and conversion for that key.
 
 The field reader returns the key and value together, followed by the remaining input.
 
-```rbel example=json-read-object-field pending
+```rbel example=json-read-object-field
 (std/json/reader/object-field "\"name\":\"Ada\", \"active\":true")
 => (("name" "Ada") ", \"active\":true")
 ```
 
 After a field, a closing brace finishes the object; a comma introduces another field.
 
-```rbel code=json-read-object-items pending
+```rbel code=json-read-object-items
 (def std/json/reader/object-items (text (o schema) (o conversion))
   (withs ((field remaining) (std/json/reader/object-field text schema conversion)
           remaining (std/json/reader/skip-whitespace remaining))
@@ -507,14 +507,14 @@ After a field, a closing brace finishes the object; a comma introduces another f
 
 An object becomes a record, and its nested array becomes a list.
 
-```rbel example=json-composite-reader-2 pending
+```rbel example=json-composite-reader-2
 (std/json/reader/value "{\"name\":\"Ada\",\"scores\":[1,2]}")
 => ((("name" "Ada") ("scores" (1 2))) nil)
 ```
 
 An empty object also becomes `nil`.
 
-```rbel example=json-composite-reader-4 pending
+```rbel example=json-composite-reader-4
 (std/json/reader/value "{}")
 => (nil nil)
 ```
@@ -523,7 +523,7 @@ An empty object also becomes `nil`.
 
 OK, let's combine all of them into our final decoder.
 
-```rbel code=implementation-for-std/json/decode pending
+```rbel code=implementation-for-std/json/decode
 (def std/json/decode (text (o schema) (o conversion))
   (std/json/schema/check schema)
   (let (value remaining) (std/json/reader/value text schema conversion)
@@ -534,77 +534,77 @@ OK, let's combine all of them into our final decoder.
 
 The decoder reads nested arrays and converts `false` to `nil`.
 
-```rbel example=decode-json-composite pending
+```rbel example=decode-json-composite
 (std/json/decode "[1, [2, 3], false]")
 => (1 (2 3) nil)
 ```
 
 Object fields retain their string keys, and array values become lists.
 
-```rbel example=decode-json-composite-2 pending
+```rbel example=decode-json-composite-2
 (std/json/decode "{\"name\":\"Ada\",\"scores\":[1,2]}")
 => (("name" "Ada") ("scores" (1 2)))
 ```
 
 A trailing comma in an array is invalid.
 
-```rbel example=decode-json-composite-3 pending
+```rbel example=decode-json-composite-3
 (onerr 'invalid (std/json/decode "[1,]"))
 => invalid
 ```
 
 An object key must be followed by a colon.
 
-```rbel example=decode-json-composite-4 pending
+```rbel example=decode-json-composite-4
 (onerr 'invalid (std/json/decode "{\"name\" \"Ada\"}"))
 => invalid
 ```
 
 A complete JSON value cannot be followed by other non-whitespace text.
 
-```rbel example=decode-json-composite-5 pending
+```rbel example=decode-json-composite-5
 (onerr 'invalid (std/json/decode "[1] trailing"))
 => invalid
 ```
 
 The decoder reads an integer.
 
-```rbel example=decode-json-number pending
+```rbel example=decode-json-number
 (std/json/decode "42")
 => 42
 ```
 
 Leading and trailing whitespace are allowed around a negative decimal.
 
-```rbel example=decode-json-number-2 pending
+```rbel example=decode-json-number-2
 (std/json/decode "  -1.25  ")
 => -5/4
 ```
 
 A negative exponent scales the decoded number down.
 
-```rbel example=decode-json-number-3 pending
+```rbel example=decode-json-number-3
 (std/json/decode "6.25e-2")
 => 1/16
 ```
 
 A positive exponent scales the decoded number up.
 
-```rbel example=decode-json-number-4 pending
+```rbel example=decode-json-number-4
 (std/json/decode "1.2E+2")
 => 120
 ```
 
 The decoder returns the contents of a JSON string.
 
-```rbel example=decode-json-string pending
+```rbel example=decode-json-string
 (std/json/decode "\"hello\"")
 => "hello"
 ```
 
 Whitespace around a JSON string is ignored.
 
-```rbel example=decode-json-string-2 pending
+```rbel example=decode-json-string-2
 (std/json/decode "  \"hello\"  ")
 => "hello"
 ```
@@ -613,21 +613,21 @@ Whitespace around a JSON string is ignored.
 
 A JSON string becomes an RBel string.
 
-```rbel example=decode-json pending
+```rbel example=decode-json
 (std/json/decode "\"hello\"")
 => "hello"
 ```
 
 A JSON array becomes an RBel list.
 
-```rbel example=decode-json-2 pending
+```rbel example=decode-json-2
 (std/json/decode "[1,2,3]")
 => (1 2 3)
 ```
 
 A field can be looked up in the record produced from an object.
 
-```rbel example=decode-json-3 pending
+```rbel example=decode-json-3
 (std/field (std/json/decode "{\"name\":\"Ada\"}") "name")
 => "Ada"
 ```
@@ -638,14 +638,14 @@ RBel, by design, has very few primitive value types. We do not want to implement
 
 Without a schema, JSON `false` becomes `nil`.
 
-```rbel example=schema-guided-boolean pending
+```rbel example=schema-guided-boolean
 (std/json/decode "false")
 => nil
 ```
 
 Without a schema, JSON `null` also becomes `nil`.
 
-```rbel example=schema-guided-boolean-2 pending
+```rbel example=schema-guided-boolean-2
 (std/json/decode "null")
 => nil
 ```
@@ -656,21 +656,21 @@ Rather than leave coworkers [[yolo]]-ing a type, when we read the value in, it's
 
 A boolean schema rejects JSON `null` before the distinction is lost.
 
-```rbel example=schema-guided-values pending
+```rbel example=schema-guided-values
 (onerr 'mismatch (std/json/decode "null" (std/json/schema/boolean)))
 => mismatch
 ```
 
 A null schema likewise rejects JSON `false`.
 
-```rbel example=schema-guided-values-2 pending
+```rbel example=schema-guided-values-2
 (onerr 'mismatch (std/json/decode "false" (std/json/schema/null)))
 => mismatch
 ```
 
 Unsupported constraints are reported even when the input omits the property.
 
-```rbel example=schema-unsupported-property pending
+```rbel example=schema-unsupported-property
 (onerr 'unsupported
   (std/json/decode "{}"
     '(("properties" (("count" (("minimum" 1))))))))
@@ -679,7 +679,7 @@ Unsupported constraints are reported even when the input omits the property.
 
 An externally supplied schema can describe a boolean without constructors.
 
-```rbel example=schema-external-boolean pending
+```rbel example=schema-external-boolean
 (std/json/decode "true" '(("type" "boolean")))
 => t
 ```
@@ -693,7 +693,7 @@ fails.
 Conversion rules are separate from schemas. They can transform a value,
 each array item, or named object properties.
 
-```rbel code=json-conversion-rules pending
+```rbel code=json-conversion-rules
 (def std/json/conversion/on-read (callback)
   (list (list 'on-read callback)))
 
@@ -709,7 +709,7 @@ each array item, or named object properties.
 
 A separate `on-read` callback converts a boolean `false` to `disabled`.
 
-```rbel example=schema-guided-boolean-3 pending
+```rbel example=schema-guided-boolean-3
 (withs (schema (std/json/schema/boolean)
         conversion (std/json/conversion/on-read
                      (fn (value) (if value 'enabled 'disabled))))
@@ -719,7 +719,7 @@ A separate `on-read` callback converts a boolean `false` to `disabled`.
 
 The item schema describes each boolean; a separate conversion applies to each array element.
 
-```rbel example=schema-guided-values-3 pending
+```rbel example=schema-guided-values-3
 (withs (schema (std/json/schema/array (std/json/schema/boolean))
         conversion (std/json/conversion/items
                      (std/json/conversion/on-read
@@ -730,7 +730,7 @@ The item schema describes each boolean; a separate conversion applies to each ar
 
 The property schema describes the field; a separate conversion transforms its value.
 
-```rbel example=schema-guided-values-4 pending
+```rbel example=schema-guided-values-4
 (withs (schema (std/json/schema/object
                 (list (list "active" (std/json/schema/boolean))))
         conversion (std/json/conversion/properties
