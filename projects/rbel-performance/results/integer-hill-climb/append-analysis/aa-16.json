@@ -1,0 +1,152 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860735553694000,
+    "values": {
+      "append-13": "0.000061584",
+      "append-14": "0.000129458",
+      "append-99": "0.004278250",
+      "append-512": "0.000124750",
+      "append-513": "0.000112500",
+      "map-constant-99": "0.008560958"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860735657573000,
+    "values": {
+      "append-13": "0.000104125",
+      "append-14": "0.000132292",
+      "append-99": "0.004267958",
+      "append-512": "0.000094750",
+      "append-513": "0.000116709",
+      "map-constant-99": "0.008760500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860735760782000,
+    "values": {
+      "append-13": "0.000059042",
+      "append-14": "0.000104000",
+      "append-99": "0.004314625",
+      "append-512": "0.000111125",
+      "append-513": "0.000114250",
+      "map-constant-99": "0.008765625"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860735864497000,
+    "values": {
+      "append-13": "0.000060417",
+      "append-14": "0.000093125",
+      "append-99": "0.004523666",
+      "append-512": "0.000095333",
+      "append-513": "0.000117291",
+      "map-constant-99": "0.008567709"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860735970144000,
+    "values": {
+      "append-13": "0.000059541",
+      "append-14": "0.000090709",
+      "append-99": "0.004042375",
+      "append-512": "0.000092709",
+      "append-513": "0.000111333",
+      "map-constant-99": "0.008612500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860736074522000,
+    "values": {
+      "append-13": "0.000072667",
+      "append-14": "0.000097375",
+      "append-99": "0.004265000",
+      "append-512": "0.000095500",
+      "append-513": "0.000110333",
+      "map-constant-99": "0.008690208"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860736178752000,
+    "values": {
+      "append-13": "0.000063084",
+      "append-14": "0.000091625",
+      "append-99": "0.004210125",
+      "append-512": "0.000101875",
+      "append-513": "0.000119875",
+      "map-constant-99": "0.008639958"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860736284660000,
+    "values": {
+      "append-13": "0.000067750",
+      "append-14": "0.000097042",
+      "append-99": "0.004648750",
+      "append-512": "0.000102333",
+      "append-513": "0.000121666",
+      "map-constant-99": "0.008527584"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860736391813000,
+    "values": {
+      "append-13": "0.000071667",
+      "append-14": "0.000098250",
+      "append-99": "0.004534833",
+      "append-512": "0.000103459",
+      "append-513": "0.000142709",
+      "map-constant-99": "0.008555167"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/tmp/rbel-integer-candidate-review-final",
+    "time_ns": 1796860736499053000,
+    "values": {
+      "append-13": "0.000062333",
+      "append-14": "0.000096583",
+      "append-99": "0.004475292",
+      "append-512": "0.000100666",
+      "append-513": "0.000115958",
+      "map-constant-99": "0.008663084"
+    },
+    "stderr": ""
+  }
+]
