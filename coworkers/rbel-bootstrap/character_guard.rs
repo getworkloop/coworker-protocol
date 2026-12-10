@@ -2,9 +2,14 @@
 //! This module does not itself change lookup behavior.
 use super::{identical, list, proper_list, structurally_equal, symbol, text_value, Rc, Value};
 use crate::Pair;
+use std::cell::{Cell, Ref, RefCell};
 use std::collections::{HashMap, HashSet};
 
 const LIMIT: usize = 65_536;
+
+// Bel pairs can be shared by evaluators on the same thread. A watched globe
+// write invalidates every evaluator's cached view of its bindings.
+thread_local! { static GLOBE_REVISION: Cell<u64> = const { Cell::new(0) }; }
 
 // These are mutable program data, not definitions of get/gets. The character
 // table is checked separately by the materializer before any change.
@@ -12,7 +17,7 @@ fn live_data(name: &str) -> bool {
     matches!(name, "chars" | "bbuf" | "cbuf" | "ins" | "outs" | "err" | "lock")
 }
 
-fn bindings(mut globe: Value) -> Option<HashMap<Rc<str>, Value>> {
+fn collect_bindings(mut globe: Value, watch: bool) -> Option<HashMap<Rc<str>, Value>> {
     let mut found = HashMap::new();
     let mut seen = HashSet::new();
     for _ in 0..LIMIT {
@@ -20,8 +25,10 @@ fn bindings(mut globe: Value) -> Option<HashMap<Rc<str>, Value>> {
             Value::Nil => return Some(found),
             Value::Pair(link) => {
                 if !seen.insert(Rc::as_ptr(&link)) { return None; }
+                if watch { link.character_watch.set(link.character_watch.get() | 12); }
                 let (cell, tail) = link.borrow().clone();
                 let Value::Pair(cell) = cell else { return None };
+                if watch { cell.character_watch.set(cell.character_watch.get() | 12); }
                 let (key, value) = cell.borrow().clone();
                 if let Value::Symbol(key) = key { found.entry(key).or_insert(value); }
                 globe = tail;
@@ -31,6 +38,8 @@ fn bindings(mut globe: Value) -> Option<HashMap<Rc<str>, Value>> {
     }
     None
 }
+
+fn bindings(globe: Value) -> Option<HashMap<Rc<str>, Value>> { collect_bindings(globe, false) }
 
 // Preserve the exact children of each reachable pair. Comparing these to live
 // children detects in-place edits without relying on AOT-only mutation epochs.
@@ -53,6 +62,8 @@ pub(super) struct CharacterGuard {
     materialized: HashSet<char>,
     watched: HashMap<*const Pair, Rc<Pair>>,
     pending: HashMap<*const Pair, Pending>,
+    scan_bindings: RefCell<Option<(u64, HashMap<Rc<str>, Value>)>>,
+    scan_plan: RefCell<Option<(Value, u64, u64, bool)>>,
 }
 
 struct Pending {
@@ -125,11 +136,25 @@ impl CharacterGuard {
             cursor = tail;
         }
         Some(Self { globe, marker, source_marker, expected, absent, nodes, table, table_nodes,
-                    rows: Vec::new(), materialized: HashSet::new(), watched, pending: HashMap::new() })
+                    rows: Vec::new(), materialized: HashSet::new(), watched, pending: HashMap::new(),
+                    scan_bindings: RefCell::new(None), scan_plan: RefCell::new(None) })
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    fn scan_bindings(&self) -> Option<Ref<'_, HashMap<Rc<str>, Value>>> {
+        let revision = GLOBE_REVISION.with(Cell::get);
+        if self.scan_bindings.borrow().as_ref().is_none_or(|(seen, _)| *seen != revision) {
+            let current = collect_bindings(self.globe.clone(), true)?;
+            *self.scan_bindings.borrow_mut() = Some((revision, current));
+        }
+        Some(Ref::map(self.scan_bindings.borrow(), |cached| &cached.as_ref().unwrap().1))
     }
 
     pub(super) fn note_write(pair: &Pair, head: bool) {
         let mask = if head { 1 } else { 2 };
+        if pair.character_watch.get() & (mask << 2) != 0 {
+            GLOBE_REVISION.with(|revision| revision.set(revision.get().wrapping_add(1)));
+        }
         if pair.character_watch.get() & mask != 0 {
             pair.character_revision.set(pair.character_revision.get().wrapping_add(1));
         }
@@ -301,7 +326,7 @@ impl CharacterGuard {
             }
             true
         }
-        let Some(bel_globals) = bindings(self.globe.clone()) else { return false };
+        let Some(bel_globals) = self.scan_bindings() else { return false };
         let mut pending = vec![(source.clone(), false, HashSet::new()), (arguments.clone(), false, HashSet::new())];
         let mut data_seen = HashSet::new();
         let mut closure_seen = HashSet::new();
@@ -380,7 +405,20 @@ impl CharacterGuard {
 
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     pub(super) fn avoids_compiled_lookup(&self, value: &Value, globals: &super::GlobalBindings) -> bool {
-        let Some(bel_globals) = bindings(self.globe.clone()) else { return false };
+        let revision = GLOBE_REVISION.with(Cell::get);
+        if let Some((plan, seen, host_revision, result)) = self.scan_plan.borrow().as_ref() {
+            if *seen == revision && *host_revision == globals.revision && identical(plan, value) {
+                return *result;
+            }
+        }
+        let result = self.scan_compiled_lookup(value, globals);
+        *self.scan_plan.borrow_mut() = Some((value.clone(), GLOBE_REVISION.with(Cell::get), globals.revision, result));
+        result
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    fn scan_compiled_lookup(&self, value: &Value, globals: &super::GlobalBindings) -> bool {
+        let Some(bel_globals) = self.scan_bindings() else { return false };
         let mut pending = vec![value.clone()];
         let mut pairs = HashSet::new();
         let mut closures = HashSet::new();
@@ -397,6 +435,9 @@ impl CharacterGuard {
                     if let Some(bound) = bel_globals.get(&name) { pending.push(bound.clone()); }
                 }
                 Value::Pair(pair) if pairs.insert(Rc::as_ptr(&pair)) => {
+                    // A cached decision is valid only until any traversed
+                    // syntax or data pair changes, even in another evaluator.
+                    pair.character_watch.set(pair.character_watch.get() | 12);
                     let (head, tail) = pair.borrow().clone(); pending.push(head); pending.push(tail);
                 }
                 Value::Closure(closure) if closures.insert(Rc::as_ptr(&closure)) => {
@@ -557,6 +598,59 @@ fn ordinary_stack(mut stack: Value, marker: &Value, source_marker: Option<&Value
 mod tests {
     use super::*;
     use super::super::list;
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    #[test]
+    fn cached_scan_bindings_follow_shared_globe_writes_and_malformed_spines() {
+        let (first, globe, marker, _) = fixture();
+        let second = CharacterGuard::capture(globe.clone(), marker, None).unwrap();
+        let Value::Pair(link) = &globe else { unreachable!() };
+        let Value::Pair(cell) = link.borrow().0.clone() else { unreachable!() };
+        let old = cell.borrow().1.clone();
+        assert!(identical(first.scan_bindings().unwrap().get("get").unwrap(), &old));
+        assert!(identical(second.scan_bindings().unwrap().get("get").unwrap(), &old));
+        let replacement = symbol("replacement");
+        cell.borrow_mut().1 = replacement.clone();
+        CharacterGuard::note_write(&cell, false);
+        assert!(identical(first.scan_bindings().unwrap().get("get").unwrap(), &replacement));
+        assert!(identical(second.scan_bindings().unwrap().get("get").unwrap(), &replacement));
+        cell.borrow_mut().0 = symbol("renamed");
+        CharacterGuard::note_write(&cell, true);
+        assert!(!first.scan_bindings().unwrap().contains_key("get"));
+        assert!(second.scan_bindings().unwrap().contains_key("renamed"));
+        link.borrow_mut().1 = globe.clone();
+        CharacterGuard::note_write(link, false);
+        assert!(first.scan_bindings().is_none());
+        assert!(second.scan_bindings().is_none());
+        link.borrow_mut().1 = Value::Nil; // break the test's cycle
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    #[test]
+    fn cached_plan_scan_rechecks_mutated_syntax_and_global_aliases() {
+        let (guard, globe, _, _) = fixture();
+        let mut globals = super::super::GlobalBindings::default();
+        let plan = list([symbol("unbound")]);
+        assert!(guard.avoids_compiled_lookup(&plan, &globals));
+        assert!(guard.avoids_compiled_lookup(&plan, &globals));
+        let Value::Pair(pair) = &plan else { unreachable!() };
+        pair.borrow_mut().0 = symbol("get");
+        CharacterGuard::note_write(pair, true);
+        assert!(!guard.avoids_compiled_lookup(&plan, &globals));
+
+        let alias_plan = list([symbol("alias")]);
+        assert!(guard.avoids_compiled_lookup(&alias_plan, &globals));
+        globals.insert(Rc::from("alias"), guard.binding("get").unwrap());
+        assert!(!guard.avoids_compiled_lookup(&alias_plan, &globals));
+
+        let bel_alias = list([symbol("later")]);
+        assert!(guard.avoids_compiled_lookup(&bel_alias, &globals));
+        let Value::Pair(link) = &globe else { unreachable!() };
+        let old_tail = link.borrow().1.clone();
+        link.borrow_mut().1 = Value::pair(Value::pair(symbol("later"), guard.binding("get").unwrap()), old_tail);
+        CharacterGuard::note_write(link, false);
+        assert!(!guard.avoids_compiled_lookup(&bel_alias, &globals));
+    }
 
     #[test]
     fn finite_stream_bits_compare_long_and_cyclic_rows_without_declining() {
