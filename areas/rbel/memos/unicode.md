@@ -1,8 +1,20 @@
 # Unicode in RBel
 
-RBel represents text as lists of characters. Characters can represent Unicode scalar values and unpaired surrogate code points; document source is read as UTF-8. A scalar value is not always a user-perceived character: an accented letter may contain a base letter and a combining mark.
+RBel represents text as lists of characters and supports characters from languages around the world. The initial `chars` table includes Latin-1 characters; RBel can also represent Unicode code points beyond that table. Characters can represent Unicode scalar values and unpaired surrogate code points; document source is read as UTF-8. A scalar value is not always a user-perceived character: an accented letter may contain a base letter and a combining mark.
 
-See [characters and code points](../characters.rbel.md) for constructing and inspecting Unicode code points, including unpaired surrogates retained in RBel strings.
+## Characters and code points
+
+`rbel/char-from-codepoint` constructs a character from an integer between 0 and 1,114,111 (U+10FFFF). Negative, nonintegral, and out-of-range values are errors. `rbel/char-codepoint` returns a character's code point as an integer.
+
+```rbel
+(rbel/integer/to-text
+  (rbel/char-codepoint (rbel/char-from-codepoint (rbel/integer/from-text "128512"))))
+=> "128512"
+```
+
+Surrogate code points U+D800 through U+DFFF can also be retained and inspected as RBel characters, including in strings. They are not Unicode scalar values and cannot be encoded as ordinary UTF-8, so a text output or host boundary requiring UTF-8 can report an error.
+
+With the standard `chars` table, two-argument `get` and `gets` can obtain stable, mutable entries for Unicode scalars on demand. The entries are cached separately; traversing `chars` or using an optional comparison function sees only its physical entries. Character ordering and `charn` follow Bel's physical table, not Unicode code-point order. Use the code point operations above when working beyond that table.
 
 ## I/O and JSON
 
