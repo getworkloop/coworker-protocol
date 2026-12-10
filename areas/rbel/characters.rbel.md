@@ -1,9 +1,10 @@
 # Characters and code points
 
-RBel programs can construct and inspect characters by Unicode code point. These
-operations accept and return integers, including compact integers for large
-code points. They operate on RBel characters; a string is a list of those
-characters.
+RBel supports characters from languages around the world, including Unicode
+characters beyond the initial `chars` table. Programs can construct and inspect
+characters by Unicode code point, including unpaired surrogates. These operations
+accept and return integers, including compact integers for large code points.
+An RBel string is a list of characters.
 
 `rbel/char-from-codepoint` accepts an integer from 0 through 1,114,111
 (U+10FFFF). It reports an error for negative, nonintegral, or out-of-range
