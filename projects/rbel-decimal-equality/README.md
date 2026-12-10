@@ -20,14 +20,9 @@ and five; other fractions cannot equal a finite decimal. Zero signs compare
 equally. Exponent arithmetic uses decimal strings rather than machine-sized
 integers, so equivalent spellings with very large exponents can be compared.
 
-This is not ready to merge. Decimal arithmetic, ordering, normal printing,
-and JSON integration are not implemented. Unsupported arithmetic and printing
-should signal rather than return an incorrect result. This branch updates the
-reader/printer source guard after checking that compact candidates take the
-public path and that whole-number fast paths validate their operands. Focused
-tests cover decimal operations and the reader and accumulator paths. Further
-review and performance checks are needed. Optimization-disabled validation of
-the underlying integer equality branch also remains incomplete.
+The equality prototype has since been merged. Exact arithmetic, ordering,
+printing, and live numeric components are covered by the arithmetic work in
+`areas/rbel/exact-arithmetic.rbel.md`. JSON reader integration is separate.
 
 To run the focused Rust tests after building the test executable with the RBel
 bootstrap's `--test` option, run it with the filter

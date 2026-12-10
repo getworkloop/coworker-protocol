@@ -1037,8 +1037,7 @@ The schema selects how to turn an RBel value into a JSON value.
         (= type "boolean")
         (if (id value t) t (no value) 'false (err 'json-schema-mismatch))
         (= type "integer")
-        (if (rbel/integer/compact? value) (list 'number (rbel/integer/to-text value))
-            (int value) value
+        (if (int value) (std/json/writer/integer value)
             (err 'json-schema-mismatch))
         (= type "number")
         (std/json/writer/number value)
@@ -1059,9 +1058,15 @@ prime factors other than 2 and 5. Scale it to an integer and place the decimal
 point in its JSON spelling.
 
 ```rbel code=json-encode-number
-(def std/json/writer/number (value)
-  (if (rbel/integer/compact? value)
+(def std/json/writer/integer (value)
+  (if (or (rbel/integer/compact? value) (rbel/decimal/compact? value)
+          (rbel/exact/native? value))
       (list 'number (rbel/integer/to-text value))
+      value))
+
+(def std/json/writer/number (value)
+  (if (int value)
+      (std/json/writer/integer value)
       (std/json/writer/ordinary-number value)))
 
 (def std/json/writer/ordinary-number (value)
@@ -1193,6 +1198,21 @@ schema accepts only integers.
         text (std/json/encode '(2 -1/8 1/20) schema))
   (list text (std/json/decode text schema)))
 => ("[2,-0.125,0.05]" (2 -1/8 1/20))
+```
+
+Integral results use the same JSON spelling across ordinary, compact decimal,
+and exact arithmetic representations, for both numeric schemas.
+
+```rbel example=json-encode-exact-integers
+(withs (integer-schema (list (std/json/schema/types/integer))
+        number-schema (list (std/json/schema/types/number))
+        exact (+ (rbel/decimal/from-text "1.0") 1)
+        decimal (rbel/decimal/from-text "-2.0"))
+  (list (std/json/encode exact integer-schema)
+        (std/json/encode exact number-schema)
+        (std/json/encode decimal integer-schema)
+        (std/json/encode decimal number-schema)))
+=> ("2" "2" "-2" "-2")
 ```
 
 ```rbel example=json-encode-nonterminating-number

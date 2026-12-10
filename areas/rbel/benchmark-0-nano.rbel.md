@@ -4,6 +4,27 @@ These cases do a small fixed amount of work, such as binding one call, taking an
 
 Run `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 0-nano` from the repository root.
 
+## Compact number recognition
+
+Recognize prepared compact integer and decimal values. Each sample includes
+the public evaluator and predicate call; it excludes construction. These are
+fixed-size checks whose intended target is nanoseconds.
+
+```rbel code
+(set bench/exact-nano-integer (rbel/integer/from-text "1000")
+     bench/exact-nano-decimal (rbel/decimal/from-text "0.25"))
+```
+
+```rbel id=exact-compact-integer-predicate example calls=1000
+(rbel/integer/compact? bench/exact-nano-integer)
+=> t
+```
+
+```rbel id=exact-compact-decimal-predicate example calls=1000
+(rbel/decimal/compact? bench/exact-nano-decimal)
+=> t
+```
+
 ## Repeated bootstrap closure calls
 
 Create one bootstrap closure and prepare its arguments before starting the clock. Call it 100,000 times in the same evaluator. Time the batch and report elapsed time per call. This targets the explicit host-call path that the first VM can lower.

@@ -1172,7 +1172,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-library.bel': 'ba8faf6fad2758a6aff682c89d3cf71a2dae56c80c227d459c15b73d3aa099f0',
     'areas/rbel/bootstrap-numeric.bel': '90031abb0109aa83ca1268187c1ac3e3f4c2f619614a17a52b403a7cd0c32fca',
     'areas/rbel/bootstrap-optimizer.bel': '6bd8790638c367d138c52351858840468c49817574edffe551319595f32ea7b8',
-    'areas/rbel/bootstrap-large-integers.bel': 'b2520c0131f1a399a94110d5efade84e8cb48a50981fea8e60dc7d882ce5b206',
+    'areas/rbel/bootstrap-large-integers.bel': '22904a483133da186a96a7d6c0816b844430478e044656d1209edab9541a8f96',
     'areas/rbel/bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
     'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
     'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',

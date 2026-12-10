@@ -374,7 +374,7 @@ impl Primitive {
         matches!(self, Self::Id | Self::Type | Self::Car | Self::Cdr | Self::Join)
     }
 
-    fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+    pub(super) fn call(self, evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
         if self == Self::CompactEqual {
             if args.len() > 1 {
                 let comparison = match args {
@@ -384,6 +384,7 @@ impl Primitive {
                 match comparison {
                     CompactComparison::NumericEqual => return Ok(Value::truth(true)),
                     CompactComparison::NumericDifferent => return Ok(Value::Nil),
+                    CompactComparison::ResourceLimit => return Err("exact arithmetic resource limit".into()),
                     CompactComparison::Equal if evaluator.trusted_bundled_dependencies_current() => return Ok(Value::truth(true)),
                     CompactComparison::Different if evaluator.trusted_bundled_dependencies_current() => return Ok(Value::Nil),
                     _ => {}
@@ -463,9 +464,9 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText => 1,
             Self::Coin => 0,
-            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership => 2,
+            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
         };
         if args.len() > arity {
@@ -610,6 +611,13 @@ impl Primitive {
             }
             Self::CompactIs => Ok(Value::truth(is_valid_compact(first))),
             Self::DecimalIs => Ok(Value::truth(is_valid_compact_decimal(first))),
+            Self::ExactIs => Ok(Value::truth(is_valid_exact(first))),
+            Self::ExactArithmetic => exact_arithmetic_call(evaluator, first, second),
+            Self::ExactFormat => Ok(super::text_value(&exact_format(first)?)),
+            Self::ExactPart => exact_part(evaluator, first, second),
+            Self::ExactCompare => exact_compare(first, second),
+            Self::ExactMaterialize => exact_materialize(evaluator, first),
+            Self::ExactDecimalText => exact_decimal_text(evaluator, first),
             Self::CompactCandidate => Ok(Value::truth(contains_compact_candidate(first))),
             Self::CompactMembership => Ok(Value::truth(membership_requires_public(first, second))),
             Self::Coin => {
@@ -750,6 +758,350 @@ fn compact_named(value: &Value, name: &str) -> bool {
 #[path = "decimal_equality.rs"]
 mod decimal_equality;
 
+// The kernel is also used by the conversion and dispatch work below.
+#[path = "exact_arithmetic.rs"]
+pub(super) mod exact_arithmetic;
+
+#[derive(Clone, Copy)]
+pub(super) enum ComponentSharing { Absolute, Inverse, IdentityNumerator }
+
+// Convert the representations already accepted by the runtime into exact
+// components. Ordinary numbers are mutable and can contain cyclic or invalid
+// lists, so validate every component rather than assuming bootstrap shape.
+fn exact_number(value: &Value, max_decimal_power: usize) -> Option<exact_arithmetic::Complex> {
+    use exact_arithmetic::{Complex, Rational};
+    fn unary_count(mut value: Value) -> Option<String> {
+        let mut seen = std::collections::HashSet::new();
+        let mut length = 0usize;
+        while let Value::Pair(pair) = value {
+            if !seen.insert(Rc::as_ptr(&pair)) { return None; }
+            let (head, tail) = pair.borrow().clone();
+            if !compact_named(&head, "t") { return None; }
+            length = length.checked_add(1)?;
+            value = tail;
+        }
+        matches!(value, Value::Nil).then(|| length.to_string())
+    }
+    fn component(value: &Value) -> Option<Rational> {
+        let [sign, numerator, denominator] = fields(value)?;
+        let negative = if compact_named(&sign, "-") { true }
+            else if compact_named(&sign, "+") { false } else { return None; };
+        Rational::from_parts(negative, &unary_count(numerator)?, &unary_count(denominator)?)
+    }
+    fn exact_component(value: &Value) -> Option<Rational> {
+        fn text(mut value: Value) -> Option<String> {
+            let mut seen = std::collections::HashSet::new();
+            let mut result = String::new();
+            while let Value::Pair(pair) = value {
+                if !seen.insert(Rc::as_ptr(&pair)) { return None; }
+                let (head, tail) = pair.borrow().clone();
+                let Value::Character(character) = head else { return None };
+                result.push(character);
+                value = tail;
+            }
+            matches!(value, Value::Nil).then_some(result)
+        }
+        let [sign, numerator, denominator] = fields(value)?;
+        let negative = if compact_named(&sign, "-") { true }
+            else if compact_named(&sign, "+") { false } else { return None; };
+        let numerator = text(numerator)?;
+        let denominator = text(denominator)?;
+        Rational::from_parts(negative, &numerator, &denominator)
+    }
+    let zero = || Rational::from_parts(false, "0", "1").unwrap();
+    if is_valid_compact(value) {
+        let text = comparison_integer_text(value)?;
+        let (negative, digits) = text.strip_prefix('-').map_or((false, text.as_str()), |s| (true, s));
+        return Some(Complex { real: Rational::from_parts(negative, digits, "1")?, imaginary: zero() });
+    }
+    if is_valid_compact_decimal(value) {
+        let [_, _, _, _, descriptor] = fields(value)?;
+        let [_, text] = fields(&descriptor)?;
+        let text = super::super::document_repl::bel_text(text).ok()?;
+        return Some(Complex { real: Rational::from_decimal(&text, max_decimal_power)?, imaginary: zero() });
+    }
+    if let Some([lit, num, foreign, kind, descriptor]) = fields(value) {
+        if compact_named(&lit, "lit") && compact_named(&num, "num") &&
+            compact_named(&foreign, "foreign") && compact_named(&kind, "exact") {
+            let [tag, real, imaginary] = fields(&descriptor)?;
+            if !compact_named(&tag, "foreign-exact") { return None; }
+            return Some(Complex { real: exact_component(&real)?, imaginary: exact_component(&imaginary)? });
+        }
+    }
+    let [lit, num, real, imaginary] = fields(value)?;
+    if !compact_named(&lit, "lit") || !compact_named(&num, "num") { return None; }
+    Some(Complex { real: component(&real)?, imaginary: component(&imaginary)? })
+}
+
+fn exact_value(value: &exact_arithmetic::Complex) -> Value {
+    fn component(value: &exact_arithmetic::Rational) -> Value {
+        let (negative, numerator, denominator) = value.parts();
+        list([symbol(if negative { "-" } else { "+" }), super::text_value(&numerator), super::text_value(&denominator)])
+    }
+    list([symbol("lit"), symbol("num"), symbol("foreign"), symbol("exact"),
+          list([symbol("foreign-exact"), component(&value.real), component(&value.imaginary)])])
+}
+
+fn is_valid_exact(value: &Value) -> bool {
+    let Some([lit, num, foreign, kind, _]) = fields(value) else { return false };
+    compact_named(&lit, "lit") && compact_named(&num, "num") && compact_named(&foreign, "foreign") &&
+        compact_named(&kind, "exact") && exact_number(value, 0).is_some()
+}
+
+fn exact_arithmetic_call(evaluator: &mut Evaluator, operation: &Value, arguments: &Value) -> Result<Value> {
+    use exact_arithmetic::{Complex, Rational};
+    let Value::Symbol(op) = operation else { return Err("expected exact arithmetic operation".into()) };
+    let inputs = super::proper_list(arguments.clone())?;
+    let numbers = inputs.iter().map(|value| exact_number(value, 100_000)
+        .ok_or_else(|| "invalid number or exact arithmetic resource limit".to_owned()))
+        .collect::<Result<Vec<_>>>()?;
+    let zero = || Rational::from_parts(false, "0", "1").unwrap();
+    let one = || Rational::from_parts(false, "1", "1").unwrap();
+    let origin = || Complex { real: zero(), imaginary: zero() };
+    let unity = || Complex { real: one(), imaginary: zero() };
+    let result = match op.as_ref() {
+        "+" => numbers.iter().fold(origin(), |a, b| a.add(b)),
+        "*" => numbers.iter().fold(unity(), |a, b| a.multiply(b)),
+        "-" if numbers.is_empty() => origin(),
+        "-" if numbers.len() == 1 => origin().subtract(&numbers[0]),
+        "-" => numbers[1..].iter().fold(numbers[0].clone(), |a, b| a.subtract(b)),
+        "/" if numbers.is_empty() => unity(),
+        "/" => {
+            let product = numbers[1..].iter().fold(unity(), |a, b| a.multiply(b));
+            numbers[0].divide(&product).ok_or("division by zero")?
+        }
+        "inv" if numbers.len() == 1 => origin().subtract(&numbers[0]),
+        "abs" if numbers.len() == 1 => Complex { real: numbers[0].real.absolute(), imaginary: zero() },
+        "recip" if numbers.len() == 1 => unity().divide(&numbers[0]).ok_or("division by zero")?,
+        "floor" | "ceil" if numbers.len() == 1 => {
+            if numbers[0].imaginary != zero() { return Err("expected real number".into()); }
+            Complex { real: if op.as_ref() == "floor" { numbers[0].real.floor() } else { numbers[0].real.ceil() }, imaginary: zero() }
+        }
+        _ => return Err("unknown exact arithmetic operation".into()),
+    };
+    let output = exact_value(&result);
+    let identity_index = |identity: &Complex| {
+        let mut nonidentity = numbers.iter().enumerate().filter(|(_, value)| *value != identity);
+        match (nonidentity.next(), nonidentity.next()) {
+            (Some((index, _)), None) => Some(index),
+            (None, None) => inputs.iter().position(|value| is_valid_compact(value) || is_valid_compact_decimal(value) || is_valid_exact(value)),
+            _ => None,
+        }
+    };
+    let sharing = match op.as_ref() {
+        "abs" if inputs.len() == 1 => Some((0, ComponentSharing::Absolute)),
+        "inv" if inputs.len() == 1 => Some((0, ComponentSharing::Inverse)),
+        "-" if inputs.len() == 1 => Some((0, ComponentSharing::Inverse)),
+        "+" => identity_index(&origin()).map(|index| (index, ComponentSharing::IdentityNumerator)),
+        "*" => identity_index(&unity()).map(|index| (index, ComponentSharing::IdentityNumerator)),
+        "-" if numbers.len() > 1 && numbers[1..].iter().all(|value| value == &origin()) =>
+            Some((0, ComponentSharing::IdentityNumerator)),
+        "/" if !numbers.is_empty() && numbers[1..].iter().all(|value| value == &unity()) =>
+            Some((0, ComponentSharing::IdentityNumerator)),
+        _ => None,
+    };
+    if let Some((index, kind)) = sharing.filter(|(index, kind)| {
+        !matches!(kind, ComponentSharing::IdentityNumerator) ||
+            numbers[*index].real.parts().1 == "1" || numbers[*index].imaginary.parts().1 == "1"
+    }) {
+        if let (Value::Pair(input), Value::Pair(result)) = (&inputs[index], &output) {
+            evaluator.component_aliases.retain(|(source, result, _)| source.strong_count() != 0 && result.strong_count() != 0);
+            evaluator.component_aliases.push((Rc::downgrade(input), Rc::downgrade(result), kind));
+            // An ordinary input is already a live Bel list; wire the result
+            // now so later mutations are visible even if its root is dropped.
+            if !is_valid_compact(&inputs[index]) && !is_valid_compact_decimal(&inputs[index]) && !is_valid_exact(&inputs[index]) {
+                materialize_linked_components(evaluator, &output)?;
+            }
+        }
+    }
+    Ok(output)
+}
+
+fn exact_bel_component(value: &exact_arithmetic::Rational) -> Result<Value> {
+    fn unary(text: &str) -> Result<Value> {
+        let count = text.parse::<usize>().map_err(|_| "number component is too large to materialize")?;
+        if count > 100_000 { return Err("number component is too large to materialize".into()); }
+        let mut value = Value::Nil;
+        for _ in 0..count { value = Value::pair(symbol("t"), value); }
+        Ok(value)
+    }
+    let (negative, numerator, denominator) = value.parts();
+    Ok(list([symbol(if negative { "-" } else { "+" }), unary(&numerator)?, unary(&denominator)?]))
+}
+
+// Materialize related arithmetic results together only when a caller asks for
+// their Bel list components. This preserves the sharing of those components.
+fn materialize_linked_components(evaluator: &mut Evaluator, target: &Value) -> Result<()> {
+    let Value::Pair(target) = target else { return Ok(()) };
+    let links = std::mem::take(&mut evaluator.component_aliases);
+    let source = links.iter().find_map(|(source, result, _)| {
+        let source = source.upgrade()?;
+        let result = result.upgrade()?;
+        (Rc::ptr_eq(&source, target) || Rc::ptr_eq(&result, target)).then_some(source)
+    });
+    let Some(source) = source else { evaluator.component_aliases = links; return Ok(()) };
+    let mut group = Vec::new();
+    for link in links {
+        if link.0.upgrade().is_some_and(|candidate| Rc::ptr_eq(&candidate, &source)) {
+            group.push(link);
+        } else { evaluator.component_aliases.push(link); }
+    }
+    let source_value = Value::Pair(source.clone());
+    let Some(source_number) = exact_number(&source_value, 100_000) else { return Ok(()) };
+    let zero = exact_arithmetic::Rational::from_parts(false, "0", "1").unwrap();
+    let zero_number = exact_arithmetic::Complex { real: zero.clone(), imaginary: zero.clone() };
+    let mut valid = Vec::new();
+    for (_, result, kind) in group {
+        let Some(result) = result.upgrade() else { continue };
+        let result_value = Value::Pair(result.clone());
+        let expected = match kind {
+            ComponentSharing::Absolute => exact_arithmetic::Complex { real: source_number.real.absolute(), imaginary: zero.clone() },
+            ComponentSharing::Inverse => zero_number.subtract(&source_number),
+            ComponentSharing::IdentityNumerator => source_number.clone(),
+        };
+        if exact_number(&result_value, 100_000).as_ref() == Some(&expected) {
+            valid.push((result, kind, expected));
+        }
+    }
+    if valid.is_empty() { return Ok(()) }
+    // The group has been removed, so this may safely materialize an ancestor
+    // in a chain of aliases without recurring back to the same group.
+    if let Err(error) = exact_part(evaluator, &symbol("numr"), &source_value) {
+        for (result, kind, _) in &valid {
+            evaluator.component_aliases.push((Rc::downgrade(&source), Rc::downgrade(result), *kind));
+        }
+        return Err(error);
+    }
+    let [_, _, real, imaginary] = fields(&source_value).ok_or("invalid numeric value")?;
+    for (result, kind, expected) in valid {
+        fn inverted_component(original: &Value, expected: &exact_arithmetic::Rational) -> Result<Value> {
+            let [_, numerator, denominator] = fields(original).ok_or("invalid numeric component")?;
+            let (negative, _, _) = expected.parts();
+            Ok(list([symbol(if negative { "-" } else { "+" }), numerator, denominator]))
+        }
+        fn identity_component(original: &Value, expected: &exact_arithmetic::Rational) -> Result<Value> {
+            let fresh = exact_bel_component(expected)?;
+            if expected.parts().1 != "1" { return Ok(fresh); }
+            let [_, numerator, _] = fields(original).ok_or("invalid numeric component")?;
+            if !matches!(fields(&numerator), Some([Value::Symbol(ref digit)]) if digit.as_ref() == "t") {
+                return Ok(fresh);
+            }
+            let [sign, _, denominator] = fields(&fresh).ok_or("invalid numeric component")?;
+            Ok(list([sign, numerator, denominator]))
+        }
+        let (new_real, new_imaginary) = match kind {
+            ComponentSharing::Absolute => {
+                let tail = pair_field(&real, false)?;
+                let zero = evaluator.globals.get("srzero").cloned().ok_or("missing zero component")?;
+                (Value::pair(symbol("+"), tail), zero)
+            },
+            ComponentSharing::Inverse =>
+                (inverted_component(&real, &expected.real)?, inverted_component(&imaginary, &expected.imaginary)?),
+            ComponentSharing::IdentityNumerator =>
+                (identity_component(&real, &expected.real)?, identity_component(&imaginary, &expected.imaginary)?),
+        };
+        let second = result.borrow().1.clone();
+        Primitive::Xdr.call(evaluator, &[second, list([new_real, new_imaginary])])?;
+        materialize_linked_components(evaluator, &Value::Pair(result.clone()))?;
+    }
+    materialize_linked_components(evaluator, &Value::Pair(target.clone()))
+}
+
+fn exact_part(evaluator: &mut Evaluator, operation: &Value, value: &Value) -> Result<Value> {
+    if compact_named(operation, "numr") || compact_named(operation, "numi") {
+        materialize_linked_components(evaluator, value)?;
+    }
+    let number = exact_number(value, 100_000).ok_or("invalid number or exact arithmetic resource limit")?;
+    if compact_named(operation, "integer") {
+        let (_, _, denominator) = number.real.parts();
+        let zero = exact_arithmetic::Rational::from_parts(false, "0", "1").unwrap();
+        return Ok(Value::truth(number.imaginary == zero && denominator == "1"));
+    }
+    if compact_named(operation, "numr") || compact_named(operation, "numi") {
+        let foreign = is_valid_compact(value) || is_valid_compact_decimal(value) || is_valid_exact(value);
+        if foreign {
+            let original_decimal = if is_valid_compact_decimal(value) {
+                let [_, _, _, _, descriptor] = fields(value).ok_or("invalid decimal")?;
+                let [_, text] = fields(&descriptor).ok_or("invalid decimal")?;
+                Some(super::super::document_repl::bel_text(text)?)
+            } else { None };
+            let real = exact_bel_component(&number.real)?;
+            let imaginary = exact_bel_component(&number.imaginary)?;
+            let Value::Pair(root) = value else { return Err("invalid numeric value".into()) };
+            let second = root.borrow().1.clone();
+            if !matches!(second, Value::Pair(_)) { return Err("invalid numeric value".into()); }
+            Primitive::Xdr.call(evaluator, &[second, list([real.clone(), imaginary.clone()])])?;
+            if let Some(text) = original_decimal {
+                evaluator.materialized_decimals.retain(|_, (weak, _, _)| weak.strong_count() != 0);
+                evaluator.materialized_decimals.insert(Rc::as_ptr(root) as usize,
+                    (Rc::downgrade(root), text, number));
+            }
+            return Ok(if compact_named(operation, "numr") { real } else { imaginary });
+        }
+        let [_, _, real, imaginary] = fields(value).ok_or("invalid numeric value")?;
+        return Ok(if compact_named(operation, "numr") { real } else { imaginary });
+    }
+    let component = if compact_named(operation, "real") { number.real }
+        else if compact_named(operation, "imaginary") { number.imaginary }
+        else { return Err("unknown exact number part".into()); };
+    let zero = exact_arithmetic::Rational::from_parts(false, "0", "1").unwrap();
+    Ok(exact_value(&exact_arithmetic::Complex { real: component, imaginary: zero }))
+}
+
+fn exact_compare(left: &Value, right: &Value) -> Result<Value> {
+    let left = exact_number(left, 100_000).ok_or("invalid number or exact arithmetic resource limit")?;
+    let right = exact_number(right, 100_000).ok_or("invalid number or exact arithmetic resource limit")?;
+    let zero = exact_arithmetic::Rational::from_parts(false, "0", "1").unwrap();
+    if left.imaginary != zero || right.imaginary != zero { return Err("incomparable".into()); }
+    Ok(Value::truth(left.real.compare(&right.real) == std::cmp::Ordering::Less))
+}
+
+fn exact_materialize(evaluator: &mut Evaluator, value: &Value) -> Result<Value> {
+    if !is_valid_compact(value) && !is_valid_compact_decimal(value) && !is_valid_exact(value) {
+        return Ok(value.clone());
+    }
+    exact_part(evaluator, &symbol("numr"), value)?;
+    Ok(value.clone())
+}
+
+fn exact_decimal_text(evaluator: &Evaluator, value: &Value) -> Result<Value> {
+    let Value::Pair(root) = value else { return Ok(Value::Nil) };
+    let Some((weak, original_text, original_value)) = evaluator.materialized_decimals.get(&(Rc::as_ptr(root) as usize)) else {
+        return Ok(Value::Nil);
+    };
+    if !weak.upgrade().is_some_and(|saved| Rc::ptr_eq(&saved, root)) { return Ok(Value::Nil); }
+    let Some(current) = exact_number(value, 100_000) else { return Ok(Value::Nil) };
+    let text = if &current == original_value {
+        Some(original_text.clone())
+    } else {
+        let zero = exact_arithmetic::Rational::from_parts(false, "0", "1").unwrap();
+        if current.imaginary == zero { current.real.finite_decimal_text() } else { None }
+    };
+    Ok(text.map_or(Value::Nil, |text| list([super::text_value(&text)])))
+}
+
+fn exact_format(value: &Value) -> Result<String> {
+    let value = exact_number(value, 100_000).ok_or("invalid number or exact arithmetic resource limit")?;
+    fn magnitude(numerator: &str, denominator: &str) -> String {
+        if denominator == "1" { numerator.to_owned() } else { format!("{numerator}/{denominator}") }
+    }
+    let (real_negative, real_numerator, real_denominator) = value.real.parts();
+    let (imag_negative, imag_numerator, imag_denominator) = value.imaginary.parts();
+    let mut output = String::new();
+    if real_numerator != "0" || imag_numerator == "0" {
+        if real_negative { output.push('-'); }
+        output.push_str(&magnitude(&real_numerator, &real_denominator));
+    }
+    if imag_numerator != "0" {
+        output.push(if imag_negative { '-' } else { '+' });
+        if imag_numerator != "1" || imag_denominator != "1" {
+            output.push_str(&magnitude(&imag_numerator, &imag_denominator));
+        }
+        output.push('i');
+    }
+    Ok(output)
+}
+
 fn decimal_descriptor(value: &Value) -> Option<decimal_equality::Decimal> {
     let [lit, num, foreign, kind, descriptor] = fields(value)?;
     if !compact_named(&lit, "lit") || !compact_named(&num, "num") ||
@@ -860,7 +1212,7 @@ pub(super) fn is_valid_compact(value: &Value) -> bool {
 // first mismatch. This avoids walking an unexamined tail while comparing
 // compact integers by value when reached. Cycles and opaque host
 // values are replayed through the original equality implementation.
-enum CompactComparison { Equal, Different, NumericEqual, NumericDifferent, Replay }
+enum CompactComparison { Equal, Different, NumericEqual, NumericDifferent, ResourceLimit, Replay }
 
 fn equality_atom(value: &Value) -> bool {
     matches!(value, Value::Nil | Value::Symbol(_) | Value::Character(_)
@@ -869,7 +1221,7 @@ fn equality_atom(value: &Value) -> bool {
 
 fn compact_root(value: &Value) -> bool {
     matches!(value, Value::Pair(pair) if compact_named(&pair.borrow().0, "lit"))
-        && (is_valid_compact(value) || is_valid_compact_decimal(value))
+        && (is_valid_compact(value) || is_valid_compact_decimal(value) || is_valid_exact(value))
 }
 
 fn compare_compact_aware(left: &Value, right: &Value) -> CompactComparison {
@@ -879,6 +1231,14 @@ fn compare_compact_aware(left: &Value, right: &Value) -> CompactComparison {
     while let Some((left, right)) = pending.pop() {
         if compact_root(&left) || compact_root(&right) {
             numeric = true;
+            if is_valid_exact(&left) || is_valid_exact(&right) {
+                let a = exact_number(&left, 100_000);
+                let b = exact_number(&right, 100_000);
+                if (a.is_none() && is_valid_compact_decimal(&left)) ||
+                   (b.is_none() && is_valid_compact_decimal(&right)) { return CompactComparison::ResourceLimit; }
+                if a.zip(b).is_some_and(|(a, b)| a == b) { continue; }
+                return CompactComparison::NumericDifferent;
+            }
             if comparison_numeric_value(&left).zip(comparison_numeric_value(&right))
                 .is_some_and(|(left, right)| left == right) { continue; }
             return CompactComparison::NumericDifferent;
@@ -925,7 +1285,7 @@ fn membership_requires_public(mode: &Value, arguments: &Value) -> bool {
                 match compare_compact_aware(&needle, &item) {
                     CompactComparison::Equal => return false,
                     CompactComparison::Different => items = tail,
-                    CompactComparison::NumericEqual | CompactComparison::NumericDifferent | CompactComparison::Replay => return true,
+                    CompactComparison::NumericEqual | CompactComparison::NumericDifferent | CompactComparison::ResourceLimit | CompactComparison::Replay => return true,
                 }
             }
             _ => return true,
@@ -951,6 +1311,15 @@ fn compare_many_compact_aware(values: &[Value]) -> CompactComparison {
         }
         if values.iter().any(compact_root) {
             numeric = true;
+            if values.iter().any(is_valid_exact) {
+                let converted: Vec<_> = values.iter().map(|value| exact_number(value, 100_000)).collect();
+                if values.iter().zip(&converted).any(|(value, number)| number.is_none() && is_valid_compact_decimal(value)) {
+                    return CompactComparison::ResourceLimit;
+                }
+                let Some(first) = &converted[0] else { return CompactComparison::NumericDifferent; };
+                if converted[1..].iter().any(|other| other.as_ref() != Some(first)) { return CompactComparison::NumericDifferent; }
+                continue;
+            }
             let Some(first) = comparison_numeric_value(&values[0]) else { return CompactComparison::NumericDifferent; };
             if values[1..].iter().any(|value| comparison_numeric_value(value).as_ref() != Some(&first)) {
                 return CompactComparison::NumericDifferent;
@@ -1002,11 +1371,16 @@ impl ImmediateCall {
 
 impl Evaluator {
     pub(in super::super) fn install_compact_equality(&mut self) -> Result<()> {
+        let reference = match self.globals.get("=") {
+            Some(Value::Closure(reference)) => reference.clone(),
+            _ => return Err("missing reference equality closure".into()),
+        };
         for entry in proper_list(self.globals["bootstrap-primitives"].clone())? {
             if let Value::Pair(cell) = entry {
                 let is_equal = matches!(&cell.borrow().0, Value::Symbol(name) if name.as_ref() == "=");
                 if is_equal {
                     cell.borrow_mut().1 = Value::Primitive(Primitive::CompactEqual);
+                    self.reference_equality = Some(reference);
                     self.primitive_resolution = (self.expansion_revision, Bindings::new());
                     return Ok(());
                 }
@@ -1033,6 +1407,13 @@ impl Evaluator {
             ("rbel/capability", Primitive::Capability), ("rbel/trace", Primitive::Trace),
             ("rbel/integer/native-compact?", Primitive::CompactIs),
             ("rbel/decimal/native-compact?", Primitive::DecimalIs),
+            ("rbel/exact/native?", Primitive::ExactIs),
+            ("rbel/exact/native-arithmetic", Primitive::ExactArithmetic),
+            ("rbel/exact/native-format", Primitive::ExactFormat),
+            ("rbel/exact/native-part", Primitive::ExactPart),
+            ("rbel/exact/native-compare", Primitive::ExactCompare),
+            ("rbel/exact/native-materialize", Primitive::ExactMaterialize),
+            ("rbel/exact/native-decimal-text", Primitive::ExactDecimalText),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
@@ -1099,7 +1480,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            trace: None, streams: Default::default(), capabilities: Default::default(), globals, document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
+            trace: None, streams: Default::default(), capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -1819,6 +2200,38 @@ impl Evaluator {
                     }
                 }
                 Step::Call(Value::Closure(closure), mut arguments) => {
+                    // The host's example checker normally calls reference
+                    // equality directly. Handle compact comparisons once at
+                    // this boundary; keep the original function for all
+                    // other values and for any rebound equality/checker.
+                    if arguments.len() == 2 && self.reference_example_result.as_ref()
+                        .is_some_and(|reference| Rc::ptr_eq(reference, &closure)) &&
+                        matches!((self.globals.get("="), &self.reference_equality),
+                            (Some(Value::Closure(current)), Some(reference)) if Rc::ptr_eq(current, reference)) {
+                        if let Ok(expectation) = proper_list(arguments[1].clone()) {
+                            if let [Value::Symbol(kind), expected] = expectation.as_slice() {
+                                if kind.as_ref() == "equal" || kind.as_ref() == "different" {
+                                    let equal = match compare_compact_aware(&arguments[0], expected) {
+                                        CompactComparison::NumericEqual => Some(true),
+                                        CompactComparison::NumericDifferent => Some(false),
+                                        CompactComparison::ResourceLimit => return Err("exact arithmetic resource limit".into()),
+                                        _ => None,
+                                    };
+                                    if let Some(equal) = equal {
+                                        let value = if equal == (kind.as_ref() == "equal") {
+                                            list([symbol("checked"), arguments[0].clone()])
+                                        } else {
+                                            let message = self.runtime_call("rbel/expectation-error", arguments.clone())?;
+                                            list([symbol("mismatch"), message])
+                                        };
+                                        machine.recycle_operands(arguments);
+                                        step = Step::Done(value);
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                    }
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     if machine.depth < 1800 {
                         if let Some(action) = aot::try_argument_future(self, &closure, &arguments)

@@ -4,7 +4,20 @@
      rbel/integer/reference-rpart rpart
      rbel/integer/reference-ipart ipart
      rbel/integer/reference-add +
-     rbel/integer/reference-multiply *)
+     rbel/integer/reference-multiply *
+     rbel/integer/reference-subtract -
+     rbel/integer/reference-divide /
+     rbel/integer/reference-inv inv
+     rbel/integer/reference-abs abs
+     rbel/integer/reference-recip recip
+     rbel/integer/reference-floor floor
+     rbel/integer/reference-ceil ceil
+     rbel/integer/reference-real real
+     rbel/integer/reference-int int
+     rbel/integer/reference-whole whole
+     rbel/integer/reference-pint pint
+     rbel/integer/reference-real-compare (of sr< numr)
+     rbel/integer/reference-prsimple prsimple)
 
 (def rbel/integer/digit (c)
   (or (id c \0) (id c \1) (id c \2) (id c \3) (id c \4)
@@ -37,7 +50,33 @@
 
 (let compact rbel/integer/native-compact?
   (let decimal rbel/decimal/native-compact?
-  (let foreign (fn (value) (or (compact value) (decimal value)))
+  (let exact rbel/exact/native?
+  (let arithmetic rbel/exact/native-arithmetic
+  (let part rbel/exact/native-part
+  (let formatting rbel/exact/native-format
+  (let compare rbel/exact/native-compare
+  (with (same id has-foreign some materialize rbel/exact/native-materialize
+         materialized-decimal-text rbel/exact/native-decimal-text old-map map
+         old-c+ c+ old-c* c* old-buildnum buildnum old-litnum litnum old-srzero srzero
+         old-sr+ sr+ old-sr- sr- old-sr* sr* old-sr/ sr/
+         old-srinv srinv old-srrecip srrecip old-r+ r+ old-r- r- old-r* r*
+         old-i+ i+ old-i- i- old-i* i* old-i/ i/ old-i< i< old-equal =
+         old-simplify simplify old-factor factor old-common common old-foldr foldr)
+  (let assumptions (fn ()
+    (and (same c+ old-c+) (same c* old-c*) (same buildnum old-buildnum)
+         (same litnum old-litnum) (same srzero old-srzero)
+         (same numr rbel/integer/public-numr) (same numi rbel/integer/public-numi)
+         (same sr+ old-sr+) (same sr- old-sr-) (same sr* old-sr*) (same sr/ old-sr/)
+         (same srinv old-srinv) (same srrecip old-srrecip)
+         (same r+ old-r+) (same r- old-r-) (same r* old-r*)
+         (same i+ old-i+) (same i- old-i-) (same i* old-i*) (same i/ old-i/)
+         (same i< old-i<) (same = old-equal)
+         (same + rbel/integer/public-add) (same * rbel/integer/public-multiply)
+         (same inv rbel/integer/public-inv) (same recip rbel/integer/public-recip)
+         (same real rbel/integer/public-real) (same int rbel/integer/public-int)
+         (same simplify old-simplify) (same factor old-factor) (same common old-common)
+         (same foldr old-foldr)))
+  (let foreign (fn (value) (or (compact value) (decimal value) (exact value)))
   (set rbel/decimal/compact? decimal
        rbel/decimal/from-text
          (fn (text)
@@ -49,7 +88,8 @@
        rbel/decimal/to-text
          (fn (value)
            (if (decimal value) (append (cadr (car (cdr (cdr (cddr value))))) nil)
-               (err 'expected-decimal)))
+               (let text (materialized-decimal-text value)
+                 (if text (car text) (err 'expected-decimal)))))
        rbel/integer/compact? compact
        rbel/integer/from-text
          (fn (text)
@@ -63,33 +103,106 @@
        rbel/integer/to-text
          (fn (value)
            (if (compact value) (append (cadr (car (cdr (cdr (cddr value))))) nil)
+               (and (foreign value) (part 'integer value)) (formatting value)
                (and (rbel/integer/reference-number value) (int value)) (prs value)
                (err 'expected-integer)))
        rbel/integer/public-number
          (fn (value) (or (foreign value) (rbel/integer/reference-number value)))
        rbel/integer/public-numr
-         (fn (value) (if (foreign value) (err 'unsupported-compact-integer-operation)
+         (fn (value) (if (foreign value) (part 'numr value)
                          (rbel/integer/reference-numr value)))
        rbel/integer/public-numi
-         (fn (value) (if (foreign value) (err 'unsupported-compact-integer-operation)
+         (fn (value) (if (foreign value) (part 'numi value)
                          (rbel/integer/reference-numi value)))
        rbel/integer/public-rpart
-         (fn (value) (if (foreign value) (err 'unsupported-compact-integer-operation)
+         (fn (value) (if (foreign value) (rbel/integer/reference-rpart (materialize value))
                          (rbel/integer/reference-rpart value)))
        rbel/integer/public-ipart
-         (fn (value) (if (foreign value) (err 'unsupported-compact-integer-operation)
+         (fn (value) (if (foreign value) (rbel/integer/reference-ipart (materialize value))
                          (rbel/integer/reference-ipart value)))
+       rbel/integer/public-real
+         (fn (value) (if (foreign value)
+                         (if (assumptions) (= (part 'imaginary value) 0)
+                             (rbel/integer/reference-real (materialize value)))
+                         (rbel/integer/reference-real value)))
+       rbel/integer/public-int
+         (fn (value) (if (foreign value)
+                         (if (assumptions) (part 'integer value)
+                             (rbel/integer/reference-int (materialize value)))
+                         (rbel/integer/reference-int value)))
+       rbel/integer/public-whole
+         (fn (value) (rbel/integer/reference-whole value))
+       rbel/integer/public-pint
+         (fn (value) (rbel/integer/reference-pint value))
+       rbel/integer/public-inv
+         (fn (value) (if (foreign value)
+                         (if (assumptions) (arithmetic 'inv (list value))
+                             (rbel/integer/reference-inv (materialize value)))
+                         (rbel/integer/reference-inv value)))
+       rbel/integer/public-abs
+         (fn (value) (if (foreign value)
+                         (if (assumptions) (arithmetic 'abs (list value))
+                             (rbel/integer/reference-abs (materialize value)))
+                         (rbel/integer/reference-abs value)))
+       rbel/integer/public-recip
+         (fn (value) (if (foreign value)
+                         (if (assumptions) (arithmetic 'recip (list value))
+                             (rbel/integer/reference-recip (materialize value)))
+                         (rbel/integer/reference-recip value)))
+       rbel/integer/public-floor
+         (fn (value) (if (foreign value)
+                         (if (assumptions) (arithmetic 'floor (list value))
+                             (rbel/integer/reference-floor (materialize value)))
+                         (rbel/integer/reference-floor value)))
+       rbel/integer/public-ceil
+         (fn (value) (if (foreign value)
+                         (if (assumptions) (arithmetic 'ceil (list value))
+                             (rbel/integer/reference-ceil (materialize value)))
+                         (rbel/integer/reference-ceil value)))
+       rbel/integer/public-prsimple
+         (fn (value stream) (if (foreign value) (map [prc _ stream] (formatting value))
+                                (rbel/integer/reference-prsimple value stream)))
        rbel/integer/public-add
-         (fn args (if (some compact args) (err 'unsupported-compact-integer-operation)
+         (fn args (if (has-foreign foreign args)
+                      (if (assumptions) (arithmetic '+ args)
+                          (apply rbel/integer/reference-add (old-map materialize args)))
                       (apply rbel/integer/reference-add args)))
        rbel/integer/public-multiply
-         (fn args (if (some compact args) (err 'unsupported-compact-integer-operation)
+         (fn args (if (has-foreign foreign args)
+                      (if (assumptions) (arithmetic '* args)
+                          (apply rbel/integer/reference-multiply (old-map materialize args)))
                       (apply rbel/integer/reference-multiply args)))
+       rbel/integer/public-subtract
+         (fn args (if (has-foreign foreign args)
+                      (if (assumptions) (arithmetic '- args)
+                          (apply rbel/integer/reference-subtract (old-map materialize args)))
+                      (apply rbel/integer/reference-subtract args)))
+       rbel/integer/public-divide
+         (fn args (if (has-foreign foreign args)
+                      (if (assumptions) (arithmetic '/ args)
+                          (apply rbel/integer/reference-divide (old-map materialize args)))
+                      (apply rbel/integer/reference-divide args)))
        simple (cor atom rbel/integer/public-number)
        number rbel/integer/public-number
        numr rbel/integer/public-numr
        numi rbel/integer/public-numi
        rpart rbel/integer/public-rpart
        ipart rbel/integer/public-ipart
+       real rbel/integer/public-real
+       int rbel/integer/public-int
+       whole rbel/integer/public-whole
+       pint rbel/integer/public-pint
+       inv rbel/integer/public-inv
+       abs rbel/integer/public-abs
+       recip rbel/integer/public-recip
+       floor rbel/integer/public-floor
+       ceil rbel/integer/public-ceil
+       prsimple rbel/integer/public-prsimple
        + rbel/integer/public-add
-       * rbel/integer/public-multiply))))
+       * rbel/integer/public-multiply
+       - rbel/integer/public-subtract
+       / rbel/integer/public-divide)
+  (com real (fn (a b) (if (or (foreign a) (foreign b))
+                           (if (assumptions) (compare a b)
+                               (rbel/integer/reference-real-compare (materialize a) (materialize b)))
+                           (rbel/integer/reference-real-compare a b))))))))))))))
