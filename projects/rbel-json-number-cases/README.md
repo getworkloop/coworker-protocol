@@ -33,10 +33,10 @@ On December 10, 2026, on Randall's Mac, with the locally built
 | `1e10000` | Timed out after 4 seconds. |
 | `(+ (repro/json-number "1000") 1)` | The error handler returned `unsupported`. |
 | `(= (repro/json-number "1000") 1000)` | The error handler returned `unsupported`. |
-| `9007199254740993` and `9007199254740993.0` | Both returned 16-digit exact integers in under 0.2 seconds. |
+| `9007199254740993` and `9007199254740993.0` | Both returned `"9007199254740993"` in under 0.2 seconds. |
 
 The `1000` cases exercise the compact representation, whose arithmetic and
-equality limitations are documented in [Exact integers for interchange](../../areas/rbel/large-integers.rbel.md). The handler reports an error without distinguishing its exact type.
+equality limitations are documented in [Exact integers for interchange](../../areas/rbel/large-integers.rbel.md). Decoding happens outside the operation's error handler, which reports an operation error without distinguishing its exact type.
 
 For negative exponents and fractional mantissas, the snapshot uses ordinary
 rational arithmetic. For large positive exponents, it builds expanded digits in

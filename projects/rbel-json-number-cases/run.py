@@ -14,10 +14,10 @@ CASES = [
     ('integer exponent 1000', '(len (rbel/integer/to-text (repro/json-number "1e1000")))', 10),
     ('integer exponent 10000', '(len (rbel/integer/to-text (repro/json-number "1e10000")))', 4),
     ('compact representation', '(rbel/integer/compact? (repro/json-number "1000"))', 3),
-    ('compact addition', '(onerr (quote unsupported) (+ (repro/json-number "1000") 1))', 3),
-    ('compact equality', '(onerr (quote unsupported) (= (repro/json-number "1000") 1000))', 3),
-    ('large integer control', '(len (rbel/integer/to-text (repro/json-number "9007199254740993")))', 3),
-    ('integral decimal control', '(len (rbel/integer/to-text (repro/json-number "9007199254740993.0")))', 3),
+    ('compact addition', '(let value (repro/json-number "1000") (onerr (quote unsupported) (+ value 1)))', 3),
+    ('compact equality', '(let value (repro/json-number "1000") (onerr (quote unsupported) (= value 1000)))', 3),
+    ('large integer control', '(rbel/integer/to-text (repro/json-number "9007199254740993"))', 3),
+    ('integral decimal control', '(rbel/integer/to-text (repro/json-number "9007199254740993.0"))', 3),
 ]
 
 parser = argparse.ArgumentParser(description=__doc__)
