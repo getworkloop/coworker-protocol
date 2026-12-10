@@ -275,22 +275,55 @@ An uppercase exponent with a negative sign is also part of the number.
 
 ### Converting numbers
 
-Number conversion does not yet limit exponent size. A short input with a very
-large exponent can require excessive work, so this needs a limit before the
-reader handles untrusted input.
+Integer-valued decimal and exponent spellings can be converted from their
+digits without expanding a large integer into unary arithmetic. Non-integer
+values still use ordinary rational arithmetic; large exponents and fractional
+values can require substantial work with the current number representation.
 
 ```rbel code=json-number-value
+(def std/json/reader/exponent (text)
+  (if (no text) 0
+      (withs (digits (cdr text)
+              negative (id (car digits) \-))
+        (if (in (car digits) \+ \-) (set digits (cdr digits)))
+        (while (and (cdr digits) (id (car digits) \0))
+          (set digits (cdr digits)))
+        (let value (parsenum digits i10)
+          (if negative (- 0 value) value)))))
+
+(def std/json/reader/integer-spelling (mantissa exponent)
+  (withs ((whole fraction) (split (fn (character) (id character \.)) mantissa)
+          digits (keep std/json/reader/digit? mantissa)
+          shift (- exponent (if fraction (len (cdr fraction)) 0))
+          reversed (rev digits))
+    (if (all (fn (character) (id character \0)) digits)
+        (list 0)
+        (do (while (and (< shift 0) (id (car reversed) \0))
+              (set reversed (cdr reversed) shift (+ shift 1)))
+            (if (< shift 0) nil
+                (do (while (> shift 0)
+                      (set reversed (cons \0 reversed) shift (- shift 1)))
+                    (list (rbel/integer/from-text
+                            (append (if (id (car mantissa) \-) "-" nil)
+                                    (rev reversed))))))))))
+
 (def std/json/reader/number (text)
   (withs (remaining (std/json/reader/number-end text)
           spelling (first (- (len text) (len remaining)) text)
-          (mantissa exponent) (split (fn (character) (in character \e \E)) spelling)
-          value (parsenum mantissa i10)
-          power (if exponent (parsenum (cdr exponent) i10) 0))
-    (while (> power 0)
-      (set value (* value 10) power (- power 1)))
-    (while (< power 0)
-      (set value (/ value 10) power (+ power 1)))
-    (list value remaining)))
+          (mantissa exponent-text) (split (fn (character) (in character \e \E)) spelling)
+          digits (keep std/json/reader/digit? mantissa))
+    (if (all (fn (character) (id character \0)) digits)
+        (list 0 remaining)
+        (withs (power (std/json/reader/exponent exponent-text)
+                integer (std/json/reader/integer-spelling mantissa power))
+          (if integer
+              (list (car integer) remaining)
+              (let value (parsenum mantissa i10)
+                (while (> power 0)
+                  (set value (* value 10) power (- power 1)))
+                (while (< power 0)
+                  (set value (/ value 10) power (+ power 1)))
+                (list value remaining)))))))
 ```
 
 An integer becomes an RBel number, with the following comma left for the enclosing reader.
@@ -374,6 +407,8 @@ Reading a value combines those steps, checks its schema, and applies any
 
 ```rbel code=json-read-value
 (def std/json/reader/value (text (o schema) (o conversion))
+  (if (id schema 'false) (err 'json-schema-mismatch))
+  (if (id schema t) (set schema nil))
   (let text (std/json/reader/skip-whitespace text)
     (if (no text) (err "Expected a JSON value"))
     (withs (kind (std/json/reader/kind (car text))
@@ -381,8 +416,10 @@ Reading a value combines those steps, checks its schema, and applies any
             expected (std/field schema "type")
             revive (std/field conversion 'on-read))
       (if (and expected (no (= expected kind))
-               (no (and (= expected "integer") (= kind "number") (int value))))
+               (no (and (= expected "integer") (= kind "number")
+                        (or (rbel/integer/compact? value) (int value)))))
           (err 'json-schema-mismatch))
+      (if (= kind "object") (std/json/check-required value schema))
       (list (if revive (revive value) value) remaining))))
 ```
 
@@ -519,17 +556,122 @@ An empty object also becomes `nil`.
 => (nil nil)
 ```
 
+### Supported schema checks
+
+The reader currently understands type, items, properties, and required. Reject other
+constraints rather than silently ignoring them, including in nested schemas.
+
+```rbel code=json-reader-check-schema
+(def std/json/reader/check-properties (properties)
+  (if (no (proper properties)) (err 'invalid-json-schema-properties))
+  (each property properties
+    (if (no (and (proper property)
+                 (= (len property) 2)
+                 (string (car property))))
+        (err 'invalid-json-schema-property))
+    (std/json/reader/check-schema (cadr property))))
+
+(def std/json/reader/check-required-names (names)
+  (if (no (and (proper names) (all string names) (no (dups names))))
+      (err 'invalid-json-schema-required)))
+
+(def std/json/check-required (object schema)
+  (each name (std/field schema "required")
+    (if (no (get name object)) (err 'missing-required-json-property))))
+
+(def std/json/reader/check-schema (schema)
+  (if (in schema t 'false) (set schema nil))
+  (if (no (proper schema)) (err 'invalid-json-schema))
+  (each entry schema
+    (if (no (and (proper entry) (= (len entry) 2)))
+        (err 'invalid-json-schema-entry))
+    (let (key value) entry
+      (if (= key "type")
+          (if (no (in value "null" "boolean" "string" "number" "integer" "array" "object"))
+              (err 'unsupported-json-schema-type))
+          (= key "items") (std/json/reader/check-schema value)
+          (= key "properties") (std/json/reader/check-properties value)
+          (= key "required") (std/json/reader/check-required-names value)
+          (err 'unsupported-json-schema-keyword))))
+  schema)
+```
+
+An external schema needs its JSON booleans and containers kept distinct while
+it is read. This reader accepts the same supported keywords as the decoder.
+The result can be passed directly to `std/json/decode` or `std/json/encode`.
+Encoding still requires enough type information to choose a JSON representation.
+
+```rbel code=json-external-schema
+(def std/json/schema/external (value)
+  (if (in value t 'false) value
+      (and (id (type value) 'pair) (id (car value) 'object))
+      (map (fn ((key item))
+             (list key
+               (if (= key "items") (std/json/schema/external item)
+                   (= key "properties")
+                   (do (if (no (and (id (type item) 'pair) (id (car item) 'object)))
+                           (err 'invalid-json-schema-properties))
+                       (map (fn ((name child))
+                              (list name (std/json/schema/external child)))
+                            (cdr item)))
+                   (= key "required")
+                   (do (if (no (and (id (type item) 'pair) (id (car item) 'array)))
+                           (err 'invalid-json-schema-required))
+                       (cdr item))
+                   item)))
+           (cdr value))
+      (err 'invalid-json-schema)))
+
+(def std/json/schema/decode (text)
+  (let schema (std/json/schema/external (rbel/json (list 'decode text)))
+    (std/json/reader/check-schema schema)
+    schema))
+```
+
+Boolean schemas and an empty object schema remain distinct, including inside
+`properties` and `items`.
+
+```rbel example=json-external-boolean-schemas
+(list (std/json/schema/decode "false")
+      (std/json/schema/decode "{}")
+      (std/json/decode "true" (std/json/schema/decode "{}"))
+      (onerr 'rejected (std/json/decode "true" (std/json/schema/decode "false")))
+      (std/json/decode "[true]" (std/json/schema/decode "{\"items\":true}"))
+      (onerr 'rejected (std/json/decode "[true]" (std/json/schema/decode "{\"items\":false}"))))
+=> (false nil t rejected (t) rejected)
+```
+
+The same rules apply to constructed schemas and object properties. A false
+property schema only rejects the property when it is present.
+
+```rbel example=json-boolean-schemas-nested
+(withs (schema (list (std/json/schema/types/object)
+                     (std/json/schema/properties
+                       (std/json/schema/reject-property "blocked")
+                       (std/json/schema/property "allowed" std/json/schema/any-value)))
+        external (std/json/schema/decode "{\"properties\":{\"blocked\":false,\"allowed\":true}}"))
+  (list (std/json/decode "{}" schema)
+        (std/json/decode "{\"allowed\":true}" schema)
+        (onerr 'rejected (std/json/decode "{\"blocked\":null}" schema))
+        (onerr 'rejected (std/json/decode "{\"blocked\":null}" external))
+        (onerr 'rejected (std/json/decode "1" 'false))
+        (std/json/decode "1" t)))
+=> (nil (("allowed" t)) rejected rejected rejected 1)
+```
+
 ### Decode a complete value
 
 OK, let's combine all of them into our final decoder.
 
 ```rbel code=implementation-for-std/json/decode
 (def std/json/decode (text (o schema) (o conversion))
-  (std/json/schema/check schema)
-  (let (value remaining) (std/json/reader/value text schema conversion)
+  (std/json/reader/check-schema schema)
+  (let (value remaining) (std/json/reader/value text schema)
     (if (std/json/reader/skip-whitespace remaining)
         (err "Unexpected text after the JSON value")
-        value)))
+        (if conversion
+            (car (std/json/reader/value text schema conversion))
+            value))))
 ```
 
 The decoder reads nested arrays and converts `false` to `nil`.
@@ -657,14 +799,14 @@ Rather than leave coworkers [[yolo]]-ing a type, when we read the value in, it's
 A boolean schema rejects JSON `null` before the distinction is lost.
 
 ```rbel example=schema-guided-values
-(onerr 'mismatch (std/json/decode "null" (std/json/schema/boolean)))
+(onerr 'mismatch (std/json/decode "null" (list (std/json/schema/types/boolean))))
 => mismatch
 ```
 
 A null schema likewise rejects JSON `false`.
 
 ```rbel example=schema-guided-values-2
-(onerr 'mismatch (std/json/decode "false" (std/json/schema/null)))
+(onerr 'mismatch (std/json/decode "false" (list (std/json/schema/types/null))))
 => mismatch
 ```
 
@@ -686,9 +828,9 @@ An externally supplied schema can describe a boolean without constructors.
 
 ## Customize conversion
 
-Callbacks run as values are read, before the entire document is checked. An
-invalid document can therefore invoke an `on-read` callback before decoding
-fails.
+The complete document is read and checked before any `on-read` callback runs.
+When conversion rules are supplied, the decoder reads the document again to
+apply them, from nested values outward.
 
 Conversion rules are separate from schemas. They can transform a value,
 each array item, or named object properties.
@@ -707,10 +849,38 @@ each array item, or named object properties.
   (list (list 'properties properties)))
 ```
 
+Invalid syntax, trailing text, and schema mismatches do not invoke callbacks.
+
+```rbel example=json-conversion-after-validation
+(withs (calls nil
+        conversion (std/json/conversion/items
+                     (std/json/conversion/on-read
+                       (fn (value) (set calls (cons value calls)) value)))
+        schema (list (std/json/schema/types/array)
+                     (std/json/schema/items (std/json/schema/types/boolean))))
+  (onerr nil (std/json/decode "[true,]" schema conversion))
+  (onerr nil (std/json/decode "[true] trailing" schema conversion))
+  (onerr nil (std/json/decode "[true,1]" schema conversion))
+  (list calls (std/json/decode "[true,false]" schema conversion) calls))
+=> (nil (t nil) (nil t))
+```
+
+Nested conversions still run before the conversion of their containing value.
+
+```rbel example=json-conversion-order
+(withs (calls nil
+        conversion (list
+                     (list 'items (std/json/conversion/on-read
+                                    (fn (value) (set calls (cons 'item calls)) value)))
+                     (list 'on-read (fn (value) (set calls (cons 'array calls)) value))))
+  (list (std/json/decode "[true,false]" nil conversion) calls))
+=> ((t nil) (array item item))
+```
+
 A separate `on-read` callback converts a boolean `false` to `disabled`.
 
 ```rbel example=schema-guided-boolean-3
-(withs (schema (std/json/schema/boolean)
+(withs (schema (list (std/json/schema/types/boolean))
         conversion (std/json/conversion/on-read
                      (fn (value) (if value 'enabled 'disabled))))
   (std/json/decode "false" schema conversion))
@@ -720,7 +890,10 @@ A separate `on-read` callback converts a boolean `false` to `disabled`.
 The item schema describes each boolean; a separate conversion applies to each array element.
 
 ```rbel example=schema-guided-values-3
-(withs (schema (std/json/schema/array (std/json/schema/boolean))
+(withs (schema (list
+                       (std/json/schema/types/array)
+                       (std/json/schema/items
+                         (std/json/schema/types/boolean)))
         conversion (std/json/conversion/items
                      (std/json/conversion/on-read
                        (fn (value) (if value 'enabled 'disabled)))))
@@ -731,12 +904,259 @@ The item schema describes each boolean; a separate conversion applies to each ar
 The property schema describes the field; a separate conversion transforms its value.
 
 ```rbel example=schema-guided-values-4
-(withs (schema (std/json/schema/object
-                (list (list "active" (std/json/schema/boolean))))
+(withs (schema (list
+                (std/json/schema/types/object)
+                (std/json/schema/properties
+                  (std/json/schema/property "active"
+                    (std/json/schema/types/boolean))))
         conversion (std/json/conversion/properties
                      (std/json/conversion/property "active"
                        (std/json/conversion/on-read
                          (fn (value) (if value 'enabled 'disabled))))))
   (std/json/decode "{\"active\":false}" schema conversion))
 => (("active" disabled))
+```
+
+
+## Write JSON values
+
+The encoder uses a schema to identify the JSON type. It supports strings,
+booleans, numbers, null, arrays, and objects. Rational numbers must have an
+exact finite decimal representation; complex numbers are not JSON numbers.
+An RBel `nil` becomes JSON false under a
+boolean schema, null under a null schema, an empty string under a string schema,
+and an empty array under an array schema. A nonempty array needs an `items`
+schema to describe its elements; object properties need schemas as well.
+Unsupported schema features and values are rejected.
+
+### Choose a JSON type
+
+The schema selects how to turn an RBel value into a JSON value.
+
+```rbel code=json-encode-value
+(def std/json/writer/value (value schema)
+  (if (id schema 'false) (err 'json-schema-mismatch))
+  (if (id schema t) (set schema nil))
+  (let type (std/field schema "type")
+    (if (= type "string")
+        (if (string value) value (err 'json-schema-mismatch))
+        (= type "boolean")
+        (if (id value t) t (no value) 'false (err 'json-schema-mismatch))
+        (= type "integer")
+        (if (rbel/integer/compact? value) (list 'number (rbel/integer/to-text value))
+            (int value) value
+            (err 'json-schema-mismatch))
+        (= type "number")
+        (std/json/writer/number value)
+        (= type "null")
+        (if (no value) 'null (err 'json-schema-mismatch))
+        (= type "array")
+        (std/json/writer/array value (std/field schema "items"))
+        (= type "object")
+        (std/json/writer/object value schema)
+        (err 'unsupported-json-encoding-schema))))
+
+```
+
+### Numbers
+
+A rational has a finite decimal representation when its denominator has no
+prime factors other than 2 and 5. Scale it to an integer and place the decimal
+point in its JSON spelling.
+
+```rbel code=json-encode-number
+(def std/json/writer/number (value)
+  (if (rbel/integer/compact? value)
+      (list 'number (rbel/integer/to-text value))
+      (std/json/writer/ordinary-number value)))
+
+(def std/json/writer/ordinary-number (value)
+  (if (no (real value)) (err 'json-schema-mismatch))
+  (if (int value) value
+      (withs (denominator (litnum (list '+ (srden (numr value)) i1))
+              scaled value
+              places 0)
+        (while (int (/ denominator 2)) (set denominator (/ denominator 2)))
+        (while (int (/ denominator 5)) (set denominator (/ denominator 5)))
+        (if (no (= denominator 1)) (err 'nonterminating-json-number))
+        (while (no (int scaled))
+          (set scaled (* scaled 10) places (+ places 1)))
+        (let digits (rbel/json (list 'encode (abs scaled)))
+          (while (<= (len digits) places) (set digits (join \0 digits)))
+          (list 'number
+                (append (if (< value 0) "-" nil)
+                        (first (- (len digits) places) digits)
+                        "."
+                        (drop (- (len digits) places) digits)))))))
+
+```
+
+### Arrays
+
+Encode each item using the array's `items` schema.
+
+```rbel code=json-encode-array
+(def std/json/writer/array (value items)
+  (if (no (proper value)) (err 'json-schema-mismatch))
+  (if (and value (no items)) (err 'missing-json-item-schema))
+  (cons 'array (map (fn (item) (std/json/writer/value item items)) value)))
+
+```
+
+### Objects
+
+Encode each property using its schema, rejecting duplicate or undescribed names.
+
+```rbel code=json-encode-object
+(def std/json/writer/object (value schema)
+  (if (no (proper value)) (err 'json-schema-mismatch))
+  (withs (seen nil
+          properties (std/field schema "properties")
+          fields (map (fn (entry)
+                        (if (no (and (proper entry) (= (len entry) 2) (string (car entry))))
+                            (err 'json-schema-mismatch))
+                        (let key (car entry)
+                          (if (get key seen) (err 'duplicate-json-property))
+                          (set seen (cons (list key t) seen))
+                          (let property (get key properties)
+                            (if (no property) (err 'missing-json-property-schema))
+                            (list key (std/json/writer/value (cadr entry) (cadr property))))))
+                      value))
+    (std/json/check-required value schema)
+    (cons 'object fields)))
+
+```
+
+### Encode a complete value
+
+A false schema rejects a value at any position. An unconstrained schema
+(`true` or `{}`) does not identify a JSON type, so encoding with it is
+unsupported until the caller supplies a type. In particular, `nil` could mean
+false, null, an empty array, or an empty object.
+
+Check the schema, prepare the value, and write it as JSON.
+
+```rbel code=json-encode
+(def std/json/encode (value schema)
+  (std/json/reader/check-schema schema)
+  (rbel/json (list 'encode (std/json/writer/value value schema))))
+```
+
+```rbel example=json-encode-boolean-schema
+(list (onerr 'rejected (std/json/encode t 'false))
+      (onerr 'needs-type (std/json/encode nil t))
+      (onerr 'rejected
+        (std/json/encode '(t) (list (std/json/schema/types/array)
+                                   (std/json/schema/reject-items)))))
+=> (rejected needs-type rejected)
+```
+
+A schema distinguishes the boolean false from the empty string when the
+RBel values are both `nil`.
+
+```rbel example=json-encode-object
+(withs (schema (list (std/json/schema/types/object)
+                     (std/json/schema/properties
+                       (std/json/schema/property "name" (std/json/schema/types/string))
+                       (std/json/schema/property "active" (std/json/schema/types/boolean))))
+        value '(("name" "Ada") ("active" nil))
+        text (std/json/encode value schema))
+  (list text (std/json/decode text schema)))
+=> ("{\"name\":\"Ada\",\"active\":false}" (("name" "Ada") ("active" nil)))
+```
+
+The same RBel value encodes differently when the schema says null or array.
+
+```rbel example=json-encode-empty-array-and-null
+(list (std/json/encode nil (list (std/json/schema/types/null)))
+      (std/json/encode nil (list (std/json/schema/types/array))))
+=> ("null" "[]")
+```
+
+An array schema guides the elements of a nested array. The null property and
+boolean false both become `nil` in RBel, but the schema distinguishes them at
+the JSON boundary.
+
+```rbel example=json-encode-nested-array
+(withs (schema (list (std/json/schema/types/object)
+                     (std/json/schema/properties
+                       (std/json/schema/property "flags"
+                         (std/json/schema/types/array)
+                         (std/json/schema/items (std/json/schema/types/boolean)))
+                       (std/json/schema/property "note" (std/json/schema/types/null))))
+        value '(("flags" (t nil)) ("note" nil))
+        text (std/json/encode value schema))
+  (list text (std/json/decode text schema)))
+=> ("{\"flags\":[true,false],\"note\":null}" (("flags" (t nil)) ("note" nil)))
+```
+
+Numbers with finite decimal representations round trip exactly. An integer
+schema accepts only integers.
+
+```rbel example=json-encode-numbers
+(withs (schema (list (std/json/schema/types/array)
+                     (std/json/schema/items (std/json/schema/types/number)))
+        text (std/json/encode '(2 -1/8 1/20) schema))
+  (list text (std/json/decode text schema)))
+=> ("[2,-0.125,0.05]" (2 -1/8 1/20))
+```
+
+```rbel example=json-encode-nonterminating-number
+(onerr 'unsupported
+  (std/json/encode 1/3 (list (std/json/schema/types/number))))
+=> unsupported
+```
+
+A required property must be present, even when its value is false. The check
+also applies to nested objects.
+
+```rbel example=json-required-property
+(withs (schema (list (std/json/schema/types/object)
+                     (std/json/schema/properties
+                       (std/json/schema/property "active" (std/json/schema/types/boolean)))
+                     (std/json/schema/required "active"))
+        value '(("active" nil)))
+  (list (std/json/encode value schema)
+        (std/json/decode "{\"active\":false}" schema)
+        (onerr 'missing (std/json/encode nil schema))
+        (onerr 'missing (std/json/decode "{}" schema))))
+=> ("{\"active\":false}" (("active" nil)) missing missing)
+```
+
+Large integers keep their exact digits through the JSON boundary.
+
+```rbel example=json-compact-integer-round-trip
+(withs (schema (list (std/json/schema/types/integer))
+        value (std/json/decode "9007199254740993" schema))
+  (list (rbel/integer/to-text value) (std/json/encode value schema)))
+=> ("9007199254740993" "9007199254740993")
+```
+
+```rbel example=json-compact-integer-array
+(withs (schema (list (std/json/schema/types/array)
+                     (std/json/schema/items (std/json/schema/types/integer)))
+        value (std/json/decode "[999,1000,-1000,9007199254740993]" schema))
+  (list (map rbel/integer/to-text value) (std/json/encode value schema)))
+=> (("999" "1000" "-1000" "9007199254740993") "[999,1000,-1000,9007199254740993]")
+```
+
+Decimal and exponent spellings that have integer values use the same compact
+representation. Encoding preserves the value rather than its original spelling.
+
+```rbel example=json-integer-decimal-exponent
+(withs (schema (list (std/json/schema/types/array)
+                     (std/json/schema/items (std/json/schema/types/integer)))
+        value (std/json/decode "[9007199254740993.0,-1.25e4]" schema))
+  (list (map rbel/integer/to-text value) (std/json/encode value schema)))
+=> (("9007199254740993" "-12500") "[9007199254740993,-12500]")
+```
+
+A large exponent on zero does not require constructing the corresponding
+power of ten. A nonzero integer with an exponent beyond 999 can also be read
+when the current representation has enough resources.
+
+```rbel example=json-large-exponents
+(list (std/json/decode "0e100000000000000000000")
+      (len (rbel/integer/to-text (std/json/decode "1e1000"))))
+=> (0 1001)
 ```
