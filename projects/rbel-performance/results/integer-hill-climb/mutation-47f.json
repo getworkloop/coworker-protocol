@@ -1,0 +1,240 @@
+[
+  {
+    "source": "(do (def buildnum args 'replaced) (parsenum \"1\" i10))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "replaced\n",
+      "stderr": "warning: buildnum was first assigned in bel.rbel.md:4900 and overwritten from an unknown source\n"
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "replaced\n",
+      "stderr": "warning: buildnum was first assigned in bel.rbel.md:4900 and overwritten from an unknown source\n"
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (def charint args '(t t)) (parsenum \"2\" i10))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "2\n",
+      "stderr": "warning: charint was first assigned in bel.rbel.md:6079 and overwritten from an unknown source\n"
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "2\n",
+      "stderr": "warning: charint was first assigned in bel.rbel.md:6079 and overwritten from an unknown source\n"
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (def digit args nil) (parsenum \"1\" i10))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": "warning: digit was first assigned in bel.rbel.md:5637 and overwritten from an unknown source\n"
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": "warning: digit was first assigned in bel.rbel.md:5637 and overwritten from an unknown source\n"
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (def validd args nil) (parsenum \"1\" i10))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": "warning: validd was first assigned in bel.rbel.md:6041 and overwritten from an unknown source\n"
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": "warning: validd was first assigned in bel.rbel.md:6041 and overwritten from an unknown source\n"
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (def parsesr args 'changed) (parsenum \"1\" i10))",
+    "baseline": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "warning: parsesr was first assigned in bel.rbel.md:6053 and overwritten from an unknown source\nrbel: Bel evaluator: atom-arg\n"
+    },
+    "candidate": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "warning: parsesr was first assigned in bel.rbel.md:6053 and overwritten from an unknown source\nrbel: Bel evaluator: atom-arg\n"
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (def i+ args nil) (parsenum \"1\" i10))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "0\n",
+      "stderr": "warning: i+ was first assigned in bel.rbel.md:4733 and overwritten from an unknown source\n"
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "0\n",
+      "stderr": "warning: i+ was first assigned in bel.rbel.md:4733 and overwritten from an unknown source\n"
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (def i* args nil) (parsenum \"1\" i10))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "0\n",
+      "stderr": "warning: i* was first assigned in bel.rbel.md:4741 and overwritten from an unknown source\n"
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "0\n",
+      "stderr": "warning: i* was first assigned in bel.rbel.md:4741 and overwritten from an unknown source\n"
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (def validi args t) (parsenum \"1\" i10))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "-i\n",
+      "stderr": "warning: validi was first assigned in bel.rbel.md:6029 and overwritten from an unknown source\n"
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "-i\n",
+      "stderr": "warning: validi was first assigned in bel.rbel.md:6029 and overwritten from an unknown source\n"
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (def signc args t) (parsenum \"1\" i10))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": "warning: signc was first assigned in bel.rbel.md:5667 and overwritten from an unknown source\n"
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": "warning: signc was first assigned in bel.rbel.md:5667 and overwritten from an unknown source\n"
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (set a (parsenum \"1\" i10) b (parsenum \"1\" i10)) (id (cadr (numr a)) (cadr (numr b))))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "t\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "t\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (set a (parsenum \"2\" i10) b (parsenum \"2\" i10)) (id (cadr (numr a)) (cadr (numr b))))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "source": "(do (set a (parsenum \"9\" i10) b (parsenum \"9\" i10)) (id (cddr (cadr (numr a))) (cddr (cadr (numr b)))))",
+    "baseline": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "source": "(parsenum \"001\" i10)",
+    "baseline": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "source": "(parsenum \"000\" i10)",
+    "baseline": {
+      "exit": 0,
+      "stdout": "0\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "0\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "source": "(parsenum \"-9\" i10)",
+    "baseline": {
+      "exit": 0,
+      "stdout": "-9\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "-9\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "source": "(parsenum \"1a\" i10)",
+    "baseline": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "nil\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "source": "(parsenum \"1.2\" i10)",
+    "baseline": {
+      "exit": 0,
+      "stdout": "6/5\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "6/5\n",
+      "stderr": ""
+    },
+    "equal": true
+  }
+]

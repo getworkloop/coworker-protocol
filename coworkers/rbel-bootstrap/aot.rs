@@ -2357,6 +2357,50 @@ mod tests {
     }
 
     #[test]
+    fn short_decimal_parser_preserves_values_and_fresh_numbers() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let callable = e.evaluate_bel(symbol("parsenum")).unwrap();
+        let globe = e.globals["globe"].clone();
+        let base = e.globals["i10"].clone();
+        for (text, count) in [("0", 0), ("1", 1), ("009", 9), ("10", 10), ("99", 99), ("100", 100), ("999", 999)] {
+            let args = list([text_value(text), base.clone()]);
+            let call = [callable.clone(), args, Value::Nil, globe.clone()];
+            let first = e.fast_library(&call).unwrap();
+            let second = e.fast_library(&call).unwrap();
+            let first = proper_list(first).expect("decimal path admitted")[0].clone();
+            let second = proper_list(second).expect("decimal path admitted")[0].clone();
+            let fields = proper_list(first).unwrap();
+            let real = proper_list(fields[2].clone()).unwrap();
+            assert!(identical(&real[0], &symbol("+")), "{text}");
+            assert_eq!(proper_list(real[1].clone()).unwrap().len(), count, "{text}");
+            let second_fields = proper_list(second).unwrap();
+            assert!(!identical(&fields[3], &second_fields[3]), "fresh imaginary {text}");
+            if count > 1 {
+                let second_real = proper_list(second_fields[2].clone()).unwrap();
+                assert!(!identical(&real[1], &second_real[1]), "fresh numerator {text}");
+                let mut tail = real[1].clone();
+                for _ in 1..count { tail = cdr(&tail).unwrap(); }
+                assert!(identical(&tail, &e.globals["i1"]), "shared i1 tail {text}");
+            }
+        }
+        for text in ["", "-1", "+1", "12x", "12.3", "1000"] {
+            assert!(matches!(e.runtime_call("rbel/binary-number-word", vec![text_value(text), base.clone()]).unwrap(), Value::Nil), "decline {text}");
+        }
+        let cycle = Value::pair(Value::Character('9'), Value::Nil);
+        if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = cycle.clone(); }
+        assert!(matches!(e.runtime_call("rbel/binary-number-word", vec![cycle.clone(), base.clone()]).unwrap(), Value::Nil));
+        if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = Value::Nil; }
+        let Value::Pair(base_cell) = &base else { unreachable!() };
+        let saved_tail = base_cell.borrow().1.clone();
+        base_cell.borrow_mut().1 = Value::Nil;
+        assert!(matches!(e.runtime_call("rbel/binary-number-word", vec![text_value("2"), base.clone()]).unwrap(), Value::Nil), "mutated decimal base must decline");
+        base_cell.borrow_mut().1 = saved_tail;
+        e.evaluate_bel(Reader::new("(def digit args nil)").read_one().unwrap()).unwrap();
+        let call = [callable, list([text_value("9"), base]), Value::Nil, globe];
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "rebound dependency must decline");
+    }
+
+    #[test]
     fn public_binary_parser_and_sampler_allocate_fresh_imaginary_parts() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let parse = Reader::new(r#"(parsenum "0" '(t t))"#).read_one().unwrap();
@@ -5408,11 +5452,7 @@ mod compiled_plain_closure_binding_tests {
         if e.trusted_bundled_dependencies_current() {
             assert!(OPTIONAL_BIND_HITS.with(|hits| hits.get()) > 0, "split uses the optional binder");
         }
-        if e.trusted_bundled_dependencies_current() {
-            OPTIONAL_BIND_HITS.with(|hits| hits.set(0));
-            crate::assert_value(&eval(&mut e, "(rbel/integer/to-text (rbel/integer/from-text \"999\"))"), "\"999\"");
-            assert!(OPTIONAL_BIND_HITS.with(|hits| hits.get()) > 0, "999 round trip uses the optional binder");
-        }
+        crate::assert_value(&eval(&mut e, "(rbel/integer/to-text (rbel/integer/from-text \"999\"))"), "\"999\"");
     }
 
     #[test]
