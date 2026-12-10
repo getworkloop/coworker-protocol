@@ -1,0 +1,142 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871393572181000,
+    "values": {
+      "dungeon-find-record": "0.000570050",
+      "dungeon-find-record-dynamic-err": "0.000626658",
+      "dungeon-session-binding-dynamic": "0.000448187",
+      "dungeon-find-record-lock-err": "0.000613092",
+      "dungeon-demo-read-lock-err": "0.000636523"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871396473458000,
+    "values": {
+      "dungeon-find-record": "0.000559527",
+      "dungeon-find-record-dynamic-err": "0.000590962",
+      "dungeon-session-binding-dynamic": "0.000455958",
+      "dungeon-find-record-lock-err": "0.000615925",
+      "dungeon-demo-read-lock-err": "0.000641810"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871399336997000,
+    "values": {
+      "dungeon-find-record": "0.000562623",
+      "dungeon-find-record-dynamic-err": "0.000608085",
+      "dungeon-session-binding-dynamic": "0.000446823",
+      "dungeon-find-record-lock-err": "0.000624148",
+      "dungeon-demo-read-lock-err": "0.000643258"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871402248841000,
+    "values": {
+      "dungeon-find-record": "0.000565377",
+      "dungeon-find-record-dynamic-err": "0.000594131",
+      "dungeon-session-binding-dynamic": "0.000448496",
+      "dungeon-find-record-lock-err": "0.000615610",
+      "dungeon-demo-read-lock-err": "0.000641442"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871405148578000,
+    "values": {
+      "dungeon-find-record": "0.000584615",
+      "dungeon-find-record-dynamic-err": "0.000643160",
+      "dungeon-session-binding-dynamic": "0.000474450",
+      "dungeon-find-record-lock-err": "0.000664477",
+      "dungeon-demo-read-lock-err": "0.000672338"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871408058291000,
+    "values": {
+      "dungeon-find-record": "0.000566221",
+      "dungeon-find-record-dynamic-err": "0.000594046",
+      "dungeon-session-binding-dynamic": "0.000451604",
+      "dungeon-find-record-lock-err": "0.000617727",
+      "dungeon-demo-read-lock-err": "0.000649540"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871410921096000,
+    "values": {
+      "dungeon-find-record": "0.000562394",
+      "dungeon-find-record-dynamic-err": "0.000590323",
+      "dungeon-session-binding-dynamic": "0.000450658",
+      "dungeon-find-record-lock-err": "0.000611940",
+      "dungeon-demo-read-lock-err": "0.000638529"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871413764401000,
+    "values": {
+      "dungeon-find-record": "0.000609371",
+      "dungeon-find-record-dynamic-err": "0.000615381",
+      "dungeon-session-binding-dynamic": "0.000448238",
+      "dungeon-find-record-lock-err": "0.000688365",
+      "dungeon-demo-read-lock-err": "0.000668446"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871416602136000,
+    "values": {
+      "dungeon-find-record": "0.000564556",
+      "dungeon-find-record-dynamic-err": "0.000581940",
+      "dungeon-session-binding-dynamic": "0.000443963",
+      "dungeon-find-record-lock-err": "0.000616360",
+      "dungeon-demo-read-lock-err": "0.000639485"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871419461704000,
+    "values": {
+      "dungeon-find-record": "0.000561381",
+      "dungeon-find-record-dynamic-err": "0.000592102",
+      "dungeon-session-binding-dynamic": "0.000452675",
+      "dungeon-find-record-lock-err": "0.000613458",
+      "dungeon-demo-read-lock-err": "0.000652590"
+    },
+    "stderr": ""
+  }
+]

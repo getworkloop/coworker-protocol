@@ -1,0 +1,102 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871478419250000,
+    "values": {
+      "read-text-large-2048": "3.075146041"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871484858442000,
+    "values": {
+      "read-text-large-2048": "3.084389709"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871491294068000,
+    "values": {
+      "read-text-large-2048": "3.080012333"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871497690788000,
+    "values": {
+      "read-text-large-2048": "3.030272041"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871504126479000,
+    "values": {
+      "read-text-large-2048": "3.056492375"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871510473571000,
+    "values": {
+      "read-text-large-2048": "3.002789541"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871516917988000,
+    "values": {
+      "read-text-large-2048": "3.086740458"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871523305355000,
+    "values": {
+      "read-text-large-2048": "3.045043417"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871529620339000,
+    "values": {
+      "read-text-large-2048": "3.036141458"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871536027403000,
+    "values": {
+      "read-text-large-2048": "3.071907416"
+    },
+    "stderr": ""
+  }
+]

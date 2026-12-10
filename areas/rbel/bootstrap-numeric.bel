@@ -119,9 +119,45 @@
                                   (if (id bit \1) (join t doubled) doubled)
                                   (cdr remaining)))))))
 
+; The decimal branch handles at most three unsigned digits; all other
+; words take the original public parser. The enclosing library guard still
+; checks the public arithmetic and number constructor bindings.
+; i10 is a mutable list. Verify the actual base still has ten canonical
+; cells before using decimal place values; otherwise use the public parser.
+(def rbel/short-integer-base-ten (base remaining)
+  (if remaining
+      (and (pair base) (id (car base) t)
+           (rbel/short-integer-base-ten (cdr base) (cdr remaining)))
+      (no base)))
+
+(def rbel/short-integer-digit (c)
+  (if (id c \0) (list nil)
+      (id c \1) (list '(t))
+      (id c \2) (list '(t t))
+      (id c \3) (list '(t t t))
+      (id c \4) (list '(t t t t))
+      (id c \5) (list '(t t t t t))
+      (id c \6) (list '(t t t t t t))
+      (id c \7) (list '(t t t t t t t))
+      (id c \8) (list '(t t t t t t t t))
+      (id c \9) (list '(t t t t t t t t t))))
+
+(def rbel/short-integer-digits (digits count remaining)
+  (if (no digits) (list count)
+      (and remaining (pair digits))
+      (let digit (rbel/short-integer-digit (car digits))
+        (if digit
+            (rbel/short-integer-digits (cdr digits)
+              (i+ count count count count count count count count count count (car digit))
+              (cdr remaining))))))
+
 (def rbel/binary-number-word (digits base)
   (if (and digits (= base i2))
       (let count (rbel/binary-digits digits nil '(t t t t t t t t))
+        (and count (list (buildnum (list '+ (car count) i1) srzero))))
+      (and digits (= base i10)
+           (rbel/short-integer-base-ten base '(t t t t t t t t t t)))
+      (let count (rbel/short-integer-digits digits nil '(t t t))
         (and count (list (buildnum (list '+ (car count) i1) srzero))))))
 
 (def rbel/ceiling-half-count (count)
