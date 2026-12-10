@@ -51,6 +51,56 @@ readiness took about 1.26 seconds versus 1.63 seconds. These figures depend on t
 machine and workload, and are not startup guarantees. See the
 [proposal integration measurements](../../projects/abracadabra-latency/integration-measurements.md).
 
+## Profile selected Bel functions
+
+Set `RBEL_FUNCTION_PROFILE` to a new output path and `RBEL_PROFILE_NAMES` to a
+comma-separated list of global function names. For example, this checks a
+synthetic Codex initialization response using the adapter's response schema:
+
+```sh
+RBEL_FUNCTION_PROFILE=/tmp/rbel-functions.tsv \
+RBEL_PROFILE_NAMES=std/json/decode,std/json/reader/node,std/json/reader/node-value,std/json/reader/check-schema,std/field \
+  ./coworkers/bin/rbel --eval-with areas/cwr/adapters/codex-function-trace-check.rbel.md '(trace-check/decode)'
+```
+
+Choose a new filename for each process. The runtime refuses to overwrite an
+existing file and uses owner-only permissions in native Unix builds. It records the selected
+function names, counts and timings; it does not record arguments, results or
+error contents. Names are resolved once at the beginning of each evaluation;
+rebinding a function during that evaluation can make calls unobservable. Select
+at most 32 names, each at most 96 characters, using letters, digits and the
+symbols `_-/?!*+<>=.`. Only resolved ordinary global functions are profiled.
+The file is created when at least one selected name resolves.
+
+Use one evaluator thread per profile file. To exercise the profiler's focused
+checks after building an executable, run:
+
+```sh
+RBEL_PROFILE_TEST_BINARY=/path/to/rbel python3 coworkers/rbel-bootstrap/test_function_profile.py
+```
+
+Each `evaluation` begin row lists the resolved functions; its matching end row
+contains elapsed nanoseconds and diagnostic flags. A begin without an end is
+still running or was interrupted. `function` rows for that evaluation contain
+the name, starts, completions, inclusive nanoseconds and nanoseconds excluding
+other *selected* functions. Inclusive times overlap for recursive calls; do not
+sum them. The elapsed and function times are wall time and can include waits.
+If `inconsistent=true`, the profile has pending or crossed calls, was truncated,
+or its exclusive totals exceeded the evaluation time; do not use its timing
+attribution. A false value does not prove that every return was matched
+correctly. Check call counts and use a known workload before drawing conclusions.
+
+Profiling chooses the reference entry and declines compiled user-function
+regions and callback specializations so calls can be observed. It can therefore
+change the execution path and timing, including for functions that were not
+selected. Compare with an
+unprofiled run, and do not use these numbers as a benchmark of optimized
+execution. The observer matches continuation and result-stack identities; its
+weak references can also affect ownership-sensitive optimizations. Non-local
+exits may leave calls pending. The trace records at most 4,096 simultaneous
+selected calls and 65,536 evaluations, and flags either limit. It is a diagnostic
+aid, not a complete call trace or a guarantee of attribution.
+
 Use the standard build command for `--test`, additional Rust flags, and cross targets.
 
 ## Rust host experiment

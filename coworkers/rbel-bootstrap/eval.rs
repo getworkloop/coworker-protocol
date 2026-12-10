@@ -645,18 +645,23 @@ impl Evaluator {
             }
             trace.begin("rbel/evaluate")
         });
+        let profiling = base::function_observer::start(self)?;
         let result = self.evaluate_bel_inner(form);
+        let profile_result = if profiling { base::function_observer::finish() } else { Ok(()) };
         super::trace::finish(span, if result.is_ok() { "ok" } else { "error" });
+        profile_result?;
         result
     }
 
     fn evaluate_bel_inner(&mut self, form: Value) -> Result<Value> {
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-        if let Some(plan) = self.public_plan(&form) {
-            let span = self.trace.as_ref().and_then(|trace| trace.begin("rbel/compiled-entry"));
-            let result = self.eval(plan, &Scope::default(), 0);
-            super::trace::finish(span, if result.is_ok() { "ok" } else { "fallback" });
-            if let Ok(value) = result { return Ok(value); }
+        if !base::function_observer::active() {
+            if let Some(plan) = self.public_plan(&form) {
+                let span = self.trace.as_ref().and_then(|trace| trace.begin("rbel/compiled-entry"));
+                let result = self.eval(plan, &Scope::default(), 0);
+                super::trace::finish(span, if result.is_ok() { "ok" } else { "fallback" });
+                if let Ok(value) = result { return Ok(value); }
+            }
         }
         let evaluator = self.globals.get("bootstrap-evaluator").cloned()
             .ok_or("bundled Bel evaluator was not installed")?;

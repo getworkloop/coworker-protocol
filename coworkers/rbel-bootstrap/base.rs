@@ -11,6 +11,9 @@ use super::{
 
 use super::super::{source::{Source, SourceSite}, HostExpansion, ImmediateCall, Pair};
 
+#[path = "function_observer.rs"]
+pub(super) mod function_observer;
+
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
 #[path = "aot.rs"]
 pub(super) mod aot;
@@ -2218,6 +2221,7 @@ impl Evaluator {
                     }
                 }
                 Step::Call(Value::Closure(closure), mut arguments) => {
+                    function_observer::step(&closure, &arguments);
                     // The host's example checker normally calls reference
                     // equality directly. Handle compact comparisons once at
                     // this boundary; keep the original function for all
