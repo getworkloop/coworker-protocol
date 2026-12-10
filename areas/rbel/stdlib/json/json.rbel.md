@@ -119,8 +119,8 @@ order, and Bel lists are one-indexed. Entries 9 and 13 therefore provide
 backspace and form feed; the first 32 entries are the JSON control characters.
 These lookups depend on that table order. Once RBel has general Unicode
 character operations, use those instead. The string reader prepares the first
-32 entries once per string and reuses them for each character when the standard
-character readers are in use. Rebound readers still receive their usual inputs.
+32 entries once per string and reuses them when the standard character and
+escape readers are in use. Custom readers still receive their usual inputs.
 
 ```rbel code=json-string-reader
 (def std/json/reader/control-character? (character (o controls))
@@ -136,6 +136,8 @@ character readers are in use. Rebound readers still receive their usual inputs.
       (id character \r) \cr
       (id character \t) \tab
       (err 'unsupported-json-string-escape)))
+
+(set std/json/reader/default-string-escape std/json/reader/string-escape)
 
 ```
 
@@ -168,7 +170,8 @@ Read characters until the closing quote, then return the string and remaining in
   (set text (cdr text))
   (withs (characters nil
           controls (if (and (id std/json/reader/control-character? std/json/reader/default-control-character?)
-                            (id std/json/reader/string-character std/json/reader/default-string-character))
+                            (id std/json/reader/string-character std/json/reader/default-string-character)
+                            (id std/json/reader/string-escape std/json/reader/default-string-escape))
                        (first 32 chars) nil))
     (while (and text (no (id (car text) (car "\""))))
       (let (character remaining) (if controls (std/json/reader/string-character text controls)
@@ -245,6 +248,31 @@ Rebinding a character reader still affects a string read.
   (id (car (car (std/json/reader/string
                   (list (car "\"") (car (car chars)) (car "\"")))))
       (car (car chars))))
+=> t
+```
+
+An escape handler can replace a reader while a string is being read. The next
+character uses the replacement with its ordinary argument list.
+
+```rbel example=json-string-reader-rebound-during-escape
+(dyn std/json/reader/string-character std/json/reader/default-string-character
+  (dyn std/json/reader/string-escape
+       (fn (character)
+         (set std/json/reader/string-character (fn (text) (list \x (cdr text))))
+         \y)
+    (std/json/reader/string "\"\\na\"")))
+=> ("yx" nil)
+```
+
+```rbel example=json-string-control-rebound-during-escape
+(dyn std/json/reader/control-character? std/json/reader/default-control-character?
+  (dyn std/json/reader/string-escape
+       (fn (character)
+         (set std/json/reader/control-character? (fn (character) nil))
+         \y)
+    (= (car (std/json/reader/string
+              (list (car "\"") (car "\\") \n (car (nth 1 chars)) (car "\""))))
+       (list \y (car (nth 1 chars))))))
 => t
 ```
 

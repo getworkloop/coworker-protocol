@@ -1,0 +1,39 @@
+evaluation	1	begin	std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	1	end	total_ns=38878167	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	2	begin	std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	2	end	total_ns=566375	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	3	begin	std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	3	end	total_ns=418000	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	4	begin	std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	4	end	total_ns=2032750	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	5	begin	std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	5	end	total_ns=203542	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	6	begin	std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	6	end	total_ns=384750	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	7	begin	codex-app-server/send,std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	7	end	total_ns=347458	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	8	begin	codex-app-server/receive,codex-app-server/send,std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	8	end	total_ns=366667	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	9	begin	codex-app-server/initialize,codex-app-server/receive,codex-app-server/send,std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	9	end	total_ns=360625	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	10	begin	codex-app-server/initialize,codex-app-server/receive,codex-app-server/send,std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	10	end	total_ns=353375	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	11	begin	codex-app-server/initialize,codex-app-server/receive,codex-app-server/send,std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	11	end	total_ns=364417	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	12	begin	codex-app-server/initialize,codex-app-server/receive,codex-app-server/send,std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	12	end	total_ns=445833	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	13	begin	codex-app-server/initialize,codex-app-server/receive,codex-app-server/send,std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	13	end	total_ns=430208	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	14	begin	codex-app-server/initialize,codex-app-server/receive,codex-app-server/send,std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	14	end	total_ns=454000	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	15	begin	codex-app-server/initialize,codex-app-server/receive,codex-app-server/send,std/json/decode,std/json/encode,std/json/reader/check-schema,std/json/reader/node,std/json/reader/node-value,std/json/reader/string
+evaluation	15	end	total_ns=1879052583	pending=43	crossings=10	truncated=false	inconsistent=true
+function	15	codex-app-server/initialize	1	0	0	0
+function	15	codex-app-server/receive	1	0	0	0
+function	15	codex-app-server/send	2	0	0	0
+function	15	std/json/decode	1	0	0	0
+function	15	std/json/encode	2	0	0	0
+function	15	std/json/reader/check-schema	29	1	1881000	1881000
+function	15	std/json/reader/node	7	5	967670292	4386249
+function	15	std/json/reader/node-value	7	7	19822957	9649541
+function	15	std/json/reader/string	11	5	963284043	963284043
