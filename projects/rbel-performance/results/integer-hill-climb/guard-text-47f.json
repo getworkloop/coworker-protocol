@@ -1,0 +1,162 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871449185640000,
+    "values": {
+      "prs-string-64": "0.042197459",
+      "prs-nested-string-64": "0.000726333",
+      "prs-nested-string-256": "0.002359750",
+      "format-string-256": "0.000070917",
+      "prs-proposal-thread-key": "0.000575750",
+      "prs-proposal-history-one": "0.001283250",
+      "prs-proposal-history-three": "0.005875458"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871449391577000,
+    "values": {
+      "prs-string-64": "0.042306917",
+      "prs-nested-string-64": "0.000719916",
+      "prs-nested-string-256": "0.002382791",
+      "format-string-256": "0.000070000",
+      "prs-proposal-thread-key": "0.000579292",
+      "prs-proposal-history-one": "0.001298333",
+      "prs-proposal-history-three": "0.005864667"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871449599708000,
+    "values": {
+      "prs-string-64": "0.042653334",
+      "prs-nested-string-64": "0.000724500",
+      "prs-nested-string-256": "0.002383083",
+      "format-string-256": "0.000069708",
+      "prs-proposal-thread-key": "0.000579084",
+      "prs-proposal-history-one": "0.001290542",
+      "prs-proposal-history-three": "0.005857834"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871449813910000,
+    "values": {
+      "prs-string-64": "0.044344292",
+      "prs-nested-string-64": "0.000834167",
+      "prs-nested-string-256": "0.002399375",
+      "format-string-256": "0.000071458",
+      "prs-proposal-thread-key": "0.000579833",
+      "prs-proposal-history-one": "0.001349917",
+      "prs-proposal-history-three": "0.006223167"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871450020993000,
+    "values": {
+      "prs-string-64": "0.042404084",
+      "prs-nested-string-64": "0.000733208",
+      "prs-nested-string-256": "0.002377916",
+      "format-string-256": "0.000073416",
+      "prs-proposal-thread-key": "0.000581459",
+      "prs-proposal-history-one": "0.001292083",
+      "prs-proposal-history-three": "0.005837500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871450227703000,
+    "values": {
+      "prs-string-64": "0.042343792",
+      "prs-nested-string-64": "0.000733125",
+      "prs-nested-string-256": "0.002346833",
+      "format-string-256": "0.000074709",
+      "prs-proposal-thread-key": "0.000578333",
+      "prs-proposal-history-one": "0.001297250",
+      "prs-proposal-history-three": "0.005779833"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871450434031000,
+    "values": {
+      "prs-string-64": "0.041830958",
+      "prs-nested-string-64": "0.000728084",
+      "prs-nested-string-256": "0.002372209",
+      "format-string-256": "0.000071375",
+      "prs-proposal-thread-key": "0.000579708",
+      "prs-proposal-history-one": "0.001286083",
+      "prs-proposal-history-three": "0.005823167"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871450641203000,
+    "values": {
+      "prs-string-64": "0.042676125",
+      "prs-nested-string-64": "0.000720542",
+      "prs-nested-string-256": "0.002345083",
+      "format-string-256": "0.000071333",
+      "prs-proposal-thread-key": "0.000578167",
+      "prs-proposal-history-one": "0.001308666",
+      "prs-proposal-history-three": "0.005701333"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/private/tmp/cwp-perf-base43",
+    "time_ns": 1796871450848027000,
+    "values": {
+      "prs-string-64": "0.041441958",
+      "prs-nested-string-64": "0.000718709",
+      "prs-nested-string-256": "0.002372375",
+      "format-string-256": "0.000071292",
+      "prs-proposal-thread-key": "0.000587750",
+      "prs-proposal-history-one": "0.001296084",
+      "prs-proposal-history-three": "0.005914916"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/private/tmp/cwp-decimal47f",
+    "time_ns": 1796871451050694000,
+    "values": {
+      "prs-string-64": "0.041115041",
+      "prs-nested-string-64": "0.000734667",
+      "prs-nested-string-256": "0.002358334",
+      "format-string-256": "0.000069208",
+      "prs-proposal-thread-key": "0.000585625",
+      "prs-proposal-history-one": "0.001272791",
+      "prs-proposal-history-three": "0.005654250"
+    },
+    "stderr": ""
+  }
+]
