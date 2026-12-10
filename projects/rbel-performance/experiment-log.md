@@ -3288,3 +3288,8 @@ only its first 32 entries can be controls. Prepare that prefix once per string,
 while falling back to ordinary calls if either character reader is rebound.
 The trial record includes the profile, initial candidates, paired samples,
 correctness checks, and confirmation status. [Results](results/json-decode-2026-12-10/README.md)
+
+The subsequent guarded default-registry experiment reduced compact decimal
+comparison from 1.600 ms to 12.35 µs median on the updated bootstrap. The
+implementation, mutation and profiler guards, source-digest refresh, and
+paired measurements are in the same [experiment record](results/decimal-scan-2026-12-10/README.md).

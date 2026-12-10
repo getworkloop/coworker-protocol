@@ -88,3 +88,25 @@ above; those runs are not represented as validation of this combined revision.
 Combined executables, SHA-256: baseline
 `42194cfd860c81f9a822b139cd1b5430c0e627dc192dcdc01de1330ed2b40e43`;
 candidate `00cbf5450d4b8c6e618eafb61b9d5c98b8edcf5bb6cbd8d540686a3dcefb1761`.
+
+## JSON bootstrap update
+
+After `main` advanced to `a5b81303`, its changed JSON reader no longer matched
+`PRS_IMAGE_SOURCES`, disabling the trusted printer image and the previous
+`real` optimization. This change refreshes the JSON digest after checking the
+source diff and printer behavior. Both the baseline and candidate in this
+comparison include the digest refresh; the baseline does not include the new
+comparison shortcut. Native and Wasm printer tests passed (9 and 8), as did
+4 native JSON tests, 9 function-profile tests, 38 Wasm numeric tests, and
+455 native tests with the long standard-library loader test excluded. The
+loader test is still being checked separately on both versions.
+
+Ten alternating pairs on this updated source measured **1.600 ms baseline and
+12.35 µs candidate**, with a -99.23% median paired change, 10/10 improving,
+and 2.71% median absolute baseline drift. The paired formatting, reader, and
+closure guardrails showed no repeatable regression above 10%. Raw samples:
+[comparison](confirm8.json), [guardrails](guardrails8.json).
+
+Executable SHA-256: digest-refreshed baseline
+`9417931ef824c01ac515fa14a328d7e4e85d4419faaa172ef16a16a790c72c8e`;
+candidate `566171ac43c9818eda28cbb67de02a8bdc13a44b466a5164408c11cbc02aeffd`.
