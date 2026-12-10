@@ -6,7 +6,7 @@ Each workload keeps its assigned bucket across runs. Report the median and range
 | --- | --- | --- |
 | `0-nano` | Below 1 ms | [Tiny fixed-work cases](benchmark-0-nano.rbel.md) |
 | `0-micro` | Below 1 ms | [Short evaluator, reader, and printer cases](benchmark-0-micro.rbel.md) and [prepared graph lookups](benchmark-graph-micro.rbel.md) |
-| `1ms` | 1 ms (+1 ms buffer) | [REPL submissions and large pastes](benchmark-1ms.rbel.md), [graph authorization and resource reads](benchmark-graph.rbel.md), [public text serialization](benchmark-text.rbel.md), [JSON decoding](benchmark-json-decode.rbel.md), [ordered source matching](benchmark-source-match.rbel.md), [616-byte file reads](benchmark-read-text-1ms.rbel.md), and [one-byte file reads](benchmark-read-text-one.rbel.md) |
+| `1ms` | 1 ms (+1 ms buffer) | [REPL submissions and large pastes](benchmark-1ms.rbel.md), [graph authorization and resource reads](benchmark-graph.rbel.md), [public text serialization](benchmark-text.rbel.md), [JSON decoding](benchmark-json-decode.rbel.md), Codex initialization [encoding](benchmark-codex-initialize-encode.rbel.md) and [decoding](benchmark-codex-initialize-decode.rbel.md), [ordered source matching](benchmark-source-match.rbel.md), [616-byte file reads](benchmark-read-text-1ms.rbel.md), and [one-byte file reads](benchmark-read-text-one.rbel.md) |
 | `10ms` | 10 ms | [10 ms cases](benchmark-10ms.rbel.md) and [2 KiB file reads](benchmark-read-text-10ms.rbel.md) |
 | `20ms` | 20 ms (+5 ms buffer) | [Fresh CLI invocations and complete Dungeon moves](benchmark-slow.rbel.md) |
 | `100ms` | 100 ms | [100 ms cases](benchmark-100ms.rbel.md) |
@@ -100,7 +100,7 @@ buckets = {
     "0-nano": Bucket("0.001", "ns", 10**9, ("benchmark-0-nano.rbel.md",), exclusive=True),
     "0-micro": Bucket("0.001", "µs", 10**6,
                       ("benchmark-0-micro.rbel.md", "benchmark-graph-micro.rbel.md"), exclusive=True),
-    "1ms": Bucket("0.001", "ms", 1000, ("benchmark-1ms.rbel.md", "benchmark-graph.rbel.md", "benchmark-text.rbel.md", "benchmark-json-decode.rbel.md", "benchmark-source-match.rbel.md", "benchmark-read-text-1ms.rbel.md", "benchmark-read-text-one.rbel.md"), buffer="0.001"),
+    "1ms": Bucket("0.001", "ms", 1000, ("benchmark-1ms.rbel.md", "benchmark-graph.rbel.md", "benchmark-text.rbel.md", "benchmark-json-decode.rbel.md", "benchmark-codex-initialize-encode.rbel.md", "benchmark-codex-initialize-decode.rbel.md", "benchmark-source-match.rbel.md", "benchmark-read-text-1ms.rbel.md", "benchmark-read-text-one.rbel.md"), buffer="0.001"),
     "10ms": Bucket("0.010", "ms", 1000, ("benchmark-10ms.rbel.md", "benchmark-read-text-10ms.rbel.md")),
     "20ms": Bucket("0.020", "ms", 1000, ("benchmark-slow.rbel.md",),
                    ("examine_bell", "leave_crypt"), buffer="0.005"),
