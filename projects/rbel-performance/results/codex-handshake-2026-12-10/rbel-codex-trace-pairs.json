@@ -1,0 +1,44 @@
+[
+  {
+    "pair": 1,
+    "arm": "trace",
+    "seconds": 1.195078,
+    "exit": 0,
+    "completed": true
+  },
+  {
+    "pair": 1,
+    "arm": "plain",
+    "seconds": 1.176463,
+    "exit": 0,
+    "completed": true
+  },
+  {
+    "pair": 2,
+    "arm": "plain",
+    "seconds": 1.180708,
+    "exit": 0,
+    "completed": true
+  },
+  {
+    "pair": 2,
+    "arm": "trace",
+    "seconds": 1.1751,
+    "exit": 0,
+    "completed": true
+  },
+  {
+    "pair": 3,
+    "arm": "trace",
+    "seconds": 1.194012,
+    "exit": 0,
+    "completed": true
+  },
+  {
+    "pair": 3,
+    "arm": "plain",
+    "seconds": 1.208913,
+    "exit": 0,
+    "completed": true
+  }
+]
