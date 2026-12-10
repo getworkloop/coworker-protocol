@@ -364,8 +364,8 @@ Reading a value combines those steps, checks its schema, and applies any
     (if (no text) (err "Expected a JSON value"))
     (withs (kind (std/json/reader/kind (car text))
             (value remaining) (std/json/reader/read-kind kind text schema conversion)
-            expected (std/get schema "type")
-            revive (std/get conversion 'on-read))
+            expected (std/field schema "type")
+            revive (std/field conversion 'on-read))
       (if (and expected (no (= expected kind))
                (no (and (= expected "integer") (= kind "number") (int value))))
           (err 'json-schema-mismatch))
@@ -381,8 +381,8 @@ An array begins with an opening bracket. An immediate closing bracket represents
   (let remaining (std/json/reader/skip-whitespace (cdr text))
     (if (and remaining (id (car remaining) \]))
         (list nil (cdr remaining))
-        (std/json/reader/array-items remaining (std/get schema "items")
-                                     (std/get conversion 'items)))))
+        (std/json/reader/array-items remaining (std/field schema "items")
+                                     (std/field conversion 'items)))))
 ```
 
 Otherwise, read each value and continue at a comma or finish at the closing bracket.
@@ -464,8 +464,8 @@ and conversion for that key.
 (def std/json/reader/object-field (text (o schema) (o conversion))
   (withs ((key remaining) (std/json/reader/object-key text)
           value-text (std/json/reader/after-object-colon remaining)
-          property-schema (std/get (std/get schema "properties") key)
-          property-conversion (std/get (std/get conversion 'properties) key)
+          property-schema (std/field (std/field schema "properties") key)
+          property-conversion (std/field (std/field conversion 'properties) key)
           (value rest) (std/json/reader/value value-text property-schema property-conversion))
     (list (list key value) rest)))
 ```
@@ -614,7 +614,7 @@ A JSON array becomes an RBel list.
 A field can be looked up in the record produced from an object.
 
 ```rbel example=decode-json-3 pending
-(std/get (std/json/decode "{\"name\":\"Ada\"}") "name")
+(std/field (std/json/decode "{\"name\":\"Ada\"}") "name")
 => "Ada"
 ```
 
