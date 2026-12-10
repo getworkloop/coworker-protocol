@@ -463,7 +463,7 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual => unreachable!(),
@@ -609,6 +609,7 @@ impl Primitive {
                 }
             }
             Self::CompactIs => Ok(Value::truth(is_valid_compact(first))),
+            Self::DecimalIs => Ok(Value::truth(is_valid_compact_decimal(first))),
             Self::CompactCandidate => Ok(Value::truth(contains_compact_candidate(first))),
             Self::CompactMembership => Ok(Value::truth(membership_requires_public(first, second))),
             Self::Coin => {
@@ -746,8 +747,33 @@ fn compact_named(value: &Value, name: &str) -> bool {
     matches!(value, Value::Symbol(value) if value.as_ref() == name)
 }
 
-// Return an exact canonical decimal for either integer representation. The
-// ordinary numerator is traversed with cycle detection: values are mutable.
+#[path = "decimal_equality.rs"]
+mod decimal_equality;
+
+fn decimal_descriptor(value: &Value) -> Option<decimal_equality::Decimal> {
+    let [lit, num, foreign, kind, descriptor] = fields(value)?;
+    if !compact_named(&lit, "lit") || !compact_named(&num, "num") ||
+        !compact_named(&foreign, "foreign") || !compact_named(&kind, "decimal") { return None; }
+    let [tag, mut chars] = fields(&descriptor)?;
+    if !compact_named(&tag, "foreign-decimal") { return None; }
+    let mut seen = std::collections::HashSet::new();
+    let mut text = String::new();
+    while let Value::Pair(pair) = chars {
+        if !seen.insert(Rc::as_ptr(&pair)) { return None; }
+        let (head, tail) = pair.borrow().clone();
+        let Value::Character(ch) = head else { return None; };
+        text.push(ch);
+        chars = tail;
+    }
+    if !matches!(chars, Value::Nil) { return None; }
+    decimal_equality::Decimal::from_json(&text)
+}
+
+pub(super) fn is_valid_compact_decimal(value: &Value) -> bool {
+    decimal_descriptor(value).is_some()
+}
+
+// Return exact text for either integer representation; ordinary numbers are mutable.
 fn comparison_integer_text(value: &Value) -> Option<String> {
     if is_valid_compact(value) {
         let [_, _, _, _, descriptor] = fields(value)?;
@@ -784,6 +810,31 @@ fn comparison_integer_text(value: &Value) -> Option<String> {
     if component(&imaginary)?.1 != 0 { return None; }
     Some(if negative && magnitude != 0 { format!("-{magnitude}") } else { magnitude.to_string() })
 }
+
+fn comparison_numeric_value(value: &Value) -> Option<decimal_equality::Decimal> {
+    if let Some(decimal) = decimal_descriptor(value) { return Some(decimal); }
+    if let Some(text) = comparison_integer_text(value) { return decimal_equality::Decimal::from_json(&text); }
+    fn count(mut value: Value) -> Option<usize> {
+        let mut seen = std::collections::HashSet::new();
+        let mut count = 0usize;
+        while let Value::Pair(pair) = value {
+            if !seen.insert(Rc::as_ptr(&pair)) { return None; }
+            let (head, tail) = pair.borrow().clone();
+            if !compact_named(&head, "t") { return None; }
+            count = count.checked_add(1)?;
+            value = tail;
+        }
+        matches!(value, Value::Nil).then_some(count)
+    }
+    let [lit, num, real, imaginary] = fields(value)?;
+    if !compact_named(&lit, "lit") || !compact_named(&num, "num") { return None; }
+    let [sign, numerator, denominator] = fields(&real)?;
+    let negative = if compact_named(&sign, "-") { true } else if compact_named(&sign, "+") { false } else { return None };
+    let [imag_sign, imag_numerator, imag_denominator] = fields(&imaginary)?;
+    if !(compact_named(&imag_sign, "+") || compact_named(&imag_sign, "-")) ||
+        count(imag_numerator)? != 0 || count(imag_denominator)? == 0 { return None; }
+    decimal_equality::Decimal::from_rational(negative, count(numerator)?, count(denominator)?)
+}
 pub(super) fn is_valid_compact(value: &Value) -> bool {
     let Some([lit, num, foreign, imaginary, descriptor]) = fields(value) else { return false };
     if !compact_named(&lit, "lit") || !compact_named(&num, "num") || !compact_named(&foreign, "foreign")
@@ -818,7 +869,7 @@ fn equality_atom(value: &Value) -> bool {
 
 fn compact_root(value: &Value) -> bool {
     matches!(value, Value::Pair(pair) if compact_named(&pair.borrow().0, "lit"))
-        && is_valid_compact(value)
+        && (is_valid_compact(value) || is_valid_compact_decimal(value))
 }
 
 fn compare_compact_aware(left: &Value, right: &Value) -> CompactComparison {
@@ -828,7 +879,7 @@ fn compare_compact_aware(left: &Value, right: &Value) -> CompactComparison {
     while let Some((left, right)) = pending.pop() {
         if compact_root(&left) || compact_root(&right) {
             numeric = true;
-            if comparison_integer_text(&left).zip(comparison_integer_text(&right))
+            if comparison_numeric_value(&left).zip(comparison_numeric_value(&right))
                 .is_some_and(|(left, right)| left == right) { continue; }
             return CompactComparison::NumericDifferent;
         }
@@ -900,8 +951,8 @@ fn compare_many_compact_aware(values: &[Value]) -> CompactComparison {
         }
         if values.iter().any(compact_root) {
             numeric = true;
-            let Some(first) = comparison_integer_text(&values[0]) else { return CompactComparison::NumericDifferent; };
-            if values[1..].iter().any(|value| comparison_integer_text(value).as_ref() != Some(&first)) {
+            let Some(first) = comparison_numeric_value(&values[0]) else { return CompactComparison::NumericDifferent; };
+            if values[1..].iter().any(|value| comparison_numeric_value(value).as_ref() != Some(&first)) {
                 return CompactComparison::NumericDifferent;
             }
             continue;
@@ -981,6 +1032,7 @@ impl Evaluator {
             ("rbel/subprocess", Primitive::Subprocess), ("rbel/json", Primitive::Json),
             ("rbel/capability", Primitive::Capability), ("rbel/trace", Primitive::Trace),
             ("rbel/integer/native-compact?", Primitive::CompactIs),
+            ("rbel/decimal/native-compact?", Primitive::DecimalIs),
         ] {
             globals.insert(Rc::from(name), Value::Primitive(primitive));
             primitives.push(entry(symbol(name), Value::Primitive(primitive)));
