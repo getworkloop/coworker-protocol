@@ -63,6 +63,8 @@ The candidate's median paired gain exceeds both, but this post-hoc A/A check
 does not replace a noise threshold chosen before the screen.
 
 All five native correctness-suite runs passed: 146.50, 140.36, 150.25,
-158.95 and 147.47 s (median 147.47 s). The full five-sample benchmark
-guardrails are still running; the optimization remains **unconfirmed** under
-the experiment protocol until their comparison is complete.
+158.95 and 147.47 s (median 147.47 s). The five-sample candidate benchmark suite also completed successfully. Its
+JSON median was 354.602 ms (range 339.801–516.977 ms). The report lists
+other workloads that miss their targets; the clean baseline suite is running
+for comparison. The optimization remains **unconfirmed** under the experiment
+protocol until that comparison is complete. See `suite-candidate.txt.gz`.
