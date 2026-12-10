@@ -97,8 +97,8 @@ After `main` advanced to `a5b81303`, its changed JSON reader no longer matched
 source diff and printer behavior. Both the baseline and candidate in this
 comparison include the digest refresh; the baseline does not include the new
 comparison shortcut. Native and Wasm printer tests passed (9 and 8), as did
-4 native JSON tests, 9 function-profile tests, 38 Wasm numeric tests, and
-455 native tests with the long standard-library loader test excluded. The
+4 native JSON tests, 9 function-profile tests, 6 compiler/source-guard tests,
+38 Wasm numeric tests, and 455 native tests with the long standard-library loader test excluded. The
 loader test is still being checked separately on both versions.
 
 Ten alternating pairs on this updated source measured **1.600 ms baseline and
