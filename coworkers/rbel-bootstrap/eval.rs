@@ -570,7 +570,9 @@ impl Evaluator {
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if full || (_include_repl && base::aot::attach(self, false)) {
             self.bundled_compiler.as_mut().unwrap().repl = full && _include_repl;
-            self.library = library::Library::prepare(&self.globals);
+            let mut library = library::Library::prepare(&self.globals);
+            library.preserve_comparison_registry(&self.library);
+            self.library = library;
             let dependencies = self.compiler_dependencies();
             self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
             #[cfg(rbel_startup_images)]

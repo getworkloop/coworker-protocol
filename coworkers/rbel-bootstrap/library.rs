@@ -79,6 +79,8 @@ pub(super) struct Library {
     binding_template: LibraryGuard,
     source_templates: LibraryGuard,
     printer: LibraryGuard,
+    comparison_registry: Option<Vec<(Value, Value, Value, Value)>>,
+    comparison_registry_initialized: bool,
 }
 
 #[derive(Default)]
@@ -87,7 +89,31 @@ struct LibraryGuard {
     checked: Option<(u64, Value, bool)>,
 }
 
+// Capture the actual registry cells as well as their contents: Bel permits
+// mutating a table in place without replacing its global binding.
+fn comparison_registry(value: &Value) -> Option<Vec<(Value, Value, Value, Value)>> {
+    let mut result = Vec::new();
+    let mut current = value.clone();
+    let mut seen = HashSet::new();
+    while let Value::Pair(cell) = current {
+        if result.len() >= 128 || !seen.insert(Rc::as_ptr(&cell)) { return None; }
+        let (entry, tail) = cell.borrow().clone();
+        let Value::Pair(pair) = &entry else { return None };
+        let (predicate, compare) = pair.borrow().clone();
+        result.push((Value::Pair(cell), entry, predicate, compare));
+        current = tail;
+    }
+    matches!(current, Value::Nil).then_some(result)
+}
+
 impl Library {
+    pub(super) fn preserve_comparison_registry(&mut self, previous: &Self) {
+        if previous.comparison_registry_initialized {
+            self.comparison_registry = previous.comparison_registry.clone();
+            self.comparison_registry_initialized = true;
+        }
+    }
+
     // prepare() certifies the private descriptor and its registry target. The
     // caller's current AOT epochs cover later protected syntax/registry edits.
     pub(super) fn canonical_host_if(&self, globals: &GlobalBindings) -> bool {
@@ -110,6 +136,10 @@ impl Library {
         library.regions.host_if = closure_regions::trusted_host_if(globals);
         let Some(reference) = globals.get("rbel/printer-globe") else { return library };
         let Some(bindings) = symbol_bindings(reference.clone()) else { return library };
+        library.comparison_registry_initialized = true;
+        library.comparison_registry = bindings.get("comfns").and_then(comparison_registry)
+            .filter(|entries| bindings.get("real").is_some_and(|real|
+                entries.first().is_some_and(|(_, _, predicate, _)| identical(predicate, real))));
         let roots = FUNCTIONS.iter().chain(DEPENDENCIES).chain(NUMERIC).chain(SUPPORT)
             .chain(CONSTANTS).chain(SPECIALIZED.iter().map(|(public, _)| public));
         for &name in roots.clone() {
@@ -415,6 +445,29 @@ impl Evaluator {
         }
         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
+        if target.as_ref().is_some_and(|(name, _)| name.as_ref() == "<") {
+            if let Some(values) = closure_regions::bounded_list(args.clone(), 2) {
+                if let [left, right] = values.as_slice() {
+                    if super::base::is_valid_compact_decimal(left)
+                        && super::base::is_valid_compact_decimal(right)
+                        && self.trusted_printer_image
+                        && self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
+                        && identical(globe, &self.globals["globe"])
+                        && closure_regions::bounded_list(stack.clone(), 512).is_some()
+                        && ordinary_stack(stack.clone(), &self.globals["smark"])
+                        && self.library.all.matches(globe)
+                    {
+                        let live = value_for(&symbol("comfns"), globe.clone()).and_then(|v| comparison_registry(&v));
+                        let unchanged = self.library.comparison_registry.as_ref().zip(live.as_ref()).is_some_and(|(expected, actual)|
+                            expected.len() == actual.len() && expected.iter().zip(actual).all(|(a, b)|
+                                identical(&a.0, &b.0) && identical(&a.1, &b.1) && identical(&a.2, &b.2) && identical(&a.3, &b.3)));
+                        if unchanged {
+                            if let Some(value) = super::base::compact_decimal_less(left, right) { return Ok(list([value])); }
+                        }
+                    }
+                }
+            }
+        }
         // The captured public predicate normally builds a temporary number
         // just to test its imaginary part. Use the host value only when the
         // same library and dynamic-environment guards as the ordinary bridge
@@ -597,6 +650,53 @@ mod tests {
 
         evaluate(&mut evaluator, "(set numi (fn (value) srone))");
         assert!(matches!(evaluator.fast_library(&call).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn compact_decimal_order_declines_after_registry_cell_mutation() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let predicate = evaluate(&mut evaluator, "<");
+        let left = evaluate(&mut evaluator, r#"(rbel/decimal/from-text "0.25")"#);
+        let right = evaluate(&mut evaluator, r#"(rbel/decimal/from-text "0.5")"#);
+        let globe = evaluator.globals["globe"].clone();
+        let call = [predicate, list([left, right]), Value::Nil, globe.clone()];
+        crate::assert_value(&evaluator.fast_library(&call).unwrap(), "(t)");
+
+        let registry = value_for(&symbol("comfns"), globe).unwrap();
+        let Value::Pair(first) = registry else { panic!("expected comparison table") };
+        let Value::Pair(entry) = first.borrow().0.clone() else { panic!("expected comparison entry") };
+        let original = entry.borrow().1.clone();
+        entry.borrow_mut().1 = symbol("changed");
+        assert!(matches!(evaluator.fast_library(&call).unwrap(), Value::Nil));
+        entry.borrow_mut().1 = original;
+        crate::assert_value(&evaluator.fast_library(&call).unwrap(), "(t)");
+
+        // A snapshot with another handler before `real` is not canonical.
+        let original_predicate = entry.borrow().0.clone();
+        entry.borrow_mut().0 = symbol("changed");
+        assert!(Library::prepare(&evaluator.globals).comparison_registry.is_none());
+        entry.borrow_mut().0 = original_predicate;
+
+        // Reattachment must not re-certify a table mutated by a program.
+        Primitive::Xdr.call(&mut evaluator, &[Value::Pair(entry), symbol("changed")]).unwrap();
+        evaluator.activate_bundled_compiler(true);
+        assert!(matches!(evaluator.fast_library(&call).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    fn compact_decimal_order_observes_live_comparison_behavior() {
+        for (source, expected) in [
+            (r#"(let x (rbel/decimal/from-text "-0.25") (let y (rbel/decimal/from-text "0.5") (list (< x y) (< y x) (< x x))))"#, "(t nil nil)"),
+            (r#"(let x (rbel/decimal/from-text "0.25") (let y (rbel/decimal/from-text "0.5") (< x y) (com (fn (v) (number v)) (fn (a b) nil)) (< x y)))"#, "nil"),
+            (r#"(let x (rbel/decimal/from-text "0.25") (let y (rbel/decimal/from-text "0.5") (< x y) (set bin< (fn args nil)) (< x y)))"#, "nil"),
+            (r#"(let x (rbel/decimal/from-text "0.25") (let y (rbel/decimal/from-text "0.5") (< x y) (dyn bin< (fn args nil) (< x y))))"#, "nil"),
+            (r#"(onerr 'limited (< (rbel/decimal/from-text "1e100001") (rbel/decimal/from-text "0.5")))"#, "limited"),
+        ] {
+            let mut evaluator = Evaluator::for_stdin_document().unwrap();
+            crate::assert_value(&evaluate(&mut evaluator, source), expected);
+        }
     }
 
     #[test]

@@ -1074,6 +1074,11 @@ fn exact_compare(left: &Value, right: &Value) -> Result<Value> {
     Ok(Value::truth(left.real.compare(&right.real) == std::cmp::Ordering::Less))
 }
 
+pub(super) fn compact_decimal_less(left: &Value, right: &Value) -> Option<Value> {
+    if !is_valid_compact_decimal(left) || !is_valid_compact_decimal(right) { return None; }
+    exact_compare(left, right).ok()
+}
+
 fn exact_materialize(evaluator: &mut Evaluator, value: &Value) -> Result<Value> {
     if !is_valid_compact(value) && !is_valid_compact_decimal(value) && !is_valid_exact(value) {
         return Ok(value.clone());
