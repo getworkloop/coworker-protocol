@@ -1,0 +1,222 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892696735065000,
+    "values": {
+      "long-integer-int-1025": "0.001037167",
+      "long-integer-number-1025": "0.001033458"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892696936829000,
+    "values": {
+      "long-integer-int-1025": "0.001136875",
+      "long-integer-number-1025": "0.001108959"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892696999731000,
+    "values": {
+      "long-integer-int-1025": "0.001100916",
+      "long-integer-number-1025": "0.001125084"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892697061387000,
+    "values": {
+      "long-integer-int-1025": "0.001036083",
+      "long-integer-number-1025": "0.001033792"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892697123241000,
+    "values": {
+      "long-integer-int-1025": "0.001042875",
+      "long-integer-number-1025": "0.001034334"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892697185143000,
+    "values": {
+      "long-integer-int-1025": "0.001103167",
+      "long-integer-number-1025": "0.001094750"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892697249905000,
+    "values": {
+      "long-integer-int-1025": "0.001131333",
+      "long-integer-number-1025": "0.001089500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892697312436000,
+    "values": {
+      "long-integer-int-1025": "0.001025625",
+      "long-integer-number-1025": "0.001032042"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892697374304000,
+    "values": {
+      "long-integer-int-1025": "0.001030583",
+      "long-integer-number-1025": "0.001023250"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892697437437000,
+    "values": {
+      "long-integer-int-1025": "0.001113959",
+      "long-integer-number-1025": "0.001101166"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 6,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892697498884000,
+    "values": {
+      "long-integer-int-1025": "0.001105375",
+      "long-integer-number-1025": "0.001108666"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 6,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892697560146000,
+    "values": {
+      "long-integer-int-1025": "0.001043833",
+      "long-integer-number-1025": "0.001024416"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 7,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892697622028000,
+    "values": {
+      "long-integer-int-1025": "0.001038083",
+      "long-integer-number-1025": "0.001030833"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 7,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892697685762000,
+    "values": {
+      "long-integer-int-1025": "0.001124417",
+      "long-integer-number-1025": "0.001112417"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 8,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892697749926000,
+    "values": {
+      "long-integer-int-1025": "0.001127167",
+      "long-integer-number-1025": "0.001119625"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 8,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892697813553000,
+    "values": {
+      "long-integer-int-1025": "0.001030500",
+      "long-integer-number-1025": "0.001033584"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 9,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892697877554000,
+    "values": {
+      "long-integer-int-1025": "0.001033291",
+      "long-integer-number-1025": "0.001038000"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 9,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892697941258000,
+    "values": {
+      "long-integer-int-1025": "0.001109917",
+      "long-integer-number-1025": "0.001110958"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 10,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892698003812000,
+    "values": {
+      "long-integer-int-1025": "0.001113208",
+      "long-integer-number-1025": "0.001106416"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 10,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892698066115000,
+    "values": {
+      "long-integer-int-1025": "0.001078583",
+      "long-integer-number-1025": "0.001022667"
+    },
+    "stderr": ""
+  }
+]

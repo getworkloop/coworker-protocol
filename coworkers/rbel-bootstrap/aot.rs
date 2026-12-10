@@ -808,6 +808,52 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn bounded_whole_count_preserves_shapes_and_long_values() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(validator) = &e.globals["rbel/whole-count"] else { panic!("expected captured validator") };
+        let fuel = validator.lexical.get("rbel/whole-count-fuel").expect("private captured fuel").clone();
+        assert_eq!(proper_list(fuel.clone()).unwrap().len(), 1024);
+        let unit = e.globals["i1"].clone();
+        let mut shapes = vec![("empty", Value::Nil, true), ("atom", symbol("other"), false),
+            ("dotted", Value::pair(symbol("t"), symbol("tail")), false),
+            ("non-t", list([symbol("t"), symbol("bad")]), false)];
+        for n in [1, 2, 31, 32, 33, 99, 999, 1024, 1025] {
+            shapes.push(("unary", list(std::iter::repeat_n(symbol("t"), n)), true));
+        }
+        let cycle = Value::pair(symbol("t"), Value::Nil);
+        if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = cycle.clone(); }
+        shapes.push(("cycle", cycle.clone(), false));
+        for (label, value, accepted) in shapes {
+            let real = list([symbol("+"), value.clone(), unit.clone()]);
+            let imaginary = list([symbol("+"), Value::Nil, unit.clone()]);
+            let number = list([symbol("lit"), symbol("num"), real, imaginary]);
+            let actual = e.runtime_call("rbel/whole-count", vec![number.clone()]).unwrap();
+            assert_eq!(!matches!(actual, Value::Nil), accepted, "{label}");
+        }
+        if let Value::Pair(pair) = &cycle { pair.borrow_mut().1 = Value::Nil; }
+        assert_eq!(proper_list(fuel).unwrap().len(), 1024, "validation must not mutate captured fuel");
+    }
+    #[test]
+    fn bounded_whole_count_private_dependency_changes_invalidate_fast_library() {
+        for mutate_fuel in [false, true] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let callable = e.evaluate_bel(symbol("int")).unwrap();
+            let unit = e.globals["i1"].clone();
+            let number = list([symbol("lit"), symbol("num"), list([symbol("+"), list([symbol("t"), symbol("t")]), unit.clone()]), list([symbol("+"), Value::Nil, unit])]);
+            let globe = e.globals["globe"].clone();
+            let call = [callable, list([number]), Value::Nil, globe];
+            assert!(!matches!(e.fast_library(&call).unwrap(), Value::Nil), "baseline path must be admitted");
+            if mutate_fuel {
+                let Value::Closure(validator) = &e.globals["rbel/whole-count"] else { unreachable!() };
+                let fuel = validator.lexical.get("rbel/whole-count-fuel").unwrap().clone();
+                e.runtime_call("xdr", vec![fuel, Value::Nil]).unwrap();
+            } else {
+                e.runtime_call("rbel-bind", vec![symbol("rbel/printable-count"), Value::Nil]).unwrap();
+            }
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "changed private dependency must decline");
+        }
+    }
     use super::*;
     use super::super::super::super::Reader;
     use crate::eval::{proper_list, symbol, text_value};

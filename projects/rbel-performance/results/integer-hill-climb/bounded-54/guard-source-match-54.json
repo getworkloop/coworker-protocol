@@ -1,0 +1,112 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892985121989000,
+    "values": {
+      "source-match-early-1006": "0.000643291",
+      "source-match-late-1006": "0.089930875"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892985456543000,
+    "values": {
+      "source-match-early-1006": "0.000653917",
+      "source-match-late-1006": "0.090482500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892985786561000,
+    "values": {
+      "source-match-early-1006": "0.000635542",
+      "source-match-late-1006": "0.089502667"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892986130492000,
+    "values": {
+      "source-match-early-1006": "0.000640417",
+      "source-match-late-1006": "0.089106584"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892986461028000,
+    "values": {
+      "source-match-early-1006": "0.000627334",
+      "source-match-late-1006": "0.088830292"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892986792185000,
+    "values": {
+      "source-match-early-1006": "0.000651792",
+      "source-match-late-1006": "0.089214458"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892987124255000,
+    "values": {
+      "source-match-early-1006": "0.000656292",
+      "source-match-late-1006": "0.090042208"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892987465701000,
+    "values": {
+      "source-match-early-1006": "0.000648334",
+      "source-match-late-1006": "0.093854750"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892987804496000,
+    "values": {
+      "source-match-early-1006": "0.000641875",
+      "source-match-late-1006": "0.088796125"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892988137446000,
+    "values": {
+      "source-match-early-1006": "0.000645791",
+      "source-match-late-1006": "0.089764584"
+    },
+    "stderr": ""
+  }
+]

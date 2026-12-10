@@ -1,0 +1,112 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892956044737000,
+    "values": {
+      "dungeon-read-resource-lock-err": "0.003868092",
+      "authorize-gm-read-resource-lock-err": "0.002517094"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892958995139000,
+    "values": {
+      "dungeon-read-resource-lock-err": "0.003790504",
+      "authorize-gm-read-resource-lock-err": "0.002659773"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892962018869000,
+    "values": {
+      "dungeon-read-resource-lock-err": "0.003748796",
+      "authorize-gm-read-resource-lock-err": "0.002612238"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892964992932000,
+    "values": {
+      "dungeon-read-resource-lock-err": "0.003812415",
+      "authorize-gm-read-resource-lock-err": "0.002643202"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892967973260000,
+    "values": {
+      "dungeon-read-resource-lock-err": "0.003753981",
+      "authorize-gm-read-resource-lock-err": "0.002569500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892970944332000,
+    "values": {
+      "dungeon-read-resource-lock-err": "0.003631679",
+      "authorize-gm-read-resource-lock-err": "0.002601121"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892973874668000,
+    "values": {
+      "dungeon-read-resource-lock-err": "0.003610921",
+      "authorize-gm-read-resource-lock-err": "0.002457171"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892976814403000,
+    "values": {
+      "dungeon-read-resource-lock-err": "0.003482565",
+      "authorize-gm-read-resource-lock-err": "0.002377917"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892979722026000,
+    "values": {
+      "dungeon-read-resource-lock-err": "0.003508877",
+      "authorize-gm-read-resource-lock-err": "0.002363535"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892982665401000,
+    "values": {
+      "dungeon-read-resource-lock-err": "0.003511229",
+      "authorize-gm-read-resource-lock-err": "0.002387558"
+    },
+    "stderr": ""
+  }
+]

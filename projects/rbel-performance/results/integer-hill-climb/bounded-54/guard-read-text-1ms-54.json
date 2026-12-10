@@ -1,0 +1,102 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892989904193000,
+    "values": {
+      "read-text-small-616": "0.834480250"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892991634074000,
+    "values": {
+      "read-text-small-616": "0.830191209"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892993354950000,
+    "values": {
+      "read-text-small-616": "0.826198208"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892995097978000,
+    "values": {
+      "read-text-small-616": "0.850364625"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892996845155000,
+    "values": {
+      "read-text-small-616": "0.852182958"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892998566090000,
+    "values": {
+      "read-text-small-616": "0.846321708"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796893000311583000,
+    "values": {
+      "read-text-small-616": "0.853236250"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796893002058061000,
+    "values": {
+      "read-text-small-616": "0.842310416"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796893003794847000,
+    "values": {
+      "read-text-small-616": "0.831256584"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796893005537412000,
+    "values": {
+      "read-text-small-616": "0.844757583"
+    },
+    "stderr": ""
+  }
+]

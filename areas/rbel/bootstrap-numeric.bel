@@ -26,18 +26,23 @@
 ; denominator. Positive indexing drops one element on each unary step.
 ; Return a one-element list on success so nil remains a valid element.
 ; A rejected representation or location uses the reference typed call.
-(def rbel/whole-count (n)
-  (let u (cadr (caddr n))
-    (and (rbel/finite-spine u u) (proper u) (all [id _ t] u)
-         (pair n) (id (car n) 'lit)
-         (pair (cdr n)) (id (cadr n) 'num)
-         (pair (cddr n)) (pair (cdr (cddr n))) (no (cdr (cdr (cddr n))))
-         (let real (caddr n)
-           (and (pair real) (id (car real) '+)
-                (pair (cdr real)) (pair (cddr real)) (no (cdr (cddr real)))
-                (= (caddr real) i1)))
-         (= (cadr (cddr n)) srzero)
-         (list u))))
+(let rbel/whole-count-fuel (rbel/repl-host 'printer-tree-budget)
+  (set rbel/whole-count
+    (fn (n)
+      (let u (cadr (caddr n))
+        ; Fast bounded checks retain the original path for longer values.
+        (and (or (rbel/printable-count u '(nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil))
+                 (rbel/printable-count u rbel/whole-count-fuel)
+                 (and (rbel/finite-spine u u) (proper u) (all [id _ t] u)))
+             (pair n) (id (car n) 'lit)
+             (pair (cdr n)) (id (cadr n) 'num)
+             (pair (cddr n)) (pair (cdr (cddr n))) (no (cdr (cdr (cddr n))))
+             (let real (caddr n)
+               (and (pair real) (id (car real) '+)
+                    (pair (cdr real)) (pair (cddr real)) (no (cdr (cddr real)))
+                    (= (caddr real) i1)))
+             (= (cadr (cddr n)) srzero)
+             (list u))))))
 
 (def rbel/drop-count (u xs)
   (if (no u) (list xs)

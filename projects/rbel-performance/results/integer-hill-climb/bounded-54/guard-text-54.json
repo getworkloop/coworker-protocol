@@ -1,0 +1,162 @@
+[
+  {
+    "pair": 1,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892982906433000,
+    "values": {
+      "prs-string-64": "0.041687875",
+      "prs-nested-string-64": "0.000741958",
+      "prs-nested-string-256": "0.002419459",
+      "format-string-256": "0.000071584",
+      "prs-proposal-thread-key": "0.000619875",
+      "prs-proposal-history-one": "0.001287000",
+      "prs-proposal-history-three": "0.006041666"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 1,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892983122938000,
+    "values": {
+      "prs-string-64": "0.045028791",
+      "prs-nested-string-64": "0.000722167",
+      "prs-nested-string-256": "0.002381333",
+      "format-string-256": "0.000073250",
+      "prs-proposal-thread-key": "0.000589084",
+      "prs-proposal-history-one": "0.001293750",
+      "prs-proposal-history-three": "0.005742042"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892983328252000,
+    "values": {
+      "prs-string-64": "0.042162167",
+      "prs-nested-string-64": "0.000723458",
+      "prs-nested-string-256": "0.002367042",
+      "format-string-256": "0.000069416",
+      "prs-proposal-thread-key": "0.000576833",
+      "prs-proposal-history-one": "0.001277708",
+      "prs-proposal-history-three": "0.005662916"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 2,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892983529007000,
+    "values": {
+      "prs-string-64": "0.040672041",
+      "prs-nested-string-64": "0.000713416",
+      "prs-nested-string-256": "0.002329917",
+      "format-string-256": "0.000069417",
+      "prs-proposal-thread-key": "0.000575000",
+      "prs-proposal-history-one": "0.001277500",
+      "prs-proposal-history-three": "0.005606500"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892983731616000,
+    "values": {
+      "prs-string-64": "0.041016208",
+      "prs-nested-string-64": "0.000735834",
+      "prs-nested-string-256": "0.002394250",
+      "format-string-256": "0.000072125",
+      "prs-proposal-thread-key": "0.000590667",
+      "prs-proposal-history-one": "0.001311959",
+      "prs-proposal-history-three": "0.005745959"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 3,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892983933506000,
+    "values": {
+      "prs-string-64": "0.040761917",
+      "prs-nested-string-64": "0.000715042",
+      "prs-nested-string-256": "0.002345667",
+      "format-string-256": "0.000069209",
+      "prs-proposal-thread-key": "0.000577458",
+      "prs-proposal-history-one": "0.001279875",
+      "prs-proposal-history-three": "0.005680000"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892984135013000,
+    "values": {
+      "prs-string-64": "0.040809042",
+      "prs-nested-string-64": "0.000730083",
+      "prs-nested-string-256": "0.002350500",
+      "format-string-256": "0.000070334",
+      "prs-proposal-thread-key": "0.000590291",
+      "prs-proposal-history-one": "0.001276125",
+      "prs-proposal-history-three": "0.005627042"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 4,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892984337159000,
+    "values": {
+      "prs-string-64": "0.040724125",
+      "prs-nested-string-64": "0.000720208",
+      "prs-nested-string-256": "0.002332459",
+      "format-string-256": "0.000070875",
+      "prs-proposal-thread-key": "0.000574875",
+      "prs-proposal-history-one": "0.001273084",
+      "prs-proposal-history-three": "0.005756042"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "baseline",
+    "binary": "/private/tmp/rbel-baseline50",
+    "time_ns": 1796892984551269000,
+    "values": {
+      "prs-string-64": "0.043907333",
+      "prs-nested-string-64": "0.000778750",
+      "prs-nested-string-256": "0.002383375",
+      "format-string-256": "0.000086750",
+      "prs-proposal-thread-key": "0.000690166",
+      "prs-proposal-history-one": "0.001484250",
+      "prs-proposal-history-three": "0.005827458"
+    },
+    "stderr": ""
+  },
+  {
+    "pair": 5,
+    "label": "candidate",
+    "binary": "/private/tmp/rbel-candidate54",
+    "time_ns": 1796892984755296000,
+    "values": {
+      "prs-string-64": "0.040992875",
+      "prs-nested-string-64": "0.000725250",
+      "prs-nested-string-256": "0.002357584",
+      "format-string-256": "0.000071541",
+      "prs-proposal-thread-key": "0.000582750",
+      "prs-proposal-history-one": "0.001283250",
+      "prs-proposal-history-three": "0.005692625"
+    },
+    "stderr": ""
+  }
+]
