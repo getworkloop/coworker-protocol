@@ -2,9 +2,9 @@
 
 This warm case exercises the public schema-free decoder used for app-server
 messages. The notification is synthetic and contains no server or account data.
-Input construction and library loading are outside the timer; each result is
-checked in full. It belongs in the 1 ms bucket because parsing a small message
-is a normal warm operation.
+Input construction and library loading are outside the timer; the complete
+decoded value is checked outside the timer. It belongs in the 1 ms bucket
+because parsing a small message is a normal warm operation.
 
 ```rbel code
 (load "stdlib/json/json.rbel.md")
