@@ -3279,3 +3279,12 @@ On merged main `fd471457`, the public decimal comparison diagnostic took
 and compact-candidate scan work. Two general visited-set experiments failed
 paired screening and were discarded; no runtime change was retained. See the
 [profile, methods, and raw measurements](results/decimal-scan-2026-12-10/README.md).
+
+## December 10. Bound JSON string control checks
+
+The synthetic notification benchmark spent most of its time in string parsing.
+The original control check searched the character table for every character;
+only its first 32 entries can be controls. Prepare that prefix once per string,
+while falling back to ordinary calls if either character reader is rebound.
+The trial record includes the profile, initial candidates, paired samples,
+correctness checks, and confirmation status. [Results](results/json-decode-2026-12-10/README.md)
