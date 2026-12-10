@@ -62,6 +62,7 @@ change and a 29.21% maximum; one baseline sample coincided with other work.
 The candidate's median paired gain exceeds both, but this post-hoc A/A check
 does not replace a noise threshold chosen before the screen.
 
-The full five-sample suite is running separately; until its correctness and
-guardrail results are available, the optimization is **unconfirmed** under the
-experiment protocol.
+All five native correctness-suite runs passed: 146.50, 140.36, 150.25,
+158.95 and 147.47 s (median 147.47 s). The full five-sample benchmark
+guardrails are still running; the optimization remains **unconfirmed** under
+the experiment protocol until their comparison is complete.
