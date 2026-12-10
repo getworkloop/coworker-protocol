@@ -39,7 +39,7 @@ fn main() -> Result<(), String> {
                 "criteria": {"yes": "The package is ready.", "no": "The package is not ready."}}}
         });
         let encoded = serde_json::to_string(&request.to_string()).map_err(|e| e.to_string())?;
-        format!("(cwr/adapters/openrouter/decisions \"https://openrouter.ai/api/alpha/decisions\" (json/decode {encoded}))")
+        format!("(cwr/adapters/openrouter/decisions \"https://openrouter.ai/api/alpha/decisions\" (deprecated/json/decode {encoded}))")
     };
     let response = host.eval_json(&expression)?;
     let response: Value = serde_json::from_str(&response).map_err(|e| e.to_string())?;
