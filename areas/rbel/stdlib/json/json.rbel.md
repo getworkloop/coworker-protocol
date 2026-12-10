@@ -529,17 +529,60 @@ The field reader returns the key and value together, followed by the remaining i
 ```
 
 After a field, a closing brace finishes the object; a comma introduces another field.
+When a name occurs more than once, its last value wins, as in `JSON.parse`.
+All values must be valid JSON, but only the retained value is checked against
+the property schema and passed to its conversion callback.
 
 ```rbel code=json-read-object-items
-(def std/json/reader/object-items (text (o schema) (o conversion))
-  (withs ((field remaining) (std/json/reader/object-field text schema conversion)
+(def std/json/last-fields (fields)
+  (withs (last-first (rev fields)
+          seen nil
+          result nil)
+    (each field last-first
+      (if (no (get (car field) seen))
+          (do (set seen (cons (list (car field) t) seen))
+              (set result (cons field result)))))
+    (map (fn (field) (get (car field) result))
+         (std/json/first-fields fields))))
+
+(def std/json/first-fields (fields)
+  (withs (seen nil result nil)
+    (each field fields
+      (if (no (get (car field) seen))
+          (do (set seen (cons (list (car field) t) seen))
+              (set result (cons field result)))))
+    (rev result)))
+
+(def std/json/reader/raw-object-items (text)
+  (withs ((key after-key) (std/json/reader/object-key text)
+          value-text (std/json/reader/after-object-colon after-key)
+          (value remaining) (std/json/reader/value value-text)
+          field (list key value-text value)
           remaining (std/json/reader/skip-whitespace remaining))
     (if (and remaining (id (car remaining) \}))
         (list (list field) (cdr remaining))
         (and remaining (id (car remaining) \,))
-        (let (fields after) (std/json/reader/object-items (cdr remaining) schema conversion)
+        (let (fields after) (std/json/reader/raw-object-items (cdr remaining))
           (list (join field fields) after))
         (err "Expected a comma or closing brace after the object field"))))
+
+(def std/json/reader/object-items (text (o schema) (o conversion))
+  (let (fields remaining) (std/json/reader/raw-object-items text)
+    (list (map (fn ((key value-text value))
+                 (list key
+                   (if (or schema conversion)
+                       (car (std/json/reader/value
+                              value-text
+                              (std/field (std/field schema "properties") key)
+                              (std/field (std/field conversion 'properties) key)))
+                       value)))
+               (std/json/last-fields fields))
+          remaining)))
+```
+
+```rbel example=json-object-duplicate-keys
+(std/json/decode "{\"a\":true,\"b\":null,\"a\":false}")
+=> (("a" nil) ("b" nil))
 ```
 
 An object becomes a record, and its nested array becomes a list.
@@ -613,13 +656,13 @@ Encoding still requires enough type information to choose a JSON representation.
                            (err 'invalid-json-schema-properties))
                        (map (fn ((name child))
                               (list name (std/json/schema/external child)))
-                            (cdr item)))
+                            (std/json/last-fields (cdr item))))
                    (= key "required")
                    (do (if (no (and (id (type item) 'pair) (id (car item) 'array)))
                            (err 'invalid-json-schema-required))
                        (cdr item))
                    item)))
-           (cdr value))
+           (std/json/last-fields (cdr value)))
       (err 'invalid-json-schema)))
 
 (def std/json/schema/decode (text)
@@ -657,6 +700,16 @@ property schema only rejects the property when it is present.
         (onerr 'rejected (std/json/decode "1" 'false))
         (std/json/decode "1" t)))
 => (nil (("allowed" t)) rejected rejected rejected 1)
+```
+
+Duplicate schema keywords and property names also use their last values.
+
+```rbel example=json-external-schema-duplicate-keys
+(withs (schema (std/json/schema/decode
+                "{\"type\":\"string\",\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"string\"},\"a\":{\"type\":\"boolean\"}}}"))
+  (list (std/json/decode "{\"a\":\"ignored\",\"a\":true}" schema)
+        (onerr 'rejected (std/json/decode "{\"a\":true,\"a\":\"wrong\"}" schema))))
+=> ((("a" t)) rejected)
 ```
 
 ### Decode a complete value
@@ -875,6 +928,18 @@ Nested conversions still run before the conversion of their containing value.
                      (list 'on-read (fn (value) (set calls (cons 'array calls)) value))))
   (list (std/json/decode "[true,false]" nil conversion) calls))
 => ((t nil) (array item item))
+```
+
+Only the retained property is converted.
+
+```rbel example=json-conversion-duplicate-keys
+(withs (calls nil
+        conversion (std/json/conversion/properties
+                     (std/json/conversion/property "a"
+                       (std/json/conversion/on-read
+                         (fn (value) (set calls (cons value calls)) value)))))
+  (list (std/json/decode "{\"a\":true,\"a\":false}" nil conversion) calls))
+=> ((("a" nil)) (nil))
 ```
 
 A separate `on-read` callback converts a boolean `false` to `disabled`.
