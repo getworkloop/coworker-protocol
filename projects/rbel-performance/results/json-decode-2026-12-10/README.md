@@ -65,6 +65,29 @@ does not replace a noise threshold chosen before the screen.
 All five native correctness-suite runs passed: 146.50, 140.36, 150.25,
 158.95 and 147.47 s (median 147.47 s). The five-sample candidate benchmark suite also completed successfully. Its
 JSON median was 354.602 ms (range 339.801–516.977 ms). The report lists
-other workloads that miss their targets; the clean baseline suite is running
-for comparison. The optimization remains **unconfirmed** under the experiment
-protocol until that comparison is complete. See `suite-candidate.txt.gz`.
+other workloads that miss their targets. See `suite-candidate.txt.gz`.
+
+The clean baseline full-bucket report is `suite-baseline.txt.gz` (all 107
+reported workload IDs matched). The runs were not interleaved. The candidate
+run measured several unrelated workloads substantially slower, including
+startup (0.885 → 1.493 s) and cold operations (roughly 15–16 → 20–23 ms),
+while JSON improved from 5.177 s to 0.355 s. The machine had concurrent work,
+and these results alone cannot distinguish load drift from regressions. An
+alternating follow-up on the startup, cold, and micro workloads is recorded below.
+
+Five alternating pairs on the focused guardrails (`guardrails.txt`) measured
+startup at 0.851 → 0.849 s median, bell at 73 → 63 ms and exit at 82 → 76 ms.
+The median paired change in startup was -7.25%; the unpaired suite startup
+difference did not repeat. The same follow-up showed over 10% median paired
+regressions in several micro cases, including the checked reader (20.5%) and
+string concatenation (22.1%). The benchmark-only baseline suite does not repeat the candidate's five correctness runs.
+
+A second five-pair micro cohort (`micro-repeat.txt`) reduced the checked-reader
+median paired slowdown to 8.0%, with five of five pairs slower; string
+concatenation was 5.9%, with three pairs slower. No micro case exceeded 10%
+with four or more of five pairs slower in this repeat. The checked reader is
+a small, repeatable slowdown to investigate. In `nano-repeat.txt`, prepared
+bootstrap closure calls changed -0.4% median paired, with two pairs slower.
+In `paste-repeat.txt`, the reader-only paste changed -9.3%, the checked
+submission +2.5%, and the single checked example -10.5%. These cohorts are
+short and machine load varied; retain the raw samples when comparing later.

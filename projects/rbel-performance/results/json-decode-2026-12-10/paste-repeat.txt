@@ -1,0 +1,40 @@
+PAIR 1 candidate
+repl-example-paste 0.000599775
+repl-checked-submission 0.022711584
+repl-checked-single 0.000322542
+PAIR 1 base
+repl-example-paste 0.000508321
+repl-checked-submission 0.021000291
+repl-checked-single 0.000397417
+PAIR 2 base
+repl-example-paste 0.000630167
+repl-checked-submission 0.012741792
+repl-checked-single 0.000336459
+PAIR 2 candidate
+repl-example-paste 0.000561575
+repl-checked-submission 0.013580791
+repl-checked-single 0.000320875
+PAIR 3 candidate
+repl-example-paste 0.000537571
+repl-checked-submission 0.013491292
+repl-checked-single 0.000422500
+PAIR 3 base
+repl-example-paste 0.000692100
+repl-checked-submission 0.013446083
+repl-checked-single 0.000500834
+PAIR 4 base
+repl-example-paste 0.000639317
+repl-checked-submission 0.014563750
+repl-checked-single 0.000384417
+PAIR 4 candidate
+repl-example-paste 0.000639150
+repl-checked-submission 0.014925334
+repl-checked-single 0.000343875
+PAIR 5 candidate
+repl-example-paste 0.000583367
+repl-checked-submission 0.013423167
+repl-checked-single 0.000397833
+PAIR 5 base
+repl-example-paste 0.000642954
+repl-checked-submission 0.013769167
+repl-checked-single 0.000393458
