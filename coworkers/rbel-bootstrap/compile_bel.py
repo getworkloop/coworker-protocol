@@ -11,6 +11,16 @@ from itertools import chain
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
+DISPATCH_SOURCE_SHA256 = "6dc26a1e6f709655ffddfdb264ba046991dd43fe5629fef5d813fab6b35c545f"
+
+
+def canonical_dispatch_source():
+    try:
+        return hashlib.sha256((root / "areas/rbel/bootstrap-dispatch.bel").read_bytes()).hexdigest() == DISPATCH_SOURCE_SHA256
+    except OSError:
+        return False
+
+
 paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbel/bel.rbel.md", "areas/rbel/rbel.rbel.md")
 bootstrap_compiled = frozenset("""
 no atom cadr bootstrap-parameter-list-p
@@ -1166,9 +1176,9 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-assignment.bel': '834ba6f96745c81f05fde6b2349df7d24bd4f4ee9e5d0b9040d1c6b9e4a7df8c',
     'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
     'areas/rbel/bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
-    'areas/rbel/bootstrap-dispatch.bel': 'eb44adfeaec5e85e71ec4d1726aa75318d1174d310c32131731c3f6e43823fda',
+    'areas/rbel/bootstrap-dispatch.bel': '6dc26a1e6f709655ffddfdb264ba046991dd43fe5629fef5d813fab6b35c545f',
     'areas/rbel/bootstrap-fences.bel': '2290d8c316a3840c3986724d97524f07938eca20fed5f60bc6e0d91d52081bcc',
-    'areas/rbel/bootstrap-io.bel': '193a36158bfb70dbcf49695840d4cb7eac4bf1df4529af42db4078d7f0803b4d',
+    'areas/rbel/bootstrap-io.bel': '05cf85b52772086f8b1b82261e703d5c217d4a27d34f40fdc153f6207a16aba2',
     'areas/rbel/bootstrap-library.bel': 'ba8faf6fad2758a6aff682c89d3cf71a2dae56c80c227d459c15b73d3aa099f0',
     'areas/rbel/bootstrap-numeric.bel': '90031abb0109aa83ca1268187c1ac3e3f4c2f619614a17a52b403a7cd0c32fca',
     'areas/rbel/bootstrap-optimizer.bel': '6bd8790638c367d138c52351858840468c49817574edffe551319595f32ea7b8',
@@ -1185,7 +1195,9 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
     'areas/rbel/repl.rbel.md': 'c7e8d30b0cd725e85279adf41fa77d245aba581efe1b1fc0ab0813499edc9013',
     'areas/rbel/scratch.rbel.md': '32756bf65e4c8b64c5323d21701a202e78e9a02156c2a34c7f0f92950c9cb052',
-    'areas/rbel/stdlib.rbel.md': '9698c7e90a340322dad594ba7d02806777d17f9fe7974e13b1ae1d26b83f4d35',
+    'areas/rbel/stdlib.rbel.md': '6eb47c4d0b423eed0fbd8908293d9e649cd204e6d88f9632d07d500a7e20582a',
+    'areas/rbel/stdlib/json/json.rbel.md': '1ec482b1c99177674d9f4a7d9672e010578c2ef2e5c43a85228cbee53e598c47',
+    'areas/rbel/stdlib/json/schema.rbel.md': '0ca9d054f63f224e0863d5ae8f70893aeff4535783fbac264162e95f904a538d',
     'areas/rbel/subprocess.rbel.md': 'b5b18b48dc4fde4e59c1f3385099a72893d17e1ccad2692ca3865bb622c8ff06',
     'projects/cwp-launch/examples/document-edit/trace.rbel.md': 'fc47dfab1e74ebed56259e8f7ee951e83346ecadefe8c43d1340c4c5c405a10f',
 }
@@ -1261,7 +1273,9 @@ def render():
     ]:
         optional_table.append("    (" + ", ".join([
             json.dumps(name), "(6, 6)", json.dumps(syntax(params), ensure_ascii=False),
-            json.dumps(syntax(body), ensure_ascii=False), f"Some({code})", "true", "&[]", condition,
+            json.dumps(syntax(body), ensure_ascii=False),
+            f"Some({code})" if name != "applylit" or canonical_dispatch_source() else "None",
+            "true", "&[]", condition,
         ]) + "),")
     def future_paths(form, path=""):
         if not isinstance(form, list):

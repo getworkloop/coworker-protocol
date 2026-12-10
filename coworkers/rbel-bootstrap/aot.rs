@@ -2027,6 +2027,103 @@ mod tests {
     }
 
     #[test]
+    fn region_declines_bel_global_get_alias_and_preserves_lookup() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.evaluate_bel(Reader::new("(set character-get-alias get)").read_one().unwrap()).unwrap();
+        let function = "(fn (key) (character-get-alias key chars))";
+        let closure = evaluator.evaluate_bel(Reader::new(function).read_one().unwrap()).unwrap();
+        let globe = evaluator.globals["globe"].clone();
+        assert!(matches!(evaluator.fast_library(&[closure, list([Value::Character('🛸')]), Value::Nil, globe]).unwrap(), Value::Nil));
+        let source = format!("({function} (rbel/char-from-codepoint (rbel/integer/from-text \"128760\")))");
+        assert!(matches!(evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap(), Value::Pair(_)));
+    }
+
+    #[test]
+    fn quoted_callable_character_lookup_declines_region_and_returns_row() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let function = "(fn () (let f '(lit clo nil nil (get (rbel/char-from-codepoint (rbel/integer/from-text \"128512\")) chars)) (f)))";
+        let closure = evaluator.evaluate_bel(Reader::new(function).read_one().unwrap()).unwrap();
+        let globe = evaluator.globals["globe"].clone();
+        assert!(matches!(evaluator.fast_library(&[closure, Value::Nil, Value::Nil, globe]).unwrap(), Value::Nil));
+        let source = format!("({function})");
+        assert!(matches!(evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap(), Value::Pair(_)));
+    }
+
+    #[test]
+    fn nested_user_global_lookup_returns_row_and_reports_plan() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        for source in ["(set character-store (list get chars))", "(def character-indirect (key) ((car character-store) key (cadr character-store)))"] {
+            evaluator.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
+        }
+        assert!(evaluator.globals.get("character-store").is_none());
+        let form = list([symbol("character-indirect"), list([symbol("quote"), Value::Character('🪐')])]);
+        let result = evaluator.evaluate_bel(form.clone()).unwrap();
+        let planned = matches!(&evaluator.public_plan, Some((source, Some(_), _)) if identical(source, &form));
+        eprintln!("indirect user-global public plan: {planned}");
+        assert!(matches!(result, Value::Pair(_)));
+    }
+
+    #[test]
+    fn nested_compiled_character_lookup_returns_character() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.evaluate_bel(Reader::new("(set lookup-key get)").read_one().unwrap()).unwrap();
+        let quote = |value| list([symbol("quote"), value]);
+        let key = Value::Character('🛸');
+        let inner = list([symbol("lookup-key"), quote(key.clone()), quote(evaluator.globals["chars"].clone())]);
+        let form = list([symbol("car"), inner]);
+        let result = evaluator.evaluate_bel(form.clone()).unwrap();
+        let Some((source, Some(_), _)) = &evaluator.public_plan else { panic!("expected admitted nested public plan") };
+        assert!(identical(source, &form));
+        assert!(identical(&result, &key));
+    }
+
+    #[test]
+    fn nested_aliased_character_lookup_reports_public_plan() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        for source in ["(set lookup-key get)", "(def lookup-nested (key table) (lookup-key key table))"] {
+            evaluator.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
+        }
+        let table = evaluator.globals["chars"].clone();
+        let quote = |value| list([symbol("quote"), value]);
+        let form = list([symbol("lookup-nested"), quote(Value::Character('🚁')), quote(table)]);
+        let first = evaluator.evaluate_bel(form.clone()).unwrap();
+        let planned = matches!(&evaluator.public_plan, Some((source, Some(_), _)) if identical(source, &form));
+        eprintln!("nested public plan: {planned}");
+        assert!(matches!(first, Value::Pair(_)));
+        assert!(identical(&first, &evaluator.evaluate_bel(form).unwrap()));
+    }
+
+    #[test]
+    fn public_aliased_character_lookup_declines_compiled_plan_before_execution() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.evaluate_bel(Reader::new("(set lookup-key get)").read_one().unwrap()).unwrap();
+        let table = evaluator.globals["chars"].clone();
+        let quote = |value| list([symbol("quote"), value]);
+        let form = list([symbol("lookup-key"), quote(Value::Character('🚀')), quote(table)]);
+        let first = evaluator.evaluate_bel(form.clone()).unwrap();
+        let Some((source, Some(plan), _)) = &evaluator.public_plan else { panic!("expected a compiled public get call") };
+        assert!(identical(source, &form));
+        assert!(identical(&car(plan).unwrap(), &evaluator.globals["get"]));
+        assert!(matches!(first, Value::Pair(_)), "aliased lookup returned no character row");
+        let second = evaluator.evaluate_bel(form).unwrap();
+        assert!(identical(&first, &second));
+    }
+
+    #[test]
+    fn reverse_character_lookup_materializes_and_reuses_entry() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        evaluator.evaluate_bel(Reader::new("(set lookup-bits gets)").read_one().unwrap()).unwrap();
+        let table = evaluator.globals["chars"].clone();
+        let bits = text_value("11110000100111111001100010000000");
+        let quote = |value| list([symbol("quote"), value]);
+        let form = list([symbol("lookup-bits"), quote(bits), quote(table)]);
+        let first = evaluator.evaluate_bel(form.clone()).unwrap();
+        assert!(matches!(&first, Value::Pair(pair) if identical(&pair.borrow().0, &Value::Character('😀'))), "reverse lookup must materialize the expected entry");
+        let second = evaluator.evaluate_bel(form).unwrap();
+        assert!(identical(&first, &second));
+    }
+
+    #[test]
     fn public_get_reuses_the_guarded_lookup_and_preserves_entry_identity() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let alias = Reader::new("(set lookup-key get)").read_one().unwrap();
@@ -4194,8 +4291,13 @@ fn try_dispatch_applylit(e: &mut Evaluator, args: &[Value]) -> Result<Option<Ste
     };
     if matches!(call, LiteralCall::Closure(_)) {
         let Ok(pending) = pair_field(machine, true) else { return Ok(None); };
+        if !matches!(pending, Value::Nil) && e.character_guard.as_ref().is_some_and(|guard|
+            guard.pending_eligible(&[target.clone(), operands.clone(), stack.clone(), globe.clone()])) {
+            // Let the Bel applylit install its stepped completion frame.
+            return Ok(None);
+        }
         if matches!(pending, Value::Nil) {
-            let fast = e.fast_library(&[target.clone(), operands.clone(), stack.clone(), globe])?;
+            let fast = Primitive::FastLibrary.call(e, &[target.clone(), operands.clone(), stack.clone(), globe])?;
             if !matches!(fast, Value::Nil) {
                 let head = pair_field(&fast, true)?;
                 let tail = pair_field(&fast, false)?;
@@ -5338,7 +5440,7 @@ fn bind_plain_parameters(
                     lexical = Value::pair(Value::pair(pattern, value), lexical);
                     continue;
                 }
-                if matches!(&fields.0, Value::Character(_))
+                if matches!(&fields.0, Value::Character(_) | Value::Surrogate(_))
                     || ["t", "o", "lit"].iter().any(|tag| named(&fields.0, tag))
                 {
                     return None;

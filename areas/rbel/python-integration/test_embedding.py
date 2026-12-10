@@ -16,13 +16,13 @@ def fail(request):
     calls.append(request)
     raise ValueError("offline")
 host = RbelHost(wasm, {"echo": lambda value: value, "fail": fail})
-assert host.eval('(rbel/capability "echo" (json/decode "null"))') is None
+assert host.eval('(rbel/capability "echo" (deprecated/json/decode "null"))') is None
 message = "A newline:\nA unicode rocket: 🚀"
 encoded = json.dumps(json.dumps(message, ensure_ascii=False), ensure_ascii=False)
-assert host.eval('(rbel/capability "echo" (json/decode ' + encoded + '))') == message
+assert host.eval('(rbel/capability "echo" (deprecated/json/decode ' + encoded + '))') == message
 for name, expected in [("missing", "missing host capability"), ("fail", "offline")]:
     try:
-        host.eval('(rbel/capability "' + name + '" (json/decode "null"))')
+        host.eval('(rbel/capability "' + name + '" (deprecated/json/decode "null"))')
     except ValueError as error:
         assert expected in str(error), str(error)
     else:

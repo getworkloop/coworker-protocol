@@ -72,6 +72,7 @@ impl Drop for Terminal {
 pub(super) fn bel_text(value: Value) -> Result<String, String> {
     proper_list(value)?.into_iter().map(|value| match value {
         Value::Character(character) => Ok(character),
+        Value::Surrogate(_) => Err("text contains an unpaired surrogate that cannot be encoded as UTF-8".into()),
         _ => Err("expected REPL text".into()),
     }).collect()
 }
@@ -298,14 +299,17 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
 }
 
 fn save(path: &std::path::Path, overwrite: bool, transcript: Value, closing: Value) -> Result<(), String> {
+    // Validate text before opening the file so an unencodable character cannot
+    // truncate an existing document or leave a partially written transcript.
+    let pieces = proper_list(transcript)?.into_iter().rev().map(bel_text).collect::<Result<Vec<_>, _>>()?;
+    let closing = bel_text(closing)?;
     let file = std::fs::OpenOptions::new().write(true)
         .create_new(!overwrite).truncate(overwrite)
         .open(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let mut file = io::BufWriter::new(file);
-    for piece in proper_list(transcript)?.into_iter().rev() {
-        file.write_all(bel_text(piece)?.as_bytes()).map_err(|error| error.to_string())?;
+    for piece in pieces {
+        file.write_all(piece.as_bytes()).map_err(|error| error.to_string())?;
     }
-    let closing = bel_text(closing)?;
     if !closing.is_empty() { writeln!(file, "{closing}").map_err(|error| error.to_string())?; }
     file.flush().map_err(|error| error.to_string())
 }
@@ -576,6 +580,17 @@ fn interact(evaluator: &mut Evaluator, mut state: Value, startup: &str,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn save_rejects_unencodable_text_before_truncating() {
+        let path = std::env::temp_dir().join(format!("rbel-surrogate-save-{}", std::process::id()));
+        std::fs::write(&path, "original").unwrap();
+        let bad = list([Value::Surrogate(0xD800)]);
+        let transcript = list([bad, text_value("first")]);
+        assert!(save(&path, true, transcript, Value::Nil).unwrap_err().contains("surrogate"));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "original");
+        std::fs::remove_file(path).unwrap();
+    }
     use crate::document;
 
     #[cfg(rbel_startup_images)]

@@ -445,7 +445,18 @@ impl Evaluator {
         }
         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
-        if target.as_ref().is_some_and(|(name, _)| name.as_ref() == "<") {
+        if super::base::function_observer::active() {
+            let callback = target.as_ref().is_some_and(|(name, _)| matches!(name.as_ref(),
+                "find" | "keep" | "map" | "reduce" | "all" | "some" | "mem" | "get" | "begins" | "caris"));
+            // A compiled callback can itself call a selected function, even
+            // when the callback is not selected. Keep those calls in Bel.
+            if target.is_none() || callback
+                || super::base::function_observer::selected(&Value::Pair(pair.clone()))
+            {
+                return Ok(Value::Nil);
+            }
+        }
+        if !super::base::function_observer::active() && target.as_ref().is_some_and(|(name, _)| name.as_ref() == "<") {
             if let Some(values) = closure_regions::bounded_list(args.clone(), 2) {
                 if let [left, right] = values.as_slice() {
                     if super::base::is_valid_compact_decimal(left)
@@ -541,6 +552,10 @@ impl Evaluator {
             else {
                 return Ok(Value::Nil);
             };
+            if self.character_guard.as_ref().is_some_and(|guard|
+                !guard.region_avoids_lookup(&Value::Pair(pair.clone()), args, &self.globals)) {
+                return Ok(Value::Nil);
+            }
             return Ok(match self.call(target, region_args, &Scope::default(), 0) {
                 Ok(value) => list([value]),
                 Err(_) => Value::Nil,
@@ -579,8 +594,17 @@ impl Evaluator {
             }
         }
         if matches!(name.as_ref(), "read" | "rdc" | "peek" | "bitc") {
+            if !self.character_guard.as_ref().is_some_and(|guard| guard.permits_stream(stack, globe)) {
+                return Ok(Value::Nil);
+            }
             let context = vec![Value::Symbol(name), args.clone(), stack.clone(), globe.clone()];
-            return self.call(target, context, &Scope::default(), 0);
+            // This private decoder is entered only after the live dependency
+            // and dynamic-stack checks above. Restore the enclosing context
+            // even on error so direct calls cannot inherit its authority.
+            let previous = self.character_stream_context.replace((stack.clone(), globe.clone()));
+            let result = self.call(target, context, &Scope::default(), 0);
+            self.character_stream_context = previous;
+            return result;
         }
         let mut args = proper_list(args.clone())?;
         let predicate = match name.as_ref() {
@@ -715,6 +739,58 @@ mod tests {
             let mut evaluator = Evaluator::for_stdin_document().unwrap();
             crate::assert_value(&evaluate(&mut evaluator, source), expected);
         }
+    }
+
+    #[test]
+    fn character_reader_preflight_declines_before_input_or_buffer_changes() {
+        let path = std::env::temp_dir().join(format!("rbel-reader-preflight-{}", std::process::id()));
+        std::fs::write(&path, b"A").unwrap();
+        for missing_guard in [true, false] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let globe = e.globals["globe"].clone();
+            let rdc = value_for(&symbol("rdc"), globe.clone()).unwrap();
+            let chars = value_for(&symbol("chars"), globe.clone()).unwrap();
+            let bbuf = value_for(&symbol("bbuf"), globe.clone()).unwrap();
+            let stream = e.streams.open(path.to_str().unwrap(), &symbol("in")).unwrap();
+            let denied = e.runtime_call("rbel/fast-library", vec![symbol("character-stream-entry"), text_value("01000001"), chars.clone()]).unwrap();
+            assert!(matches!(denied, Value::Nil), "no reader context must deny entry");
+            if missing_guard {
+                e.character_guard = None;
+            } else {
+                let Value::Pair(root) = chars else { panic!("chars must be a list") };
+                let Value::Pair(row) = root.borrow().0.clone() else { panic!("character row") };
+                // Bypass normal mutation notification deliberately so the
+                // character preflight itself must catch the changed table.
+                row.borrow_mut().1 = text_value("11111111");
+            }
+            let result = e.fast_library(&[rdc, list([stream.clone()]), Value::Nil, globe.clone()]).unwrap();
+            assert!(matches!(result, Value::Nil), "reader must decline before input");
+            assert!(e.character_stream_context.is_none());
+            assert!(identical(&bbuf, &value_for(&symbol("bbuf"), globe).unwrap()));
+            let bits: String = (0..8).map(|_| match e.streams.read_bit(&stream).unwrap() {
+                Value::Character(bit) => bit, _ => panic!("expected bit")
+            }).collect();
+            assert_eq!(bits, "01000001", "reader advanced the stream before declining");
+            e.streams.close(&stream).unwrap();
+        }
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn character_reader_restores_outer_context_when_private_call_errors() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let public = value_for(&symbol("rdc"), globe.clone()).unwrap();
+        let Value::Pair(pair) = &public else { panic!("expected public reader") };
+        let failing = e.runtime_form(crate::Reader::new(
+            "(rbel-closure (name args stack globe) (err 'deliberate-reader-error))",
+        ).read_one().unwrap()).unwrap();
+        e.library.targets.insert(Rc::as_ptr(pair), (Rc::from("rdc"), failing));
+        let outer = (symbol("outer-stack"), symbol("outer-globe"));
+        e.character_stream_context = Some(outer.clone());
+        assert!(e.fast_library(&[public, list([Value::Stream(0)]), Value::Nil, globe]).is_err());
+        let restored = e.character_stream_context.take().expect("outer context was lost");
+        assert!(identical(&restored.0, &outer.0) && identical(&restored.1, &outer.1));
     }
 
     #[test]

@@ -1,0 +1,331 @@
+# Codex app server
+
+OpenAI's [[Codex]] is a CLI app that allows us to use a variety of its pre-built tools to work with a customer's workspace. Because we don't have to maintain its tools, we like to use it generally as our adapter of choice with CWR. Rather than interface with the app server, and build the cwr adapter in the same file, we use this file to describe how we're interacting with the codex app server, while we use other files to describe how we connect cwr to codex.
+
+In this file, we'll mostly focus on how [[RBel]] interacts with Codex. For this file, we'll use `codex-app-server` as our global variable prefix.
+
+## Start and stop the server
+
+RBel can interface with the outside world using its `subprocess` api, so we'll handle starting and stopping it. We're intentionally limiting scope to one Codex app server.
+
+
+```rbel code=codex-server
+(if (no (get (quote codex-app-server/server) globe id))
+    (set codex-app-server/server nil))
+
+(def codex-app-server/start ()
+  (if (and codex-app-server/server
+           (id (quote running) (subprocess/status (car codex-app-server/server))))
+      codex-app-server/server
+      (do (codex-app-server/stop)
+          (set codex-app-server/server
+               (subprocess/start nil nil (quote inherit) "codex" "app-server")))))
+
+(def codex-app-server/stop ()
+  (if codex-app-server/server
+      (let (process from-codex to-codex errors) codex-app-server/server
+        (set codex-app-server/server nil)
+        (subprocess/kill process t)
+        (subprocess/wait process)
+        (cls to-codex)
+        (cls from-codex)))
+  nil)
+```
+
+Here's a quick example of how to use it... here we're going to start the server, make sure it boots up, exit it immediately saving its exit code, and then validate that the server global is cleared.
+
+```rbel example=start-stop-server
+(let server (codex-app-server/start)
+  (let process (car server)
+    (let status (subprocess/status process)
+      (codex-app-server/stop)
+      (list status (subprocess/status process) codex-app-server/server))))
+=> (running 137 nil)
+```
+
+## Calling the app server
+
+Codex's app server is an RPC style server that sends and receives JSONL by default. While we could use a streaming option for latency benefits, for now we're starting with JSONL send and receive so we can get things right, and leave streaming to a future opportunity.
+
+```rbel code=codex-messages
+(set codex-app-server/message-schema
+  (list (std/json/schema/types/object)
+    (std/json/schema/properties
+      (std/json/schema/property "id" (std/json/schema/types/string))
+      (std/json/schema/property "method" (std/json/schema/types/string))
+      (std/json/schema/property "params" (std/json/schema/types/object)
+        (std/json/schema/properties
+          (std/json/schema/property "clientInfo" (std/json/schema/types/object)
+            (std/json/schema/properties
+              (std/json/schema/property "name" (std/json/schema/types/string))
+              (std/json/schema/property "version" (std/json/schema/types/string))))
+          (std/json/schema/property "threadId" (std/json/schema/types/string))
+          (std/json/schema/property "turnId" (std/json/schema/types/string))
+          (std/json/schema/property "input" (std/json/schema/types/array)
+            (std/json/schema/items (std/json/schema/types/object)
+              (std/json/schema/properties
+                (std/json/schema/property "type" (std/json/schema/types/string))
+                (std/json/schema/property "text" (std/json/schema/types/string))
+                (std/json/schema/property "text_elements" (std/json/schema/types/array))))))))))
+
+; Responses and notifications have different bodies. Check the shared JSON-RPC
+; envelope here; the thread and turn handlers check the fields they use.
+(set codex-app-server/response-schema
+  (list (std/json/schema/types/object)))
+
+(def codex-app-server/send (message)
+  (rbel/write-text (std/json/encode message codex-app-server/message-schema) (caddr codex-app-server/server))
+  (rbel/write-text (list \lf) (caddr codex-app-server/server)))
+
+(def codex-app-server/receive (deadline)
+  (let line (subprocess/read-line (cadr codex-app-server/server) deadline)
+    (if (id line 'timeout) (err 'codex-app-server-timed-out)
+        (no line) (err 'codex-app-server-closed)
+        (std/json/decode line codex-app-server/response-schema))))
+
+(def codex-app-server/initialize ()
+  (codex-app-server/send
+    '(("id" "initialize") ("method" "initialize")
+      ("params" (("clientInfo" (("name" "rbel") ("version" "0.1.0")))))))
+  (let response (codex-app-server/receive (rbel/deadline 30))
+    (if (or (no (= (std/field response "id") "initialize"))
+            (no (std/field response "result")))
+        (err 'codex-initialization-failed))
+    (codex-app-server/send '(("method" "initialized")))
+    response))
+```
+
+The message schema describes the fields sent by these examples. Records and
+arrays are ordinary RBel lists; the schema distinguishes an empty object from
+an empty array.
+
+```rbel example=encode-initialize
+(std/json/encode
+  '(("id" "initialize") ("method" "initialize")
+    ("params" (("clientInfo" (("name" "rbel") ("version" "0.1.0"))))))
+  codex-app-server/message-schema)
+=> "{\"id\":\"initialize\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"rbel\",\"version\":\"0.1.0\"}}}"
+```
+
+Here we'll start the server, and run its initialize handshake.
+
+```rbel example=initialize-server
+(codex-app-server/start)
+(let response (codex-app-server/initialize)
+  (list (std/field response "id")
+        (no (no (std/field response "result")))))
+=> ("initialize" t)
+```
+
+## Starting threads
+
+Codex mostly operates through conversation threads. These are typical LLM chats, but formatted especially for enhanced computer usage and information presentation. We use threads for a variety of purposes throughout CWR.
+
+```rbel code=codex-threads
+(def codex-app-server/thread-request (method params)
+  (codex-app-server/send
+    (list (list "id" method) (list "method" method) (list "params" params)))
+  (withs (deadline (rbel/deadline 300)
+          response (codex-app-server/receive deadline))
+    (while (and (std/field response "method")
+                (no (std/field response "id")))
+      (set response (codex-app-server/receive deadline)))
+    (if (or (std/field response "method")
+            (no (= (std/field response "id") method))
+            (no (std/field response "result")))
+        (err 'codex-thread-request-failed))
+    (std/field response "result")))
+
+(def codex-app-server/start-thread ()
+  (codex-app-server/thread-request "thread/start" nil))
+```
+
+This just shows us successfully creating a thread that we can use. We'll keep
+values shared between examples in `codex-app-server/example-state`, an
+association list; names used within an example can stay local.
+
+```rbel example=start-thread
+(let thread (codex-app-server/start-thread)
+  (set codex-app-server/example-state (list (list 'thread thread)))
+  (no (no (std/field (std/field thread "thread") "id"))))
+=> t
+```
+
+## Turn management
+
+Once we have a thread, the next thing is to send a message to it. When we cede control of a turn to Codex, that's "starting a turn", which means Codex will run as long as it likes and then return control to us when its agents decide.
+
+```rbel code=codex-start-turn
+(def codex-app-server/start-turn (thread-id text)
+  (codex-app-server/send
+    (list '("id" "turn/start") '("method" "turn/start")
+      (list "params"
+        (list (list "threadId" thread-id)
+          (list "input" (list
+            (list '("type" "text") (list "text" text)
+              '("text_elements" nil))))))))
+  "turn/start")
+```
+
+So this is us starting a turn with Codex.
+
+```rbel example=start-turn
+(let thread (std/field (std/field codex-app-server/example-state 'thread) "thread")
+  (codex-app-server/start-turn (std/field thread "id") "Hello Codex!"))
+=> "turn/start"
+```
+
+## Handle events and server requests
+
+Now that we started our thread, it's time to get some completions! This lets us wait for a turn to complete.
+
+```rbel code=codex-await-turn
+(def codex-app-server/await-turn (thread-id request-id)
+  (with (turn-id nil completions nil completed nil)
+    (while (no completed)
+      (let message (codex-app-server/receive nil)
+        (with (method (std/field message "method")
+               id (std/field message "id")
+               params (std/field message "params"))
+          (if (and method id)
+                (err 'codex-server-request-unhandled)
+              (and id (= id request-id))
+                (let result (std/field message "result")
+                  (set turn-id (std/field
+                                 (std/field result "turn") "id"))
+                  (if (no turn-id) (err 'codex-turn-start-failed)))
+              (and (= method "turn/completed")
+                   (= (std/field params "threadId") thread-id))
+                (set completions
+                     (cons (std/field params "turn") completions)))))
+      (if turn-id
+          (set completed
+               (car (some (fn (turn)
+                            (= (std/field turn "id") turn-id))
+                          completions)))))
+    completed))
+```
+
+Quick example of the completed turn
+
+```rbel example=await-turn
+(let thread (std/field (std/field codex-app-server/example-state 'thread) "thread")
+  (let turn (codex-app-server/await-turn (std/field thread "id") "turn/start")
+    (std/field turn "status")))
+=> "completed"
+```
+
+## Interrupt a turn
+
+Sometimes during the middle of a turn, we'll want to interrupt it.
+
+```rbel code=codex-interrupt-turn
+(def codex-app-server/interrupt-turn (thread-id turn-id)
+  (codex-app-server/send
+    (list '("id" "turn/interrupt") '("method" "turn/interrupt")
+      (list "params"
+        (list (list "threadId" thread-id) (list "turnId" turn-id)))))
+  "turn/interrupt")
+```
+
+First, we start a turn on our example thread.
+
+```rbel example=interrupt-start-turn
+(let thread (std/field
+              (std/field codex-app-server/example-state 'thread) "thread")
+  (let thread-id (std/field thread "id")
+    (codex-app-server/start-turn thread-id
+      "Count from 1 to 1000, explaining every number.")))
+=> "turn/start"
+```
+
+We need the turn ID to interrupt it. The `turn/started` event gives us the ID
+and tells us the turn has started. Here we're only starting one turn, so we
+can read until that event arrives.
+
+```rbel example=interrupt-wait-for-start
+(with (event nil deadline (rbel/deadline 300))
+  (while (no (= (std/field event "method") "turn/started"))
+    (set event (codex-app-server/receive deadline))
+    (if (std/field event "error")
+        (err 'codex-turn-start-failed)))
+  (set codex-app-server/example-state
+    (cons (list 'started event) codex-app-server/example-state))
+  (= (std/field event "method") "turn/started"))
+=> t
+```
+
+The event contains a turn object with the ID we'll use in the request.
+
+```rbel example=interrupt-get-turn-id
+(withs (event (std/field codex-app-server/example-state 'started)
+        params (std/field event "params")
+        turn (std/field params "turn")
+        turn-id (std/field turn "id"))
+  (set codex-app-server/example-state
+    (cons (list 'turn-id turn-id) codex-app-server/example-state))
+  (no (no turn-id)))
+=> t
+```
+
+Now we send the interrupt for that thread and turn.
+
+```rbel example=interrupt-send
+(withs (thread (std/field
+                 (std/field codex-app-server/example-state 'thread) "thread")
+        thread-id (std/field thread "id")
+        turn-id (std/field codex-app-server/example-state 'turn-id))
+  (codex-app-server/interrupt-turn thread-id turn-id))
+=> "turn/interrupt"
+```
+
+The interrupt response acknowledges the request, and `turn/completed` tells
+us the outcome. They can arrive in either order, so we collect both.
+
+```rbel example=interrupt-wait-for-result
+(with (response nil completion nil deadline (rbel/deadline 300))
+  (while (or (no response) (no completion))
+    (let message (codex-app-server/receive deadline)
+      (if (and (no (std/field message "method"))
+               (= (std/field message "id") "turn/interrupt"))
+          (set response message))
+      (if (= (std/field message "method") "turn/completed")
+          (set completion message))))
+  (set codex-app-server/example-state
+    (cons (list 'response response)
+      (cons (list 'completion completion) codex-app-server/example-state)))
+  (no (no response)))
+=> t
+```
+
+The response should contain a result, and the completion should refer to our
+turn. We can then read the turn's status.
+
+```rbel example=interrupt-result
+(withs (response (std/field codex-app-server/example-state 'response)
+        completion (std/field codex-app-server/example-state 'completion)
+        params (std/field completion "params")
+        turn (std/field params "turn")
+        thread (std/field
+                 (std/field codex-app-server/example-state 'thread) "thread")
+        thread-id (std/field thread "id")
+        turn-id (std/field codex-app-server/example-state 'turn-id))
+  (if (no (std/field response "result"))
+      (err 'codex-turn-interrupt-failed))
+  (if (or (no (= (std/field params "threadId") thread-id))
+          (no (= (std/field turn "id") turn-id)))
+      (err 'codex-turn-id-mismatch))
+  (std/field turn "status"))
+=> "interrupted"
+```
+
+The turn could finish before the interrupt arrives; in that case the request
+can fail because there is no longer an active turn to interrupt.
+
+## Resume a thread
+
+```rbel code=codex-resume-thread
+(def codex-app-server/resume-thread (thread-id)
+  (codex-app-server/thread-request "thread/resume"
+    (list (list "threadId" thread-id))))
+```

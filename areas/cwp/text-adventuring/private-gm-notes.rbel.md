@@ -42,7 +42,7 @@ checking the reply and notes, it saves the notes and returns the reply to CWR.
 (def text-adventuring/codex-live-text (conversation-key prompt (o tools) (o callback) (o instructions))
   (withs (key (list conversation-key tools)
           notes (std/field text-adventuring/private-gm-notes key "")
-          result (json/decode
+          result (deprecated/json/decode
                    (codex/turn conversation-key
                      (fn (thread fresh)
                        (append (if (string prompt) prompt (prompt thread fresh))

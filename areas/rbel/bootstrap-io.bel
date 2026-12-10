@@ -244,7 +244,9 @@
 ; Publish every bit before requesting another. A miss leaves the partial byte
 ; available to the interpreter. Let its error handler handle failed primitives.
 (def rbel/decode-stream-bits (stream buffer bits chars)
-  (let entry (car (rbel/gets-text-entry (bootstrap-reverse-onto (cdr bits) nil) chars))
+  (let encoded (bootstrap-reverse-onto (cdr bits) nil)
+    (let entry (or (car (rbel/gets-text-entry encoded chars))
+                   (car (rbel/fast-library 'character-stream-entry encoded chars)))
     (if entry
         (let removed (xdr buffer nil) (list (car entry)))
         (let result (rbel/primitive-result rdb (list stream))
@@ -256,7 +258,7 @@
                   (rbel/decode-stream-bits stream buffer bits chars))
                 (let first (list stream bit)
                   (let written (xdr buffer (list first))
-                    (rbel/decode-stream-bits stream buffer first chars)))))))))
+                    (rbel/decode-stream-bits stream buffer first chars))))))))))
 
 ; Other shapes, including multiple streams with partial bytes, take the
 ; ordinary reader. Shared compiler syntax must remain on its mutation path.
