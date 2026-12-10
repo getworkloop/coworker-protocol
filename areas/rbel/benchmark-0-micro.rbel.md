@@ -4,6 +4,100 @@ These cases cover short walks, small allocations and computations, and loaded Be
 
 Run `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 0-micro` from the repository root.
 
+## Exact arithmetic across representations
+
+Prepare the operands before timing. These public evaluator calls cover finite
+decimal addition, a mixed compact integer and decimal, an exact nonterminating
+fraction, complex multiplication, and real-number ordering. The expected
+results check exact values rather than rounded approximations. Their intended
+scale is microseconds, even if current measurements are higher.
+
+```rbel code
+(set bench/exact-quarter (rbel/decimal/from-text "0.25")
+     bench/exact-half (rbel/decimal/from-text "0.5")
+     bench/exact-thousand (rbel/integer/from-text "1000")
+     bench/exact-negative (rbel/decimal/from-text "-999.5")
+     bench/exact-three (rbel/integer/from-text "3")
+     bench/exact-complex (litnum srone srone)
+     bench/exact-small (rbel/decimal/from-text "1e-8")
+     bench/exact-tiny (rbel/decimal/from-text "1e-100")
+     bench/exact-huge (rbel/integer/from-text "18446744073709551616000000000000000000")
+     bench/exact-negative-huge (rbel/integer/from-text "-18446744073709551616000000000000000000"))
+```
+
+```rbel id=exact-decimal-add example calls=100
+(+ bench/exact-quarter bench/exact-quarter)
+=> (lit num (+ (t) (t t)) (+ nil (t)))
+```
+
+```rbel id=exact-mixed-integer-decimal-add example calls=100
+(+ bench/exact-thousand bench/exact-negative)
+=> (lit num (+ (t) (t t)) (+ nil (t)))
+```
+
+```rbel id=exact-nonterminating-fraction example calls=100
+(/ bench/exact-half bench/exact-three)
+=> (lit num (+ (t) (t t t t t t)) (+ nil (t)))
+```
+
+Each division below converts both prepared decimals to exact fractions and
+cancels them. The two exponents show how that expansion scales; the input
+text is not parsed or constructed inside the timed expression.
+
+```rbel id=exact-decimal-expansion-power-8 example calls=20
+(/ bench/exact-small bench/exact-small)
+=> (lit num (+ (t) (t)) (+ nil (t)))
+```
+
+```rbel id=exact-decimal-expansion-power-100 example calls=20
+(/ bench/exact-tiny bench/exact-tiny)
+=> (lit num (+ (t) (t)) (+ nil (t)))
+```
+
+```rbel id=exact-complex-multiply example calls=100
+(* bench/exact-half bench/exact-complex)
+=> (lit num (+ (t) (t t)) (+ (t) (t t)))
+```
+
+```rbel id=exact-large-integer-cancellation example calls=100
+(+ bench/exact-huge bench/exact-negative-huge)
+=> (lit num (+ nil (t)) (+ nil (t)))
+```
+
+```rbel id=exact-decimal-compare example calls=100
+(< bench/exact-quarter bench/exact-half)
+=> t
+```
+
+## First access to mutable numeric components
+
+Each of the 21 prepared inputs is a distinct compact number. The harness uses
+one for its correctness check and each of the 20 timed calls consumes a fresh
+one. This measures first materialization, including the `pop` and `car` calls,
+but excludes input construction. The control measures the same list removal
+without materialization; it is context, not an exact cost to subtract.
+
+```rbel code
+(set bench/exact-pop-control (map (fn (_) '+) (nof 21 nil))
+     bench/exact-fresh-integers (map (fn (_) (rbel/integer/from-text "1000")) (nof 21 nil))
+     bench/exact-fresh-decimals (map (fn (_) (rbel/decimal/from-text "0.001")) (nof 21 nil)))
+```
+
+```rbel id=exact-component-pop-control example calls=20
+(pop bench/exact-pop-control)
+=> +
+```
+
+```rbel id=exact-integer-first-component-1000 example calls=20
+(car (numr (pop bench/exact-fresh-integers)))
+=> +
+```
+
+```rbel id=exact-decimal-first-component-thousandth example calls=20
+(car (numr (pop bench/exact-fresh-decimals)))
+=> +
+```
+
 ## Exact integer interchange
 
 Round-trip decimal text through the public integer conversion functions. The
