@@ -789,11 +789,23 @@ fn exact_number(value: &Value, max_decimal_power: usize) -> Option<exact_arithme
         Rational::from_parts(negative, &unary_count(numerator)?, &unary_count(denominator)?)
     }
     fn exact_component(value: &Value) -> Option<Rational> {
+        fn text(mut value: Value) -> Option<String> {
+            let mut seen = std::collections::HashSet::new();
+            let mut result = String::new();
+            while let Value::Pair(pair) = value {
+                if !seen.insert(Rc::as_ptr(&pair)) { return None; }
+                let (head, tail) = pair.borrow().clone();
+                let Value::Character(character) = head else { return None };
+                result.push(character);
+                value = tail;
+            }
+            matches!(value, Value::Nil).then_some(result)
+        }
         let [sign, numerator, denominator] = fields(value)?;
         let negative = if compact_named(&sign, "-") { true }
             else if compact_named(&sign, "+") { false } else { return None; };
-        let numerator = super::super::document_repl::bel_text(numerator).ok()?;
-        let denominator = super::super::document_repl::bel_text(denominator).ok()?;
+        let numerator = text(numerator)?;
+        let denominator = text(denominator)?;
         Rational::from_parts(negative, &numerator, &denominator)
     }
     let zero = || Rational::from_parts(false, "0", "1").unwrap();

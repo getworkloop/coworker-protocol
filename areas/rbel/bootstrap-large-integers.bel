@@ -131,15 +131,9 @@
                              (rbel/integer/reference-int (materialize value)))
                          (rbel/integer/reference-int value)))
        rbel/integer/public-whole
-         (fn (value) (if (foreign value)
-                         (if (assumptions) (and (part 'integer value) (no (compare value 0)))
-                             (rbel/integer/reference-whole (materialize value)))
-                         (rbel/integer/reference-whole value)))
+         (fn (value) (rbel/integer/reference-whole value))
        rbel/integer/public-pint
-         (fn (value) (if (foreign value)
-                         (if (assumptions) (and (part 'integer value) (compare 0 value))
-                             (rbel/integer/reference-pint (materialize value)))
-                         (rbel/integer/reference-pint value)))
+         (fn (value) (rbel/integer/reference-pint value))
        rbel/integer/public-inv
          (fn (value) (if (foreign value)
                          (if (assumptions) (arithmetic 'inv (list value))

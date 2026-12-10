@@ -34,6 +34,42 @@ fn exact_number_bridge_reads_existing_numeric_representations() {
 }
 
 #[test]
+fn exact_number_rejects_cyclic_and_malformed_component_text() {
+    use super::exact_arithmetic::{Complex, Rational};
+    let value = super::exact_value(&Complex {
+        real: Rational::from_parts(false, "1", "2").unwrap(),
+        imaginary: Rational::from_parts(false, "0", "1").unwrap(),
+    });
+    let [_, _, _, _, descriptor] = super::fields(&value).unwrap();
+    let [_, real, _] = super::fields(&descriptor).unwrap();
+    let [_, numerator, denominator] = super::fields(&real).unwrap();
+    for text in [numerator, denominator] {
+        let Value::Pair(cell) = text else { panic!("expected text") };
+        let original = cell.borrow().1.clone();
+        cell.borrow_mut().1 = Value::Pair(cell.clone());
+        assert!(super::exact_number(&value, 100).is_none());
+        assert!(!super::is_valid_exact(&value));
+        cell.borrow_mut().1 = symbol("improper");
+        assert!(super::exact_number(&value, 100).is_none());
+        cell.borrow_mut().1 = original;
+    }
+    assert!(super::exact_number(&value, 100).is_some());
+}
+
+#[test]
+fn public_number_rejects_cyclic_exact_component_text() {
+    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
+    let source = r#"(let x (+ (rbel/decimal/from-text "0.5") 0)
+      (let digits (cadr (cadr (car (cdr (cdr (cdr (cdr x)))))))
+        (xdr digits digits)
+        (let result (number x)
+          (xdr digits nil)
+          (no result))))"#;
+    let form = super::super::super::document_repl::read_one(&mut evaluator, source).unwrap();
+    assert!(!matches!(evaluator.evaluate_bel(form).unwrap(), Value::Nil));
+}
+
+#[test]
 fn larger_decimal_exponents_and_live_components_work() {
     use super::exact_arithmetic::Rational;
     let fraction = Rational::from_decimal("1e-10001", 100_000).unwrap();
@@ -156,6 +192,49 @@ fn compact_whole_observes_rebound_integer_predicate() {
     let form = super::super::super::document_repl::read_one(&mut evaluator, source).unwrap();
     let result = evaluator.evaluate_bel(form).unwrap();
     assert!(!matches!(result, Value::Nil), "{source}");
+}
+
+#[test]
+fn compact_sign_predicates_observe_public_comparison() {
+    for source in [
+        r#"(let x (rbel/decimal/from-text "2")
+             (set > (fn args nil))
+             (and (no (pint 2)) (no (pint x))))"#,
+        r#"(let x (rbel/decimal/from-text "2")
+             (set < (fn args t))
+             (and (no (whole 2)) (no (whole x))))"#,
+        r#"(let x (rbel/decimal/from-text "2")
+             (com (fn (v) (number v)) (fn (a b) nil))
+             (and (no (pint 2)) (no (pint x))))"#,
+    ] {
+        let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
+        let form = super::super::super::document_repl::read_one(&mut evaluator, source).unwrap();
+        let result = evaluator.evaluate_bel(form).unwrap();
+        assert!(!matches!(result, Value::Nil), "{source}");
+    }
+}
+
+#[test]
+fn json_encodes_exact_and_compact_integers_in_both_numeric_schemas() {
+    use std::path::Path;
+    let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
+    let schema = include_str!("../../areas/rbel/stdlib/json/schema.rbel.md");
+    let json = include_str!("../../areas/rbel/stdlib/json/json.rbel.md")
+        .replace("(load \"schema.rbel.md\")", "");
+    super::super::super::document::run_source(&mut evaluator, Path::new("schema.rbel.md"), schema, |_, _| Ok(())).unwrap();
+    super::super::super::document::run_source(&mut evaluator, Path::new("json.rbel.md"), &json, |_, _| Ok(())).unwrap();
+    let source = r#"(withs (integer-schema (list (std/json/schema/types/integer))
+                           number-schema (list (std/json/schema/types/number))
+                           exact (+ (rbel/decimal/from-text "1.0") 1)
+                           decimal (rbel/decimal/from-text "-2.0"))
+       (and (= (std/json/encode exact integer-schema) "2")
+            (= (std/json/encode exact number-schema) "2")
+            (= (std/json/encode decimal integer-schema) "-2")
+            (= (std/json/encode decimal number-schema) "-2")
+            (= (std/json/encode 1/2 number-schema) "0.5")
+            (id (onerr 'rejected (std/json/encode (rbel/decimal/from-text "0.5") integer-schema)) 'rejected)))"#;
+    let form = super::super::super::document_repl::read_one(&mut evaluator, source).unwrap();
+    assert!(!matches!(evaluator.evaluate_bel(form).unwrap(), Value::Nil));
 }
 
 #[test]
