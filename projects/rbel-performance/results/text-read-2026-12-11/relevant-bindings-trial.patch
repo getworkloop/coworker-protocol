@@ -1,0 +1,117 @@
+diff --git a/coworkers/rbel-bootstrap/character_guard.rs b/coworkers/rbel-bootstrap/character_guard.rs
+index cebb3d1..bb0db6f 100644
+--- a/coworkers/rbel-bootstrap/character_guard.rs
++++ b/coworkers/rbel-bootstrap/character_guard.rs
+@@ -71,6 +71,8 @@ pub(super) struct CharacterGuard {
+     absent: HashSet<Rc<str>>,
+     nodes: Vec<Node>,
+     nodes_valid_revision: Cell<Option<u64>>,
++    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
++    bindings_valid_revision: Cell<Option<u64>>,
+     table: Value,
+     table_nodes: Vec<Node>,
+     rows: Vec<Value>,
+@@ -149,7 +151,9 @@ impl CharacterGuard {
+             watched.insert(Rc::as_ptr(&cell), cell.clone());
+             cursor = tail;
+         }
+-        Some(Self { globe, marker, source_marker, expected, absent, nodes, nodes_valid_revision: Cell::new(None), table, table_nodes,
++        Some(Self { globe, marker, source_marker, expected, absent, nodes, nodes_valid_revision: Cell::new(None),
++                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
++                    bindings_valid_revision: Cell::new(None), table, table_nodes,
+                     rows: Vec::new(), materialized: HashSet::new(), watched, pending: HashMap::new(),
+                     scan_bindings: RefCell::new(None) })
+     }
+@@ -164,6 +168,22 @@ impl CharacterGuard {
+         Some(Ref::map(self.scan_bindings.borrow(), |cached| &cached.as_ref().unwrap().1))
+     }
+ 
++    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
++    fn watch_binding_structure(&self) {
++        // scan_bindings has already checked that the spine is finite and all
++        // entries are pairs. Watch new cells before caching the validation.
++        let mut cursor = self.globe.clone();
++        while let Value::Pair(link) = cursor {
++            link.character_watch.set(link.character_watch.get() | 3);
++            let (entry, rest) = link.borrow().clone();
++            let Value::Pair(cell) = entry else { return };
++            let relevant = matches!(&cell.borrow().0, Value::Symbol(name)
++                if name.as_ref() == "chars" || self.expected.contains_key(name) || self.absent.contains(name));
++            cell.character_watch.set(cell.character_watch.get() | if relevant { 3 } else { 1 });
++            cursor = rest;
++        }
++    }
++
+     pub(super) fn note_write(pair: &Pair, head: bool) {
+         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+         note_region_write(pair);
+@@ -447,12 +467,26 @@ impl CharacterGuard {
+             self.nodes_valid_revision.set(Some(revision));
+         }
+         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+-        let Some(current) = self.scan_bindings() else { return false };
++        {
++            let revision = WATCHED_REVISION.with(Cell::get);
++            if self.bindings_valid_revision.get() == Some(revision) { return true; }
++            let Some(current) = self.scan_bindings() else { return false };
++            let valid = current.get("chars").is_some_and(|value| identical(value, &self.table))
++                && self.absent.iter().all(|name| !current.contains_key(name))
++                && self.expected.iter().all(|(name, value)| current.get(name).is_some_and(|v| identical(v, value)));
++            if valid {
++                self.watch_binding_structure();
++                self.bindings_valid_revision.set(Some(revision));
++            }
++            valid
++        }
+         #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
+-        let Some(current) = bindings(globe.clone()) else { return false };
+-        current.get("chars").is_some_and(|value| identical(value, &self.table))
+-            && self.absent.iter().all(|name| !current.contains_key(name))
+-            && self.expected.iter().all(|(name, value)| current.get(name).is_some_and(|v| identical(v, value)))
++        {
++            let Some(current) = bindings(globe.clone()) else { return false };
++            current.get("chars").is_some_and(|value| identical(value, &self.table))
++                && self.absent.iter().all(|name| !current.contains_key(name))
++                && self.expected.iter().all(|(name, value)| current.get(name).is_some_and(|v| identical(v, value)))
++        }
+     }
+ }
+ 
+@@ -576,6 +610,37 @@ mod tests {
+     use super::*;
+     use super::super::list;
+ 
++    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
++    #[test]
++    fn cached_matches_watch_inserted_bindings_and_shared_writes() {
++        let (first, globe, marker, _) = fixture();
++        let second = CharacterGuard::capture(globe.clone(), marker, None).unwrap();
++        assert!(first.matches(&globe, &Value::Nil));
++        assert!(second.matches(&globe, &Value::Nil));
++        let Value::Pair(link) = &globe else { unreachable!() };
++        let old_tail = link.borrow().1.clone();
++        let entry = Value::pair(symbol("unrelated"), symbol("before"));
++        let Value::Pair(cell) = &entry else { unreachable!() };
++        CharacterGuard::note_write(link, false);
++        link.borrow_mut().1 = Value::pair(entry.clone(), old_tail.clone());
++        assert!(first.matches(&globe, &Value::Nil));
++        assert!(second.matches(&globe, &Value::Nil));
++        let revision = WATCHED_REVISION.with(Cell::get);
++        CharacterGuard::note_write(cell, false);
++        cell.borrow_mut().1 = symbol("after");
++        assert_eq!(WATCHED_REVISION.with(Cell::get), revision);
++        assert!(first.matches(&globe, &Value::Nil));
++        assert!(second.matches(&globe, &Value::Nil));
++        CharacterGuard::note_write(cell, true);
++        cell.borrow_mut().0 = symbol("forms");
++        assert!(!first.matches(&globe, &Value::Nil));
++        assert!(!second.matches(&globe, &Value::Nil));
++        CharacterGuard::note_write(link, false);
++        link.borrow_mut().1 = old_tail;
++        assert!(first.matches(&globe, &Value::Nil));
++        assert!(second.matches(&globe, &Value::Nil));
++    }
++
+     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+     #[test]
+     fn cached_scan_bindings_follow_shared_globe_writes_and_malformed_spines() {
