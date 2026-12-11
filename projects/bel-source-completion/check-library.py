@@ -296,7 +296,13 @@ checks = {
     'reader-helpers': """(and (= (parset "x|y" i10) '(t x y))
         (id (eif problem (parset "x|y|z" i10) problem nil) 'multiple-bars)
         (= (parseslist '("a" "." "b") i10) '(a b))
-        (= (bqexpair '(a . b) 0) '((quote (a . b)) nil)))""",
+        (= (bqexpair '(a . b) 0) '((quote (a . b)) nil))
+        (= (bqthru '(quote a) 0 'quote) '((quote (quote a)) nil))
+        (= (rdwrap (list "a") 'quote i10 nil) '((quote a) nil))
+        (= (rddot (list " b)") \\) i10 nil '(a)) '((a . b) nil))
+        (let cell (join nil nil)
+          (let result (rdtarget (list "(a . #1)") i10 "1" cell nil)
+            (and (id (car result) cell) (id (cdr cell) cell)))))""",
     'random-bounds': """(and (= (clog2 9) 4)
         (= (^w 7 0) 1) (= (^w 2 4) 16)
         (id (eif problem (^w 2 -1) problem nil) 'mistype)
@@ -308,6 +314,14 @@ checks = {
           (let result (bind outs q (prn 'a 'b))
             (and (no (tbl 'a)) (= (tbl 'b) 2)
                  (id result 'b) (= (car q) (list \\a \\sp \\b \\sp \\lf))))))""",
+    'direct-library-helpers': """(and
+        (list< "ab" "ac")
+        (let a (array '(2) 'x) (id (aref a 2) 'x))
+        (= ((yc (fn (recur) (fn (xs) (if xs (cons (car xs) (recur (cdr xs))))))) '(a b))
+           '(a b))
+        (do (tem audit-item a 1 b 2)
+            (let value (inst 'audit-item '((b . 7)))
+              (= (list (value 'a) (value 'b)) '(1 7)))))""",
 }
 def bel_string(text):
     return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
