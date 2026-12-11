@@ -34,6 +34,12 @@ resource "github_repository_ruleset" "native_tests" {
   target      = "branch"
   enforcement = "active"
 
+  bypass_actors {
+    actor_id    = 20937381 # getworkloop/production-controls
+    actor_type  = "Team"
+    bypass_mode = "always"
+  }
+
   conditions {
     ref_name {
       include = ["refs/heads/main"]
