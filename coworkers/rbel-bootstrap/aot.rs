@@ -580,7 +580,7 @@ fn protected_body(evaluator: &Evaluator, name: &str) -> bool {
     matches!(evaluator.globals.get(name), Some(Value::Closure(closure)) if protected_syntax(&closure.body))
 }
 
-pub(in super::super) fn protect_dependencies(evaluator: &Evaluator) -> bool {
+pub(in super::super) fn protect_dependencies(evaluator: &Evaluator, data_root: Option<(&str, &Value)>) -> bool {
     use std::collections::HashSet;
 
     if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
@@ -598,6 +598,10 @@ pub(in super::super) fn protect_dependencies(evaluator: &Evaluator) -> bool {
         "rbel/repl-code-streams", "rbel/repl-last-streams"];
     let mut pending: Vec<_> = evaluator.globals.iter()
         .filter(|(name, _)| !session_cells.contains(&name.as_ref()))
+        // An explicitly identified data root is excluded only at this one
+        // binding. Other roots and captured code can still protect an alias.
+        .filter(|(name, value)| !data_root.is_some_and(|(data_name, data)|
+            name.as_ref() == data_name && identical(value, data)))
         .map(|(_, value)| value.clone()).collect();
     super::super::library::Library::protect_snapshot(&evaluator.globals, &mut pending);
     let mut pairs = HashSet::new();
@@ -728,7 +732,7 @@ impl ReplFieldBindings {
     }
 }
 
-pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) -> bool {
+pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, data_root: Option<(&str, &Value)>) -> bool {
     use super::super::super::Reader;
 
     if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
@@ -791,7 +795,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool) ->
             return false;
         }
     }
-    protect_dependencies(evaluator);
+    protect_dependencies(evaluator, data_root);
     let dependencies = evaluator.compiler_dependencies();
     evaluator.compiled_literals = literals;
     for (closure, arity, code, condition, name, ordinary_macro, optional) in plan {
@@ -824,6 +828,53 @@ mod tests {
 
     fn eval_example(evaluator: &mut Evaluator, form: Value, expectation: Value) -> Value {
         evaluator.runtime_call("rbel/evaluate-form", vec![symbol("example"), form, expectation]).unwrap()
+    }
+
+    #[test]
+    fn assignment_recording_data_does_not_hide_compiled_code_mutations() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for entry in NATIVE.iter().chain(OPTIONAL_NATIVE).chain(MACRO_NATIVE) {
+            assert!(!entry.2.contains("rbel/assignment-events") && !entry.3.contains("rbel/assignment-events"),
+                "the recorder is mutable data, but {} uses it as a compiler input", entry.0);
+        }
+
+        // Ordinary runtime bindings remain protected; the exception is
+        // available only to the test fixture that owns this data object.
+        let mut ordinary = Evaluator::for_stdin_document().unwrap();
+        let ordinary_data = Value::pair(Value::Nil, Value::Nil);
+        ordinary.globals.insert(Rc::from("rbel/assignment-events"), ordinary_data.clone());
+        ordinary.activate_bundled_compiler(false);
+        let before = ordinary.compiler_dependencies();
+        ordinary.runtime_call("xdr", vec![ordinary_data, list([symbol("warning")])]).unwrap();
+        assert_ne!(before, ordinary.compiler_dependencies());
+
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let buffer = Value::pair(Value::Nil, Value::Nil);
+        e.globals.insert(Rc::from("rbel/assignment-events"), buffer.clone());
+        e.activate_bundled_compiler_for_test_data("rbel/assignment-events");
+        let before = e.compiler_dependencies();
+        e.runtime_call("xdr", vec![buffer, list([symbol("warning")])]).unwrap();
+        assert_eq!(before, e.compiler_dependencies());
+
+        // A fresh pair also reachable through another runtime binding must be
+        // protected even when this particular binding is designated as data.
+        let alias = Value::pair(Value::Nil, Value::Nil);
+        e.globals.insert(Rc::from("rbel/assignment-events"), alias.clone());
+        e.globals.insert(Rc::from("test/other-root"), alias.clone());
+        e.activate_bundled_compiler_for_test_data("rbel/assignment-events");
+        let before = e.compiler_dependencies();
+        e.runtime_call("xdr", vec![alias, list([symbol("changed")])]).unwrap();
+        assert_ne!(before, e.compiler_dependencies());
+
+        // The excluded root may alias code. That code must still be protected
+        // by its actual compiler dependency, regardless of the extra alias.
+        let Value::Closure(closure) = &e.globals["rbel/reader-form"] else { unreachable!() };
+        let code = closure.body.clone();
+        e.globals.insert(Rc::from("rbel/assignment-events"), code.clone());
+        e.activate_bundled_compiler_for_test_data("rbel/assignment-events");
+        let before = e.compiler_dependencies();
+        e.runtime_call("xdr", vec![code, Value::Nil]).unwrap();
+        assert_ne!(before, e.compiler_dependencies());
     }
 
 
@@ -3477,7 +3528,7 @@ fn reference_public_plan_cell(evaluator: &mut Evaluator, args: &[Value]) -> Resu
                 evaluator.runtime_call("rbel-bind", vec![symbol("if"), Value::Nil]).unwrap();
             }
             assert!(!canonical_private_if(&evaluator));
-            assert!(attach(&mut evaluator, true));
+            assert!(attach(&mut evaluator, true, None));
             let Value::Closure(reduce) = &evaluator.globals["reduce"] else { unreachable!() };
             assert!(reduce.aot.get().is_none());
             let Value::Closure(no) = &evaluator.globals["no"] else { unreachable!() };
@@ -3492,7 +3543,7 @@ fn reference_public_plan_cell(evaluator: &mut Evaluator, args: &[Value]) -> Resu
             let plan = reduce_plan(&evaluator);
             evaluator.runtime_call("rbel-bind", vec![symbol(name), Value::Nil]).unwrap();
             assert_ne!(plan.dependencies, evaluator.compiler_dependencies());
-            assert!(!attach(&mut evaluator, true), "{name}");
+            assert!(!attach(&mut evaluator, true, None), "{name}");
         }
         let mut evaluator = evaluator();
         let plan = reduce_plan(&evaluator);
@@ -3500,7 +3551,7 @@ fn reference_public_plan_cell(evaluator: &mut Evaluator, args: &[Value]) -> Resu
         evaluator.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"),
             Value::pair(Value::pair(symbol("join"), evaluator.globals["no"].clone()), registry)]).unwrap();
         assert_ne!(plan.dependencies, evaluator.compiler_dependencies());
-        assert!(!attach(&mut evaluator, true));
+        assert!(!attach(&mut evaluator, true, None));
     }
 
 }

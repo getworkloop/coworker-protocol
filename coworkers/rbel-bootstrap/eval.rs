@@ -565,7 +565,7 @@ impl Evaluator {
     pub(super) fn protect_bundled_compiler(&mut self) {
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if self.bundled_compiler.as_ref().is_some_and(|state| state.dependencies.is_none())
-            && self.has_bundled_compiler() && base::aot::protect_dependencies(self)
+            && self.has_bundled_compiler() && base::aot::protect_dependencies(self, None)
         {
             let dependencies = self.compiler_dependencies();
             self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
@@ -573,6 +573,18 @@ impl Evaluator {
     }
 
     pub(super) fn activate_bundled_compiler(&mut self, _include_repl: bool) {
+        self.activate_bundled_compiler_with_data(_include_repl, None);
+    }
+
+    // Test recorders hold host-owned output data outside the document. They
+    // can identify that one root when attaching the compiler to their hooks.
+    #[cfg(test)]
+    pub(super) fn activate_bundled_compiler_for_test_data(&mut self, name: &str) {
+        let data = self.globals.get(name).expect("test data binding").clone();
+        self.activate_bundled_compiler_with_data(false, Some((name, &data)));
+    }
+
+    fn activate_bundled_compiler_with_data(&mut self, _include_repl: bool, _data_root: Option<(&str, &Value)>) {
         #[cfg(rbel_startup_images)]
         { self.repl_field_bindings = None; }
         self.bundled_compiler = Some(BundledCompiler {
@@ -581,9 +593,9 @@ impl Evaluator {
             dependencies: None,
         });
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-        let full = base::aot::attach(self, _include_repl);
+        let full = base::aot::attach(self, _include_repl, _data_root);
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-        if full || (_include_repl && base::aot::attach(self, false)) {
+        if full || (_include_repl && base::aot::attach(self, false, _data_root)) {
             self.bundled_compiler.as_mut().unwrap().repl = full && _include_repl;
             let mut library = library::Library::prepare(&self.globals);
             library.preserve_comparison_registry(&self.library);
