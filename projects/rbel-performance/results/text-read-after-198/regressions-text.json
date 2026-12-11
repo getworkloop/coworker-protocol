@@ -1,0 +1,144 @@
+{
+  "benchmark-text.rbel.md": [
+    [
+      {
+        "arm": "a",
+        "values": {
+          "prs-nested-string-64": 0.000410584
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "prs-nested-string-64": 0.000450083
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "prs-nested-string-64": 0.000430833
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "prs-nested-string-64": 0.000433584
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "prs-nested-string-64": 0.0004525
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "prs-nested-string-64": 0.000438542
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "prs-nested-string-64": 0.000436
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "prs-nested-string-64": 0.000435208
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "prs-nested-string-64": 0.000413834
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "prs-nested-string-64": 0.000979208
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "prs-nested-string-64": 0.000441833
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "prs-nested-string-64": 0.000439833
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "prs-nested-string-64": 0.00043325
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "prs-nested-string-64": 0.0004385
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "prs-nested-string-64": 0.000733583
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "prs-nested-string-64": 0.000431959
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "prs-nested-string-64": 0.000411375
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "prs-nested-string-64": 0.00043875
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "prs-nested-string-64": 0.000843791
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "prs-nested-string-64": 0.00043675
+        }
+      }
+    ]
+  ]
+}
