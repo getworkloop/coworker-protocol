@@ -15,13 +15,19 @@ const HEADER: &str = "time_us\tevent\tid\tparent\tname\tstatus\tduration_us\n";
 pub(super) struct Trace(Rc<RefCell<State>>);
 
 struct State {
-    file: File,
+    file: Option<File>,
+    buffer: String,
+    stopped: bool,
+    paused: bool,
     started: Instant,
     current: u32,
+    open: Vec<OpenSpan>,
     spans: u32,
     truncated: bool,
     failed: bool,
 }
+
+struct OpenSpan { id: u32, parent: u32, name: String, began: u128 }
 
 pub(super) struct Span {
     trace: Trace,
@@ -34,6 +40,10 @@ pub(super) struct Span {
 
 impl Trace {
     pub(super) fn start(path: &Path) -> Result<Self, String> {
+        Self::create(Some(path))
+    }
+
+    pub(super) fn create(path: Option<&Path>) -> Result<Self, String> {
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -41,12 +51,16 @@ impl Trace {
             use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600);
         }
-        let mut file = options.open(path).map_err(trace_error)?;
-        file.write_all(HEADER.as_bytes()).map_err(trace_error)?;
+        let mut file = path.map(|path| options.open(path)).transpose().map_err(trace_error)?;
+        if let Some(file) = &mut file { file.write_all(HEADER.as_bytes()).map_err(trace_error)?; }
         let state = State {
+            buffer: if file.is_none() { HEADER.to_owned() } else { String::new() },
+            stopped: false,
+            paused: false,
             file,
             started: Instant::now(),
             current: 0,
+            open: Vec::new(),
             spans: 0,
             truncated: false,
             failed: false,
@@ -54,13 +68,28 @@ impl Trace {
         Ok(Self(Rc::new(RefCell::new(state))))
     }
 
-    pub(super) fn failed(&self) -> bool {
-        self.0.borrow().failed
+    pub(super) fn stop(&self) -> Result<String, String> {
+        let mut state = self.0.borrow_mut();
+        if !state.stopped {
+            let now = state.now();
+            while let Some(span) = state.open.pop() {
+                let OpenSpan { id, parent, name, began } = span;
+                let duration = now.saturating_sub(began);
+                state.record(format_args!("{now}\tend\t{id}\t{parent}\t{name}\tstopped\t{duration}\n"));
+            }
+            state.current = 0;
+            state.record(format_args!("{now}\tstop\t0\t0\t-\t-\t0\n"));
+            state.stopped = true;
+        }
+        if state.failed { return Err("trace output failed".into()); }
+        Ok(state.buffer.clone())
     }
+
+    pub(super) fn pause(&self, paused: bool) { self.0.borrow_mut().paused = paused; }
 
     pub(super) fn begin(&self, name: &str) -> Option<Span> {
         let mut state = self.0.borrow_mut();
-        if state.failed { return None; }
+        if state.failed || state.stopped || state.paused { return None; }
         let began = state.now();
         if state.spans == MAX_SPANS {
             if !state.truncated {
@@ -76,6 +105,7 @@ impl Trace {
         state.record(format_args!("{began}\tbegin\t{id}\t{parent}\t{name}\t-\t0\n"));
         if state.failed { return None; }
         state.current = id;
+        state.open.push(OpenSpan { id, parent, name: name.clone(), began });
         Some(Span { trace: self.clone(), id, parent, name, began, finished: false })
     }
 }
@@ -88,27 +118,33 @@ impl State {
     fn record(&mut self, row: std::fmt::Arguments<'_>) {
         // Submit each complete row in one write, so an external reader can
         // observe an entered call even if the evaluator never returns.
-        if !self.failed && self.file.write_all(row.to_string().as_bytes()).is_err() {
-            self.failed = true;
-        }
+        if self.failed || self.stopped { return; }
+        let row = row.to_string();
+        if let Some(file) = &mut self.file {
+            if file.write_all(row.as_bytes()).is_err() { self.failed = true; }
+        } else { self.buffer.push_str(&row); }
     }
 }
 
 impl Drop for State {
     fn drop(&mut self) {
-        let now = self.now();
-        self.record(format_args!("{now}\tstop\t0\t0\t-\t-\t0\n"));
+        if !self.stopped {
+            let now = self.now();
+            self.record(format_args!("{now}\tstop\t0\t0\t-\t-\t0\n"));
+        }
     }
 }
 
 impl Span {
     fn end(&mut self, status: &str) {
         let mut state = self.trace.0.borrow_mut();
+        if state.stopped { self.finished = true; return; }
         let now = state.now();
         let duration = now - self.began;
         let Self { id, parent, name, .. } = self;
         state.record(format_args!("{now}\tend\t{id}\t{parent}\t{name}\t{status}\t{duration}\n"));
         state.current = self.parent;
+        if let Some(index) = state.open.iter().rposition(|span| span.id == *id) { state.open.remove(index); }
         self.finished = true;
     }
 }

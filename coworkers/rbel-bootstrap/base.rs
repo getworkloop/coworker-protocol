@@ -656,17 +656,26 @@ impl Primitive {
                 match fields.as_slice() {
                     [Value::Symbol(operation), path] if operation.as_ref() == "start" => {
                         if evaluator.trace.is_some() { return Err("a trace is already running".into()); }
-                        let path = super::super::document_repl::bel_text(path.clone())?;
-                        evaluator.trace = Some(super::super::trace::Trace::start(path.as_ref())?);
+                        let path = if matches!(path, Value::Nil) { None } else {
+                            Some(super::super::document_repl::bel_text(path.clone())?)
+                        };
+                        evaluator.trace = Some(super::super::trace::Trace::create(path.as_deref().map(std::path::Path::new))?);
                         Ok(Value::Nil)
                     }
                     [Value::Symbol(operation)] if operation.as_ref() == "stop" => {
-                        if evaluator.trace.take().is_some_and(|trace| trace.failed()) {
-                            return Err("trace output failed".into());
-                        }
+                        let trace = evaluator.trace.take().ok_or("no trace is running")?;
+                        let output = trace.stop()?;
+                        Ok(if output.is_empty() { Value::Nil } else { text_value(&output) })
+                    }
+                    [Value::Symbol(operation), path] if operation.as_ref() == "profile-start" => {
+                        function_observer::interactive_start(evaluator, path.clone())?;
                         Ok(Value::Nil)
                     }
-                    _ => Err("expected (start path) or (stop)".into()),
+                    [Value::Symbol(operation)] if operation.as_ref() == "profile-stop" => {
+                        let output = function_observer::interactive_stop(evaluator)?;
+                        Ok(if output.is_empty() { Value::Nil } else { text_value(&output) })
+                    }
+                    _ => Err("expected trace or profile start/stop".into()),
                 }
             }
             Self::Capability => {
@@ -1606,7 +1615,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            trace: None, streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
+            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]

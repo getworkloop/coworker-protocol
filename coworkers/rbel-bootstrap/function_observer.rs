@@ -39,20 +39,42 @@ struct Profile {
     crossings: u64,
     truncated: bool,
     began: Instant,
+    incomplete: u64,
 }
 struct Sink {
     file: File,
     evaluations: u64,
 }
-thread_local! { static ACTIVE: Cell<bool> = const { Cell::new(false) }; static STATE: RefCell<Option<Profile>> = const { RefCell::new(None) }; static SINK: RefCell<Option<Sink>> = const { RefCell::new(None) }; }
+#[derive(Default)]
+pub(crate) struct ProfileControl {
+    depth: usize,
+    session: Option<Interactive>,
+}
+struct Interactive { profile: Profile, file: Option<File>, enabled: bool }
+thread_local! {
+    static CURRENT: RefCell<Option<Rc<RefCell<ProfileControl>>>> = const { RefCell::new(None) };
+    static ACTIVE: Cell<bool> = const { Cell::new(false) };
+    static STATE: RefCell<Option<Profile>> = const { RefCell::new(None) };
+    static SINK: RefCell<Option<Sink>> = const { RefCell::new(None) };
+}
 pub(crate) fn active() -> bool {
-    ACTIVE.get()
+    CURRENT.with_borrow(|current| current.as_ref().is_some_and(|control|
+        control.borrow().session.as_ref().is_some_and(|session| session.enabled))) || ACTIVE.get()
+}
+fn with_active_profile<T>(f: impl FnOnce(&mut Profile) -> T) -> Option<T> {
+    let control = CURRENT.with_borrow(|current| current.clone());
+    if let Some(control) = control {
+        let mut control = control.borrow_mut();
+        if let Some(session) = control.session.as_mut() {
+            if session.enabled { return Some(f(&mut session.profile)); }
+            return None;
+        }
+    }
+    STATE.with_borrow_mut(|state| state.as_mut().map(f))
 }
 pub(crate) fn selected(value: &Value) -> bool {
-    if !ACTIVE.get() {
-        return false;
-    }
-    STATE.with_borrow(|state| state.as_ref().is_some_and(|p| named(p, value).is_some()))
+    if !active() { return false; }
+    with_active_profile(|profile| named(profile, value).is_some()).unwrap_or(false)
 }
 fn address(v: &Value) -> usize {
     match v {
@@ -92,7 +114,7 @@ pub(crate) fn start(e: &Evaluator) -> Result<bool> {
     let Some(path) = std::env::var_os("RBEL_FUNCTION_PROFILE") else {
         return Ok(false);
     };
-    if active() {
+    if active() || e.profile_control.borrow().session.is_some() {
         return Ok(false);
     }
     let (Some(applyf), Some(mev), Some(globe)) = (
@@ -194,17 +216,112 @@ pub(crate) fn start(e: &Evaluator) -> Result<bool> {
             crossings: 0,
             truncated: false,
             began: Instant::now(),
+            incomplete: 0,
         })
     });
     ACTIVE.set(true);
     Ok(true)
 }
-pub(super) fn step(closure: &Rc<Closure>, args: &[Value]) {
-    if !ACTIVE.get() {
-        return;
+// A load can evaluate more forms inside an already-profiled evaluation.
+// Keep observation active until the outermost evaluation has returned.
+pub(crate) struct EvaluationScope {
+    control: Rc<RefCell<ProfileControl>>,
+    previous: Option<Rc<RefCell<ProfileControl>>>,
+}
+impl EvaluationScope {
+    pub(crate) fn enter(control: &Rc<RefCell<ProfileControl>>) -> Self {
+        control.borrow_mut().depth += 1;
+        let previous = CURRENT.with_borrow_mut(|current| current.replace(control.clone()));
+        Self { control: control.clone(), previous }
     }
-    STATE.with_borrow_mut(|state| {
-        let Some(p) = state.as_mut() else { return };
+}
+impl Drop for EvaluationScope {
+    fn drop(&mut self) {
+        let mut control = self.control.borrow_mut();
+        control.depth -= 1;
+        if control.depth == 0 {
+            if let Some(session) = control.session.as_mut() {
+                session.enabled = false;
+                session.profile.incomplete += session.profile.frames.len() as u64;
+                session.profile.frames.clear();
+            }
+        }
+        drop(control);
+        CURRENT.with_borrow_mut(|current| *current = self.previous.take());
+    }
+}
+// Interactive sessions keep their counters across top-level evaluations. Names
+// are refreshed at each boundary so definitions made at the REPL are visible.
+pub(crate) fn interactive_start(e: &Evaluator, path: Value) -> Result<()> {
+    if active() || e.profile_control.borrow().session.is_some() { return Err("a profile is already running".into()); }
+    let applyf = e.globals.get("applyf").ok_or("missing applyf")?;
+    let mev = e.globals.get("mev").ok_or("missing mev")?;
+    let file = if matches!(path, Value::Nil) { None } else {
+        let path = super::super::super::document_repl::bel_text(path)?;
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)] { use std::os::unix::fs::OpenOptionsExt; options.mode(0o600); }
+        Some(options.open(path).map_err(|e| format!("function profile output: {e}"))?)
+    };
+    let profile = Profile {
+        id: 0, applyf: address(applyf), mev: address(mev), names: HashMap::new(),
+        frames: Vec::new(), stats: BTreeMap::new(), crossings: 0, truncated: false,
+        began: Instant::now(), incomplete: 0,
+    };
+    e.profile_control.borrow_mut().session = Some(Interactive { profile, file, enabled: false });
+    Ok(())
+}
+pub(crate) fn refresh(e: &Evaluator) {
+    let Some(mut entries) = e.globals.get("globe").cloned() else { return };
+    {
+        let mut control = e.profile_control.borrow_mut();
+        let Some(session) = control.session.as_mut() else { return };
+        session.enabled = true;
+        let profile = &mut session.profile;
+        profile.names.clear();
+        let mut seen = std::collections::HashSet::new();
+        while let Value::Pair(link) = entries {
+            if !seen.insert(Rc::as_ptr(&link) as usize) { break; }
+            let (entry, next) = link.borrow().clone();
+            entries = next;
+            let Value::Pair(binding) = entry else { continue };
+            let (name, descriptor) = binding.borrow().clone();
+            let Value::Symbol(name) = name else { continue };
+            if name.starts_with("std/profile/") { continue; }
+            let Value::Pair(pair) = &descriptor else { continue };
+            // Check the five-cell closure shape without traversing arbitrary,
+            // possibly cyclic, user values in the global environment.
+            let mut tail = descriptor.clone();
+            let mut fields = Vec::new();
+            for _ in 0..5 {
+                let Value::Pair(cell) = tail else { break };
+                let (head, next) = cell.borrow().clone();
+                fields.push(head);
+                tail = next;
+            }
+            if fields.len() != 5 || !matches!(tail, Value::Nil) || !identical(&fields[0], &symbol("lit")) || !identical(&fields[1], &symbol("clo")) { continue; }
+            profile.names.entry(address(&descriptor)).or_insert_with(|| Named {
+                name: name.chars().take(96).flat_map(char::escape_default).collect(), value: Rc::downgrade(pair),
+            });
+        }
+    }
+}
+pub(crate) fn interactive_stop(e: &Evaluator) -> Result<String> {
+    let Interactive { profile, mut file, .. } = e.profile_control.borrow_mut().session.take().ok_or("no profile is running")?;
+    use std::fmt::Write;
+    let pending = profile.incomplete + profile.frames.len() as u64;
+    let mut output = format!("profile\telapsed_ns={}\tpending={}\tcrossings={}\ttruncated={}\nfunction\tname\tstarts\tcompletions\tinclusive_ns\texclusive_ns\n", profile.began.elapsed().as_nanos(), pending, profile.crossings, profile.truncated);
+    for (name, stat) in profile.stats {
+        writeln!(output, "function\t{name}\t{}\t{}\t{}\t{}", stat.starts, stat.ends, stat.inclusive, stat.exclusive).unwrap();
+    }
+    if let Some(file) = &mut file {
+        file.write_all(output.as_bytes()).map_err(|e| format!("function profile output: {e}"))?;
+        Ok(String::new())
+    } else { Ok(output) }
+}
+pub(super) fn step(closure: &Rc<Closure>, args: &[Value]) {
+    if !active() { return; }
+    with_active_profile(|p| {
         let call = Rc::as_ptr(closure) as usize;
         if call == p.applyf && args.len() >= 5 {
             if p.truncated {
