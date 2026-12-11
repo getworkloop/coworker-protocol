@@ -3302,3 +3302,7 @@ On the Studio (M2 Max), five serial alternating screen pairs and ten fresh confi
 ## December 11. Text read after PR #193
 
 Rebuild merged main and profile the one-byte public text read before choosing the next experiment. The [trial record](results/text-read-2026-12-11/README.md) will retain the baseline and results.
+
+## December 11. Character guard binding validation
+
+On main `1f558da`, cache successful character-guard binding validation until a watched binding structure, key, relevant value, or guarded dependency changes. Ten fresh alternating pairs of the unchanged 616-byte read all improved, with a 5.81% median paired gain. The full benchmark suites, native tests and paired guardrails are recorded with the [measurements and validation](results/relevant-binding-2026-12-11/README.md).

@@ -1,0 +1,312 @@
+{
+  "benchmark-read-text-one.rbel.md": [
+    [
+      {
+        "arm": "a",
+        "id": "read-text-single-byte",
+        "seconds": 0.002288959
+      },
+      {
+        "arm": "b",
+        "id": "read-text-single-byte",
+        "seconds": 0.002171959
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "id": "read-text-single-byte",
+        "seconds": 0.002753167
+      },
+      {
+        "arm": "a",
+        "id": "read-text-single-byte",
+        "seconds": 0.002615083
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "id": "read-text-single-byte",
+        "seconds": 0.002138583
+      },
+      {
+        "arm": "b",
+        "id": "read-text-single-byte",
+        "seconds": 0.002318083
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "id": "read-text-single-byte",
+        "seconds": 0.002239458
+      },
+      {
+        "arm": "a",
+        "id": "read-text-single-byte",
+        "seconds": 0.002545916
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "id": "read-text-single-byte",
+        "seconds": 0.002185
+      },
+      {
+        "arm": "b",
+        "id": "read-text-single-byte",
+        "seconds": 0.002307625
+      }
+    ]
+  ],
+  "benchmark-read-text-10ms.rbel.md": [
+    [
+      {
+        "arm": "a",
+        "id": "read-text-large-2048",
+        "seconds": 1.855913458
+      },
+      {
+        "arm": "b",
+        "id": "read-text-large-2048",
+        "seconds": 1.770257
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "id": "read-text-large-2048",
+        "seconds": 1.782218375
+      },
+      {
+        "arm": "a",
+        "id": "read-text-large-2048",
+        "seconds": 1.876812084
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "id": "read-text-large-2048",
+        "seconds": 1.827806583
+      },
+      {
+        "arm": "b",
+        "id": "read-text-large-2048",
+        "seconds": 1.726334958
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "id": "read-text-large-2048",
+        "seconds": 1.753650083
+      },
+      {
+        "arm": "a",
+        "id": "read-text-large-2048",
+        "seconds": 1.863793042
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "id": "read-text-large-2048",
+        "seconds": 1.882791792
+      },
+      {
+        "arm": "b",
+        "id": "read-text-large-2048",
+        "seconds": 1.753411792
+      }
+    ]
+  ],
+  "benchmark-json-decode.rbel.md": [
+    [
+      {
+        "arm": "a",
+        "id": "json-decode-notification",
+        "seconds": 0.215770708
+      },
+      {
+        "arm": "b",
+        "id": "json-decode-notification",
+        "seconds": 0.218301875
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "id": "json-decode-notification",
+        "seconds": 0.215576458
+      },
+      {
+        "arm": "a",
+        "id": "json-decode-notification",
+        "seconds": 0.21601775
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "id": "json-decode-notification",
+        "seconds": 0.222047458
+      },
+      {
+        "arm": "b",
+        "id": "json-decode-notification",
+        "seconds": 0.215583834
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "id": "json-decode-notification",
+        "seconds": 0.220728583
+      },
+      {
+        "arm": "a",
+        "id": "json-decode-notification",
+        "seconds": 0.213956541
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "id": "json-decode-notification",
+        "seconds": 0.212230916
+      },
+      {
+        "arm": "b",
+        "id": "json-decode-notification",
+        "seconds": 0.220079667
+      }
+    ]
+  ],
+  "guard-closure.rbel.md": [
+    [
+      {
+        "arm": "a",
+        "id": "bootstrap-closure-calls",
+        "seconds": 1.47e-07
+      },
+      {
+        "arm": "b",
+        "id": "bootstrap-closure-calls",
+        "seconds": 1.48e-07
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "id": "bootstrap-closure-calls",
+        "seconds": 1.45e-07
+      },
+      {
+        "arm": "a",
+        "id": "bootstrap-closure-calls",
+        "seconds": 1.49e-07
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "id": "bootstrap-closure-calls",
+        "seconds": 1.46e-07
+      },
+      {
+        "arm": "b",
+        "id": "bootstrap-closure-calls",
+        "seconds": 1.52e-07
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "id": "bootstrap-closure-calls",
+        "seconds": 1.55e-07
+      },
+      {
+        "arm": "a",
+        "id": "bootstrap-closure-calls",
+        "seconds": 1.46e-07
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "id": "bootstrap-closure-calls",
+        "seconds": 1.44e-07
+      },
+      {
+        "arm": "b",
+        "id": "bootstrap-closure-calls",
+        "seconds": 1.5e-07
+      }
+    ]
+  ],
+  "guard-reader.rbel.md": [
+    [
+      {
+        "arm": "a",
+        "id": "repl-example-paste",
+        "seconds": 0.000379592
+      },
+      {
+        "arm": "b",
+        "id": "repl-example-paste",
+        "seconds": 0.0003656
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "id": "repl-example-paste",
+        "seconds": 0.000363196
+      },
+      {
+        "arm": "a",
+        "id": "repl-example-paste",
+        "seconds": 0.000386079
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "id": "repl-example-paste",
+        "seconds": 0.000410358
+      },
+      {
+        "arm": "b",
+        "id": "repl-example-paste",
+        "seconds": 0.000371017
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "id": "repl-example-paste",
+        "seconds": 0.000375525
+      },
+      {
+        "arm": "a",
+        "id": "repl-example-paste",
+        "seconds": 0.000369775
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "id": "repl-example-paste",
+        "seconds": 0.000381921
+      },
+      {
+        "arm": "b",
+        "id": "repl-example-paste",
+        "seconds": 0.000371879
+      }
+    ]
+  ]
+}
