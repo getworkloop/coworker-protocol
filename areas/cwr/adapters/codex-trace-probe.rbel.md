@@ -1,0 +1,33 @@
+# Trace one live Codex exchange
+
+This diagnostic records message stages without printing their contents. It
+uses the regular adapter and substitutes an instrumented receive function so
+that reading a line and decoding it are distinguishable.
+
+```rbel code=probe
+(load "codex.rbel.md")
+(load "codex-model.rbel.md")
+(def codex-probe/trace (stage)
+  (rbel/write-text (append "CODEX_PROBE " stage (list \lf)) rbel/stderr))
+(let real-send codex-app-server/send
+  (dyn codex-app-server/send
+       (fn (message)
+         (codex-probe/trace (append "send " (std/field message "method")))
+         (real-send message)
+         (codex-probe/trace "sent"))
+    (dyn codex-app-server/receive
+         (fn (deadline)
+           (codex-probe/trace "read-start")
+           (let line (subprocess/read-line (cadr codex-app-server/server) deadline)
+             (codex-probe/trace "read-done")
+             (if (id line 'timeout) (err 'codex-app-server-timed-out)
+                 (no line) (err 'codex-app-server-closed))
+             (codex-probe/trace "decode-start")
+             (let message (std/json/decode line)
+               (codex-probe/trace "decode-done")
+               message)))
+      (do (codex-probe/trace "model-start")
+          (let reply (codex-app-server/model-turn nil "Reply with exactly READY." "You are a helpful assistant. Do not use tools.")
+            (codex-probe/trace "model-done")
+            (rbel/write-text (append "Reply: " reply (list \lf)) rbel/stdout))))))
+```

@@ -77,6 +77,11 @@ the version of the resource found there.
   (let (actor instance integration) (cwr/demo-session-binding session)
     (list actor instance)))
 
+(def cwr/session-grants (session)
+  (let (actor instance) (cwr/demo-session session)
+    (map car (keep (fn ((ref grantee operations)) (id actor grantee))
+                   (std/field (car instance) 'grants)))))
+
 (def cwr/demo-authorize (session operation grants)
   (let (actor instance) (cwr/demo-session session)
     (if (some (fn ((ref grantee operations))
@@ -102,6 +107,10 @@ subscriptions. The runtime stores the conversation, invocation, and final
 outcome together. `cwr/invoke` returns the invocation ref, which the caller
 can pass to `cwr/await-outcome` to find the already-recorded outcome. Reading
 that outcome gives the caller the new conversation ref.
+
+`cwr/create-conversation` performs those steps and returns the conversation
+ref, using the calling participant's graph grants. The underlying operations
+remain available when the caller needs the invocation or outcome itself.
 
 ```rbel code=demo-create-conversation
 (def cwr/demo-completed (outcome)
@@ -148,6 +157,15 @@ that outcome gives the caller the new conversation ref.
     (let (ref version readers data)
          (cwr/demo-read instance actor invocation (car (cwr/demo-state instance)))
       (or (std/field data 'final_outcome_ref) (err 'outcome-unavailable)))))
+
+(def cwr/create-conversation (session collection)
+  (withs (grants (cwr/session-grants session)
+          invocation (cwr/invoke session collection 'create--conversation nil grants)
+          outcome (std/field (cwr/read-resource session
+                               (cwr/await-outcome session invocation) 'latest grants) 'data))
+    (if (no (= 200 (std/field outcome 'status_code))) (err 'conversation-creation-failed))
+    (or (std/field (std/field outcome 'result) 'conversation_ref)
+        (err 'conversation-creation-failed))))
 ```
 
 Sending a message stores the caller's text and adds an item to each subscribed
@@ -619,6 +637,51 @@ same invocation; changed inputs under an existing ID are conflicts.
   (if (mem action '(reply_to--message respond_to--message))
       (cwr/demo-request-message-invocation session target action request grants)
       (cwr/request-action session target action request grants)))
+```
+
+## Say something and receive a response
+
+`cwr/say` sends text and returns the reply text. It selects the caller's
+grants from the graph and, when there is one other participant, addresses that
+participant. Supply a recipient as the optional fourth argument when needed.
+The recipient must belong to the conversation. The helper allocates fresh IDs;
+call the individual operations directly when retries need stable IDs or when
+the invocation itself is needed.
+
+```rbel code=say
+(def cwr/say-id (instance actor number)
+  (let candidate (append "cwr-say-" (prs number))
+    (let requests (caddr (cwr/demo-state instance))
+      (if (or (get (list actor candidate) requests)
+              (get (list 'respond_to--message actor candidate) requests))
+          (cwr/say-id instance actor (+ number 1))
+          candidate))))
+
+(def cwr/say (session conversation text (o recipient))
+  (if (no (and text (string text))) (err 'expected-message))
+  (let (actor instance) (cwr/demo-session session)
+    (withs (grants (cwr/session-grants session)
+            thread (std/field (cwr/read-resource session conversation 'latest grants) 'data)
+            others (keep (fn (participant) (no (id participant actor)))
+                         (std/field thread 'participants))
+            target (if recipient
+                       (if (mem recipient others) recipient (err 'invalid-recipient))
+                       (if (and others (no (cdr others))) (car others)
+                           (err 'ambiguous-recipient)))
+            checked-send (cwr/demo-authorize session 'send-message grants)
+            checked-response (cwr/demo-authorize session 'respond_to--message grants)
+            request-id (cwr/say-id instance actor (car (cwr/demo-state instance)))
+            post (cwr/send-message session conversation
+                    (list (list 'send_id request-id) (list 'text text)) grants)
+            invocation (cwr/request-invocation session target 'respond_to--message
+                         (list (list 'request_id request-id)
+                               (list 'source_message_ref (std/field post 'message_ref))) grants)
+            outcome (std/field (cwr/read-resource session
+                                 (cwr/await-outcome session invocation) 'latest grants) 'data))
+      (if (no (= 200 (std/field outcome 'status_code))) (err 'response-failed))
+      (std/field (std/field (cwr/read-resource session
+                   (std/field (std/field outcome 'result) 'reply_message_ref)
+                   'latest grants) 'data) 'text))))
 ```
 
 ## Request a declared tool

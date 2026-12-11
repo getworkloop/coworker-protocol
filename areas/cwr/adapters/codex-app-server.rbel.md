@@ -68,8 +68,8 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
                 (std/json/schema/property "text" (std/json/schema/types/string))
                 (std/json/schema/property "text_elements" (std/json/schema/types/array))))))))))
 
-; Responses and notifications have different bodies. Check the shared JSON-RPC
-; envelope here; the thread and turn handlers check the fields they use.
+; Responses and notifications have different bodies. The thread and turn
+; handlers check the fields they use.
 (set codex-app-server/response-schema
   (list (std/json/schema/types/object)))
 
