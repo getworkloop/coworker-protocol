@@ -62,3 +62,30 @@ resource "github_repository_ruleset" "native_tests" {
     prevent_destroy = true
   }
 }
+
+import {
+  to = github_repository_ruleset.linear_all_branches
+  id = "coworker-protocol:29317365"
+}
+
+resource "github_repository_ruleset" "linear_all_branches" {
+  name        = "Linear history on all branches"
+  repository  = "coworker-protocol"
+  target      = "branch"
+  enforcement = "active"
+
+  conditions {
+    ref_name {
+      include = ["~ALL"]
+      exclude = []
+    }
+  }
+
+  rules {
+    required_linear_history = true
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
