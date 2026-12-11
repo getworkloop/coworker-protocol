@@ -3310,3 +3310,7 @@ On main `1f558da`, cache successful character-guard binding validation until a w
 ## December 11. Text reads after PR #198
 
 Rebuild merged main and remeasure before retesting public binding lookup alongside the character-guard improvement. The [trial record](results/text-read-after-198/README.md) pins the baseline and screening rules.
+
+## December 11. Post-#202 text-read baseline
+
+Rebuilt merged main `00bfd4d`. Concurrent multi-core tests and compiler work made the 616-byte read unstable; a baseline-against-baseline retry still had paired differences up to 22.33%. No runtime candidate was tested. [Measurements and contention evidence](results/text-read-after-202/README.md).

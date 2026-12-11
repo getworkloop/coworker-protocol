@@ -1,0 +1,90 @@
+{
+  "benchmark-read-text-one.rbel.md": [
+    {
+      "id": "read-text-single-byte",
+      "seconds": 0.002931209
+    },
+    {
+      "id": "read-text-single-byte",
+      "seconds": 0.002884167
+    },
+    {
+      "id": "read-text-single-byte",
+      "seconds": 0.004158375
+    },
+    {
+      "id": "read-text-single-byte",
+      "seconds": 0.002831833
+    },
+    {
+      "id": "read-text-single-byte",
+      "seconds": 0.002911917
+    }
+  ],
+  "benchmark-read-text-1ms.rbel.md": [
+    {
+      "id": "read-text-small-616",
+      "seconds": 1.607599583
+    },
+    {
+      "id": "read-text-small-616",
+      "seconds": 2.107932042
+    },
+    {
+      "id": "read-text-small-616",
+      "seconds": 2.9433635
+    },
+    {
+      "id": "read-text-small-616",
+      "seconds": 1.935601791
+    },
+    {
+      "id": "read-text-small-616",
+      "seconds": 1.606251042
+    }
+  ],
+  "benchmark-read-text-10ms.rbel.md": [
+    {
+      "id": "read-text-large-2048",
+      "seconds": 5.787569084
+    },
+    {
+      "id": "read-text-large-2048",
+      "seconds": 5.4339605
+    },
+    {
+      "id": "read-text-large-2048",
+      "seconds": 5.551064708
+    },
+    {
+      "id": "read-text-large-2048",
+      "seconds": 5.537874375
+    },
+    {
+      "id": "read-text-large-2048",
+      "seconds": 7.117922459
+    }
+  ],
+  "benchmark-json-decode.rbel.md": [
+    {
+      "id": "json-decode-notification",
+      "seconds": 0.733885084
+    },
+    {
+      "id": "json-decode-notification",
+      "seconds": 0.613776375
+    },
+    {
+      "id": "json-decode-notification",
+      "seconds": 0.678099625
+    },
+    {
+      "id": "json-decode-notification",
+      "seconds": 0.971317958
+    },
+    {
+      "id": "json-decode-notification",
+      "seconds": 0.998428542
+    }
+  ]
+}
