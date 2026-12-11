@@ -4,16 +4,21 @@ set -eu
 output=$1
 shift
 bootstrap=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+# A plain native executable uses PGO. Extra rustc flags select the standard
+# build, so cross-target, test, and library invocations keep working.
 native_pgo=false
-for argument do
-    if [ "$argument" = --native-pgo ]; then
-        if [ "$#" -ne 1 ]; then
-            echo 'usage: build.sh OUTPUT --native-pgo' >&2
-            exit 2
-        fi
+if [ "$#" -eq 0 ]; then
+    native_pgo=true
+elif [ "$1" = --native-pgo ] || [ "$1" = --standard ]; then
+    if [ "$#" -ne 1 ]; then
+        echo 'usage: build.sh OUTPUT [--native-pgo|--standard]' >&2
+        exit 2
+    fi
+    if [ "$1" = --native-pgo ]; then
         native_pgo=true
     fi
-done
+    shift
+fi
 if "$native_pgo"; then
     . "$bootstrap/pgo/train.sh"
     check_training_tools

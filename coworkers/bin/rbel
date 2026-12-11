@@ -6,7 +6,7 @@ fi
 
 repo=${0:A:h:h:h}
 bootstrap="$repo/coworkers/rbel-bootstrap"
-rbel_build_mode=${RBEL_BUILD_MODE:-standard}
+rbel_build_mode=${RBEL_BUILD_MODE:-pgo}
 if [[ $rbel_build_mode != standard && $rbel_build_mode != pgo ]]; then
   print -u2 "rbel: RBEL_BUILD_MODE must be standard or pgo."
   exit 1
@@ -78,7 +78,7 @@ print -u2 "rbel: Building interpreter and startup images..."
 if [[ $rbel_build_mode == pgo ]]; then
   "$bootstrap/build.sh" "$build_dir/rbel" --native-pgo >&2
 else
-  "$bootstrap/build.sh" "$build_dir/rbel"
+  "$bootstrap/build.sh" "$build_dir/rbel" --standard
 fi
 if (( $? != 0 )); then
   print -u2 "rbel: Build failed."
