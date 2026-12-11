@@ -1,0 +1,25 @@
+name: RBel tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  native-tests:
+    name: Native tests and compiler fingerprint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check compiler fingerprint
+        run: python3 -m unittest discover -s coworkers/rbel-bootstrap -p test_compile_bel.py
+      - name: Build native test binary
+        run: sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel-tests" --test
+      - name: Run native tests
+        run: '"$RUNNER_TEMP/rbel-tests"'
