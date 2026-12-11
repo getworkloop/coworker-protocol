@@ -3306,3 +3306,7 @@ Rebuild merged main and profile the one-byte public text read before choosing th
 ## December 11. Character guard binding validation
 
 On main `1f558da`, cache successful character-guard binding validation until a watched binding structure, key, relevant value, or guarded dependency changes. Ten fresh alternating pairs of the unchanged 616-byte read all improved, with a 5.81% median paired gain. The full benchmark suites, native tests and paired guardrails are recorded with the [measurements and validation](results/relevant-binding-2026-12-11/README.md).
+
+## December 11. Text reads after PR #198
+
+Rebuild merged main and remeasure before retesting public binding lookup alongside the character-guard improvement. The [trial record](results/text-read-after-198/README.md) pins the baseline and screening rules.

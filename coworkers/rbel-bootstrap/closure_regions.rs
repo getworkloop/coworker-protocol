@@ -701,7 +701,7 @@ impl Evaluator {
 
     fn has_region_binding_index(&self, globe: &Value) -> bool {
         self.public_cells.as_ref().is_some_and(|index|
-            index.all_pair_entries && index.revision == self.expansion_revision
+            index.all_pair_entries && index.revision == super::super::character_guard::globe_revision()
                 && identical(&index.root, globe))
     }
 

@@ -3383,6 +3383,23 @@ fn reference_public_plan_cell(evaluator: &mut Evaluator, args: &[Value]) -> Resu
     }
 
     #[test]
+    fn compiler_cell_index_observes_shared_writes_but_ignores_unrelated_pairs() {
+        let mut owner = evaluator();
+        let mut other = evaluator();
+        let first = Value::pair(symbol("first"), symbol("value"));
+        let entries = list([first.clone()]);
+        compiler_cell_install_globe(&mut owner, &entries);
+        assert!(identical(&owner.public_cell(&symbol("first"), &entries).unwrap(), &first));
+        let unrelated = Value::pair(symbol("data"), Value::Nil);
+        owner.runtime_call("xdr", vec![unrelated, symbol("changed")]).unwrap();
+        assert!(identical(&owner.compiler_public_cell(&symbol("first"), &entries, PUBLIC_LOOKUP_LIMIT).unwrap(), &first));
+        other.runtime_call("xar", vec![first.clone(), symbol("renamed")]).unwrap();
+        assert!(owner.compiler_public_cell(&symbol("first"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
+        assert!(matches!(owner.public_cell(&symbol("first"), &entries), Some(Value::Nil)));
+        assert!(identical(&owner.compiler_public_cell(&symbol("renamed"), &entries, PUBLIC_LOOKUP_LIMIT).unwrap(), &first));
+    }
+
+    #[test]
     fn compiler_cell_index_invalidates_values_keys_spines_and_root_replacement() {
         let mut evaluator = evaluator();
         let first = Value::pair(symbol("first"), symbol("old-value"));

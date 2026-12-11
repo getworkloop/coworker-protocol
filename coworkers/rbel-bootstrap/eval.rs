@@ -785,7 +785,7 @@ impl Evaluator {
         let Value::Symbol(key) = key else { return None };
         if !identical(entries, self.globals.get("globe")?) { return None }
         let fresh = self.public_cells.as_ref().is_some_and(|index|
-            index.revision == self.expansion_revision && identical(&index.root, entries));
+            index.revision == character_guard::globe_revision() && identical(&index.root, entries));
         if !fresh {
             let mut cells = HashMap::new();
             let mut cursor = entries.clone();
@@ -794,10 +794,12 @@ impl Evaluator {
             let mut all_pair_entries = true;
             while let Value::Pair(link) = cursor {
                 if !seen.insert(Rc::as_ptr(&link)) { return None }
+                link.character_watch.set(link.character_watch.get() | 12);
                 extent += 1;
                 let (cell, rest) = link.borrow().clone();
                 match &cell {
                     Value::Pair(pair) => {
+                        pair.character_watch.set(pair.character_watch.get() | 12);
                         if let Value::Symbol(name) = &pair.borrow().0 {
                             cells.entry(name.clone()).or_insert_with(|| (cell.clone(), extent));
                         }
@@ -809,7 +811,7 @@ impl Evaluator {
             }
             if !matches!(cursor, Value::Nil) { return None }
             self.public_cells = Some(PublicCellIndex {
-                revision: self.expansion_revision, root: entries.clone(),
+                revision: character_guard::globe_revision(), root: entries.clone(),
                 cells, extent, all_pair_entries,
             });
         }
@@ -824,7 +826,7 @@ impl Evaluator {
         // cold/stale index declines in O(1); ordinary lookup alone rebuilds it.
         if !identical(entries, self.globals.get("globe")?) { return None }
         let index = self.public_cells.as_ref()?;
-        if index.revision != self.expansion_revision || !identical(&index.root, entries) {
+        if index.revision != character_guard::globe_revision() || !identical(&index.root, entries) {
             return None;
         }
         match index.cells.get(key) {
