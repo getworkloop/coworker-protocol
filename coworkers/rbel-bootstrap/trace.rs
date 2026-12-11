@@ -21,10 +21,13 @@ struct State {
     paused: bool,
     started: Instant,
     current: u32,
+    open: Vec<OpenSpan>,
     spans: u32,
     truncated: bool,
     failed: bool,
 }
+
+struct OpenSpan { id: u32, parent: u32, name: String, began: u128 }
 
 pub(super) struct Span {
     trace: Trace,
@@ -57,6 +60,7 @@ impl Trace {
             file,
             started: Instant::now(),
             current: 0,
+            open: Vec::new(),
             spans: 0,
             truncated: false,
             failed: false,
@@ -68,6 +72,12 @@ impl Trace {
         let mut state = self.0.borrow_mut();
         if !state.stopped {
             let now = state.now();
+            while let Some(span) = state.open.pop() {
+                let OpenSpan { id, parent, name, began } = span;
+                let duration = now.saturating_sub(began);
+                state.record(format_args!("{now}\tend\t{id}\t{parent}\t{name}\tstopped\t{duration}\n"));
+            }
+            state.current = 0;
             state.record(format_args!("{now}\tstop\t0\t0\t-\t-\t0\n"));
             state.stopped = true;
         }
@@ -95,6 +105,7 @@ impl Trace {
         state.record(format_args!("{began}\tbegin\t{id}\t{parent}\t{name}\t-\t0\n"));
         if state.failed { return None; }
         state.current = id;
+        state.open.push(OpenSpan { id, parent, name: name.clone(), began });
         Some(Span { trace: self.clone(), id, parent, name, began, finished: false })
     }
 }
@@ -133,6 +144,7 @@ impl Span {
         let Self { id, parent, name, .. } = self;
         state.record(format_args!("{now}\tend\t{id}\t{parent}\t{name}\t{status}\t{duration}\n"));
         state.current = self.parent;
+        if let Some(index) = state.open.iter().rposition(|span| span.id == *id) { state.open.remove(index); }
         self.finished = true;
     }
 }

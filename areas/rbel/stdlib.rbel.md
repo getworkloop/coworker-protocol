@@ -104,7 +104,8 @@ After 1,024 spans, a `truncated` row marks that new spans were skipped.
 ## REPL profiling
 
 Use `(std/profile/start)` and `(std/profile/stop)` around REPL evaluations to
-return a TSV summary. Pass a new file path to start to write the summary there.
+return a TSV summary. Profiling begins with the next evaluation; work in the
+same expression as `start` is not included. Pass a new file path to start to write the summary there.
 The profiler observes named global Bel functions and follows the reference
 execution path; its measurements include instrumentation overhead and waits.
 A nonzero `pending` or `crossings`, or `truncated=true`, means attribution is

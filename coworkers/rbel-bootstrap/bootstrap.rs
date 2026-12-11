@@ -599,6 +599,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn embedded_hosts_keep_profile_sessions_independent() {
+        fn run(host: &mut RbelHost, source: &str) -> Value {
+            let form = document_repl::read_one(&mut host.evaluator, source).unwrap();
+            host.evaluator.evaluate_bel(form).unwrap()
+        }
+        let mut a = RbelHost::new().unwrap();
+        let mut b = RbelHost::new().unwrap();
+        run(&mut a, "(std/profile/start)");
+        run(&mut b, "(std/profile/start)");
+        run(&mut a, "(def profile-test/a () 'a)");
+        run(&mut b, "(def profile-test/b () 'b)");
+        run(&mut a, "(profile-test/a)");
+        run(&mut b, "(profile-test/b)");
+        let b_result = document_repl::bel_text(run(&mut b, "(std/profile/stop)")).unwrap();
+        assert!(b_result.contains("profile-test/b"));
+        assert!(!b_result.contains("profile-test/a"));
+        let a_result = document_repl::bel_text(run(&mut a, "(std/profile/stop)")).unwrap();
+        assert!(a_result.contains("profile-test/a"));
+        assert!(!a_result.contains("profile-test/b"));
+        run(&mut a, "(std/profile/start)");
+        drop(a);
+        let mut c = RbelHost::new().unwrap();
+        run(&mut c, "(std/profile/start)");
+        run(&mut c, "(std/profile/stop)");
+    }
+
+    #[test]
     fn bootstrap_router_handles_terminal_and_command_operands() {
         let cases: &[(&[&str], bool, &str)] = &[
             (&[], true, r#"(repl "repl-start.rbel.md")"#),

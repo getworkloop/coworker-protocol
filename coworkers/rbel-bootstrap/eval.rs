@@ -163,6 +163,7 @@ pub(super) struct Evaluator {
     materialized_decimals: std::collections::HashMap<usize, (std::rc::Weak<super::Pair>, String, base::exact_arithmetic::Complex)>,
     component_aliases: Vec<(std::rc::Weak<super::Pair>, std::rc::Weak<super::Pair>, base::ComponentSharing)>,
     pub(super) trace: Option<super::trace::Trace>,
+    pub(super) profile_control: Rc<std::cell::RefCell<base::function_observer::ProfileControl>>,
     pub(super) streams: super::streams::Streams,
     character_guard: Option<character_guard::CharacterGuard>,
     compiled_character_check: bool,
@@ -654,6 +655,7 @@ impl Evaluator {
     }
 
     pub(super) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {
+        let _profile_scope = base::function_observer::EvaluationScope::enter(&self.profile_control);
         let _observation = if super::observe::enabled() {
             let label = match &form {
                 Value::Pair(pair) => match &pair.borrow().0 {
@@ -685,7 +687,6 @@ impl Evaluator {
         let profiling = base::function_observer::start(self)?;
         let result = self.evaluate_bel_inner(form);
         let profile_result = if profiling { base::function_observer::finish() } else { Ok(()) };
-        base::function_observer::interactive_boundary();
         if let Some(guard) = self.character_guard.as_mut() { guard.sweep_pending(); }
         super::trace::finish(span, if result.is_ok() { "ok" } else { "error" });
         if let Some(trace) = &paused_trace { trace.pause(false); }

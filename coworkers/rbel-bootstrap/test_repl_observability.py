@@ -26,6 +26,17 @@ class ReplObservability(unittest.TestCase):
                    if row.startswith("function\tobserve-test/hot\t"))
         self.assertEqual(row.split("\t")[2:4], ["2", "2"])
 
+    def test_profile_continues_after_nested_load(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+            fixture = Path(tmp) / "nested.rbel.md"
+            fixture.write_text("```rbel code\n(set observe-test/loaded 'yes)\n```\n")
+            result = self.run_forms("(def observe-test/after-load () 'done)",
+                                    f'(def observe-test/main () (observe-test/after-load) (load "{fixture.relative_to(ROOT)}") (observe-test/after-load))',
+                                    "(std/profile/start)", "(observe-test/main)",
+                                    "(std/profile/stop)")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("function\tobserve-test/after-load\t2\t2\t", result.stdout)
+
     def test_trace_spans_evaluations_and_stops_cleanly(self):
         result = self.run_forms("(std/trace/start)", "(list 'one)", "(list 'two)",
                                 "(std/trace/stop)")
@@ -33,6 +44,16 @@ class ReplObservability(unittest.TestCase):
         self.assertEqual(result.stdout.count("\tbegin\t1\t0\tlist\t"), 1)
         self.assertEqual(result.stdout.count("\tstop\t0\t0\t"), 1)
         self.assertNotIn("\tstd/trace/stop\t", result.stdout)
+
+    def test_nested_trace_stop_closes_open_spans(self):
+        result = self.run_forms("(std/trace/start)", "(do (std/trace/stop))")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = result.stdout.splitlines()
+        starts = {row.split("\t")[2] for row in rows if "\tbegin\t" in row}
+        ends = {row.split("\t")[2] for row in rows if "\tend\t" in row}
+        self.assertTrue(starts)
+        self.assertEqual(starts, ends)
+        self.assertIn("\tstopped\t", result.stdout)
 
     def test_file_output_and_refusal_to_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:
