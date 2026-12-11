@@ -47,6 +47,9 @@ fn record_assignment_warnings(path: &Path) -> Evaluator {
     ] {
         evaluator.runtime_form(Reader::new(definition).read_one().unwrap()).unwrap();
     }
+    // These host-side test hooks change runtime bindings. Recheck the compiled
+    // group before loading the document, just as a trusted reload does.
+    evaluator.activate_bundled_compiler_for_test_data("rbel/assignment-events");
     evaluator
 }
 
