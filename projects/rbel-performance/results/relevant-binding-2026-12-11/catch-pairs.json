@@ -1,0 +1,102 @@
+[
+  [
+    {
+      "arm": "a",
+      "seconds": 2.5e-07
+    },
+    {
+      "arm": "b",
+      "seconds": 2.08e-07
+    }
+  ],
+  [
+    {
+      "arm": "b",
+      "seconds": 2.5e-07
+    },
+    {
+      "arm": "a",
+      "seconds": 1.67e-07
+    }
+  ],
+  [
+    {
+      "arm": "a",
+      "seconds": 2.08e-07
+    },
+    {
+      "arm": "b",
+      "seconds": 1.67e-07
+    }
+  ],
+  [
+    {
+      "arm": "b",
+      "seconds": 1.25e-07
+    },
+    {
+      "arm": "a",
+      "seconds": 2.09e-07
+    }
+  ],
+  [
+    {
+      "arm": "a",
+      "seconds": 1.67e-07
+    },
+    {
+      "arm": "b",
+      "seconds": 1.66e-07
+    }
+  ],
+  [
+    {
+      "arm": "b",
+      "seconds": 1.67e-07
+    },
+    {
+      "arm": "a",
+      "seconds": 2.5e-07
+    }
+  ],
+  [
+    {
+      "arm": "a",
+      "seconds": 2.91e-07
+    },
+    {
+      "arm": "b",
+      "seconds": 2.08e-07
+    }
+  ],
+  [
+    {
+      "arm": "b",
+      "seconds": 2.92e-07
+    },
+    {
+      "arm": "a",
+      "seconds": 1.67e-07
+    }
+  ],
+  [
+    {
+      "arm": "a",
+      "seconds": 2.08e-07
+    },
+    {
+      "arm": "b",
+      "seconds": 1.66e-07
+    }
+  ],
+  [
+    {
+      "arm": "b",
+      "seconds": 2.08e-07
+    },
+    {
+      "arm": "a",
+      "seconds": 2.08e-07
+    }
+  ]
+]
