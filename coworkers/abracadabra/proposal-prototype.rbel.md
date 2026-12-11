@@ -172,9 +172,12 @@ requirement for this coworker. This declaration does not name a provider or
 select a specific host adapter. Exact syntax and capability vocabulary remain
 open.
 
-## Current executable graph pack
+## Prototype graph pack
 
-The existing prototype below is retained as a runnable reference. It has
+The prototype graph and its conversation flow are pending while this setup is
+revisited.
+
+The prototype below is retained as a reference. It has
 not yet adopted the proposed declaration above.
 
 The current pack contains a caller that sends messages and a proposer with
@@ -182,7 +185,7 @@ Codex and Apple response integrations. They share a conversation; the proposer
 also has an inbox. The pack declares capabilities, while the setup below
 provides grants for this instance.
 
-```rbel code=proposal-pack
+```rbel pending=proposal-pack
 (set abracadabra/pack
   (cwp/define-pack
     (list '(ref abracadabra)
@@ -216,7 +219,7 @@ The setup lets the caller create and read a conversation, send messages, and
 request responses. The proposer can read the conversation and reply. The host
 binds each response integration to `abracadabra/respond` with its provider.
 
-```rbel code=proposal-setup
+```rbel pending=proposal-setup
 (set abracadabra/setup
   '((ref abracadabra-instance) (runtime_ref abracadabra-runtime) (owner_ref caller) (parameters nil)
     (grants ((caller-invoke caller (create--conversation send-message read-resource respond_to--message propose--work))
@@ -237,7 +240,7 @@ a counter for request IDs. A host keeps that value for later messages. The
 host selects the default integration when opening the graph; CWR uses it when
 the caller does not require a specific integration.
 
-```rbel code=open-conversation
+```rbel pending=open-conversation
 (def abracadabra/open ((o model-turn abracadabra/codex-turn) (o session-id abracadabra/session-id)
                        (o selected-integration 'proposer-codex) (o apple-turn apple/turn))
   (withs (adapters (list '(rbel-session session nil)
@@ -274,7 +277,7 @@ the caller does not require a specific integration.
 returns the proposer's reply text. Successive calls with the same conversation
 include earlier messages and replies. A host can validate and display the JSON reply.
 
-```rbel code=propose
+```rbel pending=propose
 (def abracadabra/propose (conversation text)
   (abracadabra/trace-stage "propose_start")
   (let (session ref counter) conversation
@@ -300,7 +303,7 @@ include earlier messages and replies. A host can validate and display the JSON r
 For example, a caller can open a conversation and submit a request. Running
 this example requires the Codex adapter and a signed-in Codex CLI. The reply's contents depend on the model.
 
-```rbel example=propose-a-heading-change
+```rbel pending=propose-a-heading-change
 (let conversation (abracadabra/open)
   (abracadabra/propose conversation
     "00:00:03 me: Please change the demo heading to Abracadabra Live."))

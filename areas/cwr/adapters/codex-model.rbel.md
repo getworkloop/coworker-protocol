@@ -7,6 +7,11 @@ can arrive before the turn-start response. It stops the server after success or
 failure. Calls must be sequential because the app-server connection is shared;
 server requests are not handled yet.
 
+`codex-app-server/reusing-model-turn` instead keeps the initialized server for
+sequential calls, while still starting a fresh thread per turn. Stop it with
+`codex-app-server/stop-model` when finished. A failed turn stops the server;
+the next call starts and initializes another one.
+
 ```rbel code=codex-model
 (load "codex-app-server.rbel.md")
 (def codex-app-server/await-text (thread-id request-id)
@@ -51,4 +56,25 @@ server requests are not handled yet.
             (codex-app-server/start-turn thread-id (append instructions (list \lf) prompt)))))
     (do (safe (codex-app-server/stop)) (err result))
     (do (codex-app-server/stop) result)))
+
+(if (no (get 'codex-app-server/initialized-model-server globe id))
+    (set codex-app-server/initialized-model-server nil))
+
+(def codex-app-server/stop-model ()
+  (set codex-app-server/initialized-model-server nil)
+  (codex-app-server/stop))
+
+(def codex-app-server/reusing-model-turn (key prompt instructions)
+  (eif result
+    (let server (codex-app-server/start)
+      (if (no (id server codex-app-server/initialized-model-server))
+          (do (codex-app-server/initialize)
+              (set codex-app-server/initialized-model-server server)))
+      (withs (thread (codex-app-server/start-thread)
+              thread-id (std/field (std/field thread "thread") "id"))
+        (if (no thread-id) (err 'codex-missing-thread-id))
+        (codex-app-server/await-text thread-id
+          (codex-app-server/start-turn thread-id (append instructions (list \lf) prompt)))))
+    (do (safe (codex-app-server/stop-model)) (err result))
+    result))
 ```

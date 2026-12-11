@@ -1,11 +1,13 @@
 # Simulated Codex exchange through CWR
 
+Pending while the Abracadabra prototype setup is disabled.
+
 Run this check in a dedicated RBel process: it replaces the app-server functions
 for the lifetime of that process. It runs the real in-memory CWR conversation
 and response adapter with a fake decoded app-server boundary. The fake neither
 starts Codex nor exercises JSON decoding or transport.
 
-```rbel code=check
+```rbel pending=check
 (load "../../../coworkers/abracadabra/proposal-prototype.rbel.md")
 (load "codex-model.rbel.md")
 (load "mocks/codex-app-server.rbel.md")

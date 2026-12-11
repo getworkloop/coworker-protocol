@@ -12,11 +12,15 @@ The current runtime keeps state only for its lifetime. Durable storage and reope
 
 ## End State
 
-One real AI coworker runs through RBel CWR and answers the ParentSquare question in Motherboard. It requests Gmail search and read operations against saved results and returns an answer in the same conversation linked to the incoming message.
+People, AI, and software can collaborate through CWR, receiving and performing work within their authority. A graph describes coworkers, their integrations, conversations, and other resources; CWR operates the graph and makes the resulting work available to inspect.
 
 Each completed result can be followed back to its request, executor, and applicable authority. Coworkers can inspect recorded work without repeating its effects.
 
-Motherboard’s conversation, coworker identities, requests, invocations, tool results, and replies survive a runtime restart. The reopened conversation retains its authorship and reply links and can continue with the same coworker.
+Conversations, coworker identities, requests, invocations, tool results, and replies can survive a runtime restart. Reopened conversations retain their authorship and reply links and can continue with the same coworkers.
+
+The first acceptance case is Hello Assistant: a person defines an in-memory graph and exchanges multiple messages with a real Codex-backed assistant. CWR records who said what and links replies to the requests they fulfill. Tool use and restart recovery follow as later work.
+
+Motherboard is a later acceptance case for tools and recovery: a real AI coworker answers the ParentSquare question by requesting Gmail search and read operations against saved results, then replies in the original conversation. The conversation and its work records survive a restart without repeating completed effects.
 
 ## Constraints
 
@@ -30,7 +34,29 @@ Motherboard’s conversation, coworker identities, requests, invocations, tool r
 
 ## Judgement Guidance
 
-Choose the smallest runtime and adapter changes that complete the Motherboard workflow. Keep shared conversation and execution behavior in RBel and host I/O in adapters. Use repeatable checks for routing and records, and a real AI coworker for acceptance. Choose the simplest storage implementation that preserves the workflow across restarts.
+Choose the smallest runtime and adapter changes that make each acceptance case work, starting with Hello Assistant. Keep shared conversation and execution behavior in RBel and host I/O in adapters. Use repeatable checks for routing and records, and a real AI coworker for acceptance. Choose the simplest storage implementation that preserves work across restarts when persistence is introduced.
+
+## Assistant graph direction
+
+The Hello Assistant example should make the essential graph visible: the person,
+the assistant and its Codex integration, and their conversation. Reusable,
+inspectable defaults can supply routine grants and adapter wiring. CWR manages
+the integration lifecycle, including starting it on use, reusing it, recovering
+from failure, and cleaning up when its host or graph closes.
+
+The graph owns conversation history. The Codex integration may reuse a Codex
+conversation as a cache, with separate context for each coworker and CWR
+conversation. Favor a fast normal path: trust the maintained mapping rather
+than rechecking the full history on every turn. If the cache is unavailable or
+known to have diverged, rebuild the context from graph history. The mapping
+follows the graph's lifecycle, including persistence when the graph becomes
+persistent; the external Codex conversation can still be unavailable and need
+reconstruction.
+
+This is intended direction, not a description of all current behavior. In
+particular, the in-memory Hello Assistant currently starts a fresh Codex thread
+for each response. The representation and recovery of tool activity and other
+context beyond conversation messages remain to be worked out.
 
 ## Escalation Conditions
 
@@ -38,6 +64,7 @@ Raise proposed changes to coworker identity, authority boundaries, action contra
 
 ## Verification Steps
 
+- In Hello Assistant, define the person, assistant, Codex integration, and conversation; use inspectable defaults for routine setup. Exchange multiple messages with a real assistant and verify message authorship and the links from replies to their requests. This first case is in memory.
 - Complete the [Motherboard acceptance case](../../projects/motherboard/INTENT.md) with a real AI coworker, saved Gmail tool results, and a reply visible in the original Motherboard conversation.
 - Verify the author, conversation membership, and source-message link of the answer.
 - Attempt execution and completion with an unauthorized session or incorrect integration. Verify rejection before effects occur.
