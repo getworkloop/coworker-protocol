@@ -90,12 +90,12 @@ Retain the change for review when the improvement repeats, correctness passes, a
 
 ## Merge confirmed progress
 
-Use the Astra check-in after every five experiments as the default point to review the confirmed changes for merge. Merge sooner when a self-contained change clears the trial threshold, passes correctness and regression checks, and gives the next experiments a useful baseline. When several small changes address the same workload, batch them and consider merging once the registered benchmark shows about **5% median paired improvement** for the combined stack against the current main build. Keep the **2% or measured noise floor** for individual trials.
+Merge each self-contained improvement as soon as it clears the trial threshold and passes the applicable correctness, performance, and regression checks. Keep the **2% or measured noise floor** for individual trials.
 
-Verify the combined stack on the registered workload and applicable guardrails before merging. After the merge, pin the exact commit on main, rebuild it, and use its measured result as the baseline for the next experiment.
+After each merge, pin the exact commit on main, rebuild it, and use its measured result as the baseline for the next experiment. After every five merges, ask an independent subagent, using the model and reasoning effort best suited to the review, to assess the evidence and suggest new directions.
 
 ## Stop and report
 
-Stop when the planned experiments and confirmation are complete, the overall cap is reached, or the remaining work requires a change to Bel semantics or the host boundary. If benchmark contention prevents a clean comparison, use the baseline budget to retry once or gather diagnostic evidence, then record the measurement blocker. Finish with the best confirmed result, any unconfirmed candidates, and the next experiment justified by the evidence.
+For a bounded pass, stop when the planned experiments and confirmation are complete or the overall cap is reached. For the ongoing JSON decode work, continue until a substantive blocker arises. Stop and raise a decision when the remaining work requires a change to Bel semantics or the host boundary. If benchmark contention prevents a clean comparison, use the baseline budget to retry once or gather diagnostic evidence, then record the measurement blocker. Finish with the best confirmed result, any unconfirmed candidates, and the next experiment justified by the evidence.
 
 Start each trial in the [experiment log](experiment-log.md) before editing and update it before switching candidates. Use the trial template and retain raw benchmark output where a later pass can access it. Save enough information to repeat the comparison in a later pass. An unattended pass delivers a reviewable change and evidence in the worktree.
