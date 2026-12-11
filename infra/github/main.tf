@@ -1,0 +1,58 @@
+terraform {
+  required_version = ">= 1.5"
+
+  backend "s3" {}
+
+  required_providers {
+    github = {
+      source  = "integrations/github"
+      version = "6.13.0"
+    }
+  }
+}
+
+variable "github_app_private_key" {
+  type      = string
+  sensitive = true
+}
+
+provider "github" {
+  owner = "getworkloop"
+
+  app_auth {
+    id              = "5994358"
+    installation_id = "187531685"
+    pem_file        = var.github_app_private_key
+  }
+}
+
+# Keep the existing Linear main history ruleset independent. The provider does
+# not represent every field in the existing policy returned by GitHub.
+resource "github_repository_ruleset" "native_tests" {
+  name        = "RBel native tests"
+  repository  = "coworker-protocol"
+  target      = "branch"
+  enforcement = "active"
+
+  conditions {
+    ref_name {
+      include = ["refs/heads/main"]
+      exclude = []
+    }
+  }
+
+  rules {
+    required_status_checks {
+      strict_required_status_checks_policy = true
+
+      required_check {
+        context        = "Native tests and compiler fingerprint"
+        integration_id = 15368 # GitHub Actions
+      }
+    }
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
