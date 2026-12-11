@@ -42,7 +42,7 @@ The 22 replacement forms match the implementations previously embedded in the re
 
 ## Public binding and execution audit
 
-`check-public-bindings.py` checks that the 258 distinct public function and macro names in the reference inventory are bound. This check passed on native and Wasm. A binding's presence does not establish its behavior.
+`check-public-bindings.py` checks that the 295 distinct public names introduced by functions, macros, and assignments in the reference inventory are bound. This check passed on native and Wasm. A binding's presence does not establish its behavior.
 
 On the native runtime at `98a146e1`, the active reference examples and focused library and stream checks reached all 193 ordinary public functions whose names the function observer accepts. The other two, `i^` and `^w`, have direct arithmetic checks. [Per-function trace](public-function-trace.json) · [Reproduce the trace](trace-public-functions.py)
 
