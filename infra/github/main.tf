@@ -74,6 +74,12 @@ resource "github_repository_ruleset" "linear_all_branches" {
   target      = "branch"
   enforcement = "active"
 
+  bypass_actors {
+    actor_id    = 20937381 # getworkloop/production-controls
+    actor_type  = "Team"
+    bypass_mode = "always"
+  }
+
   conditions {
     ref_name {
       include = ["~ALL"]
