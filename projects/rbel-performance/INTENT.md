@@ -17,6 +17,14 @@ Follow the current workload assignments and timing boundaries in the [benchmark 
 
 Use five-sample medians on the same machine. Buffers are reporting allowances; each workload retains its assigned tier across runs. These active tiers supersede the November checkpoints and targets below.
 
+## JSON performance direction
+
+Make JSON processing fast generally, including decoding and encoding, with decoding first. Work up from smaller objects to progressively more complex inputs. For now, the goal is to decode the representative 1,785-byte response with its schema in 1 ms; the earlier 100 ms target is an intermediate milestone. Measure complete decoding over five runs in an initialized evaluator, with input and schema prepared before timing. Include decoding with and without schemas, and address encoding after the decoding work. Continue until progress requires a decision about Bel semantics or the host boundary, or another substantive blocker prevents reliable work.
+
+Start from a clean accepted baseline. The experimental commit `444310f` is evidence, not an accepted improvement. Another team will test the larger workflow; a live Hello Assistant exchange is not required.
+
+Merge each improvement as soon as it is ready and passes the applicable correctness, performance, and regression checks. After each merge, rebuild and remeasure the merged baseline before choosing the next experiment. After every five merges, ask an independent subagent, using the model and reasoning effort best suited to the review, to assess the evidence and suggest new directions.
+
 ## Historical Starting State (November 30, 2026)
 
 The benchmark runner took five optimized samples per workload. The November 30, 2026 run provides the historical starting measurements and original checkpoints below. Another RBel benchmark process overlapped the run, so repeat the baseline with the machine idle before attributing a change to an optimization.
