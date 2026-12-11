@@ -1196,7 +1196,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/repl.rbel.md': 'c7e8d30b0cd725e85279adf41fa77d245aba581efe1b1fc0ab0813499edc9013',
     'areas/rbel/scratch.rbel.md': '32756bf65e4c8b64c5323d21701a202e78e9a02156c2a34c7f0f92950c9cb052',
     'areas/rbel/stdlib.rbel.md': '257d9a0cef32528578b19b000340996be5ebd930f752024ee332f3123e2946bb',
-    'areas/rbel/stdlib/json/json.rbel.md': '9ad87a13a31800367f996a42553d81b294f541413cf5b1c5a1340a5120bd25e9',
+    'areas/rbel/stdlib/json/json.rbel.md': '623c29f972b1b954f001ea663cb5ca434e6a698e91a332067b01869db5af3e11',
     'areas/rbel/stdlib/json/schema.rbel.md': '0ca9d054f63f224e0863d5ae8f70893aeff4535783fbac264162e95f904a538d',
     'areas/rbel/subprocess.rbel.md': 'b5b18b48dc4fde4e59c1f3385099a72893d17e1ccad2692ca3865bb622c8ff06',
     'projects/cwp-launch/examples/document-edit/trace.rbel.md': 'fc47dfab1e74ebed56259e8f7ee951e83346ecadefe8c43d1340c4c5c405a10f',
