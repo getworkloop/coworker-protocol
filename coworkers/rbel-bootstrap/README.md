@@ -19,36 +19,24 @@ executable and regenerates it when the build inputs change. [Maintaining the com
 Pass `--target wasm32-wasip1` after the output path to build for Wasm. The
 image generator runs on the build host.
 
-### Build a profile-guided native executable
+### Profile-guided builds
 
-From the repository root, run the following command with your desired output path.
+Native executable builds use profile-guided optimization (PGO) by default. The
+normal development shell includes the matching LLVM profile tool. The build runs
+the training documents and compiles the final executable with the resulting
+profile. Rebuild to retrain after changing the VM or its Bel sources.
 
-```sh
-nix develop .#pgo --command sh coworkers/rbel-bootstrap/build.sh /path/to/rbel --native-pgo
-```
+The launcher caches the result. Its first launch after a change takes longer to
+build; subsequent launches reuse the executable. For a faster cold build, set
+`RBEL_BUILD_MODE=standard` when running the launcher, or pass `--standard` to
+`build.sh`. `RBEL_BUILD_MODE=pgo` and `--native-pgo` explicitly select PGO.
+Additional Rust flags, including `--test`, `--crate-type` and `--target`, select
+the standard build. A prebuilt executable needs no PGO tools to run.
 
-This builds for the Rust compiler's host. The repository supplies the PGO shell on
-Apple Silicon macOS and x86-64 Linux. It includes the LLVM profile tool matching
-the pinned Rust compiler. The build generates the startup images once, runs each
-of the two frozen training documents three times, then compiles the final executable
-with the merged profile. Rebuild to retrain after changing the VM or its Bel sources.
-For a cached launcher build using the same mode, enter the PGO shell and set
-`RBEL_BUILD_MODE=pgo` when starting RBel or the host that launches it:
-
-```sh
-nix develop .#pgo --command env RBEL_BUILD_MODE=pgo ./coworkers/bin/rbel --eval t
-```
-
-The launcher uses a separate cache key that includes the training inputs and, for
-non-Nix toolchains, the profile-tool version. The first build trains and compiles; subsequent launches reuse it.
-The default launcher mode remains `standard`. For a long-lived production service,
-select `pgo` explicitly and build or warm the launcher cache before serving work;
-the first invocation includes profile training and compilation. PGO trades a slower
-cold build for faster execution after the cache is populated. Cache invalidation
-requires another training build. In one local proposal-workflow comparison, cold
-worker readiness took 67 seconds with PGO versus 38 seconds with standard; cached
-readiness took about 1.26 seconds versus 1.63 seconds. These figures depend on the
-machine and workload, and are not startup guarantees. See the
+PGO trades a slower cold build for faster execution after the cache is populated.
+In one local proposal-workflow comparison, cold worker readiness took 67 seconds
+with PGO versus 38 seconds with standard; cached readiness took about 1.26 seconds
+versus 1.63 seconds. Results depend on the machine and workload. See the
 [proposal integration measurements](../../projects/abracadabra-latency/integration-measurements.md).
 
 ## Profile selected Bel functions

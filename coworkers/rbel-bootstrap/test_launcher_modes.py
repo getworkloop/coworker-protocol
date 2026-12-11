@@ -59,8 +59,12 @@ esac
                        RBEL_TEST_BUILDS=str(builds))
 
             def run(mode):
+                run_env = dict(env)
+                run_env.pop("RBEL_BUILD_MODE", None)
+                if mode is not None:
+                    run_env["RBEL_BUILD_MODE"] = mode
                 return subprocess.run([str(launcher), "--eval", "t"], cwd=root,
-                                      env=dict(env, RBEL_BUILD_MODE=mode),
+                                      env=run_env,
                                       capture_output=True, text=True, timeout=30)
 
             def check(mode, expected_builds):
@@ -69,10 +73,13 @@ esac
                 self.assertEqual(result.stdout, "t\n")
                 self.assertEqual(len(builds.read_text().splitlines()), expected_builds)
 
-            check("standard", 1)
-            check("standard", 1)
-            check("pgo", 2)
-            check("pgo", 2)
+            check(None, 1)
+            self.assertEqual(builds.read_text().splitlines(), ["--native-pgo"])
+            check("pgo", 1)
+            check("standard", 2)
+            self.assertEqual(builds.read_text().splitlines()[-1], "--standard")
+            check("standard", 2)
+            check(None, 2)
             (pgo / "training.rbel.md").write_text("changed\n")
             check("pgo", 3)
             (pgo / "train.sh").write_text("changed\n")

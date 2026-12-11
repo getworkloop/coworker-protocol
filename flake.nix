@@ -18,6 +18,7 @@
 
         rust = pkgs.rust-bin.stable.latest.minimal.override {
           targets = [ "wasm32-wasip1" ];
+          extensions = [ "llvm-tools-preview" ];
         };
       in
       {
