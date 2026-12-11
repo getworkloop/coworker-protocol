@@ -1,0 +1,306 @@
+{
+  "benchmark-0-nano.rbel.md": [
+    [
+      {
+        "arm": "a",
+        "values": {
+          "public-get-first-id": 1.541e-06,
+          "bel-continuation-dynamic-abort": 2.5e-07
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "public-get-first-id": 1.5e-06,
+          "bel-continuation-dynamic-abort": 3.33e-07
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "public-get-first-id": 7.5e-07,
+          "bel-continuation-dynamic-abort": 2.08e-07
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "public-get-first-id": 1.042e-06,
+          "bel-continuation-dynamic-abort": 5.84e-07
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "public-get-first-id": 9.17e-07,
+          "bel-continuation-dynamic-abort": 2.09e-07
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "public-get-first-id": 9.17e-07,
+          "bel-continuation-dynamic-abort": 7.91e-07
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "public-get-first-id": 2.208e-06,
+          "bel-continuation-dynamic-abort": 5.42e-07
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "public-get-first-id": 8.33e-07,
+          "bel-continuation-dynamic-abort": 2.5e-07
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "public-get-first-id": 2.583e-06,
+          "bel-continuation-dynamic-abort": 2.08e-07
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "public-get-first-id": 9.17e-07,
+          "bel-continuation-dynamic-abort": 2.5e-07
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "public-get-first-id": 1.042e-06,
+          "bel-continuation-dynamic-abort": 2.08e-07
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "public-get-first-id": 7.09e-07,
+          "bel-continuation-dynamic-abort": 1.458e-06
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "public-get-first-id": 7.5e-07,
+          "bel-continuation-dynamic-abort": 2.09e-07
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "public-get-first-id": 9.58e-07,
+          "bel-continuation-dynamic-abort": 4.17e-07
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "public-get-first-id": 9.17e-07,
+          "bel-continuation-dynamic-abort": 1.833e-06
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "public-get-first-id": 8.33e-07,
+          "bel-continuation-dynamic-abort": 2.08e-07
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "public-get-first-id": 7.91e-07,
+          "bel-continuation-dynamic-abort": 2.91e-07
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "public-get-first-id": 1.792e-06,
+          "bel-continuation-dynamic-abort": 3.75e-07
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "public-get-first-id": 7.91e-07,
+          "bel-continuation-dynamic-abort": 1.67e-07
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "public-get-first-id": 7.08e-07,
+          "bel-continuation-dynamic-abort": 6.66e-07
+        }
+      }
+    ]
+  ],
+  "benchmark-0-micro.rbel.md": [
+    [
+      {
+        "arm": "a",
+        "values": {
+          "bel-pcase-number": 0.009961431
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "bel-pcase-number": 0.00069768
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "bel-pcase-number": 0.0080155
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "bel-pcase-number": 0.000756708
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "bel-pcase-number": 0.001855472
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "bel-pcase-number": 0.003644
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "bel-pcase-number": 0.000675333
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "bel-pcase-number": 0.001193806
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "bel-pcase-number": 0.001325945
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "bel-pcase-number": 0.000690097
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "bel-pcase-number": 0.002466583
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "bel-pcase-number": 0.001887542
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "bel-pcase-number": 0.001207458
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "bel-pcase-number": 0.001090889
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "bel-pcase-number": 0.000675736
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "bel-pcase-number": 0.000677736
+        }
+      }
+    ],
+    [
+      {
+        "arm": "a",
+        "values": {
+          "bel-pcase-number": 0.000729708
+        }
+      },
+      {
+        "arm": "b",
+        "values": {
+          "bel-pcase-number": 0.00069282
+        }
+      }
+    ],
+    [
+      {
+        "arm": "b",
+        "values": {
+          "bel-pcase-number": 0.000673806
+        }
+      },
+      {
+        "arm": "a",
+        "values": {
+          "bel-pcase-number": 0.001228681
+        }
+      }
+    ]
+  ]
+}

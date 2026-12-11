@@ -10,6 +10,7 @@ const LIMIT: usize = 65_536;
 // Bel pairs can be shared by evaluators on the same thread. A watched globe
 // write invalidates every evaluator's cached view of its bindings.
 thread_local! { static GLOBE_REVISION: Cell<u64> = const { Cell::new(0) }; }
+pub(super) fn globe_revision() -> u64 { GLOBE_REVISION.with(Cell::get) }
 thread_local! { static WATCHED_REVISION: Cell<u64> = const { Cell::new(0) }; }
 
 // Public syntax can be shared by evaluators on the same thread.
