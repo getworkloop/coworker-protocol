@@ -34,6 +34,10 @@ jobs:
           persist-credentials: false
       - name: Check compiler fingerprint
         run: python3 -m unittest discover -s coworkers/rbel-bootstrap -p test_compile_bel.py
+      - name: Check published Bel source
+        run: |
+          python3 projects/bel-source-completion/check-source.py
+          python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*.py'
       - name: Build native test binary
         run: sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel-tests" --test
       - name: Run native tests

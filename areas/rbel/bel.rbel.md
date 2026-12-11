@@ -1,4 +1,4 @@
-# The Bel Language in rbel
+# The Bel Language   12 Oct 2019
 
 In 1960 John McCarthy described a new type of programming language
 called Lisp. I say "new type" because Lisp represented not just a new
@@ -2182,12 +2182,35 @@ special notation: zero or more characters within double quotes.
 => t
 ```
 
+Then come three common combinations of `car` and `cdr`: `cadr`, which gets
+the second element of a list, `cddr`, which takes two elements off the
+front, and `caddr`, which gets the third element. We'll have other ways
+to do these things once we've defined numbers.
+
+```rbel code bootstrap
+(def cadr  (x) (car (cdr x)))
+
+(def cddr  (x) (cdr (cdr x)))
+
+(def caddr (x) (car (cddr x)))
+```
+
+```rbel example
+(cadr '(a b c))
+=> b
+
+(cddr '(a b c))
+=> (c)
+
+(caddr '(a b c))
+=> c
+```
+
 The next function, `mem`, tests for list membership.
 
 ```rbel code bootstrap
-(def mem (x ys . options)
-  (let f (if options (car options) =)
-    (some [f _ x] ys)))
+(def mem (x ys (o f =))
+  (some [f _ x] ys))
 ```
 
 ```rbel example
@@ -2248,30 +2271,6 @@ returns true iff its first argument is `=` to any of the rest.
 ```rbel code bootstrap
 (def in (x . ys)
   (mem x ys))
-```
-
-Then come three common combinations of `car` and `cdr`: `cadr`, which gets 
-the second element of a list, `cddr`, which takes two elements off the 
-front, and `caddr`, which gets the third element. We'll have other ways 
-to do these things once we've defined numbers.
-
-```rbel code bootstrap
-(def cadr  (x) (car (cdr x)))
-
-(def cddr  (x) (cdr (cdr x)))
-
-(def caddr (x) (car (cddr x)))
-```
-
-```rbel example
-(cadr '(a b c))
-=> b
-
-(cddr '(a b c))
-=> (c)
-
-(caddr '(a b c))
-=> c
 ```
 
 The `case` macro takes an initial expression `e`, followed by 
@@ -2369,8 +2368,7 @@ first element of a list that matches some test.
 
 ```rbel code bootstrap
 (def find (f xs)
-  (let match (some f xs)
-    (if match (car match))))
+  (aif (some f xs) (car it)))
 ```
 
 ```rbel example
@@ -2383,12 +2381,11 @@ The `begins` function returns true iff its first argument is a list
 that begins with its second argument:
 
 ```rbel code bootstrap
-(def begins (xs pat . options)
-  (let f (if options (car options) =)
-    (if (no pat)               t
-        (atom xs)              nil
-        (f (car xs) (car pat)) (begins (cdr xs) (cdr pat) f)
-                               nil)))
+(def begins (xs pat (o f =))
+  (if (no pat)               t
+      (atom xs)              nil
+      (f (car xs) (car pat)) (begins (cdr xs) (cdr pat) f)
+                             nil))
 ```
 
 ```rbel example
@@ -2403,9 +2400,8 @@ It's used in `caris`, which returns true iff its first argument is a
 pair whose `car` is its second.
 
 ```rbel code bootstrap
-(def caris (x y . options)
-  (let f (if options (car options) =)
-    (begins x (list y) f)))
+(def caris (x y (o f =))
+  (begins x (list y) f))
 ```
 
 ```rbel example
@@ -2517,9 +2513,8 @@ stores represented as lists of pairs like this one:
 The first, `get`, retrieves entries,
 
 ```rbel code bootstrap
-(def get (k kvs . options)
-  (let f (if options (car options) =)
-    (find [f (car _) k] kvs)))
+(def get (k kvs (o f =))
+  (find [f (car _) k] kvs))
 ```
 
 ```rbel example=association-lists
@@ -2571,11 +2566,10 @@ and `snap` breaks off a piece of its second argument that's as long as
 its first, returning both parts:
 
 ```rbel code bootstrap
-(def snap (xs ys . options)
-  (let acc (if options (car options) nil)
-    (if (no xs)
-        (list acc ys)
-        (snap (cdr xs) (cdr ys) (snoc acc (car ys))))))
+(def snap (xs ys (o acc))
+  (if (no xs)
+      (list acc ys)
+      (snap (cdr xs) (cdr ys) (snoc acc (car ys)))))
 ```
 
 ```rbel example
@@ -2852,8 +2846,8 @@ to itself,
 
 ```rbel code bootstrap
 (def literal (e)
-  (or (in e t nil o 'apply)
-      (in (type e) 'char 'stream 'subprocess 'deadline)
+  (or (in e t nil o apply)
+      (in (type e) 'char 'stream)
       (caris e 'lit)
       (string e)))
 ```
@@ -2948,11 +2942,10 @@ in which e is to be evaluated. The arguments it sends to `ev` represent
 the usual (s r m) triple. So 
 
 ```rbel code runtime
-(def bel (e . options)
-  (let g (if options (car options) globe)
-    (ev (list (list e nil))
-        nil
-        (list nil g))))
+(def bel (e (o g globe))
+  (ev (list (list e nil))
+      nil
+      (list nil g)))
 ```
 
 ```text
@@ -2972,34 +2965,25 @@ pair off the expression stack. There are only five things the
 expression can be:
 
 ```rbel code runtime
-(def mev (s r machine)
-  ((fn (p g)
-     (if (no s)
-         (if p
-             (sched p g)
-             (car r))
-         (no p)
-         (ev s r (list nil g))
-         (sched (if (cdr (binding 'lock s))
-                    (cons (list s r) p)
-                    (snoc p (list s r)))
-                g)))
-   (car machine) (cadr machine)))
+(def mev (s r (p g))
+  (if (no s)
+      (if p
+          (sched p g)
+          (car r))
+      (sched (if (cdr (binding 'lock s))
+                 (cons (list s r) p)
+                 (snoc p (list s r)))
+             g)))
 
-(def sched (processes g)
-  (let current (car processes)
-    (ev (car current) (cadr current) (list (cdr processes) g))))
+(def sched (((s r) . p) g)
+  (ev s r (list p g)))
 
-(def ev (stack r m)
-  ((fn (e a s)
-     (if (literal e)     (mev s (cons e r) m)
-         (variable e)    (vref e a s r m)
-         (no (proper e)) (sigerr 'malformed s r m)
-         (let form (get (car e) forms id)
-           (if form
-               ((cdr form) (cdr e) a s r m)
-               (evcall e a s r m)))))
-   (car (car stack)) (cadr (car stack)) (cdr stack)))
+(def ev (((e a) . s) r m)
+  (aif (literal e)            (mev s (cons e r) m)
+       (variable e)           (vref e a s r m)
+       (no (proper e))        (sigerr 'malformed s r m)
+       (get (car e) forms id) ((cdr it) (cdr e) a s r m)
+                              (evcall e a s r m)))
 ```
 
 1. A literal, in which case we return it.
@@ -3063,25 +3047,22 @@ does is this:
 (def vref (v a s r m)
   (let g (cadr m)
     (if (inwhere s)
-        (let cell (or (lookup v a s g)
-                      (and (car (inwhere s))
-                           (let new-cell (cons v nil)
-                             (xdr g (cons new-cell (cdr g)))
-                             new-cell)))
-          (if cell
-              (mev (cdr s) (cons (list cell 'd) r) m)
-              (sigerr 'unbound s r m)))
-        (let cell (lookup v a s g)
-          (if cell
-              (mev s (cons (cdr cell) r) m)
-              (sigerr (list 'unboundb v) s r m))))))
+        (aif (or (lookup v a s g)
+                 (and (car (inwhere s))
+                      (let cell (cons v nil)
+                        (xdr g (cons cell (cdr g)))
+                        cell)))
+             (mev (cdr s) (cons (list it 'd) r) m)
+             (sigerr 'unbound s r m))
+        (aif (lookup v a s g)
+             (mev s (cons (cdr it) r) m)
+             (sigerr (list 'unboundb v) s r m)))))
 ```
 
 ```text
-(let cell (lookup v a s g)
-  (if cell
-      (mev s (cons (cdr cell) r) m)
-      (sigerr (list 'unboundb v) s r m)))
+(aif (lookup v a s g)
+     (mev s (cons (cdr it) r) m)
+     (sigerr 'unbound s r m))
 ```
 
 You may now recognize that kind of call to `mev`: that's returning a 
@@ -3252,8 +3233,8 @@ these closures.
 (def future-frame (future)
   (list (list smark 'fut future) nil))
 
-(mac fu (parameters body)
-  (list 'future-frame (list 'fn parameters body)))
+(mac fu args
+  `(list (list smark 'fut (fn ,@args)) nil))
 ```
 
 There's one of them in the prot clause of `evcall`. A prot (protect)
@@ -3338,10 +3319,8 @@ a return. So this definition says that quote takes one argument, e,
 and returns it unevaluated.
 
 ```rbel code runtime
-(form quote (operands a s r m)
-  (if (and operands (no (cdr operands)))
-      (mev s (cons (car operands) r) m)
-      (sigerr 'bad-form s r m)))
+(form quote ((e) a s r m)
+  (mev s (cons e r) m))
 ```
 
 The definition of `quote` will be transformed by `formfn` into the 
@@ -3614,7 +3593,7 @@ plus a closure that calls `evcall2` to do the rest of the work.
 (def evcall (e a s r m)
   (mev (cons (list (car e) a)
              (fu (s r m)
-               (evcall2 e a s r m))
+               (evcall2 (cdr e) a s r m))
              s)
        r
        m))
@@ -3628,19 +3607,16 @@ will `snap` the corresponding number of values off the top of the
 return stack, and then send them plus the operator to `applyf`.
 
 ```rbel code runtime
-(def evcall2 (call a s results m)
-  ((fn (op r)
-     (let es (cdr call)
-       (if ((isa 'mac) op)
-           (rbel-at-source call (applym op es a s r m))
-           (mev (append (map [list _ a] es)
-                        (cons (fu (s r m)
-                                (let parts (snap es r)
-                                  (rbel-at-source call (applyf op (rev (car parts)) a s (cadr parts) m))))
-                              s))
-                r
-                m))))
-   (car results) (cdr results)))
+(def evcall2 (es a s (op . r) m)
+  (if ((isa 'mac) op)
+      (applym op es a s r m)
+      (mev (append (map [list _ a] es)
+                   (cons (fu (s r m)
+                           (let (args r2) (snap es r)
+                             (applyf op (rev args) a s r2 m)))
+                         s))
+           r
+           m)))
 ```
 
 When we look at `applym`, we see that the evaluation of a macro call 
@@ -3683,7 +3659,7 @@ call `applylit`.
 
 ```rbel code runtime
 (def applyf (f args a s r m)
-  (if (id f 'apply)  (applyf (car args) (reduce join (cdr args)) a s r m)
+  (if (= f apply)    (applyf (car args) (reduce join (cdr args)) a s r m)
       (caris f 'lit) (if (proper f)
                          (applylit f args a s r m)
                          (sigerr 'bad-lit s r m))
@@ -3696,28 +3672,24 @@ but numbers for example return the corresponding element of a list:
 
 ```rbel code runtime
 (def applylit (f args a s r m)
-  (let location (and (inwhere s) (find [(car _) f] locfns))
-    (if location
-        ((cadr location) f args a s r m)
-        (let rest (cddr f)
-          (case (cadr f)
-            prim (applyprim (car rest) args s r m)
-            clo  ((fn (env parms)
-                    (if (and (okenv env) (okparms parms))
-                        (applyclo parms args env (caddr rest) s r m)
-                        (sigerr 'bad-clo s r m)))
-                  (car rest) (cadr rest))
-            mac  (applym f (map [list 'quote _] args) a s r m)
-            cont ((fn (s2 r2)
-                    (if (and (okstack s2) (proper r2))
-                        (applycont s2 r2 args s r m)
-                        (sigerr 'bad-cont s r m)))
-                  (car rest) (cadr rest))
-                 (let virtual (get tag virfns)
-                   (if virtual
-                       (let e ((cdr virtual) f (map [list 'quote _] args))
-                         (mev (cons (list e a) s) r m))
-                       (sigerr 'unapplyable s r m))))))))
+  (aif (and (inwhere s) (find [(car _) f] locfns))
+       ((cadr it) f args a s r m)
+       (let (tag . rest) (cdr f)
+         (case tag
+           prim (applyprim (car rest) args s r m)
+           clo  (let ((o env) (o parms) (o body) . extra) rest
+                  (if (and (okenv env) (okparms parms))
+                      (applyclo parms args env body s r m)
+                      (sigerr 'bad-clo s r m)))
+           mac  (applym f (map [list 'quote _] args) a s r m)
+           cont (let ((o s2) (o r2) . extra) rest
+                  (if (and (okstack s2) (proper r2))
+                      (applycont s2 r2 args s r m)
+                      (sigerr 'bad-cont s r m)))
+                (aif (get tag virfns)
+                     (let e ((cdr it) f (map [list 'quote _] args))
+                       (mev (cons (list e a) s) r m))
+                     (sigerr 'unapplyable s r m))))))
 ```
 
 ```rbel example
@@ -3809,10 +3781,8 @@ continuations.
                             (okparms (car p)))
                         (okparms (cdr p)))))
 
-(def oktoparm (pattern)
-  (and (okparms (cadr pattern))
-       (or (= (car pattern) o) (caddr pattern))
-       (no (cdr (cddr pattern)))))
+(def oktoparm ((tag (o var) (o e) . extra))
+  (and (okparms var) (or (= tag o) e) (no extra)))
 ```
 
 To `apply` a primitive, we call `applyprim`. Let's skip down to it and 
@@ -4030,17 +4000,15 @@ recursively calls pass with the var stripped of the type check.
 Otherwise it signals an error.
 
 ```rbel code runtime
-(def typecheck (pattern arg env s r m)
-  ((fn (var f)
-     (mev (cons (list (list f (list 'quote arg)) env)
-                (fu (s r m)
-                  (if (car r)
-                      (pass var arg env s (cdr r) m)
-                      (sigerr 'mistype s r m)))
-                s)
-          r
-          m))
-   (car pattern) (cadr pattern)))
+(def typecheck ((var f) arg env s r m)
+  (mev (cons (list (list f (list 'quote arg)) env)
+             (fu (s r m)
+               (if (car r)
+                   (pass var arg env s (cdr r) m)
+                   (sigerr 'mistype s r m)))
+             s)
+       r
+       m))
 ```
 
 Whereas if pat is an optional parameter, since we know we have a
@@ -4059,27 +4027,25 @@ parameter like args that's a single variable), this is the case you
 go through the first time through pass. 
 
 ```rbel code runtime
-(def destructure (pattern arg env s r m)
-  ((fn (p ps)
-     (if (no arg)   (if (caris p o)
-                        (mev (cons (list (caddr p) env)
-                                   (fu (s r m)
-                                     (pass (cadr p) (car r) env s (cdr r) m))
-                                   (fu (s r m)
-                                     (pass ps nil (car r) s (cdr r) m))
-                                   s)
-                             r
-                             m)
-                        (sigerr 'underargs s r m))
-         (atom arg) (sigerr 'atom-arg s r m)
-                    (mev (cons (fu (s r m)
-                                 (pass p (car arg) env s r m))
-                               (fu (s r m)
-                                 (pass ps (cdr arg) (car r) s (cdr r) m))
-                               s)
-                         r
-                         m)))
-   (car pattern) (cdr pattern)))
+(def destructure ((p . ps) arg env s r m)
+  (if (no arg)   (if (caris p o)
+                     (mev (cons (list (caddr p) env)
+                                (fu (s r m)
+                                  (pass (cadr p) (car r) env s (cdr r) m))
+                                (fu (s r m)
+                                  (pass ps nil (car r) s (cdr r) m))
+                                s)
+                          r
+                          m)
+                     (sigerr 'underargs s r m))
+      (atom arg) (sigerr 'atom-arg s r m)
+                 (mev (cons (fu (s r m)
+                              (pass p (car arg) env s r m))
+                            (fu (s r m)
+                              (pass ps (cdr arg) (car r) s (cdr r) m))
+                            s)
+                      r
+                      m)))
 ```
 ```rbel code runtime
 ; Host bridges needed by the checked-in evaluator during bootstrap.
@@ -6583,8 +6549,6 @@ readable representation.
     symbol (prsymbol x s)
     char   (do (prc \\ s) (prc x s))
     stream (map [prc _ s] "<stream>")
-    [id (type _) 'subprocess] (map [prc _ s] "<subprocess>")
-    [id (type _) 'deadline] (map [prc _ s] "<deadline>")
     number (prnum (numr x) (numi x) s)
            (err 'cannot-print)))
 ```
