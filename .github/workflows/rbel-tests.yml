@@ -42,3 +42,19 @@ jobs:
         run: sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel-tests" --test
       - name: Run native tests
         run: '"$RUNNER_TEMP/rbel-tests"'
+
+  reference-behavior:
+    name: Bel reference behavior
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build native CLI
+        run: sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel" --standard
+      - name: Check reference library and streams
+        run: |
+          python3 projects/bel-source-completion/check-public-bindings.py "$RUNNER_TEMP/rbel"
+          python3 projects/bel-source-completion/check-library.py "$RUNNER_TEMP/rbel"
+          python3 projects/bel-source-completion/check-streams.py "$RUNNER_TEMP/rbel"

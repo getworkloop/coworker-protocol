@@ -45,6 +45,12 @@ with tempfile.TemporaryDirectory() as directory:
             "pass" "fail"))''', cwd=directory)
     assert pathlib.Path(directory, 'stream-test').read_bytes() == b'A'
     assert result.stdout == b'"pass"\n' and not result.stderr, result
+    result = run('''(let s (ops "stream-test" 'in)
+        (let first (bitc s)
+          (let end (bitc s)
+            (cls s)
+            (if (and (id first \\A) (id end 'eof)) "pass" "fail"))))''', cwd=directory)
+    assert result.stdout == b'"pass"\n' and not result.stderr, result
 
 result = run(f'''(do {next_bit}
     (if (and (= {read_byte('nil', 'next-bit')} "01000001")

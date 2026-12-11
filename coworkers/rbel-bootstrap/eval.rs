@@ -906,6 +906,26 @@ pub(super) fn fence_words(line: &str) -> Value {
 
 #[cfg(test)]
 #[test]
+fn restored_image_has_reference_evaluator_bindings() {
+    let evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+    for name in [
+        "all", "some", "reduce", "cons", "append", "snoc", "list", "map", "=",
+        "bel", "mev", "sched", "ev", "vref", "inwhere", "lookup", "binding",
+        "future-frame", "fu", "evmark", "form", "if2", "dyn2", "evcall", "evcall2",
+        "applym", "applyf", "applylit", "okenv", "okstack", "okparms", "oktoparm",
+        "applyclo", "pass", "typecheck", "destructure", "applyprim", "sigerr",
+        "applycont", "protected", "bquote",
+    ] {
+        assert!(evaluator.globals.contains_key(name), "missing evaluator binding {name}");
+    }
+    let forms = evaluator.globals.get("forms").expect("missing evaluator form registry");
+    for name in ["quote", "if", "where", "dyn", "after", "ccc", "thread"] {
+        assert!(value_for(&symbol(name), forms.clone()).is_some(), "missing evaluator form {name}");
+    }
+}
+
+#[cfg(test)]
+#[test]
 fn cloned_scope_preserves_and_shadows_local_bindings() {
     let mut captured = Scope::default();
     for name in ["first", "second", "third"] {
