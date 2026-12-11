@@ -129,13 +129,17 @@ fn unary_length(mut digits: Value, limit: usize) -> Option<usize> {
 }
 
 fn whole_length(value: &Value, limit: usize) -> Option<usize> {
+    signed_whole_length(value, limit, "+")
+}
+
+fn signed_whole_length(value: &Value, limit: usize, expected_sign: &str) -> Option<usize> {
     let [literal, kind, real, imaginary] = fixed_fields(value)?;
     if !named(&literal, "lit") || !named(&kind, "num") {
         return None;
     }
     let [sign, numerator, denominator] = fixed_fields(&real)?;
     let [imaginary_sign, imaginary_numerator, imaginary_denominator] = fixed_fields(&imaginary)?;
-    if !named(&sign, "+")
+    if !named(&sign, expected_sign)
         || !named(&imaginary_sign, "+")
         || !matches!(imaginary_numerator, Value::Nil)
         || unary_length(denominator, 1) != Some(1)
@@ -174,8 +178,15 @@ fn try_whole_add(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Ste
     const MAX_DIGITS: usize = 4096;
     let [left, right] = args else { return Ok(None); };
     let Some(unit) = trusted_unit(evaluator) else { return Ok(None); };
-    let Some(total) = whole_length(left, MAX_DIGITS).zip(whole_length(right, MAX_DIGITS))
-        .map(|(left, right)| left + right).filter(|&value| value <= MAX_DIGITS)
+    let Some(total) = whole_length(left, MAX_DIGITS).and_then(|left| {
+        if let Some(right) = whole_length(right, MAX_DIGITS) {
+            left.checked_add(right).filter(|&value| value <= MAX_DIGITS)
+        } else {
+            signed_whole_length(right, MAX_DIGITS, "-")
+                .filter(|&right| right > 0)
+                .and_then(|right| left.checked_sub(right))
+        }
+    })
     else {
         return Ok(None);
     };
@@ -880,6 +891,14 @@ mod tests {
 
     #[test]
     fn compiled_whole_add_matches_reference_shape_and_identity() {
+        fn pairs(value: &Value, out: &mut Vec<Value>) {
+            if let Value::Pair(pair) = value {
+                out.push(value.clone());
+                let fields = pair.borrow();
+                pairs(&fields.0, out);
+                pairs(&fields.1, out);
+            }
+        }
         if NATIVE.is_empty() || !CANONICAL_PRS_IMAGE_SOURCES
             || std::env::var_os("RBEL_AOT_DISABLE").is_some()
         {
@@ -890,7 +909,7 @@ mod tests {
         let plan = plus.aot.get().expect("whole addition plan must attach");
         let integer = crate::eval::integer_value;
         let unit = e.globals["i1"].clone();
-        for (left, right) in [(0, 0), (1, 0), (0, 1), (21, 4), (1000, 1)] {
+        for (left, right) in [(0, 0), (1, 0), (0, 1), (21, 4), (1000, 1), (1, -1), (2, -1), (32, -1), (32, -31), (32, -32)] {
             let arguments = [integer(left), integer(right)];
             let Some(Step::Done(fast)) = (plan.code)(&mut e, &arguments).unwrap() else {
                 panic!("whole addition declined {left} + {right}");
@@ -899,6 +918,21 @@ mod tests {
             let reference = e.runtime_call("+", arguments.to_vec()).unwrap();
             e.trusted_bundled_dependencies = trust;
             assert!(same_syntax(&fast, &reference));
+            if right < 0 {
+                let (mut fast_pairs, mut reference_pairs, mut input_pairs) = (Vec::new(), Vec::new(), Vec::new());
+                pairs(&fast, &mut fast_pairs);
+                pairs(&reference, &mut reference_pairs);
+                for argument in &arguments { pairs(argument, &mut input_pairs); }
+                assert_eq!(fast_pairs.len(), reference_pairs.len());
+                for (i, (fast_pair, reference_pair)) in fast_pairs.iter().zip(&reference_pairs).enumerate() {
+                    for input in &input_pairs {
+                        assert_eq!(identical(fast_pair, input), identical(reference_pair, input));
+                    }
+                    for (fast_other, reference_other) in fast_pairs[..i].iter().zip(&reference_pairs[..i]) {
+                        assert_eq!(identical(fast_pair, fast_other), identical(reference_pair, reference_other));
+                    }
+                }
+            }
             for value in [fast, reference] {
                 let parts = proper_list(value).unwrap();
                 let real = proper_list(parts[2].clone()).unwrap();
@@ -915,6 +949,7 @@ mod tests {
             }
         }
         assert!((plan.code)(&mut e, &[integer(-2), integer(3)]).unwrap().is_none());
+        assert!((plan.code)(&mut e, &[integer(1), integer(-2)]).unwrap().is_none());
         assert!((plan.code)(&mut e, &[integer(4096), integer(1)]).unwrap().is_none());
     }
 
