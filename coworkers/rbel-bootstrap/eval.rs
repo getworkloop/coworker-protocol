@@ -908,6 +908,114 @@ pub(super) fn fence_words(line: &str) -> Value {
 
 #[cfg(test)]
 #[test]
+fn evaluator_foundation_and_future_frames_return_reference_values() {
+    let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+    let mut failures = Vec::new();
+    for (source, expected) in [
+        ("(all (fn (x) (id x 'a)) '(a a))", "t"),
+        ("(all (fn (x) (id x 'a)) '(a b))", "nil"),
+        ("(some (fn (x) (id x 'b)) '(a b c))", "(b c)"),
+        ("(reduce append '((a) (b) (c)))", "(a b c)"),
+        ("(cons 'a '(b c))", "(a b c)"),
+        ("(append '(a) '(b c))", "(a b c)"),
+        ("(snoc '(a b) 'c)", "(a b c)"),
+        ("(list 'a 'b)", "(a b)"),
+        ("(map (fn (x) (join x nil)) '(a b))", "((a) (b))"),
+        ("(= '(a b) '(a b))", "t"),
+        ("(= '(a b) '(a c))", "nil"),
+        ("(if (literal 't) t nil)", "t"),
+        ("(literal 'a)", "nil"),
+        ("(variable 'a)", "t"),
+        ("(variable 't)", "nil"),
+        ("(if (okenv '((x . value))) t nil)", "t"),
+        ("(okenv '((x . value) invalid))", "nil"),
+        ("(if (okstack '((expression nil))) t nil)", "t"),
+        ("(okstack '((expression)))", "nil"),
+        ("(if (oktoparm '(o x)) t nil)", "t"),
+        ("(oktoparm '(o x fallback extra))", "nil"),
+        ("(let cell (join 'x 'dynamic) (let stack (list (list (list smark 'bind cell) nil)) (id (binding 'x stack) cell)))", "t"),
+        ("(let dynamic (join 'x 'dynamic) (let lexical (join 'x 'lexical) (let global (join 'x 'global) (let stack (list (list (list smark 'bind dynamic) nil)) (id (lookup 'x (list lexical) stack (list global)) dynamic)))))", "t"),
+        ("(= (inwhere (list (list (list smark 'loc t) nil))) '(t))", "t"),
+        ("(let frame (future-frame (fn (s r m) 'hit)) (and (id (car (car frame)) smark) (id ((caddr (car frame)) nil nil nil) 'hit)))", "t"),
+        ("(evmark (list 'fut (fn (s r m) 'hit)) nil nil nil (list nil globe))", "hit"),
+        ("(evmark '(bind) nil nil '(hit) (list nil globe))", "hit"),
+        ("(let x 'value `(literal ,x))", "(literal value)"),
+        ("(let saved forms (let added (form audit-signal (args a s r m) (mev s (cons 'hit r) m)) (let result (bel '(audit-signal)) (let restored (rbel-bind 'forms saved) result))))", "hit"),
+    ] {
+        let form = super::Reader::new(source).read_one().unwrap();
+        match evaluator.runtime_form(form) {
+            Ok(result) if structurally_equal(&result, &super::Reader::new(expected).read_one().unwrap()) => (),
+            Ok(_) => failures.push(format!("{source}: expected {expected}")),
+            Err(error) => failures.push(format!("{source}: {error}")),
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[cfg(test)]
+#[test]
+fn evaluator_helpers_are_reached_with_checked_results() {
+    // Rebind one private evaluator helper at a time to a forwarding wrapper.
+    // A passing case must both hit that live binding and produce the expected
+    // Bel result; the wrapper deliberately prevents a stale shortcut.
+    let cases = [
+        ("literal", "(id 'a 'a)", "t"),
+        ("variable", "(id 'a 'a)", "t"),
+        ("ev", "(id 'a 'a)", "t"),
+        ("vref", "((fn (x) x) 'hit)", "hit"),
+        ("lookup", "((fn (x) x) 'hit)", "hit"),
+        ("binding", "(dyn x 'hit x)", "hit"),
+        ("inwhere", "((fn (x) x) 'hit)", "hit"),
+        ("if2", "(if nil 'miss 'hit)", "hit"),
+        ("dyn2", "(dyn x 'hit x)", "hit"),
+        ("evcall", "(id 'a 'a)", "t"),
+        ("evcall2", "(id 'a 'a)", "t"),
+        ("applyf", "(id 'a 'a)", "t"),
+        ("applylit", "(id 'a 'a)", "t"),
+        ("applyprim", "(id 'a 'a)", "t"),
+        ("okenv", "((fn (x) x) 'hit)", "hit"),
+        ("okparms", "((fn (x) x) 'hit)", "hit"),
+        ("applyclo", "((fn (x) x) 'hit)", "hit"),
+        ("pass", "((fn (x) x) 'hit)", "hit"),
+        ("destructure", "((fn ((x y)) y) '(a hit))", "hit"),
+        ("typecheck", "((fn ((t x symbol)) x) 'hit)", "hit"),
+        ("applycont", "(ccc (fn (k) (k 'hit)))", "hit"),
+        ("applycont", "(eif problem (ccc (fn (k) (k))) problem nil)", "wrong-no-args"),
+        ("okstack", "(ccc (fn (k) (k 'hit)))", "hit"),
+        ("protected", "(catch (after (throw 'hit) 'cleanup))", "hit"),
+        ("sigerr", "(eif e ((fn (x) x)) e nil)", "underargs"),
+        ("applym", "((macro (x) x) 'hit)", "hit"),
+        ("mev", "(id 'a 'a)", "t"),
+        ("sched", "(thread 'hit)", "hit"),
+        ("oktoparm", "((fn (x (o y x)) y) 'hit)", "hit"),
+        ("destructure", "(eif problem ((fn ((x y)) y) 'atom) problem nil)", "atom-arg"),
+        ("typecheck", "(eif problem ((fn ((t x symbol)) x) '(not-a-symbol)) problem nil)", "mistype"),
+    ];
+    let mut failures = Vec::new();
+    for (name, expression, expected) in cases {
+        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        let source = format!("(let original {name}\n\
+            (let seen (list nil)\n\
+              (let wrapper (fn args (let changed (xar seen t) (apply original args)))\n\
+                (let installed (rbel-bind '{name} wrapper)\n\
+                  (let reset (xar seen nil)\n\
+                    (let result (bel '{expression})\n\
+                      (let restored (rbel-bind '{name} original)\n\
+                        (if (and (car seen) (= result '{expected})) t (err 'not-reached-or-wrong-result)))))))))");
+        let result = super::Reader::new(&source).read_one()
+            .map_err(|error| error.to_string())
+            .and_then(|form| evaluator.runtime_form(form));
+        match result {
+            Ok(value) if identical(&value, &symbol("t")) => eprintln!("PASS {name}"),
+            Ok(_) => failures.push(format!("{name}: returned a non-true result")),
+            Err(error) => failures.push(format!("{name}: {error}")),
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[cfg(test)]
+#[test]
 fn restored_image_has_reference_evaluator_bindings() {
     let evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
     for name in [
