@@ -79,7 +79,8 @@ and JSON literals use `t`, `false`, and `null`.
 ## Live runtime trace
 
 Run `(std/trace/start "/path/to/new-trace.tsv")` in the REPL, then run
-the operation to inspect. Follow the file from another terminal with
+the operation to inspect. Omit the path to return the trace text from
+`(std/trace/stop)` instead. Follow the file from another terminal with
 `tail -f /path/to/new-trace.tsv`. A `begin` row without a matching
 `end` row is still in progress. Rows carry monotonic microsecond timestamps,
 span and parent IDs, names, status, and completed duration. A pending
@@ -93,9 +94,29 @@ response contents, and error messages are omitted. The file must be new.
 After 1,024 spans, a `truncated` row marks that new spans were skipped.
 
 ```rbel code
-(def std/trace/start (path)
+(def std/trace/start ((o path))
   (rbel/trace (list 'start path)))
 
 (def std/trace/stop ()
   (rbel/trace '(stop)))
+```
+
+## REPL profiling
+
+Use `(std/profile/start)` and `(std/profile/stop)` around REPL evaluations to
+return a TSV summary. Pass a new file path to start to write the summary there.
+The profiler observes named global Bel functions and follows the reference
+execution path; its measurements include instrumentation overhead and waits.
+A nonzero `pending` or `crossings`, or `truncated=true`, means attribution is
+incomplete; do not rely on those timings. Definitions are discovered at the
+start of each evaluation. Function aliases share one reported name; anonymous
+functions are not reported separately. Session elapsed time includes time spent
+waiting at the prompt. A file receives the summary when profiling stops.
+
+```rbel code
+(def std/profile/start ((o path))
+  (rbel/trace (list 'profile-start path)))
+
+(def std/profile/stop ()
+  (rbel/trace '(profile-stop)))
 ```

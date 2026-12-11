@@ -656,17 +656,26 @@ impl Primitive {
                 match fields.as_slice() {
                     [Value::Symbol(operation), path] if operation.as_ref() == "start" => {
                         if evaluator.trace.is_some() { return Err("a trace is already running".into()); }
-                        let path = super::super::document_repl::bel_text(path.clone())?;
-                        evaluator.trace = Some(super::super::trace::Trace::start(path.as_ref())?);
+                        let path = if matches!(path, Value::Nil) { None } else {
+                            Some(super::super::document_repl::bel_text(path.clone())?)
+                        };
+                        evaluator.trace = Some(super::super::trace::Trace::create(path.as_deref().map(std::path::Path::new))?);
                         Ok(Value::Nil)
                     }
                     [Value::Symbol(operation)] if operation.as_ref() == "stop" => {
-                        if evaluator.trace.take().is_some_and(|trace| trace.failed()) {
-                            return Err("trace output failed".into());
-                        }
+                        let trace = evaluator.trace.take().ok_or("no trace is running")?;
+                        let output = trace.stop()?;
+                        Ok(if output.is_empty() { Value::Nil } else { text_value(&output) })
+                    }
+                    [Value::Symbol(operation), path] if operation.as_ref() == "profile-start" => {
+                        function_observer::interactive_start(evaluator, path.clone())?;
                         Ok(Value::Nil)
                     }
-                    _ => Err("expected (start path) or (stop)".into()),
+                    [Value::Symbol(operation)] if operation.as_ref() == "profile-stop" => {
+                        let output = function_observer::interactive_stop()?;
+                        Ok(if output.is_empty() { Value::Nil } else { text_value(&output) })
+                    }
+                    _ => Err("expected trace or profile start/stop".into()),
                 }
             }
             Self::Capability => {
