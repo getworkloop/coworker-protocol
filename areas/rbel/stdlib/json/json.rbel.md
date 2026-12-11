@@ -25,9 +25,12 @@ Inherently, JSON starts its life as a string, so our first step is to take a str
   (if (in character \sp \tab \lf \cr) t nil))
 
 (def std/json/reader/skip-whitespace (text)
-  (while (and text (std/json/reader/whitespace? (car text)))
-    (set text (cdr text)))
-  text)
+  (if (and text (std/json/reader/whitespace? (car text)))
+      (do (set text (cdr text))
+          (while (and text (std/json/reader/whitespace? (car text)))
+            (set text (cdr text)))
+          text)
+      text))
 
 (def std/json/reader/next-character (text)
   (let text (std/json/reader/skip-whitespace text)
@@ -451,6 +454,8 @@ kind long enough to distinguish `false` from `null`.
       (in character \t \f) "boolean"
       (id character \n) "null"
       (err "Expected a JSON value")))
+
+(set std/json/reader/default-kind std/json/reader/kind)
 ```
 
 ```rbel example=json-value-kind-boolean
@@ -529,24 +534,45 @@ their last value.
 (def std/json/check-required (object schema)
   (each name (std/field schema "required")
     (if (no (get name object)) (err 'missing-required-json-property))))
+
+(set std/json/reader/default-field std/field
+     std/json/reader/default-check-required std/json/check-required)
 ```
 
 ```rbel code=json-read-nodes
 (def std/json/reader/node (text)
   (let text (std/json/reader/skip-whitespace text)
     (if (no text) (err "Expected a JSON value"))
-    (let kind (std/json/reader/kind (car text))
-      (let (value remaining)
-           (if (= kind "array") (std/json/reader/node-array text)
-               (= kind "object") (std/json/reader/node-object text)
-               (std/json/reader/read-scalar kind text))
-        (list (list kind value) remaining)))))
+    (if (no (id std/json/reader/kind std/json/reader/default-kind))
+        (let kind (std/json/reader/kind (car text))
+          (let (value remaining)
+               (if (= kind "array") (std/json/reader/node-array text)
+                   (= kind "object") (std/json/reader/node-object text)
+                   (std/json/reader/read-scalar kind text))
+            (list (list kind value) remaining)))
+        (and (id std/json/reader/node-object std/json/reader/default-node-object)
+             (id (car text) \{) (cdr text) (id (cadr text) \}))
+        (list (list "object" nil) (cddr text))
+        (and (id std/json/reader/node-array std/json/reader/default-node-array)
+             (id (car text) \[) (cdr text) (id (cadr text) \]))
+        (list (list "array" nil) (cddr text))
+        (id (car text) \{)
+        (let (value remaining) (std/json/reader/node-object text)
+          (list (list "object" value) remaining))
+        (id (car text) \[)
+        (let (value remaining) (std/json/reader/node-array text)
+          (list (list "array" value) remaining))
+        (let kind (std/json/reader/kind (car text))
+          (let (value remaining) (std/json/reader/read-scalar kind text)
+            (list (list kind value) remaining))))))
 
 (def std/json/reader/node-array (text)
   (let remaining (std/json/reader/skip-whitespace (cdr text))
     (if (and remaining (id (car remaining) \]))
         (list nil (cdr remaining))
         (std/json/reader/node-array-items remaining))))
+
+(set std/json/reader/default-node-array std/json/reader/node-array)
 
 (def std/json/reader/node-array-items (text)
   (let (node remaining) (std/json/reader/node text)
@@ -564,6 +590,8 @@ their last value.
         (list nil (cdr remaining))
         (let (fields rest) (std/json/reader/node-object-items remaining)
           (list (std/json/last-fields fields) rest)))))
+
+(set std/json/reader/default-node-object std/json/reader/node-object)
 
 (def std/json/reader/node-object-items (text)
   (withs ((key after-key) (std/json/reader/object-key text)
@@ -603,6 +631,8 @@ their last value.
       (if (= kind "object") (std/json/check-required value schema))
       (let revive (std/field conversion 'on-read)
         (if revive (revive value) value)))))
+
+(set std/json/reader/default-node-value std/json/reader/node-value)
 ```
 
 ### Arrays
@@ -720,6 +750,8 @@ constraints rather than silently ignoring them, including in nested schemas.
           (= key "required") (std/json/reader/check-required-names value)
           (err 'unsupported-json-schema-keyword))))
   schema)
+
+(set std/json/reader/default-check-schema std/json/reader/check-schema)
 ```
 
 An external schema needs its JSON booleans and containers kept distinct while
@@ -760,19 +792,76 @@ Check the full value before applying conversions.
 
 ```rbel code=implementation-for-std/json/decode
 (def std/json/decode (text (o schema) (o conversion))
-  (std/json/reader/check-schema schema)
+  (if (or schema (no (id std/json/reader/check-schema std/json/reader/default-check-schema)))
+      (std/json/reader/check-schema schema))
   (let (node remaining) (std/json/reader/node text)
-    (if (std/json/reader/skip-whitespace remaining)
+    (if (and remaining (std/json/reader/skip-whitespace remaining))
         (err "Unexpected text after the JSON value")
-        (let value (std/json/reader/node-value node schema)
-          (if conversion
-              (std/json/reader/node-value node schema conversion)
-              value)))))
+        (if (and (no schema) (no conversion) (no (cadr node))
+                 (id std/json/reader/node-value std/json/reader/default-node-value)
+                 (id std/field std/json/reader/default-field)
+                 (id std/json/check-required std/json/reader/default-check-required))
+            nil
+            (let value (std/json/reader/node-value node schema)
+              (if conversion
+                  (std/json/reader/node-value node schema conversion)
+                  value))))))
 ```
 
 ```rbel example=json-object-duplicate-keys
 (std/json/decode "{\"a\":true,\"b\":null,\"a\":false}")
 => (("a" nil) ("b" nil))
+```
+
+Empty containers keep their kind for schema checks and conversions, whether or
+not they contain whitespace. They must still consume the complete input.
+
+```rbel example=json-empty-containers
+(list (std/json/decode " { } ")
+      (std/json/decode "[{}, []]")
+      (onerr 'mismatch (std/json/decode "{}" '(("type" "array"))))
+      (onerr 'trailing (std/json/decode "[] true"))
+      (std/json/decode "{}" nil (list (list 'on-read (fn (value) 'converted)))))
+=> (nil (nil nil) mismatch trailing converted)
+```
+
+Replacing a reader or schema checker remains observable for empty values.
+
+```rbel example=json-empty-custom-readers
+(withs (calls nil
+        object-reader std/json/reader/node-object
+        array-reader std/json/reader/node-array
+        value-reader std/json/reader/node-value
+        schema-checker std/json/reader/check-schema
+        kind-reader std/json/reader/kind)
+  (set std/json/reader/node-object (fn (text) (push 'object calls) (object-reader text))
+       std/json/reader/node-array (fn (text) (push 'array calls) (array-reader text))
+       std/json/reader/node-value (fn args (push 'value calls) (apply value-reader args))
+       std/json/reader/check-schema (fn (schema) (push 'schema calls) (schema-checker schema))
+       std/json/reader/kind (fn (character) (push 'kind calls) (kind-reader character)))
+  (std/json/decode "{}")
+  (std/json/decode "[]")
+  (set std/json/reader/node-object object-reader
+       std/json/reader/node-array array-reader
+       std/json/reader/node-value value-reader
+       std/json/reader/check-schema schema-checker
+       std/json/reader/kind kind-reader)
+  (rev calls))
+=> (schema kind object value schema kind array value)
+```
+
+```rbel example=json-empty-custom-validation
+(withs (calls nil
+        field std/field
+        required std/json/check-required)
+  (set std/field (fn args (push 'field calls) (apply field args))
+       std/json/check-required (fn (object schema)
+                                 (push 'required calls)
+                                 (required object schema)))
+  (std/json/decode "{}")
+  (set std/field field std/json/check-required required)
+  (list (if (mem 'field calls) t nil) (if (mem 'required calls) t nil)))
+=> (t t)
 ```
 
 Boolean schemas and an empty object schema remain distinct, including inside
