@@ -8,7 +8,7 @@ Make the full checked-in Bel source executable in RBel. Preserve Paul Graham’s
 
 RBel runs the reference `read`, `print`, `pr`, and `prn`, their dependencies, and the remaining library in [bel.rbel.md](../../areas/rbel/bel.rbel.md). The CLI and REPL use Bel for value output, saved transcripts, and value-bearing diagnostics. The host provides stream handles and primitive I/O. The bespoke Rust printer and the REPL’s `display-text` operation have been removed.
 
-The reference differs from `9485fe0` only in its 357 enabling fence directives. Four definitions use documented bootstrap equivalents. The implementation is integrated and combined verification passes. [Verification results](verification.md) [Reference coverage](reference-coverage.md) · [Integration](integration.md)
+The reference preserves Paul Graham’s published forms, with RBel-specific implementations in separate bootstrap support. Fresh native and Wasm builds, source comparisons, reference examples, guide sessions, library checks, and stream checks have been exercised after the restoration. The earlier combined verification describes the implementation before this restoration; the current evidence and limits are recorded in [reference coverage](reference-coverage.md). [Integration](integration.md)
 
 ## End State
 
@@ -24,7 +24,7 @@ Required host primitives work through the supported entry points. Existing evalu
 
 ## Constraints
 
-- In `areas/rbel/bel.rbel.md`, change only RBel fence directives needed to enable existing blocks, such as removing `pending` or making a definition available to programs. Preserve block bodies, Graham’s prose, examples, expected results, and their order. Do not rewrite, rename, optimize, repair, or add definitions in this file. This restriction applies to changes from the project’s starting revision; it does not authorize reverting earlier edits.
+- In `areas/rbel/bel.rbel.md`, preserve Graham’s published prose, examples, expected results, and code. Restore earlier alterations to his source. Sections may be reordered when execution requires it; RBel-specific behavior belongs in separate support files. Fence directives may enable existing blocks.
 - Prefer implementation changes in the VM, supporting Bel/bootstrap files, host primitives, loader, or test harness, following the same general approach as the optimization work. For this functionality project, edits to `areas/rbel/rbel.rbel.md` are allowed when needed for RBel setup, integration, or executable behavior. Keep them focused and preserve document semantics; they do not require a special exception merely because of the file. The stricter performance-project restriction remains in effect for optimization work. A verified bootstrap equivalent does not authorize editing the reference body or weakening its examples. If an apparent reference bug or incompatibility requires a source-body change, show the exact case to Randall and obtain an explicit exception before changing it.
 - Follow the [RBel intent](../../areas/rbel/INTENT.md). Keep Bel’s source authoritative for language behavior, including evaluation, binding, mutation, control flow, library operations, formatting, numeric representation, and shared-structure notation.
 - Keep parsing and formatting in Bel. The host supplies primitive operations, stream handles and lifecycle, and the predefined character information needed to connect Bel characters to stream bits. Remove the existing bespoke Rust value printer as Bel’s printer becomes available; do not retain or introduce another host path for formatting Bel objects. Host-originated plain-text failures may still be reported without a functioning evaluator, but must not require an alternate Bel value printer.
@@ -53,7 +53,7 @@ Start with exact output into Bel character queues, then exercise primitive strea
 
 Use existing Bel examples and the same values across reader and printer checks. Test pair identity and mutation when checking sharing; equal-looking printed output alone does not establish that sharing survived. A successful round trip also does not establish that the printed syntax matches Bel, so check representative output directly.
 
-The existing Rust formatter may serve intermediate activation steps, but its removal is required for completion. Keep REPL layout and transcript assembly in Bel, using the Bel printer for object syntax. Identify bootstrap diagnostics and test assertions that currently format values in Rust and move their value formatting to Bel or use structural checks. Verify deliberate changes from the old host rendering to Bel’s defined syntax, including saved-session read-back. General performance optimization belongs to the [performance project](../rbel-performance/INTENT.md); this project may enable existing blocks in `bel.rbel.md` through fence-directive changes only. Reconcile bootstrap replacements in supporting files without modifying reference bodies.
+The existing Rust formatter may serve intermediate activation steps, but its removal is required for completion. Keep REPL layout and transcript assembly in Bel, using the Bel printer for object syntax. Identify bootstrap diagnostics and test assertions that currently format values in Rust and move their value formatting to Bel or use structural checks. Verify deliberate changes from the old host rendering to Bel’s defined syntax, including saved-session read-back. General performance optimization belongs to the [performance project](../rbel-performance/INTENT.md). Reconcile bootstrap replacements in supporting files while preserving or restoring Graham’s reference bodies.
 
 ## Escalation Conditions
 
@@ -63,7 +63,7 @@ Resolve character encoding and diagnostic-stream exposure consistently with Bel�
 
 ## Verification Steps
 
-- Compare `bel.rbel.md` against the project’s starting revision. Confirm every change is an enabling fence-directive edit and that block bodies, prose, examples, expectations, and order are unchanged, except for any explicit source-change exception approved by Randall.
+- Compare `bel.rbel.md` against Graham’s published guide and source. Confirm his code and prose are preserved, accounting for RBel presentation and any sections reordered for execution.
 - Account for every reference definition and executable example. Run active definitions in their intended order and examples in the context they require. Record the evidence for retained bootstrap equivalents and resolve every remaining unsupported case before declaring the project complete.
 - Check the remaining library, including control and iteration forms, generalized assignment, arithmetic, random-value constraints, file helpers, arrays, tables, and templates. Verify observable results, mutation and identity, errors, and effects as defined by the source.
 - Run `read`, `print`, `pr`, and `prn` through documents, CLI expressions, and the REPL. Check results, exact output, and relevant errors.

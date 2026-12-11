@@ -8,17 +8,17 @@ from pathlib import Path
 
 blocks = runpy.run_path(str(Path(__file__).with_name('check-examples.py')))['blocks']
 # Non-prompt examples with expected values or output in the surrounding prose.
-standalone = {303, 4481, 4489, 6763, 7551, 7580}
+standalone = {303, 4447, 4455, 6729, 7517, 7546}
 # Intermediate forms and values shown while explaining a call or expansion.
 expansions = {
     920, 932, 947, 1156, 1259, 1354, 1385, 1399, 1468, 1580, 1609, 1616,
-    1678, 1770, 1785, 1834, 1841, 1854, 1985, 2000, 2042, 2094, 3443,
-    3449, 4292, 4408, 4513, 4548, 4560, 4601, 5426, 6125, 6137, 6222,
-    6226, 6230, 6234, 6238, 6242, 6390, 6402, 6409, 6415, 6990,
+    1678, 1770, 1785, 1834, 1841, 1854, 1985, 2000, 2042, 2094, 3422,
+    3428, 4258, 4374, 4479, 4514, 4526, 4567, 5392, 6091, 6103, 6188,
+    6192, 6196, 6200, 6204, 6208, 6356, 6368, 6375, 6381, 6956,
 }
 definitions = re.compile(r'^\((?:def|mac|form|vir|syn|loc|com|tem)\s')
-illustrative_bindings = {3215, 4354, 7003, 7891}
-retained = {(1800, 'vmark'), (3104, 'smark'), (5410, 'set'), (7620, 'load')}
+illustrative_bindings = {3196, 4320, 6969, 7857}
+retained = {(1800, 'vmark'), (3085, 'smark'), (5376, 'set'), (7586, 'load')}
 # Match reader prefixes separately so a quoted value is one field of set.
 tokens = re.compile(r'''\s+|;[^\n]*|"(?:\\.|[^"\\])*"|¦(?:\\.|[^¦\\])*¦|\\(?:[A-Za-z]+|.)|,@|['`,()\[\]]|[^\s;()\[\]'"`,]+''', re.S)
 
@@ -57,6 +57,8 @@ def fields(source):
 def inventory():
     ledger = []
     fences = blocks()
+    override_source = (Path(__file__).resolve().parents[2] / 'areas/rbel/bootstrap-reference-overrides.bel').read_text()
+    overrides = {(row[0], row[1]) for _, row in fields(override_source) if len(row) > 1}
     legacy_outputs = {fences[i + 1][0]
                       for i, (_, header, body) in enumerate(fences[:-1])
                       if header.startswith('```rbel example') and body and body[-1].strip() == '>'}
@@ -72,7 +74,7 @@ def inventory():
                 kind = 'standalone illustration'
             elif opening in legacy_outputs:
                 kind = 'legacy expectation'
-            elif opening == 7560:
+            elif opening == 7526:
                 kind = 'standalone expectation'
             elif definitions.match(source) or opening in illustrative_bindings:
                 kind = 'illustrative definition'
@@ -96,7 +98,9 @@ def inventory():
                 for name in names:
                     if phase == 'retained equivalent' and (opening + offset, name) not in retained:
                         raise ValueError(f'unaccounted pending definition {name} at line {opening + offset}')
-                    ledger.append(dict(line=opening + offset, fence=opening, phase=phase, operator=op, name=name))
+                    override = (op, name) in overrides
+                    ledger.append(dict(line=opening + offset, fence=opening, phase=phase, operator=op, name=name,
+                                       rbel_override=('evaluator only' if override and name == 'mem' else override)))
         else:
             ledger.append(dict(line=opening, phase='example', header=header))
     return ledger

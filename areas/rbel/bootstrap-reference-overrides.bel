@@ -1,0 +1,199 @@
+; RBel bootstrap and host integration replacements for reference forms.
+; The unmodified Bel definitions live in bel.rbel.md.
+
+(def literal (e)
+  (or (in e t nil o 'apply)
+      (in (type e) 'char 'stream 'subprocess 'deadline)
+      (caris e 'lit)
+      (string e)))
+
+(def bel (e . options)
+  (let g (if options (car options) globe)
+    (ev (list (list e nil))
+        nil
+        (list nil g))))
+
+(def mev (s r machine)
+  ((fn (p g)
+     (if (no s)
+         (if p
+             (sched p g)
+             (car r))
+         (no p)
+         (ev s r (list nil g))
+         (sched (if (cdr (binding 'lock s))
+                    (cons (list s r) p)
+                    (snoc p (list s r)))
+                g)))
+   (car machine) (cadr machine)))
+
+(def sched (processes g)
+  (let current (car processes)
+    (ev (car current) (cadr current) (list (cdr processes) g))))
+
+(def ev (stack r m)
+  ((fn (e a s)
+     (if (literal e)     (mev s (cons e r) m)
+         (variable e)    (vref e a s r m)
+         (no (proper e)) (sigerr 'malformed s r m)
+         (let form (get (car e) forms id)
+           (if form
+               ((cdr form) (cdr e) a s r m)
+               (evcall e a s r m)))))
+   (car (car stack)) (cadr (car stack)) (cdr stack)))
+
+(def vref (v a s r m)
+  (let g (cadr m)
+    (if (inwhere s)
+        (let cell (or (lookup v a s g)
+                      (and (car (inwhere s))
+                           (let new-cell (cons v nil)
+                             (xdr g (cons new-cell (cdr g)))
+                             new-cell)))
+          (if cell
+              (mev (cdr s) (cons (list cell 'd) r) m)
+              (sigerr 'unbound s r m)))
+        (let cell (lookup v a s g)
+          (if cell
+              (mev s (cons (cdr cell) r) m)
+              (sigerr (list 'unboundb v) s r m))))))
+
+(mac fu (parameters body)
+  (list 'future-frame (list 'fn parameters body)))
+
+(form quote (operands a s r m)
+  (if (and operands (no (cdr operands)))
+      (mev s (cons (car operands) r) m)
+      (sigerr 'bad-form s r m)))
+
+(def evcall (e a s r m)
+  (mev (cons (list (car e) a)
+             (fu (s r m)
+               (evcall2 e a s r m))
+             s)
+       r
+       m))
+
+(def evcall2 (call a s results m)
+  ((fn (op r)
+     (let es (cdr call)
+       (if ((isa 'mac) op)
+           (rbel-at-source call (applym op es a s r m))
+           (mev (append (map [list _ a] es)
+                        (cons (fu (s r m)
+                                (let parts (snap es r)
+                                  (rbel-at-source call (applyf op (rev (car parts)) a s (cadr parts) m))))
+                              s))
+                r
+                m))))
+   (car results) (cdr results)))
+
+(def applyf (f args a s r m)
+  (if (id f 'apply)  (applyf (car args) (reduce join (cdr args)) a s r m)
+      (caris f 'lit) (if (proper f)
+                         (applylit f args a s r m)
+                         (sigerr 'bad-lit s r m))
+                     (sigerr 'cannot-apply s r m)))
+
+(def applylit (f args a s r m)
+  (let location (and (inwhere s) (find [(car _) f] locfns))
+    (if location
+        ((cadr location) f args a s r m)
+        (let rest (cddr f)
+          (case (cadr f)
+            prim (applyprim (car rest) args s r m)
+            clo  ((fn (env parms)
+                    (if (and (okenv env) (okparms parms))
+                        (applyclo parms args env (caddr rest) s r m)
+                        (sigerr 'bad-clo s r m)))
+                  (car rest) (cadr rest))
+            mac  (applym f (map [list 'quote _] args) a s r m)
+            cont ((fn (s2 r2)
+                    (if (and (okstack s2) (proper r2))
+                        (applycont s2 r2 args s r m)
+                        (sigerr 'bad-cont s r m)))
+                  (car rest) (cadr rest))
+                 (let virtual (get tag virfns)
+                   (if virtual
+                       (let e ((cdr virtual) f (map [list 'quote _] args))
+                         (mev (cons (list e a) s) r m))
+                       (sigerr 'unapplyable s r m))))))))
+
+(def oktoparm (pattern)
+  (and (okparms (cadr pattern))
+       (or (= (car pattern) o) (caddr pattern))
+       (no (cdr (cddr pattern)))))
+
+(def typecheck (pattern arg env s r m)
+  ((fn (var f)
+     (mev (cons (list (list f (list 'quote arg)) env)
+                (fu (s r m)
+                  (if (car r)
+                      (pass var arg env s (cdr r) m)
+                      (sigerr 'mistype s r m)))
+                s)
+          r
+          m))
+   (car pattern) (cadr pattern)))
+
+(def destructure (pattern arg env s r m)
+  ((fn (p ps)
+     (if (no arg)   (if (caris p o)
+                        (mev (cons (list (caddr p) env)
+                                   (fu (s r m)
+                                     (pass (cadr p) (car r) env s (cdr r) m))
+                                   (fu (s r m)
+                                     (pass ps nil (car r) s (cdr r) m))
+                                   s)
+                             r
+                             m)
+                        (sigerr 'underargs s r m))
+         (atom arg) (sigerr 'atom-arg s r m)
+                    (mev (cons (fu (s r m)
+                                 (pass p (car arg) env s r m))
+                               (fu (s r m)
+                                 (pass ps (cdr arg) (car r) s (cdr r) m))
+                               s)
+                         r
+                         m)))
+   (car pattern) (cdr pattern)))
+
+(def prsimple (x s)
+  (pcase x
+    symbol (prsymbol x s)
+    char   (do (prc \\ s) (prc x s))
+    stream (map [prc _ s] "<stream>")
+    [id (type _) 'subprocess] (map [prc _ s] "<subprocess>")
+    [id (type _) 'deadline] (map [prc _ s] "<deadline>")
+    number (prnum (numr x) (numi x) s)
+           (err 'cannot-print)))
+
+
+(def find (f xs)
+  (let match (some f xs)
+    (if match (car match))))
+
+(def begins (xs pat . options)
+  (let f (if options (car options) =)
+    (if (no pat)               t
+        (atom xs)              nil
+        (f (car xs) (car pat)) (begins (cdr xs) (cdr pat) f)
+                               nil)))
+
+(def caris (x y . options)
+  (let f (if options (car options) =)
+    (begins x (list y) f)))
+
+(def get (k kvs . options)
+  (let f (if options (car options) =)
+    (find [f (car _) k] kvs)))
+
+(def snap (xs ys . options)
+  (let acc (if options (car options) nil)
+    (if (no xs)
+        (list acc ys)
+        (snap (cdr xs) (cdr ys) (snoc acc (car ys))))))
+
+(def mem (x ys . options)
+  (let f (if options (car options) =)
+    (some [f _ x] ys)))

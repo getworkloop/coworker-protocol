@@ -82,6 +82,41 @@ pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static s
 }
 
 pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
+    // Keep the published reference intact while installing the host's existing
+    // evaluator and host-value adaptations at the corresponding source forms.
+    let mut replacements = Vec::new();
+    read_forms(include_str!("../../areas/rbel/bootstrap-reference-overrides.bel"), None, |form| {
+        replacements.push(form);
+        Ok(None)
+    })?;
+    let replacement = |form: Value, runtime: bool| -> Value {
+        let key = |value: &Value| -> Option<(Rc<str>, Rc<str>)> {
+            let fields = proper_list(value.clone()).ok()?;
+            match fields.as_slice() {
+                [Value::Symbol(kind), Value::Symbol(name), ..] => Some((kind.clone(), name.clone())),
+                _ => None,
+            }
+        };
+        if !runtime && key(&form).is_some_and(|(kind, name)| kind.as_ref() == "def" && name.as_ref() == "mem") {
+            return form;
+        }
+        let Some(selected) = key(&form).and_then(|wanted|
+            replacements.iter().find(|candidate| key(candidate).as_ref() == Some(&wanted))) else {
+            return form;
+        };
+        // Bind the implementation at the reference form's source site, so
+        // ownership and diagnostics still identify the published definition.
+        if let (Value::Pair(original), Value::Pair(implementation)) = (&form, selected) {
+            let (head, tail) = implementation.borrow().clone();
+            let selected = Value::pair(head, tail);
+            if let (Some(site), Value::Pair(pair)) = (original.source.get(), &selected) {
+                let _ = pair.source.set(site.clone());
+            }
+            selected
+        } else {
+            form
+        }
+    };
     read_forms(include_str!("../../areas/rbel/bootstrap-patterns.bel"), evaluator.source(),
                |form| evaluator.runtime_form(form).map(Some))?;
     read_forms(include_str!("../../areas/rbel/bootstrap-sampling.bel"), evaluator.source(),
@@ -93,10 +128,14 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     let mut public = Vec::new();
     scan_document(evaluator, source, |evaluator, kind, line, body| {
         match &kind {
-            BlockKind::Runtime(_) => execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(())),
+            BlockKind::Runtime(_) => read_source_forms(evaluator, &body, line + 1, |evaluator, form| {
+                evaluator.runtime_form(replacement(form, true)).map(|_| None)
+            }).map_err(|error| code_diagnostic(line, None, &error)),
             BlockKind::Code(name, bootstrap) => {
                 if *bootstrap {
-                    execute_block(evaluator, BlockKind::Runtime(name.clone()), line, &body, &mut |_, _| Ok(()))?;
+                    read_source_forms(evaluator, &body, line + 1, |evaluator, form| {
+                        evaluator.runtime_form(replacement(form, true)).map(|_| None)
+                    }).map_err(|error| code_diagnostic(line, name.as_deref(), &error))?;
                 }
                 public.push((BlockKind::Code(name.clone(), false), line, body));
                 Ok(None)
@@ -128,7 +167,7 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     for (kind, line, body) in public {
         let BlockKind::Code(name, false) = kind else { unreachable!() };
         read_source_forms(evaluator, &body, line + 1, |evaluator, form| {
-            let result = evaluate_document_form(evaluator, form.clone(), &mut |_, _| Ok(()))?;
+            let result = evaluate_document_form(evaluator, replacement(form.clone(), false), &mut |_, _| Ok(()))?;
             if let Value::Pair(call) = &form {
                 let fields = call.borrow();
                 if is_status(&fields.0, "mac") {

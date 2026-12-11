@@ -158,6 +158,12 @@ def read_active_reference(name):
         source = (root / "areas/rbel/bootstrap-library.bel").read_text()
         _, _, params, body = parse(iter(tokens(source[source.index("(def " + name + " "): ])))
         return params, body
+    overrides = (root / "areas/rbel/bootstrap-reference-overrides.bel").read_text()
+    signature = r"(?m)^\(def " + re.escape(name) + r"(?=\s)"
+    if match := re.search(signature, overrides):
+        op, symbol, params, body = parse(iter(tokens(overrides[match.start():])))
+        assert op == "def" and symbol == name
+        return params, body
     source = (root / "areas/rbel/bel.rbel.md").read_text()
     fence = r"^```"
     tag = "" if name == "+" else " (?:bootstrap|runtime)"
@@ -782,7 +788,8 @@ def lower_symbol_span(params, form):
 
 # The lowering rules use these macro and fallback semantics.
 REFERENCE_SOURCES = {
-    'bel.rbel.md': '3a27aa3872cdee58785e0efa7bcb5fabbd6e819a8112adbb017dfa88c0437788',
+    'bel.rbel.md': '572501e28e2436ad141f9a77f5b66d4bc68a083e8d10df29d236dffd4c9283a7',
+    'bootstrap-reference-overrides.bel': '70a30677fcd58307ad5ef2c3680884c77f573f75234c9e1cd1cd2b709b22862e',
     'bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
     'bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
     'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
@@ -1171,7 +1178,8 @@ def canonical_simple_fn_source():
 # Update these reviewed digests only after validating printer semantics on the new sources.
 PRS_IMAGE_SOURCES = {
     'areas/rbel/base.bel': '46e502413784f525056710991672da2b056e11fca3fcdf5d129caf522d7ccaa6',
-    'areas/rbel/bel.rbel.md': '3a27aa3872cdee58785e0efa7bcb5fabbd6e819a8112adbb017dfa88c0437788',
+    'areas/rbel/bel.rbel.md': '572501e28e2436ad141f9a77f5b66d4bc68a083e8d10df29d236dffd4c9283a7',
+    'areas/rbel/bootstrap-reference-overrides.bel': '70a30677fcd58307ad5ef2c3680884c77f573f75234c9e1cd1cd2b709b22862e',
     'areas/rbel/bootstrap-arithmetic.bel': 'e68f1e401e64b5e7bf1265a83cd1952a68249a355f2601107fafc65ec2ac1019',
     'areas/rbel/bootstrap-assignment.bel': '834ba6f96745c81f05fde6b2349df7d24bd4f4ee9e5d0b9040d1c6b9e4a7df8c',
     'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
