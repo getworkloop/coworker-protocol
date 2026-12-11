@@ -42,3 +42,10 @@ jobs:
         run: sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel-tests" --test
       - name: Run native tests
         run: '"$RUNNER_TEMP/rbel-tests"'
+      - name: Build native CLI
+        run: sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel"
+      - name: Check reference library and streams
+        run: |
+          python3 projects/bel-source-completion/check-public-bindings.py "$RUNNER_TEMP/rbel"
+          python3 projects/bel-source-completion/check-library.py "$RUNNER_TEMP/rbel"
+          python3 projects/bel-source-completion/check-streams.py "$RUNNER_TEMP/rbel"

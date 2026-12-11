@@ -167,6 +167,147 @@ checks = {
           (print (list leaf leaf) q)
           (and (= (car q) "(#1=(b) #1)")
                (let ys (read q) (id (car ys) (cadr ys))))))""",
+    'membership-comparator-order': """(let cmp (fn (a b) (and (id a 'hay) (id b 'needle)))
+        (and (= (rem 'needle '(miss hay hay) cmp) '(miss))
+             (= (get 'needle '((miss . no) (hay . yes)) cmp) '(hay . yes))
+             (= (put 'needle 'new '((miss . no) (hay . yes)) cmp)
+                '((needle . new) (miss . no)))
+             (begins '(hay tail) '(needle) cmp)))""",
+    'list-boundaries-and-sharing': """(let xs (list 'a 'b 'c)
+        (and (id (lastcdr xs) (cddr xs))
+             (id (tail [id (car _) 'b] xs) (cdr xs))
+             (= (snap '(x y) xs '(initial)) '((initial a b) (c)))
+             (= (hug '(a b c)) '((a b) (c)))
+             (= (split [id _ 'b] xs) '((a) (b c)))))""",
+    'queue-order-and-aliasing': """(let q (newq)
+        (let alias q
+          (enq 'a q) (enq 'b q)
+          (and (id (deq alias) 'a) (= (car q) '(b))
+               (id (deq q) 'b) (no (car alias)))))""",
+    'generalized-place-updates': """(let xs (list 'a 'b 'a)
+        (pushnew 'b xs)
+        (pushnew 'c xs)
+        (pull 'a xs)
+        (let first (pop xs)
+          (wipe (car xs))
+          (and (id first 'c) (= xs '(nil)))))""",
+    'rounding-boundaries': """(and (= (floor -3/2) -2) (= (ceil -3/2) -1)
+        (= (round 1/2) 0) (= (round 3/2) 2)
+        (= (round -1/2) 0) (= (round -3/2) -2)
+        (= (mod 7 3) 1) (= (mod -7 3) 2))""",
+    'unary-arithmetic': """(with (two '(t t) three '(t t t) four '(t t t t))
+        (and (= (i+ two three) '(t t t t t))
+             (= (i- two three) '(- (t)))
+             (= (i- three two) '(+ (t)))
+             (= (i* two three) '(t t t t t t))
+             (= (i/ '(t t t t t) two) '((t t) (t)))
+             (= (i^ two three) '(t t t t t t t t))
+             (= (i/ four two) '((t t) nil))))""",
+    'rational-parts': """(with (half '((t) (t t)) third '((t) (t t t)))
+        (and (= (r+ half third) '((t t t t t) (t t t t t t)))
+             (= (r- half third) '(+ (t) (t t t t t t)))
+             (= (r- third half) '(- (t) (t t t t t t)))
+             (= (r* half third) '((t) (t t t t t t)))
+             (= (r/ half third) '((t t t) (t t)))))""",
+    'signed-rational-order-and-normalization': """(let half '(+ (t) (t t))
+        (let neg-half '(- (t) (t t))
+          (and (= (srinv half) neg-half)
+               (= (srinv srzero) srzero)
+               (sr< neg-half srzero) (no (sr< srzero neg-half))
+               (= (simplify '(+ (t t) (t t t t))) half)
+               (= (simplify '(- nil (t t))) srzero)
+               (= (buildnum (sr+ half half)) 1))))""",
+    'nested-bel-virtual-dispatch': """(and
+        (id (bel '(1 '(a b))) 'a)
+        (id (bel '((array '(2) 'value) 1)) 'value)
+        (id (bel '(let tbl (table) (set (tbl 'key) 'value) (tbl 'key))) 'value))""",
+    'nested-bel-arguments-and-control': """(and
+        (id (bel '((fn (x (o y 'fallback)) y) 'a)) 'fallback)
+        (id (bel '((fn ((x y)) y) '(a b))) 'b)
+        (id (bel '(eif e ((fn ((t x int)) x) 'bad) e nil)) 'mistype)
+        (id (bel '(eif e ((fn (x) x)) e nil)) 'underargs)
+        (id (bel '(eif e ((fn ((x y)) y) 'atom) e nil)) 'atom-arg)
+        (id (bel '(eif e (ccc (fn (k) (k))) e nil)) 'wrong-no-args)
+        (id (bel '(ccc (fn (k) (k 'escaped)))) 'escaped)
+        (= (bel '(let x nil (list (catch (after (throw 'escaped) (set x 'cleanup))) x)))
+           '(escaped cleanup))
+        (let cell (list nil)
+          (bel (list 'thread (list 'xar (list 'quote cell) (list 'quote 'done))))
+          (id (car cell) 'done)))""",
+    'complex-arithmetic-identities': """(and
+        (= (+ 2+3i -2-3i) 0)
+        (= (* 2+3i 2-3i) 13)
+        (= (* 2+3i (recip 2+3i)) 1)
+        (= (inv 2-3i) -2+3i)
+        (= (abs -3+4i) 3))""",
+    'reader-errors-and-eof': """(and
+        (id (read (list "") 10 'finished) 'finished)
+        (id (saferead (list "(") 'bad) 'bad)
+        (id (eif msg (read (list "#999")) msg nil) 'unknown-label)
+        (id (eif msg (read (list "1/0")) msg nil) 'zero-denominator)
+        (let cycle (read (list "#1=(a . #1)"))
+          (and (id (car cycle) 'a) (id (cdr cycle) cycle))))""",
+    'nonlocal-control-and-effects': """(let xs nil
+        (and (id (catch (push 'before xs) (throw 'result) (push 'after xs)) 'result)
+             (= xs '(before))
+             (id (onerr 'recovered (err 'test)) 'recovered)
+             (no ((only car) nil))
+             (id ((only car) '(value)) 'value)))""",
+    'conditional-macros-and-order': """(let counter 0
+        (= (list (when nil (set counter 99))
+                 (unless nil (set counter (+ counter 1)))
+                 (do1 counter (set counter (+ counter 1)))
+                 (whenlet x (+ counter 1) (set counter x))
+                 (awhen (+ counter 1) it) counter)
+           '(nil 1 1 3 4 3)))""",
+    'custom-reader-syntax': """(do
+        (syn \\@ (s base share) (list 'custom-syntax share))
+        (id (read (list "@")) 'custom-syntax))""",
+    'macro-constructors': """(and
+        (letu (x y) (and (id (car x) vmark) (no (id x y))))
+        (atomic (id lock t))
+        (id (pcase '(a) atom 'bad pair 'good 'bad) 'good))""",
+    'virtual-function-registration': """(do
+        (vir audit-probe (f args) (list 'quote (caddr f)))
+        (let object (list 'lit 'audit-probe 'found)
+          (id (object) 'found)))""",
+    'custom-location-registration': """(do
+        (def audit-cell (x) (car x))
+        (loc (is audit-cell) (f args a s r m)
+          (mev (cdr s) (cons (list (car args) 'a) r) m))
+        (let x (list 'before)
+          (set (audit-cell x) 'after)
+          (id (car x) 'after)))""",
+    'factorization-and-signed-division': """(and
+        (= (factor '(t t t t t t)) '((t t) (t t t)))
+        (= (common '((t t) (t t) (t t t)) '((t t) (t t t) (t t t)))
+           '((t t) (t t t)))
+        (= (srrecip '(+ (t) (t t))) '(+ (t t) (t)))
+        (id (eif problem (srrecip srzero) problem nil) 'mistype)
+        (= (buildnum (sr- '(+ (t) (t t)) '(- (t) (t t)))) 1))""",
+    'raw-complex-operations': """(with (zero srzero one srone)
+        (and (= (c+ (list one zero) (list zero one)) (list one one))
+             (= (c* (list one zero) (list zero one)) (list zero one))))""",
+    'function-composition-and-wait': """(and
+        (= (((combine +) car cadr) '(2 3)) 5)
+        (= (gets 'needle '((a . skip) (b . needle))) '(b . needle))
+        (let xs '(nil nil found)
+          (and (id (wait (fn () (pop xs))) 'found) (no xs))))""",
+    'reader-helpers': """(and (= (parset "x|y" i10) '(t x y))
+        (id (eif problem (parset "x|y|z" i10) problem nil) 'multiple-bars)
+        (= (parseslist '("a" "." "b") i10) '(a b))
+        (= (bqexpair '(a . b) 0) '((quote (a . b)) nil)))""",
+    'random-bounds': """(and (= (clog2 9) 4)
+        (= (^w 7 0) 1) (= (^w 2 4) 16)
+        (id (eif problem (^w 2 -1) problem nil) 'mistype)
+        (all [and (int _) (<= 0 _) (< _ 8)] (nof 10 (rand 8)))
+        (all [and (int _) (<= 0 _) (< _ 16)] (nof 10 (randlen 4))))""",
+    'table-removal-and-prn': """(let tbl (table '((a . 1) (b . 2)))
+        (tabrem tbl 'a)
+        (let q (newq)
+          (let result (bind outs q (prn 'a 'b))
+            (and (no (tbl 'a)) (= (tbl 'b) 2)
+                 (id result 'b) (= (car q) (list \\a \\sp \\b \\sp \\lf))))))""",
 }
 def bel_string(text):
     return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
