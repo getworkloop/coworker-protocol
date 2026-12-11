@@ -60,8 +60,13 @@ RBEL_STARTUP_IMAGES="$work" rustc --edition=2021 -O --cfg rbel_startup_builder -
 build_runtime() {
     runtime_output=$1
     shift
-    RBEL_STARTUP_IMAGES="$work" rustc --edition=2021 -O --cfg rbel_startup_images \
-        "$bootstrap/bootstrap.rs" -o "$runtime_output" "$@"
+    if "$native_pgo"; then
+        RBEL_STARTUP_IMAGES="$work" rustc --edition=2021 -O -C codegen-units=1 -C lto=fat --cfg rbel_startup_images \
+            "$bootstrap/bootstrap.rs" -o "$runtime_output" "$@"
+    else
+        RBEL_STARTUP_IMAGES="$work" rustc --edition=2021 -O --cfg rbel_startup_images \
+            "$bootstrap/bootstrap.rs" -o "$runtime_output" "$@"
+    fi
 }
 if "$native_pgo"; then
     train_native_runtime

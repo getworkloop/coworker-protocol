@@ -10,6 +10,20 @@ const LIMIT: usize = 65_536;
 // Bel pairs can be shared by evaluators on the same thread. A watched globe
 // write invalidates every evaluator's cached view of its bindings.
 thread_local! { static GLOBE_REVISION: Cell<u64> = const { Cell::new(0) }; }
+thread_local! { static WATCHED_REVISION: Cell<u64> = const { Cell::new(0) }; }
+
+// Public syntax can be shared by evaluators on the same thread.
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
+thread_local! { static REGION_SYNTAX_REVISION: Cell<u64> = const { Cell::new(0) }; }
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
+pub(super) fn region_syntax_revision() -> u64 { REGION_SYNTAX_REVISION.with(Cell::get) }
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
+pub(super) fn note_region_write(pair: &Pair) {
+    if pair.public_syntax.get() {
+        REGION_SYNTAX_REVISION.with(|revision| revision.set(revision.get().wrapping_add(1)));
+    }
+}
+
 
 // These are mutable program data, not definitions of get/gets. The character
 // table is checked separately by the materializer before any change.
@@ -56,6 +70,7 @@ pub(super) struct CharacterGuard {
     expected: HashMap<Rc<str>, Value>,
     absent: HashSet<Rc<str>>,
     nodes: Vec<Node>,
+    nodes_valid_revision: Cell<Option<u64>>,
     table: Value,
     table_nodes: Vec<Node>,
     rows: Vec<Value>,
@@ -134,7 +149,7 @@ impl CharacterGuard {
             watched.insert(Rc::as_ptr(&cell), cell.clone());
             cursor = tail;
         }
-        Some(Self { globe, marker, source_marker, expected, absent, nodes, table, table_nodes,
+        Some(Self { globe, marker, source_marker, expected, absent, nodes, nodes_valid_revision: Cell::new(None), table, table_nodes,
                     rows: Vec::new(), materialized: HashSet::new(), watched, pending: HashMap::new(),
                     scan_bindings: RefCell::new(None) })
     }
@@ -150,11 +165,14 @@ impl CharacterGuard {
     }
 
     pub(super) fn note_write(pair: &Pair, head: bool) {
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        note_region_write(pair);
         let mask = if head { 1 } else { 2 };
         if pair.character_watch.get() & (mask << 2) != 0 {
             GLOBE_REVISION.with(|revision| revision.set(revision.get().wrapping_add(1)));
         }
         if pair.character_watch.get() & mask != 0 {
+            WATCHED_REVISION.with(|revision| revision.set(revision.get().wrapping_add(1)));
             pair.character_revision.set(pair.character_revision.get().wrapping_add(1));
         }
     }
@@ -420,10 +438,17 @@ impl CharacterGuard {
 
     pub(super) fn matches(&self, globe: &Value, stack: &Value) -> bool {
         if !identical(&self.globe, globe) || !ordinary_stack(stack.clone(), &self.marker, self.source_marker.as_ref(), &self.expected, &self.absent) { return false; }
-        if self.nodes.iter().any(|node| {
-            let pair = node.pair.borrow();
-            !identical(&pair.0, &node.head) || !identical(&pair.1, &node.tail)
-        }) { return false; }
+        let revision = WATCHED_REVISION.with(Cell::get);
+        if self.nodes_valid_revision.get() != Some(revision) {
+            if self.nodes.iter().any(|node| {
+                let pair = node.pair.borrow();
+                !identical(&pair.0, &node.head) || !identical(&pair.1, &node.tail)
+            }) { return false; }
+            self.nodes_valid_revision.set(Some(revision));
+        }
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        let Some(current) = self.scan_bindings() else { return false };
+        #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
         let Some(current) = bindings(globe.clone()) else { return false };
         current.get("chars").is_some_and(|value| identical(value, &self.table))
             && self.absent.iter().all(|name| !current.contains_key(name))
@@ -795,11 +820,13 @@ mod tests {
     fn detects_transitive_in_place_mutation_and_rebinding() {
         let (guard, globe, _, dependency) = fixture();
         assert!(guard.matches(&globe, &Value::Nil));
+        CharacterGuard::note_write(&dependency, true);
         dependency.borrow_mut().0 = symbol("changed");
         assert!(!guard.matches(&globe, &Value::Nil));
         let (guard, globe, _, _) = fixture();
         let Value::Pair(first) = &globe else { unreachable!() };
         let Value::Pair(binding) = first.borrow().0.clone() else { unreachable!() };
+        CharacterGuard::note_write(&binding, false);
         binding.borrow_mut().1 = symbol("rebound");
         assert!(!guard.matches(&globe, &Value::Nil));
     }
@@ -865,6 +892,7 @@ mod tests {
         last.borrow_mut().1 = link.clone();
         assert!(guard.matches(&globe, &Value::Nil));
         let Value::Pair(link) = link else { unreachable!() };
+        CharacterGuard::note_write(&link, false);
         link.borrow_mut().1 = Value::pair(Value::pair(symbol("some-body"), symbol("changed")), Value::Nil);
         assert!(!guard.matches(&globe, &Value::Nil));
     }

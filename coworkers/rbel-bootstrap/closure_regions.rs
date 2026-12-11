@@ -7,6 +7,7 @@ type Key = (Vec<PatternToken>, usize, Vec<Rc<str>>, Vec<PatternToken>);
 #[derive(Default)]
 pub(super) struct Regions {
     templates: HashMap<Key, Template>,
+    observed_syntax_revision: Option<u64>,
     order: VecDeque<Key>,
     host_references: HashMap<usize, u8>,
     bridge_rows: Option<(((u64, u64), u64), Value)>,
@@ -482,6 +483,13 @@ fn dependencies(
     Some((dependencies, referenced))
 }
 impl Evaluator {
+    pub(in super::super) fn note_local_region_syntax_write(&mut self) {
+        // The local revision already invalidates every plan, including any
+        // affected by earlier writes from another evaluator on this thread.
+        self.library.regions.observed_syntax_revision =
+            Some(super::super::character_guard::region_syntax_revision());
+    }
+
     pub(in crate::eval) fn guarded_region_plus(&self) -> Option<Value> {
         self.library.regions.guarded_plus.clone()
     }
@@ -654,6 +662,14 @@ impl Evaluator {
         globe: &Value,
         shadows: &[Rc<str>],
     ) -> Option<Value> {
+        let current = super::super::character_guard::region_syntax_revision();
+        let observed = self.library.regions.observed_syntax_revision.replace(current);
+        if observed.is_some_and(|old| old != current) {
+            // Pairs can be shared across evaluators. Invalidate this evaluator's
+            // cached source plans even when a different evaluator made the edit.
+            self.syntax_revision += 1;
+            self.public_syntax_revision += 1;
+        }
         self.prepare_public_region(source, globe, shadows, &mut Preparation::new())
     }
 
@@ -1365,6 +1381,23 @@ mod tests {
                 .unwrap(),
             Value::Nil
         ));
+    }
+    #[test]
+    fn mutating_quoted_data_does_not_invalidate_region_syntax() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let data = list([symbol("before")]);
+        let source = public(Value::Nil, quote(data.clone()), Value::Nil);
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        let revision = super::super::super::character_guard::region_syntax_revision();
+        e.runtime_call("xar", vec![data.clone(), symbol("after")]).unwrap();
+        assert_eq!(super::super::super::character_guard::region_syntax_revision(), revision);
+        assert!(identical(
+            &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+            &data
+        ));
+        let Value::Pair(data) = data else { unreachable!() };
+        assert!(identical(&data.borrow().0, &symbol("after")));
     }
     #[test]
     fn shared_user_syntax_write_keeps_bootstrap_enabled_and_declines_raw_data_path() {

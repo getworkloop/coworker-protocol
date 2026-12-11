@@ -379,9 +379,15 @@ fn try_character_lookup(evaluator: &mut Evaluator, args: &[Value], stream: bool)
     let (value, changed) = result?;
     if let Some(pair) = changed {
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        super::character_guard::note_region_write(&pair);
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         super::library::notify_binding_write(&pair, false);
         if pair.compiled_syntax.get() { evaluator.syntax_revision += 1; }
-        if pair.public_syntax.get() { evaluator.public_syntax_revision += 1; }
+        if pair.public_syntax.get() {
+            evaluator.public_syntax_revision += 1;
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+            evaluator.note_local_region_syntax_write();
+        }
         evaluator.expansion_revision += 1;
     }
     Some(value)
@@ -588,6 +594,8 @@ impl Primitive {
                 }
                 if pair.public_syntax.get() {
                     evaluator.public_syntax_revision += 1;
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    evaluator.note_local_region_syntax_write();
                 }
                 evaluator.expansion_revision += 1;
                 Ok(second.clone())
@@ -1510,6 +1518,8 @@ impl Evaluator {
             if let Value::Pair(cell) = entry {
                 let is_equal = matches!(&cell.borrow().0, Value::Symbol(name) if name.as_ref() == "=");
                 if is_equal {
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    super::character_guard::note_region_write(&cell);
                     cell.borrow_mut().1 = Value::Primitive(Primitive::CompactEqual);
                     self.reference_equality = Some(reference);
                     self.primitive_resolution = (self.expansion_revision, Bindings::new());

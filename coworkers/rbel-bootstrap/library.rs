@@ -648,6 +648,28 @@ impl Evaluator {
 mod tests {
     use super::*;
 
+    #[test]
+    fn changed_region_source_is_never_reused() {
+        for text in [
+            "(let body (list 'no 'x) (let f (list 'lit 'clo nil (list 'x) body) (list (f nil) (do (xar body 'pair) (f nil)))))",
+            "(let body (list 'no 'x) (let f (list 'lit 'clo nil (list 'x) (list 'rbel/source-body (list 'site) body)) (list (f nil) (do (xar body 'pair) (f nil)))))",
+        ] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let form = crate::Reader::new(text).read_one().unwrap();
+            crate::assert_value(&e.evaluate_bel(form).unwrap(), "(t nil)");
+        }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut other = Evaluator::for_stdin_document().unwrap();
+        e.protect_bundled_compiler();
+        let body = crate::Reader::new("(no x)").read_one().unwrap();
+        let source = list([symbol("lit"), symbol("clo"), Value::Nil, list([symbol("x")]), body.clone()]);
+        let args = [source, list([Value::Nil]), Value::Nil, e.globals["globe"].clone()];
+        crate::assert_value(&e.fast_library(&args).unwrap(), "(t)");
+        other.runtime_call("xar", vec![body, symbol("pair")]).unwrap();
+        let result = e.fast_library(&args).unwrap();
+        if !matches!(result, Value::Nil) { crate::assert_value(&result, "(nil)"); }
+    }
+
     fn evaluate(evaluator: &mut Evaluator, source: &str) -> Value {
         evaluator.evaluate_bel(crate::Reader::new(source).read_one().unwrap()).unwrap()
     }
