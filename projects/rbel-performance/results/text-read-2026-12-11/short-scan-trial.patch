@@ -1,0 +1,74 @@
+diff --git a/coworkers/rbel-bootstrap/base.rs b/coworkers/rbel-bootstrap/base.rs
+index dfa7201..fe8723b 100644
+--- a/coworkers/rbel-bootstrap/base.rs
++++ b/coworkers/rbel-bootstrap/base.rs
+@@ -764,7 +764,42 @@ fn pair_field(value: &Value, head: bool) -> Result<Value> {
+ // terminates. A possible candidate or an exhausted budget declines the fast
+ // path; validation and the result belong to the public language functions.
+ pub(super) fn contains_compact_candidate(value: &Value) -> bool {
+-    scan_compact_candidate(value, Some(512))
++    // Most fast-library argument graphs are small. If this bounded pre-scan
++    // fills, restart with the original complete, cycle-aware scan.
++    let mut pending: [Option<Value>; 18] = std::array::from_fn(|_| None);
++    let mut pending_len = 1;
++    pending[0] = Some(value.clone());
++    let mut seen = [std::ptr::null(); 16];
++    let mut seen_len = 0;
++    while pending_len > 0 {
++        pending_len -= 1;
++        let Some(Value::Pair(pair)) = pending[pending_len].take() else { continue };
++        let address = Rc::as_ptr(&pair);
++        if seen[..seen_len].contains(&address) { continue; }
++        if seen_len == seen.len() { return scan_compact_candidate(value, Some(512)); }
++        seen[seen_len] = address;
++        seen_len += 1;
++        let (head, tail) = pair.borrow().clone();
++        if matches!(&head, Value::Symbol(name) if name.as_ref() == "t") {
++            pending[pending_len] = Some(tail);
++            pending_len += 1;
++            continue;
++        }
++        if matches!(&head, Value::Symbol(name) if name.as_ref() == "lit") {
++            if let Value::Pair(second) = &tail {
++                let (kind, rest) = second.borrow().clone();
++                if matches!(&kind, Value::Symbol(name) if name.as_ref() == "num") {
++                    if let Value::Pair(third) = rest {
++                        if matches!(&third.borrow().0, Value::Symbol(name) if name.as_ref() == "foreign") { return true; }
++                    }
++                }
++            }
++        }
++        pending[pending_len] = Some(head);
++        pending[pending_len + 1] = Some(tail);
++        pending_len += 2;
++    }
++    false
+ }
+ 
+ // These callback operations visit their complete input. One exact, cycle-aware
+@@ -2514,6 +2549,25 @@ mod tests {
+     use super::*;
+     use crate::Reader;
+ 
++    #[test]
++    fn small_compact_scan_matches_reference_on_cycles_and_boundaries() {
++        let compact = list([symbol("lit"), symbol("num"), symbol("foreign")]);
++        let mut cases = vec![Value::Nil, symbol("plain"), compact.clone()];
++        for size in [1, 15, 16, 17, 512, 513] {
++            let plain = list((0..size).map(|_| symbol("item")));
++            cases.push(plain.clone());
++            cases.push(Value::pair(compact.clone(), plain));
++        }
++        let cycle = Value::pair(symbol("cycle"), Value::Nil);
++        let Value::Pair(link) = &cycle else { unreachable!() };
++        link.borrow_mut().1 = cycle.clone();
++        cases.push(cycle.clone());
++        for value in cases {
++            assert_eq!(contains_compact_candidate(&value), scan_compact_candidate(&value, Some(512)));
++        }
++        link.borrow_mut().1 = Value::Nil;
++    }
++
+     #[test]
+     fn codepoints_round_trip_and_invalid_inputs_fail() {
+         let mut evaluator = Evaluator::for_stdin_document().unwrap();

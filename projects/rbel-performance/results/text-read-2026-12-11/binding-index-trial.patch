@@ -1,0 +1,97 @@
+diff --git a/coworkers/rbel-bootstrap/aot.rs b/coworkers/rbel-bootstrap/aot.rs
+index 7a0c07d..0f80f4e 100644
+--- a/coworkers/rbel-bootstrap/aot.rs
++++ b/coworkers/rbel-bootstrap/aot.rs
+@@ -3382,6 +3382,23 @@ fn reference_public_plan_cell(evaluator: &mut Evaluator, args: &[Value]) -> Resu
+         }
+     }
+ 
++    #[test]
++    fn compiler_cell_index_observes_shared_writes_but_ignores_unrelated_pairs() {
++        let mut owner = evaluator();
++        let mut other = evaluator();
++        let first = Value::pair(symbol("first"), symbol("value"));
++        let entries = list([first.clone()]);
++        compiler_cell_install_globe(&mut owner, &entries);
++        assert!(identical(&owner.public_cell(&symbol("first"), &entries).unwrap(), &first));
++        let unrelated = Value::pair(symbol("data"), Value::Nil);
++        owner.runtime_call("xdr", vec![unrelated, symbol("changed")]).unwrap();
++        assert!(identical(&owner.compiler_public_cell(&symbol("first"), &entries, PUBLIC_LOOKUP_LIMIT).unwrap(), &first));
++        other.runtime_call("xar", vec![first.clone(), symbol("renamed")]).unwrap();
++        assert!(owner.compiler_public_cell(&symbol("first"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
++        assert!(matches!(owner.public_cell(&symbol("first"), &entries), Some(Value::Nil)));
++        assert!(identical(&owner.compiler_public_cell(&symbol("renamed"), &entries, PUBLIC_LOOKUP_LIMIT).unwrap(), &first));
++    }
++
+     #[test]
+     fn compiler_cell_index_invalidates_values_keys_spines_and_root_replacement() {
+         let mut evaluator = evaluator();
+diff --git a/coworkers/rbel-bootstrap/character_guard.rs b/coworkers/rbel-bootstrap/character_guard.rs
+index cebb3d1..2fa807c 100644
+--- a/coworkers/rbel-bootstrap/character_guard.rs
++++ b/coworkers/rbel-bootstrap/character_guard.rs
+@@ -10,6 +10,7 @@ const LIMIT: usize = 65_536;
+ // Bel pairs can be shared by evaluators on the same thread. A watched globe
+ // write invalidates every evaluator's cached view of its bindings.
+ thread_local! { static GLOBE_REVISION: Cell<u64> = const { Cell::new(0) }; }
++pub(super) fn globe_revision() -> u64 { GLOBE_REVISION.with(Cell::get) }
+ thread_local! { static WATCHED_REVISION: Cell<u64> = const { Cell::new(0) }; }
+ 
+ // Public syntax can be shared by evaluators on the same thread.
+diff --git a/coworkers/rbel-bootstrap/closure_regions.rs b/coworkers/rbel-bootstrap/closure_regions.rs
+index 97c35e0..25a0049 100644
+--- a/coworkers/rbel-bootstrap/closure_regions.rs
++++ b/coworkers/rbel-bootstrap/closure_regions.rs
+@@ -701,7 +701,7 @@ impl Evaluator {
+ 
+     fn has_region_binding_index(&self, globe: &Value) -> bool {
+         self.public_cells.as_ref().is_some_and(|index|
+-            index.all_pair_entries && index.revision == self.expansion_revision
++            index.all_pair_entries && index.revision == super::super::character_guard::globe_revision()
+                 && identical(&index.root, globe))
+     }
+ 
+diff --git a/coworkers/rbel-bootstrap/eval.rs b/coworkers/rbel-bootstrap/eval.rs
+index 426f790..7ccf93f 100644
+--- a/coworkers/rbel-bootstrap/eval.rs
++++ b/coworkers/rbel-bootstrap/eval.rs
+@@ -785,7 +785,7 @@ impl Evaluator {
+         let Value::Symbol(key) = key else { return None };
+         if !identical(entries, self.globals.get("globe")?) { return None }
+         let fresh = self.public_cells.as_ref().is_some_and(|index|
+-            index.revision == self.expansion_revision && identical(&index.root, entries));
++            index.revision == character_guard::globe_revision() && identical(&index.root, entries));
+         if !fresh {
+             let mut cells = HashMap::new();
+             let mut cursor = entries.clone();
+@@ -794,10 +794,12 @@ impl Evaluator {
+             let mut all_pair_entries = true;
+             while let Value::Pair(link) = cursor {
+                 if !seen.insert(Rc::as_ptr(&link)) { return None }
++                link.character_watch.set(link.character_watch.get() | 12);
+                 extent += 1;
+                 let (cell, rest) = link.borrow().clone();
+                 match &cell {
+                     Value::Pair(pair) => {
++                        pair.character_watch.set(pair.character_watch.get() | 12);
+                         if let Value::Symbol(name) = &pair.borrow().0 {
+                             cells.entry(name.clone()).or_insert_with(|| (cell.clone(), extent));
+                         }
+@@ -809,7 +811,7 @@ impl Evaluator {
+             }
+             if !matches!(cursor, Value::Nil) { return None }
+             self.public_cells = Some(PublicCellIndex {
+-                revision: self.expansion_revision, root: entries.clone(),
++                revision: character_guard::globe_revision(), root: entries.clone(),
+                 cells, extent, all_pair_entries,
+             });
+         }
+@@ -824,7 +826,7 @@ impl Evaluator {
+         // cold/stale index declines in O(1); ordinary lookup alone rebuilds it.
+         if !identical(entries, self.globals.get("globe")?) { return None }
+         let index = self.public_cells.as_ref()?;
+-        if index.revision != self.expansion_revision || !identical(&index.root, entries) {
++        if index.revision != character_guard::globe_revision() || !identical(&index.root, entries) {
+             return None;
+         }
+         match index.cells.get(key) {
