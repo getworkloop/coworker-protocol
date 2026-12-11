@@ -25,9 +25,12 @@ Inherently, JSON starts its life as a string, so our first step is to take a str
   (if (in character \sp \tab \lf \cr) t nil))
 
 (def std/json/reader/skip-whitespace (text)
-  (while (and text (std/json/reader/whitespace? (car text)))
-    (set text (cdr text)))
-  text)
+  (if (and text (std/json/reader/whitespace? (car text)))
+      (do (set text (cdr text))
+          (while (and text (std/json/reader/whitespace? (car text)))
+            (set text (cdr text)))
+          text)
+      text))
 
 (def std/json/reader/next-character (text)
   (let text (std/json/reader/skip-whitespace text)
@@ -535,12 +538,19 @@ their last value.
 (def std/json/reader/node (text)
   (let text (std/json/reader/skip-whitespace text)
     (if (no text) (err "Expected a JSON value"))
-    (let kind (std/json/reader/kind (car text))
-      (let (value remaining)
-           (if (= kind "array") (std/json/reader/node-array text)
-               (= kind "object") (std/json/reader/node-object text)
-               (std/json/reader/read-scalar kind text))
-        (list (list kind value) remaining)))))
+    (if (and (id (car text) \{) (cdr text) (id (cadr text) \}))
+        (list (list "object" nil) (cddr text))
+        (and (id (car text) \[) (cdr text) (id (cadr text) \]))
+        (list (list "array" nil) (cddr text))
+        (id (car text) \{)
+        (let (value remaining) (std/json/reader/node-object text)
+          (list (list "object" value) remaining))
+        (id (car text) \[)
+        (let (value remaining) (std/json/reader/node-array text)
+          (list (list "array" value) remaining))
+        (let kind (std/json/reader/kind (car text))
+          (let (value remaining) (std/json/reader/read-scalar kind text)
+            (list (list kind value) remaining))))))
 
 (def std/json/reader/node-array (text)
   (let remaining (std/json/reader/skip-whitespace (cdr text))
@@ -760,19 +770,33 @@ Check the full value before applying conversions.
 
 ```rbel code=implementation-for-std/json/decode
 (def std/json/decode (text (o schema) (o conversion))
-  (std/json/reader/check-schema schema)
+  (if schema (std/json/reader/check-schema schema))
   (let (node remaining) (std/json/reader/node text)
-    (if (std/json/reader/skip-whitespace remaining)
+    (if (and remaining (std/json/reader/skip-whitespace remaining))
         (err "Unexpected text after the JSON value")
-        (let value (std/json/reader/node-value node schema)
-          (if conversion
-              (std/json/reader/node-value node schema conversion)
-              value)))))
+        (if (and (no schema) (no conversion) (no (cadr node)))
+            nil
+            (let value (std/json/reader/node-value node schema)
+              (if conversion
+                  (std/json/reader/node-value node schema conversion)
+                  value))))))
 ```
 
 ```rbel example=json-object-duplicate-keys
 (std/json/decode "{\"a\":true,\"b\":null,\"a\":false}")
 => (("a" nil) ("b" nil))
+```
+
+Empty containers keep their kind for schema checks and conversions, whether or
+not they contain whitespace. They must still consume the complete input.
+
+```rbel example=json-empty-containers
+(list (std/json/decode " { } ")
+      (std/json/decode "[{}, []]")
+      (onerr 'mismatch (std/json/decode "{}" '(("type" "array"))))
+      (onerr 'trailing (std/json/decode "[] true"))
+      (std/json/decode "{}" nil (list (list 'on-read (fn (value) 'converted)))))
+=> (nil (nil nil) mismatch trailing converted)
 ```
 
 Boolean schemas and an empty object schema remain distinct, including inside
