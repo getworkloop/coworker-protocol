@@ -314,7 +314,7 @@ fn save(path: &std::path::Path, overwrite: bool, transcript: Value, closing: Val
     file.flush().map_err(|error| error.to_string())
 }
 
-fn editing_bytes(reversed: Value) -> Result<Vec<u8>, String> {
+pub(super) fn editing_bytes(reversed: Value) -> Result<Vec<u8>, String> {
     proper_list(reversed)?.into_iter().rev().map(|value| match value {
         Value::Character(character) => u8::try_from(character as u32).map_err(|_| "invalid REPL byte".into()),
         _ => Err("invalid REPL byte".into()),

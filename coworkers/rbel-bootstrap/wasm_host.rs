@@ -297,3 +297,75 @@ pub unsafe extern "C" fn spike_host_resume_error_checked(host: *mut RbelHost, re
     if request_id == 0 || spike_host_request_id(host) != request_id { return i32::MIN; }
     spike_host_resume_error(host, input, size, output, capacity)
 }
+
+
+// Prototype browser adapter for the exact document REPL state machine.
+struct BrowserRepl { evaluator: super::eval::Evaluator, state: Value }
+thread_local! { static BROWSER_REPL: RefCell<Option<BrowserRepl>> = const { RefCell::new(None) }; }
+
+fn json_string(value: &str) -> String {
+    let mut out = String::from("\"");
+    for c in value.chars() {
+        match c {
+            '"' => out.push_str("\\\""), '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"), '\r' => out.push_str("\\r"), '\t' => out.push_str("\\t"),
+            c if c < ' ' => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"'); out
+}
+
+fn browser_view(session: &mut BrowserRepl) -> Result<(String, String), String> {
+    let result = session.evaluator.runtime_call("rbel/repl-view", vec![session.state.clone()])?;
+    let fields = super::eval::proper_list(result)?;
+    let [prompt, editing] = fields.as_slice() else { return Err("invalid REPL view".into()) };
+    let bytes = document_repl::editing_bytes(editing.clone())?;
+    Ok((document_repl::bel_text(prompt.clone())?, String::from_utf8(bytes).map_err(|_| "invalid UTF-8 input")?))
+}
+
+fn browser_event(session: &mut BrowserRepl, kind: &str, data: Value) -> Result<(String, Vec<String>), String> {
+    let result = session.evaluator.runtime_call("rbel/repl-event", vec![session.state.clone(), super::eval::symbol(kind), data])?;
+    let fields = super::eval::proper_list(result)?;
+    let [next, Value::Symbol(action), lines, _echo] = fields.as_slice() else { return Err("invalid REPL event".into()) };
+    session.state = next.clone();
+    let output = if action.as_ref() == "newline" {
+        super::eval::proper_list(lines.clone())?.into_iter().map(document_repl::fragments).collect::<Result<Vec<_>,_>>()?
+    } else { Vec::new() };
+    Ok((action.to_string(), output))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rbel_document_repl_init(input: *const u8, size: usize, output: *mut u8, capacity: usize) -> i32 {
+    let result = (|| -> Result<String, String> {
+        let source = std::str::from_utf8(std::slice::from_raw_parts(input, size)).map_err(|_| "invalid UTF-8 source")?;
+        let mut host = RbelHost::new()?;
+        host.load_document_source(std::path::Path::new("page.rbel.md"), source)?;
+        let origin = super::source::Source::bundled("repl-start.rbel.md")?;
+        let (evaluator, state) = document_repl::prepare(host.evaluator, origin, "```rbel example\n")?;
+        let mut session = BrowserRepl { evaluator, state };
+        let (prompt, editing) = browser_view(&mut session)?;
+        BROWSER_REPL.with(|slot| *slot.borrow_mut() = Some(session));
+        Ok(format!("{{\"prompt\":{},\"editing\":{}}}", json_string(&prompt), json_string(&editing)))
+    })();
+    write_result(result, output, capacity)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rbel_document_repl_submit(input: *const u8, size: usize, output: *mut u8, capacity: usize) -> i32 {
+    let result = (|| -> Result<String, String> {
+        let text = std::str::from_utf8(std::slice::from_raw_parts(input, size)).map_err(|_| "invalid UTF-8 input")?.replace("\r\n", "\n").replace('\r', "\n");
+        BROWSER_REPL.with(|slot| {
+            let mut session = slot.try_borrow_mut().map_err(|_| "REPL is busy")?;
+            let session = session.as_mut().ok_or("REPL is not initialized")?;
+            // Replace the editor buffer through the REPL's own input events.
+            while !browser_view(session)?.1.is_empty() { browser_event(session, "backspace", Value::Nil)?; }
+            let bytes = super::eval::list(text.bytes().map(|byte| Value::Character(char::from(byte))).collect::<Vec<_>>());
+            browser_event(session, "paste", bytes)?;
+            let (action, lines) = browser_event(session, "enter", Value::Nil)?;
+            let (prompt, editing) = browser_view(session)?;
+            Ok(format!("{{\"action\":{},\"prompt\":{},\"editing\":{},\"lines\":[{}]}}", json_string(&action), json_string(&prompt), json_string(&editing), lines.iter().map(|v| json_string(v)).collect::<Vec<_>>().join(",")))
+        })
+    })();
+    write_result(result, output, capacity)
+}
