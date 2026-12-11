@@ -469,7 +469,8 @@ pub(in super::super) fn has_generated_native_entries() -> bool { !NATIVE.is_empt
 #[cfg(rbel_startup_images)]
 pub(in super::super) fn has_canonical_prs_sources() -> bool { CANONICAL_PRS_IMAGE_SOURCES && !NATIVE.is_empty() }
 
-const PUBLIC_LOOKUP_LIMIT: usize = 512;
+// Allow lookups through the current bundled library while keeping speculative scans bounded.
+const PUBLIC_LOOKUP_LIMIT: usize = 1024;
 
 thread_local! {
     static PUBLIC_LOOKUP_FUEL: Value = list(std::iter::repeat_n(Value::Nil, PUBLIC_LOOKUP_LIMIT));
@@ -3351,7 +3352,7 @@ fn reference_public_plan_cell(evaluator: &mut Evaluator, args: &[Value]) -> Resu
         assert!(identical(&evaluator.public_cell(&symbol("lookup-target"), &entries).unwrap(), &target));
         assert_eq!(evaluator.public_cells.as_ref().unwrap().extent, 600);
         assert!(identical(&evaluator.compiler_public_cell(&symbol("lookup-target"), &entries, PUBLIC_LOOKUP_LIMIT).unwrap(), &target));
-        assert!(evaluator.compiler_public_cell(&symbol("missing"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
+        assert!(matches!(evaluator.compiler_public_cell(&symbol("missing"), &entries, PUBLIC_LOOKUP_LIMIT), Some(Value::Nil)));
     }
 
     #[test]
@@ -3774,7 +3775,7 @@ mod planner_decline_tests {
     }
 
     #[test]
-    fn planner_decline_exact_cyclic_current_globe_shared_512_normal_formatter() {
+    fn planner_decline_exact_cyclic_current_globe_shared_limit_normal_formatter() {
         let Some(cell) = helper("public-plan-cell") else { return; };
         let mut e = evaluator();
         assert!(!e.formatting);
@@ -3782,8 +3783,8 @@ mod planner_decline_tests {
         let (previous, link) = current_cycle(&mut e);
         let globe = e.globals["globe"].clone();
         let fuel = PUBLIC_LOOKUP_FUEL.with(Clone::clone);
-        assert_eq!(proper_list(fuel.clone()).unwrap().len(), 512);
-        eprintln!("PLANNER_DECLINE normal_lookup spine_cells=1 cyclic_current_globe=true key=missing shared_fuel=512 formatting=false");
+        assert_eq!(proper_list(fuel.clone()).unwrap().len(), PUBLIC_LOOKUP_LIMIT);
+        eprintln!("PLANNER_DECLINE normal_lookup spine_cells=1 cyclic_current_globe=true key=missing shared_fuel={PUBLIC_LOOKUP_LIMIT} formatting=false");
         let result = cell(&mut e, &[symbol("missing"), globe, fuel]);
         restore(&mut e, previous, link);
         assert_eq!(result.err().as_deref(), Some("public-plan-lookup-budget"));
