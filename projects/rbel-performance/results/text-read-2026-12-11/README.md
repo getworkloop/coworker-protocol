@@ -51,3 +51,11 @@ Extended screen: the second cohort's baseline/candidate pairs were 515.8/477.5, 
 ## Baseline after the Bel reference update
 
 Main advanced to `98a146e` during these trials, changing the Bel reference and its bootstrap overrides. Rebuilt the native PGO release from that revision and reran five checked samples per workload. Medians (ranges) were: one-byte read 2.679 ms (2.274–3.647); 616-byte read 516.244 ms (505.489–521.632); 2,048-byte read 1,848.975 ms (1,799.068–1,871.013); JSON decode 219.931 ms (211.680–222.654). These are fresh unpaired samples, not a before/after claim. See `newbase-results.json` and `newbase-measure.py`. Use this newer revision for the next trial.
+
+## Relevant binding watches on the new baseline
+
+Five A/A pairs on main `98a146e` for the 616-byte workload had absolute paired differences of 2.40%, 0.93%, 0.71%, 3.41%, and 2.90%. A materially changed Bel reference and lower measured noise justify a new trial of the previously rejected relevant-binding-watch patch on this baseline, rather than extending its earlier screen. Predeclare a 4% median paired gain and at least four wins out of five; if it passes, require a separate ten-pair confirmation with at least 4% median and eight wins. The earlier `19a18ff` trial remains rejected at its original 6% threshold. The focused character-guard tests must pass on the new baseline, with broader guardrails and full validation only after confirmation.
+
+New-baseline screen: all five pairs improved, with median paired gain 4.88% against the predeclared 4% threshold. Baseline 528.1 / 496.2 / 510.4 / 507.4 / 491.3 ms; candidate 489.9 / 470.9 / 485.5 / 494.4 / 486.9 ms. All 20 focused character-guard tests passed. Run the predeclared fresh ten-pair confirmation; require at least 4% median paired gain and eight wins. See `newtrial-large-screen.json`.
+
+Confirmation on `98a146e`: nine of ten pairs improved; median paired gain was 6.72%, above the predeclared 4%. Baseline medians by pair were 542.7 / 518.5 / 502.2 / 525.3 / 519.7 / 517.1 / 530.9 / 523.0 / 518.7 / 532.7 ms; candidate medians were 479.4 / 478.8 / 468.0 / 497.6 / 514.6 / 482.7 / 497.4 / 478.4 / 564.4 / 484.6 ms. See `newtrial-confirm-screen.json`. Full correctness and workload guardrails are required before retention.
