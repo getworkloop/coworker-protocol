@@ -1,0 +1,12 @@
+{"cohort": "aa", "pair": 1, "order": ["pgo-5df", "pgo-5df"], "samples": [{"nontail-copy-8": 0.000284371}, {"nontail-copy-8": 0.000230421}], "timestamp": 1797020269.3492632}
+{"cohort": "aa", "pair": 2, "order": ["pgo-5df", "pgo-5df"], "samples": [{"nontail-copy-8": 0.000217421}, {"nontail-copy-8": 0.000226521}], "timestamp": 1797020269.395056}
+{"cohort": "aa", "pair": 3, "order": ["pgo-5df", "pgo-5df"], "samples": [{"nontail-copy-8": 0.000240971}, {"nontail-copy-8": 0.000230208}], "timestamp": 1797020269.4389818}
+{"cohort": "aa", "pair": 4, "order": ["pgo-5df", "pgo-5df"], "samples": [{"nontail-copy-8": 0.000216862}, {"nontail-copy-8": 0.000228225}], "timestamp": 1797020269.48234}
+{"cohort": "aa", "pair": 5, "order": ["pgo-5df", "pgo-5df"], "samples": [{"nontail-copy-8": 0.000214275}, {"nontail-copy-8": 0.000230004}], "timestamp": 1797020269.525574}
+{"threshold_percent": {"nontail-copy-8": 5.239737713384551}}
+{"cohort": "screen", "pair": 1, "order": ["pgo-5df", "non-tail-candidate"], "samples": [{"nontail-copy-8": 0.000221092}, {"nontail-copy-8": 3.2292e-05}], "timestamp": 1797020269.567811}
+{"cohort": "screen", "pair": 2, "order": ["non-tail-candidate", "pgo-5df"], "samples": [{"nontail-copy-8": 3.1462e-05}, {"nontail-copy-8": 0.000225129}], "timestamp": 1797020269.609463}
+{"cohort": "screen", "pair": 3, "order": ["pgo-5df", "non-tail-candidate"], "samples": [{"nontail-copy-8": 0.000225017}, {"nontail-copy-8": 3.6658e-05}], "timestamp": 1797020269.651341}
+{"cohort": "screen", "pair": 4, "order": ["non-tail-candidate", "pgo-5df"], "samples": [{"nontail-copy-8": 3.1067e-05}, {"nontail-copy-8": 0.000231733}], "timestamp": 1797020269.692991}
+{"cohort": "screen", "pair": 5, "order": ["pgo-5df", "non-tail-candidate"], "samples": [{"nontail-copy-8": 0.000227475}, {"nontail-copy-8": 3.3779e-05}], "timestamp": 1797020269.734561}
+{"complete": true}

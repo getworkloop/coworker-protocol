@@ -1,0 +1,12 @@
+{"predeclared_threshold_percent": 5.239737713384551, "required_wins": 8, "pairs": 10}
+{"pair": 1, "order": ["pgo-5df", "non-tail-candidate"], "samples": [{"nontail-copy-8": 0.000260604}, {"nontail-copy-8": 2.8842e-05}], "timestamp": 1797020287.93874}
+{"pair": 2, "order": ["non-tail-candidate", "pgo-5df"], "samples": [{"nontail-copy-8": 3.0804e-05}, {"nontail-copy-8": 0.000225875}], "timestamp": 1797020287.980028}
+{"pair": 3, "order": ["pgo-5df", "non-tail-candidate"], "samples": [{"nontail-copy-8": 0.000229925}, {"nontail-copy-8": 2.805e-05}], "timestamp": 1797020288.021385}
+{"pair": 4, "order": ["non-tail-candidate", "pgo-5df"], "samples": [{"nontail-copy-8": 3.1104e-05}, {"nontail-copy-8": 0.000223283}], "timestamp": 1797020288.062963}
+{"pair": 5, "order": ["pgo-5df", "non-tail-candidate"], "samples": [{"nontail-copy-8": 0.000235125}, {"nontail-copy-8": 2.8658e-05}], "timestamp": 1797020288.1044722}
+{"pair": 6, "order": ["non-tail-candidate", "pgo-5df"], "samples": [{"nontail-copy-8": 2.8667e-05}, {"nontail-copy-8": 0.000231337}], "timestamp": 1797020288.146034}
+{"pair": 7, "order": ["pgo-5df", "non-tail-candidate"], "samples": [{"nontail-copy-8": 0.000230746}, {"nontail-copy-8": 3.1708e-05}], "timestamp": 1797020288.187737}
+{"pair": 8, "order": ["non-tail-candidate", "pgo-5df"], "samples": [{"nontail-copy-8": 2.9971e-05}, {"nontail-copy-8": 0.000223925}], "timestamp": 1797020288.2294269}
+{"pair": 9, "order": ["pgo-5df", "non-tail-candidate"], "samples": [{"nontail-copy-8": 0.000226796}, {"nontail-copy-8": 3.0967e-05}], "timestamp": 1797020288.2707698}
+{"pair": 10, "order": ["non-tail-candidate", "pgo-5df"], "samples": [{"nontail-copy-8": 3.0033e-05}, {"nontail-copy-8": 0.000232412}], "timestamp": 1797020288.3124852}
+{"complete": true}

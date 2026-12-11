@@ -887,6 +887,21 @@ mod tests {
         e
     }
     #[test]
+    fn non_tail_recursion_keeps_results_and_live_bindings() {
+        let mut e = evaluator();
+        let run = |e: &mut Evaluator, text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
+        run(&mut e, "(def region-copy (xs) (if (no xs) nil (cons (car xs) (region-copy (cdr xs)))))");
+        let source = run(&mut e, "region-copy");
+        let globe = e.globals["globe"].clone();
+        assert!(e.pure_public_closure(&source, &globe).is_some());
+        crate::assert_value(&run(&mut e, "(region-copy '(a b c))"), "(a b c)");
+        crate::assert_value(&run(&mut e, "(dyn cons (fn (a b) 'changed) (region-copy '(a b)))"), "changed");
+        run(&mut e, "(set region-copy-original region-copy)");
+        run(&mut e, "(set region-copy (fn (xs) 'replacement))");
+        crate::assert_value(&run(&mut e, "(region-copy-original '(a b))"), "(a . replacement)");
+        crate::assert_value(&run(&mut e, "(onerr 'caught (region-copy-original 'not-a-list))"), "caught");
+    }
+    #[test]
     fn tail_recursion_under_let_keeps_live_binding_and_scope() {
         let mut e = evaluator();
         let run = |e: &mut Evaluator, text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();

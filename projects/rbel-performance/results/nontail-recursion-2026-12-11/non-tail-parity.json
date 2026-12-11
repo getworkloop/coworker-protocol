@@ -1,0 +1,102 @@
+[
+  {
+    "expression": "(do (def probe (xs) (if (no xs) nil (cons (car xs) (probe (cdr xs))))) (probe '(a b c)))",
+    "outputs": {
+      "baseline": {
+        "exit": 0,
+        "stdout": "(a b c)\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "exit": 0,
+        "stdout": "(a b c)\n",
+        "stderr": ""
+      },
+      "wasm": {
+        "exit": 0,
+        "stdout": "(a b c)\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "expression": "(do (def probe (xs) (if (no xs) nil (cons (car xs) (probe (cdr xs))))) (dyn cons (fn (a b) 'changed) (probe '(a b))))",
+    "outputs": {
+      "baseline": {
+        "exit": 0,
+        "stdout": "changed\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "exit": 0,
+        "stdout": "changed\n",
+        "stderr": ""
+      },
+      "wasm": {
+        "exit": 0,
+        "stdout": "changed\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "expression": "(do (def probe (xs) (if (no xs) nil (cons (car xs) (probe (cdr xs))))) (onerr 'caught (probe 'bad)))",
+    "outputs": {
+      "baseline": {
+        "exit": 0,
+        "stdout": "caught\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "exit": 0,
+        "stdout": "caught\n",
+        "stderr": ""
+      },
+      "wasm": {
+        "exit": 0,
+        "stdout": "caught\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "expression": "(do (def tree-copy (xs) (if (atom xs) xs (cons (tree-copy (car xs)) (tree-copy (cdr xs))))) (tree-copy '(a (b c) d)))",
+    "outputs": {
+      "baseline": {
+        "exit": 0,
+        "stdout": "(a (b c) d)\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "exit": 0,
+        "stdout": "(a (b c) d)\n",
+        "stderr": ""
+      },
+      "wasm": {
+        "exit": 0,
+        "stdout": "(a (b c) d)\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "expression": "(list (std/json/decode \"[1,true,null]\") (onerr (quote invalid) (std/json/decode \"[1,\")))",
+    "outputs": {
+      "baseline": {
+        "exit": 0,
+        "stdout": "((1 t nil) invalid)\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "exit": 0,
+        "stdout": "((1 t nil) invalid)\n",
+        "stderr": ""
+      },
+      "wasm": {
+        "exit": 0,
+        "stdout": "((1 t nil) invalid)\n",
+        "stderr": ""
+      }
+    }
+  }
+]

@@ -750,6 +750,23 @@ reading it and checks both observed values.
 => (gm ready)
 ```
 
+## Non-tail recursive list copying
+
+Copy a prepared list through a loaded public function. The recursive call is
+an argument to `cons`, so the function must preserve work after the call.
+
+```rbel code
+(def bench/non-tail-copy (items)
+  (if (no items) nil
+      (cons (car items) (bench/non-tail-copy (cdr items)))))
+(set bench/non-tail-items '(a b c d e f g h))
+```
+
+```rbel id=nontail-copy-8 example calls=10
+(bench/non-tail-copy bench/non-tail-items)
+=> (a b c d e f g h)
+```
+
 ## Captured list accumulation
 
 Build a list of eight symbols with a captured local binding. These cases keep

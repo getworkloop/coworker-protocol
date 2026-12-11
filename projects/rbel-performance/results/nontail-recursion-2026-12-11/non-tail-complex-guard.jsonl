@@ -1,0 +1,10 @@
+{"pair": 1, "binary": "pgo-5df", "seconds": 6.37785075, "start_check": "complete result checked", "timestamp": 1797021204.025954, "stderr": ""}
+{"pair": 1, "binary": "non-tail-candidate", "seconds": 6.4118855, "start_check": "complete result checked", "timestamp": 1797021219.078272, "stderr": ""}
+{"pair": 2, "binary": "non-tail-candidate", "seconds": 6.405543042, "start_check": "complete result checked", "timestamp": 1797021234.1463192, "stderr": ""}
+{"pair": 2, "binary": "pgo-5df", "seconds": 6.379836583, "start_check": "complete result checked", "timestamp": 1797021249.18001, "stderr": ""}
+{"pair": 3, "binary": "pgo-5df", "seconds": 6.358686958, "start_check": "complete result checked", "timestamp": 1797021264.194807, "stderr": ""}
+{"pair": 3, "binary": "non-tail-candidate", "seconds": 6.429242958, "start_check": "complete result checked", "timestamp": 1797021279.275522, "stderr": ""}
+{"pair": 4, "binary": "non-tail-candidate", "seconds": 6.400068458, "start_check": "complete result checked", "timestamp": 1797021294.293067, "stderr": ""}
+{"pair": 4, "binary": "pgo-5df", "seconds": 6.3850225, "start_check": "complete result checked", "timestamp": 1797021309.349972, "stderr": ""}
+{"pair": 5, "binary": "pgo-5df", "seconds": 6.395880709, "start_check": "complete result checked", "timestamp": 1797021324.363179, "stderr": ""}
+{"pair": 5, "binary": "non-tail-candidate", "seconds": 6.372734625, "start_check": "complete result checked", "timestamp": 1797021339.332025, "stderr": ""}
