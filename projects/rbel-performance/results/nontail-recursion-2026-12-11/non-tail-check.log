@@ -1,0 +1,26 @@
+(do (def probe (xs) (if (no xs) nil (cons (car xs) (probe (cdr xs))))) (probe '(a b c)))
+[(0, '(a b c)', ''), (0, '(a b c)', '')]
+
+(do (def probe (xs) (if (no xs) nil (cons (car xs) (probe (cdr xs))))) (dyn cons (fn (a b) 'changed) (probe '(a b))))
+[(0, 'changed', ''), (0, 'changed', '')]
+
+(do (def probe (xs) (if (no xs) nil (cons (car xs) (probe (cdr xs))))) (dyn probe (fn (xs) 'rebound) (probe '(a b))))
+[(0, 'rebound', ''), (0, 'rebound', '')]
+
+(do (def probe (xs) (if (no xs) nil (cons (car xs) (probe (cdr xs))))) (onerr 'caught (probe 'bad)))
+[(0, 'caught', ''), (0, 'caught', '')]
+
+(do (def probe (xs) (if (no xs) nil (cons (car xs) (probe (cdr xs))))) (len (probe chars)))
+[(0, '256', ''), (0, '256', '')]
+
+(do (def probe (xs) (if (no xs) nil (cons (car xs) (probe (cdr xs))))) (let original (list 'shared) (id (car (probe (list original))) original)))
+[(0, 't', ''), (0, 't', '')]
+
+(do (def tree-copy (xs) (if (atom xs) xs (cons (tree-copy (car xs)) (tree-copy (cdr xs))))) (tree-copy '(a (b c) d)))
+[(0, '(a (b c) d)', ''), (0, '(a (b c) d)', '')]
+
+(let x 'outer (list ((fn (x) x) 'inner) x))
+[(0, '(inner outer)', ''), (0, '(inner outer)', '')]
+
+(std/json/decode "{\"a\":true}")
+[(0, '(("a" t))', ''), (0, '(("a" t))', '')]

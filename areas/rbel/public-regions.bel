@@ -273,7 +273,7 @@
     (if bridge
           (let arguments (public-region-arguments operands (car (cddr bridge)) locals owners environment fuel)
             (if arguments (join (join (list 'quote (cadr bridge)) (car arguments)) (cdr arguments))))
-        (and tail (car owners) (id callable (car owners)))
+        (and (car owners) (id callable (car owners)))
           (if (public-plan-parameters (cadr (cddr callable)) operands nil fuel)
               (let arguments (public-region-arguments operands nil locals owners environment fuel)
                 (if arguments

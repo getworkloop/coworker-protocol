@@ -3293,3 +3293,9 @@ The subsequent guarded default-registry experiment reduced compact decimal
 comparison from 1.600 ms to 12.35 µs median on the updated bootstrap. The
 implementation, mutation and profiler guards, source-digest refresh, and
 paired measurements are in the same [experiment record](results/decimal-scan-2026-12-10/README.md).
+
+## December 11. Non-tail self recursion in pure regions
+
+Baseline 5dfda0f, Studio PGO. JSON string control-list preparation uses a non-tail recursive function, which general region admission currently declines. Test allowing checked self calls in non-tail positions of an otherwise admitted, effect-free public region. The initial workload is checked eight-element list copying; expect at least 2% or measured A/A noise, with four of five alternating paired wins. This is an enabling general evaluator experiment, not a claim that typed first is optimized. Preserve live rebinding, mutation, continuations, argument and error order, depth limits, identity and native/Wasm behavior. Require focused semantics tests and the full applicable guardrails.
+
+On the Studio (M2 Max), five serial alternating screen pairs and ten fresh confirmation pairs all favored the candidate; the median confirmation improvement on checked eight-item copying was 86.85%. The predeclared threshold was 5.24%, from baseline A/A variation. This is an enabling evaluator improvement; the typed `first` used by JSON remains outside the admitted region. Two full native suites passed 459 tests each, with focused recursion and rebinding checks. Five paired comparisons covered 126 benchmark cases with no median slowdown above 10% and no newly missed micro target. See [samples and verification](results/nontail-recursion-2026-12-11/README.md).
