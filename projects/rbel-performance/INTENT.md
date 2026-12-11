@@ -17,9 +17,9 @@ Follow the current workload assignments and timing boundaries in the [benchmark 
 
 Use five-sample medians on the same machine. Buffers are reporting allowances; each workload retains its assigned tier across runs. These active tiers supersede the November checkpoints and targets below.
 
-## JSON decode direction
+## JSON performance direction
 
-Continue improving the complete `std/json/decode` path with and without schemas. Use the representative 1,785-byte response and schema as the primary workload, and smaller cases to locate costs. A five-run median below 100 ms in an initialized evaluator, with input and schema prepared before timing, is a target, not a stopping point. Continue until progress requires a decision about Bel semantics or the host boundary, or another substantive blocker prevents reliable work.
+Make JSON processing fast generally, including decoding and encoding, with decoding first. Work up from smaller objects to progressively more complex inputs. For now, the goal is to decode the representative 1,785-byte response with its schema in 1 ms; the earlier 100 ms target is an intermediate milestone. Measure complete decoding over five runs in an initialized evaluator, with input and schema prepared before timing. Include decoding with and without schemas, and address encoding after the decoding work. Continue until progress requires a decision about Bel semantics or the host boundary, or another substantive blocker prevents reliable work.
 
 Start from a clean accepted baseline. The experimental commit `444310f` is evidence, not an accepted improvement. Another team will test the larger workflow; a live Hello Assistant exchange is not required.
 
