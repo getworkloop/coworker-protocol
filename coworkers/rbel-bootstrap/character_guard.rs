@@ -12,15 +12,14 @@ const LIMIT: usize = 65_536;
 thread_local! { static GLOBE_REVISION: Cell<u64> = const { Cell::new(0) }; }
 thread_local! { static WATCHED_REVISION: Cell<u64> = const { Cell::new(0) }; }
 
-// Bit 4 tracks public syntax used by compiled regions, independently of
-// the character guard's field watches in bits 0 through 3.
+// Public syntax can be shared by evaluators on the same thread.
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
 thread_local! { static REGION_SYNTAX_REVISION: Cell<u64> = const { Cell::new(0) }; }
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
 pub(super) fn region_syntax_revision() -> u64 { REGION_SYNTAX_REVISION.with(Cell::get) }
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
 pub(super) fn note_region_write(pair: &Pair) {
-    if pair.character_watch.get() & 16 != 0 {
+    if pair.public_syntax.get() {
         REGION_SYNTAX_REVISION.with(|revision| revision.set(revision.get().wrapping_add(1)));
     }
 }

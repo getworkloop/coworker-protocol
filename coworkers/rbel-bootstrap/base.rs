@@ -383,7 +383,11 @@ fn try_character_lookup(evaluator: &mut Evaluator, args: &[Value], stream: bool)
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         super::library::notify_binding_write(&pair, false);
         if pair.compiled_syntax.get() { evaluator.syntax_revision += 1; }
-        if pair.public_syntax.get() { evaluator.public_syntax_revision += 1; }
+        if pair.public_syntax.get() {
+            evaluator.public_syntax_revision += 1;
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+            evaluator.note_local_region_syntax_write();
+        }
         evaluator.expansion_revision += 1;
     }
     Some(value)
@@ -590,6 +594,8 @@ impl Primitive {
                 }
                 if pair.public_syntax.get() {
                     evaluator.public_syntax_revision += 1;
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    evaluator.note_local_region_syntax_write();
                 }
                 evaluator.expansion_revision += 1;
                 Ok(second.clone())

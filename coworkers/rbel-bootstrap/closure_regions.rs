@@ -145,23 +145,6 @@ impl Preparation {
     }
 }
 
-// Watch every reachable syntax pair before a region can cache its plan.
-// Bounded traversal declines oversized syntax to the ordinary evaluator.
-fn watch_region_syntax(roots: &[Value]) -> Option<()> {
-    let mut pending = roots.to_vec();
-    let mut seen = HashSet::new();
-    while let Some(value) = pending.pop() {
-        let Value::Pair(pair) = value else { continue };
-        if !seen.insert(Rc::as_ptr(&pair)) { continue; }
-        if seen.len() > 4096 { return None; }
-        pair.character_watch.set(pair.character_watch.get() | 16);
-        let fields = pair.borrow();
-        pending.push(fields.0.clone());
-        pending.push(fields.1.clone());
-    }
-    Some(())
-}
-
 fn address(value: &Value) -> usize {
     if let Value::Pair(pair) = value {
         Rc::as_ptr(pair) as usize
@@ -500,6 +483,13 @@ fn dependencies(
     Some((dependencies, referenced))
 }
 impl Evaluator {
+    pub(in super::super) fn note_local_region_syntax_write(&mut self) {
+        // The local revision already invalidates every plan, including any
+        // affected by earlier writes from another evaluator on this thread.
+        self.library.regions.observed_syntax_revision =
+            Some(super::super::character_guard::region_syntax_revision());
+    }
+
     pub(in crate::eval) fn guarded_region_plus(&self) -> Option<Value> {
         self.library.regions.guarded_plus.clone()
     }
@@ -780,7 +770,6 @@ impl Evaluator {
         });
 
         if !reusable {
-            watch_region_syntax(&[params.clone(), body.clone()])?;
             // Ordinary lookup also accepts nil rows. Dependency discovery can
             // reuse only a complete index that accepted the original map shape.
             let indexed = self.has_region_binding_index(globe);
@@ -1392,6 +1381,23 @@ mod tests {
                 .unwrap(),
             Value::Nil
         ));
+    }
+    #[test]
+    fn mutating_quoted_data_does_not_invalidate_region_syntax() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let data = list([symbol("before")]);
+        let source = public(Value::Nil, quote(data.clone()), Value::Nil);
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        let revision = super::super::super::character_guard::region_syntax_revision();
+        e.runtime_call("xar", vec![data.clone(), symbol("after")]).unwrap();
+        assert_eq!(super::super::super::character_guard::region_syntax_revision(), revision);
+        assert!(identical(
+            &e.call(target, vec![], &Scope::default(), 0).unwrap(),
+            &data
+        ));
+        let Value::Pair(data) = data else { unreachable!() };
+        assert!(identical(&data.borrow().0, &symbol("after")));
     }
     #[test]
     fn shared_user_syntax_write_keeps_bootstrap_enabled_and_declines_raw_data_path() {
