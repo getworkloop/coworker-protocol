@@ -43,6 +43,8 @@ resource "github_repository_ruleset" "native_tests" {
 
   rules {
     required_status_checks {
+      strict_required_status_checks_policy = true
+
       required_check {
         context        = "Native tests and compiler fingerprint"
         integration_id = 15368 # GitHub Actions
