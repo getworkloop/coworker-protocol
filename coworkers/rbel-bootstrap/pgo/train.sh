@@ -39,5 +39,27 @@ train_native_runtime() {
             done
         done
     done
+    # Text examples use ordinary project-relative paths. Resolve them through
+    # the private training directory while keeping LLVM's profile path relative.
+    repo=$(CDPATH='' cd -- "$bootstrap/../.." && pwd)
+    ln -s "$repo/areas" "$work/raw/areas"
+    for name in text small-read json; do
+        case "$name" in
+            text) fixture="$bootstrap/pgo/training-text.rbel.md" ;;
+            small-read) fixture="$repo/areas/rbel/benchmark-read-text-1ms.rbel.md" ;;
+            json) fixture="$repo/areas/rbel/benchmark-json-decode.rbel.md" ;;
+        esac
+        prefix="text-$name"
+        (
+            cd "$work/raw"
+            LLVM_PROFILE_FILE="$prefix-%m-%p.profraw" "$work/instrumented" --benchmark "$fixture" >/dev/null
+        )
+        for profile in "$work/raw/$prefix"-*.profraw; do
+            if [ ! -s "$profile" ]; then
+                echo "build.sh: missing or empty profile for $name" >&2
+                exit 1
+            fi
+        done
+    done
     "$profdata" merge --failure-mode=any -o "$work/merged.profdata" "$work/raw/"*.profraw
 }

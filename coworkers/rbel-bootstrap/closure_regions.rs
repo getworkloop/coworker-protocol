@@ -7,6 +7,7 @@ type Key = (Vec<PatternToken>, usize, Vec<Rc<str>>, Vec<PatternToken>);
 #[derive(Default)]
 pub(super) struct Regions {
     templates: HashMap<Key, Template>,
+    observed_syntax_revision: Option<u64>,
     order: VecDeque<Key>,
     host_references: HashMap<usize, u8>,
     bridge_rows: Option<(((u64, u64), u64), Value)>,
@@ -142,6 +143,23 @@ impl Preparation {
             proved: HashMap::new(),
         }
     }
+}
+
+// Watch every reachable syntax pair before a region can cache its plan.
+// Bounded traversal declines oversized syntax to the ordinary evaluator.
+fn watch_region_syntax(roots: &[Value]) -> Option<()> {
+    let mut pending = roots.to_vec();
+    let mut seen = HashSet::new();
+    while let Some(value) = pending.pop() {
+        let Value::Pair(pair) = value else { continue };
+        if !seen.insert(Rc::as_ptr(&pair)) { continue; }
+        if seen.len() > 4096 { return None; }
+        pair.character_watch.set(pair.character_watch.get() | 16);
+        let fields = pair.borrow();
+        pending.push(fields.0.clone());
+        pending.push(fields.1.clone());
+    }
+    Some(())
 }
 
 fn address(value: &Value) -> usize {
@@ -654,6 +672,14 @@ impl Evaluator {
         globe: &Value,
         shadows: &[Rc<str>],
     ) -> Option<Value> {
+        let current = super::super::character_guard::region_syntax_revision();
+        let observed = self.library.regions.observed_syntax_revision.replace(current);
+        if observed.is_some_and(|old| old != current) {
+            // Pairs can be shared across evaluators. Invalidate this evaluator's
+            // cached source plans even when a different evaluator made the edit.
+            self.syntax_revision += 1;
+            self.public_syntax_revision += 1;
+        }
         self.prepare_public_region(source, globe, shadows, &mut Preparation::new())
     }
 
@@ -754,6 +780,7 @@ impl Evaluator {
         });
 
         if !reusable {
+            watch_region_syntax(&[params.clone(), body.clone()])?;
             // Ordinary lookup also accepts nil rows. Dependency discovery can
             // reuse only a complete index that accepted the original map shape.
             let indexed = self.has_region_binding_index(globe);

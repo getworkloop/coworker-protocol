@@ -23,7 +23,10 @@ sources=(
 )
 if [[ $rbel_build_mode == pgo ]]; then
   sources+=("$bootstrap/pgo/train.sh" "$bootstrap/pgo/SHA256SUMS"
-            "$bootstrap/pgo/training-zero-nano.rbel.md" "$bootstrap/pgo/training.rbel.md")
+            "$bootstrap/pgo/training-zero-nano.rbel.md" "$bootstrap/pgo/training.rbel.md"
+            "$bootstrap/pgo/training-text.rbel.md"
+            "$repo/areas/rbel/benchmark-fixtures/read-text-one.txt"
+            "$repo/areas/rbel/benchmark-fixtures/read-text-small.txt")
 fi
 if command -v sha256sum >/dev/null; then
   checksum=(sha256sum)
