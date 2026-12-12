@@ -31,7 +31,9 @@ rbel/printable-count rbel/decimal-digit rbel/decimal-count-text rbel/zero-imagin
 rbel/decimal-digit-value rbel/decimal-reader-ratio rbel/decimal-reader-word
 rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample-below
 rbel/word-special rbel/finish-token rbel/token-whitespace rbel/tokenize-characters rbel/tokens-default
+rbel/region-id-suffix rbel/region-row-suffix rbel/region-character-rows rbel/region-character-suffix
 rbel/character-member rbel/simple-reader-text rbel/finite-spine rbel/equal-to-text rbel/gets-text-entry
+rbel/short-key-text rbel/plain-key rbel/first-key-entry rbel/opaque-binary-call
 rbel/read-alphabetic-word rbel/read-ordinary-atom rbel/alphabetic-character
 rbel/dedup-characters rbel/dedup-default
 rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
@@ -200,6 +202,7 @@ def bind_predicate(form, function, parameter, predicate, specialized):
 def read_defs():
     sources = [(root / file).read_text() for file in paths if file != "areas/rbel/bel.rbel.md"]
     sources.append((root / "areas/rbel/bootstrap-sampling.bel").read_text())
+    sources.append((root / "areas/rbel/bootstrap-library.bel").read_text())
     sources.append((root / "areas/rbel/bootstrap-words.bel").read_text())
     sources.append((root / "areas/rbel/bootstrap-sort.bel").read_text())
     sources.append((root / "areas/rbel/bootstrap-arithmetic.bel").read_text())
@@ -1212,14 +1215,14 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-dispatch.bel': '6dc26a1e6f709655ffddfdb264ba046991dd43fe5629fef5d813fab6b35c545f',
     'areas/rbel/bootstrap-fences.bel': '2290d8c316a3840c3986724d97524f07938eca20fed5f60bc6e0d91d52081bcc',
     'areas/rbel/bootstrap-io.bel': '05cf85b52772086f8b1b82261e703d5c217d4a27d34f40fdc153f6207a16aba2',
-    'areas/rbel/bootstrap-library.bel': '64846d5ee242b8a0bb8e31435364556cba78ab1cb5f4d4423a75b1a056671e87',
+    'areas/rbel/bootstrap-library.bel': '6ed8c491ed75c9ab7af16104350491687ae601cd203862a7d9021293019b17d4',
     'areas/rbel/bootstrap-numeric.bel': 'fef2f62324da153ce042ba06ebf1406cdbf8fb38a6f652d0e8d3486ccb1b6eab',
     'areas/rbel/bootstrap-optimizer.bel': '6bd8790638c367d138c52351858840468c49817574edffe551319595f32ea7b8',
     'areas/rbel/bootstrap-large-integers.bel': '22904a483133da186a96a7d6c0816b844430478e044656d1209edab9541a8f96',
     'areas/rbel/bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
     'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
     'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
-    'areas/rbel/bootstrap-words.bel': '7372855cfe23d940416cae9b0c50a10db291557dba13fa48ce8b38b9762c1312',
+    'areas/rbel/bootstrap-words.bel': '1cbdebd9a297e019ed1b965b05af071a7b4faeaf6b771fbf2df501f3440b205d',
     'areas/rbel/cli.rbel.md': 'e055a2cbf2447dc1eb531bd6dceda9f7dd8d54d238173a9a829c80cdccd19c45',
     'areas/rbel/public-optimizer.bel': '13e38af42bb2ef739b24bdfafdb0c636aa95d6fe4fff505d9ede22c954fcd96d',
     'areas/rbel/public-regions.bel': '7368fb7cc174856b331cf6d2ea10f76d8c0797e23e6d604c1601a904974bd2da',

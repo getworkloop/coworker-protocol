@@ -44,6 +44,28 @@
             (err 'rbel-region-declined)
             (guarded item key)))))
 
+; These two walks are the tail recursion of some with its comparison
+; fixed. Box the first matching suffix, including nil for a completed
+; miss. A bare nil instead declines the speculative call.
+(def rbel/region-id-suffix (key items)
+  (if (or (no items) (id key (car items)))
+      (list items)
+      (rbel/region-id-suffix key (cdr items))))
+
+(def rbel/region-row-suffix (key items)
+  (if (or (no items) (id key (car (car items))))
+      (list items)
+      (rbel/region-row-suffix key (cdr items))))
+
+(def rbel/region-character-rows (items)
+  (if (no items) t
+      (let item (car items)
+        (and (pair item) (char (car item))
+             (rbel/region-character-rows (cdr items))))))
+
+(def rbel/region-character-suffix (key items)
+  (if (char key) (rbel/region-row-suffix key items)))
+
 ; Both names are live, unshadowed library bindings. The third argument
 ; selects a predicate explicitly, so mem never evaluates its default.
 ; Keep the real suffix and skip comparisons that could require numeric
@@ -52,10 +74,9 @@
 ; region. Check each new key even when the same table is reused.
 (def rbel/region-supplied-predicate (operator items predicate)
   (if (and (id operator 'mem) (rbel/finite-spine items items) (proper items))
-      (if (id predicate 'id) (fn (key) (list (mem key items id)))
-          (and (id predicate 'caris)
-               (all (fn (item) (and (pair item) (char (car item)))) items))
-          (fn (key) (if (char key) (list (mem key items caris)))))))
+      (if (id predicate 'id) (fn (key) (rbel/region-id-suffix key items))
+          (and (id predicate 'caris) (rbel/region-character-rows items))
+          (fn (key) (rbel/region-character-suffix key items)))))
 
 (def rbel/region-supplied-callback (operator key items predicate)
   (let check (rbel/region-supplied-predicate operator items predicate)

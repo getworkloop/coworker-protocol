@@ -481,6 +481,23 @@ impl Evaluator {
         self.library.compiled_writes == COMPILED_WRITES.get()
     }
 
+    // A bounded scan can decline because of data the operation never
+    // compares. Let trusted Bel decide whether the binary call can still
+    // run. Neither a supplied predicate nor the virtual table may enter.
+    #[cfg(rbel_startup_images)]
+    fn opaque_binary_call(
+        &mut self, name: &Rc<str>, args: &Value, stack: &Value, globe: &Value,
+    ) -> Option<Value> {
+        let [first, second] = base::fields(args)?;
+        self.branch_forms(stack, globe)?;
+        let guard = self.character_guard.as_ref()?;
+        if guard.is_table(&first) || guard.is_table(&second) || !guard.matches(globe, stack) {
+            return None;
+        }
+        self.runtime_call("rbel/opaque-binary-call",
+            vec![Value::Symbol(name.clone()), first, second]).ok()
+    }
+
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
         if !self.library_definitions_current() { return Ok(Value::Nil); }
         if let [Value::Symbol(op), stack, globe] = arguments {
@@ -571,6 +588,8 @@ impl Evaluator {
             self.library.predicate(&callback).is_some()
                 || self.library.all.expected.get("idfn").is_some_and(|original| identical(&callback, original))
         });
+        let optional_predicate = target.as_ref().is_some_and(|(name, _)|
+            matches!(name.as_ref(), "mem" | "get" | "begins" | "caris"));
         let inspect_compact = target.as_ref().is_none_or(|(name, _)|
             NUMERIC.contains(&name.as_ref()) || SPECIALIZED.iter().any(|(entry, _)| *entry == name.as_ref()) || matches!(name.as_ref(),
             "mem" | "in" | "get" | "begins" | "caris" | "find" | "keep" | "map" | "reduce" | "all" | "some"
@@ -583,6 +602,12 @@ impl Evaluator {
             (if map_scan { super::base::map_inputs_may_contain_compact(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
              else { super::base::contains_compact_candidate(args) }) {
+            #[cfg(rbel_startup_images)]
+            if optional_predicate {
+                if let Some((name, _)) = &target {
+                    return Ok(self.opaque_binary_call(name, args, stack, globe).unwrap_or(Value::Nil));
+                }
+            }
             return Ok(Value::Nil);
         }
         if target.is_none() {
@@ -669,7 +694,7 @@ impl Evaluator {
         let mut args = proper_list(args.clone())?;
         let predicate = match name.as_ref() {
             "find" | "keep" | "map" | "reduce" | "all" | "some" => Some(0),
-            "mem" | "get" | "begins" | "caris" if args.len() > 2 => Some(2),
+            _ if optional_predicate && args.len() > 2 => Some(2),
             _ => None,
         };
         if let Some(index) = predicate {
@@ -797,6 +822,132 @@ mod tests {
 
     fn evaluate(evaluator: &mut Evaluator, source: &str) -> Value {
         evaluator.evaluate_bel(crate::Reader::new(source).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn opaque_binary_lookup_preserves_original_rows_and_live_keys() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let get = evaluate(&mut e, "get");
+        let key = text_value("name");
+        let payload = text_value(&"x".repeat(600));
+        let first = list([key.clone(), payload]);
+        let next = list([text_value("name"), symbol("next")]);
+        let rows = list([list([symbol("name")]), first.clone(), next.clone()]);
+        let mut call = [get, list([text_value("name"), rows.clone()]), Value::Nil, e.globals["globe"].clone()];
+        assert!(base::contains_compact_candidate(&call[1]));
+        let [found] = base::fields(&e.fast_library(&call).unwrap()).expect("large payload declined");
+        assert!(identical(&found, &first));
+        e.runtime_call("xar", vec![key, Value::Character('N')]).unwrap();
+        let [found] = base::fields(&e.fast_library(&call).unwrap()).unwrap();
+        assert!(identical(&found, &next));
+        call[1] = list([text_value("missing"), rows]);
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(nil)");
+
+        let number = evaluate(&mut e, r#"(rbel/decimal/from-text "0.5")"#);
+        let row = Value::pair(symbol("price"), number.clone());
+        call[1] = list([symbol("price"), list([row.clone()])]);
+        assert!(base::contains_compact_candidate(&call[1]));
+        let [found] = base::fields(&e.fast_library(&call).unwrap()).unwrap();
+        assert!(identical(&found, &row));
+        assert!(identical(&e.runtime_call("cdr", vec![found]).unwrap(), &number));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn opaque_binary_lookup_bounds_repeated_keys_and_rejects_cyclic_rows() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let compact = evaluate(&mut e, r#"(rbel/decimal/from-text "0.5")"#);
+        let mut call = [evaluate(&mut e, "get"), Value::Nil, Value::Nil, e.globals["globe"].clone()];
+        for (length, key, decline) in [
+            (64, symbol("x"), true),
+            (600, symbol("x"), true),
+            (64, text_value("y"), false),
+            (65, text_value("y"), true),
+            (600, text_value("y"), true),
+        ] {
+            let row = list([text_value(&"x".repeat(length)), compact.clone()]);
+            call[1] = list([key, list(std::iter::repeat_n(row, 128))]);
+            assert!(base::contains_compact_candidate(&call[1]));
+            let result = e.fast_library(&call).unwrap();
+            if decline {
+                assert!(matches!(result, Value::Nil), "{length}");
+            } else {
+                crate::assert_value(&result, "(nil)");
+            }
+        }
+
+        // A plain key and matching first row would otherwise succeed.
+        let rows = list([list([symbol("x"), compact])]);
+        call[1] = list([symbol("x"), rows.clone()]);
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Pair(_)));
+        e.runtime_call("xdr", vec![rows.clone(), rows.clone()]).unwrap();
+        assert!(base::contains_compact_candidate(&call[1]));
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        e.runtime_call("xdr", vec![rows, Value::Nil]).unwrap();
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn opaque_binary_lookup_declines_ambiguous_inputs_without_effects() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let get = evaluate(&mut e, "get");
+        let compact = evaluate(&mut e, r#"(rbel/decimal/from-text "0.5")"#);
+        let rows = list([list([symbol("a"), compact.clone()])]);
+        let mut call = [get, list([symbol("a"), rows.clone()]), Value::Nil, e.globals["globe"].clone()];
+        let location = list([e.globals["smark"].clone(), symbol("loc")]);
+        call[2] = list([list([location])]);
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        call[2] = Value::Nil;
+        let cycle = list([Value::Character('x')]);
+        e.runtime_call("xdr", vec![cycle.clone(), cycle.clone()]).unwrap();
+        for args in [
+            list([compact.clone(), rows.clone()]),
+            list([symbol("a"), list([list([compact.clone()])])]),
+            list([cycle.clone(), rows.clone()]),
+            list([symbol("a"), list([list([cycle.clone(), compact.clone()])])]),
+            list([compact.clone(), cycle.clone()]),
+            list([symbol("a"), Value::pair(symbol("bad"), rows.clone())]),
+            list([symbol("a"), Value::pair(list([symbol("a"), compact]), symbol("bad"))]),
+            list([symbol("a"), rows.clone(), evaluate(&mut e, "id")]),
+            list([Value::Character('Ω'), evaluate(&mut e, "chars")]),
+        ] {
+            call[1] = args;
+            assert!(base::contains_compact_candidate(&call[1]));
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        }
+        e.runtime_call("xdr", vec![cycle, Value::Nil]).unwrap();
+        let source = r#"(let rows (list (list 'a (rbel/decimal/from-text "0.5")))
+                          (let events (list nil)
+                            (list (id (car rows) (get 'b rows (fn (k v) (xdr events (list k v)))))
+                                  (cdr events)
+                                  (onerr 'caught (get 'a (cons 'bad rows)))
+                                  (dyn = (fn args nil) (get 'a rows)))))"#;
+        crate::assert_value(&evaluate(&mut e, source), "(t (a b) caught nil)");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn opaque_binary_lookup_requires_live_public_and_private_definitions() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for helper in ["=", "find", "some", "rbel/plain-key"] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let mut other = Evaluator::for_stdin_document().unwrap();
+            let row = list([symbol("a"), text_value(&"x".repeat(600))]);
+            let call = [evaluate(&mut e, "get"), list([symbol("a"), list([row])]), Value::Nil, e.globals["globe"].clone()];
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Pair(_)));
+            let cell = if helper == "rbel/plain-key" {
+                let Value::Closure(private) = &e.globals[helper] else { unreachable!() };
+                private.body.clone()
+            } else {
+                evaluate(&mut e, &format!("(get '{helper} globe id)"))
+            };
+            other.runtime_call("xdr", vec![cell, Value::Nil]).unwrap();
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "{helper}");
+        }
     }
 
     #[test]

@@ -387,19 +387,42 @@ impl CharacterGuard {
             }
             true
         }
+        // A pair may be reached both through code and through data, even
+        // when it has a single owner. Keep exact addresses for this call.
+        // Slots are never evicted, so a collision always follows the same
+        // probes into the overflow set.
+        const DATA_BITS: u32 = 9;
+        const DATA_SLOTS: usize = 1 << DATA_BITS;
+        fn first_visit(pair: &Rc<Pair>, slots: &mut [usize], overflow: &mut HashSet<usize>) -> bool {
+            let address = Rc::as_ptr(pair) as usize;
+            // Use the high bits of a multiplicative hash for aligned addresses.
+            let hash = (address as u64).wrapping_mul(0x9e3779b97f4a7c15);
+            let start = (hash >> (64 - DATA_BITS)) as usize;
+            for offset in 0..4 {
+                let slot = &mut slots[(start + offset) & (DATA_SLOTS - 1)];
+                if *slot == address { return false; }
+                if *slot == 0 { *slot = address; return true; }
+            }
+            overflow.insert(address)
+        }
         let Some(bel_globals) = self.scan_bindings() else { return false };
         // Both binding maps are immutable for this inspection. Keep the
         // current entries for this walk only, never for the next call.
         let watched = [self.expected.get("get"), self.expected.get("gets"),
             globals.get("get"), globals.get("gets")];
+        let blocked = |value: &Value| matches!(value, Value::Primitive(super::Primitive::FastLibrary))
+            || identical(value, &self.table)
+            || watched.iter().any(|entry| entry.is_some_and(|v| identical(v, value)));
         let mut pending = vec![(source.clone(), false, HashSet::new()), (arguments.clone(), false, HashSet::new())];
-        let mut data_seen = HashSet::new();
+        let mut data_seen = vec![0usize; DATA_SLOTS];
+        let mut overflow = HashSet::new();
         let mut closure_seen = HashSet::new();
         let mut global_seen = HashSet::new();
-        for _ in 0..LIMIT {
+        let mut remaining = LIMIT;
+        while remaining > 0 {
+            remaining -= 1;
             let Some((value, expression, bound)) = pending.pop() else { return true };
-            if identical(&value, &self.table)
-                || watched.iter().any(|entry| entry.is_some_and(|v| identical(v, &value))) { return false; }
+            if blocked(&value) { return false; }
             match value {
                 Value::Symbol(name) if expression && !bound.contains(&name) => {
                     if matches!(name.as_ref(), "get" | "gets" | "chars" | "apply" | "bel" | "eval") { return false; }
@@ -419,13 +442,13 @@ impl CharacterGuard {
                     pending.push((closure.body.clone(), true, local));
                 }
                 Value::Pair(pair) if !expression => {
-                    if !data_seen.insert(Rc::as_ptr(&pair)) { continue; }
-                    let (head, tail) = pair.borrow().clone();
+                    if !first_visit(&pair, &mut data_seen, &mut overflow) { continue; }
+                    let (head, tail) = &*pair.borrow();
                     // Only a literal can introduce a closure in data. Match
                     // the exact remaining arity without building a vector
                     // and a cycle set for every suffix of an ordinary list.
-                    if matches!(&head, Value::Symbol(name) if name.as_ref() == "lit") {
-                        if let Some([Value::Symbol(kind), lexical, parameters, body]) = super::base::fields(&tail) {
+                    if matches!(head, Value::Symbol(name) if name.as_ref() == "lit") {
+                        if let Some([Value::Symbol(kind), lexical, parameters, body]) = super::base::fields(tail) {
                             if kind.as_ref() == "clo" {
                                 let mut local = HashSet::new();
                                 if !names(parameters, &mut local) { return false; }
@@ -436,7 +459,16 @@ impl CharacterGuard {
                             }
                         }
                     }
-                    pending.push((head, false, bound.clone())); pending.push((tail, false, bound));
+                    // Data never reads the enclosing lexical scope. Only a
+                    // pair or closure can enqueue more work. Charge each leaf
+                    // its original visit and check even atomic lookup aliases.
+                    if matches!(head, Value::Pair(_) | Value::Closure(_)) {
+                        pending.push((head.clone(), false, HashSet::new()));
+                    } else {
+                        if remaining == 0 || blocked(head) { return false; }
+                        remaining -= 1;
+                    }
+                    pending.push((tail.clone(), false, bound));
                 }
                 Value::Pair(pair) => {
                     let Some(parts) = fields(Value::Pair(pair.clone()), 256) else { return false };
@@ -462,7 +494,6 @@ impl CharacterGuard {
                         for item in parts { pending.push((item, true, bound.clone())); }
                     }
                 }
-                Value::Primitive(super::Primitive::FastLibrary) => return false,
                 _ => {}
             }
         }
@@ -853,6 +884,26 @@ mod tests {
         cell.borrow_mut().1 = Value::pair(guard.table.clone(), tail.clone());
         assert!(!guard.region_avoids_lookup(&source, &tail, &globals));
         cell.borrow_mut().1 = Value::Nil;
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    #[test]
+    fn region_data_walk_charges_leaves_and_rechecks_atomic_aliases() {
+        let (guard, _, _, _) = fixture();
+        let mut globals = super::super::GlobalBindings::default();
+        // The arguments cost 2*n + 3 visits (each list cell and head,
+        // the terminator, the root and the repeated suffix). The literal
+        // and its body add two for LIMIT - 1. An ordinary list adds three.
+        let suffix = list([Value::Character('x')]);
+        let tail = Value::list((0..(LIMIT / 2 - 4)).map(|_| Value::Character('y')), suffix.clone());
+        let shared = Value::pair(suffix, tail);
+        let source = crate::Reader::new("(lit clo nil nil nil)").read_one().unwrap();
+        assert!(guard.region_avoids_lookup(&source, &shared, &globals));
+        assert!(!guard.region_avoids_lookup(&list([Value::Nil]), &shared, &globals));
+        globals.insert("gets".into(), Value::Character('x'));
+        assert!(!guard.region_avoids_lookup(&source, &shared, &globals));
+        let primitive = list([Value::Primitive(super::super::Primitive::FastLibrary)]);
+        assert!(!guard.region_avoids_lookup(&Value::Nil, &primitive, &globals));
     }
 
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]

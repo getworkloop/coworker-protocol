@@ -245,6 +245,37 @@
       (and (pair value) (id (car value) (car text))
            (rbel/equal-to-text (cdr value) (cdr text)))))
 
+; A table can repeat a single long string by alias. Bound validation and
+; comparison to 64 characters per row, even on an early mismatch. Longer,
+; cyclic and non-text pairs keep the public equality operation.
+(def rbel/short-key-text (text fuel)
+  (if (no text) t
+      (and fuel (pair text) (char (car text)))
+      (rbel/short-key-text (cdr text) (cdr fuel))))
+
+(def rbel/plain-key (key)
+  (or (id (type key) 'symbol) (char key)
+      (rbel/short-key-text key "................................................................")))
+
+; In a default get, find passes only the car of each row to equality.
+; Return the original first row, even if its cdr contains a compact number
+; or points back into the table. Nil declines and (nil) reports a miss.
+(def rbel/first-key-entry (key entries)
+  (if (no entries) (list nil)
+      (pair (car entries))
+      (let row (car entries)
+        (let candidate (car row)
+          (if (and (or (pair key) (atom candidate)) (rbel/plain-key candidate))
+              (if (if (pair key) (rbel/equal-to-text candidate key) (id candidate key))
+                  (list row)
+                  (rbel/first-key-entry key (cdr entries))))))))
+
+; The library bridge supplies exactly two operands from a sealed call.
+(def rbel/opaque-binary-call (operator first second)
+  (if (and (id operator 'get) (rbel/plain-key first)
+           (rbel/finite-spine second second) (proper second))
+      (rbel/first-key-entry first second)))
+
 (def rbel/gets-text-entry (text entries)
   (if (no entries) (list nil)
       (and (pair entries) (pair (car entries)))

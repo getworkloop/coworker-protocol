@@ -201,6 +201,47 @@ mod tests {
     }
 
     #[test]
+    fn supplied_predicate_returns_the_same_first_suffix_as_mem() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        if base::aot::has_generated_native_entries() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            for name in ["rbel/region-id-suffix", "rbel/region-row-suffix",
+                         "rbel/region-character-rows", "rbel/region-character-suffix"] {
+                let Value::Closure(helper) = &e.globals[name] else { panic!("{name}") };
+                assert!(helper.aot.get().is_some(), "{name}");
+            }
+        }
+
+        let key = read("(same)");
+        let items = list([read("(same)"), key.clone(), Value::Nil, key.clone()]);
+        let row = Value::pair(Value::Surrogate(0xd800), symbol("opaque"));
+        let rows = list([read(r"(\a)"), row.clone(), row]);
+        for (predicate, items, keys) in [
+            ("id", items, [key, Value::Nil, read("(same)")]),
+            ("caris", rows, [Value::Surrogate(0xd800), Value::Character('a'), Value::Character('b')]),
+        ] {
+            let check = e.runtime_call("rbel/region-supplied-predicate",
+                vec![symbol("mem"), items.clone(), symbol(predicate)]).unwrap();
+            for key in keys {
+                let reference = e.runtime_call("mem",
+                    vec![key.clone(), items.clone(), e.globals[predicate].clone()]).unwrap();
+                let answer = e.call(check.clone(), vec![key], &Scope::default(), 0).unwrap();
+                let [found] = fields(&answer).expect("a miss must still be boxed");
+                assert!(identical(&reference, &found));
+            }
+        }
+    }
+
+    #[test]
+    fn supplied_predicate_declines_invalid_rows_even_after_a_match() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for items in [r"((\a) bad)", r"((\a) (sym))", r"((\a) . bad)"] {
+            let answer = e.runtime_call("rbel/region-supplied-callback",
+                vec![symbol("mem"), Value::Character('a'), read(items), symbol("caris")]).unwrap();
+            assert!(matches!(answer, Value::Nil), "{items}");
+        }
+    }
+
+    #[test]
     fn supplied_branch_preserves_fresh_lists_and_opaque_tails() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let (mut e, mut call) = fixture();
