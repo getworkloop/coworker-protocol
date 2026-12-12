@@ -40,6 +40,7 @@ rbel/reader-ok rbel/reader-error rbel/reader-skip-comment rbel/reader-skip rbel/
 rbel/reader-more rbel/reader-done rbel/reader-accept rbel/reader-open rbel/reader-in-list rbel/reader-dispatch
 rbel/reader-step rbel/reader-iterate rbel/reader-form
 rbel/sort-length-count rbel/sort-key rbel/sort-insert-key rbel/sort-values rbel/sort-keyed rbel/sort-known-keys
+rbel/countdown-start rbel/countdown-step rbel/countdown-equal
 rbel/unary-cut rbel/unary-product rbel/unary-divmod rbel/unary-gcd rbel/canonical-count rbel/normalized-real
 rbel/checked-real-part rbel/floor-real rbel/mod-real rbel/compiled-real-add rbel/compiled-real-divide rbel/compiled-real-operation rbel/compiled-real-order
 """.split())
@@ -87,7 +88,11 @@ tail_regions = {
 }
 region_globals = {"err", "rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "rbel/integer/native-equal", "rbel/integer/contains-candidate", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
 optimizer_helpers = {"bootstrap-reduce-join", "bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
-region_helpers = frozenset("""public-region-root public-region-callees public-region-binding-prefix public-region-subject public-region-residual public-region-compact-bind public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-leading-check public-region-fixed-pattern public-region-owned-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
+region_globals.update({"rbel/countdown-start", "rbel/countdown-step", "rbel/countdown-equal"})
+region_helpers = frozenset("""
+public-region-countdown public-region-countdown-bridge public-region-countdown-operand
+public-region-countdown-form public-region-countdown-forms
+public-region-root public-region-callees public-region-binding-prefix public-region-subject public-region-residual public-region-compact-bind public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-leading-check public-region-fixed-pattern public-region-owned-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
@@ -1200,7 +1205,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/base.bel': '46e502413784f525056710991672da2b056e11fca3fcdf5d129caf522d7ccaa6',
     'areas/rbel/bel.rbel.md': '572501e28e2436ad141f9a77f5b66d4bc68a083e8d10df29d236dffd4c9283a7',
     'areas/rbel/bootstrap-reference-overrides.bel': '70a30677fcd58307ad5ef2c3680884c77f573f75234c9e1cd1cd2b709b22862e',
-    'areas/rbel/bootstrap-arithmetic.bel': 'e68f1e401e64b5e7bf1265a83cd1952a68249a355f2601107fafc65ec2ac1019',
+    'areas/rbel/bootstrap-arithmetic.bel': '7fd90d4a04514b823de454e87b0b102a71972255737cbf8f43ef8904b4bd775c',
     'areas/rbel/bootstrap-assignment.bel': '834ba6f96745c81f05fde6b2349df7d24bd4f4ee9e5d0b9040d1c6b9e4a7df8c',
     'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
     'areas/rbel/bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
@@ -1217,7 +1222,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-words.bel': '7372855cfe23d940416cae9b0c50a10db291557dba13fa48ce8b38b9762c1312',
     'areas/rbel/cli.rbel.md': 'e055a2cbf2447dc1eb531bd6dceda9f7dd8d54d238173a9a829c80cdccd19c45',
     'areas/rbel/public-optimizer.bel': '13e38af42bb2ef739b24bdfafdb0c636aa95d6fe4fff505d9ede22c954fcd96d',
-    'areas/rbel/public-regions.bel': '5cd6d04c4a62a200bc00baaafbdcf65ef0b4c715e4678c022fecd2e464d77d8e',
+    'areas/rbel/public-regions.bel': '7368fb7cc174856b331cf6d2ea10f76d8c0797e23e6d604c1601a904974bd2da',
     'areas/rbel/rbel.rbel.md': 'ad6ec0323bafce785817912b7021355faaf2a0820d07f5ea404f697ef4a49616',
     'areas/rbel/repl-reader.rbel.md': '27d39f8973c28d2e55e4290299ecddb9c574faf95ec5ce6862a565530141db92',
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',

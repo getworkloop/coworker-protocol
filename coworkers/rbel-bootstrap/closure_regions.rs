@@ -818,8 +818,9 @@ impl Evaluator {
         // stays in the reference evaluator. Reject before allocating a cache entry.
         // Only the root may have a checked leading pattern. Keep the original
         // pattern in the dependency walk, cache key and Bel lowering.
+        let checked_root = preparation.checked_root.take();
         Admission::names(
-            preparation.checked_root.take().as_ref().unwrap_or(params),
+            checked_root.as_ref().unwrap_or(params),
             &mut Vec::new(),
             &mut 128,
             self.globals.get("vmark")?,
@@ -868,7 +869,8 @@ impl Evaluator {
             let (dependencies, referenced) = dependencies(self, params, body, &names, binding)?;
             let captures = list(names.iter().map(|name| Value::Symbol(name.clone())));
             let compiled =
-                base::aot::make_region(self, source.clone(), params.clone(), body.clone(), captures, globe.clone());
+                base::aot::make_region(self, source.clone(), params.clone(), body.clone(),
+                                       captures, globe.clone(), checked_root.is_some());
             let (target, callees, bridges) = match compiled {
                 Some((target, callees, bridges)) => (Some(target), callees, bridges),
                 None => (None, Value::Nil, Value::Nil),
@@ -2257,4 +2259,149 @@ mod tests {
         crate::assert_value(&error_test_eval(&mut e, "(let payload (list 'complex '(nested data)) (dyn lock t (dyn err (fn (message) (id message payload)) ((fn (x) (err x)) payload))))"), "t");
     }
 
+}
+
+#[cfg(test)]
+mod typed_countdown_tests {
+    use super::*;
+
+    fn evaluator() -> Evaluator {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        e.protect_bundled_compiler();
+        e
+    }
+
+    fn evaluate(e: &mut Evaluator, text: &str) -> Value {
+        let form = crate::document_repl::read_one(e, text).unwrap();
+        e.evaluate_bel(form).unwrap_or_else(|error| panic!("{text}: {error}"))
+    }
+
+    // Inspect the actual prepared target, including the private helpers.
+    // A successful public replay alone would also produce the right result.
+    fn countdown_lowered(e: &mut Evaluator, call: &[Value; 4]) -> bool {
+        fn contains(expr: &Value, helper: &Value) -> bool {
+            let Value::Pair(pair) = expr else { return identical(expr, helper) };
+            let fields = pair.borrow();
+            contains(&fields.0, helper) || contains(&fields.1, helper)
+        }
+        let pattern = e.checked_traversal_pattern(&call[0], &call[1], &call[3]).unwrap();
+        let Value::Closure(target) = e.prepare_public_root(&call[0], &call[3], &[], Some(pattern)).unwrap()
+            else { panic!("expected a compiled traversal") };
+        ["rbel/countdown-start", "rbel/countdown-step", "rbel/countdown-equal"]
+            .iter().all(|name| contains(&target.body, &e.globals[*name]))
+    }
+
+    #[test]
+    fn lowers_non_tail_and_tail_calls_but_keeps_escaping_numbers() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = evaluator();
+        evaluate(&mut e, "(def region-hop (k|whole rows) (if (= k 1) rows (region-hop (- k 2) (cdr rows))))");
+        evaluate(&mut e, "(def region-show (k|whole rows) (if (= k 0) nil (join k (region-show (- k 1) rows))))");
+        let three = evaluate(&mut e, "3");
+        let tail = list([symbol("b")]);
+        let rows = Value::pair(symbol("a"), tail.clone());
+        let mut call = [evaluate(&mut e, "first"), list([three.clone(), rows]), Value::Nil, e.globals["globe"].clone()];
+        assert!(countdown_lowered(&mut e, &call));
+        crate::assert_value(&e.fast_library(&call).unwrap(), "((a b))");
+        call[0] = evaluate(&mut e, "region-hop");
+        assert!(countdown_lowered(&mut e, &call));
+        let [suffix] = base::fields(&e.fast_library(&call).unwrap()).unwrap();
+        assert!(identical(&suffix, &tail));
+        call[0] = evaluate(&mut e, "region-show");
+        assert!(!countdown_lowered(&mut e, &call));
+        let [result] = base::fields(&e.fast_library(&call).unwrap()).unwrap();
+        let [initial, _, _] = base::fields(&result).unwrap();
+        assert!(identical(&initial, &three));
+        crate::assert_value(&evaluate(&mut e, "(eif msg (region-hop 2 '(a b)) msg nil)"), "mistype");
+    }
+
+    #[test]
+    fn reads_edited_literals_and_rejects_noncanonical_steps() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = evaluator();
+        evaluate(&mut e, "(def region-skip (k|whole xs) (if (= k 0) xs (region-skip (- k 2) (cdr xs))))");
+        let args = list([evaluate(&mut e, "4"), evaluate(&mut e, "'(a b c d e)")]);
+        let call = [evaluate(&mut e, "region-skip"), args, Value::Nil, e.globals["globe"].clone()];
+        assert!(countdown_lowered(&mut e, &call));
+        crate::assert_value(&e.fast_library(&call).unwrap(), "((c d e))");
+        let [_, _, _, _, body] = base::fields(&call[0]).unwrap();
+        let body = match base::fields(&body) {
+            Some([tag, _, inner]) if identical(&tag, &symbol("rbel/source-body")) => inner,
+            _ => body,
+        };
+        let [_, test, _, recur] = base::fields(&body).unwrap();
+        let [_, subtraction, _] = base::fields(&recur).unwrap();
+        let set_literal = |e: &mut Evaluator, form: &Value, numerator: Value| {
+            let [_, _, number] = base::fields(form).unwrap();
+            let [_, _, Value::Pair(real), _] = base::fields(&number).unwrap() else { unreachable!() };
+            let slot = real.borrow().1.clone();
+            e.runtime_call("xar", vec![slot, numerator]).unwrap();
+        };
+        set_literal(&mut e, &subtraction, list([symbol("t")]));
+        crate::assert_value(&e.fast_library(&call).unwrap(), "((e))");
+        set_literal(&mut e, &test, list([symbol("t")]));
+        crate::assert_value(&e.fast_library(&call).unwrap(), "((d e))");
+        set_literal(&mut e, &subtraction, list([symbol("bad")]));
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    fn typed_countdown_rechecks_step_body_shared_with_another_evaluator() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = evaluator();
+        let mut other = evaluator();
+        let args = list([evaluate(&mut e, "1"), list([symbol("a"), symbol("b")])]);
+        let call = [evaluate(&mut e, "first"), args, Value::Nil, e.globals["globe"].clone()];
+        assert!(countdown_lowered(&mut e, &call));
+        crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
+
+        let Value::Closure(step) = &e.globals["rbel/countdown-step"] else { unreachable!() };
+        other.runtime_call("xar", vec![step.body.clone(), symbol("quote")]).unwrap();
+        assert!(e.trusted_bundled_dependencies_current());
+        assert!(!e.library_definitions_current());
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    fn rechecks_private_helpers_after_warmup() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for edit_body in [false, true] {
+            let mut e = evaluator();
+            let args = list([evaluate(&mut e, "1"), list([symbol("a")])]);
+            let call = [evaluate(&mut e, "first"), args, Value::Nil, e.globals["globe"].clone()];
+            assert!(countdown_lowered(&mut e, &call));
+            crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
+            // Invalidating compiler dependencies also disables the entire
+            // compiled reader. Isolate the public evaluation of the same form.
+            let form = crate::document_repl::read_one(&mut e, "(first 1 '(a))").unwrap();
+            let before = e.compiler_dependencies();
+            let original = e.globals["rbel/countdown-equal"].clone();
+            let edited = if edit_body {
+                let Value::Closure(step) = e.globals["rbel/countdown-step"].clone() else { unreachable!() };
+                let Value::Pair(body) = &step.body else { unreachable!() };
+                let head = body.borrow().0.clone();
+                e.runtime_call("xar", vec![step.body.clone(), symbol("quote")]).unwrap();
+                Some((step.body.clone(), head))
+            } else {
+                e.globals.insert("rbel/countdown-equal".into(), Value::Primitive(Primitive::Id));
+                None
+            };
+            assert_ne!(before, e.compiler_dependencies());
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+
+            // Reattach ordinary compiled execution for the public call.
+            // Restoration cannot renew the trusted image seal, so the typed
+            // traversal must still decline even with the original helpers.
+            if let Some((body, head)) = edited {
+                e.runtime_call("xar", vec![body, head]).unwrap();
+            } else {
+                e.globals.insert("rbel/countdown-equal".into(), original);
+            }
+            e.activate_bundled_compiler(false);
+            assert_eq!(e.bundled_compiler.as_ref().unwrap().dependencies, Some(e.compiler_dependencies()));
+            assert!(!e.trusted_bundled_dependencies_current());
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+            crate::assert_value(&e.evaluate_bel(form).unwrap(), "(a)");
+        }
+    }
 }

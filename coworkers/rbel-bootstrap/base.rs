@@ -2475,7 +2475,7 @@ impl Evaluator {
                         if plan.dependencies == self.compiler_dependencies()
                             && (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
                         {
-                            if let Some(result) = (plan.code)(self, &arguments)? {
+                            if let Some(result) = plan.execute(self, &closure, &arguments, &mut machine)? {
                                 machine.recycle_operands(arguments);
                                 step = result;
                                 continue;
