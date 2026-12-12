@@ -1,0 +1,12 @@
+{"expression": "(std/json/decode \"\\\"a\\\"\")", "output": "\"a\"\n"}
+{"expression": "(std/json/decode \"\\\"abc\\\\n\\\\t\\\\r\\\\b\\\\f\\\\\\\\\\\\\\\"\ud83d\ude00\\\"\")", "output": "\"abc\n\t\n\b\f\\\\\\\"\ud83d\ude00\"\n"}
+{"expression": "(list (all std/json/reader/control-character? (map car (first 32 chars))) (std/json/reader/control-character? (car (nth 33 chars))) (std/json/reader/control-character? \\\ud83d\ude00))", "output": "(t nil nil)\n"}
+{"expression": "(onerr 'invalid (std/json/reader/string (list (car \"\\\"\") (car (nth 1 chars)) (car \"\\\"\"))))", "output": "invalid\n"}
+{"expression": "(dyn chars (list (list \\a)) (std/json/reader/control-character? \\a))", "output": "t\n"}
+{"expression": "(dyn first (fn (n rows) (list (list \\z))) (std/json/reader/control-character? \\z))", "output": "t\n"}
+{"expression": "(dyn std/json/reader/string-character (fn (text) (list \\x (cdr text))) (std/json/reader/string \"\\\"a\\\"\"))", "output": "(\"x\" nil)\n"}
+{"expression": "(dyn std/json/reader/control-character? (fn (c) nil) (std/json/reader/string \"\\\"a\\\"\"))", "output": "(\"a\" nil)\n"}
+{"expression": "(onerr 'invalid (std/json/decode \"\\\"bad\\\\q\\\"\"))", "output": "invalid\n"}
+{"expression": "(onerr 'incomplete (std/json/decode \"\\\"a\"))", "output": "incomplete\n"}
+{"expression": "(std/json/decode \"{\\\"a\\\":true,\\\"b\\\":null,\\\"a\\\":false}\")", "output": "((\"a\" nil) (\"b\" nil))\n"}
+{"expression": "(std/json/decode \"[{\\\"a\\\":true}, {\\\"b\\\":false}]\" (list (std/json/schema/types/array)))", "output": "(((\"a\" t)) ((\"b\" nil)))\n"}

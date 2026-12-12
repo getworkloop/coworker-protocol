@@ -28,7 +28,9 @@
 ; A rejected representation or location uses the reference typed call.
 (def rbel/whole-count (n)
   (let u (cadr (caddr n))
-    (and (rbel/finite-spine u u) (proper u) (all [id _ t] u)
+    ; Once finite, the count itself supplies enough fuel to check
+    ; both the final nil and every unary digit in one traversal.
+    (and (rbel/finite-spine u u) (rbel/printable-count u u)
          (pair n) (id (car n) 'lit)
          (pair (cdr n)) (id (cadr n) 'num)
          (pair (cddr n)) (pair (cdr (cddr n))) (no (cdr (cdr (cddr n))))

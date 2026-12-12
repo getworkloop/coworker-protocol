@@ -1,0 +1,18 @@
+{"expression": "(list (+) (+ 0) (+ 1) (+ 32) (+ 1 2) (+ 1 2 3))", "output": "(0 0 1 32 3 6)\n"}
+{"expression": "(list (+ -1) (+ 1/2) (+ -3/4) (+ 3+2i))", "output": "(-1 1/2 -3/4 3+2i)\n"}
+{"expression": "(list (- 1) (- 32 1) (- 1 32) (- 1 1) (- 2 0) (- 2 1 1))", "output": "(-1 31 -31 0 2 0)\n"}
+{"expression": "(let x 32 (list (= (+ x) x) (id (+ x) x) (id (+ x) (+ x))))", "output": "(t nil nil)\n"}
+{"expression": "(let x 1 (let result (+ x) (list (id (caddr (numr result)) i1) (id (cadr (numr result)) i1))))", "output": "(t t)\n"}
+{"expression": "(let x 32 (let y (+ x) (xar (cadr (numr x)) nil) (= y 32)))", "output": "t\n"}
+{"expression": "(let x 32 (let y (+ x) (xar (cadr (numr y)) nil) (= x 32)))", "output": "t\n"}
+{"expression": "(onerr 'caught (+ 'invalid))", "output": "caught\n"}
+{"expression": "(dyn + (fn args 'rebound) (+ 1))", "output": "rebound\n"}
+{"expression": "(dyn + (fn args 0) (- 32 1))", "output": "0\n"}
+{"expression": "(dyn inv (fn args 0) (- 32 1))", "output": "32\n"}
+{"expression": "(dyn buildnum (fn args 4) (+ 32))", "output": "4\n"}
+{"expression": "(dyn foldr (fn args 4) (+ 32))", "output": "4\n"}
+{"expression": "(let x + (do (set + (fn args 7)) (list (+ 1) (x 1))))", "output": "(7 1)\n"}
+{"expression": "(let slot (cddr (cddr first)) (xar slot '(list (list \\a))) (onerr 'caught (std/json/decode \"\\\"a\\\"\")))", "output": "caught\n"}
+{"expression": "(onerr 'caught (dyn whole (fn args nil) (std/json/decode \"\\\"a\\\"\")))", "output": "caught\n"}
+{"expression": "(onerr 'caught (dyn snap (fn args '(one bad-tail)) (std/json/decode \"\\\"a\\\"\")))", "output": "caught\n"}
+{"expression": "(nom (let slot (cddr (cddr +))\n         (let saved (car slot)\n           (xar slot '(quote replaced))\n           (let answer (+ 1) (xar slot saved) answer))))", "output": "\"replaced\"\n"}

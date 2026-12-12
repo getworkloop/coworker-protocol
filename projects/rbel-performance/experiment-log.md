@@ -3660,3 +3660,90 @@ improved 0.27%. Correctness took 85.82 s against 84.14 s on main.
 No repeatable regression above 10% or new miss. Keep the early
 parameter check. The [record](results/json-callbacks/README.md)
 includes all rechecks and smaller slowdowns.
+
+## December 12. Rebuild merged main after PR #206
+
+Merge 2 of 5 before independent review. [PR #206](https://github.com/getworkloop/coworker-protocol/pull/206)
+passed all three GitHub checks. The GitHub-verified squash commit
+a0d10cf84b9fb5b2f31f3b0648e443bac03f9478 matched the tested tree
+bcbeaead exactly. A clean default [suite](results/json-counts/main/suite.txt)
+on Apple arm64 with Rust 1.100.0 passed five times with median 85.93 s.
+All 130 classifications held, including 107 within target. No slowdown
+above 10%. Reader paste measured 0.420 ms and bootstrap closure 148 ns.
+The rebuilt native PGO binary has SHA-256
+`2dae9d33622b8edd55eb067f8299896bef9aec86d637dbe85f2aa0a588343230`.
+
+The full response measured [2,707.552 ms with the schema](results/json-counts/main/thread-start.txt)
+and [2,692.052 ms without it](results/json-counts/main/thread-start-plain.txt).
+The [scaling probes](results/json-counts/main/decode-scaling.txt) still
+show about 11 ms per additional Boolean field. The [prefix](results/json-counts/main/string-costs.txt)
+cost 5.49 ms per string, and the [counter probes](results/json-counts/main/counters.txt)
+showed a type check of 28.99 µs at 32. Checking the same prefix over
+a short list took 5.62 ms, close to the full table at 5.55 ms.
+
+## December 12. Check unary integer cells with the existing Bel traversal
+
+On a0d10cf8 the recursive prefix calls whole on each counter value.
+After ruling out cycles, the private numeric validator checks a
+proper spine, then invokes a predicate on each cell. The existing
+Bel printable-count helper checks both properties in one traversal.
+Pass the same finite spine as the fuel. Keep cycle detection, the
+live unit and imaginary tests, original cells and public fallback.
+Test malformed cells, dotted tails, cycles, zero, negative and
+fractional inputs, mutation, and indexing identity.
+
+Expect a 3–6% gain on the original one-character JSON decode.
+Use the same grouped comparison as PR #206, in groups of three
+fresh alternating process pairs on the unchanged micro document.
+Require 2% or twice median absolute variation in five fresh A/A
+groups, whichever is higher. Require 4/5 screen and 8/10 fresh
+confirmation groups, then full response, scaling, parity, suite and
+regression checks. Compare the counter separately for diagnosis.
+
+The five [grouped A/A samples](results/json-counts/unary/grouped-noise.jsonl)
+varied by 0.78% in absolute median. Use 2% as the threshold for both stages.
+
+The numeric and library filter passed 55 tests, the printer filter
+passed 14, and the new identity, mutation and cycle test passed again
+with compilation disabled. Checked the printer semantics with the
+updated source digest, all six fingerprint tests, 18 decoder cases
+and ten native comparisons including rendering and indexing. The
+[screen](results/json-counts/unary/screen.jsonl) improved 4.09%
+in five of five groups. The [counter check](results/json-counts/unary/counter.jsonl)
+fell from 28.4 to 14.2 µs. Confirm with 30 fresh pairs in ten
+groups. Recheck every suite slowdown over 10% and any new miss
+with ten fresh alternating pairs of the original document.
+
+[Confirmation](results/json-counts/unary/confirm.jsonl) improved
+4.02%, from 8.713 to 8.349 ms. Eight of the ten groups improved.
+The [schema-checked response](results/json-counts/unary/response.jsonl)
+gained 0.65%, below the threshold for a separate claim. All 40
+three-way CLI comparisons and ten native PTY comparisons matched.
+The [trial record](results/json-counts/README.md) includes the smaller
+scaling regressions and input-specific results.
+
+All five correctness runs passed. There were no new misses. Recheck
+integer comparison, character deduplication and word tokenization with
+the full original microsecond document. Recheck the 3.47% slowdown
+on a list of objects with ten fresh pairs of the scaling document.
+
+[Ten micro pairs](results/json-counts/unary/micro-repeat.jsonl)
+put integer comparison 2.88% faster. Tokenization slowed 8.35%.
+Deduplication slowed 18.24% with six slower pairs, and decimal
+reading slowed 10.24% with nine slower pairs. Their median absolute
+changes were 18.24% and 11.72%. Use the [protocol](experiment-protocol.md)
+for noisy samples. Group ten fresh alternating pairs at a time, with
+five A/A groups then ten A/B groups for the entire same document.
+A repeatable slowdown above 10% with at least eight slower groups and
+A/A variation below 10% rejects the candidate. Investigate ambiguous
+outcomes before merging. [The list of objects](results/json-counts/unary/scaling-repeat.jsonl)
+gained 1.88% across ten fresh pairs.
+
+**Confirmed.** Over ten [fresh groups](results/json-counts/unary/micro-grouped-repeat.jsonl),
+deduplication improved 0.60% and decimal reading slowed 1.88%.
+[Baseline variation](results/json-counts/unary/micro-grouped-noise.jsonl)
+was 1.70% and 0.49% respectively. The largest grouped slowdown was
+4.36% on eight-item append. The [five-run suite](results/json-counts/unary/suite.txt)
+kept all classifications. Correctness took 85.38 s against 85.93 s,
+paste took 0.419 ms and bootstrap closure 148 ns. No slowdown over
+10% repeated. Retain the private Bel traversal change.

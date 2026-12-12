@@ -3033,6 +3033,32 @@ mod tests {
     }
 
     #[test]
+    fn whole_count_preserves_the_live_spine_and_declines_invalid_digits() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let mut check = |digits: &Value| {
+            let unit = list([symbol("t")]);
+            let real = list([symbol("+"), digits.clone(), unit.clone()]);
+            let zero = list([symbol("+"), Value::Nil, unit]);
+            let value = list([symbol("lit"), symbol("num"), real, zero]);
+            evaluator.runtime_call("rbel/whole-count", vec![value]).unwrap()
+        };
+        crate::assert_value(&check(&Value::Nil), "(nil)");
+        let digits = list([symbol("t"), symbol("t")]);
+        assert!(identical(&car(&check(&digits)).unwrap(), &digits));
+        let Value::Pair(last) = cdr(&digits).unwrap() else { unreachable!() };
+        last.borrow_mut().0 = symbol("other");
+        crate::assert_value(&check(&digits), "nil");
+        last.borrow_mut().0 = symbol("t");
+        last.borrow_mut().1 = symbol("dotted");
+        crate::assert_value(&check(&digits), "nil");
+        last.borrow_mut().1 = digits.clone();
+        let cyclic = check(&digits);
+        last.borrow_mut().1 = Value::Nil;
+        crate::assert_value(&cyclic, "nil");
+        assert!(identical(&car(&check(&digits)).unwrap(), &digits));
+    }
+
+    #[test]
     fn checked_real_part_declines_cyclic_counts_before_unbounded_traversal() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let count = Value::pair(symbol("t"), Value::Nil);
