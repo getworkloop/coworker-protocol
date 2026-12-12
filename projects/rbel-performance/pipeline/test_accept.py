@@ -69,6 +69,10 @@ class AcceptanceTest(unittest.TestCase):
     def test_local_success_is_separate_from_certification(self):
         result = self.verify()
         self.assertTrue(result["local_passed"])
+        self.assertEqual(self.build.call_args.args[2:],
+                         ("--prebuilt", self.out / "tests", self.out / "native"))
+        self.assertEqual(result["tests_sha256"], digest(self.out / "tests"))
+        self.assertIn("Comparison and rechecks", result["stage_seconds"])
         self.assertEqual(result, json.loads((self.out / "local.json").read_text()))
         self.assertEqual(len(result["secondary"]), len(accept.FOCUS))
         self.assertEqual(len(result["comparison"]["changes_pct"]), 131)
@@ -77,6 +81,23 @@ class AcceptanceTest(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.verify()
         self.primary.assert_called_once()
+
+    def test_single_run_timing_and_report(self):
+        self.suite = "Correctness (one run): 86.00 s\n" + self.suite[self.suite.index("Target tier"):]
+        result = self.verify()
+        self.assertTrue(result["local_passed"])
+        self.assertEqual(result["correctness"], {"seconds": 86})
+        self.assertEqual((self.out / "suite.txt").read_text(), self.suite)
+        self.assertIn("One full correctness run took 86.00 s", (self.out / "report.md").read_text())
+
+    def test_replaced_test_binary_cannot_pass(self):
+        def modify(*args):
+            (self.out / "tests").write_bytes(b"replaced")
+            return {"cli": 65}
+        self.wasm.side_effect = modify
+        with self.assertRaisesRegex(ValueError, "binary changed"):
+            self.verify()
+        self.assertFalse((self.out / "local.json").exists())
 
     def test_failed_screen_retains_report_and_skips_expensive_checks(self):
         self.primary.return_value.update(passed=False, confirmation={})

@@ -26,7 +26,12 @@ class LauncherModes(unittest.TestCase):
                          root / "areas/rbel/stub.bel",
                          root / "projects/cwp-launch/examples/document-edit/trace.rbel.md"):
                 path.write_text("fixture\n")
-            for name in ("train.sh", "SHA256SUMS", "training-zero-nano.rbel.md", "training.rbel.md"):
+            fixtures = root / "areas/rbel/benchmark-fixtures"
+            fixtures.mkdir()
+            for name in ("read-text-one.txt", "read-text-small.txt"):
+                (fixtures / name).write_text("fixture")
+            for name in ("train.sh", "SHA256SUMS", "training-zero-nano.rbel.md",
+                         "training.rbel.md", "training-text.rbel.md"):
                 (pgo / name).write_text("fixture\n")
             build = bootstrap / "build.sh"
             build.write_text('''#!/bin/sh
@@ -73,6 +78,15 @@ esac
                 self.assertEqual(result.stdout, "t\n")
                 self.assertEqual(len(builds.read_text().splitlines()), expected_builds)
 
+            supplied = root / "suite binary"
+            supplied.write_text("#!/bin/sh\necho supplied\n")
+            supplied.chmod(0o755)
+            args = [str(launcher), "--benchmark-prebuilt", str(supplied)]
+            result = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout, "supplied\n")
+            supplied.unlink()
+            self.assertNotEqual(subprocess.run(args, cwd=root, env=env, capture_output=True).returncode, 0)
+            self.assertFalse(builds.exists())
             check(None, 1)
             self.assertEqual(builds.read_text().splitlines(), ["--native-pgo"])
             check("pgo", 1)

@@ -31,6 +31,19 @@ class SuiteTests(unittest.TestCase):
         self.assertNotIn("bel-add-fractions", report["slowdowns_pct"])
         json.dumps(report, allow_nan=False)
 
+    def test_single_correctness_run_and_historical_median(self):
+        tiers = MAIN[MAIN.index("Target tier"):]
+        current = parse_suite("Correctness (one run): 95.00 s\n" + tiers)
+        self.assertEqual(current["correctness"], {"seconds": 95})
+        self.assertEqual(compare_suites(parse_suite(MAIN), current)["regressions"], ["correctness"])
+        self.assertTrue(compare_suites(current, current)["passed"])
+        self.assertTrue(compare_suites(current, parse_suite(MAIN))["passed"])
+        for prefix in ("Correctness (one run): 0.00 s", "Correctness (one run): nan s",
+                       "Run 1: 85.00 s", "Correctness (one run): 95.00 s\nRun 2: 86.00 s",
+                       "Correctness (one run): 95.00 s\ntest result: FAILED"):
+            with self.subTest(prefix=prefix), self.assertRaises(ValueError):
+                parse_suite(prefix + "\n" + tiers)
+
     def test_original_coverage_and_recheck_paths(self):
         original = parse_suite((RESULTS / "9e40623-suite.txt").read_text())
         docs = benchmark_documents()

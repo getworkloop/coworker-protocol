@@ -4,14 +4,23 @@
 Run from any directory; optionally pass an output JSON path. Python 3 and Nix
 are required on macOS or another Unix host with PTY support. No provider runs.
 """
-import os, pty, select, subprocess, time, re, json, pathlib, fcntl, termios, struct, sys, tempfile
+import argparse
+import os, pty, select, subprocess, time, re, json, pathlib, fcntl, termios, struct, tempfile
 root=pathlib.Path(__file__).resolve().parents[2]
-output_path=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else pathlib.Path(tempfile.gettempdir())/"dungeon-repl-timing.json"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("output", type=pathlib.Path, nargs="?",
+                    default=pathlib.Path(tempfile.gettempdir())/"dungeon-repl-timing.json")
+parser.add_argument("--prebuilt", type=pathlib.Path, help="Use the suite's optimized native executable")
+args = parser.parse_args()
+output_path = args.output
+command = ['nix','develop','-c','./coworkers/bin/rbel']
+if args.prebuilt:
+    command.extend(["--benchmark-prebuilt", str(args.prebuilt.resolve(strict=True))])
 folder=root/'projects/cwp-launch/results'
 master,slave=pty.openpty()
 fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',40,120,0,0))
 started=time.perf_counter()
-p=subprocess.Popen(['nix','develop','-c','./coworkers/bin/rbel'],stdin=slave,stdout=slave,stderr=slave,start_new_session=True,cwd=root)
+p=subprocess.Popen(command,stdin=slave,stdout=slave,stderr=slave,start_new_session=True,cwd=root)
 os.close(slave)
 prompt=re.compile(rb'\x1b\[(?:J|2K)rbel (?:example|code|md)> $')
 ansi=re.compile(r'\x1b\[[0-9;?<>]*[A-Za-z]')

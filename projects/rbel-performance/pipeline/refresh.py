@@ -75,10 +75,12 @@ def refresh(out, verified=None):
         if primary not in documents:
             documents.append(primary)
     else:
-        run(out / "suite.log", BOOTSTRAP / "bench.sh")
+        run(out / "test-build.log", BOOTSTRAP / "build.sh", out / "tests", "--test")
+    native_hash = build_native(out)
+    if not reused:
+        run(out / "suite.log", BOOTSTRAP / "bench.sh", "--prebuilt", out / "tests", out / "native")
         extract_suite(out)
         suite_hash = digest(out / "suite.txt")
-    native_hash = build_native(out)
     check_power()
     focus = {}
     for doc in documents:
@@ -99,7 +101,7 @@ def extract_suite(out):
     raw = (out / "suite.log").read_text()
     parse_suite(raw)
     lines = raw.splitlines()
-    times = [s for s in lines if re.match(r"^(Run [1-5]:|Suite median )", s)]
+    times = [s for s in lines if re.match(r"^(Correctness |Run [1-5]:|Suite median )", s)]
     first = next((i for i, s in enumerate(lines) if s.startswith("Target tier ")), len(lines))
     text = "\n".join(times + lines[first:]) + "\n"
     parse_suite(text)

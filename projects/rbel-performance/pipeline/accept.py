@@ -2,6 +2,7 @@
 import json
 from collections import defaultdict
 from pathlib import Path
+from time import monotonic
 
 from .checks import native_checks, rust_checks, wasm_checks
 from .common import (BOOTSTRAP, FOCUS, build_native, check_power, checkout, digest, git,
@@ -78,16 +79,30 @@ def local_run(baseline, out, document, primaries, group_size, hypothesis):
              "document": str(document), "primaries": primaries, "group_size": group_size,
              "hypothesis": hypothesis}
     save(out / "start.json", trial)
+    timings = trial["stage_seconds"] = {}
+    started = monotonic()
+
+    def record_stage(name):
+        nonlocal started
+        now = monotonic()
+        timings[name] = round(now - started, 3)
+        started = now
+
     binary = out / "native"
     base = baseline / "native"
     run(out / "test-build.log", BOOTSTRAP / "build.sh", out / "tests", "--test")
+    trial["tests_sha256"] = digest(out / "tests")
     trial["native_checks"] = rust_checks(out / "tests", out / "rust")
+    record_stage("Test build and focused Rust checks")
     trial["native_sha256"] = build_native(out)
+    record_stage("Native build")
     trial["native_checks"].update(native_checks(base, binary, out / "checks"))
     check_power()
+    record_stage("Native checks")
     print("Calibrating A/A, screening, then confirming", *primaries, flush=True)
     primary = run_pairs(base, binary, document, primaries, out / "primary", group_size)
     check_power()
+    record_stage("Primary measurements")
     trial["thresholds"] = primary["thresholds"]
     trial["screening"] = {k: primary["screening"][k] for k in primaries}
     trial["confirmation"] = {k: primary["confirmation"][k] for k in primaries if primary["confirmation"]}
@@ -102,20 +117,26 @@ def local_run(baseline, out, document, primaries, group_size, hypothesis):
         trial["secondary"][str(doc)] = samples
         check_power()
 
+    record_stage("Secondary measurements")
     wasm = out / "candidate.wasm"
     run(out / "wasm-build.log", BOOTSTRAP / "build.sh", wasm, "--target", "wasm32-wasip1")
     trial["wasm_sha256"] = digest(wasm)
     trial["wasm_checks"] = wasm_checks(base, binary, wasm, out / "wasm")
-    run(out / "suite.log", BOOTSTRAP / "bench.sh")
+    record_stage("Wasm build and checks")
+    run(out / "suite.log", BOOTSTRAP / "bench.sh", "--prebuilt", out / "tests", binary)
+    record_stage("Correctness and five benchmark samples")
     check_power()
     extract_suite(out)
     current = parse_suite((out / "suite.txt").read_text())
+    trial["correctness"] = current["correctness"]
     report = compare_suites(previous, current)
     trial["suite_sha256"] = digest(out / "suite.txt")
     trial["comparison"] = report
     # A new target miss cannot be waived by a favorable repeat.
     trial["recheck"] = recheck(report, trial["secondary"], base, binary, out / "repeat")
-    require(digest(binary) == trial["native_sha256"] and digest(wasm) == trial["wasm_sha256"],
+    record_stage("Comparison and rechecks")
+    require(digest(binary) == trial["native_sha256"] and digest(wasm) == trial["wasm_sha256"]
+            and digest(out / "tests") == trial["tests_sha256"],
             "Candidate binary changed during verification")
     require(checkout() == candidate and validate_base(baseline, candidate) == original,
             "Inputs changed during verification")
@@ -140,7 +161,11 @@ def finish(out, trial, blockers):
         value = "—" if saving is None else f"{1000 * saving:.4f} ms"
         lines.append(f"| `{key}` | {threshold:.2f}% | {summary('screening')} | "
                      f"{summary('confirmation')} | {value} |")
+    lines += ["", "## Local verification time", "", "| Stage | Seconds |", "| --- | ---: |"]
+    lines.extend(f"| {name} | {seconds:.1f} |" for name, seconds in trial["stage_seconds"].items())
     if "comparison" in trial:
+        if "seconds" in trial["correctness"]:
+            lines += ["", f"One full correctness run took {trial['correctness']['seconds']:.2f} s."]
         lines += ["", "## Full suite", "", "See `suite.txt` for all medians and ranges.",
                   "See `local.json` for slower workloads and paired rechecks."]
     lines += ["", "Local checks passed. CI verification is separate." if not blockers
