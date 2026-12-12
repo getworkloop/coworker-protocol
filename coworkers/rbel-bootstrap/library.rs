@@ -489,7 +489,17 @@ impl Evaluator {
         &mut self, name: &Rc<str>, args: &Value, stack: &Value, globe: &Value,
     ) -> Option<Value> {
         let [first, second] = base::fields(args)?;
-        self.branch_forms(stack, globe)?;
+        // Reject altered definitions, location frames, observation and
+        // dynamic shadows before calling the private comparison helper.
+        if !self.stable_embedded_printer_spelling() || !self.library_definitions_current()
+            || !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe)
+            || base::function_observer::active()
+            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
+        {
+            return None;
+        }
+        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
+        self.library.all.expected.get("forms")?;
         let guard = self.character_guard.as_ref()?;
         if guard.is_table(&first) || guard.is_table(&second) || !guard.matches(globe, stack) {
             return None;

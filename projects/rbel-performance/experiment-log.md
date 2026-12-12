@@ -5519,3 +5519,20 @@ and a frozen timing. The last isolated prototype passed all
 4.77% of improvement on one field, below the 10% discovery
 threshold. Set those changes aside. Preserve both failed
 reports and require the same printer precheck on this base.
+
+### December 12. Carry the traversal checks into the standalone change
+
+The Studio's first directbase, directjoin and directproof builds
+all failed before testing. The seven-file change called a helper
+that the branch preview defined. The standalone checkout did not
+contain that helper. The first reference candidate was 94c7a40c.
+Keep the failed logs and give the run no timing credit.
+
+For the next attempt, inline the same conditions in the private
+binary lookup before the virtual table check. Require the live
+global and library identities, the embedded spelling, current
+definitions, an unobserved evaluation, an ordinary stack without
+a location, and presence of the expected form registry. Keep the
+normal dispatch fallback. Include no predicate compiler or change
+to the pending symbol rules. Use the same complete checked response
+primary, controls, regression precheck and parity gates.
