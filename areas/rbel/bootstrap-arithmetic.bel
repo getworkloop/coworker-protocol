@@ -4,6 +4,19 @@
   (if (no count) (list items)
       items (rbel/unary-cut (cdr items) (cdr count))))
 
+; Checked countdown regions pass a private, boxed unary spine. A box
+; containing nil is zero. A missing box signals subtraction underflow
+; and declines the speculative call at the next parameter check.
+(def rbel/countdown-start (n)
+  (list (cadr (car (cddr n)))))
+
+(def rbel/countdown-step (box step)
+  (rbel/unary-cut (car box) (cadr (car (cddr step)))))
+
+(def rbel/countdown-equal (box n)
+  (let rest (rbel/countdown-step box n)
+    (and rest (no (car rest)))))
+
 (def rbel/unary-product (left right result budget)
   (if (no left) (list result)
       (let remaining (rbel/unary-cut budget right)

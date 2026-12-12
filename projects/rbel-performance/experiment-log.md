@@ -4508,3 +4508,141 @@ existing bounded association walk as well. The coordinator targets
 a 15% improvement in late identity lookup with the same two string
 primaries, one pair per group and all original gates. Use the M4
 Max against 371ce045 with the same benchmark and source boundaries.
+
+### Throughput at the second hour, December 12
+
+Between 14:46 and 15:46 Eastern, 14 of 16 additional paired
+Studio screens cleared their discovery floors. This includes
+combinations and rebases. Five wins at 10.00% on the lookup repair
+fell short of its standalone 18.75% noise floor. The implicit
+default trial gained nothing in five pairs. A predicate trial
+failed one stack test. After a correction for a pending symbol
+expression, all 49 selected tests passed. It improved true by
+21.77% in five wins and the complete response by 7.49% in three.
+
+The prepared changes still needed acceptance. Only #211 had landed.
+Across two hours, one merge saved 96.234 ms on the complete
+schema-checked response, or 48.1 ms per elapsed hour. High effort
+went to loop reuse, predicate handling, omitted defaults, compiler
+review, private Bel walks, nested operands and scan bounds. The
+coordinator remained at Max. The work used one Studio for discovery
+and one reference laptop for acceptance. Effort here describes
+reasoning settings, not measured model cost.
+
+### December 12. Clean main after [#212](https://github.com/getworkloop/coworker-protocol/pull/212)
+
+[Verified comparison and fresh measurements](results/json-typed-traversal/README.md)
+cover 345 checked samples after rebuilding 1c0f33b3 on
+the reference M4 Max. The root tree matched 3168d1da. The
+full correctness run passed in 92.37 s. The exact
+verified suite supplied the comparison for the other workloads.
+No project target was lost. All 65 parity cases and CI passed.
+
+The five-sample median of the full 1,785-byte response with schema
+went from 2372.256 to 892.735 ms, a reduction of 1479.521 ms.
+The plain response took 887.959 ms and the notification
+took 23.561 ms. The original nine target count is 0 of 9.
+Clean merged main reached the 1,000 ms checkpoint.
+
+From 13:46:08 through 15:55:35 Eastern, 2.16 hours elapsed.
+The total reduction from 2128b04e is 1575.755 ms, or
+730.3 ms saved per elapsed hour. Individual gains do not add
+linearly. Only clean main measurements count toward this rate.
+
+## December 12. Test list length costs during number reading
+Use the M2 Max and standard builds at 371ce045 for the numeric
+traversal agent at high effort. The prepared ten-digit number took
+about 14 ms without a tail and 73 ms with 1,140 unread characters in
+a preliminary M4 Max probe. The complete response contains three
+large numbers. Test whether the unary arithmetic or list walk in
+the compiled path is repeating work on those tails. Preserve the
+authoritative Bel definitions, public zero and fresh nonzero
+representation, shared cells, live helpers and dynamic bindings.
+Avoid any host implementation of a particular public function.
+Use number-1140 in numeric-suffix.rbel.md with the reader call,
+prepared input and checked output intact. Expect a 40% gain there
+and 5% for the original checked response. Use five A/A pairs then
+five A/B pairs. Require four wins and the larger of 10% or twice
+the median absolute variation. The full response, small inputs and
+identity checks remain guardrails.
+
+## December 12. Remove repeated proof and arithmetic inside counted walks
+On the #212 candidate 24816827 the M4 Max median for control-prefix
+is 1.578 ms. The complete decode still takes 1,953 ms and prepares
+89 control prefixes. Test whether general compilation of a bounded
+countdown in an already admitted pure region can retain the checked
+count in a cheaper form for the duration of the walk. No access to
+public function names or reader-specific shortcuts in the host.
+Keep the checked-in Bel source, fresh output cells and nil behavior,
+all dynamic and live edits, dependency guards, predicate failure and
+fallback on noncanonical numbers. Only optimize the work proved pure.
+The compiler agent uses high effort. Use the M2 Max and reference
+tree for #212 for discovery with the original string-costs.rbel.md
+and control-prefix as primary. Target 70% in five alternating pairs
+after five A/A pairs. Require four wins and the larger of 10% or
+twice the median absolute variation. Expect 5% on the full response
+and 20% on one character. Rebase and repeat before acceptance.
+
+### December 12. Compare private counts and pending addition
+
+On the M2 Max the initial pending-add trial at 371ce045 passed
+15 checks and improved number-1140 by 51.79%. The full checked
+response gained 4.60%. The small inputs were nearly unchanged.
+Keep it for testing alongside the loop and counted walk.
+
+On the code for f81cfbe3 with the loop experiment, compare private
+counts and pending addition singly, then together. Respect the
+limits of discovery with standard builds. Counted walks and
+addition passed 24 targeted tests separately and 27 together.
+Each complete comparison used three pairs with three wins.
+
+| Trial | Control prefix gain | Number with 1,140 remaining gain | Response gain |
+| --- | ---: | ---: | ---: |
+| Countdown | 94.04% | — | 16.71% |
+| Addition | — | 50.80% | 10.26% |
+| Both | 94.07% | 51.22% | 26.89% |
+
+The first shared-edit guard prevented the restored private helper
+test from finishing its public evaluation in 131 s. Stop that
+trial. The reattachment correction in #212 resolved the wait.
+The first version of the recovery logic still failed a shared
+predicate test after reattachment. No timing credit for either.
+
+On ab53d8b3 the combination passed all 54 selected checks including
+two new tests of private arithmetic edits by a second evaluator.
+The primary json-decode-string-1 improved 48.46% in five wins.
+The full response gained 24.83% in three wins, 1353.255 ms to
+1017.235 ms. The [suffix test](results/json-pending/numeric-suffix.rbel.md)
+preserves the public number reader call and checks its whole result.
+
+## December 12. Trial of the two integer paths on the revised compiler
+
+The coordinator will rebase the pending addition and countdown
+experiments onto 3168d1da. The M2 Max will test them together in
+a separate checkout, with raw pairs in the arithmetic6 directory.
+Target 35% on json-decode-string-1 in the original micro document
+and 15% on the complete schema-checked response. Use one pair per
+group. Keep the earlier isolated suffix and countdown probes.
+If the revised compiler lands, use the same code on refreshed
+main and run full M4 Max acceptance before merging this change.
+Require the adjusted floor, four of five wins, eight of ten fresh
+confirmations and every correctness, parity, regression and CI
+check. Retain public data, dispatch, mutations and error behavior.
+
+On the revised compiler at 3168d1da, the two arithmetic changes
+passed the Studio compiler, decode and rebinding tests plus 52
+targeted Rust checks. The one-character primary gained 48.70% in
+five pairs. The complete checked response went from 1,359.521 to
+1,006.917 ms, a 25.98% paired gain in three wins. A separate
+review found no observable change to operand order, source and
+continuation handling, callable identity, edits or count escape.
+
+The full [discovery readings](results/json-pending/discovery/README.md)
+keep the control, paired and complete comparisons separate.
+Extra public calls to first with a count of 600 preserve the result
+(a b) for a two-element list and the expected-pair error on the dotted
+input on both compiled builds. With native compilation disabled,
+the two additional command-line calls did not finish within 24 or
+120 seconds. Do not count the interrupted checks. Compare the
+prepared count through the evaluator without command-line reading
+and keep those results with the next verification.

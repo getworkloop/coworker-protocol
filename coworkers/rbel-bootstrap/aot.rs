@@ -173,6 +173,8 @@ fn named(value: &Value, expected: &str) -> bool {
 }
 
 fn trusted_unit(evaluator: &Evaluator) -> Option<Value> {
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    if !evaluator.library_definitions_current() { return None; }
     if !CANONICAL_PRS_IMAGE_SOURCES || !evaluator.trusted_bundled_dependencies_current() {
         return None;
     }
@@ -192,25 +194,101 @@ fn build_whole(total: usize, unit: Value) -> Value {
     list([symbol("lit"), symbol("num"), real, imaginary])
 }
 
-fn try_whole_add(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
-    const MAX_DIGITS: usize = 4096;
-    let Some(unit) = trusted_unit(evaluator) else { return Ok(None); };
+const MAX_ADD_DIGITS: usize = 4096;
+
+fn whole_sum(args: &[Value]) -> Option<usize> {
     // The right fold ends in zero. Even a single operand therefore
     // produces a fresh number with the same sharing as binary addition.
-    let total = match args {
-        [only] => whole_length(only, MAX_DIGITS),
-        [left, right] => whole_length(left, MAX_DIGITS).and_then(|left| {
-            if let Some(right) = whole_length(right, MAX_DIGITS) {
-                left.checked_add(right).filter(|&value| value <= MAX_DIGITS)
+    match args {
+        [only] => whole_length(only, MAX_ADD_DIGITS),
+        [left, right] => whole_length(left, MAX_ADD_DIGITS).and_then(|left| {
+            if let Some(right) = whole_length(right, MAX_ADD_DIGITS) {
+                left.checked_add(right).filter(|&value| value <= MAX_ADD_DIGITS)
             } else {
-                signed_whole_length(right, MAX_DIGITS, "-")
+                signed_whole_length(right, MAX_ADD_DIGITS, "-")
                     .filter(|&right| right > 0)
                     .and_then(|right| left.checked_sub(right))
             }
         }),
         _ => None,
-    };
-    Ok(total.map(|total| Step::Done(build_whole(total, unit))))
+    }
+}
+
+fn try_whole_add(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    let Some(unit) = trusted_unit(evaluator) else { return Ok(None); };
+    Ok(whole_sum(args).map(|total| Step::Done(build_whole(total, unit))))
+}
+
+// Only cross a pending call whose next (and only) use of the returned value
+// is the very same compiled addition. Read the live closure after the inner
+// operand ran: it could have changed the body, its literals or a binding.
+fn pending_addend(
+    evaluator: &Evaluator, add: &Rc<super::Closure>, frame: &super::Frame, limit: usize,
+) -> Option<usize> {
+    let super::Continuation::Arguments { callable: Value::Closure(call), operands, index } =
+        &frame.continuation else { return None };
+    if frame.depth >= 1900 { return None; }
+    if Rc::ptr_eq(add, call) {
+        // A left operand has already run. An unevaluated right operand
+        // must itself be a self-evaluating numeric literal.
+        return match (operands.as_slice(), *index) {
+            ([_, right], 0) => whole_length(right, limit),
+            ([left, _], 1) => whole_length(left, limit),
+            _ => None,
+        };
+    }
+    // Inline a plain unary closure (fn (x) (+ x K)) or its mirror.
+    // No names from the caller participate in the closure's lookup.
+    if operands.len() != 1 || *index != 0 || call.aot.get().is_some()
+        || call.accumulator.is_some() || call.program.get().is_some()
+    { return None; }
+    let [Value::Symbol(parameter)] = fixed_fields(&call.parameters)? else { return None };
+    let [operator, left, right] = fixed_fields(&call.body)?;
+    if !named(&operator, "+") || parameter.as_ref() == "+" { return None; }
+    let Value::Closure(target) = call.lexical.get("+").or_else(|| evaluator.globals.get("+"))?
+        else { return None };
+    if !Rc::ptr_eq(target, add) { return None; }
+    if named(&left, &parameter) {
+        whole_length(&right, limit)
+    } else if named(&right, &parameter) {
+        whole_length(&left, limit)
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    static FUSED_ADDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+impl Plan {
+    #[inline]
+    pub(super) fn execute(
+        self, evaluator: &mut Evaluator, target: &Rc<super::Closure>, args: &[Value],
+        machine: &mut super::Machine,
+    ) -> Result<Option<Step>> {
+        if !std::ptr::fn_addr_eq(self.code, try_whole_add as Native)
+            || machine.frames.is_empty() || super::function_observer::active()
+            || !matches!(evaluator.globals.get("+"), Some(Value::Closure(add)) if Rc::ptr_eq(add, target))
+        {
+            return (self.code)(evaluator, args);
+        }
+        let Some(unit) = trusted_unit(evaluator) else { return Ok(None); };
+        let Some(mut total) = whole_sum(args) else { return Ok(None); };
+        // Keep intermediate whole numbers scalar until the first consumer
+        // that could observe them. Leave that frame in place: Done restores
+        // its scope and depth and passes it the usual fresh, shared-tail value.
+        while let Some(frame) = machine.frames.last() {
+            let Some(extra) = pending_addend(evaluator, target, frame, MAX_ADD_DIGITS - total)
+                else { break };
+            total += extra;
+            machine.frames.pop();
+            #[cfg(test)]
+            FUSED_ADDS.with(|hits| hits.set(hits.get() + 1));
+        }
+        Ok(Some(Step::Done(build_whole(total, unit))))
+    }
 }
 
 #[inline]
@@ -542,6 +620,7 @@ pub(in super::super) fn make_region(
     body: Value,
     captures: Value,
     globe: Value,
+    checked_traversal: bool,
 ) -> Option<(Value, Value, Value)> {
     let bridges = evaluator.public_region_bridges()?;
     let prefix_helper = region_prefix_helper(evaluator, &captures);
@@ -553,6 +632,7 @@ pub(in super::super) fn make_region(
         super::symbol("t"),
         bridges.clone(),
         prefix_helper.clone(),
+        truth(checked_traversal),
     ]);
     let fuel = list(std::iter::repeat_n(Value::Nil, 512));
     let prepared = PUBLIC_REGION?(
@@ -839,6 +919,129 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, da
         closure.aot.set(admitted.then_some(Plan { dependencies, arity, code }));
     }
     true
+}
+
+#[cfg(test)]
+mod pending_add_tests {
+    use super::*;
+    use super::super::function_observer;
+    use crate::eval::integer_value as num;
+
+    fn enabled() -> bool {
+        !NATIVE.is_empty() && CANONICAL_PRS_IMAGE_SOURCES
+            && std::env::var_os("RBEL_AOT_DISABLE").is_none()
+    }
+
+    fn run(e: &mut Evaluator, form: Value, expected: usize) -> Value {
+        FUSED_ADDS.with(|hits| hits.set(0));
+        let value = e.runtime_form(form).unwrap();
+        assert_eq!(FUSED_ADDS.with(|hits| hits.get()), expected);
+        value
+    }
+
+    #[test]
+    fn repeated_unary_calls_share_only_the_unit() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let items = list(std::iter::repeat_n(symbol("item"), 1150));
+        let form = list([symbol("len"), list([symbol("quote"), items])]);
+        let first = run(&mut e, form.clone(), 1149);
+        let second = run(&mut e, form, 1149);
+        assert_eq!(whole_length(&first, 1150), Some(1150));
+        assert!(!identical(&first, &second));
+        let digits = |n| literal_at(n, "ddada").unwrap();
+        let (mut a, mut b) = (digits(first), digits(second));
+        for _ in 1..1150 {
+            assert!(!identical(&a, &b));
+            a = cdr(&a).unwrap();
+            b = cdr(&b).unwrap();
+        }
+        assert!(identical(&a, &e.globals["i1"]) && identical(&a, &b));
+    }
+
+    #[test]
+    fn nested_additions_in_both_positions_match_observed_execution() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let plus = symbol("+");
+        let offset = list([symbol("rbel-closure"), list([symbol("v")]),
+            list([plus.clone(), num(7), symbol("v")])]);
+        let inner = list([plus.clone(), num(10), num(-2)]);
+        let right = list([plus.clone(), num(4), inner]);
+        let form = list([plus, list([offset, right]), num(3)]);
+        let result = run(&mut e, form.clone(), 3);
+        assert_eq!(whole_length(&result, 22), Some(22));
+        let _scope = function_observer::EvaluationScope::enter(&e.profile_control);
+        function_observer::interactive_start(&e, Value::Nil).unwrap();
+        function_observer::refresh(&e);
+        let observed = run(&mut e, form, 0);
+        function_observer::interactive_stop(&e).unwrap();
+        assert!(same_syntax(&observed, &result));
+    }
+
+    #[test]
+    fn pending_add_rechecks_plus_body_shared_with_another_evaluator() {
+        use super::super::{Continuation, Frame, Machine};
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut other = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(plus) = e.globals["+"].clone() else { unreachable!() };
+        let plan = plus.aot.get().expect("whole addition plan must attach");
+        let args = [num(2), num(3)];
+        // The outer (+ 1 ...) is waiting for the inner (+ 2 3).
+        let pending = || Machine {
+            frames: vec![Frame {
+                continuation: Continuation::Arguments {
+                    callable: Value::Closure(plus.clone()), operands: vec![num(1), Value::Nil], index: 1,
+                },
+                scope: Rc::default(), depth: 0,
+            }],
+            operand_buffers: None, scope: Rc::default(), depth: 1,
+        };
+        let mut machine = pending();
+        let Some(Step::Done(sum)) = plan.execute(&mut e, &plus, &args, &mut machine).unwrap()
+            else { panic!("expected fused addition") };
+        assert_eq!(whole_length(&sum, 6), Some(6));
+        assert!(machine.frames.is_empty());
+
+        other.runtime_call("xar", vec![plus.body.clone(), symbol("quote")]).unwrap();
+        assert!(e.trusted_bundled_dependencies_current());
+        assert!(!e.library_definitions_current());
+        assert!(trusted_unit(&e).is_none());
+        let mut machine = pending();
+        assert!(plan.execute(&mut e, &plus, &args, &mut machine).unwrap().is_none());
+        assert_eq!(machine.frames.len(), 1);
+    }
+
+    #[test]
+    fn live_operands_and_shadowed_calls_stop_fusion() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let read = |s| crate::Reader::new(s).read_one().unwrap();
+        let inner = list([symbol("+"), num(3), num(5)]);
+        let effect = list([symbol("original")]);
+        let write = list([symbol("xar"), list([symbol("quote"), effect.clone()]), num(2)]);
+        let partial = list([symbol("+"), inner.clone(), num(4)]);
+        let result = run(&mut e, list([symbol("+"), partial, write]), 1);
+        assert_eq!(whole_length(&result, 14), Some(14));
+        assert_eq!(whole_length(&car(&effect).unwrap(), 2), Some(2));
+
+        let body = list([symbol("+"), symbol("x"), num(1)]);
+        let wrapper = list([symbol("rbel-closure"), list([symbol("x")]), body.clone()]);
+        let factory = list([symbol("rbel-closure"), list([symbol("+")]), wrapper.clone()]);
+        let shadow = list([factory, read("(rbel-closure (x y) (quote shadow))")]);
+        crate::assert_value(&run(&mut e, list([shadow, inner.clone()]), 0), "shadow");
+
+        let parameter = list([symbol("rbel-closure"), list([symbol("+")]),
+            list([symbol("+"), symbol("+"), num(1)])]);
+        let error = e.runtime_form(list([parameter, inner.clone()])).err().unwrap();
+        assert_eq!(error, "expected a callable value");
+
+        // Replace the operator while its argument is being computed.
+        let change = list([symbol("xar"), list([symbol("quote"), body]), read("(quote id)")]);
+        let value = list([symbol("rbel-branch"), change, inner, Value::Nil]);
+        assert!(matches!(run(&mut e, list([wrapper, value]), 0), Value::Nil));
+    }
 }
 
 #[cfg(test)]

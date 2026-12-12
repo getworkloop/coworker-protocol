@@ -200,6 +200,63 @@
 (def public-region-fixed-pattern (pattern check)
   (if check (join (cadr (car pattern)) (cdr pattern)) pattern))
 
+; Optimize only a checked root. The live traversal proof checks the
+; input and every numeric literal before each invocation, even on template
+; reuse. Match the actual guarded operators in the lowered code. Keep the
+; literal objects in the calls so an edited numerator is read afresh.
+(def public-region-countdown-bridge (name environment)
+  (if (public-plan-current-library-binding name environment)
+      (let live (public-plan-cell name (car environment) (cadr (cddr environment)))
+        (cadr (public-region-entry (cdr live) (car (cdr (cddr (cddr environment)))))))))
+
+(def public-region-countdown-operand (form operator count fuel)
+  (if (and (pair form) (pair (car form)) (id (car (car form)) 'quote)
+           (id (cadr (car form)) operator)
+           (id (cadr form) count) (pair (cddr form)) (no (cdr (cddr form))))
+      (let operand (car (cddr form))
+        (if (public-plan-known-whole (list operand) fuel) operand))))
+
+(def public-region-countdown-forms (forms count equal minus fuel)
+  (if (no forms) (join nil fuel)
+      (let head (public-region-countdown-form (car forms) count equal minus fuel)
+        (if head
+            (let tail (public-region-countdown-forms (cdr forms) count equal minus (cdr head))
+              (if tail (join (join (car head) (car tail)) (cdr tail))))))))
+
+; Only equality and a recursive subtraction may read the counter. Decline
+; if it could escape as data, even through a short-circuit expression.
+(def public-region-countdown-form (form count equal minus fuel)
+  (if (or (no fuel) (id form count) (id form 'rbel-compiled-self)) nil
+      (or (atom form) (id (car form) 'quote)) (join form (cdr fuel))
+      (id (car form) 'rbel-compiled-self)
+        (if (and (id (cadr form) 'rbel-compiled-self) (pair (cdr (cddr form)))
+                 (no (cddr (cddr form))))
+            (let step (public-region-countdown-operand (car (cddr form)) minus count fuel)
+              (if step
+                  (let data (public-region-countdown-form (cadr (cddr form)) count equal minus (cdr fuel))
+                    (if data
+                        (join (list 'rbel-compiled-self 'rbel-compiled-self
+                                    (list (list 'quote rbel/countdown-step) count step)
+                                    (car data))
+                              (cdr data)))))))
+      (id (car form) 'rbel-closure)
+        (let params (cadr form)
+          (if (and (pair params) (id (car params) 'rbel-compiled-discard) (no (cdr params)))
+              (let body (public-region-countdown-form (car (cddr form)) count equal minus (cdr fuel))
+                (if body (join (list 'rbel-closure params (car body)) (cdr body))))))
+      (let literal (public-region-countdown-operand form equal count fuel)
+        (if literal
+            (join (list (list 'quote rbel/countdown-equal) count literal) (cdr fuel))
+            (public-region-countdown-forms form count equal minus (cdr fuel))))))
+
+(def public-region-countdown (pattern prepared environment)
+  (if (and (cadr (cddr (cddr (cddr environment)))) (id (car (cddr (car pattern))) 'whole))
+      (let equal (public-region-countdown-bridge '= environment)
+        (let minus (public-region-countdown-bridge '- environment)
+          (if (and equal minus)
+              (public-region-countdown-form (car prepared) (cadr (car pattern))
+                                            equal minus (cdr prepared)))))))
+
 ; A closed fixed-arity public function can pass its own lowered closure
 ; as a private argument. Guard the body inside the recursive target so each
 ; recursive call checks its own argument. A failed check declines the pure
@@ -212,18 +269,24 @@
                (public-plan-parameters fixed fixed nil fuel))
           (let prepared (public-plan-form body fixed owners environment fuel t)
             (if prepared
-                (let guarded (if check
-                                 (list 'rbel-branch (list (list 'quote check) (car fixed))
-                                       (car prepared)
-                                       (list (list 'quote err) (list 'quote 'mistype)))
-                                 (car prepared))
-                  (if (public-region-contains 'rbel-compiled-self (car prepared) (cdr prepared))
-                      (let target (list 'rbel-closure (join 'rbel-compiled-self fixed) guarded)
-                        (let invoke (join 'rbel-compiled-target (join 'rbel-compiled-target fixed))
-                          (join (list 'rbel-closure fixed
-                                      (list (list 'rbel-closure (list 'rbel-compiled-target) invoke) target))
-                                (cdr prepared))))
-                      (join (list 'rbel-closure fixed guarded) (cdr prepared))))))
+                (let recursive (public-region-contains 'rbel-compiled-self (car prepared) (cdr prepared))
+                  (let walk (if (and recursive check) (public-region-countdown pattern prepared environment))
+                    (let guarded (if check
+                                     (list 'rbel-branch
+                                           (if walk (car fixed) (list (list 'quote check) (car fixed)))
+                                           (if walk (car walk) (car prepared))
+                                           (list (list 'quote err) (list 'quote 'mistype)))
+                                     (car prepared))
+                      (if recursive
+                          (let target (list 'rbel-closure (join 'rbel-compiled-self fixed) guarded)
+                            (let args (if walk
+                                          (join (list (list 'quote rbel/countdown-start) (car fixed)) (cdr fixed))
+                                          fixed)
+                              (let invoke (join 'rbel-compiled-target (join 'rbel-compiled-target args))
+                                (join (list 'rbel-closure fixed
+                                            (list (list 'rbel-closure (list 'rbel-compiled-target) invoke) target))
+                                      (cdr prepared)))))
+                          (join (list 'rbel-closure fixed guarded) (cdr prepared))))))))
           (public-region-function pattern body captures (join nil owners) environment fuel)))))
 
 (def public-region-logical (operands locals owners environment fuel conjunction)

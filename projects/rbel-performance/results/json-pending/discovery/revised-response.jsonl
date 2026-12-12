@@ -1,0 +1,3 @@
+{"order": "AB", "A": {"codex-thread-start-decode": 1.360701875}, "B": {"codex-thread-start-decode": 1.007176}}
+{"order": "BA", "B": {"codex-thread-start-decode": 1.00524525}, "A": {"codex-thread-start-decode": 1.359520667}}
+{"order": "AB", "A": {"codex-thread-start-decode": 1.353068375}, "B": {"codex-thread-start-decode": 1.006917208}}
