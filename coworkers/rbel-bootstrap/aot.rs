@@ -176,21 +176,23 @@ fn build_whole(total: usize, unit: Value) -> Value {
 
 fn try_whole_add(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     const MAX_DIGITS: usize = 4096;
-    let [left, right] = args else { return Ok(None); };
     let Some(unit) = trusted_unit(evaluator) else { return Ok(None); };
-    let Some(total) = whole_length(left, MAX_DIGITS).and_then(|left| {
-        if let Some(right) = whole_length(right, MAX_DIGITS) {
-            left.checked_add(right).filter(|&value| value <= MAX_DIGITS)
-        } else {
-            signed_whole_length(right, MAX_DIGITS, "-")
-                .filter(|&right| right > 0)
-                .and_then(|right| left.checked_sub(right))
-        }
-    })
-    else {
-        return Ok(None);
+    // The right fold ends in zero. Even a single operand therefore
+    // produces a fresh number with the same sharing as binary addition.
+    let total = match args {
+        [only] => whole_length(only, MAX_DIGITS),
+        [left, right] => whole_length(left, MAX_DIGITS).and_then(|left| {
+            if let Some(right) = whole_length(right, MAX_DIGITS) {
+                left.checked_add(right).filter(|&value| value <= MAX_DIGITS)
+            } else {
+                signed_whole_length(right, MAX_DIGITS, "-")
+                    .filter(|&right| right > 0)
+                    .and_then(|right| left.checked_sub(right))
+            }
+        }),
+        _ => None,
     };
-    Ok(Some(Step::Done(build_whole(total, unit))))
+    Ok(total.map(|total| Step::Done(build_whole(total, unit))))
 }
 
 #[inline]
@@ -909,16 +911,22 @@ mod tests {
         let plan = plus.aot.get().expect("whole addition plan must attach");
         let integer = crate::eval::integer_value;
         let unit = e.globals["i1"].clone();
-        for (left, right) in [(0, 0), (1, 0), (0, 1), (21, 4), (1000, 1), (1, -1), (2, -1), (32, -1), (32, -31), (32, -32)] {
-            let arguments = [integer(left), integer(right)];
+        assert_eq!(plan.arity, (1, 2));
+        let binary = [(0, 0), (1, 0), (0, 1), (21, 4), (1000, 1), (1, -1), (2, -1), (32, -1), (32, -31), (32, -32)];
+        let cases = binary.into_iter().map(|(x, y)| (x, Some(y)))
+            .chain([0, 1, 2, 32].into_iter().map(|x| (x, None)));
+        for (left, other) in cases {
+            let mut arguments = vec![integer(left)];
+            if let Some(right) = other { arguments.push(integer(right)); }
+            let right = other.unwrap_or(0);
             let Some(Step::Done(fast)) = (plan.code)(&mut e, &arguments).unwrap() else {
-                panic!("whole addition declined {left} + {right}");
+                panic!("whole addition declined {left}, {other:?}");
             };
             let trust = e.trusted_bundled_dependencies.take();
             let reference = e.runtime_call("+", arguments.to_vec()).unwrap();
             e.trusted_bundled_dependencies = trust;
             assert!(same_syntax(&fast, &reference));
-            if right < 0 {
+            if other.is_none() || right < 0 {
                 let (mut fast_pairs, mut reference_pairs, mut input_pairs) = (Vec::new(), Vec::new(), Vec::new());
                 pairs(&fast, &mut fast_pairs);
                 pairs(&reference, &mut reference_pairs);
@@ -947,6 +955,10 @@ mod tests {
                     assert!(identical(&digits, &unit));
                 }
             }
+        }
+        for args in [vec![], vec![integer(-1)], vec![integer(4097)], vec![symbol("x")],
+                     vec![integer(1), integer(2), integer(3)]] {
+            assert!((plan.code)(&mut e, &args).unwrap().is_none());
         }
         assert!((plan.code)(&mut e, &[integer(-2), integer(3)]).unwrap().is_none());
         assert!((plan.code)(&mut e, &[integer(1), integer(-2)]).unwrap().is_none());

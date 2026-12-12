@@ -1,0 +1,10 @@
+{"order": "AB", "A": {"read-text-single-byte": 0.002042458}, "B": {"read-text-single-byte": 0.002154541}}
+{"order": "BA", "B": {"read-text-single-byte": 0.002106166}, "A": {"read-text-single-byte": 0.002133875}}
+{"order": "AB", "A": {"read-text-single-byte": 0.002065709}, "B": {"read-text-single-byte": 0.002098}}
+{"order": "BA", "B": {"read-text-single-byte": 0.002466125}, "A": {"read-text-single-byte": 0.00228775}}
+{"order": "AB", "A": {"read-text-single-byte": 0.0025215}, "B": {"read-text-single-byte": 0.002444875}}
+{"order": "BA", "B": {"read-text-single-byte": 0.00260125}, "A": {"read-text-single-byte": 0.002237583}}
+{"order": "AB", "A": {"read-text-single-byte": 0.002149084}, "B": {"read-text-single-byte": 0.002439375}}
+{"order": "BA", "B": {"read-text-single-byte": 0.002596541}, "A": {"read-text-single-byte": 0.002648167}}
+{"order": "AB", "A": {"read-text-single-byte": 0.002100084}, "B": {"read-text-single-byte": 0.002231791}}
+{"order": "BA", "B": {"read-text-single-byte": 0.002226333}, "A": {"read-text-single-byte": 0.002215458}}

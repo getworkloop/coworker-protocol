@@ -6,6 +6,8 @@ Make RBel fast enough to use interactively and to run small protocol rules repea
 
 ## Active Targets
 
+See the [performance roadmap](roadmap.md) for the milestones, benchmark IDs and acceptance checks for each family.
+
 Follow the current workload assignments and timing boundaries in the [benchmark tier documentation](../../areas/rbel/benchmark.rbel.md):
 
 - **1 ms target (+1 ms buffer):** REPL submissions and large pastes, graph authorization and authorized resource reads, and prepared public text serialization.
