@@ -182,21 +182,49 @@
                                           (list 'rbel-closure 'rbel-compiled-target (car bound))
                                           (cdr bound)))))))))))))
 
+; For a leading typed parameter the predicate runs in the empty lexical
+; environment. Keep the original pattern for dependency discovery. Only
+; strip a check when the live numeric predicate has its guarded bridge.
+(def public-region-leading-check (pattern environment)
+  (if (and (pair pattern) (pair (car pattern)))
+      (let head (car pattern)
+        (if (and (id (car head) 't) (pair (cdr head))
+                 (pair (cddr head)) (no (cdr (cddr head))))
+            (let test (car (cddr head))
+              (if (and (in test 'whole 'pint 'int 'real 'number)
+                       (public-plan-current-library-binding test environment))
+                  (let live (public-plan-cell test (car environment) (cadr (cddr environment)))
+                    (let bridge (public-region-entry (cdr live) (car (cdr (cddr (cddr environment)))))
+                      (if bridge (cadr bridge))))))))))
+
+(def public-region-fixed-pattern (pattern check)
+  (if check (join (cadr (car pattern)) (cdr pattern)) pattern))
+
 ; A closed fixed-arity public function can pass its own lowered closure
-; as a private argument. Its checked global identity still controls entry.
+; as a private argument. Guard the body inside the recursive target so each
+; recursive call checks its own argument. A failed check declines the pure
+; speculation and lets the public evaluator deliver the original error.
 (def public-region-owned-function (pattern body captures owners environment fuel)
-  (if (and (car owners) (no captures)
-           (public-plan-parameters pattern pattern nil fuel))
-      (let prepared (public-plan-form body pattern owners environment fuel t)
-        (if prepared
-            (if (public-region-contains 'rbel-compiled-self (car prepared) (cdr prepared))
-                (let target (list 'rbel-closure (join 'rbel-compiled-self pattern) (car prepared))
-                  (let invoke (join 'rbel-compiled-target (join 'rbel-compiled-target pattern))
-                    (join (list 'rbel-closure pattern
-                                (list (list 'rbel-closure (list 'rbel-compiled-target) invoke) target))
-                          (cdr prepared))))
-                (join (list 'rbel-closure pattern (car prepared)) (cdr prepared)))))
-      (public-region-function pattern body captures (join nil owners) environment fuel)))
+  (let check (if (and (car owners) (no (cdr owners)) (no captures))
+                 (public-region-leading-check pattern environment))
+    (let fixed (public-region-fixed-pattern pattern check)
+      (if (and (car owners) (no captures)
+               (public-plan-parameters fixed fixed nil fuel))
+          (let prepared (public-plan-form body fixed owners environment fuel t)
+            (if prepared
+                (let guarded (if check
+                                 (list 'rbel-branch (list (list 'quote check) (car fixed))
+                                       (car prepared)
+                                       (list (list 'quote err) (list 'quote 'mistype)))
+                                 (car prepared))
+                  (if (public-region-contains 'rbel-compiled-self (car prepared) (cdr prepared))
+                      (let target (list 'rbel-closure (join 'rbel-compiled-self fixed) guarded)
+                        (let invoke (join 'rbel-compiled-target (join 'rbel-compiled-target fixed))
+                          (join (list 'rbel-closure fixed
+                                      (list (list 'rbel-closure (list 'rbel-compiled-target) invoke) target))
+                                (cdr prepared))))
+                      (join (list 'rbel-closure fixed guarded) (cdr prepared))))))
+          (public-region-function pattern body captures (join nil owners) environment fuel)))))
 
 (def public-region-logical (operands locals owners environment fuel conjunction)
   (if (no fuel) nil
@@ -274,7 +302,10 @@
           (let arguments (public-region-arguments operands (car (cddr bridge)) locals owners environment fuel)
             (if arguments (join (join (list 'quote (cadr bridge)) (car arguments)) (cdr arguments))))
         (and (car owners) (id callable (car owners)))
-          (if (public-plan-parameters (cadr (cddr callable)) operands nil fuel)
+          (if (public-plan-parameters
+                (public-region-fixed-pattern (cadr (cddr callable))
+                    (public-region-leading-check (cadr (cddr callable)) environment))
+                operands nil fuel)
               (let arguments (public-region-arguments operands nil locals owners environment fuel)
                 (if arguments
                     (join (join 'rbel-compiled-self (join 'rbel-compiled-self (car arguments)))
@@ -300,11 +331,14 @@
                   (let arguments (public-plan-arguments operands locals owners environment (cdr function))
                     (if arguments (join (join (car function) (car arguments)) (cdr arguments)))))))))
 
+; A literal operator evaluates to itself before lexical lookup, even when
+; a constructed closure carries a same-named capture. Leave it to Bel.
 (def public-region-application (form locals owners environment fuel tail)
   (let operator (car form)
     (let operands (cdr form)
       (if (or
             (no (id (type operator) 'symbol))
+            (literal operator)
             (and
               (in operator 'let 'or)
               (public-region-shadowed (list 'fn 'list 'scope 'let) locals)))

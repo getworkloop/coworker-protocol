@@ -131,6 +131,7 @@ struct Template {
 // Preparation is per activation. It never enters the reusable template cache.
 // Existing walkers/lowering also have their own per-proof bounds.
 struct Preparation {
+    checked_root: Option<Value>,
     remaining: usize,
     active: HashSet<usize>,
     proved: HashMap<usize, Value>,
@@ -138,6 +139,7 @@ struct Preparation {
 impl Preparation {
     fn new() -> Self {
         Self {
+            checked_root: None,
             remaining: 32,
             active: HashSet::new(),
             proved: HashMap::new(),
@@ -653,6 +655,54 @@ impl Evaluator {
         }
         Some(list(rows))
     }
+    // A closed traversal can use its second parameter as opaque data. Prove
+    // this on live syntax before skipping either conservative argument scan.
+    // Only the checked counter and canonical literals can reach arithmetic,
+    // including on recursive calls. The usual compiler, library and stack
+    // guards still apply. Limit syntax work even on cyclic or shared bodies.
+    pub(super) fn checked_traversal_pattern(
+        &mut self, source: &Value, args: &Value, globe: &Value,
+    ) -> Option<Value> {
+        let [_, _, Value::Nil, params, body] = base::fields(source)? else { return None };
+        let [head, items @ Value::Symbol(_)] = base::fields(&params)? else { return None };
+        let [tag, count @ Value::Symbol(_), Value::Symbol(_)] = base::fields(&head)? else { return None };
+        if !identical(&tag, &symbol("t")) || identical(&count, &items)
+            || !self.trusted_bundled_dependencies_current() { return None; }
+        let [actual, _] = base::fields(args)?;
+        base::aot::whole_length(&actual, 4096)?;
+        let number = |v: &Value| identical(v, &count) || base::aot::whole_length(v, 4096).is_some();
+        let mut pending = vec![body];
+        for _ in 0..128 {
+            let Some(expr) = pending.pop() else { return Some(list([count, items])) };
+            if matches!(expr, Value::Nil) || identical(&expr, &items) || identical(&expr, &count) {
+                continue;
+            }
+            let form = bounded_list(expr, 4)?;
+            let [operator @ Value::Symbol(name), operands @ ..] = form.as_slice() else { return None };
+            if identical(operator, &count) || identical(operator, &items) { return None; }
+            match (name.as_ref(), operands) {
+                ("rbel/source-body", [_, body]) => pending.push(body.clone()),
+                ("if", [_, _, _]) | ("and" | "or" | "join" | "cons", [_, _])
+                | ("no" | "car" | "cdr", [_]) => pending.extend_from_slice(operands),
+                ("=" | "-", [a, b]) if number(a) && number(b) => {}
+                (_, [next, data]) => {
+                    let Value::Pair(cell) = self.public_cell(operator, globe)? else { return None };
+                    if !identical(&cell.borrow().1, source)
+                        || association(operator, self.globals["forms"].clone()).is_some()
+                        || association(operator, self.library.all.expected.get("forms")?.clone()).is_some()
+                    { return None; }
+                    let [minus, n, step] = base::fields(next)?;
+                    if !identical(&minus, &symbol("-")) || identical(&minus, &count) || identical(&minus, &items)
+                        || !identical(&n, &count) || base::aot::whole_length(&step, 4096)? == 0
+                    { return None; }
+                    pending.push(data.clone());
+                }
+                _ => return None,
+            }
+        }
+        None
+    }
+
     pub(super) fn pure_public_closure(&mut self, source: &Value, globe: &Value) -> Option<Value> {
         self.pure_public_closure_with_shadows(source, globe, &[])
     }
@@ -662,6 +712,12 @@ impl Evaluator {
         globe: &Value,
         shadows: &[Rc<str>],
     ) -> Option<Value> {
+        self.prepare_public_root(source, globe, shadows, None)
+    }
+
+    pub(super) fn prepare_public_root(
+        &mut self, source: &Value, globe: &Value, shadows: &[Rc<str>], checked_root: Option<Value>,
+    ) -> Option<Value> {
         let current = super::super::character_guard::region_syntax_revision();
         let observed = self.library.regions.observed_syntax_revision.replace(current);
         if observed.is_some_and(|old| old != current) {
@@ -670,7 +726,9 @@ impl Evaluator {
             self.syntax_revision += 1;
             self.public_syntax_revision += 1;
         }
-        self.prepare_public_region(source, globe, shadows, &mut Preparation::new())
+        let mut preparation = Preparation::new();
+        preparation.checked_root = checked_root;
+        self.prepare_public_region(source, globe, shadows, &mut preparation)
     }
 
     fn prepare_public_region(
@@ -711,6 +769,33 @@ impl Evaluator {
         Some(value)
     }
 
+    // Bind (fn (item) (f item key)) once per activation. Only a canonical
+    // bridge with an omitted third callback may take this path. The caller
+    // has already filtered these rows for the current dynamic environment.
+    fn bind_region_second(
+        &mut self, params: &Value, body: &Value, captures: &HashMap<Rc<str>, Value>, bridges: &Value,
+    ) -> Option<Value> {
+        if !self.trusted_printer_image || !self.trusted_bundled_dependencies_current() {
+            return None;
+        }
+        let parameters = bounded_list(params.clone(), 1)?;
+        let [Value::Symbol(item)] = parameters.as_slice() else { return None };
+        let parts = bounded_list(body.clone(), 3)?;
+        let [Value::Symbol(f), Value::Symbol(first), Value::Symbol(key)] = parts.as_slice()
+            else { return None };
+        if first != item || f == item || key == item || matches!(key.as_ref(), "t" | "o" | "apply") {
+            return None;
+        }
+        let public = captures.get(f)?;
+        let key = captures.get(key)?;
+        let row = association(public, bridges.clone())?;
+        let fields = bounded_list(row, 4)?;
+        let [_, guarded, Value::Symbol(callback), _] = fields.as_slice() else { return None };
+        if callback.as_ref() != "third" { return None; }
+        let (_, target) = self.library.targets.get(&(address(public) as *const super::super::super::Pair))?;
+        self.runtime_call("rbel/region-bind-second", vec![target.clone(), guarded.clone(), key.clone()]).ok()
+    }
+
     fn prepare_public_region_body(
         &mut self,
         source: &Value,
@@ -731,8 +816,10 @@ impl Evaluator {
         bounded_list(params.clone(), 128)?;
         // Generated uninterned variables belong to macro execution, which
         // stays in the reference evaluator. Reject before allocating a cache entry.
+        // Only the root may have a checked leading pattern. Keep the original
+        // pattern in the dependency walk, cache key and Bel lowering.
         Admission::names(
-            params,
+            preparation.checked_root.take().as_ref().unwrap_or(params),
             &mut Vec::new(),
             &mut 128,
             self.globals.get("vmark")?,
@@ -827,6 +914,8 @@ impl Evaluator {
         {
             return None;
         }
+        // Require the Bel lowerer's admission before binding any captured
+        // operator. In particular literal operators never use lexical lookup.
         let target = entry.target.clone()?;
         let dispatched = entry.dispatched;
         let callees = entry.callees.clone();
@@ -847,6 +936,9 @@ impl Evaluator {
                 if !shadows.iter().any(|name| flags & dynamic_flag(name) != 0) {
                     bridges = super::entry(row, bridges);
                 }
+            }
+            if let Some(bound) = self.bind_region_second(params, body, &captures, &bridges) {
+                return Some(bound);
             }
             let mut seen = HashSet::new();
             for name in callees {
@@ -886,6 +978,146 @@ mod tests {
         e.protect_bundled_compiler();
         e
     }
+    fn evaluate(e: &mut Evaluator, text: &str) -> Value {
+        let form = crate::document_repl::read_one(e, text).unwrap();
+        e.evaluate_bel(form).unwrap_or_else(|error| panic!("{text}: {error}"))
+    }
+
+    #[test]
+    fn typed_traversal_admits_live_table_and_preserves_element_identity() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = evaluator();
+        evaluate(&mut e, "(def region-take (k|whole rows) (if (no rows) nil (if (= k 0) nil (join (car rows) (region-take (- k 1) (cdr rows))))))");
+        let count = evaluate(&mut e, "32");
+        let chars = evaluate(&mut e, "chars");
+        let args = list([count, chars.clone()]);
+        assert!(base::contains_compact_candidate(&args));
+        for name in ["first", "region-take"] {
+            let source = evaluate(&mut e, name);
+            let call = [source, args.clone(), Value::Nil, e.globals["globe"].clone()];
+            assert!(e.checked_traversal_pattern(&call[0], &args, &call[3]).is_some(), "{name} proof");
+            let mut previous = Value::Nil;
+            for _ in 0..2 {
+                let [mut result] = base::fields(&e.fast_library(&call).unwrap()).expect("typed region must execute");
+                assert!(!identical(&result, &previous));
+                previous = result.clone();
+                let mut input = chars.clone();
+                for _ in 0..32 {
+                    assert!(!identical(&result, &input));
+                    let (Value::Pair(out), Value::Pair(row)) = (result, input) else { panic!("{name} prefix") };
+                    assert!(identical(&out.borrow().0, &row.borrow().0));
+                    result = out.borrow().1.clone();
+                    input = row.borrow().1.clone();
+                }
+                assert!(matches!(result, Value::Nil));
+            }
+        }
+    }
+
+    #[test]
+    fn typed_traversal_rechecks_predicates_operators_and_recursion() {
+        let mut e = evaluator();
+        evaluate(&mut e, "(def region-hop (n|whole xs) (if xs (region-hop (- n 2) (cdr xs)) nil))");
+        for (text, expected) in [
+            ("(eif msg (region-hop 1 '(a)) msg nil)", "mistype"),
+            ("(eif msg (first -1 nil) msg nil)", "mistype"),
+            ("(eif msg (first 1) msg nil)", "underargs"),
+            ("(eif msg (first 1 nil nil) msg nil)", "overargs"),
+            ("(dyn whole (fn (x) nil) (eif msg (first 1 '(a)) msg nil))", "mistype"),
+            ("(dyn - (fn (a b) 0) (first 2 '(a b)))", "(a)"),
+            // The public and macro also calls cons to construct executable
+            // syntax during whole. Change only the traversal's data call.
+            ("(let original cons
+                (dyn cons (fn args (if (id (car args) 'region-row) 'changed (apply original args)))
+                     (first 1 '(region-row))))", "changed"),
+            ("(onerr 'caught (first 2 '(a . tail)))", "caught"),
+        ] {
+            crate::assert_value(&evaluate(&mut e, text), expected);
+        }
+        evaluate(&mut e, "(set saved-prefix first)");
+        evaluate(&mut e, "(set first (fn (n xs) 'replacement))");
+        crate::assert_value(&evaluate(&mut e, "(saved-prefix 2 '(a b))"), "(a . replacement)");
+    }
+
+    #[test]
+    fn typed_traversal_rechecks_live_bindings_and_in_place_body_edits() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = evaluator();
+        let source = evaluate(&mut e, "first");
+        let args = list([evaluate(&mut e, "1"), list([symbol("a"), symbol("b")])]);
+        let globe = e.globals["globe"].clone();
+        let call = [source.clone(), args, Value::Nil, globe.clone()];
+        for name in ["whole", "snap", "-", "=", "or", "no", "cons", "car", "cdr", "first"] {
+            crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
+            let cell = association(&symbol(name), globe.clone()).unwrap();
+            let prior = value_for(&symbol(name), globe.clone()).unwrap();
+            e.runtime_call("xdr", vec![cell.clone(), symbol("replacement")]).unwrap();
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "{name} rebound");
+            e.runtime_call("xdr", vec![cell, prior]).unwrap();
+        }
+        let mut body_cell = source;
+        for _ in 0..4 {
+            let Value::Pair(cell) = body_cell else { unreachable!() };
+            body_cell = cell.borrow().1.clone();
+        }
+        e.runtime_call("xar", vec![body_cell, symbol("xs")]).unwrap();
+        crate::assert_value(&evaluate(&mut e, "(first 1 '(a b))"), "(a b)");
+    }
+
+    #[test]
+    fn typed_traversal_rechecks_edited_predicates_after_warmup() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = evaluator();
+        evaluate(&mut e, "(def take-check (k|whole xs) xs)");
+        let source = evaluate(&mut e, "take-check");
+        let zero = evaluate(&mut e, "0");
+        let args = list([zero, list([symbol("a")])]);
+        let call = [source.clone(), args, Value::Nil, e.globals["globe"].clone()];
+        crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
+        let [_, _, _, params, _] = base::fields(&source).unwrap();
+        let [predicate, _] = base::fields(&params).unwrap();
+        let Value::Pair(pattern) = predicate else { unreachable!() };
+        let Value::Pair(tail) = pattern.borrow().1.clone() else { unreachable!() };
+        let slot = tail.borrow().1.clone();
+        e.runtime_call("xar", vec![slot, symbol("pint")]).unwrap();
+        crate::assert_value(&evaluate(&mut e, "(eif msg (take-check 0 '(a)) msg nil)"), "mistype");
+    }
+
+    #[test]
+    fn typed_traversal_keeps_cycles_and_compact_elements_opaque() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = evaluator();
+        let source = evaluate(&mut e, "first");
+        let count = evaluate(&mut e, "2");
+        let element = evaluate(&mut e, r#"(rbel/integer/from-text "9007199254740993")"#);
+        assert!(base::contains_compact_candidate(&element));
+        let cycle = list([element.clone()]);
+        let Value::Pair(cell) = &cycle else { unreachable!() };
+        cell.borrow_mut().1 = cycle.clone();
+        let mut call = [source, list([count.clone(), cycle.clone()]), Value::Nil, e.globals["globe"].clone()];
+        let result = e.fast_library(&call).unwrap();
+        cell.borrow_mut().1 = Value::Nil;
+        let [prefix] = base::fields(&result).expect("opaque input");
+        let [a, b] = base::fields(&prefix).unwrap();
+        assert!(identical(&a, &element) && identical(&b, &element));
+        call[1] = list([element, cycle]);
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        let parse = |text| crate::Reader::new(text).read_one().unwrap();
+        call[1] = list([count, Value::Nil]);
+        for text in [
+            "(lit clo nil ((t n whole) . xs) xs)",
+            "(lit clo nil ((t n whole) (o xs)) xs)",
+            "(lit clo nil ((t n whole extra) xs) xs)",
+            "(lit clo nil ((t n whole) xs) (= n xs))",
+            "(lit clo nil ((t n whole) xs) (get n xs))",
+            "(lit clo nil ((t n whole) xs) (xar xs n))",
+            "(lit clo ((whole . nil)) ((t n whole) xs) xs)",
+        ] {
+            call[0] = parse(text);
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "{text}");
+        }
+    }
+
     #[test]
     fn non_tail_recursion_keeps_results_and_live_bindings() {
         let mut e = evaluator();
@@ -1519,6 +1751,75 @@ mod tests {
         let caris = value_for(&symbol("caris"), globe).unwrap();
         assert!(e.call(target, vec![caris, retained, symbol("retain"), callback], &Scope::default(), 0).is_err());
         crate::assert_value(&e.evaluate_bel(symbol("region-optional-callback-events")).unwrap(), "(nil)");
+    }
+
+    #[test]
+    fn captured_binary_callback_follows_live_keys_rows_and_functions() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        let function = super::entry(symbol("f"), value_for(&symbol("caris"), globe.clone()).unwrap());
+        let key = super::entry(symbol("key"), symbol("b"));
+        let source = public(list([symbol("item")]), crate::Reader::new("(f item key)").read_one().unwrap(),
+            list([function.clone(), key.clone()]));
+        let row = Value::pair(symbol("a"), symbol("tail"));
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        if e.trusted_printer_image && e.trusted_bundled_dependencies_current() {
+            let Value::Closure(bound) = &target else { panic!("expected bound callback") };
+            assert!(bound.lexical.get("key").is_some_and(|value| identical(value, &symbol("b"))));
+            assert!(bound.lexical.get("rbel-region-bridges").is_none());
+        }
+        let invoke = |e: &mut Evaluator, target: &Value, item| {
+            e.call(target.clone(), vec![item], &Scope::default(), 0)
+        };
+        crate::assert_value(&invoke(&mut e, &target, row.clone()).unwrap(), "nil");
+        e.runtime_call("xar", vec![row.clone(), symbol("b")]).unwrap();
+        crate::assert_value(&invoke(&mut e, &target, row.clone()).unwrap(), "t");
+        let number = crate::Reader::new("(lit num foreign integer (foreign-integer nil))").read_one().unwrap();
+        assert!(invoke(&mut e, &target, list([symbol("b"), number])).is_err());
+
+        e.runtime_call("xdr", vec![key.clone(), Value::Nil]).unwrap();
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        crate::assert_value(&invoke(&mut e, &target, Value::Nil).unwrap(), "nil");
+        crate::assert_value(&invoke(&mut e, &target, list([Value::Nil])).unwrap(), "t");
+        crate::assert_value(&invoke(&mut e, &target, row.clone()).unwrap(), "nil");
+
+        e.runtime_call("xdr", vec![key, list([symbol("b")])]).unwrap();
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        crate::assert_value(&invoke(&mut e, &target, list([list([symbol("b")])])).unwrap(), "t");
+        e.runtime_call("xdr", vec![function, value_for(&symbol("begins"), globe.clone()).unwrap()]).unwrap();
+        let target = e.pure_public_closure(&source, &globe).unwrap();
+        crate::assert_value(&invoke(&mut e, &target, row).unwrap(), "t");
+    }
+
+    #[test]
+    fn captured_binary_callback_declines_literal_operators_before_dispatch() {
+        let mut e = evaluator();
+        let globe = e.globals["globe"].clone();
+        for name in ["t", "o", "apply"] {
+            let text = format!("(list 'lit 'clo (list (join '{name} caris) (join 'k 'a)) '(x) '({name} x k))");
+            let source = error_test_eval(&mut e, &text);
+            assert!(e.pure_public_closure(&source, &globe).is_none(), "{name}");
+            if name != "apply" {
+                let call = crate::Reader::new(&format!("({text} '(a))")).read_one().unwrap();
+                assert_eq!(e.evaluate_bel(call).err().as_deref(), Some("Bel evaluator: cannot-apply"));
+            }
+        }
+        let result = error_test_eval(&mut e,
+            "((list 'lit 'clo (list (join 'apply caris) (join 'k '(a a))) '(x) '(apply x k)) id)");
+        crate::assert_value(&result, "t");
+    }
+
+    #[test]
+    fn captured_binary_callback_preserves_suffix_and_dynamic_effect_order() {
+        let mut e = evaluator();
+        let mut evaluate = |text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
+        crate::assert_value(&evaluate("(let rows '((a) (b) (c)) (id (mem 'b rows caris) (cdr rows)))"), "t");
+        evaluate("(set region-mem-events (join nil nil))");
+        let result = evaluate("(dyn caris (fn (row key)
+            (do (xdr region-mem-events (join (car row) (cdr region-mem-events))) (id (car row) key)))
+            (mem 'b '((a) (b) (c)) caris))");
+        crate::assert_value(&result, "((b) (c))");
+        crate::assert_value(&evaluate("(cdr region-mem-events)"), "(b a)");
     }
 
     #[test]

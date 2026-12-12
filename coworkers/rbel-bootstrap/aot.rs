@@ -128,7 +128,7 @@ fn unary_length(mut digits: Value, limit: usize) -> Option<usize> {
     None
 }
 
-fn whole_length(value: &Value, limit: usize) -> Option<usize> {
+pub(in crate::eval) fn whole_length(value: &Value, limit: usize) -> Option<usize> {
     signed_whole_length(value, limit, "+")
 }
 
@@ -4652,6 +4652,25 @@ mod literal_dispatch_probe_tests {
         slot.borrow_mut().0 = symbol("symbol");
         e.runtime_form(parse("(rbel-bind 'oktoparm (rbel-closure (pattern) nil))")).unwrap();
         assert!(try_dispatch_applylit(&mut e, &invocation).unwrap().is_none());
+    }
+
+    #[test]
+    fn typed_traversal_dispatch_leaves_queued_threads_in_control() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let count = crate::document_repl::read_one(&mut e, "32").unwrap();
+        let table = e.evaluate_bel(symbol("chars")).unwrap();
+        let source = e.evaluate_bel(symbol("first")).unwrap();
+        let globe = e.globals["globe"].clone();
+        let mut call = [source, list([count, table]), Value::Nil, Value::Nil, Value::Nil,
+            list([Value::Nil, globe.clone()])];
+        let Some(Step::Call(target, _)) = try_dispatch_applylit(&mut e, &call).unwrap()
+            else { panic!("expected a typed traversal") };
+        assert!(identical(&target, &e.globals["mev"]));
+        call[5] = list([list([symbol("queued")]), globe]);
+        let Some(Step::Call(target, _)) = try_dispatch_applylit(&mut e, &call).unwrap()
+            else { panic!("expected the original typed call") };
+        assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
     }
 
     #[test]

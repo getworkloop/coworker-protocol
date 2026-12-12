@@ -4212,3 +4212,79 @@ larger of 2% or twice A/A variation across five baseline pairs,
 four of five screening wins and eight of ten fresh confirmation wins
 with swapped locations. Run all reference, regression, parity and CI
 checks before merging. Report the other two trials separately.
+
+## December 12. Compare typed traversal and callback binding together
+
+Use the M2 Max with standard builds at 2128b04e to test the loop,
+callback and compact scan patches separately and in combination.
+The loop trial lost a test when replacing every cons also changed
+the code constructed by the and macro. Replacing just the traversal
+call isolated its dynamic behavior. All seven checks passed. It gained
+44% on the one-character case in five pairs and 15.55% on the full
+checked response in three. The callback trial gained 11.90% on
+ordinary-string-113 and 7.18% on that response. After review reject
+literal operators before lexical lookup and cover warm predicate edits.
+
+The combined loop and callback build passed eleven focused tests and
+the compiler, decoder and rebinding checks. It gained 45.44% on
+json-decode-string-1 and 14.67% on ordinary-string-113 with five
+wins each. Its full response took 3,006.30 ms against 3,852.58 ms,
+a paired 21.98% gain in three of three comparisons. The separate
+compact scan trial gained 3.96% on the long string alone. Adding it
+to the batch gained 3.19% on the long string, with three full response
+pairs at 2,980.83 ms versus 3,852.21 ms for the base. Drop the extra
+scan change given the small marginal benefit.
+
+Recheck the two remaining patches on top of the exact tree for #211
+on the Studio, including five baseline and five trial pairs. Expect
+30% on json-decode-string-1, 10% on ordinary-string-113 and 15% on
+the schema response. Preserve opaque arguments, mutable row and list
+identity, recursive predicates, live definitions and error delivery.
+Only qualify a refreshed main comparison for acceptance.
+
+## December 12. Establish the new reference after #211
+
+[PR #211](https://github.com/getworkloop/coworker-protocol/pull/211)
+merged as 371ce045 at 14:12 Eastern. [Saved evidence](results/json-handoff/README.md)
+includes the pre-merge samples, rechecks, 130-workload suite and merged
+measurements. The one-character input beat the 3.08% floor by gaining
+11.60% over five wins and 14.09% over ten confirmation wins. The
+paired reduction for the checked response was 4.32%, or 106.82 ms,
+with five wins. All reference, Wasm and repository checks passed.
+
+The verified and merged Git trees match at
+`e8f61490ee24e113e00780d40f6e965031b5d0fb`. Reuse the validated
+suite with SHA-256
+`490956788bcff1e944753b9d647468690092deb77e0659af7094f57d2f40fff6`.
+Rebuilding merged main brought the five-sample checked response
+from 2,468.490 to 2,372.256 ms. The equivalent saving from the
+clean snapshots is 96.234 ms. Start the five-merge review count
+at one for this pass. The first elapsed half hour included initial
+baseline collection, discovery, a corrected arity check, 15.2 minutes
+of local acceptance and the refresh. This yields about 190 ms saved
+per elapsed hour. Elapsed time includes overlapping agent work.
+Separate engineering time was not metered in this first interval.
+
+All 305 fresh samples passed their expectations. Two independent
+scaling medians rose just over 10%. They did not repeat in ten pairs
+of the exact pre-merge and clean merged binaries. See the [paired
+recheck](results/json-handoff/main/recheck-scaling.jsonl).
+
+## December 12. Verify typed traversals and captured callbacks on 371ce045
+
+On the M2 Max, standard builds of the merged tree and the combined
+change passed focused tests, including the nine new tests. The
+one-character decode gained 36.85% and ordinary-string-113 gained
+14.74%, both with five wins against a 10% floor. The response gained
+20.83% in three of three pairs. Studio wall times varied between
+build cohorts. Use only within-pair estimates there. An independent
+high-effort review of the combined code found no concrete blocker.
+
+Use the refreshed 371ce045 reference for the full M4 Max verification.
+Expect 30% on json-decode-string-1 and 15% on the checked response.
+Use the original micro document and groups of one pair. Require
+four wins in five screening pairs and eight in ten new confirmation
+pairs after swapping locations. Each stage must reach the larger
+of 2% and twice the median absolute A/A variation from five pairs.
+Require the full correctness run, five samples of all workloads,
+native, CLI, terminal, Wasm, regression and CI checks on this commit.

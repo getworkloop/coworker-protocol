@@ -1,0 +1,96 @@
+{
+  "base": "2128b04e7da9d242fa9a18db959a3902375e06a5",
+  "baseline_native_sha256": "5fa8799a8d3d1446e84d6e7a787f0d7d9a95f0e459960b74ec47b2f6634aca3b",
+  "commit": "c3e9261af30e0701353f20369cc606b8624b4f36",
+  "confirmation": {
+    "json-decode-string-1": {
+      "baseline": {
+        "max": 0.007782875,
+        "median": 0.007627633,
+        "min": 0.007435637
+      },
+      "candidate": {
+        "max": 0.006875367,
+        "median": 0.0066033335,
+        "min": 0.006470529
+      },
+      "gain_pct": 14.086482573606837,
+      "group_size": 1,
+      "groups": 10,
+      "losses": 0,
+      "saving_seconds": 0.0010740730000000005,
+      "ties": 0,
+      "variation_pct": 14.086482573606837,
+      "wins": 10
+    }
+  },
+  "document": "areas/rbel/benchmark-json-decode-micro.rbel.md",
+  "group_size": 1,
+  "native_checks": {
+    "ci": 6,
+    "cli": 35,
+    "disabled": 4,
+    "examples": 29,
+    "focused": 69,
+    "pty": 11
+  },
+  "native_sha256": "f804ee9759caf2ffca56ddd5d7719aceb76e9a10dfd4b172ed8855d6d995b5ff",
+  "noise_pct": {
+    "json-decode-string-1": 1.5368808821285724
+  },
+  "pr": 211,
+  "primaries": [
+    "json-decode-string-1"
+  ],
+  "screening": {
+    "json-decode-string-1": {
+      "baseline": {
+        "max": 0.0076164,
+        "median": 0.007425775,
+        "min": 0.007366896
+      },
+      "candidate": {
+        "max": 0.006666037,
+        "median": 0.006638933,
+        "min": 0.006386783
+      },
+      "gain_pct": 11.595183080646674,
+      "group_size": 1,
+      "groups": 5,
+      "losses": 0,
+      "saving_seconds": 0.0008707630000000001,
+      "ties": 0,
+      "variation_pct": 11.595183080646674,
+      "wins": 5
+    }
+  },
+  "stage_seconds": {
+    "Comparison and rechecks": 14.02,
+    "Correctness and five benchmark samples": 234.852,
+    "Native build": 142.67,
+    "Native checks": 32.751,
+    "Primary measurements": 37.634,
+    "Secondary measurements": 151.763,
+    "Test build and focused Rust checks": 158.806,
+    "Wasm build and checks": 143.551
+  },
+  "suite_sha256": "490956788bcff1e944753b9d647468690092deb77e0659af7094f57d2f40fff6",
+  "thresholds": {
+    "json-decode-string-1": 3.08
+  },
+  "toolchain": {
+    "build": "native-pgo",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "tree": "e8f61490ee24e113e00780d40f6e965031b5d0fb",
+  "wasm_checks": {
+    "arithmetic": 18,
+    "cli": 65,
+    "dispatch": 35,
+    "json": 12
+  },
+  "wasm_sha256": "21be36ba0abc0846830bd9740373a22098ca0a71962cf7345e980dca00b24b32"
+}

@@ -87,7 +87,7 @@ tail_regions = {
 }
 region_globals = {"err", "rbel/number-shape", "rbel/compiled-find", "rbel/compiled-map", "rbel/integer/native-equal", "rbel/integer/contains-candidate", "vmark", "forms", "id", "=", "bootstrap-primitives", "i1", "srzero", "rbel/printer-globe", "rbel/sample-known-whole", "rbel/repeat-compiled-body", "rbel/sort-known-keys", "rbel/read-compiled-text", "rbel/compiled-real-operation", "rbel/compiled-real-order", "rbel/repl-code-form", "rbel/repl-run-example", "rbel/repl-prepend-text"}
 optimizer_helpers = {"bootstrap-reduce-join", "bootstrap-stack-binding", "bootstrap-reverse-onto", "bootstrap-append-prefixes", "rbel/repl-next-fence", "rbel/repl-split-cursors"}
-region_helpers = frozenset("""public-region-root public-region-callees public-region-binding-prefix public-region-subject public-region-residual public-region-compact-bind public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-owned-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
+region_helpers = frozenset("""public-region-root public-region-callees public-region-binding-prefix public-region-subject public-region-residual public-region-compact-bind public-region-proper-parameters public-region-shadowed public-region-operator public-region-contains public-region-fresh public-region-names public-region-pattern public-region-symbol public-region-bind public-region-function public-region-leading-check public-region-fixed-pattern public-region-owned-function public-region-logical public-region-entry public-region-callback public-region-arguments public-region-application public-region-form""".split())
 public_helpers = frozenset("""
 public-plan-cell public-plan-quote public-plan-member public-plan-parameters public-plan-string
 public-plan-arguments public-plan-closure public-plan-operator public-plan-if
@@ -1200,7 +1200,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-dispatch.bel': '6dc26a1e6f709655ffddfdb264ba046991dd43fe5629fef5d813fab6b35c545f',
     'areas/rbel/bootstrap-fences.bel': '2290d8c316a3840c3986724d97524f07938eca20fed5f60bc6e0d91d52081bcc',
     'areas/rbel/bootstrap-io.bel': '05cf85b52772086f8b1b82261e703d5c217d4a27d34f40fdc153f6207a16aba2',
-    'areas/rbel/bootstrap-library.bel': 'ba8faf6fad2758a6aff682c89d3cf71a2dae56c80c227d459c15b73d3aa099f0',
+    'areas/rbel/bootstrap-library.bel': '51829f49dc616620cd1ddf7f4ea2d6c66f8f5141b8e1e6d18f1495a6fa072575',
     'areas/rbel/bootstrap-numeric.bel': 'fef2f62324da153ce042ba06ebf1406cdbf8fb38a6f652d0e8d3486ccb1b6eab',
     'areas/rbel/bootstrap-optimizer.bel': '6bd8790638c367d138c52351858840468c49817574edffe551319595f32ea7b8',
     'areas/rbel/bootstrap-large-integers.bel': '22904a483133da186a96a7d6c0816b844430478e044656d1209edab9541a8f96',
@@ -1210,7 +1210,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-words.bel': '7372855cfe23d940416cae9b0c50a10db291557dba13fa48ce8b38b9762c1312',
     'areas/rbel/cli.rbel.md': 'e055a2cbf2447dc1eb531bd6dceda9f7dd8d54d238173a9a829c80cdccd19c45',
     'areas/rbel/public-optimizer.bel': '13e38af42bb2ef739b24bdfafdb0c636aa95d6fe4fff505d9ede22c954fcd96d',
-    'areas/rbel/public-regions.bel': '3cd94ad5ba75c360d34d936be63b6f1f728144ea8823e7d5644a7115bf5a62ed',
+    'areas/rbel/public-regions.bel': '5cd6d04c4a62a200bc00baaafbdcf65ef0b4c715e4678c022fecd2e464d77d8e',
     'areas/rbel/rbel.rbel.md': 'ad6ec0323bafce785817912b7021355faaf2a0820d07f5ea404f697ef4a49616',
     'areas/rbel/repl-reader.rbel.md': '27d39f8973c28d2e55e4290299ecddb9c574faf95ec5ce6862a565530141db92',
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',

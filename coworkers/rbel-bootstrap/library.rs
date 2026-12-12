@@ -500,10 +500,12 @@ impl Evaluator {
                 }
             }
         }
-        if target.is_none() && self.character_guard.as_ref().is_some_and(|guard|
+        let checked_root = if target.is_none() && self.character_guard.as_ref().is_some_and(|guard|
             guard.rejects_region_parameters(&Value::Pair(pair.clone()))) {
-            return Ok(Value::Nil);
-        }
+            let Some(pattern) = self.checked_traversal_pattern(&Value::Pair(pair.clone()), args, globe)
+            else { return Ok(Value::Nil) };
+            Some(pattern)
+        } else { None };
         // Equality, callback and numeric specializations predate compact
         // integers. Replay candidate-containing calls through public Bel.
         // Shape-only list operations do not inspect their elements this way.
@@ -524,7 +526,7 @@ impl Evaluator {
             | "mod" | "prs"));
         let map_scan = target.as_ref().is_some_and(|(name, _)| name.as_ref() == "map");
         let full_scan = target.as_ref().is_some_and(|(name, _)| matches!(name.as_ref(), "keep" | "reduce"));
-        if inspect_compact && !callback_safe &&
+        if checked_root.is_none() && inspect_compact && !callback_safe &&
             (if map_scan { super::base::map_inputs_may_contain_compact(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
              else { super::base::contains_compact_candidate(args) }) {
@@ -551,12 +553,13 @@ impl Evaluator {
             let Some(region_args) = closure_regions::bounded_list(args.clone(), 128) else {
                 return Ok(Value::Nil);
             };
+            let opaque = checked_root.is_some();
             let Some(target) =
-                self.pure_public_closure_with_shadows(&Value::Pair(pair.clone()), globe, &shadows)
+                self.prepare_public_root(&Value::Pair(pair.clone()), globe, &shadows, checked_root)
             else {
                 return Ok(Value::Nil);
             };
-            if self.character_guard.as_ref().is_some_and(|guard|
+            if !opaque && self.character_guard.as_ref().is_some_and(|guard|
                 !guard.region_avoids_lookup(&Value::Pair(pair.clone()), args, &self.globals)) {
                 return Ok(Value::Nil);
             }

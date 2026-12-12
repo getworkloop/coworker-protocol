@@ -28,3 +28,18 @@
                         (no (cddr arguments))))))
         (apply (cadr row) arguments)
         (err 'rbel-region-declined))))
+
+; A binary call with a captured second operand omits the optional third
+; callback. Keep the guarded target for general calls. With an atomic key,
+; caris compares just the first element by identity. As in the dispatcher,
+; compact operands must still be replayed publicly, even on a miss.
+(def rbel/region-bind-second (target guarded key)
+  (if (and (id target caris) (atom key))
+      (fn (item)
+        (if (rbel/integer/contains-candidate (join item (join key nil)))
+            (err 'rbel-region-declined)
+            (if (id (type item) 'pair) (id (car item) key))))
+      (fn (item)
+        (if (rbel/integer/contains-candidate (join item (join key nil)))
+            (err 'rbel-region-declined)
+            (guarded item key)))))
