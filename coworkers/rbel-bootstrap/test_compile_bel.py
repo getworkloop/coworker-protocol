@@ -10,6 +10,16 @@ import compile_bel
 from compile_bel import lower_symbol_tree_scan, parse, tokens
 
 
+class BorrowedIdentityTests(unittest.TestCase):
+    def test_only_borrow_heads_of_evaluated_slots(self):
+        lower = compile_bel.Lower("probe", ["key", "rows"])
+        def test(source):
+            return lower.test(parse(iter(tokens(source))), lower.params)
+        self.assertEqual(test("(id key (car (car rows)))"), "identical_nested_head(&v_0, &v_1)?")
+        self.assertNotIn("identical_nested_head", test("(id (car key) (car (car rows)))"))
+        self.assertNotIn("identical_nested_head", test("(id key (car (car (cdr rows))))"))
+
+
 class PrinterImageSourceTests(unittest.TestCase):
     def test_changed_dispatch_disables_specialized_dispatch(self):
         self.assertTrue(compile_bel.canonical_dispatch_source())

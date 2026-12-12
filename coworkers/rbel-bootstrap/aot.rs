@@ -75,16 +75,34 @@ fn try_binding(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>
     Ok(live_stack_cell(key, stack.clone(), &evaluator.globals["smark"]).map(Step::Done))
 }
 
-fn live_association(key: &Value, mut entries: Value) -> Option<Value> {
+// Borrow only during an identity comparison. No Bel operand may run
+// while a field is borrowed. Keep the primitive's nil and error paths.
+#[inline]
+fn identical_head(key: &Value, row: &Value) -> Result<bool> {
+    match row {
+        Value::Pair(pair) => Ok(identical(key, &pair.borrow().0)),
+        other => Ok(identical(key, &pair_field(other, true)?)),
+    }
+}
+
+#[inline]
+fn identical_nested_head(key: &Value, rows: &Value) -> Result<bool> {
+    match rows {
+        Value::Pair(pair) => identical_head(key, &pair.borrow().0),
+        other => identical_head(key, &pair_field(other, true)?),
+    }
+}
+
+pub(in crate::eval) fn live_association(key: &Value, mut entries: Value) -> Option<Value> {
     for _ in 0..512 {
         let Value::Pair(link) = entries else {
             return matches!(entries, Value::Nil).then_some(Value::Nil);
         };
-        let (cell, tail) = link.borrow().clone();
-        if identical(&pair_field(&cell, true).ok()?, key) {
-            return Some(cell);
+        let fields = link.borrow();
+        if identical_head(key, &fields.0).ok()? {
+            return Some(fields.0.clone());
         }
-        entries = tail;
+        entries = fields.1.clone();
     }
     None
 }
@@ -128,7 +146,7 @@ fn unary_length(mut digits: Value, limit: usize) -> Option<usize> {
     None
 }
 
-fn whole_length(value: &Value, limit: usize) -> Option<usize> {
+pub(in crate::eval) fn whole_length(value: &Value, limit: usize) -> Option<usize> {
     signed_whole_length(value, limit, "+")
 }
 
@@ -1774,6 +1792,25 @@ mod tests {
         let rebind = Reader::new("(rbel-bind 'mem (rbel-closure arguments nil))").read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
         assert!(matches!(classify(&mut evaluator, symbol("t")), Value::Nil));
+    }
+
+    #[test]
+    fn borrowed_heads_match_live_identity_nil_and_type_errors() {
+        let key = list([symbol("k")]);
+        let row = Value::pair(key.clone(), symbol("first"));
+        let rows = list([row.clone(), Value::pair(key.clone(), symbol("second"))]);
+        assert!(identical_nested_head(&key, &rows).unwrap());
+        assert!(!identical_nested_head(&list([symbol("k")]), &rows).unwrap());
+        assert!(identical(&live_association(&key, rows.clone()).unwrap(), &row));
+        let Value::Pair(cell) = row else { unreachable!() };
+        cell.borrow_mut().0 = symbol("changed");
+        assert!(!identical_nested_head(&key, &rows).unwrap());
+        assert!(identical_nested_head(&symbol("changed"), &rows).unwrap());
+        for input in [Value::Nil, list([Value::Nil]), symbol("bad"), list([symbol("bad")])] {
+            let expected = pair_field(&input, true).and_then(|v| pair_field(&v, true))
+                .map(|v| identical(&Value::Nil, &v));
+            assert_eq!(identical_nested_head(&Value::Nil, &input), expected);
+        }
     }
 
     #[test]
@@ -4404,7 +4441,7 @@ fn literal_call(value: &Value) -> Option<LiteralCall> {
     None
 }
 
-fn no_location(stack: &Value, smark: &Value) -> Option<bool> {
+pub(in crate::eval) fn no_location(stack: &Value, smark: &Value) -> Option<bool> {
     // The bundled marker is (nil). Match the same first two items as
     // inwhere, including an independently allocated equal marker.
     let [head] = fixed_fields::<1>(smark)?;
@@ -4483,7 +4520,7 @@ fn leading_typed_parameters(pattern: &Value) -> bool {
 
 // Only trailing optional symbols with implicit nil defaults can be bound
 // without evaluating a default expression. Return the required prefix length.
-fn simple_optional_names(pattern: &Value) -> Option<(Vec<Value>, usize)> {
+pub(in crate::eval) fn simple_optional_names(pattern: &Value) -> Option<(Vec<Value>, usize)> {
     let mut cursor = pattern.clone();
     let mut names = Vec::new();
     let mut required = 0;
@@ -4652,6 +4689,25 @@ mod literal_dispatch_probe_tests {
         slot.borrow_mut().0 = symbol("symbol");
         e.runtime_form(parse("(rbel-bind 'oktoparm (rbel-closure (pattern) nil))")).unwrap();
         assert!(try_dispatch_applylit(&mut e, &invocation).unwrap().is_none());
+    }
+
+    #[test]
+    fn typed_traversal_dispatch_leaves_queued_threads_in_control() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let count = crate::document_repl::read_one(&mut e, "32").unwrap();
+        let table = e.evaluate_bel(symbol("chars")).unwrap();
+        let source = e.evaluate_bel(symbol("first")).unwrap();
+        let globe = e.globals["globe"].clone();
+        let mut call = [source, list([count, table]), Value::Nil, Value::Nil, Value::Nil,
+            list([Value::Nil, globe.clone()])];
+        let Some(Step::Call(target, _)) = try_dispatch_applylit(&mut e, &call).unwrap()
+            else { panic!("expected a typed traversal") };
+        assert!(identical(&target, &e.globals["mev"]));
+        call[5] = list([list([symbol("queued")]), globe]);
+        let Some(Step::Call(target, _)) = try_dispatch_applylit(&mut e, &call).unwrap()
+            else { panic!("expected the original typed call") };
+        assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
     }
 
     #[test]
@@ -7086,6 +7142,11 @@ fn try_function_macro_route(e: &mut Evaluator, args: &[Value]) -> Result<Option<
     }
     let [target, operands, environment, stack, results, machine] = args else { return Ok(None); };
     if !identical(target, &e.globals["rbel/source-fn"]) {
+        if let Some(value) = e.fold_cursor_loop(target, operands, environment, stack, machine) {
+            return Ok(Some(dispatch_step(e, "mev", vec![
+                stack.clone(), Value::pair(value, results.clone()), machine.clone(),
+            ])));
+        }
         if e.compiled_literals.get(LITERALS).is_some_and(|case| identical(case, target)) {
             if let Some(step) = try_public_case_selection(e, target, operands, environment, stack, results, machine) {
                 return Ok(Some(step));

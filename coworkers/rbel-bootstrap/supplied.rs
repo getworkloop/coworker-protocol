@@ -1,0 +1,278 @@
+//! Fold the selected path of small closed calls with supplied optionals.
+//! Re-read syntax and helper cells each time. No operand can call user
+//! code, inspect the stack, materialize a character or update public data.
+//! Unsupported paths, including all errors, replay the original expression.
+use super::*;
+use base::fields;
+
+#[cfg(rbel_startup_images)]
+#[path = "local_assignment.rs"]
+mod local_assignment;
+
+struct Fold<'a> {
+    evaluator: &'a mut Evaluator,
+    globe: &'a Value,
+    fuel: usize,
+    #[cfg(rbel_startup_images)]
+    cursor: Option<local_assignment::Cursor>,
+}
+
+impl Evaluator {
+    pub(super) fn fold_supplied(&mut self, source: &Value, args: &Value, stack: &Value, globe: &Value) -> Option<Value> {
+        let [Value::Symbol(tag), Value::Symbol(kind), Value::Nil, params, body] =
+            fields(source)? else { return None };
+        if tag.as_ref() != "lit" || kind.as_ref() != "clo" { return None; }
+        let (names, _) = base::aot::simple_optional_names(&params)?;
+        let args = closure_regions::bounded_list(args.clone(), names.len())?;
+        // The local dependency seal covers runtime bindings. A different
+        // evaluator can also edit a shared, protected library definition.
+        if args.len() != names.len() || !self.stable_embedded_printer_spelling()
+            || self.library.compiled_writes != COMPILED_WRITES.get()
+            || !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe)
+        {
+            return None;
+        }
+        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
+        let Value::Pair(cell) = self.public_cell(&symbol("vmark"), globe)? else { return None };
+        if !identical(&cell.borrow().1, self.globals.get("vmark")?) { return None; }
+        Fold {
+            evaluator: self, globe, fuel: 64,
+            #[cfg(rbel_startup_images)]
+            cursor: None,
+        }.call(names, args, body, 16)
+    }
+}
+
+// Dynamic names allowed by region_stack must never be read, including
+// where a dynamic binding would take precedence over a local variable.
+// Also exclude literals and implicit dependencies of let / or expansion.
+fn ordinary(name: &str) -> bool {
+    !matches!(name, "t" | "nil" | "lit" | "o" | "apply" | "err" | "lock" | "ins" | "outs"
+        | "scope" | "fn" | "list" | "let" | "or" | "if" | "quote" | "rbel/source-body")
+}
+
+impl Fold<'_> {
+    fn call(&mut self, names: Vec<Value>, args: Vec<Value>, body: Value, depth: usize) -> Option<Value> {
+        if names.len() != args.len() { return None; }
+        let mut locals = Scope::default();
+        for (name, value) in names.into_iter().zip(args) {
+            let Value::Symbol(name) = name else { return None };
+            if !ordinary(&name) || locals.get(&name).is_some() { return None; }
+            locals.insert(name, value);
+        }
+        self.form(&body, &locals, depth)
+    }
+
+    fn form(&mut self, form: &Value, locals: &Scope, depth: usize) -> Option<Value> {
+        let depth = depth.checked_sub(1)?;
+        self.fuel = self.fuel.checked_sub(1)?;
+        let (operator, operands) = match form {
+            Value::Nil | Value::Character(_) => return Some(form.clone()),
+            Value::Symbol(name) if name.as_ref() == "t" => return Some(form.clone()),
+            Value::Symbol(name) => return locals.get(name).cloned(),
+            Value::Pair(pair) => pair.borrow().clone(),
+            _ => return None,
+        };
+        // Only a complete character list is a self-evaluating string.
+        if matches!(operator, Value::Character(_)) {
+            return closure_regions::bounded_list(operands, 32)?
+                .iter().all(|v| matches!(v, Value::Character(_))).then(|| form.clone());
+        }
+        let Value::Symbol(name) = &operator else { return None };
+        if locals.get(name).is_some() { return None; }
+        let args = closure_regions::bounded_list(operands, 8)?;
+        match (name.as_ref(), args.as_slice()) {
+            ("rbel/source-body", [_, expression]) => self.form(expression, locals, depth),
+            #[cfg(rbel_startup_images)]
+            ("and", [left, right]) if self.cursor.is_some() => {
+                if matches!(self.form(left, locals, depth)?, Value::Nil) { Some(Value::Nil) }
+                else { self.form(right, locals, depth) }
+            }
+            ("if", [condition, yes, no]) => {
+                let test = self.form(condition, locals, depth)?;
+                self.form(if matches!(test, Value::Nil) { no } else { yes }, locals, depth)
+            }
+            ("let", [Value::Symbol(variable), initializer, expression]) if ordinary(variable) => {
+                let mut nested = locals.clone();
+                nested.insert(variable.clone(), self.form(initializer, locals, depth)?);
+                self.form(expression, &nested, depth)
+            }
+            // Do not enter the thunk of the public or transformer.
+            ("or", [first, _]) => {
+                let value = self.form(first, locals, depth)?;
+                (!matches!(value, Value::Nil)).then_some(value)
+            }
+            ("list", _) => {
+                let values = self.arguments(&args, locals, depth)?;
+                Some(list(values))
+            }
+            ("car" | "cdr" | "id" | "join", _) => {
+                let values = self.arguments(&args, locals, depth)?;
+                let primitive = match (name.as_ref(), values.len()) {
+                    ("car", 1) => Primitive::Car,
+                    ("cdr", 1) => Primitive::Cdr,
+                    ("id", 2) => Primitive::Id,
+                    ("join", 2) => Primitive::Join,
+                    _ => return None,
+                };
+                primitive.call(self.evaluator, &values).ok()
+            }
+            _ if ordinary(name) => {
+                // No local operators, macros, special forms or callbacks.
+                for forms in [self.evaluator.globals.get("forms")?, self.evaluator.library.all.expected.get("forms")?] {
+                    if !matches!(base::aot::live_association(&operator, forms.clone())?, Value::Nil) { return None; }
+                }
+                // The bundled Bel helper selects its own safe operations.
+                // library.matches checked the original identities and the
+                // stack / local checks exclude any intervening bindings.
+                let expected = &self.evaluator.library.all.expected;
+                if let [key, items, predicate @ Value::Symbol(callback)] = args.as_slice() {
+                    if expected.contains_key(name) && expected.contains_key(callback)
+                        && ordinary(callback) && locals.get(callback).is_none()
+                    {
+                        let key = self.form(key, locals, depth)?;
+                        let items = self.form(items, locals, depth)?;
+                        #[cfg(rbel_startup_images)]
+                        if let Some(cursor) = &mut self.cursor {
+                            return cursor.callback(self.evaluator, operator, key, items, predicate.clone());
+                        }
+                        let result = self.evaluator.runtime_call("rbel/region-supplied-callback",
+                            vec![operator, key, items, predicate.clone()]).ok()?;
+                        let [value] = fields(&result)?;
+                        return Some(value);
+                    }
+                }
+                let Value::Pair(cell) = self.evaluator.public_cell(&operator, self.globe)? else { return None };
+                let [Value::Symbol(tag), Value::Symbol(kind), Value::Nil, params, body] =
+                    fields(&cell.borrow().1)? else { return None };
+                if tag.as_ref() != "lit" || kind.as_ref() != "clo" { return None; }
+                #[cfg(rbel_startup_images)]
+                if let Some(cursor) = &mut self.cursor {
+                    cursor.disjoint(&cell.borrow().1)?;
+                    // The same simple binder also handles a fixed, proper list
+                    // of symbol parameters. call rejects non-symbols and duplicates.
+                    if let Some(names) = closure_regions::bounded_list(params.clone(), 8) {
+                        if names.iter().all(|name| matches!(name, Value::Symbol(_))) {
+                            let values = self.arguments(&args, locals, depth)?;
+                            return self.call(names, values, body, depth);
+                        }
+                    }
+                }
+                let (names, _) = base::aot::simple_optional_names(&params)?;
+                let values = self.arguments(&args, locals, depth)?;
+                self.call(names, values, body, depth)
+            }
+            _ => None,
+        }
+    }
+
+    fn arguments(&mut self, args: &[Value], locals: &Scope, depth: usize) -> Option<Vec<Value>> {
+        args.iter().map(|arg| self.form(arg, locals, depth)).collect()
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod tests {
+    use super::*;
+
+    fn read(text: &str) -> Value {
+        crate::Reader::new(text).read_one().unwrap()
+    }
+
+    fn eval(e: &mut Evaluator, source: &str) -> Value {
+        e.evaluate_bel(read(source)).unwrap()
+    }
+
+    fn fixture() -> (Evaluator, [Value; 4]) {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        eval(&mut e, "(set supplied-events (list nil))");
+        eval(&mut e, "(def supplied-member (key (o table))
+            (if (mem key (or table (xar supplied-events 'default)) caris) t nil))");
+        eval(&mut e, r#"(def supplied-step (xs (o table))
+            (let key (car xs)
+              (if (id key (car "!")) (xar supplied-events 'escape)
+                  (if (if table (supplied-member key table) (supplied-member key))
+                      (xar supplied-events 'match)
+                      (list key (cdr xs))))))"#);
+        let source = eval(&mut e, "supplied-step");
+        let args = read(r#"("xyz" ((\a) (\b)))"#);
+        let globe = e.globals["globe"].clone();
+        (e, [source, args, Value::Nil, globe])
+    }
+
+    #[test]
+    fn supplied_branch_preserves_fresh_lists_and_opaque_tails() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let (mut e, mut call) = fixture();
+        let opaque = read("(lit num foreign integer (foreign-integer nil))");
+        let tail = list([opaque, eval(&mut e, "get"), eval(&mut e, "chars")]);
+        call[1] = list([Value::pair(Value::Character('x'), tail.clone()), read(r"((\a) (\b))")]);
+        let [first] = fields(&e.fast_library(&call).unwrap()).expect("supplied branch declined");
+        let [second] = fields(&e.fast_library(&call).unwrap()).unwrap();
+        assert!(!identical(&first, &second));
+        let [Value::Character('x'), rest] = fields(&first).unwrap() else { panic!() };
+        assert!(identical(&tail, &rest));
+        crate::assert_value(&eval(&mut e, "supplied-events"), "(nil)");
+
+        // The original suffix, including mutable rows, must be returned.
+        call[0] = eval(&mut e, "(fn (k (o rows)) (mem k rows caris))");
+        let row = list([Value::Character('b')]);
+        let suffix = list([row.clone()]);
+        call[1] = list([Value::Character('b'), Value::pair(read(r"(\a)"), suffix.clone())]);
+        let [found] = fields(&e.fast_library(&call).unwrap()).unwrap();
+        assert!(identical(&suffix, &found));
+        e.runtime_call("xar", vec![row, Value::Character('c')]).unwrap();
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(nil)");
+    }
+
+    #[test]
+    fn supplied_branch_declines_before_effects_and_observes_live_helpers() {
+        let (mut e, mut call) = fixture();
+        for args in [r#"("!x" ((\a)))"#, r#"("ax" ((\a)))"#, r#"("x" nil)"#,
+                     r#"("x")"#, r#"("x" nil extra)"#, r#"("x" . bad)"#] {
+            call[1] = read(args);
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "{args}");
+        }
+        crate::assert_value(&eval(&mut e, "supplied-events"), "(nil)");
+        crate::assert_value(&eval(&mut e, r#"(supplied-step "!x" '((\a)))"#), "escape");
+        crate::assert_value(&eval(&mut e, r#"(supplied-step "ax" '((\a)))"#), "match");
+        crate::assert_value(&eval(&mut e, r#"(dyn supplied-member (fn (k rows) t) (supplied-step "x" '((\a))))"#), "match");
+        crate::assert_value(&eval(&mut e, r#"(dyn caris (fn (row key) t) (supplied-step "x" '((\a))))"#), "match");
+        eval(&mut e, "(set supplied-member (fn (k (o rows)) (xdr supplied-events (join k (cdr supplied-events)))))");
+        call[1] = read(r#"("x" ((\a)))"#);
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        crate::assert_value(&eval(&mut e, "(cdr supplied-events)"), "nil");
+        eval(&mut e, r#"(supplied-step "x" '((\a)))"#);
+        crate::assert_value(&eval(&mut e, "(cdr supplied-events)"), r#""x""#);
+    }
+
+    #[test]
+    fn supplied_branch_checks_parameters_source_and_protected_dependencies() {
+        let (mut e, mut call) = fixture();
+        for source in [
+            "(lit clo nil (x (t y pair)) x)",
+            "(lit clo nil (x (o y (xar supplied-events 'default))) x)",
+            "(lit clo nil (car (o y)) (car y))",
+            "(lit clo nil (x (o caris)) (mem x x caris))",
+            "(lit clo nil (x (o y) . rest) y)",
+            "(lit clo ((x . captured)) (x (o y)) x)",
+            "(lit clo nil (x (o y)) (rbel/source-body site (xar supplied-events y)))",
+            "(lit clo nil (x (o y)) (get x y))",
+        ] {
+            call[0] = read(source);
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "{source}");
+        }
+        let body = read("(car x)");
+        call[0] = list([symbol("lit"), symbol("clo"), Value::Nil, read("(x (o y))"), body.clone()]);
+        if std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            crate::assert_value(&e.fast_library(&call).unwrap(), r"(\x)");
+        }
+        let mut other = Evaluator::for_stdin_document().unwrap();
+        other.runtime_call("xar", vec![body, symbol("xar")]).unwrap();
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        call[0] = eval(&mut e, "supplied-step");
+        let public = eval(&mut e, "caris");
+        other.runtime_call("xdr", vec![public, Value::Nil]).unwrap();
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+    }
+}
