@@ -1,0 +1,10 @@
+codex-thread-start-decode 3.607474583
+codex-thread-start-decode-plain 3.603909709
+codex-thread-start-decode 3.641075083
+codex-thread-start-decode-plain 3.632777333
+codex-thread-start-decode 3.607703333
+codex-thread-start-decode-plain 3.604052167
+codex-thread-start-decode 3.643553083
+codex-thread-start-decode-plain 3.613580292
+codex-thread-start-decode 3.711083875
+codex-thread-start-decode-plain 3.598546500

@@ -3314,3 +3314,217 @@ Rebuild merged main and remeasure before retesting public binding lookup alongsi
 ## December 11. Post-#202 text-read baseline
 
 Rebuilt merged main `00bfd4d`. Concurrent multi-core tests and compiler work made the 616-byte read unstable; a baseline-against-baseline retry still had paired differences up to 22.33%. No runtime candidate was tested. [Measurements and contention evidence](results/text-read-after-202/README.md).
+
+## December 11. JSON decoding with a checked leading argument
+
+Pin `9e40623` on Apple arm64 with Rust 1.100.0 and the default PGO launcher.
+The [full response](benchmarks/thread-start.rbel.md) took 3.641 s with the
+schema and 3.604 s without it over five checked samples. A
+[string probe](benchmarks/string-costs.rbel.md) spent 12.87 ms preparing and
+checking the control prefix against 16.50 ms for a one-character decode.
+Try compiling closed fixed-arity recursive functions with a leading numeric
+type predicate. The hypothesis is that avoiding re-entry to the public
+evaluator at every recursion will reduce `json-decode-string-1` by at least
+10% and also reduce the full response time. Five baseline pairs varied by
+3.27% in absolute median and at most 4.29%. Require 10% median paired gain,
+4/5 screen and 8/10 fresh confirmation wins on the original string case.
+Preserve the type check at every call, live predicates, argument order,
+error behavior and element identity. Verify all applicable project guardrails
+before retention. [Baseline samples](results/json-regions/response-baseline.txt)
+and [noise pairs](results/json-regions/noise.jsonl).
+
+**Rejected.** The compiler tests and a focused native test passed, but only
+one of the [five pairs](results/json-regions/typed-screen.jsonl) improved.
+The median paired change was a 1.49% slowdown. The compiler could prepare
+the checked function, but the separate character-table and compact-value
+guards still exclude this large input from ordinary region execution.
+Keep those guards and discard the patch.
+
+## December 11. Bounded JSON control table traversal
+
+On the same baseline, compare building the control prefix by traversing
+two lists in parallel with decrementing an integer 32 times. Keep the
+live character table, the same 32 entries, the original escaped character
+path and custom reader fallback. Test fresh spines and table rebinding.
+Use the same checked one-character decode and 10% threshold with 4/5
+screen and 8/10 confirmation wins. Recheck the full response, JSON errors,
+native and Wasm behavior, and the full suite before accepting any gain.
+
+The [five screening pairs](results/json-regions/control-screen.jsonl)
+and [ten fresh confirmation pairs](results/json-regions/control-confirm.jsonl)
+all improved on the one-character decode. Median paired improvements were
+79.25% and 78.38%. The [response](results/json-regions/response-pairs.jsonl)
+improved in all five pairs (33.24% median gain).
+Among the [44 additional probes](results/json-regions/scaling-pairs.jsonl),
+the one-call empty array showed a 19.36% slowdown. Before deciding,
+repeat it using 20 checked single invocations per process, grouped by
+median. Run five baseline pairs to measure noise, then ten fresh alternating
+pairs. Investigate if the median paired slowdown still exceeds 10%.
+
+The [empty-array repeat](results/json-regions/array-check.jsonl) showed a
+2.64% median paired slowdown with 2.19% median absolute baseline variation.
+All five optimized correctness runs passed. The original 130 cases had
+no new misses. Only the one-byte read appeared more than 10% slower
+(12.36%) in the separate suite runs. Check ten fresh alternating pairs
+of its original document for a repeatable slowdown above 10%.
+
+The [ten fresh pairs](results/json-regions/read-check.jsonl) showed a 3.53%
+median paired slowdown on the one-byte read. The apparent slowdown above
+10% did not repeat. Retain the Bel control traversal for review. See the
+[complete results and validation](results/json-regions/README.md).
+
+## December 11. Recheck the live numeric bindings in the JSON reader
+
+**Hold 975af2f.** An extended differential check after the original local
+verification exposed two changes in behavior. Replacing `whole` with an
+always-false predicate or replacing `snap` with a function that returns a
+fabricated tail causes the reference `first` to fail. The traversal skipped
+that computation and decoded the string. No PR was published.
+
+Compare against 9e40623 again. Test guarding the dependencies of the
+typed counter and subtraction before choosing the map traversal.
+Keep the original first expression when those bindings change. Require
+identical observable results and errors on the new cases as well as
+the existing checks. The primary metric remains json-decode-string-1.
+Retain the original 10% minimum paired gain or raise it if a fresh noise
+check requires it. Require 4/5 and 8/10 wins and the full guardrails.
+
+The revised source restored the snap and whole cases. All five screen
+and ten fresh confirmation pairs improved on the string case. But
+json-decode-true slowed down by 11.32% in the ten pairs, and by 15.28%
+in the five schema-free scaling probe pairs. Hold this version. Before
+choosing a different fix, cross the two binaries and source trees.
+Use the same original small JSON document and measure the median
+paired effect on true in five pairs per comparison. These diagnostic
+comparisons cannot replace separately built acceptance runs.
+
+The source change alone slowed true by 8.00% on the old binary and 8.68%
+on the new binary, in each case with all five slower. Changing binaries
+with identical original source cost 2.64% median. Reject the first
+guarded version. A control-free input never calls the new prefix reader.
+Test capturing the binding snapshot lexically to remove five globals
+that affect unrelated lookups. Use the same 9e40623 baseline and original
+10% paired threshold on the one-character decode. Repeat both true probes
+and all guardrails on separate builds if the source screen succeeds.
+
+**Rejected after mutation testing.** Capturing the bindings locally
+brought the paired slowdown on true down to 0.91%. The one-character
+decode improved by 76.34% in five screening pairs and 76.27% in ten fresh
+pairs, with every pair improving. The schema-checked response improved by
+32.20% in five pairs. The [local results](results/json-regions/local-bindings/README.md)
+include 30 matching native and Wasm checks. An additional in-place edit
+preserved the identity of the function but changed its behavior.
+[Reproducer and outputs](results/json-regions/local-bindings/mutation.jsonl)
+
+```lisp
+(let slot (cddr (cddr first))
+  (xar slot '(list (list \a)))
+  (onerr 'caught (std/json/decode "\"a\"")))
+```
+
+The baseline returns `caught` and the candidate returns `"a"`. Discard
+the traversal and its binding checks. Keep the original Bel definitions.
+Use a fresh evaluator for this test because it changes a shared definition.
+
+## December 11. Reduce the cost of VM argument scans
+
+Main is still 9e40623. The public call path checks for compact numbers
+before it tries to compile a closure. An ineligible typed function can
+trigger a fresh hash table and up to 513 ordinary pair visits on every
+recursive call. In particular the string reader calls `first` with a
+large table. Test replacing the per-scan visited set with temporary
+marks on the same pairs. Preserve traversal order, identity, budgets,
+early exits and cycle handling. This scan runs synchronously without
+calling user code. Check that marks clear on every return, across shared
+subgraphs and after mutations. Leave all language definitions intact.
+
+Primary metric is the existing `json-decode-string-1` on separately
+built default PGO binaries. Expect at least 4% gain. Before screening,
+use five fresh alternating A/A pairs and raise the 4% threshold above
+twice the median absolute paired difference if needed. Require 4/5
+and 8/10 wins, repeat the mutation reproducer, and check other JSON cases,
+the full response, native and Wasm behavior and the full suite for
+a surviving trial.
+
+The [five A/A pairs](results/json-scans/noise.jsonl) had 0.98% median
+absolute variation, with a maximum of 3.93%. Keep the 4% paired threshold.
+The 39 numeric tests, 18 JSON checks, 44 scaling probes and in-place
+mutation reproducer passed on the revised native evaluator.
+
+**Rejected.** The [screen](results/json-scans/screen.jsonl) improved
+four of five pairs but its 1.63% median gain missed the 4% threshold.
+Drop the scan marks. Separate the arithmetic, type check, comparison
+and recursion in the original reference case before the next trial.
+
+## December 11. Single-operand whole addition inside subtraction
+
+The original [counter probes](results/json-scans/counter.rbel.md) at
+9e40623 took [249 µs](results/json-scans/counter.txt) for subtraction
+with a checked result compared with 17.6 µs for addition of negative
+one. The type check took 27.9 µs and the comparison 3.46 µs. The Bel
+definition of binary subtraction computes `(+ y)` before inversion
+and the final addition. The existing compiled addition accepts two
+arguments. The same right fold on one argument is addition to zero.
+
+Extend the arity of that existing whole-add plan to handle this case
+with its existing certification, magnitude limit, representation check
+and result construction. Leave `-`, the evaluator's routing policy and
+the JSON implementation untouched. Check the fresh result and its
+shared unit cell against reference execution. Reject negative, malformed
+or oversized inputs through the ordinary fallback. Test mutation,
+rebinding, fractions and other arities. Compare default PGO builds on
+the same arm64 machine. Require a 6% median gain on the original
+`json-decode-string-1` or twice fresh A/A median absolute variation,
+whichever is larger. Require 4/5 screening and 8/10 fresh wins.
+Recheck the counter probes, progressive and complete JSON workloads,
+the full suite and native/Wasm behavior for a surviving trial.
+
+The plan test checked the reference result, aliases, fresh cells, shared
+unit cell and declines. The 18 JSON checks, 44 scaling checks and edit to
+`first` passed. [A/A](results/json-unary/noise.jsonl) median absolute
+variation was 1.37%, so retain 6%. An extra in-place edit of the public
+`+` body did not finish within 60 s on 9e40623. Investigate separately.
+
+A reused script pointed at the previous scan binary for [five extra
+pairs](results/json-scans/extra-screen.jsonl). Its 2.81% median gain
+still missed that trial's 4% threshold. The A/A command used the correct
+baseline twice. Correct the candidate path and run the original five
+screening pairs on the unary build with the unchanged 6% threshold.
+
+The [corrected screen](results/json-unary/screen.jsonl) improved by
+42.97% with five wins. [Fresh confirmation](results/json-unary/confirm.jsonl)
+improved by 43.08% with ten wins. In five additional pairs the
+[notification](results/json-unary/notification.jsonl) improved by 26.15%,
+the [schema-checked response](results/json-unary/response.jsonl) by 18.41%
+and [the plain response](results/json-unary/plain.jsonl) by 18.36%.
+The [counter](results/json-unary/counter.jsonl) now takes 45.5 µs for
+checked subtraction. All 44 [scaling probes](results/json-unary/scaling.jsonl)
+passed. None slowed by more than 10% in paired median time.
+
+The [CLI mutation probe](results/json-unary/mutation.jsonl) timed out in
+60 s across all three builds and in 420 s on the baseline. The [checked
+benchmark](results/json-unary/mutate.rbel.md) with the same edit and
+a prepared argument returned the expected symbol on all three builds.
+Keep the CLI delay open. [Validation details](results/json-unary/README.md#validation)
+include 29 other matched native and Wasm outputs.
+
+Five correctness runs passed. All 130 workloads retained their target
+status. The largest slowdown was 9.59% on the compact decimal predicate,
+close to the limit. Repeat the original nano document in ten fresh
+alternating pairs to check the decimal and integer predicates against
+the 10% regression limit.
+
+[Ten paired repeats](results/json-unary/nano-repeat.jsonl) showed a 0.26%
+slowdown for decimals and a 1.40% gain for integers. Retain single-operand
+addition for review. [Full suite and results](results/json-unary/README.md)
+show five passing correctness runs, no newly missed targets and no
+regression over 10%. Remote checks and verification on merged main
+remain outstanding. The next profile should measure the remaining
+prefix cost alongside control membership for longer strings.
+
+The [follow-up traces](results/json-unary/README.md#validation) show
+that the in-place edit completed successfully on both native evaluators.
+The CLI stalled after evaluation, while printing the bare symbol. Returning
+its name with `nom` produced `"replaced"` on all three builds. The
+replay now covers 30 matching outputs. The bare symbol delay predates
+the addition change and remains unresolved.

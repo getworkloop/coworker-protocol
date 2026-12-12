@@ -1631,7 +1631,7 @@ def render():
         "(foldr (fn (x y) (apply buildnum ((of c+ cddr) x y))) 0 ns)"
     ):
         body[2] = ["lit", "num", ["+", "nil", ["t"]], ["+", "nil", ["t"]]]
-        optional_table.append('    ("+", (2, 2), ' + json.dumps(syntax(params)) + ", "
+        optional_table.append('    ("+", (1, 2), ' + json.dumps(syntax(params)) + ", "
                               + json.dumps(syntax(body)) + ", Some(try_whole_add), true, &[], None),")
     specializations = {
         "get": (lower_lookup, 2, 3),

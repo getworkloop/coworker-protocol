@@ -1,0 +1,3 @@
+{"binary": "base", "expression": "(onerr 'caught (dyn idfn (fn (x) x) (std/json/reader/control-character? \\a)))", "result": [[0, "nil\n", ""], 74.114]}
+{"binary": "guarded", "expression": "(onerr 'caught (dyn idfn (fn (x) x) (std/json/reader/control-character? \\a)))", "result": [[0, "nil\n", ""], 74.153]}
+{"binary": "guarded.wasm", "expression": "(onerr 'caught (dyn idfn (fn (x) x) (std/json/reader/control-character? \\a)))", "result": [["timeout"], 120.006]}

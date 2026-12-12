@@ -1,0 +1,1 @@
+{"binary": "guarded.wasm", "expression": "(onerr 'caught (dyn idfn (fn (x) x) (std/json/reader/control-character? \\a)))", "result": [0, "nil\n", ""], "seconds": 155.02757158400345}

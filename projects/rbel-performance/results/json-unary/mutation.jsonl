@@ -1,0 +1,3 @@
+{"name": "baseline", "expression": "(let slot (cddr (cddr +))\n         (let saved (car slot)\n           (xar slot '(quote replaced))\n           (let answer (+ 1) (xar slot saved) answer)))", "timeout": 60, "status": "timeout"}
+{"name": "candidate", "expression": "(let slot (cddr (cddr +))\n         (let saved (car slot)\n           (xar slot '(quote replaced))\n           (let answer (+ 1) (xar slot saved) answer)))", "timeout": 60, "status": "timeout"}
+{"name": "wasm", "expression": "(let slot (cddr (cddr +))\n         (let saved (car slot)\n           (xar slot '(quote replaced))\n           (let answer (+ 1) (xar slot saved) answer)))", "timeout": 60, "status": "timeout"}

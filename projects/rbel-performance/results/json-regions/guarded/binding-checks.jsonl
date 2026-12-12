@@ -1,0 +1,18 @@
+{"expression": "(onerr 'caught (dyn whole (fn args nil) (std/json/decode \"\\\"a\\\"\")))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn snap (fn args '(one bad-tail)) (std/json/decode \"\\\"a\\\"\")))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn first (fn args (list (list \\a))) (std/json/decode \"\\\"a\\\"\")))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn - (fn args 0) (std/json/reader/control-character? \\lf)))", "results": [[0, "nil\n", ""], [0, "nil\n", ""], [0, "nil\n", ""]]}
+{"expression": "(onerr 'caught (dyn udrop (fn args nil) (std/json/reader/control-character? \\a)))", "results": [[0, "nil\n", ""], [0, "nil\n", ""], [0, "nil\n", ""]]}
+{"expression": "(onerr 'caught (dyn int (fn args nil) (std/json/reader/control-character? \\a)))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn real (fn args nil) (std/json/reader/control-character? \\a)))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn number (fn args nil) (std/json/reader/control-character? \\a)))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn < (fn args t) (std/json/reader/control-character? \\a)))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn bin< (fn args t) (std/json/reader/control-character? \\a)))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn inv (fn args (err 'inv)) (std/json/reader/control-character? \\a)))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn map (fn args 'replaced) (std/json/reader/control-character? \\a)))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn idfn (fn (x) x) (std/json/reader/control-character? \\a)))", "results": [["timeout"], ["timeout"], ["timeout"]]}
+{"expression": "(onerr 'caught (dyn chars (list (list \\a)) (std/json/decode \"\\\"a\\\"\")))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}
+{"expression": "(onerr 'caught (dyn chars (list (list \\a)) (std/json/decode \"\\\"b\\\"\")))", "results": [[0, "\"b\"\n", ""], [0, "\"b\"\n", ""], [0, "\"b\"\n", ""]]}
+{"expression": "(onerr 'caught (dyn chars nil (std/json/decode \"\\\"a\\\"\")))", "results": [[0, "\"a\"\n", ""], [0, "\"a\"\n", ""], [0, "\"a\"\n", ""]]}
+{"expression": "(list (std/json/decode \"\\\"\\\"\") (std/json/decode \"\\\"abc\\\"\"))", "results": [[0, "(nil \"abc\")\n", ""], [0, "(nil \"abc\")\n", ""], [0, "(nil \"abc\")\n", ""]]}
+{"expression": "(let original whole (do (set whole (fn args nil)) (onerr 'caught (std/json/decode \"\\\"x\\\"\"))))", "results": [[0, "caught\n", ""], [0, "caught\n", ""], [0, "caught\n", ""]]}

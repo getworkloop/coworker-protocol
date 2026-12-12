@@ -1,0 +1,5 @@
+time_us	event	id	parent	name	status	duration_us
+848	begin	1	0	let	-	0
+1022	begin	2	1	rbel/reference-entry	-	0
+475078	end	2	1	rbel/reference-entry	ok	474056
+475104	end	1	0	let	ok	474256

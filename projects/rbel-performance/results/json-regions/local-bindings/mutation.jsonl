@@ -1,0 +1,2 @@
+{"expression": "(let slot (cddr (cddr first)) (xar slot '(list (list \\a))) (onerr 'caught (std/json/decode \"\\\"a\\\"\")))", "binary": "base", "output": "caught\n"}
+{"expression": "(let slot (cddr (cddr first)) (xar slot '(list (list \\a))) (onerr 'caught (std/json/decode \"\\\"a\\\"\")))", "binary": "next/local", "output": "\"a\"\n"}
