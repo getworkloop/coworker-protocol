@@ -1658,6 +1658,12 @@ impl Evaluator {
     }
 
     pub(super) fn eval(&mut self, form: Value, lexical: &Scope, depth: usize) -> Result<Value> {
+        // The cached expansion still consumes one level of evaluation.
+        if depth < 2047 {
+            if let Some(result) = self.try_immediate_expansion(&form, lexical, &mut None)? {
+                return Ok(result);
+            }
+        }
         self.run_step(Step::Eval(form), lexical, depth)
     }
 
@@ -1694,7 +1700,10 @@ impl Evaluator {
                 Value::Symbol(tag) if tag.as_ref() == "lit") =>
             {
                 let immediate = if machine.depth < 2048 - 10 {
-                    self.try_native_expression(&form, &machine.scope, 8)?
+                    match self.try_immediate_expansion(&form, &machine.scope, &mut None)? {
+                        Some(value) => Some(value),
+                        None => self.try_native_expression(&form, &machine.scope, 8)?,
+                    }
                 } else { None };
                 match immediate {
                     Some(value) => Argument::Ready(value),
@@ -1763,7 +1772,21 @@ impl Evaluator {
         };
         let Value::Symbol(operator) = &pair.borrow().0 else { return Ok(None) };
         if operator.as_ref() == "lit" { return Ok(Some(operand.source.clone())); }
+        self.try_immediate_expansion(&operand.source, scope, previous_operator)
+    }
+
+    // Reuse a stable expansion only when its live operator still matches.
+    // As with templates, a single pure primitive on an explicit literal
+    // needs neither a new machine nor an argument continuation.
+    #[inline]
+    fn try_immediate_expansion(
+        &mut self, form: &Value, scope: &Scope,
+        previous_operator: &mut Option<(Rc<str>, Value)>,
+    ) -> Result<Option<Value>> {
+        let Value::Pair(pair) = form else { return Ok(None) };
         if !pair.stable_expansion_shape.get() { return Ok(None); }
+        let Value::Symbol(operator) = &pair.borrow().0 else { return Ok(None) };
+        if operator.as_ref() == "lit" { return Ok(None); }
         let cache = pair.host_expansion.borrow();
         let Some(cached) = cache.as_ref() else { return Ok(None); };
         let Some(call) = cached.immediate_call.as_ref() else { return Ok(None); };
@@ -2695,6 +2718,27 @@ fn changed_operand_list_still_gets_validated_on_static_cache_hit() {
 
     crate::assert_value(&evaluator.runtime_form(form.clone()).unwrap(), "first");
     assert_eq!(evaluator.runtime_form(form).err().unwrap(), "expected a proper list");
+}
+
+#[cfg(test)]
+#[test]
+fn prepared_immediate_expansion_rechecks_scope_depth_and_revision() {
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let parse = |text| crate::Reader::new(text).read_one().unwrap();
+    let transformer = e.runtime_form(parse("(fn ignored '((lit prim cdr) (lit . ready)))")).unwrap();
+    e.globals.insert("ready-probe".into(), list([symbol("lit"), symbol("static-mac"), transformer]));
+    let form = parse("(ready-probe)");
+    let scope = Scope::default();
+    crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "ready");
+    crate::assert_value(&e.try_immediate_expansion(&form, &scope, &mut None).unwrap().unwrap(), "ready");
+    crate::assert_value(&e.runtime_form(list([symbol("join"), form.clone(), Value::Nil])).unwrap(), "(ready)");
+    assert_eq!(e.eval(form.clone(), &scope, 2047).err().unwrap(), "bootstrap evaluation depth exceeded");
+    let mut shadow = Scope::default();
+    shadow.insert("ready-probe".into(), e.runtime_form(parse("(fn ignored 'shadow)")).unwrap());
+    assert!(e.try_immediate_expansion(&form, &shadow, &mut None).unwrap().is_none());
+    crate::assert_value(&e.eval(form.clone(), &shadow, 0).unwrap(), "shadow");
+    e.expansion_revision += 1;
+    assert!(e.try_immediate_expansion(&form, &scope, &mut None).unwrap().is_none());
 }
 
 #[cfg(test)]

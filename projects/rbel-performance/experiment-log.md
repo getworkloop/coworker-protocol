@@ -4288,3 +4288,38 @@ pairs after swapping locations. Each stage must reach the larger
 of 2% and twice the median absolute A/A variation from five pairs.
 Require the full correctness run, five samples of all workloads,
 native, CLI, terminal, Wasm, regression and CI checks on this commit.
+
+## December 12. Hold 24816827 after reference verification
+
+The first #212 head 24816827 gained 34.29%
+in five screening wins and 33.19% in ten confirmation wins against
+371ce045. The original checked response gained 17.53% in all five
+pairs, from 2,366.737 to 1,953.156 ms. All 130 targets kept their
+status. Correctness took 91.71 s, and native, Wasm and CI passed.
+
+Two submicrosecond comparisons failed the repeat regression gate.
+The ten fresh pairs showed 21.62% slower public-get-last-id and
+14.21% slower bel-catch-throw after first flags of 10.08% and
+14.43%. Each was slower in eight pairs. Keep this revision unmerged.
+Check path and timer sensitivity in both affected documents using
+five groups of three identical-binary pairs, then ten groups of
+three candidate pairs with the original paths. Preserve all data.
+This is diagnosis only. Any revised head must pass complete fresh
+verification, including regression rechecks on its own merits.
+
+### Reuse guarded immediate calls for roots and arguments
+
+Three-pair groups on the original paths gave 0.30% and 8.95%
+A/A variation for bel-catch-throw and public-get-last-id respectively.
+Across ten groups the median changes were a tie and a 2.34% slowdown.
+This does not replace the failed check. Both cases repeatedly execute
+already prepared static expansions. An independent high-effort review
+found neither case enters a typed traversal.
+
+Reuse the existing effect-free immediate expansion path before
+opening a machine for a single root or scheduling a continuation
+for an argument. Preserve the same expansion epoch, live operator
+and primitive, depth limits and fallback. Target 10% on both short
+cases. Require the same JSON primary, floors, five and ten pairs,
+full reference, regression, Wasm and CI checks as before. Use the
+M4 Max to verify this revised batch against 371ce045.
