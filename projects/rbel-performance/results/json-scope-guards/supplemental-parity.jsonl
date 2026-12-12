@@ -1,0 +1,3 @@
+{"expression": "(let k (ccc (fn (k) k)) (cadr (car (car (caddr k)))))", "output": "fut"}
+{"expression": "(let (x y) '(1 2) (withs (z x x y) (list x y z)))", "output": "(2 2 1)"}
+{"expression": "(let a 'first (do (set a 'later) a))", "output": "later"}

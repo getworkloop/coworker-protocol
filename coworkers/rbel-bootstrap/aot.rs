@@ -2708,6 +2708,7 @@ mod tests {
             "(let tail '(place) (id (inwhere (list (list (join (join nil nil) (join 'loc tail)) nil))) tail))",
             "(no (inwhere (list (list (list smark 'bind 'place) nil))))",
             "(no (inwhere (list (list (list (join 'other nil) 'loc 'place) nil))))",
+            "(no (inwhere (list (list 'prior nil))))",
             "(no (inwhere nil))",
         ] {
             let form = Reader::new(source).read_one().unwrap();
@@ -4657,7 +4658,9 @@ pub(in crate::eval) fn no_location(stack: &Value, smark: &Value) -> Option<bool>
     let top = pair_field(stack, true).ok()?;
     let expression = pair_field(&top, true).ok()?;
     match expression {
-        Value::Nil => Some(true),
+        // begins rejects atomic expressions before looking for a marker.
+        // A waiting variable read is a normal non-location frame.
+        Value::Nil | Value::Symbol(_) => Some(true),
         Value::Pair(pair) => {
             let fields = pair.borrow();
             if matches!(&fields.0, Value::Closure(_) | Value::Primitive(_)) {
@@ -6727,6 +6730,59 @@ fn leaf_operand_value(
     pair_field(&cell, false).ok()
 }
 
+// Try only calls to live, effect-free primitives. On any decline (including
+// a primitive error) the original argument future runs the entire expression,
+// with its own source site, handlers and result stack.
+#[cfg(rbel_startup_images)]
+fn primitive_operand_value(
+    e: &mut Evaluator, expression: &Value, lexical: &Value, stack: &Value, globe: &Value, depth: usize,
+) -> Option<Value> {
+    let depth = depth.checked_sub(1)?;
+    let Value::Pair(pair) = expression else { return None };
+    let (name, operands) = pair.borrow().clone();
+    if !matches!(&name, Value::Symbol(key) if !matches!(key.as_ref(), "t" | "o" | "apply"))
+        || !e.library_definitions_current() || super::function_observer::active()
+    {
+        return None;
+    }
+    let operator = cdr(&live_lookup_cell(e, &name, lexical, stack, globe)?).ok()?;
+    let LiteralCall::Primitive(Value::Symbol(key)) = literal_call(&operator)? else { return None };
+    let primitive = e.resolve_template_primitive(&key)?;
+
+    // ev and evcall consult separate registries before applying an operator.
+    let public_forms = cdr(&e.public_cell(&symbol("forms"), globe)?).ok()?;
+    if !matches!(live_association(&name, e.globals.get("forms")?.clone())?, Value::Nil)
+        || !matches!(live_association(&name, public_forms)?, Value::Nil)
+    {
+        return None;
+    }
+    // try_call_setup holds the image seal. Require the skipped call plans
+    // too, including applylit's source check of the primitive dispatcher.
+    let plans: &[(&str, Native)] = &[
+        ("evcall", try_symbol_call_prefix), ("evcall2", try_call_source_adapter),
+        ("applyf", try_dispatch_applyf), ("applylit", try_dispatch_applylit),
+    ];
+    for &(name, code) in plans {
+        let Value::Closure(closure) = e.globals.get(name)? else { return None };
+        let plan = closure.aot.get()?;
+        if plan.dependencies != e.compiler_dependencies() || !std::ptr::fn_addr_eq(plan.code, code) {
+            return None;
+        }
+    }
+
+    // Bound both branching and nesting, including cyclic operand graphs.
+    let mut read = |arg: &Value| leaf_operand_value(e, arg, lexical, stack, globe)
+        .or_else(|| primitive_operand_value(e, arg, lexical, stack, globe, depth));
+    if let Some([arg]) = fixed_fields(&operands) {
+        let value = read(&arg)?;
+        primitive.call(e, &[value]).ok()
+    } else {
+        let [a, b] = fixed_fields(&operands)?;
+        let values = [read(&a)?, read(&b)?];
+        primitive.call(e, &values).ok()
+    }
+}
+
 #[cfg(rbel_startup_images)]
 fn try_leaf_call_operands(e: &mut Evaluator, args: &[Value], operator: &Value, returned: &Value) -> Option<Step> {
     let [call, lexical, stack, _, machine] = args else { return None };
@@ -6742,7 +6798,8 @@ fn try_leaf_call_operands(e: &mut Evaluator, args: &[Value], operator: &Value, r
     for _ in 0..16 {
         let Value::Pair(pair) = operands else { break };
         let (head, tail) = pair.borrow().clone();
-        values.push(leaf_operand_value(e, &head, lexical, stack, &globe)?);
+        values.push(leaf_operand_value(e, &head, lexical, stack, &globe)
+            .or_else(|| primitive_operand_value(e, &head, lexical, stack, &globe, 3))?);
         operands = tail;
     }
     if !matches!(operands, Value::Nil) {
@@ -6761,6 +6818,113 @@ fn try_leaf_call_operands(e: &mut Evaluator, args: &[Value], operator: &Value, r
 #[cfg(all(test, rbel_startup_images))]
 mod leaf_operand_tests {
     use super::*;
+
+    fn parse(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+
+    #[test]
+    fn primitive_operands_read_live_aliases_and_preserve_identity() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let first = parse("(same)");
+        let rest = parse("(same)");
+        let pair = Value::pair(first.clone(), rest.clone());
+        let env = list([Value::pair(symbol("x"), pair.clone()), parse("(pick lit prim car)")]);
+        let prior = list([symbol("prior")]);
+        let mut state = [
+            parse("(target (pick x) (join (car x) (cdr x)) (id (car x) (cdr x)))"),
+            env, Value::Nil, Value::pair(parse("(lit prim join)"), prior.clone()),
+            list([Value::Nil, e.globals["globe"].clone()]),
+        ];
+        let run = |e: &mut Evaluator, state: &[Value]| {
+            let Some(Step::AtSource { source, action }) = try_call_setup(e, state).unwrap()
+                else { panic!("pure primitive operands declined") };
+            assert!(identical(&source, &state[0]));
+            let Step::Call(target, args) = *action else { unreachable!() };
+            assert!(identical(&target, &e.globals["applyf"]));
+            assert!(identical(&args[3], &state[2]) && identical(&args[4], &prior));
+            fixed_fields::<3>(&args[1]).unwrap()
+        };
+        let [picked, joined, equal] = run(&mut e, &state);
+        assert!(identical(&picked, &first) && matches!(equal, Value::Nil));
+        assert!(identical(&car(&joined).unwrap(), &first) && identical(&cdr(&joined).unwrap(), &rest));
+        state[2] = list([list([list([e.globals["smark"].clone(), symbol("bind"),
+            parse("(pick lit prim cdr)")]), Value::Nil])]);
+        let [picked, fresh, _] = run(&mut e, &state);
+        assert!(identical(&picked, &rest) && !identical(&joined, &fresh));
+        Primitive::Xar.call(&mut e, &[pair, rest]).unwrap();
+        assert!(named(&run(&mut e, &state)[2], "t"));
+    }
+
+    #[test]
+    fn primitive_operands_defer_effects_errors_forms_and_observed_calls() {
+        use super::super::function_observer;
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let mut state = [
+            parse("(target (car x))"), parse("((x original) (if lit prim car))"), Value::Nil,
+            list([parse("(lit prim join)")]), list([Value::Nil, globe.clone()]),
+        ];
+        let deferred = |e: &mut Evaluator, state: &[Value]| {
+            assert!(matches!(try_call_setup(e, state).unwrap(),
+                Some(Step::Call(target, _)) if identical(&target, &e.globals["mev"])));
+        };
+        assert!(matches!(try_call_setup(&mut e, &state).unwrap(), Some(Step::AtSource { .. })));
+        for source in [
+            "(target (car 'atom))", "(target (car x x))", "(target (car x . tail))",
+            "(target (if x))", "(target (car (xar x 'changed)))", "(target (car missing))",
+            "(target (cdr (cdr (cdr (cdr x)))))",
+        ] {
+            let mut other = state.clone();
+            other[0] = parse(source);
+            deferred(&mut e, &other);
+        }
+        crate::assert_value(&state[1], "((x original) (if lit prim car))");
+        let mut busy = state.clone();
+        busy[4] = list([list([symbol("queued")]), globe.clone()]);
+        deferred(&mut e, &busy);
+        busy[4] = state[4].clone();
+        busy[2] = list([parse("(((nil) loc t) nil)")]);
+        deferred(&mut e, &busy);
+        {
+            let _scope = function_observer::EvaluationScope::enter(&e.profile_control);
+            function_observer::interactive_start(&e, Value::Nil).unwrap();
+            function_observer::refresh(&e);
+            deferred(&mut e, &state);
+            function_observer::interactive_stop(&e).unwrap();
+        }
+        state[1] = parse("((x original) (car lit prim xar))");
+        deferred(&mut e, &state);
+        state[1] = parse("((x original))");
+        let forms = e.public_cell(&symbol("forms"), &globe).unwrap();
+        let changed = Value::pair(parse("(car . handler)"), cdr(&forms).unwrap());
+        Primitive::Xdr.call(&mut e, &[forms, changed]).unwrap();
+        deferred(&mut e, &state);
+    }
+
+    #[test]
+    fn primitive_operands_decline_after_shared_primitive_edits() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut writer = Evaluator::for_stdin_document().unwrap();
+        let state = [
+            parse("(target (car '(x y)))"), Value::Nil, Value::Nil,
+            list([parse("(lit prim join)")]), list([Value::Nil, e.globals["globe"].clone()]),
+        ];
+        assert!(matches!(try_call_setup(&mut e, &state).unwrap(), Some(Step::AtSource { .. })));
+        let entry = live_association(&symbol("car"), e.globals["bootstrap-primitives"].clone()).unwrap();
+        Primitive::Xdr.call(&mut writer, &[entry, Value::Primitive(Primitive::Cdr)]).unwrap();
+        assert!(matches!(try_call_setup(&mut e, &state).unwrap(),
+            Some(Step::Call(target, _)) if identical(&target, &e.globals["mev"])));
+    }
+
+    #[test]
+    fn primitive_operand_fallback_runs_handlers_and_side_effects_once() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = parse("(let seen (join nil nil)
+            (eif problem (join (xdr seen (join 'hit (cdr seen))) (car 'atom)) (cdr seen) 'miss))");
+        crate::assert_value(&e.runtime_call("bootstrap-evaluator", vec![form]).unwrap(), "(hit)");
+    }
 
     #[test]
     fn compiled_leaf_operands_use_live_values_and_the_same_source_handoff() {
@@ -7175,13 +7339,14 @@ pub(in crate::eval) fn install_public_branch(e: &mut Evaluator) {
 }
 
 #[cfg(rbel_startup_images)]
+#[path = "branch_predicate.rs"]
+mod branch_predicate;
+
+#[cfg(rbel_startup_images)]
 fn try_start_public_branch(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     if !e.trusted_bundled_dependencies_current() { return Ok(None); }
     let [forms, environment, stack, results, machine] = args else { return Ok(None); };
-    if !matches!(fixed_fields::<2>(machine), Some([Value::Nil, _])) {
-        return Ok(None);
-    }
-
+    let Some([Value::Nil, globe]) = fixed_fields(machine) else { return Ok(None); };
     if matches!(forms, Value::Nil) {
         return Ok(Some(dispatch_step(e, "mev", vec![
             stack.clone(), Value::pair(Value::Nil, results.clone()), machine.clone(),
@@ -7191,7 +7356,17 @@ fn try_start_public_branch(e: &mut Evaluator, args: &[Value]) -> Result<Option<S
     let (condition, suffix) = first.borrow().clone();
     let stack = match &suffix {
         Value::Nil => stack.clone(),
-        Value::Pair(_) => {
+        Value::Pair(arms) => {
+            if let Some(value) = branch_predicate::evaluate(e, &condition, environment, stack, &globe) {
+                let arms = arms.borrow();
+                let selected = if matches!(value, Value::Nil) {
+                    Value::pair(symbol("if"), arms.1.clone())
+                } else {
+                    arms.0.clone()
+                };
+                let next = Value::pair(list([selected, environment.clone()]), stack.clone());
+                return Ok(Some(dispatch_step(e, "mev", vec![next, results.clone(), machine.clone()])));
+            }
             let Some(parameters) = e.compiled_literals.get(BRANCH_FUTURE_PARAMETERS) else { return Ok(None); };
             let Some(body) = e.compiled_literals.get(BRANCH_FUTURE_BODY) else { return Ok(None); };
             let mut scope = Scope::default();

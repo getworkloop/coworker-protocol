@@ -274,6 +274,13 @@ impl Library {
         self.all.matches(globe)
     }
 
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn character_predicate(&self, target: &Value) -> bool {
+        let Value::Pair(pair) = target else { return false };
+        self.targets.get(&Rc::as_ptr(pair)).is_some_and(|(name, _)|
+            matches!(name.as_ref(), "in" | "atom" | "char"))
+    }
+
     fn predicate(&self, value: &Value) -> Option<Value> {
         let Value::Pair(pair) = value else { return None };
         if let Some((name, host)) = self.targets.get(&Rc::as_ptr(pair)) {
@@ -467,6 +474,21 @@ fn region_stack(mut stack: Value, marker: &Value, source_mark: &Value) -> Option
 }
 
 impl Evaluator {
+    // Only the standard dynamic slots and the source mark can occur in
+    // this stack. The branch evaluator refuses reads of those names.
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn branch_forms(&mut self, stack: &Value, globe: &Value) -> Option<Value> {
+        if !self.stable_embedded_printer_spelling() || !self.library_definitions_current()
+            || !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe)
+            || base::function_observer::active()
+            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
+        {
+            return None;
+        }
+        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
+        self.library.all.expected.get("forms").cloned()
+    }
+
     #[cfg(rbel_startup_images)]
     pub(in crate::eval) fn binding_template_allowed(&mut self, stack: &Value, globe: &Value, from_source: bool) -> bool {
         let current = self.stable_printer_spelling() && identical(globe, &self.globals["globe"]);

@@ -4853,3 +4853,184 @@ all call guards and the full fallback. The coordinator expects
 at least 15% on the public first-row hit and smaller savings on
 short append. Keep the same primary and checked response
 targets, verification on the M4 Max and grouped comparisons.
+
+### Throughput at the third hour, December 12
+
+Use the same hourly boundaries starting at 13:46:08 Eastern.
+From 15:46 to 16:46 the Studio completed 17 more paired screens
+and 11 cleared their floors. The total is 38 of 48, including
+combinations and checks after rebasing. That is 16 screens and
+one verified merge per elapsed hour. The three refreshed merges
+through 31fdaf43 cut the response from 2,468.490 to 620.194 ms.
+The first three hours saved 616.1 ms per elapsed hour. Merged
+main still needs to save 520.194 ms to reach the next checkpoint.
+
+The scope, branch and scan comparisons advanced. A pure suffix
+walk missed on the repeated character but passed on the actual
+strings. Five other trials missed their primary thresholds.
+Three more failed checks before timing. The stack fixture put
+a back edge in a head, the location test passed a single frame
+as the whole stack, and the register experiment used a dynamic
+name that produced the same error on the baseline. Independent
+review of that last trial also found that retaining a closure
+changed a later decimal alias result. Reproduced on the Studio
+with the same three expressions, this ruled out strong cache
+references. No timed gains are claimed for those versions.
+
+The first scope candidate passed the primary and failed the
+regression gate. The smaller scope revision is in verification.
+The coordinator used Max and high-effort workers covered compiler
+and VM design, implementation, diagnostic tracing and review.
+These describe reasoning settings. The rate uses elapsed time
+with the two hosts working in parallel.
+
+### Throughput at the fourth hour, December 12
+
+From 16:46:08 to 17:46:08 Eastern, fifteen new M2 Max screens
+finished and eight cleared the discovery floor. Across four
+hours 46 of 63 screens advanced. These totals include rebases
+and comparisons of combinations. Four runtime changes merged,
+one per elapsed hour. The fourth merged at 17:43:48. Its clean
+main rebuild was still running at the hourly boundary. At that
+time three refreshed changes had saved 1,848.296 ms, or 462.1
+ms per elapsed hour. The next measurement updates this rate.
+
+Seven Studio screens missed their thresholds. Earlier wrapper
+repairs and a branch source expectation needed correction before
+timing. Independent review exposed two stale expansion cache
+cases in the numeric fold. The fourth version passed. The
+reference candidate retained all unsuccessful reports, including
+four earlier percentage-based decisions and a Rust lifetime
+error in a test. The final percentage-only decision still flagged
+the short public lookup. A separate material-v1 reassessment
+of the exact revision and a direct seven-caller replay supported
+acceptance. Keep the smaller traversal slowdown under review.
+
+The coordinator used Max. High-effort workers investigated live
+calls, operator and argument handling, stack traversal, guards,
+and continuation and cache correctness. These are reasoning
+settings. Throughput counts elapsed time across both hosts.
+
+### December 12. Clean main after [#214](https://github.com/getworkloop/coworker-protocol/pull/214)
+
+[Verified comparison and fresh measurements](results/json-scope-guards/README.md)
+cover 305 checked samples after rebuilding a3f7b9a9 on
+the reference M4 Max. The root tree matched 6680cb8d. The
+full correctness run passed in 91.02 s. The exact
+verified suite supplied the comparison for the other workloads.
+No project target was lost. All 65 parity cases and CI passed.
+
+The five-sample median of the full 1,785-byte response with schema
+went from 620.194 to 370.399 ms, a reduction of 249.795 ms.
+The plain response took 371.558 ms and the notification
+took 10.626 ms. The original nine target count is 3 of 9.
+
+From 13:46:08 through 17:46:59 Eastern, 4.01 hours elapsed.
+The total reduction from 2128b04e is 2098.091 ms, or
+522.7 ms saved per elapsed hour. Individual gains do not add
+linearly. Only clean main measurements count toward this rate.
+
+The original ten paired lookup checks added 103.5 ns per call,
+a 13.36% increase. The previous percentage-only gate blocked
+the same revision. The [separate material-v1 reassessment and
+seven caller checks](results/json-scope-guards/callers/README.md)
+also used 31fdaf43 as the frozen reference. The loaded two-write
+caller improved 14.21%. Repeating the public lookup 8,000 times
+improved 19.79%. Keep tracking 16-item traversal, which added
+339.5 ns per call across the repeated 1,000-call batches.
+
+### December 12. Apply the material regression rule and review five merges
+
+[The verification runner](https://github.com/getworkloop/coworker-protocol/pull/215)
+merged as 07ff4846. All 46 runner tests and all three required
+repository checks passed on 975647a1. Only the tool, its tests and
+the corresponding project instructions changed. Credit no runtime
+gain. The different Git tree requires a fresh reference run. Keep
+31fdaf43 fixed for cumulative review. Use the new precheck option
+on a same-base retry after a failed run.
+
+Independent review of the five merges found no blocker. It
+confirmed the 6.66-fold gain through a3f7b9a9, the earlier lookup
+result and the 1,000-call traversal signal. The reviewer flagged
+the small margin on string-1, with a maximum of 1.018 ms. Use
+the median for the decision and keep the whole range. It also
+recommended reducing VM handoffs and repeated suffix traversal.
+The earlier instrumented build needed 25,777 handoffs for one
+response. At that count the entire 1 ms budget would allow
+only 39 ns per handoff, including the work between calls.
+Repeat the count after the pending compiler and traversal trials.
+
+## December 12. Evaluate simple predicates in a public branch
+
+After loops and counted walks the Studio still spends about 2 ms
+on true with no schema. Try removing machine frames for pure
+predicate work in the general public branch compiler. Preserve
+the actual public expansion, lexical and dynamic lookup, locations,
+thread boundaries, edits, observer behavior and errors. No names
+from the application may enter the host. The high-effort worker
+uses the #212 draft at ab53d8b3 as a staging point pending clean
+main. Check json-decode-true on the original micro document on
+the M2 Max. Expect 20% and at least 5% on the checked response.
+Use five A/A pairs and then five alternating discovery pairs.
+Require four wins and the larger of 10% or twice variation.
+
+## December 12. Extend leaf argument compilation to nested pure calls
+
+The latest whole-response profile shows 104 samples under ev,
+79 under apply_operator, 73 under try_symbol_call_prefix and 81
+under next_argument out of 1476, with overlap. Test a bounded
+expression walk before scheduling fresh argument frames. Limit
+this to pure primitive operands that cannot change live state.
+Preserve operator lookup, bindings, handlers, observers, scheduling,
+locations, edited primitives, error replay and pair identity.
+The high-effort VM worker starts at 3168d1da with the arithmetic,
+scope, iteration and guard changes staged. Test against this code
+on the M2 Max and save raw comparisons in the trial directory.
+Target 15% on json-decode-one-field and 10% on the checked
+response. Require four of five wins above 10% or the higher
+noise-based threshold from five matching control pairs. Run
+the full reference procedure if retained.
+
+## December 12. Combine nested operands and branch evaluation
+
+On the version with scope handoff and the two guard improvements,
+branch evaluation cut true by 39.64% and the full response by
+16.91%. Nested operands gained 11.85% on one field and 9.81% on
+the response separately. The coordinator will compare both
+against the same M2 Max base on true and one field. Target 30%
+and 20% respectively and expect 20% on the response. Require
+four wins above the noise-adjusted 10% discovery floor with five
+A/A and five real pairs. Check against the individual branch
+trial on the full response as well. Keep guards for both form
+registries, stack, compiler, effects, identity and alias updates.
+Use full M4 Max verification from clean main for retained code.
+
+Repeat the integrated test with both primaries from clean
+merged main on the M4 Max after scope and guard verification.
+Both must clear the 2% or noise-adjusted floor in screening
+and fresh confirmation. Preserve both public expansions and
+all fallback behavior. The coordinator will carry only the
+measured compiler diff onto the reviewed scope changes.
+
+The earlier draft scope checks flagged a prepared lookup. Carry
+the branch and operand changes onto 6680cb8d, including the
+smaller scope and captured reads. Repeat both primaries on
+clean main. Check all earlier signals in the full suite.
+
+### December 12. Select both compiler changes
+
+[Separate and combined comparisons](results/json-branch-operands/discovery/README.md)
+on the M2 Max show 40.38% on true and 35.56% on one field in
+five wins each. With the same input and schema the complete
+response went from 603.019 to 479.622 ms. Adding nested
+arguments after predicates saved a further 3.63% in three
+pairs. Review of both compiler paths found no blocking issue.
+Include separate parity checks for a live alias edited after
+one evaluation and for an effect in an unselected arm.
+
+The three changed compiler files match the combination on the
+Studio byte for byte. Earlier staging points 7e3b00c9 and
+ea0027d6 were superseded before verification. Include the full
+scope and captured read repairs from 6680cb8d on merged main.
+Use both primaries with one pair per group for the M4 Max
+decision.
