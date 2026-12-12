@@ -59,10 +59,11 @@ def _summarize(rows, name, size):
     # Use the reported decimals for ratios. Floating-point noise at exactly
     # 1% variation must not turn a 2.00% floor into 2.01%.
     gains = grouped([100 * (1 - Fraction(str(y)) / Fraction(str(x))) for x, y in zip(a, b)])
-    savings = grouped([x - y for x, y in zip(a, b)])
+    # Subtract before converting to float so exactly 500 ns remains inclusive.
+    savings = grouped([Fraction(str(x)) - Fraction(str(y)) for x, y in zip(a, b)])
     return {
         "baseline": stats(a), "candidate": stats(b),
-        "gain_pct": float(median(gains)), "saving_seconds": median(savings),
+        "gain_pct": float(median(gains)), "saving_seconds": float(median(savings)),
         "variation_pct": float(median(map(abs, gains))),
         "groups": len(gains), "group_size": size,
         "wins": sum(g > 0 for g in gains), "losses": sum(g < 0 for g in gains),

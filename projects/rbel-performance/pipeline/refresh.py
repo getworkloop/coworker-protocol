@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .pairs import workloads
 from .suite import parse_suite
+from .regressions import needs_review
 from .ci import check_pr, validate_local
 from .common import (BOOTSTRAP, FOCUS, build_native, check_power, checkout, digest,
                      git, require, run, save, toolchain)
@@ -49,6 +50,10 @@ def reuse_suite(verified, merged_tree, info):
     local = validate_local(verified)
     require(all(record[k] == local[k] for k in ("base", "commit", "tree", "toolchain", "suite_sha256")),
             "Inconsistent verification record")
+    if "policy" in local:
+        require(record.get("policy") == local["policy"], "Verification policy mismatch")
+        if needs_review(local):
+            require((record.get("caller_review") or "").strip(), "Missing caller review")
     ci = json.loads(ci_path.read_text())
     require(ci["number"] == record["pr"], "PR number differs from CI evidence")
     check_pr(ci, local)

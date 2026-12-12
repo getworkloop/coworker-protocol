@@ -57,6 +57,11 @@ def main():
     baseline.add_argument("--out", type=Path, required=True)
     verify = cmds.add_parser("verify", help="Build and evaluate one committed candidate against main")
     verify.add_argument("--baseline", type=Path, required=True)
+    verify.add_argument("--frozen", type=Path, help="Pinned #213 baseline (default sibling base213)")
+    verify.add_argument("--retry-of", type=Path, help="Precheck the prior revision's flagged cases")
+    replay = cmds.add_parser("reassess", help="Reassess a complete legacy #213-based run into a new directory")
+    for flag in ("--source", "--baseline", "--out"):
+        replay.add_argument(flag, type=Path, required=True)
     explore = cmds.add_parser("probe", help="Screen two prebuilt executables for discovery only")
     explore.add_argument("--base-binary", type=Path, required=True)
     explore.add_argument("--candidate-binary", type=Path, required=True)
@@ -70,10 +75,15 @@ def main():
     finish = cmds.add_parser("certify", help="Check CI for an existing successful local run")
     finish.add_argument("--out", type=Path, required=True, help="Existing verification run directory")
     finish.add_argument("--pr", type=int, required=True)
+    for cmd in (verify, finish):
+        cmd.add_argument("--caller-review", help="Evidence that advisory findings do not harm affected callers")
     args = parser.parse_args()
     require(Path("projects/rbel-performance").is_dir(), "Run from the repository root")
+    if args.action == "reassess":
+        from pipeline.reassess import reassess
+        return 0 if reassess(args.source, args.baseline, args.out)["local_passed"] else 1
     if args.action == "certify":
-        certify(args.out, args.pr)
+        certify(args.out, args.pr, args.caller_review)
         return 0
     with measurement_lock():
         if args.action == "probe":
@@ -84,11 +94,12 @@ def main():
             print(f"Baseline {result['commit']} ready in {args.out}")
             return 0
         result = local_run(args.baseline, args.out, args.document, args.primary,
-                           args.group_size, args.hypothesis)
+                           args.group_size, args.hypothesis, frozen=args.frozen,
+                           retry_of=args.retry_of)
     if not result["local_passed"]:
         return 1
     if args.pr is not None:
-        certify(args.out, args.pr)
+        certify(args.out, args.pr, args.caller_review)
     return 0
 
 

@@ -8,6 +8,7 @@ from .checks import DISABLED, EXAMPLES, FOCUSED
 from .common import FOCUS, checkout, digest, git, output, require, save
 from .pairs import workloads
 from .suite import parse_suite
+from . import regressions as policy
 
 REPO = "getworkloop/coworker-protocol"
 REQUIRED = {"Bel reference behavior", "Native tests and compiler fingerprint",
@@ -26,6 +27,14 @@ def validate_local(out):
     require(local["comparison"]["new_misses"] == [] and local["recheck"]["unresolved"] == []
             and set(local["comparison"]["changes_pct"]) == suite["workloads"].keys() | {"correctness"},
             "Incomplete or blocked suite comparison")
+    if "policy" in local:
+        policy.validate_decision(local)
+    validate_checks(local)
+    return local
+
+
+def validate_checks(local):
+    """Check the non-regression gates independently of the timing disposition."""
     native = local["native_checks"]
     require(native["focused"] >= sum(FOCUSED.values()) and native["disabled"] >= sum(DISABLED.values())
             and native["examples"] == sum(EXAMPLES.values()) and native["cli"] == 35
@@ -48,7 +57,6 @@ def validate_local(out):
                     and row["group_size"] == local["group_size"]
                     and math.isfinite(row["gain_pct"]) and row["gain_pct"] >= floor,
                     f"Failed {stage} for {key}")
-    return local
 
 
 def check_pr(info, local):
@@ -68,10 +76,14 @@ def check_pr(info, local):
         require(passed, "A CI check has not passed")
 
 
-def certify(out, pr):
+def certify(out, pr, caller_review=None):
     require(pr > 0, "Expected a PR number")
     local_hash = digest(out / "local.json")
     local = validate_local(out)
+    require("policy" in local, "Use reassess for legacy #213 evidence or verify a fresh candidate")
+    if policy.needs_review(local):
+        require(caller_review and caller_review.strip(),
+                "Review affected callers and cite the evidence with --caller-review on certify using this same --out")
     args = [str(pr), "--repo", REPO]
     subprocess.run(["gh", "pr", "checks", *args, "--watch", "--interval", "20"], check=True)
     info = json.loads(output("gh", "pr", "view", *args, "--json",
@@ -86,5 +98,6 @@ def certify(out, pr):
     record = {key: local[key] for key in ("commit", "tree", "base", "suite_sha256", "toolchain")}
     record.update(passed=True, pr=pr, local_sha256=local_hash,
                   ci_sha256=digest(out / "ci.json"))
+    record.update(policy=local["policy"], caller_review=caller_review)
     save(out / "verification.json", record)
     print(f"Local and CI checks passed for PR #{pr} at {local['commit']}. Review before merging.")

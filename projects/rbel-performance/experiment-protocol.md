@@ -112,7 +112,28 @@ Confirm a promising result with ten fresh alternating pairs, the same predeclare
 
 When one timed invocation per process is noisy, group fresh alternating process pairs and use the median paired change within each group. Keep the original benchmark, expectation, warmup, and timed call in every process. Set the group size, calibrate noise with identically grouped A/A samples, and declare the group threshold and required wins before running the candidate. Record earlier cohorts when reporting the grouped result.
 
-Retain the change for review when the improvement repeats, correctness passes, and there is no repeatable regression greater than 10% on the other headline workloads or new miss of an already-met project target. Include the reader-only paste and bootstrap closure cases in the comparison. Document any smaller repeatable regressions. If the full validation cannot finish within the pass, leave the candidate labeled **unconfirmed**.
+Retain the change for review when the primary improvement repeats and the [material regression policy](#material-regression-policy) passes. Include the reader-only paste and bootstrap closure cases in the comparison. If full validation cannot finish within the pass, label the candidate **unconfirmed**.
+
+## Material regression policy
+
+**Keep the 10% trigger for investigation.** For each slowdown above 10%, repeat the affected document in ten fresh alternating pairs with matched executable paths. Check every case in that document, including newly flagged siblings. Keep all original readings. Investigate cases without a standalone document, such as terminal replay and correctness duration, using the original workload.
+
+| Finding | Decision |
+| --- | --- |
+| Wrong result, failed correctness or parity check, failed required CI, or a newly missed target | Block regardless of timing. A buffer does not preserve a met target. |
+| Repeatable slowdown **greater than 10%** and **at least 500 ns per operation** | Block. Both thresholds must hold on the paired repeat. |
+| Smaller change with demonstrated material harm to a real workload | Block regardless of the microbenchmark thresholds. |
+| Smaller change with no demonstrated material harm | Record the delta and evidence, then proceed if all other checks pass. |
+
+For each pair, compute `100 × (candidate − baseline) / baseline` and `candidate − baseline` per operation. Take the median of each series on the same pairs, using the predeclared grouping if applicable. Use unrounded values. In the runner these are `-gain_pct` and `-saving_seconds`, with 500 ns equal to 0.0000005 s. Exactly 10% does not cross the relative threshold. Exactly 500 ns meets the absolute threshold. This rule leaves primary win counts and noise floors unchanged.
+
+**Check the caller.** Identify the affected public operation and cite its measured result. For a frequently repeated primitive, use a representative caller with realistic call counts. For example, a 125 ns loss across 8,000 lookups could cost 1 ms. Use that estimate to select a replay, then measure the caller directly. A repeatable caller regression meeting both thresholds, a lost target or a breached application budget blocks the change. A faster JSON decode cannot offset a regression in another workload. Record any gap in coverage and resolve credible impact concerns before acceptance.
+
+**Catch failures early.** On a revision that follows a failed run, check the previously flagged cases first, as soon as matching optimized binaries are available. Keep these samples separate from confirmation. If two consecutive revisions fail for a material regression, isolate or remove the responsible optimization and remeasure the remaining batch before attempting another full run. A passing precheck still requires full validation.
+
+**Track cumulative cost.** Keep the clean merged baseline at policy adoption (`31fdaf4`, #213) fixed alongside the usual moving main comparison. For new workloads, freeze their first verified baseline. Compare each candidate against both, and repeat suspected cumulative regressions using comparable builds on the same reference host. Apply the same decision table to the cumulative result. Log the revision, workload, relative and absolute deltas, caller evidence and disposition. If inputs or the toolchain change, document the break and establish a comparable reference before attributing drift.
+
+**Preserve prior decisions.** Record the policy used for each run. Keep earlier reports intact. When an older runner reports a percentage-only blocker, retain the failure and evaluate the exact revision under the updated policy with validated evidence. Never edit a failed report into a pass or bypass certification.
 
 ## Merge confirmed progress
 
