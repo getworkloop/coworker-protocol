@@ -856,7 +856,7 @@ fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, se
     false
 }
 
-fn fields<const N: usize>(value: &Value) -> Option<[Value; N]> {
+pub(super) fn fields<const N: usize>(value: &Value) -> Option<[Value; N]> {
     let mut rest = value.clone();
     let mut out = std::array::from_fn(|_| Value::Nil);
     for item in &mut out {

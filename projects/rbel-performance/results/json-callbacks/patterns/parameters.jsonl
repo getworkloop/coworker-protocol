@@ -1,0 +1,8 @@
+{"expression": "(let f (fn (x (o y 'default)) (list x y)) (list (f 'a) (f 'a nil)))", "output": "((a default) (a nil))"}
+{"expression": "(let f (fn (x (o y (err 'forced))) y) (list (f nil 'ok) (onerr 'caught (f nil))))", "output": "(ok caught)"}
+{"expression": "(let f (fn (x|whole) x) (list (f 1) (onerr 'caught (f 'bad))))", "output": "(1 caught)"}
+{"expression": "(let f (fn (x|whole) x) (dyn whole (fn (arg) t) (f 'accepted)))", "output": "accepted"}
+{"expression": "(let f (fn (x (o y (car (get 'k '((k v)))))) y) (list (f nil) (f nil 'arg)))", "output": "(k arg)"}
+{"expression": "(let p (list 'x) (let f (list 'lit 'clo nil p 'x) (list (f 'before) (do (xar p '(o x 'after)) (f)))))", "output": "(before after)"}
+{"expression": "(let rows '((a v)) (id (mem 'a rows caris) rows))", "output": "t"}
+{"expression": "(dyn caris (fn args nil) (mem 'a '((a v)) caris))", "output": "nil"}
