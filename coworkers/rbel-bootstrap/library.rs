@@ -76,6 +76,7 @@ impl Evaluator {
 pub(super) struct Library {
     regions: closure_regions::Regions,
     compiled_writes: u64,
+    local_edit: Option<LocalEdit>,
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
     all: LibraryGuard,
     characters: LibraryGuard,
@@ -85,6 +86,11 @@ pub(super) struct Library {
     printer: LibraryGuard,
     comparison_registry: Option<Vec<(Value, Value, Value, Value)>>,
     comparison_registry_initialized: bool,
+}
+
+enum LocalEdit {
+    Pending { pair: std::rc::Weak<crate::Pair>, head: bool, original: Value },
+    Restored,
 }
 
 #[derive(Default)]
@@ -111,11 +117,32 @@ fn comparison_registry(value: &Value) -> Option<Vec<(Value, Value, Value, Value)
 }
 
 impl Library {
+    // Remember one protected field before xar/xdr overwrites it. Pair identity
+    // matters even for structurally equal syntax. Never rewind the shared epoch.
+    pub(super) fn before_syntax_write(&mut self, pair: &Rc<crate::Pair>, head: bool, value: &Value) {
+        let writes = COMPILED_WRITES.get().wrapping_sub(self.compiled_writes);
+        self.local_edit = match (writes, self.local_edit.take()) {
+            (0, _) => {
+                let fields = pair.borrow();
+                let original = if head { fields.0.clone() } else { fields.1.clone() };
+                Some(LocalEdit::Pending { pair: Rc::downgrade(pair), head, original })
+            }
+            (1, Some(LocalEdit::Pending { pair: edited, head: field, original }))
+                if edited.as_ptr() == Rc::as_ptr(pair) && field == head && identical(&original, value) =>
+                Some(LocalEdit::Restored),
+            _ => None,
+        };
+    }
+
     pub(super) fn preserve_comparison_registry(&mut self, previous: &Self) {
         if previous.comparison_registry_initialized {
-            // Reattachment cannot renew trust in shared syntax changed
-            // through a different evaluator since the original image.
-            self.compiled_writes = previous.compiled_writes;
+            // Only successful reattachment after exactly the two local writes
+            // can recover the library. Any other protected write blocks it.
+            if !matches!(previous.local_edit, Some(LocalEdit::Restored))
+                || self.compiled_writes.wrapping_sub(previous.compiled_writes) != 2
+            {
+                self.compiled_writes = previous.compiled_writes;
+            }
             self.comparison_registry = previous.comparison_registry.clone();
             self.comparison_registry_initialized = true;
         }
@@ -680,6 +707,59 @@ impl Evaluator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_restoration_only_recovers_the_writers_library_on_reattachment() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut writer = Evaluator::for_stdin_document().unwrap();
+        let mut observer = Evaluator::for_stdin_document().unwrap();
+        writer.protect_bundled_compiler();
+        let Value::Closure(helper) = writer.globals["rbel/region-dispatch"].clone() else { unreachable!() };
+        let Value::Pair(body) = &helper.body else { unreachable!() };
+        let original = body.borrow().1.clone();
+        assert!(writer.library_definitions_current() && observer.library_definitions_current());
+        writer.runtime_call("xdr", vec![helper.body.clone(), Value::Nil]).unwrap();
+        assert!(!writer.library_definitions_current());
+        writer.runtime_call("xdr", vec![helper.body.clone(), original]).unwrap();
+        assert!(!writer.library_definitions_current());
+        writer.activate_bundled_compiler(false);
+        observer.activate_bundled_compiler(false);
+        assert!(writer.library_definitions_current());
+        assert!(!observer.library_definitions_current());
+    }
+
+    #[test]
+    fn reattachment_rejects_partial_foreign_and_interrupted_restorations() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for scenario in ["unrestored", "copy", "other writer", "intervening", "later"] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let mut other = Evaluator::for_stdin_document().unwrap();
+            // Keep the edited pair outside the compiler's required closures so
+            // reattachment succeeds independently of the library guard.
+            let original = list([symbol("value")]);
+            let target = Value::pair(symbol("name"), original.clone());
+            let Value::Pair(pair) = &target else { unreachable!() };
+            pair.compiled_syntax.set(true);
+            e.runtime_call("xdr", vec![target.clone(), Value::Nil]).unwrap();
+            match scenario {
+                "unrestored" => {}
+                "copy" => { e.runtime_call("xdr", vec![target, list([symbol("value")])]).unwrap(); }
+                "other writer" => { other.runtime_call("xdr", vec![target, original]).unwrap(); }
+                "intervening" => {
+                    other.runtime_call("xar", vec![target.clone(), symbol("changed")]).unwrap();
+                    e.runtime_call("xdr", vec![target, original]).unwrap();
+                }
+                "later" => {
+                    e.runtime_call("xdr", vec![target.clone(), original]).unwrap();
+                    other.runtime_call("xar", vec![target, symbol("changed")]).unwrap();
+                }
+                _ => unreachable!(),
+            }
+            e.activate_bundled_compiler(false);
+            assert!(e.bundled_compiler.as_ref().unwrap().dependencies.is_some(), "{scenario}");
+            assert!(!e.library_definitions_current(), "{scenario}");
+        }
+    }
 
     #[test]
     fn optional_parameter_precheck_only_applies_with_character_guard() {

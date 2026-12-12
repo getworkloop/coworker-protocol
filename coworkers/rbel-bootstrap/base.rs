@@ -585,6 +585,10 @@ impl Primitive {
             Self::Xar | Self::Xdr => {
                 let Value::Pair(pair) = first else { return Err("expected a pair".into()) };
                 super::character_guard::CharacterGuard::note_write(pair, self == Self::Xar);
+                #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                if pair.compiled_syntax.get() {
+                    evaluator.library.before_syntax_write(pair, self == Self::Xar, second);
+                }
                 if self == Self::Xar { pair.borrow_mut().0 = second.clone(); }
                 else { pair.borrow_mut().1 = second.clone(); }
                 #[cfg(any(rbel_startup_images, rbel_compile_builder))]

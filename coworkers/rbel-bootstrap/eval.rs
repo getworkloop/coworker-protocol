@@ -586,6 +586,12 @@ impl Evaluator {
     }
 
     fn activate_bundled_compiler_with_data(&mut self, _include_repl: bool, _data_root: Option<(&str, &Value)>) {
+        // Reattaching after a shared syntax edit must expire the same
+        // trusted image plans as an edit made through this evaluator.
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        if self.trusted_bundled_dependencies_current() && !self.library_definitions_current() {
+            self.syntax_revision += 1;
+        }
         #[cfg(rbel_startup_images)]
         { self.repl_field_bindings = None; }
         self.bundled_compiler = Some(BundledCompiler {

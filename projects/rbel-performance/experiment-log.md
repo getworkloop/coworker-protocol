@@ -4453,3 +4453,37 @@ both calls. All 17 targeted checks on the combined M4 Max test
 build passed, including the original public input after the edit.
 Measure that fix alone on 371ce045 with matched standard builds
 and five micro pairs before accepting the combined experiment.
+
+### December 12. Retain compiler reattachment after a local restoration
+
+The isolated #211 fix passed the public case and two related checks.
+Against matched standard builds on the M4 Max it cost 2.95% for
+one character in five slower pairs, with all nine micro deltas
+between 0.34% and 4.12% slower. These are discovery measurements.
+
+The combined 3ec9be3e build passed 33 selected Studio tests. Against
+the #211 build, the one-character and 113-character strings gained
+54.61% and 90.99% respectively in five of five pairs. The full
+response improved by 63.59% in three of three. Reference verification
+stopped with three failures in 79 Rust tests. Restoring local edits
+to list, the private dispatcher and the primitive registry followed
+by a valid compiler reattachment should permit ordinary library calls.
+The initial check declined those too. Discard this head.
+
+Acknowledging all local writes failed the edited whole case after
+reattachment. Instead remember the original value of one protected
+field. Only allow library reattachment if the same evaluator wrote
+the identical value back into the identical field and pair with
+no intervening protected writes, and compiler attachment succeeded.
+Keep the trusted image seal expired. Test both original failures and
+edits via another evaluator, lookalike copies and intervening edits.
+
+Keep both string length primaries, thresholds and reference checks.
+
+The extra public test after reattaching with an unreverted edit
+also caught a stale image assumption after a second evaluator
+changed the predicate. It failed with invalid bootstrap argument
+list. Expire the trusted image on that reattachment, matching the
+local syntax revision behavior. All 11 targeted tests passed on
+the M4 Max, including the three original failures. Keep the new
+mistype assertion for both evaluators.
