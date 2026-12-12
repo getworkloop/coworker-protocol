@@ -500,6 +500,10 @@ impl Evaluator {
                 }
             }
         }
+        if target.is_none() && self.character_guard.as_ref().is_some_and(|guard|
+            guard.rejects_region_parameters(&Value::Pair(pair.clone()))) {
+            return Ok(Value::Nil);
+        }
         // Equality, callback and numeric specializations predate compact
         // integers. Replay candidate-containing calls through public Bel.
         // Shape-only list operations do not inspect their elements this way.
@@ -647,6 +651,18 @@ impl Evaluator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn optional_parameter_precheck_only_applies_with_character_guard() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        e.protect_bundled_compiler();
+        let source = crate::Reader::new("(lit clo nil (x (o y)) (no y))").read_one().unwrap();
+        let call = [source, list([symbol("first")]), Value::Nil, e.globals["globe"].clone()];
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        e.character_guard = None;
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(t)");
+    }
 
     #[test]
     fn changed_region_source_is_never_reused() {

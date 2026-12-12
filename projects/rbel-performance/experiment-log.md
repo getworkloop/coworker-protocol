@@ -3528,3 +3528,135 @@ The CLI stalled after evaluation, while printing the bare symbol. Returning
 its name with `nom` produced `"replaced"` on all three builds. The
 replay now covers 30 matching outputs. The bare symbol delay predates
 the addition change and remains unresolved.
+
+## December 12. Rebuild merged main after PR #205
+
+Merge 1 of 5 before independent review. [PR #205](https://github.com/getworkloop/coworker-protocol/pull/205)
+passed all three checks and merged as de809ae01fecfd79bb4f6ca255536b45cc21fb18.
+The merged tree matched e6b3ef1 exactly. The initial harness used a long
+custom temporary directory and a background shell job. The observer socket
+and subprocess interrupt tests failed. Both passed when launched directly.
+Discard that run. The foreground runner with the default environment passed
+five times. The [suite](results/json-callbacks/main/suite.txt) retained all
+107 passing targets. The [schema-checked response](results/json-callbacks/main/thread-start.txt)
+measured 2,925.816 ms and [plain decoding](results/json-callbacks/main/thread-start-plain.txt)
+measured 2,917.190 ms. Use the rebuilt native PGO executable on Apple
+arm64, Rust 1.100.0, SHA-256
+`bd971162a37c6a7313797adc53d0edcf7e5c6c79548c6084e7133da4329e4ee8`.
+
+Eight-item append increased from 1.25 to 1.50 µs in the separate suite
+runs. Check for a repeatable slowdown above 10% with ten alternating
+pairs of the original microsecond document against 9e40623.
+
+[Ten individual pairs](results/json-callbacks/main/append-repeat.jsonl)
+had a median slowdown of 10.36% and absolute median change of 13.19%.
+Two pairs tied. For a less noisy decision, group ten serial alternating
+process pairs at a time. Each process runs the unchanged entire original
+microsecond document. Take the median paired change within each group.
+Measure five A/A groups then ten new A/B groups. A median slowdown above
+10% in the latter with at least eight slower groups and A/A variation
+below 10% warrants an immediate regression investigation. Treat a noisy
+or mixed result as inconclusive.
+
+The [grouped run](results/json-callbacks/main/append-groups.jsonl) had
+3.44% median absolute A/A variation. Five of the ten fresh groups were
+slower and five were faster. The median time fell 0.08%. The apparent
+append regression did not repeat across 100 pairs.
+
+## December 12. Lookup order for captured callbacks
+
+At de809ae the [prefix](results/json-callbacks/main/string-costs.txt)
+cost 5.95 ms per string and a missed control check cost 0.54 ms per
+character. The [same control rows](results/json-callbacks/callbacks.rbel.md)
+took [0.404 ms](results/json-callbacks/main/callbacks.txt) through a
+captured function and 0.176 ms through its global name. The compiled
+dispatcher looks up the captured callable by identity on every row.
+Test moving already admitted captured callees to the front of the
+private dispatch list. Preserve order among rows with the same
+identity, local closure precedence, dynamic shadows, optional callback
+rejection and public data identity. Keep all other bridges available
+for calls where a parameter shadows the capture. No reader changes.
+
+The primary metric is the original eight-character decode. Expect
+at least 4% gain or twice median absolute A/A variation, whichever
+is higher. Use the same default PGO toolchain. Require 4/5 screening
+and 8/10 fresh confirmation wins, then the original full response,
+scaling, behavior and suite checks. Use the callback probes only
+for diagnosis.
+
+[Five baseline pairs](results/json-callbacks/front/noise.jsonl) had
+4.035% median absolute variation. Require 8.07% median paired gain.
+
+**Rejected.** All 42 focused tests and 18 JSON checks passed. The
+[screen](results/json-callbacks/front/screen.jsonl) won three of five
+pairs with 3.34% median gain, below the declared 8.07%. The captured
+callback [probe](results/json-callbacks/front/callbacks.jsonl) gained
+only 0.63%. Drop the lookup-order change.
+
+## December 12. Decline guarded parameter patterns before scanning arguments
+
+Start again from de809ae. On the one-character decode the leading
+32-row prefix alone takes 5.95 ms. Its recursive calls take a typed
+argument and a long table. Schema helpers and character readers have
+optional parameters. With the character guard installed, the public
+region check already rejects both patterns, even for supplied defaults.
+Test an early bounded check of the live formal parameters before
+scanning actuals or preparing the region. Keep library targets and
+callback conversion unchanged. Verify ordinary and mutated formals,
+cycles, omitted and supplied defaults, and the unguarded path.
+
+Expect 5–10% lower time for the original one-character decode.
+Require at least 2% median paired improvement or twice the median
+absolute variation in five A/A pairs, whichever is higher. Use 4/5
+screen wins and 8/10 fresh confirmation wins with the same threshold
+and default native PGO. Retain the other micro cases, control probes,
+full response, scaling, parity and suite checks.
+
+[Single-process A/A samples](results/json-callbacks/patterns/noise.jsonl)
+showed 5.36% median absolute variation, comparable to the expected
+effect. Before editing or timing the candidate, switch to groups
+of three fresh alternating process pairs. Use each group's median
+paired change. Calibrate with five new A/A groups. Require the greater
+of 2% and twice the grouped median absolute variation, with at least
+four of five screen groups and eight of ten fresh confirmation groups
+improving. Preserve the original document in every process.
+
+[Grouped A/A](results/json-callbacks/patterns/grouped-noise.jsonl)
+gave 1.642% absolute median variation. Require 3.29% for both stages.
+
+75 focused tests, 18 decode and binding examples and the five
+callback probes passed. The [screen](results/json-callbacks/patterns/screen.jsonl)
+improved in four of five groups with 8.18% median gain. Run 30 fresh
+pairs in groups of three for confirmation. Recheck any suite slowdown
+over 10% or new miss with ten fresh pairs of the unchanged document.
+Use grouped A/A and grouped repeats if single timings are noisy.
+
+[Ten fresh groups](results/json-callbacks/patterns/confirm.jsonl)
+all improved. The grouped gain was 7.65% with medians of 9.490 and
+8.771 ms. [The full response](results/json-callbacks/patterns/response.jsonl)
+improved 7.64% across five pairs, down to 2,725.651 ms with schema.
+All 38 CLI comparisons matched across baseline native, trial native
+and trial Wasm, and four native PTY comparisons matched. The reference
+checks passed. [Details and reproduction](results/json-callbacks/README.md).
+
+The [full suite](results/json-callbacks/patterns/suite.txt) passed
+five times and retained all 130 classifications. Seven cases slowed
+by over 10% across suites. In fresh [nano](results/json-callbacks/patterns/nano-repeat.jsonl)
+and [printer](results/json-callbacks/patterns/text-repeat.jsonl)
+pairs, none of those seven slowed by more than 2.94%. Two cases
+had absolute paired variation above 8%, public-get-first-id and
+prs-nested-string-64. Recheck both original documents in groups
+of five alternating pairs. Use five A/A groups and ten fresh A/B
+groups. Treat a median slowdown above 10% with eight slower groups
+and A/A noise below 10% as repeatable. Also compare the 1 ms REPL
+document for ten fresh pairs, since checked submission and paste
+slowed by 8.50% and 5.72% in the suite.
+
+**Confirmed.** Grouped A/A variation was 5.93% on lookup and 0.72%
+on the nested printer. In ten fresh groups the slowdowns were 3.04%
+and 0.64% respectively. Neither was slower in more than six groups.
+The reader paste slowed 3.86% in ten REPL pairs. Checked submission
+improved 0.27%. Correctness took 85.82 s against 84.14 s on main.
+No repeatable regression above 10% or new miss. Keep the early
+parameter check. The [record](results/json-callbacks/README.md)
+includes all rechecks and smaller slowdowns.

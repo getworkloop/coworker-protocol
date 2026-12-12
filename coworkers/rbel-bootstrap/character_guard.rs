@@ -330,6 +330,27 @@ impl CharacterGuard {
         Some(false)
     }
 
+    // The full proof below rejects typed and optional bindings even when
+    // the caller supplies every argument. Catch common cases before walking
+    // the actuals. Bound the walk since Bel can edit or cycle the formals.
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    pub(super) fn rejects_region_parameters(&self, source: &Value) -> bool {
+        let Some([Value::Symbol(tag), Value::Symbol(kind), _, mut params, _]) =
+            super::base::fields(source) else { return false };
+        if tag.as_ref() != "lit" || kind.as_ref() != "clo" { return false; }
+        for _ in 0..4 {
+            let Value::Pair(cell) = params else { break };
+            let (param, tail) = cell.borrow().clone();
+            if let Value::Pair(pattern) = param {
+                if matches!(&pattern.borrow().0, Value::Symbol(s) if matches!(s.as_ref(), "o" | "t")) {
+                    return true;
+                }
+            }
+            params = tail;
+        }
+        false
+    }
+
     // Inspect public source and actual data, not the compiler's private
     // dispatcher. Binding positions and quoted data are not global calls.
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -786,8 +807,28 @@ mod tests {
         let (guard, _, _, _) = fixture();
         let source = crate::Reader::new("(lit clo nil ((o x (get key chars))) x)").read_one().unwrap();
         let globals = super::super::GlobalBindings::default();
+        assert!(guard.rejects_region_parameters(&source));
         assert!(!guard.region_avoids_lookup(&source, &Value::Nil, &globals));
         assert!(!guard.region_avoids_lookup(&source, &list([symbol("supplied")]), &globals));
+        let later = crate::Reader::new("(lit clo nil (a b c d (o x (get key chars))) x)").read_one().unwrap();
+        assert!(!guard.rejects_region_parameters(&later));
+        assert!(!guard.region_avoids_lookup(&later, &Value::Nil, &globals));
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    #[test]
+    fn region_parameter_precheck_reads_live_patterns_and_bounds_cycles() {
+        let (guard, _, _, _) = fixture();
+        let params = list([symbol("x"), list([symbol("t"), symbol("n"), symbol("whole")])]);
+        let source = list([symbol("lit"), symbol("clo"), Value::Nil, params.clone(), symbol("x")]);
+        assert!(guard.rejects_region_parameters(&source));
+        assert!(!guard.region_avoids_lookup(&source, &Value::Nil, &super::super::GlobalBindings::default()));
+        let Value::Pair(cell) = &params else { unreachable!() };
+        cell.borrow_mut().1 = list([symbol("n")]);
+        assert!(!guard.rejects_region_parameters(&source));
+        cell.borrow_mut().1 = params.clone();
+        assert!(!guard.rejects_region_parameters(&source));
+        cell.borrow_mut().1 = Value::Nil;
     }
 
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
