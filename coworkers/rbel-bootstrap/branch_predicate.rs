@@ -109,7 +109,7 @@ impl Predicate<'_> {
         }
         match literal_call(&target)? {
             LiteralCall::Primitive(registered) => {
-                let Value::Primitive(primitive) = self.e.resolve_primitive(&registered)? else { return None };
+                let primitive = warm_public_primitive(self.e, &registered)?;
                 match (primitive, args.as_slice()) {
                     (Primitive::Car | Primitive::Cdr, [arg]) => {
                         let value = self.form(arg, lexical, depth)?;
@@ -194,6 +194,7 @@ mod tests {
     fn branch_predicate_rechecks_shared_syntax_and_dispatch() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
+        e.runtime_call("bootstrap-evaluator", vec![read("(car '(warm))")]).unwrap();
         let mut writer = Evaluator::for_stdin_document().unwrap();
         let globe = e.globals["globe"].clone();
         let condition = read("(id (car item) 'after)");
@@ -222,6 +223,7 @@ mod tests {
         for _ in 0..4 {
             body_slot = pair_field(&body_slot, false).unwrap();
         }
+        e.runtime_call("bootstrap-evaluator", vec![read("(car '(warm))")]).unwrap();
         let globe = e.globals["globe"].clone();
         let condition = read("(branch-check item)");
         let item = read("(before)");
@@ -239,6 +241,7 @@ mod tests {
     #[test]
     fn branch_predicate_leaves_shadows_locations_and_pending_threads_to_bel() {
         let mut e = Evaluator::for_stdin_document().unwrap();
+        e.runtime_call("bootstrap-evaluator", vec![read("(car '(warm))")]).unwrap();
         let globe = e.globals["globe"].clone();
         let test = read("(and t (id 'same 'same))");
         for name in ["and", "id"] {
@@ -268,6 +271,7 @@ mod tests {
     #[test]
     fn branch_predicate_replays_errors_and_effects_once() {
         let mut e = Evaluator::for_stdin_document().unwrap();
+        e.runtime_call("bootstrap-evaluator", vec![read("(car '(warm))")]).unwrap();
         let globe = e.globals["globe"].clone();
         for source in [r"(get \a chars)", "(car 'atom)", "(id missing-variable t)", "(ccc idfn)"] {
             assert!(evaluate(&mut e, &read(source), &Value::Nil, &Value::Nil, &globe).is_none());

@@ -5034,3 +5034,55 @@ ea0027d6 were superseded before verification. Include the full
 scope and captured read repairs from 6680cb8d on merged main.
 Use both primaries with one pair per group for the M4 Max
 decision.
+
+## December 12. Compare public primitive expansions after shared edits
+
+Review raised a concrete question about cold primitive dispatch
+inside a pure conditional and a nested operand. A second evaluator
+can modify the host conditional after a successful branch, without
+changing the first evaluator's local expansion revision. Compare
+the unmodified main and proposed code, starting with one unrelated
+pair edit and then overwriting the earlier expansion's selected
+arm in a second evaluator. Test both success sites. Check the same
+public entry again after another unrelated local mutation. Check
+primitive resolution before and after editing the private table.
+
+The coordinator will use isolated test-only builds on the M2 Max.
+Retain cold-main and cold-branch records. This is a correctness
+check with no timing credit. Keep any failing run intact. If the
+two trees disagree, block the draft until the original expansion,
+cache and shared-edit outcomes agree. Repeat the full M4 Max
+verification for any revised compiler.
+
+### Reject the first branch and operand revision
+
+The full suite passed on 83bc3b64 against 07ff4846. True
+improved 39.62% and one field improved 35.31% in ten wins
+each. The checked response measured 294.690 ms. No target
+was lost. The launch-apply-or repeat added 25 ns against
+moving main. First-row lookup added 229 ns against 31fdaf43.
+At 8,000 calls these changed by -0.30% and -17.55%
+respectively. Loaded writes improved against both references.
+
+Four additional checks of cross-evaluator edits all passed
+on main and failed on that draft. Skipping a cold applyprim
+left the two successful conditional expansions absent. Trying
+an unsupported primitive populated the unrelated literal
+resolution cache. The first change exposed a shared edit too
+early. The second hid a shared edit. These checks use internal
+evaluator access to the same pairs. The unmodified local run
+is in tmp/rapid/verify216. The isolated snapshots and logs
+are in tmp/rapid/studio-cold1. Reject the draft despite its
+timings. Do not carry over measurements or certify that run.
+
+### Preserve cold expansion and literal resolution behavior
+
+Let Bel fill the original two conditional expansions. Read
+the live registry without changing the private cache, including
+on declines. This fix passed all 13 focused cases on the M2
+Max, including the four new ones. Require them again in the
+reference suite. Retain the original primaries, expected savings,
+controls, win counts, rechecks and full procedure. Run the
+previous flagged documents before the full suite. Check against
+the same moving main and frozen 31fdaf43. Use verify216b for
+the new reference run.

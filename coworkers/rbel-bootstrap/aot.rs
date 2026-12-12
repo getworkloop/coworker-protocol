@@ -6730,6 +6730,101 @@ fn leaf_operand_value(
     pair_field(&cell, false).ok()
 }
 
+// A shared write invalidates compiled dependencies without advancing
+// this evaluator's local expansion revision. Let Bel fill the two if
+// expansions on applyprim's success path before skipping that dispatch.
+// Like applyprim's get, this lookup must not populate the separate
+// resolution cache used by private literal calls, even on a decline.
+#[cfg(rbel_startup_images)]
+fn warm_public_primitive(e: &Evaluator, name: &Value) -> Option<Primitive> {
+    let Value::Primitive(primitive) =
+        super::value_for(name, e.globals.get("bootstrap-primitives")?.clone())? else { return None };
+    let Value::Closure(dispatch) = e.globals.get("applyprim")? else { return None };
+    let conditional = e.globals.get("if")?;
+    let warm = |form: &Value| {
+        let Value::Pair(pair) = form else { return false };
+        pair.host_expansion.borrow().as_ref().is_some_and(|cache|
+            cache.revision == e.expansion_revision && identical(&cache.callable, conditional))
+    };
+    let present = literal_at(dispatch.body.clone(), "ddda")?;
+    if !warm(&present) { return None; }
+    let successful = literal_at(present, "ddaddda")?;
+    warm(&successful).then_some(primitive)
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod public_dispatch_edit_tests {
+    use super::*;
+
+    fn parse(text: &str) -> Value {
+        crate::Reader::new(text).read_one().unwrap()
+    }
+
+    fn dispatch_after_edit(first: &str, expected: &str) {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        // Overwrite the selected arm of each conditional in turn.
+        for path in ["ddda", "dddaddaddda"] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let mut writer = Evaluator::for_stdin_document().unwrap();
+            let Value::Closure(dispatch) = &e.globals["applyprim"] else { unreachable!() };
+            let conditional = literal_at(dispatch.body.clone(), path).unwrap();
+            let yes = literal_at(conditional.clone(), "dd").unwrap();
+            let cached = |e: &Evaluator| {
+                let Value::Pair(pair) = &conditional else { unreachable!() };
+                pair.host_expansion.borrow().as_ref().is_some_and(|entry|
+                    entry.revision == e.expansion_revision && identical(&entry.callable, &e.globals["if"]))
+            };
+            let run = |e: &mut Evaluator, text: &str| {
+                e.runtime_call("bootstrap-evaluator", vec![parse(text)]).unwrap()
+            };
+            e.runtime_call("xar", vec![parse("(a)"), symbol("b")]).unwrap();
+            assert!(!cached(&e));
+            crate::assert_value(&run(&mut e, first), expected);
+            assert!(cached(&e));
+            // This writer shares the syntax but not the expansion clock.
+            writer.runtime_call("xar", vec![yes, parse("(mev s (cons 'edited r) m)")]).unwrap();
+            let value = run(&mut e, "(car '(original))");
+            crate::assert_value(&value, "original");
+            e.runtime_call("xar", vec![parse("(a)"), symbol("b")]).unwrap();
+            crate::assert_value(&run(&mut e, "(car '(original))"), "edited");
+        }
+    }
+
+    #[test]
+    fn branch_keeps_both_dispatch_expansions() {
+        dispatch_after_edit("(if (car '(original)) t nil)", "t");
+    }
+
+    #[test]
+    fn operand_keeps_both_dispatch_expansions() {
+        dispatch_after_edit("(idfn (car '(original)))", "original");
+    }
+
+    fn table_after_edit(first: &str) {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut writer = Evaluator::for_stdin_document().unwrap();
+        let entry = live_association(&symbol("nom"), e.globals["bootstrap-primitives"].clone()).unwrap();
+        e.runtime_call("xar", vec![parse("(a)"), symbol("b")]).unwrap();
+        e.runtime_call("bootstrap-evaluator", vec![parse(first)]).unwrap();
+        assert!(e.primitive_resolution.0 != e.expansion_revision
+            || !e.primitive_resolution.1.contains_key("nom"));
+        writer.runtime_call("xdr", vec![entry, Value::Primitive(Primitive::Type)]).unwrap();
+        let value = e.call(parse("(lit prim nom)"), vec![symbol("t")], &Scope::default(), 0).unwrap();
+        crate::assert_value(&value, "symbol");
+    }
+
+    #[test]
+    fn declined_branch_preserves_the_primitive_table() {
+        table_after_edit("(if (nom t) t nil)");
+    }
+
+    #[test]
+    fn declined_operand_preserves_the_primitive_table() {
+        table_after_edit("(idfn (nom t))");
+    }
+}
+
 // Try only calls to live, effect-free primitives. On any decline (including
 // a primitive error) the original argument future runs the entire expression,
 // with its own source site, handlers and result stack.
@@ -6747,7 +6842,8 @@ fn primitive_operand_value(
     }
     let operator = cdr(&live_lookup_cell(e, &name, lexical, stack, globe)?).ok()?;
     let LiteralCall::Primitive(Value::Symbol(key)) = literal_call(&operator)? else { return None };
-    let primitive = e.resolve_template_primitive(&key)?;
+    let primitive = warm_public_primitive(e, &Value::Symbol(key))?;
+    if !primitive.is_effect_free() { return None; }
 
     // ev and evcall consult separate registries before applying an operator.
     let public_forms = cdr(&e.public_cell(&symbol("forms"), globe)?).ok()?;
@@ -6825,6 +6921,7 @@ mod leaf_operand_tests {
     fn primitive_operands_read_live_aliases_and_preserve_identity() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
+        e.runtime_call("bootstrap-evaluator", vec![parse("(car '(warm))")]).unwrap();
         let first = parse("(same)");
         let rest = parse("(same)");
         let pair = Value::pair(first.clone(), rest.clone());
@@ -6852,6 +6949,7 @@ mod leaf_operand_tests {
         let [picked, fresh, _] = run(&mut e, &state);
         assert!(identical(&picked, &rest) && !identical(&joined, &fresh));
         Primitive::Xar.call(&mut e, &[pair, rest]).unwrap();
+        e.runtime_call("bootstrap-evaluator", vec![parse("(car '(warm))")]).unwrap();
         assert!(named(&run(&mut e, &state)[2], "t"));
     }
 
@@ -6860,6 +6958,7 @@ mod leaf_operand_tests {
         use super::super::function_observer;
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
+        e.runtime_call("bootstrap-evaluator", vec![parse("(car '(warm))")]).unwrap();
         let globe = e.globals["globe"].clone();
         let mut state = [
             parse("(target (car x))"), parse("((x original) (if lit prim car))"), Value::Nil,
@@ -6906,6 +7005,7 @@ mod leaf_operand_tests {
     fn primitive_operands_decline_after_shared_primitive_edits() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
+        e.runtime_call("bootstrap-evaluator", vec![parse("(car '(warm))")]).unwrap();
         let mut writer = Evaluator::for_stdin_document().unwrap();
         let state = [
             parse("(target (car '(x y)))"), Value::Nil, Value::Nil,
