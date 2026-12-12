@@ -1618,6 +1618,8 @@ impl Evaluator {
             #[cfg(rbel_startup_images)]
             public_function_constructor: false,
             #[cfg(rbel_startup_images)]
+            direct_scope: false,
+            #[cfg(rbel_startup_images)]
             text_entry_index: None,
             #[cfg(rbel_startup_images)]
             private_case: None,

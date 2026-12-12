@@ -74,6 +74,9 @@ pub(super) struct Scope {
     local_pair: [Option<(Rc<str>, Value)>; 2],
     other_locals: Bindings,
     overflow_name_lengths: u64,
+    // Private provenance on a single argument future, never a Bel binding.
+    #[cfg(rbel_startup_images)]
+    fresh_scope_call: bool,
 }
 
 impl Scope {
@@ -192,6 +195,8 @@ pub(super) struct Evaluator {
     public_leaf_quote: bool,
     #[cfg(rbel_startup_images)]
     public_function_constructor: bool,
+    #[cfg(rbel_startup_images)]
+    direct_scope: bool,
     #[cfg(rbel_startup_images)]
     text_entry_index: Option<base::aot::TextEntryIndex>,
     #[cfg(rbel_startup_images)]
@@ -553,6 +558,7 @@ impl Evaluator {
                 self.public_function_constructor = base::aot::canonical_immediate_public_function(self);
                 base::aot::install_function_macro_route(self);
                 base::aot::install_public_function_constructor(self);
+                self.direct_scope = base::aot::certify_direct_scope(self);
                 base::aot::install_public_case_selection(self);
                 self.private_case = base::aot::PrivateCase::certify(self);
             }

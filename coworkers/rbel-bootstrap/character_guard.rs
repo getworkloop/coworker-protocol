@@ -388,15 +388,18 @@ impl CharacterGuard {
             true
         }
         let Some(bel_globals) = self.scan_bindings() else { return false };
+        // Both binding maps are immutable for this inspection. Keep the
+        // current entries for this walk only, never for the next call.
+        let watched = [self.expected.get("get"), self.expected.get("gets"),
+            globals.get("get"), globals.get("gets")];
         let mut pending = vec![(source.clone(), false, HashSet::new()), (arguments.clone(), false, HashSet::new())];
         let mut data_seen = HashSet::new();
         let mut closure_seen = HashSet::new();
         let mut global_seen = HashSet::new();
         for _ in 0..LIMIT {
             let Some((value, expression, bound)) = pending.pop() else { return true };
-            if identical(&value, &self.table) || self.callable("get", &value) || self.callable("gets", &value)
-                || globals.get("get").is_some_and(|v| identical(v, &value))
-                || globals.get("gets").is_some_and(|v| identical(v, &value)) { return false; }
+            if identical(&value, &self.table)
+                || watched.iter().any(|entry| entry.is_some_and(|v| identical(v, &value))) { return false; }
             match value {
                 Value::Symbol(name) if expression && !bound.contains(&name) => {
                     if matches!(name.as_ref(), "get" | "gets" | "chars" | "apply" | "bel" | "eval") { return false; }
@@ -417,20 +420,22 @@ impl CharacterGuard {
                 }
                 Value::Pair(pair) if !expression => {
                     if !data_seen.insert(Rc::as_ptr(&pair)) { continue; }
-                    let value = Value::Pair(pair.clone());
-                    if let Some(parts) = fields(value, 5) {
-                        if let [tag, kind, lexical, parameters, body] = parts.as_slice() {
-                            if identical(tag, &symbol("lit")) && identical(kind, &symbol("clo")) {
+                    let (head, tail) = pair.borrow().clone();
+                    // Only a literal can introduce a closure in data. Match
+                    // the exact remaining arity without building a vector
+                    // and a cycle set for every suffix of an ordinary list.
+                    if matches!(&head, Value::Symbol(name) if name.as_ref() == "lit") {
+                        if let Some([Value::Symbol(kind), lexical, parameters, body]) = super::base::fields(&tail) {
+                            if kind.as_ref() == "clo" {
                                 let mut local = HashSet::new();
-                                if !names(parameters.clone(), &mut local) { return false; }
-                                let Some(captures) = bindings(lexical.clone()) else { return false };
+                                if !names(parameters, &mut local) { return false; }
+                                let Some(captures) = bindings(lexical) else { return false };
                                 for (name, value) in captures { local.insert(name); pending.push((value, false, HashSet::new())); }
-                                pending.push((body.clone(), true, local));
+                                pending.push((body, true, local));
                                 continue;
                             }
                         }
                     }
-                    let (head, tail) = pair.borrow().clone();
                     pending.push((head, false, bound.clone())); pending.push((tail, false, bound));
                 }
                 Value::Pair(pair) => {
@@ -828,6 +833,25 @@ mod tests {
         assert!(!guard.rejects_region_parameters(&source));
         cell.borrow_mut().1 = params.clone();
         assert!(!guard.rejects_region_parameters(&source));
+        cell.borrow_mut().1 = Value::Nil;
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    #[test]
+    fn region_rechecks_lookup_aliases_in_data_and_cyclic_literal_tails() {
+        let (guard, _, _, _) = fixture();
+        let mut globals = super::super::GlobalBindings::default();
+        let alias = list([symbol("opaque")]);
+        let text = text_value("ordinary text");
+        let source = crate::Reader::new("(lit clo nil (x) x)").read_one().unwrap();
+        let values = list([text, alias.clone()]);
+        assert!(guard.region_avoids_lookup(&source, &values, &globals));
+        globals.insert("gets".into(), alias);
+        assert!(!guard.region_avoids_lookup(&source, &values, &globals));
+        let tail = list([symbol("lit")]);
+        let Value::Pair(cell) = &tail else { unreachable!() };
+        cell.borrow_mut().1 = Value::pair(guard.table.clone(), tail.clone());
+        assert!(!guard.region_avoids_lookup(&source, &tail, &globals));
         cell.borrow_mut().1 = Value::Nil;
     }
 

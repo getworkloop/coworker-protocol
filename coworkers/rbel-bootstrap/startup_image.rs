@@ -344,7 +344,11 @@ impl<'a> Decoder<'a> {
         let other_locals = self.bindings(&stored.other_locals)?;
         let overflow_name_lengths = other_locals.keys()
             .fold(0, |bits, name| bits | Scope::name_length_bit(name));
-        let scope = Rc::new(Scope { local_pair, other_locals, overflow_name_lengths });
+        let scope = Rc::new(Scope {
+            local_pair, other_locals, overflow_name_lengths,
+            #[cfg(rbel_startup_images)]
+            fresh_scope_call: false,
+        });
         self.lexical[index] = Some(scope.clone());
         Ok(scope)
     }
@@ -444,6 +448,8 @@ impl Evaluator {
             public_leaf_quote: false,
             #[cfg(rbel_startup_images)]
             public_function_constructor: false,
+            #[cfg(rbel_startup_images)]
+            direct_scope: false,
             #[cfg(rbel_startup_images)]
             text_entry_index: None,
             #[cfg(rbel_startup_images)]
