@@ -4158,3 +4158,57 @@ Require four of five wins, then eight of ten fresh pairs with swapped
 executable locations and both medians above the floor. Check all 61
 other JSON cases, the complete five-run suite, CLI and terminal
 results, Wasm parity, regressions and repository CI on the same commit.
+
+## December 12. Start parallel decoding trials on 2128b04e
+
+The five-merge review through #209 found no new blocker. The fresh
+schema response took 2,445 ms. The flagged false-with-schema timing
+differed by only 0.85% in ten new pairs. Use the verification changes
+from #210 for a clean reference on the M4 Max and one full correctness
+run per candidate with five samples per workload.
+
+Start three isolated trials. Use one timing job per host, serial
+standard builds for discovery on the M2 Max, then the M4 Max for
+reference checks. Check the same complete response with every
+promising change. Record each outcome before integrating winners.
+
+- Loop agent, high effort. Compile a closed typed list traversal with
+  opaque elements. Target at least 10% on json-decode-string-1. Verify
+  actual admission, live edits to first, dynamic binding, element identity
+  and fresh output cells.
+- Calls agent, medium effort. Reduce private argument binding and
+  handoff overhead. Target 10% on json-decode-string-1. Retain the
+  behavior of optional and typed parameters, errors and rest aliases.
+- Traversal agent, medium effort. Reduce repeated callback dispatch
+  in membership traversal. Target 10% on ordinary-string-113.
+  Verify captured arguments, lookup order, mutable rows and escaping
+  callbacks. Keep the interpreter available for unproved cases.
+
+Estimate a 5–15% response gain per approach. Use five baseline pairs
+and five alternating trial pairs for discovery. Aim for four wins and
+the larger of 10% or twice the median absolute baseline variation.
+Only the separate reference run can qualify a candidate for merge.
+
+### December 12. Pass typed parameters directly to the evaluator
+
+The calls trial combined the previous plain suffix and predicate
+handoffs with direct entry into the first predicate. The reasoning
+effort was medium. On the standard M2 Max builds the one-character
+input improved in all five discovery pairs by a median of 14.59%.
+The full schema response gained 4.67% in three of three early pairs
+(3,623.43 to 3,454.24 ms). These are discovery measurements only.
+
+Ten of eleven focused tests passed. The original applyclo test
+requires declining a one-parameter typed pattern with three arguments.
+The revised entry checks the live argument spine against the bounded
+parameter tail and leaves every mismatch with the evaluator. Keep
+the original test unchanged. Predicate evaluation, argument edits
+and scheduling must still see the original futures and live values.
+
+Verify this independent change against 2128b04e on the M4 Max.
+Expect 10% on json-decode-string-1 and 4% on the full response.
+Use the original micro document and one pair per group. Require the
+larger of 2% or twice A/A variation across five baseline pairs,
+four of five screening wins and eight of ten fresh confirmation wins
+with swapped locations. Run all reference, regression, parity and CI
+checks before merging. Report the other two trials separately.

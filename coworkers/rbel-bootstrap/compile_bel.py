@@ -1390,7 +1390,7 @@ def render():
         "    let read = |source| crate::Reader::new(source).read_one().ok();",
         "    [",
     ])
-    for name in ("pass", "destructure", "literal", "variable", "mev", "ev", "evmark"):
+    for name in ("pass", "destructure", "typecheck", "literal", "variable", "mev", "ev", "evmark"):
         params, body = read_active_reference(name)
         out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
                    for x in (name, syntax(params), syntax(body))) + "),")
@@ -1404,11 +1404,24 @@ def render():
         "    })",
         "}",
     ])
-    params, body = read_active_reference("applyclo")
-    optional_table.append("    (" + ", ".join([
-        '"applyclo"', "(7, 7)", json.dumps(syntax(params)), json.dumps(syntax(body)),
-        "Some(try_plain_closure_binding)", "true", "&[]", "Some(canonical_plain_closure_binding_source)",
-    ]) + "),")
+    for name, arity, handler, frame in (
+        ("applyclo", 7, "try_plain_closure_binding", "CLOSURE_BODY"),
+        ("destructure", 6, None, "BIND_TAIL"),
+        ("pass", 6, "try_compiled_pass", None),
+    ):
+        params, body = read_active_reference(name)
+        refs = "&[]"
+        if frame:
+            # Both paths finish by resuming the last source future.
+            formals, resume = future_paths(body)[-1]
+            slot = literal_count
+            literal_count += 2
+            out.append(f"const {frame}_FUTURE: usize = {slot};")
+            refs = f"&[({slot}, {json.dumps(formals)}), ({slot + 1}, {json.dumps(resume)})]"
+        optional_table.append("    (" + ", ".join([
+            json.dumps(name), f"({arity}, {arity})", json.dumps(syntax(params)), json.dumps(syntax(body)),
+            f"Some({handler})" if handler else "None", "true", refs, "Some(canonical_plain_closure_binding_source)",
+        ]) + "),")
     operator_parameters, operator_source = read_active_reference("evcall")
     ((operator_formals, operator_body),) = future_paths(operator_source)
     operator_slot = literal_count
