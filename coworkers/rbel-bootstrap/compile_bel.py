@@ -467,6 +467,13 @@ class Lower:
                 return f"matches!({self.borrow(args[1], slots)}, Value::Pair(_))"
             if op == "id":
                 a, b = args
+                # Only borrow through already evaluated locals. Arbitrary
+                # expressions must keep normal evaluation and error order.
+                if (isinstance(a, str) and a in slots and not {"id", "car"}.intersection(slots)
+                    and isinstance(b, list) and len(b) == 2 and b[0] == "car"
+                    and isinstance(b[1], list) and len(b[1]) == 2 and b[1][0] == "car"
+                    and isinstance(b[1][1], str) and b[1][1] in slots):
+                    return f"identical_nested_head(&{slots[a]}, &{slots[b[1][1]]})?"
                 if (isinstance(a, list) and len(a) == 2 and a[0] == "type"
                     and "type" not in slots and b in ("'pair", "'symbol", "'stream", "'char")):
                     return f"({self.borrow(a[1], slots)}).type_name() == {json.dumps(b[1:])}"

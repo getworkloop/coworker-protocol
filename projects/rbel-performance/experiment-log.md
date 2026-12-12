@@ -4487,3 +4487,24 @@ list. Expire the trusted image on that reattachment, matching the
 local syntax revision behavior. All 11 targeted tests passed on
 the M4 Max, including the three original failures. Keep the new
 mistype assertion for both evaluators.
+
+### December 12. Hold ab53d8b3 after a late identity lookup signal
+
+The combined trial won all ten confirmation pairs for both primaries.
+The short string gained 51.57% and the long one gained 91.08%.
+The response improved from 2346.977 ms to 892.610 ms in five wins.
+All 501 native tests, correctness, parity and CI passed. The initial
+four slowdowns cleared in rechecks. Another case in the repeated
+micro document blocked acceptance. Public-get-last-id tied at
+0.833 microseconds in the suite but was 12.87% slower in eight
+of ten repeat pairs. The default comparison ran 8.47% slower
+in nine repeat pairs. Do not merge this head.
+
+The private compiler currently clones both nested pair fields for
+identity tests on rows. Borrow those fields during a comparison
+of already evaluated slots. Keep the live value, first hit, failed
+lookups, nil and type errors. Avoid copying unselected rows in the
+existing bounded association walk as well. The coordinator targets
+a 15% improvement in late identity lookup with the same two string
+primaries, one pair per group and all original gates. Use the M4
+Max against 371ce045 with the same benchmark and source boundaries.

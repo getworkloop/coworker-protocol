@@ -75,16 +75,34 @@ fn try_binding(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>
     Ok(live_stack_cell(key, stack.clone(), &evaluator.globals["smark"]).map(Step::Done))
 }
 
+// Borrow only during an identity comparison. No Bel operand may run
+// while a field is borrowed. Keep the primitive's nil and error paths.
+#[inline]
+fn identical_head(key: &Value, row: &Value) -> Result<bool> {
+    match row {
+        Value::Pair(pair) => Ok(identical(key, &pair.borrow().0)),
+        other => Ok(identical(key, &pair_field(other, true)?)),
+    }
+}
+
+#[inline]
+fn identical_nested_head(key: &Value, rows: &Value) -> Result<bool> {
+    match rows {
+        Value::Pair(pair) => identical_head(key, &pair.borrow().0),
+        other => identical_head(key, &pair_field(other, true)?),
+    }
+}
+
 pub(in crate::eval) fn live_association(key: &Value, mut entries: Value) -> Option<Value> {
     for _ in 0..512 {
         let Value::Pair(link) = entries else {
             return matches!(entries, Value::Nil).then_some(Value::Nil);
         };
-        let (cell, tail) = link.borrow().clone();
-        if identical(&pair_field(&cell, true).ok()?, key) {
-            return Some(cell);
+        let fields = link.borrow();
+        if identical_head(key, &fields.0).ok()? {
+            return Some(fields.0.clone());
         }
-        entries = tail;
+        entries = fields.1.clone();
     }
     None
 }
@@ -1774,6 +1792,25 @@ mod tests {
         let rebind = Reader::new("(rbel-bind 'mem (rbel-closure arguments nil))").read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
         assert!(matches!(classify(&mut evaluator, symbol("t")), Value::Nil));
+    }
+
+    #[test]
+    fn borrowed_heads_match_live_identity_nil_and_type_errors() {
+        let key = list([symbol("k")]);
+        let row = Value::pair(key.clone(), symbol("first"));
+        let rows = list([row.clone(), Value::pair(key.clone(), symbol("second"))]);
+        assert!(identical_nested_head(&key, &rows).unwrap());
+        assert!(!identical_nested_head(&list([symbol("k")]), &rows).unwrap());
+        assert!(identical(&live_association(&key, rows.clone()).unwrap(), &row));
+        let Value::Pair(cell) = row else { unreachable!() };
+        cell.borrow_mut().0 = symbol("changed");
+        assert!(!identical_nested_head(&key, &rows).unwrap());
+        assert!(identical_nested_head(&symbol("changed"), &rows).unwrap());
+        for input in [Value::Nil, list([Value::Nil]), symbol("bad"), list([symbol("bad")])] {
+            let expected = pair_field(&input, true).and_then(|v| pair_field(&v, true))
+                .map(|v| identical(&Value::Nil, &v));
+            assert_eq!(identical_nested_head(&Value::Nil, &input), expected);
+        }
     }
 
     #[test]
