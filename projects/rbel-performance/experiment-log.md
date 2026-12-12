@@ -4323,3 +4323,133 @@ and primitive, depth limits and fallback. Target 10% on both short
 cases. Require the same JSON primary, floors, five and ten pairs,
 full reference, regression, Wasm and CI checks as before. Use the
 M4 Max to verify this revised batch against 371ce045.
+
+## December 12. Compile pure calls inside local loops
+
+On the M2 Max at 2128b04e, two high-effort agents targeted cost
+per character. One followed pure branches of closed public calls
+with supplied optional parameters, with the real comparison and
+callback selection still in private Bel. Fix an initial Rust binding
+error before measuring. All three focused tests passed. This saved
+28.09% on ordinary-string-113 in five of five Studio pairs.
+
+The other agent compiled local set. This passed four tests and
+won five pairs but saved only 6.26% on the same workload. Drop the
+standalone version. Test an entire while iteration with bounded
+destructuring and private local slots. Preserve the live helper,
+dynamic bindings, pair identity, lexical updates, effects, errors,
+worker scheduling and nonlocal exits. If the proof fails, replay the
+original loop before any public write. An independent high-effort
+review found no blocker on the guarded paths. Retain the closure
+tag guards when extending this to other call sites.
+
+Measure both approaches on the tree for #212. Expect 20% on
+ordinary-string-113 from the supplied-argument proof, 50% in
+combination with the loop and 20% or more on the checked response.
+Use standard builds with five A/A and five discovery pairs. Require
+the larger of 10% and twice the median absolute variation, at least
+four wins and unchanged results. Check each promising approach on
+the complete 1,785-byte response. Qualify only the selected combined
+change on a refreshed, clean merged main.
+
+### Select the entire loop after comparing both versions
+
+The expanded version passed seven focused tests at 2128b04e. It
+gained 88.12% on the long string, 17.28% on a single character and
+48.92% on the checked response. The supplied-argument proof alone
+gained 14.98% on the full response. Both improved all three response
+pairs. Save the separate trials for comparison.
+
+After integrating on the #212 tree 718a89c1 the isolated call proof
+improved ordinary-string-113 by 21.44% and the combined loop by
+89.36%, with five wins each. The response gained 12.57% for the
+call proof alone and 56.56% for the combined loop. Each had three
+wins against the same baseline build. The combined candidate passed
+16 focused checks. Its one-character gain was 28.48% with five
+wins. Compare percentages within cohorts because Studio load varied.
+
+Choose the combined loop for the M4 Max. Expect 70% on the original
+ordinary-string-113 and 30% on the complete response. Use one pair
+per group with five A/A pairs. Require the larger of 2% or twice
+median absolute A/A variation, at least four wins in five pairs
+and eight wins in ten fresh pairs after swapping executable paths.
+Require correctness, five samples of every workload, all 61 other
+JSON cases, CLI, terminal, Wasm, regression and repository checks.
+
+### Recheck on the revised #212 tree
+
+Repeat on the M2 Max with f81cfbe3 and the same loop changes.
+Thirteen focused tests passed on the revised base and twenty on
+the loop build. The latter gained 89.39% on ordinary-string-113
+and 27.46% on json-decode-string-1 with five wins each. Three
+response pairs improved by a median of 54.94%, from 3,008.02 to
+1,355.36 ms by arm medians. Retain the predeclared reference
+primary and thresholds. Studio comparisons remain discovery only.
+
+### Throughput at the first hour, December 12
+
+From 13:46 to 14:46 Eastern the first 15 paired discovery screens
+included separate patches, combined builds, two primaries on one
+batch, and rebased repeats. Eight distinct approaches reached a
+Studio screen. Private parameter handoff, typed traversal, callback
+binding, supplied arguments, whole loops and pending addition passed
+their discovery floors. Compact candidate scanning and isolated
+local assignment fell below 10%. These screens guide the next build.
+The reference machine and CI still decide acceptance.
+
+One merge at 371ce045 saved 96.234 ms of checked response time
+over the hour. The first #212 revision failed two repeat checks.
+The revised candidate was still in verification at the hour mark.
+Workers used medium effort for the first binding and callback trials
+and high effort for the traversal, compiler, loop, arithmetic and
+review work. The coordinator used Max. Overlapping agent sessions
+and builds make elapsed time different from active engineering time.
+Only elapsed time was measured throughout this interval.
+
+The first countdown prototype passed its two lowering and literal
+tests. A new supplementary test that edited a private compiler helper
+spent more than 150 s in the fully interpreted evaluator. Stop it
+and the queued trial without taking timing credit. Keep the initial
+warm guard checks, verify the invalidation directly, restore the
+helper and reattach the compiler before checking the public result
+with the typed path still disabled.
+
+### December 12. Check edits through shared pairs before landing #212
+
+At f81cfbe3 the native, Wasm, paired and full-suite checks and CI
+passed. The one-character result gained 36.42% in ten fresh pairs.
+The full response took 1913.576 ms, down 18.16% in five pairs.
+The two previous regression signals cleared. The suite tied on
+bel-append-eight but a supplementary ten-pair micro check showed
+13.28% slower in seven losses. Keep that observation for the
+replacement batch.
+
+An independent review then raised a shared predicate issue. Warm
+(first 1 '(a b)) in a loaded evaluator. In another evaluator, use
+xar to replace the body in the same whole closure with nil. The
+original optimized call reused the edited predicate. The test
+at f81cfbe3 failed the assertion that the typed path had declined.
+Keep this revision unmerged and keep the failing evidence.
+
+The loop trial already observes protected writes through shared
+pairs. Check the write generation at entry to the library so a
+second evaluator also invalidates the traversal and predicate.
+Combine the two trials that depend on this check. Verify both a
+warm successful result and mistype after the edit. Check the
+public result on the pinned 371ce045 baseline as well.
+
+Use ordinary-string-1 and ordinary-string-113 in the same original
+string document as co-primaries for this batch. Require the noise
+floor, four of five wins and eight of ten new wins for each,
+with one pair per group, and all the usual gates. Expect gains of
+40% and 75% respectively and 40% on the full response. Retain all
+nine original decode cases, all focused documents, the two
+earlier short cases and the full suite in the comparison.
+
+The pinned 371ce045 baseline also fails the public mistype assertion,
+even though its traversal check declines. The predicate itself can
+still replay. The shared write check at library entry addresses
+both calls. All 17 targeted checks on the combined M4 Max test
+build passed, including the original public input after the edit.
+Measure that fix alone on 371ce045 with matched standard builds
+and five micro pairs before accepting the combined experiment.

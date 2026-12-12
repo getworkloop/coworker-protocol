@@ -75,7 +75,7 @@ fn try_binding(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>
     Ok(live_stack_cell(key, stack.clone(), &evaluator.globals["smark"]).map(Step::Done))
 }
 
-fn live_association(key: &Value, mut entries: Value) -> Option<Value> {
+pub(in crate::eval) fn live_association(key: &Value, mut entries: Value) -> Option<Value> {
     for _ in 0..512 {
         let Value::Pair(link) = entries else {
             return matches!(entries, Value::Nil).then_some(Value::Nil);
@@ -4404,7 +4404,7 @@ fn literal_call(value: &Value) -> Option<LiteralCall> {
     None
 }
 
-fn no_location(stack: &Value, smark: &Value) -> Option<bool> {
+pub(in crate::eval) fn no_location(stack: &Value, smark: &Value) -> Option<bool> {
     // The bundled marker is (nil). Match the same first two items as
     // inwhere, including an independently allocated equal marker.
     let [head] = fixed_fields::<1>(smark)?;
@@ -4483,7 +4483,7 @@ fn leading_typed_parameters(pattern: &Value) -> bool {
 
 // Only trailing optional symbols with implicit nil defaults can be bound
 // without evaluating a default expression. Return the required prefix length.
-fn simple_optional_names(pattern: &Value) -> Option<(Vec<Value>, usize)> {
+pub(in crate::eval) fn simple_optional_names(pattern: &Value) -> Option<(Vec<Value>, usize)> {
     let mut cursor = pattern.clone();
     let mut names = Vec::new();
     let mut required = 0;
@@ -7105,6 +7105,11 @@ fn try_function_macro_route(e: &mut Evaluator, args: &[Value]) -> Result<Option<
     }
     let [target, operands, environment, stack, results, machine] = args else { return Ok(None); };
     if !identical(target, &e.globals["rbel/source-fn"]) {
+        if let Some(value) = e.fold_cursor_loop(target, operands, environment, stack, machine) {
+            return Ok(Some(dispatch_step(e, "mev", vec![
+                stack.clone(), Value::pair(value, results.clone()), machine.clone(),
+            ])));
+        }
         if e.compiled_literals.get(LITERALS).is_some_and(|case| identical(case, target)) {
             if let Some(step) = try_public_case_selection(e, target, operands, environment, stack, results, machine) {
                 return Ok(Some(step));

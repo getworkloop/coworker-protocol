@@ -1084,6 +1084,26 @@ mod tests {
     }
 
     #[test]
+    fn typed_traversal_rechecks_predicate_body_shared_with_another_evaluator() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = evaluator();
+        let mut other = evaluator();
+        let args = list([evaluate(&mut e, "1"), list([symbol("a"), symbol("b")])]);
+        let call = [evaluate(&mut e, "first"), args, Value::Nil, e.globals["globe"].clone()];
+        let mut body_slot = evaluate(&mut e, "whole");
+        for _ in 0..4 {
+            let Value::Pair(cell) = body_slot else { unreachable!() };
+            body_slot = cell.borrow().1.clone();
+        }
+        let form = crate::document_repl::read_one(&mut e, "(eif msg (first 1 '(a b)) msg nil)").unwrap();
+        crate::assert_value(&evaluate(&mut e, "(first 1 '(a b))"), "(a)");
+        crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
+        other.runtime_call("xar", vec![body_slot, Value::Nil]).unwrap();
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "reused an edited predicate");
+        crate::assert_value(&e.evaluate_bel(form).unwrap(), "mistype");
+    }
+
+    #[test]
     fn typed_traversal_keeps_cycles_and_compact_elements_opaque() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = evaluator();

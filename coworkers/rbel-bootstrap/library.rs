@@ -4,6 +4,8 @@ use super::*;
 use std::collections::{HashMap, HashSet};
 #[path = "closure_regions.rs"]
 pub(super) mod closure_regions;
+#[path = "supplied.rs"]
+mod supplied;
 
 const FUNCTIONS: &[&str] = &[
     "no", "atom", "pair", "char", "proper", "string", "mem", "in", "find",
@@ -73,10 +75,12 @@ impl Evaluator {
 #[derive(Default)]
 pub(super) struct Library {
     regions: closure_regions::Regions,
+    compiled_writes: u64,
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
     all: LibraryGuard,
     characters: LibraryGuard,
     binding_template: LibraryGuard,
+    cursor: LibraryGuard,
     source_templates: LibraryGuard,
     printer: LibraryGuard,
     comparison_registry: Option<Vec<(Value, Value, Value, Value)>>,
@@ -109,6 +113,9 @@ fn comparison_registry(value: &Value) -> Option<Vec<(Value, Value, Value, Value)
 impl Library {
     pub(super) fn preserve_comparison_registry(&mut self, previous: &Self) {
         if previous.comparison_registry_initialized {
+            // Reattachment cannot renew trust in shared syntax changed
+            // through a different evaluator since the original image.
+            self.compiled_writes = previous.compiled_writes;
             self.comparison_registry = previous.comparison_registry.clone();
             self.comparison_registry_initialized = true;
         }
@@ -133,6 +140,7 @@ impl Library {
 
     pub(super) fn prepare(globals: &GlobalBindings) -> Self {
         let mut library = Self::default();
+        library.compiled_writes = COMPILED_WRITES.get();
         library.regions.host_if = closure_regions::trusted_host_if(globals);
         let Some(reference) = globals.get("rbel/printer-globe") else { return library };
         let Some(bindings) = symbol_bindings(reference.clone()) else { return library };
@@ -186,6 +194,9 @@ impl Library {
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
         library.all.expected = reachable_bindings(&bindings, roots.copied());
+        library.cursor.expected = reachable_bindings(&bindings,
+            ["while", "loop", "rfn", "yc", "when", "letu", "vmark", "uvar",
+             "bquote", "spa", "spd", "do", "fn", "let", "set", "list", "and", "or"].into_iter());
         library.binding_template.expected = reachable_bindings(&bindings, ["letu", "case", "zap", "uvar", "vmark", "cons", "append", "spa", "spd"].into_iter());
         let syntax_helpers = ["letu", "bquote", "uvar", "vmark", "cons", "append", "spa", "spd"];
         library.source_templates.expected = reachable_bindings(&bindings,
@@ -221,6 +232,7 @@ impl Library {
         }
         let library = Self::prepare(globals);
         pending.extend(library.all.expected.into_values());
+        pending.extend(library.cursor.expected.into_values());
         pending.extend(library.binding_template.expected.into_values());
         pending.extend(library.source_templates.expected.into_values());
     }
@@ -263,6 +275,7 @@ const BINDING_HEAD: u8 = 1;
 const BINDING_TAIL: u8 = 2;
 
 thread_local! {
+    static COMPILED_WRITES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     static BINDING_REVISION: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
@@ -271,6 +284,9 @@ fn watch_binding_fields(pair: &crate::Pair, fields: u8) {
 }
 
 pub(super) fn notify_binding_write(pair: &crate::Pair, head: bool) {
+    if pair.compiled_syntax.get() {
+        COMPILED_WRITES.set(COMPILED_WRITES.get().wrapping_add(1));
+    }
     let changed = if head { BINDING_HEAD } else { BINDING_TAIL };
     if pair.library_binding_fields.get() & changed != 0 {
         BINDING_REVISION.set(BINDING_REVISION.get() + 1);
@@ -432,7 +448,14 @@ impl Evaluator {
             && ordinary_stack(stack.clone(), &self.globals["smark"])
     }
 
+    // Pairs can be shared by evaluators on this thread. A write through
+    // another evaluator changes neither our local epoch nor pair identity.
+    pub(super) fn library_definitions_current(&self) -> bool {
+        self.library.compiled_writes == COMPILED_WRITES.get()
+    }
+
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
+        if !self.library_definitions_current() { return Ok(Value::Nil); }
         if let [Value::Symbol(op), stack, globe] = arguments {
             if op.as_ref() == "canonical-expansion" {
                 // The dependency closure includes the public transformers and
@@ -503,7 +526,10 @@ impl Evaluator {
         let checked_root = if target.is_none() && self.character_guard.as_ref().is_some_and(|guard|
             guard.rejects_region_parameters(&Value::Pair(pair.clone()))) {
             let Some(pattern) = self.checked_traversal_pattern(&Value::Pair(pair.clone()), args, globe)
-            else { return Ok(Value::Nil) };
+            else {
+                return Ok(self.fold_supplied(&arguments[0], args, stack, globe)
+                    .map_or(Value::Nil, |value| list([value])));
+            };
             Some(pattern)
         } else { None };
         // Equality, callback and numeric specializations predate compact

@@ -42,10 +42,11 @@ Two suite flags cleared with ten fresh pairs. Tokenizing words gained
 5.65% in the [micro repeat](repeat-benchmark-0-micro.jsonl), and
 public-get-first-id gained 7.39% in the [nano repeat](repeat-benchmark-0-nano.jsonl).
 
-Four smaller slowdowns appeared in the suite and in at least eight
-repeat pairs. The paired medians were 1.71% for loaded-two-writes-withs-dynamic,
-2.35% for scope-overflow-miss-prepared, 2.30% for vm-uncaptured-fixed-two
-and 2.58% for vm-uncaptured-rest-two. The [repository checks](https://github.com/getworkloop/coworker-protocol/actions/runs/49012961175),
+The smaller paired slowdowns were 1.71% for loaded-two-writes-withs-dynamic
+(8 of 10), 2.35% for scope-overflow-miss-prepared (8 of 10), 2.30% for
+vm-uncaptured-fixed-two (7 of 10 with one tie) and 2.58% for
+vm-uncaptured-rest-two (9 of 10). The first case improved in the original
+suite. The other three slowed down. The [repository checks](https://github.com/getworkloop/coworker-protocol/actions/runs/49012961175),
 native checks and Wasm checks passed on c3e9261a.
 
 ## Merged main
