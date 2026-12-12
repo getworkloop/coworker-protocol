@@ -73,15 +73,17 @@ impl GlobalBindings {
 pub(super) struct Scope {
     local_pair: [Option<(Rc<str>, Value)>; 2],
     other_locals: Bindings,
-    overflow_name_lengths: u64,
+    // Leave room for call provenance without growing every scope. A set
+    // bit only allows a lookup. The map still compares the entire name.
+    overflow_name_lengths: u32,
     // Private provenance on a single argument future, never a Bel binding.
     #[cfg(rbel_startup_images)]
     fresh_scope_call: bool,
 }
 
 impl Scope {
-    fn name_length_bit(name: &str) -> u64 {
-        1 << (name.len() % u64::BITS as usize)
+    fn name_length_bit(name: &str) -> u32 {
+        1 << (name.len() % u32::BITS as usize)
     }
 
     fn get(&self, name: &str) -> Option<&Value> {
@@ -106,6 +108,32 @@ impl Scope {
         self.overflow_name_lengths |= Self::name_length_bit(&name);
         self.other_locals.insert(name, value);
     }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn captured_scope_length_collisions_leave_call_provenance_private() {
+    use std::mem::size_of;
+    type PreviousScope = ([Option<(Rc<str>, Value)>; 2], Bindings, u64);
+    assert!(size_of::<Scope>() <= size_of::<PreviousScope>());
+    let mut scope = Scope::default();
+    for name in ["first", "second"] {
+        scope.insert(Rc::from(name), Value::Nil);
+    }
+    let short = "x";
+    let long = "x".repeat(33);
+    let absent = "x".repeat(65);
+    assert_eq!(Scope::name_length_bit(short), Scope::name_length_bit(&long));
+    for (name, value) in [(short, 'a'), (long.as_str(), 'b'), (short, 'c')] {
+        scope.insert(Rc::from(name), Value::Character(value));
+    }
+    assert!(!scope.fresh_scope_call);
+    scope.fresh_scope_call = true;
+    let copy = scope.clone();
+    assert!(matches!(copy.get(short), Some(Value::Character('c'))));
+    assert!(matches!(copy.get(&long), Some(Value::Character('b'))));
+    assert!(copy.get(&absent).is_none());
+    assert!(copy.fresh_scope_call);
 }
 
 pub(super) struct Closure {

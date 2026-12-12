@@ -4769,3 +4769,24 @@ group. Expect 25% there and 25% on the full response. Require
 the A/A floor, four screening wins and eight confirmation wins
 with the complete acceptance protocol. Save the measured cohort
 and inputs with each decision. Only use the M4 Max for acceptance.
+
+### December 12. Restore the size of the private lexical scope
+
+Hold cce17368. The one-field primary gained 35.07% in ten
+confirmation wins and the checked response 39.96% in five pairs.
+The runner rejected the changes after repeated slowdowns of
+12.98% on the 16-cell traversal, 25.29% on the first identity
+lookup and 14.63% on a prepared global read past three captures.
+
+Use groups of three pairs on the original documents, with five
+controls and ten per path assignment. The first lookup slowed
+6.12% overall. The global read slowed 11.90% in all 20 groups.
+No initializer runs in this case. The new future flag enlarged
+every private scope. Restore its size with a 32-bit length
+filter. A collision only permits a lookup by full name. Test
+names separated by 32 and 64 bytes, rebinding and misses.
+
+On the M4 Max repeat full verification from 31fdaf43. Keep all
+thresholds and the 25% targets on one field and the full response.
+Aim to recover 8% on the prepared read from the failed candidate
+and check all three signals against main again.
