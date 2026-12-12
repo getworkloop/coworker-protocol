@@ -11,7 +11,7 @@ from .common import MICRO, PROJECT, digest, save
 
 RESULTS = PROJECT / "results/json-parallel"
 KEY = "json-decode-string-1"
-BASE = "a" * 40
+BASE = accept.policy.FROZEN
 TREE = "b" * 40
 
 
@@ -131,3 +131,42 @@ class AcceptanceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "runtime-loaded source"):
             self.verify()
         self.build.assert_not_called()
+
+    def test_cumulative_regression_blocks_even_if_current_main_passes(self):
+        anchor = self.base.parent / "base213"
+        anchor.mkdir()
+        for name in ("native", "suite.txt"):
+            (anchor / name).write_bytes((self.base / name).read_bytes())
+        frozen = "f" * 40
+        focus = {str(doc): {KEY: {"median": 1}} for doc in accept.FOCUS}
+        focus[str(MICRO)][KEY]["median"] = 0.8
+        save(anchor / "baseline.json", dict(self.info, commit=frozen, focus_seconds=focus))
+        self.primary.return_value["confirmation"][KEY]["candidate"] = {"median": 1}
+
+        def measure(binary, *args, **kwargs):
+            if binary == anchor / "native":
+                return {KEY: dict(gain_pct=-25, saving_seconds=-0.2)}
+            return {KEY: dict(gain_pct=1, candidate={"median": 1})}
+
+        self.secondary.side_effect = measure
+        with patch.object(accept.policy, "FROZEN", frozen):
+            result = self.verify()
+            self.assertFalse(result["local_passed"])
+            self.assertEqual(result["recheck"]["unresolved"], [])
+            self.assertIn("Frozen #213", result["blockers"][0])
+            self.primary.reset_mock()
+            retry = accept.local_run(self.base, self.out.parent / "retry", MICRO, [KEY], 3,
+                                     "Try a narrower change", retry_of=self.out)
+            self.assertIn("Isolate", retry["blockers"][-1])
+            self.primary.assert_not_called()
+
+    def test_passing_precheck_does_not_replace_confirmation(self):
+        record = self.verify()
+        record["recheck"] = accept.policy.assess({str(MICRO): {KEY: dict(gain_pct=-12, saving_seconds=-6e-7)}})
+        save(self.out / "local.json", record)
+        save(self.out / "local.sha256.json", {"sha256": digest(self.out / "local.json")})
+        retry = accept.local_run(self.base, self.out.parent / "retry", MICRO, [KEY], 3,
+                                 "Retry after isolation", retry_of=self.out)
+        self.assertTrue(retry["local_passed"])
+        self.assertEqual(self.primary.call_count, 2)
+        self.assertIn(str(MICRO), retry["precheck"]["measurements"])

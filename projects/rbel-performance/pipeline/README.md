@@ -36,6 +36,15 @@ The runner checks a local reference ID stored under
 `~/.cache/coworker-protocol/` to prevent accidentally mixing hosts. Keep the
 cache and private run metadata local.
 
+Keep the clean #213 run (`31fdaf4`) as `$runs/base213` alongside each new
+main baseline, or pass its directory with `verify --frozen PATH`. When main
+is #213 the runner uses the same measurements for both comparisons. After
+main advances, the runner checks suite and focused timings against both
+references and repeats flagged documents against the corresponding binary.
+Changed inputs, incompatible builds or unmatched workload sets need a
+separate comparison and a new reference for affected cases. Preserve the
+original reference when adding workloads.
+
 ## Screen a hypothesis
 
 Record the pinned commit, owner, machine, proposed change, expected gain,
@@ -92,8 +101,11 @@ The default is three. Use one for an ungrouped trial.
    the test and native executables from step 1, including for the Dungeon
    replay. Compare all original 130 IDs and any new
    workloads. A newly missed target blocks acceptance. A slowdown above 10%
-   triggers ten fresh pairs of the relevant document. Repeated regressions
-   block acceptance. A newly slow case in that repeat also requires review.
+   triggers ten fresh pairs of the relevant document. Apply the
+   [material regression policy](../experiment-protocol.md#material-regression-policy)
+   to every flagged case, including siblings. Report paired percentage and
+   nanoseconds per operation, caller impact and cumulative drift. On a retry,
+   precheck previously failing cases before the expensive suite.
    Cases without a standalone document, including terminal
    replay and correctness duration, need separate investigation if flagged.
    The runner compares the single duration with the baseline duration or a
@@ -105,6 +117,36 @@ The default is three. Use one for an ungrouped trial.
    interrupted check or failed external command cannot certify a run.
    Keep each run for review, including failures.
 
+The `material-v1` rule blocks a repeated slowdown when it exceeds 10% and
+adds at least 500 ns per operation. A repeated slowdown above 10% below that
+floor requires caller review. Check the measured impact on each affected
+caller, including realistic repetition counts. Stop if there is material
+harm or unresolved uncertainty. Correctness, target, parity, primary and CI
+requirements still apply.
+
+For a same-base retry, add `--retry-of "$runs/trial-1"` to `verify` and choose
+a fresh output directory. The runner tests previously slow cases against
+their original references after the optimized build. A material failure
+stops the run before the full suite. After two consecutive material failures,
+isolate or remove the responsible change. A passing precheck still requires
+independent confirmation.
+
+## Reassess an older run
+
+For a complete run from the percentage-only runner based on #213, use the
+original checkout and a new directory. This checks saved binary and report
+hashes, recomputes the suite comparison and replays the raw repeat pairs.
+It leaves the source intact, runs no benchmarks and carries over no CI result.
+
+```sh
+direnv exec . python3 -B "$runner" reassess --source "$runs/trial-old" \
+  --baseline "$runs/base213" --out "$runs/trial-1"
+```
+
+Missing or mismatched evidence requires a fresh verification.
+
+## Certify the measured revision
+
 Without `--pr` the command stops after local verification. If the local checks
 passed, run this step separately once the PR exists. This also lets you retry
 a transient GitHub failure without timing again.
@@ -112,6 +154,13 @@ a transient GitHub failure without timing again.
 ```sh
 direnv exec . python3 -B "$runner" certify --out "$runs/trial-1" --pr "$PR"
 ```
+
+If caller review is pending, `verify --pr` stops before contacting GitHub.
+Use the same output directory with `certify` and add `--caller-review "$evidence"`.
+Include each caller, its measured change and a reference to the measurements.
+The coordinator assesses the evidence. The runner requires a nonempty note,
+records it in `verification.json` and checks for it again before reuse.
+The note cannot override a failed check.
 
 Certification waits for CI and checks the repository, base and head commits,
 required jobs, review state and local evidence. Only a successful run writes

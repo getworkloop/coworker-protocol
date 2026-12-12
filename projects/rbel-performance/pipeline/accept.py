@@ -1,6 +1,5 @@
 """Local acceptance checks for compiled RBel changes. No changes to Git or GitHub."""
 import json
-from collections import defaultdict
 from pathlib import Path
 from time import monotonic
 
@@ -9,7 +8,12 @@ from .common import (BOOTSTRAP, FOCUS, build_native, check_power, checkout, dige
                      require, run, save, toolchain)
 from .pairs import measure_pairs, run_pairs, workloads
 from .refresh import extract_suite
-from .suite import benchmark_documents, compare_suites, parse_suite
+from .suite import compare_suites, parse_suite
+from . import regressions as policy
+
+SHARED_INPUTS = (":(glob)areas/**/*.rbel.md", "areas/rbel/benchmark-fixtures",
+                 "projects/rbel-performance/benchmarks", "projects/cwp-launch/repro-dungeon-repl.py",
+                 "projects/cwp-launch/results/dungeon-dogfood-2026-12-03.rbel.md")
 
 
 def validate_base(baseline, candidate):
@@ -25,20 +29,26 @@ def validate_base(baseline, candidate):
     return record
 
 
-def recheck(report, paired, base, trial, out):
-    """Rerun each affected document once. Workflow and suite-time changes need review."""
-    sources = benchmark_documents()
-    by_doc = defaultdict(set)
-    pending = []
-    for key in report["regressions"]:
-        if key not in sources:
-            pending.append(key)
-        else:
-            by_doc[sources[key]].add(key)
-    for path, samples in paired.items():
-        for key, row in samples.items():
-            if row["gain_pct"] < -10:
-                by_doc[path].add(key)
+def frozen_base(baseline, original, frozen):
+    if original["commit"] == policy.FROZEN:
+        return baseline, original
+    root = frozen or baseline.parent / "base213"
+    require((root / "baseline.json").is_file(), "Supply --frozen with the clean #213 baseline")
+    record = json.loads((root / "baseline.json").read_text())
+    require(record["commit"] == policy.FROZEN and record["toolchain"] == original["toolchain"]
+            and record["tree"] == git("rev-parse", policy.FROZEN + "^{tree}")
+            and record["suite_sha256"] == digest(root / "suite.txt")
+            and record["native_sha256"] == digest(root / "native"),
+            "Frozen baseline changed or incompatible")
+    require(all(str(doc) in record["focus_seconds"] for doc in FOCUS),
+            "Incomplete frozen focus cases")
+    changed = git("diff", "--name-only", "--diff-filter=a", policy.FROZEN, original["commit"],
+                  "--", *SHARED_INPUTS)
+    require(not changed, f"Frozen inputs changed. Establish a comparable reference: {changed}")
+    return root, record
+
+
+def repeat_documents(by_doc, base, trial, out):
     checks = {}
     for index, (path, keys) in enumerate(sorted(by_doc.items())):
         print("Rechecking", path, *sorted(keys), flush=True)
@@ -46,11 +56,44 @@ def recheck(report, paired, base, trial, out):
         check_power()
         require(keys <= readings.keys(), f"Recheck omitted flagged cases in {path}")
         checks[path] = readings
-        # A repeat can uncover a different slowdown in the same document.
-        # Keep those cases open for investigation alongside repeated signals.
-        pending.extend(f"{path} / {key}" for key, row in sorted(readings.items())
-                       if row["gain_pct"] < -10)
-    return {"measurements": checks, "unresolved": pending}
+    return checks
+
+
+def recheck(report, paired, base, trial, out):
+    by_doc, pending = policy.signals(report, paired)
+    return policy.assess(repeat_documents(by_doc, base, trial, out), pending)
+
+
+def load_run(root):
+    path = root / "local.json"
+    require(digest(path) == json.loads((root / "local.sha256.json").read_text())["sha256"],
+            "Saved local evidence changed")
+    return json.loads(path.read_text())
+
+
+def precheck(prior, trial, base, frozen_binary, candidate, out):
+    previous = load_run(prior)
+    require(previous["base"] == trial["base"] and previous["toolchain"] == trial["toolchain"],
+            "Retry requires the same main and toolchain")
+    trial["retry_of"] = previous["commit"]
+    sources = [("precheck", base, previous.get("recheck", previous.get("precheck")))]
+    if trial["base"] != policy.FROZEN:
+        sources.append(("precheck_frozen", frozen_binary,
+                        previous.get("cumulative", {}).get("recheck", previous.get("precheck_frozen"))))
+    blockers = []
+    prior_failure = False
+    for name, binary, repeat in sources:
+        require(repeat is not None, "Previous run has no matching regression measurements")
+        by_doc, _ = policy.signals({"regressions": []}, repeat["measurements"])
+        for path in by_doc:
+            require(Path(path).resolve().is_relative_to(Path.cwd()) and git("ls-files", "--", path) == path,
+                    f"Expected tracked retry document: {path}")
+        prior_failure |= bool(policy.assess(repeat["measurements"])["unresolved"])
+        trial[name] = policy.assess(repeat_documents(by_doc, binary, candidate, out / name))
+        blockers.extend(trial[name]["unresolved"])
+    if blockers and prior_failure:
+        blockers.append("Two material failures. Isolate the responsible change.")
+    return blockers
 
 
 def validate_inputs(document, primaries):
@@ -59,17 +102,16 @@ def validate_inputs(document, primaries):
             "Select distinct primary IDs from the benchmark document")
     # Both arms run from one checkout. Do not compare a changed input with itself.
     require(git("ls-files", "--", str(document)) == str(document), "Use a tracked benchmark")
-    changed = git("diff", "--name-only", "origin/main", "HEAD", "--", str(document),
-                  ":(glob)areas/**/*.rbel.md", "areas/rbel/benchmark-fixtures",
-                  "projects/rbel-performance/benchmarks", "projects/cwp-launch/repro-dungeon-repl.py",
-                  "projects/cwp-launch/results/dungeon-dogfood-2026-12-03.rbel.md")
+    changed = git("diff", "--name-only", "origin/main", "HEAD", "--", str(document), *SHARED_INPUTS)
     require(not changed, f"Benchmark or runtime-loaded source changed. Compare isolated inputs: {changed}")
     return document
 
 
-def local_run(baseline, out, document, primaries, group_size, hypothesis):
+def local_run(baseline, out, document, primaries, group_size, hypothesis, *,
+              frozen=None, retry_of=None):
     candidate = checkout()
     original = validate_base(baseline, candidate)
+    anchor, pinned = frozen_base(baseline, original, frozen)
     previous = parse_suite((baseline / "suite.txt").read_text())
     check_power()
     require(group_size > 0 and primaries and hypothesis.strip(), "Declare the trial before running")
@@ -78,6 +120,7 @@ def local_run(baseline, out, document, primaries, group_size, hypothesis):
     trial = {**candidate, "base": original["commit"], "toolchain": original["toolchain"],
              "document": str(document), "primaries": primaries, "group_size": group_size,
              "hypothesis": hypothesis}
+    trial.update(policy=policy.POLICY, frozen_commit=pinned["commit"])
     save(out / "start.json", trial)
     timings = trial["stage_seconds"] = {}
     started = monotonic()
@@ -96,6 +139,12 @@ def local_run(baseline, out, document, primaries, group_size, hypothesis):
     record_stage("Test build and focused Rust checks")
     trial["native_sha256"] = build_native(out)
     record_stage("Native build")
+    if retry_of:
+        check_power()
+        blockers = precheck(retry_of, trial, base, anchor / "native", binary, out)
+        record_stage("Prior regression precheck")
+        if blockers:
+            return finish(out, trial, blockers)
     trial["native_checks"].update(native_checks(base, binary, out / "checks"))
     check_power()
     record_stage("Native checks")
@@ -134,13 +183,28 @@ def local_run(baseline, out, document, primaries, group_size, hypothesis):
     trial["comparison"] = report
     # A new target miss cannot be waived by a favorable repeat.
     trial["recheck"] = recheck(report, trial["secondary"], base, binary, out / "repeat")
+    if anchor != baseline:
+        fixed = compare_suites(parse_suite((anchor / "suite.txt").read_text()), current)
+        focused = policy.cumulative_pairs(pinned["focus_seconds"], trial["secondary"])
+        trial["cumulative"] = {
+            "comparison": fixed, "focused": focused, "suite_sha256": pinned["suite_sha256"],
+            "native_sha256": pinned["native_sha256"],
+            "recheck": recheck(fixed, focused, anchor / "native", binary, out / "repeat-frozen"),
+        }
+        require(frozen_base(baseline, original, frozen) == (anchor, pinned), "Frozen evidence changed")
     record_stage("Comparison and rechecks")
     require(digest(binary) == trial["native_sha256"] and digest(wasm) == trial["wasm_sha256"]
             and digest(out / "tests") == trial["tests_sha256"],
             "Candidate binary changed during verification")
     require(checkout() == candidate and validate_base(baseline, candidate) == original,
             "Inputs changed during verification")
-    return finish(out, trial, report["new_misses"] + trial["recheck"]["unresolved"])
+    return finish(out, trial, regression_blockers(trial))
+
+
+def regression_blockers(trial):
+    return [f"{label}: {key}" if label != "Current main" else key
+            for label, report, _, repeat in policy.comparisons(trial)
+            for key in report["new_misses"] + repeat["unresolved"]]
 
 
 def finish(out, trial, blockers):
@@ -151,7 +215,7 @@ def finish(out, trial, blockers):
              f"Baseline `{trial['base']}`, candidate `{trial['commit']}`.", "",
              "| Primary | Floor | Screen | Confirmation | Median saving |",
              "| --- | ---: | ---: | ---: | ---: |"]
-    for key, threshold in trial["thresholds"].items():
+    for key, threshold in trial.get("thresholds", {}).items():
         def summary(stage):
             row = trial[stage].get(key)
             if row is None:
@@ -168,6 +232,25 @@ def finish(out, trial, blockers):
             lines += ["", f"One full correctness run took {trial['correctness']['seconds']:.2f} s."]
         lines += ["", "## Full suite", "", "See `suite.txt` for all medians and ranges.",
                   "See `local.json` for slower workloads and paired rechecks."]
+    if trial.get("policy"):
+        lines += ["", f"Regression policy `{trial['policy']}`. Frozen reference `{trial['frozen_commit']}`."]
+        checks = []
+        if "precheck" in trial:
+            checks.append(("Precheck", trial["precheck"]))
+        if "precheck_frozen" in trial:
+            checks.append(("Frozen precheck", trial["precheck_frozen"]))
+        if "comparison" in trial:
+            checks.extend((label, check) for label, _, _, check in policy.comparisons(trial))
+        for label, check in checks:
+            for row in check["findings"]:
+                decision = "block" if row["material"] else "review caller impact"
+                lines.append(f"- {label} · `{row['key']}` · {row['slowdown_pct']:.2f}% slower · "
+                             f"{row['added_ns']:.3f} ns/op added · {decision}")
+        if "comparison" in trial and policy.needs_review(trial):
+            lines += ["", "Check affected callers before certification. Measured JSON callers"]
+            for doc in FOCUS[1:4]:
+                for name, row in trial["secondary"][str(doc)].items():
+                    lines.append(f"- `{name}` · {row['gain_pct']:.2f}% paired gain")
     lines += ["", "Local checks passed. CI verification is separate." if not blockers
               else "Do not merge. " + ", ".join(blockers)]
     (out / "report.md").write_text("\n".join(lines) + "\n")

@@ -13,7 +13,7 @@ from .suite import compare_suites, parse_suite
 SUITE = PROJECT / "results/json-parallel/parameters/suite.txt"
 HEAD = "a" * 40
 TREE = "b" * 40
-BASE = "c" * 40
+BASE = ci.policy.FROZEN
 
 
 def pr_info():
@@ -39,21 +39,53 @@ class VerificationTest(unittest.TestCase):
                           document=str(MICRO), group_size=3, primaries=[key], thresholds={key: 3},
                           screening={key: dict(gain_pct=5, wins=4, groups=5, group_size=3)},
                           confirmation={key: dict(gain_pct=6, wins=9, groups=10, group_size=3)},
-                          secondary={str(doc): dict.fromkeys(workloads(doc), {}) for doc in FOCUS},
+                          secondary={str(doc): {k: dict(gain_pct=1) for k in workloads(doc)} for doc in FOCUS},
                           native_checks=dict(focused=66, disabled=4, examples=29, cli=35, pty=11, ci=6),
                           wasm_checks=dict(cli=65, json=12, arithmetic=18, dispatch=35),
-                          comparison=compare_suites(suite, suite), recheck=dict(unresolved=[]))
+                          policy=ci.policy.POLICY, frozen_commit=BASE,
+                          comparison=compare_suites(suite, suite), recheck=ci.policy.assess({}))
         self.save_local(self.local)
 
     def save_local(self, local):
         save(self.run_dir / "local.json", local)
         save(self.run_dir / "local.sha256.json", {"sha256": digest(self.run_dir / "local.json")})
 
-    def certify(self, info):
+    def certify(self, info, review=None):
         with (patch.object(ci.subprocess, "run"), patch.object(ci, "output", return_value=json.dumps(info)),
               patch.object(ci, "checkout", return_value=dict(commit=HEAD, tree=TREE)),
               patch.object(ci, "git", return_value=BASE)):
-            ci.certify(self.run_dir, 12)
+            ci.certify(self.run_dir, 12, review)
+
+    def test_advisory_requires_caller_evidence_through_reuse(self):
+        key = next(k for k in workloads(MICRO) if k not in self.local["primaries"])
+        self.local["secondary"][str(MICRO)][key]["gain_pct"] = -12
+        self.save_local(self.local)
+        with self.assertRaisesRegex(ValueError, "Incomplete .* repeats"):
+            self.certify(pr_info(), "caller measured")
+        rows = {k: dict(groups=10, group_size=1, gain_pct=0, saving_seconds=0) for k in workloads(MICRO)}
+        rows[key].update(gain_pct=-12, saving_seconds=-1e-7)
+        self.local["recheck"] = ci.policy.assess({str(MICRO): rows})
+        self.save_local(self.local)
+        with self.assertRaisesRegex(ValueError, "caller-review"):
+            self.certify(pr_info(), "  ")
+        self.assertFalse((self.run_dir / "verification.json").exists())
+        self.certify(pr_info(), "Caller replay 1 ms before and after")
+        path = self.run_dir / "verification.json"
+        record = json.loads(path.read_text())
+        self.assertIn("1 ms", record.pop("caller_review"))
+        save(path, record)
+        with patch.object(refresh, "git", return_value=TREE), self.assertRaisesRegex(ValueError, "review"):
+            refresh.reuse_suite(self.run_dir, TREE, self.local["toolchain"])
+        rows[key]["saving_seconds"] = -5e-7
+        self.save_local(self.local)
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            self.certify(pr_info(), "caller measured")
+
+    def test_legacy_pass_must_be_reassessed_for_new_certification(self):
+        del self.local["policy"]
+        self.save_local(self.local)
+        with self.assertRaisesRegex(ValueError, "reassess"):
+            self.certify(pr_info())
 
     def test_allow_squash_only_with_matching_tree_and_evidence(self):
         self.certify(pr_info())
@@ -165,10 +197,10 @@ class VerificationTest(unittest.TestCase):
                 refresh.measure_focus("fake", doc, self.run_dir / f"out-{i}.txt")
 
     def test_repeat_siblings_together_and_keep_manual_blockers(self):
-        with (patch.object(accept, "benchmark_documents", return_value={"a": "doc"}),
+        with (patch.object(accept.policy, "benchmark_documents", return_value={"a": "doc"}),
               patch.object(accept, "check_power"),
               patch.object(accept, "measure_pairs", return_value={
-                  "a": {"gain_pct": -5}, "b": {"gain_pct": -11}}) as rerun):
+                  "a": {"gain_pct": -5}, "b": {"gain_pct": -11, "saving_seconds": -0.000001}}) as rerun):
             result = accept.recheck({"regressions": ["a", "correctness", "startup"]},
                                     {"doc": {"a": {"gain_pct": -12}, "b": {"gain_pct": -12}}},
                                     "old", "new", self.run_dir)
@@ -176,8 +208,8 @@ class VerificationTest(unittest.TestCase):
             self.assertEqual(result["unresolved"], ["correctness", "startup", "doc / b"])
 
     def test_repeat_discovers_another_regression_in_the_same_document(self):
-        readings = {"a": {"gain_pct": 0}, "b": {"gain_pct": -18}}
-        with (patch.object(accept, "benchmark_documents", return_value={"a": "doc", "b": "doc"}),
+        readings = {"a": {"gain_pct": 0}, "b": {"gain_pct": -18, "saving_seconds": -0.000001}}
+        with (patch.object(accept.policy, "benchmark_documents", return_value={"a": "doc", "b": "doc"}),
               patch.object(accept, "check_power"),
               patch.object(accept, "measure_pairs", return_value=readings)):
             result = accept.recheck({"regressions": ["a"]}, {}, "old", "new", self.run_dir)
