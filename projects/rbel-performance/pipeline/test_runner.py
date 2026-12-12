@@ -127,7 +127,10 @@ class VerificationTest(unittest.TestCase):
                   patch.object(refresh, "build_native", side_effect=self.fake_native) as build,
                   patch.object(refresh, "measure_focus", return_value={"same-id": {}}) as measure):
                 record = refresh.refresh(out, self.run_dir if match else None)
-                self.assertEqual(suite.call_count, int(not match))
+                self.assertEqual(suite.call_count, 0 if match else 2)
+                if not match:
+                    self.assertEqual(suite.call_args_list[0].args[2:], (out / "tests", "--test"))
+                    self.assertEqual(suite.call_args.args[2:], ("--prebuilt", out / "tests", out / "native"))
                 build.assert_called_once_with(out)
                 self.assertEqual(measure.call_count, len(refresh.FOCUS) + int(match))
                 self.assertEqual(len(record["focus_seconds"]), len(refresh.FOCUS) + int(match))

@@ -25,7 +25,7 @@ Make JSON processing fast generally, including decoding and encoding, with decod
 
 Start from a clean accepted baseline. The experimental commit `444310f` is evidence, not an accepted improvement. Another team will test the larger workflow; a live Hello Assistant exchange is not required.
 
-Use [parallel exploration](experiment-protocol.md#parallel-exploration-and-acceptance) within the current goal. Merge each self-contained improvement or coherent batch as soon as it passes the applicable correctness, performance, and regression checks on the reference machine and in CI. After each merge, [refresh the baseline](experiment-protocol.md#refresh-merged-main) before choosing the next experiment. When the Git trees match, reuse the verified full suite and rebuild and remeasure the affected workloads on clean main. After every five merges, ask an independent subagent, using the model and reasoning effort best suited to the review, to assess the evidence and suggest new directions.
+Use [parallel exploration](experiment-protocol.md#parallel-exploration-and-acceptance) within the current goal. Group compatible improvements to one bottleneck before verification. Merge each verified batch or independent improvement as soon as it passes the applicable correctness, performance, and regression checks on the reference machine and in CI. After each merge, [refresh the baseline](experiment-protocol.md#refresh-merged-main) before choosing the next experiment. When the Git trees match, reuse the verified full suite and rebuild and remeasure the affected workloads on clean main. After every five merges, ask an independent subagent, using the model and reasoning effort best suited to the review, to assess the evidence and suggest new directions.
 
 ## Historical Starting State (November 30, 2026)
 
@@ -77,7 +77,7 @@ Raise decisions that would change observable Bel behavior, move language policy 
 
 ## Verification Steps
 
-- Run the existing five-sample benchmark and correctness suite on the same machine and optimized toolchain before and after each milestone. Report medians and ranges against the active tier targets and buffers in the benchmark documentation, with compilation excluded. Run all three tiers with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh all`; the no-argument run also builds and times the optimized correctness suite.
+- Run all correctness tests once and collect five samples per performance workload on the same machine and optimized toolchain before and after each milestone. Report medians and ranges against the active tier targets and buffers in the benchmark documentation, with compilation excluded. Run all three tiers with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh all`; the no-argument run also builds and times the optimized correctness suite.
 - Exercise the affected CLI and REPL paths. For evaluator changes, use the language examples to check results and errors, including the semantics the change touches. Check matching native and Wasm results when the change affects shared execution.
 - Check the reader-only benchmark against its active 1 ms target (+1 ms buffer) and compare the bootstrap closure and full-suite timings with the baseline for regressions.
 

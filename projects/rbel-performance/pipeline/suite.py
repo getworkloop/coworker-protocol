@@ -41,6 +41,11 @@ def _validate(report, original):
     require("correctness" not in workloads, "Reserved workload ID: correctness")
     for name, row in {**workloads, "correctness": report["correctness"]}.items():
         require(isinstance(row, dict), f"Missing measurement: {name}")
+        if name == "correctness" and "seconds" in row:
+            elapsed = row["seconds"]
+            require(row.keys() == {"seconds"} and type(elapsed) in (int, float)
+                    and math.isfinite(elapsed) and elapsed > 0, "Invalid correctness duration")
+            continue
         low, median, high = (row.get(k) for k in ("low", "median", "high"))
         require(all(type(v) in (float, int) and math.isfinite(v) for v in (low, median, high))
                 and 0 < low <= median <= high, f"Invalid timing range: {name}")
@@ -60,22 +65,30 @@ def _parse(text):
         if not line or line.startswith(("warning:", "twotwowarning:")):
             continue
         require(not line.startswith(("error:", "test result: FAILED")), f"Suite failed: {line}")
-        if lines or line.startswith(("Run ", "Suite median", "Target tier", "Tracking tier")):
+        if lines or line.startswith(("Correctness ", "Run ", "Suite median", "Target tier", "Tracking tier")):
             lines.append(line)
 
-    runs = []
-    require(len(lines) >= 6, "Missing correctness measurements")
-    for n, line in enumerate(lines[:5], 1):
-        match = re.fullmatch(rf"Run {n}: {SECONDS} s", line)
-        require(match, f"Missing or invalid suite run {n}")
-        runs.append(float(match[1]))
-    summary = re.fullmatch(rf"Suite median {SECONDS} s \(range {SECONDS}–{SECONDS} s\)", lines[5])
-    require(summary, "Missing or invalid suite median")
-    median, low, high = map(float, summary.groups())
-    require(sorted(runs)[::2] == [low, median, high], "Suite median or range disagrees with runs")
+    require(lines, "Missing correctness measurements")
+    single = re.fullmatch(rf"Correctness \(one run\): {SECONDS} s", lines[0])
+    if single:
+        correctness = {"seconds": float(single[1])}
+        i = 1
+    else:
+        # Standalone and historical reports must still contain all five runs.
+        runs = []
+        require(len(lines) >= 6, "Missing correctness measurements")
+        for n, line in enumerate(lines[:5], 1):
+            match = re.fullmatch(rf"Run {n}: {SECONDS} s", line)
+            require(match, f"Missing or invalid suite run {n}")
+            runs.append(float(match[1]))
+        summary = re.fullmatch(rf"Suite median {SECONDS} s \(range {SECONDS}–{SECONDS} s\)", lines[5])
+        require(summary, "Missing or invalid suite median")
+        median, low, high = map(float, summary.groups())
+        require(sorted(runs)[::2] == [low, median, high], "Suite median or range disagrees with runs")
+        correctness = dict(median=median, low=low, high=high)
+        i = 6
 
     workloads = {}
-    i = 6
     for tier, (unit, limit, _) in TIERS.items():
         heading = "Tracking" if limit is None else "Target"
         expected = f"{heading} tier {tier} (median and range, {unit}/op)"
@@ -95,7 +108,7 @@ def _parse(text):
             i += 1
         require(i > start, f"Empty or truncated tier: {tier}")
     require(i == len(lines), "Unexpected trailing suite output")
-    return dict(workloads=workloads, correctness=dict(median=median, low=low, high=high))
+    return dict(workloads=workloads, correctness=correctness)
 
 
 def _misses(workloads):
@@ -132,7 +145,7 @@ def compare_suites(base: dict, candidate: dict) -> dict:
         else:
             a, b = before[name], after[name]
             require(a["tier"] == b["tier"], f"Changed tier: {name}")
-        x, y = (Decimal(str(row["median"])) for row in (a, b))
+        x, y = (Decimal(str(row.get("median", row.get("seconds")))) for row in (a, b))
         changes[name] = float(100 * (y - x) / x)
         require(math.isfinite(changes[name]), f"Invalid timing ratio: {name}")
     regressions = sorted(k for k, v in changes.items() if v > 10)

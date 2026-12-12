@@ -28,8 +28,9 @@ runs=tmp/experiments
 direnv exec . python3 -B "$runner" refresh --out "$runs/main-1"
 ```
 
-This runs the five-sample suite, builds a fresh profile-guided native
-executable and records five checked measurements of every focused workload.
+This builds fresh test and profile-guided native executables. It runs the full
+correctness suite once and takes five samples of every benchmark. It then uses
+that same native executable for five checked measurements of every focused workload.
 `baseline.json` identifies the commit, Git tree, toolchain, binary and report.
 The runner checks a local reference ID stored under
 `~/.cache/coworker-protocol/` to prevent accidentally mixing hosts. Keep the
@@ -57,7 +58,11 @@ never certifies a candidate.
 
 ## Verify a committed candidate
 
-Commit the proposed change and its tests on a branch based on that main.
+When several compatible changes address the same bottleneck, probe each
+against the pinned base, then probe the combination. Record each result and
+commit the selected batch and its tests on a branch based on that main.
+Verify the combined revision once. Repeat `--primary` for co-primary cases
+in the same document. Keep independent hypotheses separate.
 Start CI on a draft PR in parallel with local acceptance on the reference
 machine. Verify the same clean commit. In this example set `PR` to its number.
 
@@ -83,13 +88,19 @@ The default is three. Use one for an ungrouped trial.
    four wins in five groups, then swap paths and require the same floor and
    eight wins in ten fresh groups. A failed primary ends the trial.
 3. Compare the remaining JSON cases, check native and Wasm behavior and run
-   the unmodified five-run suite. Compare all original 130 IDs and any new
+   one full correctness pass plus five samples per workload. The suite reuses
+   the test and native executables from step 1, including for the Dungeon
+   replay. Compare all original 130 IDs and any new
    workloads. A newly missed target blocks acceptance. A slowdown above 10%
    triggers ten fresh pairs of the relevant document. Repeated regressions
    block acceptance. A newly slow case in that repeat also requires review.
    Cases without a standalone document, including terminal
-   replay and suite time, need separate investigation if flagged.
-4. Inspect `report.md`, `local.json`, `suite.txt`, individual samples and
+   replay and correctness duration, need separate investigation if flagged.
+   The runner compares the single duration with the baseline duration or a
+   historical five-run median. Use the standalone no-argument `bench.sh`
+   for a five-run investigation on an idle machine.
+4. Inspect the local stage times in `report.md` and `local.json`, the
+   workload medians and ranges in `suite.txt`, individual samples and
    slower cases. Exit 1 means the local decision failed. An invalid input,
    interrupted check or failed external command cannot certify a run.
    Keep each run for review, including failures.

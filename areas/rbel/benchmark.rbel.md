@@ -15,7 +15,9 @@ Each workload keeps its assigned bucket across runs. Report the median and range
 | `1min` | 1 minute | [Adventure load](benchmark-1min.rbel.md) |
 | `long` | Uncapped | [Workloads expected to take more than a minute](benchmark-long.rbel.md) |
 
-Run a bucket with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh <bucket>` or pass `all` to report every bucket, including empty ones. The `over-20ms` selector still runs the two original workflow phases. Running with no argument also builds and times the optimized correctness suite.
+Run a bucket with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh <bucket>` or pass `all` to report every bucket, including empty ones. The `over-20ms` selector still runs the two original workflow phases. Running with no argument also builds and times the optimized correctness suite five times.
+
+The [experiment runner](../../projects/rbel-performance/pipeline/README.md) calls `bench.sh --prebuilt TESTS NATIVE` with the optimized test and profile-guided executables it just built for the same checkout. This runs the complete correctness suite once. Both modes take five samples of every performance workload. Both use the suite executable for the Dungeon replay through the real Nix and RBel launcher, including the normal source fingerprint. The launcher leaves its shared cache alone.
 
 Run only the checked [616-byte](benchmark-read-text-1ms.rbel.md) and [2 KiB](benchmark-read-text-10ms.rbel.md) file reads with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh read-text`. They also run in their assigned buckets and the full suite.
 
@@ -39,40 +41,59 @@ The shell entry point executes this block from the repository root.
 
 ```sh benchmark-runner
 set -eu
-case "$#:${1-}" in
-    0:) tier=all; run_tests=yes ;;
-    1:*) tier=$1; run_tests=no ;;
-    *) echo 'usage: bench.sh [all|bucket|read-text]' >&2; exit 2 ;;
-esac
 build_dir=$(mktemp -d)
 trap 'rm -rf -- "$build_dir"' EXIT
 trap 'exit 1' HUP INT TERM
 
+tier=all
 binary=./coworkers/bin/rbel
-if [ "$run_tests" = yes ]; then
-    ./coworkers/rbel-bootstrap/build.sh "$build_dir/tests" --test
-    ./coworkers/rbel-bootstrap/build.sh "$build_dir/rbel"
-    binary="$build_dir/rbel"
+runs=
+case "$#:${1-}" in
+    0:)
+        runs="1 2 3 4 5"
+        ./coworkers/rbel-bootstrap/build.sh "$build_dir/tests" --test
+        ./coworkers/rbel-bootstrap/build.sh "$build_dir/rbel"
+        binary="$build_dir/rbel"
+        ;;
+    3:--prebuilt)
+        # Keep executable paths the same length across differently named trials.
+        runs=1
+        cp "$2" "$build_dir/tests"
+        cp "$3" "$build_dir/rbel"
+        binary="$build_dir/rbel"
+        ;;
+    1:*) tier=$1 ;;
+    *) echo 'usage: bench.sh [all|bucket|read-text|--prebuilt TESTS NATIVE]' >&2; exit 2 ;;
+esac
 
-    printf 'Five optimized suite runs (seconds, excluding compilation)\n'
-    for run in 1 2 3 4 5; do
+if [ -n "$runs" ]; then
+    if [ "$runs" != 1 ]; then
+        printf 'Five optimized suite runs (seconds, excluding compilation)\n'
+    fi
+    for run in $runs; do
         if ! output=$("$build_dir/tests"); then
             printf '%s\n' "$output" >&2
             exit 1
         fi
-        seconds=$(printf '%s\n' "$output" | awk '/^test result: ok\./ { sub(/s$/, "", $NF); print $NF }')
+        seconds=$(printf '%s\n' "$output" | awk '/^test result: ok\. [1-9][0-9]* passed; 0 failed; .* 0 filtered out; finished in / { sub(/s$/, "", $NF); print $NF }')
         case "$seconds" in
             ''|*[!0-9.]*) printf 'Could not read test duration\n' >&2; exit 1 ;;
         esac
-        printf 'Run %s: %s s\n' "$run" "$seconds"
-        printf '%s\n' "$seconds" >> "$build_dir/suite.times"
+        if [ "$runs" = 1 ]; then
+            printf 'Correctness (one run): %s s\n' "$seconds"
+        else
+            printf 'Run %s: %s s\n' "$run" "$seconds"
+            printf '%s\n' "$seconds" >> "$build_dir/suite.times"
+        fi
     done
 
-    LC_ALL=C sort -n "$build_dir/suite.times" | awk '
-        NR == 1 { min = $0 }
-        NR == 3 { median = $0 }
-        NR == 5 { printf "Suite median %s s (range %s–%s s)\n", median, min, $0 }
-    '
+    if [ "$runs" != 1 ]; then
+        LC_ALL=C sort -n "$build_dir/suite.times" | awk '
+            NR == 1 { min = $0 }
+            NR == 3 { median = $0 }
+            NR == 5 { printf "Suite median %s s (range %s–%s s)\n", median, min, $0 }
+        '
+    fi
 fi
 
 python3 - "$tier" "$binary" "$build_dir" <<'PYTHON'
@@ -123,7 +144,10 @@ def label(seconds, bucket):
 
 
 def replay():
-    subprocess.run([sys.executable, str(driver), str(replay_path)], stdout=subprocess.DEVNULL, check=True)
+    command = [sys.executable, str(driver), str(replay_path)]
+    if binary != "./coworkers/bin/rbel":
+        command.extend(["--prebuilt", str(Path(binary).resolve())])
+    subprocess.run(command, stdout=subprocess.DEVNULL, check=True)
     result = json.loads(replay_path.read_text(), parse_float=Decimal)
     if not result["completed"] or result["provider_calls"]:
         sys.exit("Dungeon REPL run failed")
