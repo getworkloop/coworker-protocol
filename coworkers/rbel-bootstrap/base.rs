@@ -2284,6 +2284,29 @@ impl Evaluator {
     }
 
     pub(crate) fn call(&mut self, callable: Value, arguments: Vec<Value>, lexical: &Scope, depth: usize) -> Result<Value> {
+        // A nullary closure with an atomic body neither binds arguments
+        // nor schedules more work. The caller's scope would be copied into
+        // a new machine and immediately replaced by the captured one.
+        if arguments.is_empty() && depth < 2048 {
+            if let Value::Closure(closure) = &callable {
+                if matches!(closure.parameters, Value::Nil)
+                    && !matches!(closure.body, Value::Pair(_))
+                    && closure.program.get().is_none()
+                    && !function_observer::active()
+                {
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    let plain = closure.aot.get().is_none() && closure.accumulator.is_none();
+                    #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
+                    let plain = true;
+                    if plain {
+                        return match &closure.body {
+                            Value::Symbol(name) => self.lookup_symbol(&closure.lexical, name),
+                            value => Ok(value.clone()),
+                        };
+                    }
+                }
+            }
+        }
         self.run_step(Step::Call(callable, arguments), lexical, depth)
     }
 
@@ -2940,6 +2963,38 @@ fn closures_keep_captured_bindings_and_ordered_rest_arguments() {
     crate::assert_value(&evaluator.runtime_form(arguments).unwrap(), "(t (x) (last))");
 }
 
+
+#[cfg(test)]
+#[test]
+fn nullary_closures_use_their_own_live_bindings_and_keep_errors() {
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let mut caller = Scope::default();
+    caller.insert("leaf-key".into(), symbol("caller"));
+    let read = e.runtime_form(parse("(rbel-closure nil leaf-key)")).unwrap();
+    let captured = e.runtime_form(parse(
+        "((rbel-closure (a b leaf-key) (rbel-closure nil leaf-key)) nil nil (join 'first nil))",
+    )).unwrap();
+    let call = |e: &mut Evaluator, f: &Value| e.call(f.clone(), Vec::new(), &caller, 0);
+    assert!(call(&mut e, &read).err().unwrap().contains("unbound symbol"));
+    for word in ["before", "after"] {
+        e.runtime_form(parse(&format!("(rbel-bind 'leaf-key '{word})"))).unwrap();
+        crate::assert_value(&call(&mut e, &read).unwrap(), word);
+    }
+    let first = call(&mut e, &captured).unwrap();
+    e.runtime_call("xar", vec![first.clone(), symbol("changed")]).unwrap();
+    let second = call(&mut e, &captured).unwrap();
+    assert!(identical(&first, &second));
+    crate::assert_value(&second, "(changed)");
+    assert!(e.call(read.clone(), vec![Value::Nil], &caller, 0).is_err());
+    assert_eq!(e.call(read.clone(), Vec::new(), &caller, 2048).err().unwrap(),
+               "bootstrap evaluation depth exceeded");
+    crate::assert_value(&e.call(read, Vec::new(), &caller, 2047).unwrap(), "after");
+    let missing = e.runtime_form(parse("(rbel-closure (x) x)")).unwrap();
+    assert!(call(&mut e, &missing).is_err());
+    let constant = e.runtime_form(parse("(rbel-closure nil nil)")).unwrap();
+    assert!(matches!(call(&mut e, &constant).unwrap(), Value::Nil));
+}
 
 #[cfg(test)]
 #[test]

@@ -4790,3 +4790,24 @@ On the M4 Max repeat full verification from 31fdaf43. Keep all
 thresholds and the 25% targets on one field and the full response.
 Aim to recover 8% on the prepared read from the failed candidate
 and check all three signals against main again.
+
+### December 12. Avoid constructing a caller scope for a closed leaf
+
+Hold 496ed88d. All required checks passed except the prepared
+global read. The five-sample suite went from 42 to 46 ns. The
+paired recheck found an 11.90% slowdown in all ten pairs. The
+same workload lost all 20 groups in the separate comparison
+with both executable locations, by 12.05% overall. Restoring
+the size of the private scope alone was insufficient. Keep the
+smaller representation and its exact-lookup collision test.
+
+The caller of a parameterless bootstrap closure currently copies
+the calling scope into a new machine. That scope is replaced by
+the captured scope before the body runs. For an atomic body
+with no private dispatch plan, perform the same live read in
+the captured scope directly. Preserve observers, depth and
+arity errors, global edits, captured identity and shadowing.
+The coordinator expects at least 20% improvement on the global
+read. Use the M4 Max, repeat all three earlier signals, retain
+the original 25% goals for one field and the response, and run
+the complete checks on a fresh head against 31fdaf43.
