@@ -743,7 +743,7 @@ impl Evaluator {
                 // its arguments are known, because that call lacks the Bel stack.
                 let span = self.trace.as_ref().and_then(|trace| trace.begin("rbel/compiled-entry"));
                 let previous = std::mem::replace(&mut self.compiled_character_check, true);
-                let result = self.eval(plan, &Scope::default(), 0);
+                let result = self.eval_public_plan(plan);
                 self.compiled_character_check = previous;
                 super::trace::finish(span, if result.is_ok() { "ok" } else { "fallback" });
                 if let Ok(value) = result { return Ok(value); }

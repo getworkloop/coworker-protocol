@@ -1673,6 +1673,38 @@ impl Evaluator {
         self.run_step(Step::Eval(form), lexical, depth)
     }
 
+    // A public plan may already hold its callable and only immediate
+    // static expansions. Prepare those operands as a group, before
+    // allocating any evaluation frames. The ordinary call still checks
+    // arity, live dependencies, character tables and the actual target.
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    pub(super) fn eval_public_plan(&mut self, plan: Value) -> Result<Value> {
+        let scope = Scope::default();
+        if let Some((callable, arguments)) = self.prepared_operands(&plan, &scope) {
+            return self.call(callable, arguments, &scope, 0);
+        }
+        self.eval(plan, &scope, 0)
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    fn prepared_operands(&mut self, plan: &Value, scope: &Scope) -> Option<(Value, Vec<Value>)> {
+        let Value::Pair(call) = plan else { return None };
+        let (target, mut rest) = call.borrow().clone();
+        if !matches!(target, Value::Closure(_)) { return None; }
+        let mut arguments = Vec::new();
+        let mut previous = None;
+        while let Value::Pair(link) = rest {
+            if arguments.len() == 8 { return None; }
+            let (form, tail) = link.borrow().clone();
+            // Only effect-free, literal primitive calls can succeed here.
+            // Each expansion checks its revision and live transformer.
+            // Reuse the last binding just for this uninterrupted sequence.
+            arguments.push(self.try_immediate_expansion(&form, scope, &mut previous).ok()??);
+            rest = tail;
+        }
+        matches!(rest, Value::Nil).then_some((target, arguments))
+    }
+
     fn resolve_primitive(&mut self, value: &Value) -> Option<Value> {
         let Value::Symbol(name) = value else {
             return value_for(value, self.globals["bootstrap-primitives"].clone());
@@ -2061,15 +2093,6 @@ impl Evaluator {
                 }
             }
             return self.apply_operator(machine, callable, pair, operands, self.expansion_revision);
-        }
-        // A compiled call can contain the callable itself. Eval of either
-        // value returns it unchanged. Keep the depth check from that step
-        // after reading the operands, before evaluating any of them.
-        if matches!(operator, Value::Closure(_) | Value::Primitive(_)) {
-            if machine.depth + 1 >= 2048 {
-                return Err("bootstrap evaluation depth exceeded".into());
-            }
-            return self.apply_operator(machine, operator, pair, operands, self.expansion_revision);
         }
         Ok(machine.await_step(
             Step::Eval(operator), Continuation::Operator {
@@ -2972,6 +2995,42 @@ fn closures_keep_captured_bindings_and_ordered_rest_arguments() {
     crate::assert_value(&evaluator.runtime_form(arguments).unwrap(), "(t (x) (last))");
 }
 
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn prepared_operands_use_live_expansions_and_leave_effects_to_the_vm() {
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let scope = Scope::default();
+    let f = e.runtime_form(parse("(rbel-closure (x y) y)")).unwrap();
+    let first = parse("(quote left)");
+    let data = list([symbol("shared")]);
+    let payload = list([data.clone()]);
+    let second = Value::pair(symbol("quote"), payload.clone());
+    let form = list([f.clone(), first.clone(), second.clone()]);
+    assert!(e.prepared_operands(&form, &scope).is_none());
+    assert!(identical(&data, &e.eval_public_plan(form.clone()).unwrap()));
+    let (operator, args) = e.prepared_operands(&form, &scope).expect("two warm operands");
+    assert!(identical(&operator, &f));
+    assert_eq!(args.len(), 2);
+    assert!(identical(&data, &args[1]));
+    let mut local = Scope::default();
+    local.insert("quote".into(), Value::Nil);
+    assert!(e.prepared_operands(&form, &local).is_none());
+
+    let effect = list([f.clone(), first.clone(), list([
+        symbol("xar"), second, parse("(quote changed)"),
+    ])]);
+    assert!(e.prepared_operands(&effect, &scope).is_none());
+    crate::assert_value(&data, "(shared)");
+    e.eval_public_plan(effect).unwrap();
+    crate::assert_value(&data, "(changed)");
+    e.runtime_call("xar", vec![payload, symbol("replaced")]).unwrap();
+    assert!(e.prepared_operands(&form, &scope).is_none());
+    crate::assert_value(&e.eval_public_plan(form).unwrap(), "replaced");
+    let dotted = Value::pair(f, Value::pair(first, symbol("tail")));
+    assert_eq!(e.eval_public_plan(dotted).err().unwrap(), "expected a proper list");
+}
 
 #[cfg(test)]
 #[test]

@@ -4834,3 +4834,22 @@ The coordinator expects about 10% on the first lookup without
 changing the earlier one-field or response predictions. Keep
 the same full M4 Max verification design and recheck all three
 previous signals with both path assignments before merging.
+
+### December 12. Share argument preparation within a public call
+
+Revision ea0027d6 failed the regression gate. Its one-field
+gain was 34.15% in ten wins. On public-get-first-id, the paired
+runner reported 14.58% slower and the separate 60 pairs measured
+19.53% slower in 18 of 20 groups. On bel-append-eight the runner
+reported 19.55% slower and the grouped check showed 7.32% slower
+in 15 groups. Retain those decisions and all samples.
+
+Replace the broad operator change with a narrower way to
+enter a prepared call. Where the operator is a closure and
+every argument has an immediate static expansion, prepare
+the values together and call the same VM. Reuse an operator
+lookup only within the immutable sequence. Keep live revisions,
+all call guards and the full fallback. The coordinator expects
+at least 15% on the public first-row hit and smaller savings on
+short append. Keep the same primary and checked response
+targets, verification on the M4 Max and grouped comparisons.
