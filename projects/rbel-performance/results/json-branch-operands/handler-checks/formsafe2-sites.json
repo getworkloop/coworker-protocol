@@ -1,0 +1,661 @@
+{
+  "total": 245,
+  "diff": {
+    "primitive:(list (car '(x)) 'y)": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "primitive:(list 'x (car '(y)))": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "primitive:(join 'x (cdr '(y z)))": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "primitive:(list (car '(x)) id t)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "form-quote/",
+        "mem/dda",
+        "mem/dddada",
+        "prim:bootstrap-expand-quote",
+        "prim:cdr",
+        "prim:host-expand-pattern-fn",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "rbel/reference-vref/ddda",
+        "rbel/reference-vref/dddadddaddda",
+        "some/",
+        "vref/"
+      ],
+      "added": []
+    },
+    "primitive:(list id t (car '(x)))": {
+      "skipped": [
+        "rbel/reference-vref/ddda",
+        "rbel/reference-vref/dddadddaddda",
+        "vref/"
+      ],
+      "added": []
+    },
+    "primitive:(list (join (car '(a)) 'b))": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "primitive:(if (id (car '(a)) 'a) t nil)": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "primitive:(if (id (car '(a)) t) t nil)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "form-quote/",
+        "mem/dda",
+        "mem/dddada",
+        "prim:bootstrap-expand-quote",
+        "prim:cdr",
+        "prim:host-expand-pattern-fn",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "some/"
+      ],
+      "added": []
+    },
+    "primitive:(if (id (car '(a)) id) t nil)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "form-quote/",
+        "mem/dda",
+        "mem/dddada",
+        "prim:bootstrap-expand-quote",
+        "prim:cdr",
+        "prim:host-expand-pattern-fn",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "some/"
+      ],
+      "added": []
+    },
+    "primitive:(if (id (id t t) id) t nil)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "mem/dda",
+        "mem/dddada",
+        "prim:bootstrap-expand-quote",
+        "prim:cdr",
+        "prim:host-expand-pattern-fn",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "some/"
+      ],
+      "added": []
+    },
+    "primitive:(list id id (id t nil))": {
+      "skipped": [
+        "rbel/reference-vref/ddda",
+        "rbel/reference-vref/dddadddaddda",
+        "vref/"
+      ],
+      "added": []
+    },
+    "call:(list (car '(x)) 'y)": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "call:(list 'x (car '(y)))": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "call:(join 'x (cdr '(y z)))": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "call:(list (car '(x)) id t)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "form-quote/",
+        "mem/dda",
+        "mem/dddada",
+        "prim:bootstrap-expand-quote",
+        "prim:host-expand-pattern-fn",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "rbel/reference-vref/ddda",
+        "rbel/reference-vref/dddadddaddda",
+        "some/",
+        "vref/"
+      ],
+      "added": []
+    },
+    "call:(list id t (car '(x)))": {
+      "skipped": [
+        "rbel/reference-vref/ddda",
+        "rbel/reference-vref/dddadddaddda",
+        "vref/"
+      ],
+      "added": []
+    },
+    "call:(list (join (car '(a)) 'b))": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "call:(if (id (car '(a)) 'a) t nil)": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "call:(if (id (car '(a)) t) t nil)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "form-quote/",
+        "mem/dda",
+        "mem/dddada",
+        "prim:bootstrap-expand-quote",
+        "prim:host-expand-pattern-fn",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "some/"
+      ],
+      "added": []
+    },
+    "call:(if (id (car '(a)) id) t nil)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "form-quote/",
+        "mem/dda",
+        "mem/dddada",
+        "prim:bootstrap-expand-quote",
+        "prim:host-expand-pattern-fn",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "some/"
+      ],
+      "added": []
+    },
+    "call:(if (id (id t t) id) t nil)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "mem/dda",
+        "mem/dddada",
+        "prim:bootstrap-expand-quote",
+        "prim:host-expand-pattern-fn",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "some/"
+      ],
+      "added": []
+    },
+    "call:(list id id (id t nil))": {
+      "skipped": [
+        "rbel/reference-vref/ddda",
+        "rbel/reference-vref/dddadddaddda",
+        "vref/"
+      ],
+      "added": []
+    },
+    "all:(list (car '(x)) 'y)": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "all:(list 'x (car '(y)))": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "all:(join 'x (cdr '(y z)))": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "all:(list (car '(x)) id t)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "form-quote/",
+        "mem/dda",
+        "mem/dddada",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "rbel/reference-vref/ddda",
+        "rbel/reference-vref/dddadddaddda",
+        "some/",
+        "vref/"
+      ],
+      "added": []
+    },
+    "all:(list id t (car '(x)))": {
+      "skipped": [
+        "rbel/reference-vref/ddda",
+        "rbel/reference-vref/dddadddaddda",
+        "vref/"
+      ],
+      "added": []
+    },
+    "all:(list (join (car '(a)) 'b))": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "all:(if (id (car '(a)) 'a) t nil)": {
+      "skipped": [
+        "form-quote/"
+      ],
+      "added": []
+    },
+    "all:(if (id (car '(a)) t) t nil)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "form-quote/",
+        "mem/dda",
+        "mem/dddada",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "some/"
+      ],
+      "added": []
+    },
+    "all:(if (id (car '(a)) id) t nil)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "form-quote/",
+        "mem/dda",
+        "mem/dddada",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "some/"
+      ],
+      "added": []
+    },
+    "all:(if (id (id t t) id) t nil)": {
+      "skipped": [
+        "applylit/dddadda",
+        "applylit/dddaddda",
+        "applylit/dddadddadddadadda",
+        "applylit/dddadddadddddadadda",
+        "applylit/dddadddadddddddadda",
+        "applylit/dddadddadddddddaddda",
+        "applylit/dddadddadddddddadddda",
+        "applylit/dddadddadddddddaddddda",
+        "bootstrap-case-arm/da",
+        "bootstrap-case-arm/ddadada",
+        "bootstrap-case-arm/ddadaddada",
+        "bootstrap-case-arm/ddadaddaddadada",
+        "bootstrap-case-arm/ddadaddaddadaddadda",
+        "bootstrap-case-arm/ddadaddaddadda",
+        "bootstrap-case-arm/ddaddadada",
+        "bootstrap-case-arm/ddaddadaddadda",
+        "bootstrap-case-arm/ddaddaddadda",
+        "bootstrap-case-function/da",
+        "bootstrap-case-function/ddadada",
+        "bootstrap-case-function/ddadadda",
+        "bootstrap-case-function/ddaddadda",
+        "bootstrap-case-select/",
+        "bootstrap-case-tail/da",
+        "bootstrap-case-tail/ddadda",
+        "bootstrap-case-thunks/",
+        "bootstrap-case-value/da",
+        "bootstrap-case-value/ddadda",
+        "bootstrap-thunk-form/da",
+        "bootstrap-thunk-form/ddada",
+        "bootstrap-thunk-form/ddaddadda",
+        "mem/dda",
+        "mem/dddada",
+        "prim:join",
+        "rbel/builtin-applylit/ddda",
+        "some/"
+      ],
+      "added": []
+    },
+    "all:(list id id (id t nil))": {
+      "skipped": [
+        "rbel/reference-vref/ddda",
+        "rbel/reference-vref/dddadddaddda",
+        "vref/"
+      ],
+      "added": []
+    }
+  }
+}

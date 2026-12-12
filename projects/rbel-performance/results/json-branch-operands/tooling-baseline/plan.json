@@ -1,0 +1,27 @@
+{
+  "arms": [
+    [
+      "base213",
+      "micro",
+      "areas/rbel/benchmark-0-micro.rbel.md",
+      [
+        "bel-list-traversal-8",
+        "bel-list-traversal-16",
+        "bel-nof-rand-ten"
+      ]
+    ],
+    [
+      "base214",
+      "scaling",
+      "projects/rbel-performance/benchmarks/decode-scaling.rbel.md",
+      [
+        "decode-false",
+        "decode-string-1"
+      ]
+    ]
+  ],
+  "control": 5,
+  "decision": "Report both arms and the median of all 20 group medians. Apply material-v1 to every case. Keep the ungrouped reports. Compare rebuilt identical runtime for scaling and frozen main for micro before using as a reference.",
+  "groups_per_path": 10,
+  "pairs_per_group": 3
+}

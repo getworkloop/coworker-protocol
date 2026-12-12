@@ -1,0 +1,17 @@
+{
+  "commit": "37ae742aab50ee920b417e21325559bb873d3a63",
+  "base": "07ff48465ba41c16d76a93c12b19eb176e47c2af",
+  "tree": "74cae4de246c68b754d2e91e1b73b3ced86e4503",
+  "native_sha256": "f4a7de0cc4a6153e1e87c6d6d44af372065e57c921cac0a7248076bcd0fedfe3",
+  "suite_sha256": "68daeda7834d69c46081b0f0db2316cba84d192f40d649bcc50c273431d55b6f",
+  "wasm_sha256": "6c007ceff508d8ea6c8c2ac01c02a78800651281619128deff557bbfa69dbd62",
+  "policy": "material-v1",
+  "frozen_commit": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "disposition": "rejected for cross-evaluator changes and material frozen comparison",
+  "instrumented_source_trees": {
+    "secondmain": "58a946c1ad781516f4c5371edf404829436cf800",
+    "secondguard": "00ae4997bedec09c8c63fe5147aeaaf24e28fc0b",
+    "formsafe1": "b339ebc45828972d7c7b04e86818dc724974d35c"
+  },
+  "local_sha256": "325749e60a70e007804b255df6bf1dab6774cec50c097883b89e17200b1e24db"
+}

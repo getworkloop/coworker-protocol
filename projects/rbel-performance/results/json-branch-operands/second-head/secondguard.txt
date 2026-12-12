@@ -1,0 +1,41 @@
+
+running 4 tests
+test eval::base::aot::extra_expansion_tests::and_edit ... EDIT site=and warm=false edited=true
+
+thread 'eval::base::aot::extra_expansion_tests::and_edit' (1225542) panicked at coworkers/rbel-bootstrap/aot.rs:7896:9:
+expected t
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test eval::base::aot::extra_expansion_tests::pending_symbol ... EDIT site=vref warm=false edited=false
+ok
+test eval::base::aot::extra_expansion_tests::quote_edit ... EDIT site=quote warm=false edited=true
+
+thread 'eval::base::aot::extra_expansion_tests::quote_edit' (1225545) panicked at coworkers/rbel-bootstrap/aot.rs:7896:9:
+expected original
+FAILED
+test eval::base::aot::extra_expansion_tests::sites ... CENSUS (if (and) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if 'original t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (list id t (if t t))	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (car '(a)) t nil)	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (id 'a 'a) t nil)	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (idfn (car '(a)))	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if prim:car prim:cdr prim:id prim:type
+CENSUS (if (no nil) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (or nil t) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (and t t) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (if t t nil) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (id t nil) t nil)	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (and (no nil) t) t nil)	bel/dda bootstrap-and/ bootstrap-and/dddddadaddadda bootstrap-evaluator/dda form-and/ form-and/dddddadaddadda future-frame/dadda prim:bootstrap-expand-if prim:bootstrap-expand-quote prim:cdr prim:host-expand-pattern-fn
+CENSUS (if (idfn t) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (cdr nil) t nil)	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (list 'a 'b)	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (and t nil t) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (and t t t) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+ok
+
+failures:
+
+failures:
+    eval::base::aot::extra_expansion_tests::and_edit
+    eval::base::aot::extra_expansion_tests::quote_edit
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 535 filtered out; finished in 0.35s
