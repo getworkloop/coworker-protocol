@@ -4458,23 +4458,24 @@ fn plain_parameters(value: &Value, vmark: &Value, budget: &mut usize, depth: usi
     }
 }
 
-// The installed validator accepts a three-field typed parameter when its
-// variable is valid and its predicate is present. Check only the live shape.
-// The original pass and typecheck still evaluate the predicate in its scope.
+fn ordinary_parameter_symbol(value: &Value) -> bool {
+    matches!(value, Value::Symbol(name) if !matches!(name.as_ref(), "t" | "o" | "apply" | "lit" | "nil"))
+}
+
+// Leave evaluation of the predicate in its original scope in typecheck.
+fn simple_typed_parameter(pattern: &Value) -> bool {
+    let Some([tag, variable, predicate]) = fixed_fields::<3>(pattern) else { return false };
+    named(&tag, "t") && ordinary_parameter_symbol(&variable) && ordinary_parameter_symbol(&predicate)
+}
+
 fn leading_typed_parameters(pattern: &Value) -> bool {
-    fn ordinary(value: &Value) -> bool {
-        matches!(value, Value::Symbol(name) if !matches!(name.as_ref(), "t" | "o" | "apply" | "lit" | "nil"))
-    }
     let Value::Pair(cell) = pattern else { return false };
     let (head, mut tail) = cell.borrow().clone();
-    let Some([tag, variable, predicate]) = fixed_fields::<3>(&head) else { return false };
-    if !named(&tag, "t") || !ordinary(&variable) || !ordinary(&predicate) {
-        return false;
-    }
+    if !simple_typed_parameter(&head) { return false; }
     for _ in 0..128 {
         let Value::Pair(cell) = tail else { return matches!(tail, Value::Nil) };
         let fields = cell.borrow();
-        if !ordinary(&fields.0) { return false; }
+        if !ordinary_parameter_symbol(&fields.0) { return false; }
         tail = fields.1.clone();
     }
     false
@@ -4617,7 +4618,21 @@ mod literal_dispatch_probe_tests {
         assert!(identical(&target, &e.globals["applyclo"]));
         assert!(identical(&actual[0], &params) && identical(&actual[1], &args));
         assert!(identical(&actual[3], &body) && identical(&actual[6], &machine));
-        assert!(try_plain_closure_binding(&mut e, &actual).unwrap().is_none());
+        let Some(Step::Call(check, state)) = try_plain_closure_binding(&mut e, &actual).unwrap()
+            else { panic!("expected a typed parameter") };
+        assert!(identical(&check, &e.globals["typecheck"]));
+        assert!(identical(&state[0], &cdr(&car(&params).unwrap()).unwrap()));
+        assert!(identical(&state[1], &car(&args).unwrap()));
+        assert!(!identical(&state[5], &machine));
+        let [suffix, enter] = fixed_fields::<2>(&state[3]).unwrap();
+        for (frame, name, original) in [(suffix, "arg", &args), (enter, "body", &body)] {
+            let [mark, _] = fixed_fields::<2>(&frame).unwrap();
+            let [_, _, Value::Closure(future)] = fixed_fields::<3>(&mark).unwrap() else { unreachable!() };
+            assert!(identical(future.lexical.get(name).unwrap(), original));
+        }
+        let mut queued = actual.clone();
+        queued[6] = list([symbol("queued"), e.globals["globe"].clone()]);
+        assert!(try_plain_closure_binding(&mut e, &queued).unwrap().is_none());
 
         let mut pending = invocation.clone();
         pending[5] = list([list([symbol("queued")]), e.globals["globe"].clone()]);
@@ -5815,6 +5830,80 @@ fn bind_simple_optional(pattern: &Value, arguments: &Value, mut lexical: Value) 
     Some(lexical)
 }
 
+fn try_compiled_pass(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    if !e.trusted_bundled_dependencies_current() { return Ok(None); }
+    let [pattern, arguments, lexical, stack, results, machine] = args else { return Ok(None) };
+    let Some([Value::Nil, _]) = fixed_fields(machine) else { return Ok(None) };
+    if let Value::Pair(cell) = pattern {
+        let fields = cell.borrow();
+        // A variable marker can itself be a mutable pair resembling (t x f).
+        // Both handoff shapes exclude literal patterns by construction.
+        if identical(&fields.0, &e.globals["vmark"]) { return Ok(None); }
+        if named(&fields.0, "t") && simple_typed_parameter(pattern) {
+            let mut call = args.to_vec();
+            call[0] = fields.1.clone();
+            return Ok(Some(dispatch_step(e, "typecheck", call)));
+        }
+        if matches!(&fields.0, Value::Pair(_)) && leading_typed_parameters(pattern) {
+            return Ok(Some(dispatch_step(e, "destructure", args.to_vec())));
+        }
+    }
+    // Re-read the live suffix when a predicate or default has finished.
+    let Some(bound) = bind_plain_parameters(pattern, arguments, lexical.clone(), &e.globals["vmark"])
+        else { return Ok(None) };
+    Ok(Some(dispatch_step(e, "mev", vec![
+        stack.clone(), Value::pair(bound, results.clone()), machine.clone(),
+    ])))
+}
+
+// With an empty run queue the first applyclo and destructure futures
+// run immediately. Keep both remaining futures as real Bel closures:
+// a predicate can capture the stack, edit the argument spine or yield.
+fn leading_type_entry(e: &Evaluator, args: &[Value], globe: &Value) -> Option<Step> {
+    let [pattern, arguments @ Value::Pair(values), env, body, stack, results, machine] = args else {
+        return None;
+    };
+    let Value::Pair(params) = pattern else { return None };
+    let (head, tail) = params.borrow().clone();
+    if identical(&head, &e.globals["vmark"]) || !leading_typed_parameters(pattern) {
+        return None;
+    }
+    // The validated parameter tail is bounded and proper. Leave mismatched
+    // calls to Bel so the predicate still runs before any suffix error.
+    let mut remaining = tail.clone();
+    let mut supplied = values.borrow().1.clone();
+    while let Value::Pair(param) = remaining {
+        let Value::Pair(arg) = supplied else { return None };
+        remaining = param.borrow().1.clone();
+        supplied = arg.borrow().1.clone();
+    }
+    if !matches!(supplied, Value::Nil) { return None; }
+    let resume = |slot: usize, bindings: &[(&str, &Value)]| {
+        let params = e.compiled_literals.get(slot)?;
+        let code = e.compiled_literals.get(slot + 1)?;
+        if !matches!((params, code), (Value::Pair(_), Value::Pair(_))) { return None; }
+        let mut scope = Scope::default();
+        for &(name, value) in bindings {
+            scope.insert(Rc::from(name), value.clone());
+        }
+        Some(compiled_future_frame(e, params, code, scope))
+    };
+    let enter_body = resume(CLOSURE_BODY_FUTURE, &[
+        ("parms", pattern), ("args", arguments), ("env", env), ("body", body),
+        ("s", stack), ("r", results), ("m", machine),
+    ])?;
+    let pending = Value::pair(enter_body, stack.clone());
+    let next_machine = list([Value::Nil, globe.clone()]);
+    let bind_tail = resume(BIND_TAIL_FUTURE, &[
+        ("pattern", pattern), ("arg", arguments), ("env", env), ("p", &head),
+        ("ps", &tail), ("s", &pending), ("r", results), ("m", &next_machine),
+    ])?;
+    Some(dispatch_step(e, "typecheck", vec![
+        cdr(&head).ok()?, values.borrow().0.clone(), env.clone(),
+        Value::pair(bind_tail, pending), results.clone(), list([Value::Nil, globe.clone()]),
+    ]))
+}
+
 fn try_plain_closure_binding(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     if !e.trusted_bundled_dependencies_current() {
         return Ok(None);
@@ -5823,7 +5912,7 @@ fn try_plain_closure_binding(e: &mut Evaluator, args: &[Value]) -> Result<Option
     let Some([Value::Nil, globe]) = fixed_fields(machine) else { return Ok(None) };
     let Some(bound) = bind_plain_parameters(pattern, arguments, lexical.clone(), &e.globals["vmark"])
         .or_else(|| bind_simple_optional(pattern, arguments, lexical.clone()))
-    else { return Ok(None) };
+    else { return Ok(leading_type_entry(e, args, &globe)) };
     let machine = list([Value::Nil, globe]);
     if let Some(action) = source_body_entry(e, body, &bound, stack, results, &machine) {
         return Ok(Some(action));
@@ -5835,6 +5924,126 @@ fn try_plain_closure_binding(e: &mut Evaluator, args: &[Value]) -> Result<Option
 #[cfg(all(test, rbel_startup_images))]
 mod compiled_plain_closure_binding_tests {
     use super::*;
+
+    #[test]
+    fn typed_pass_hands_off_the_live_pattern_and_keeps_all_other_arguments() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let parse = |text| crate::Reader::new(text).read_one().unwrap();
+        let Value::Closure(entry) = &e.globals["pass"] else { unreachable!() };
+        let plan = entry.aot.get().expect("compiled pass plan");
+        let params = parse("((t x symbol) y)");
+        let typed = car(&params).unwrap();
+        let globe = e.globals["globe"].clone();
+        let mut args = [params.clone(), parse("(first second)"), parse("((outer . binding))"),
+                        parse("((frame nil))"), parse("(result)"), list([Value::Nil, globe.clone()])];
+        for (pattern, target, live) in [
+            (params.clone(), "destructure", params.clone()),
+            (typed.clone(), "typecheck", cdr(&typed).unwrap()),
+        ] {
+            args[0] = pattern;
+            let Some(Step::Call(procedure, call)) = (plan.code)(&mut e, &args).unwrap()
+                else { panic!("expected {target}") };
+            assert!(identical(&procedure, &e.globals[target]));
+            assert_eq!(call.len(), args.len());
+            assert!(identical(&call[0], &live));
+            assert!(call[1..].iter().zip(&args[1..]).all(|(a, b)| identical(a, b)));
+            let mut queued = args.clone();
+            queued[5] = list([list([symbol("pending")]), globe.clone()]);
+            assert!((plan.code)(&mut e, &queued).unwrap().is_none());
+        }
+        for text in [
+            "(t x)", "(t t symbol)", "(t x nil)", "(t x lit)", "(t x symbol extra)",
+            "(t x . symbol)", "(t (x) symbol)", "(t x (fn (_) t))", "(lit t x symbol)",
+            "((t x nil) y)", "((t x symbol) lit)", "((t x symbol) . r)",
+        ] {
+            args[0] = parse(text);
+            assert!((plan.code)(&mut e, &args).unwrap().is_none(), "{text}");
+        }
+        let Value::Pair(predicate) = cdr(&cdr(&typed).unwrap()).unwrap() else { unreachable!() };
+        predicate.borrow_mut().0 = Value::Nil;
+        for pattern in [params.clone(), typed.clone()] {
+            args[0] = pattern;
+            assert!((plan.code)(&mut e, &args).unwrap().is_none());
+        }
+        predicate.borrow_mut().0 = symbol("symbol");
+        let marker = e.globals["vmark"].clone();
+        let Value::Pair(pair) = &marker else { unreachable!() };
+        let original = pair.replace((symbol("t"), cdr(&typed).unwrap()));
+        args[0] = list([marker.clone(), symbol("y")]);
+        assert!(leading_typed_parameters(&args[0]));
+        assert!((plan.code)(&mut e, &args).unwrap().is_none());
+        pair.replace(original);
+        args[0] = typed;
+        e.runtime_form(parse("(rbel-bind 'typecheck (rbel-closure (pat arg env s r m) nil))")).unwrap();
+        assert!((plan.code)(&mut e, &args).unwrap().is_none());
+    }
+
+    #[test]
+    fn plain_pass_keeps_the_continuation_and_declines_unsafe_inputs() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let parse = |text| crate::Reader::new(text).read_one().unwrap();
+        let Value::Closure(entry) = &e.globals["pass"] else { unreachable!() };
+        let plan = entry.aot.get().expect("plain pass plan");
+        let rest = parse("(shared)");
+        let arguments = Value::pair(parse("(one . two)"), rest.clone());
+        let lexical = parse("((prior . binding))");
+        let globe = e.globals["globe"].clone();
+        let args = [parse("((a . b) . rest)"), arguments, lexical.clone(), parse("((frame nil))"),
+                    parse("(result)"), list([Value::Nil, globe.clone()])];
+        let Some(Step::Call(mev, state)) = (plan.code)(&mut e, &args).unwrap() else {
+            panic!("plain suffix must call mev");
+        };
+        assert!(identical(&mev, &e.globals["mev"]));
+        assert!(identical(&state[0], &args[3]));
+        assert!(identical(&cdr(&state[1]).unwrap(), &args[4]));
+        assert!(identical(&state[2], &args[5]));
+        let bound = car(&state[1]).unwrap();
+        crate::assert_value(&bound, "((rest shared) (b . two) (a . one) (prior . binding))");
+        assert!(identical(&cdr(&car(&bound).unwrap()).unwrap(), &rest));
+        assert!(identical(&cdr(&cdr(&cdr(&bound).unwrap()).unwrap()).unwrap(), &lexical));
+        for pattern in ["((o x) y)", "((t x pair) (o y))", "(lit x)", "(x)", "(x y z)"] {
+            let mut declined = args.clone();
+            declined[0] = parse(pattern);
+            assert!((plan.code)(&mut e, &declined).unwrap().is_none(), "{pattern}");
+        }
+        for machine in [list([symbol("queued"), globe.clone()]), list([Value::Nil, globe, Value::Nil])] {
+            let mut declined = args.clone();
+            declined[5] = machine;
+            assert!((plan.code)(&mut e, &declined).unwrap().is_none());
+        }
+        e.globals.insert("destructure".into(), Value::Nil);
+        e.activate_bundled_compiler(false);
+        assert!((plan.code)(&mut e, &args).unwrap().is_none());
+    }
+
+    #[test]
+    fn plain_pass_observes_predicates_arguments_and_pending_threads() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for (text, expected) in [
+            ("(let cap 'outer ((fn ((t x symbol) (y . z)) (list cap x y z)) 'a '(b . c)))", "(outer a b c)"),
+            ("(let tail (list 'rest) (id tail (apply (fn ((t x symbol) y . r) r) 'a 'b tail)))", "t"),
+            ("(dyn y 'live ((fn ((t x symbol) y) y) 'first 'second))", "live"),
+            ("(let args (list 'first 'before)
+                 (let p (fn (x) (do (xar (cdr args) 'after) t))
+                   (apply (fn ((t x p) y) y) args)))", "after"),
+            ("(eif e ((fn ((t x symbol) y z) x) 'a 'b) e nil)", "underargs"),
+            ("(eif e ((fn ((t x symbol) y) x) 'a 'b 'c) e nil)", "overargs"),
+            ("(eif e ((fn ((t x symbol) (y z)) x) 'a 'b) e nil)", "atom-arg"),
+        ] {
+            let result = e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
+            crate::assert_value(&result, expected);
+        }
+        let form = crate::Reader::new(
+            "(let args (list 'first 'before)
+               (let worker (fu (s r m)
+                    (let changed (xar (cdr args) 'after) (mev s r m)))
+                 (let other (list (list (list worker) nil))
+                   (pass '(x y) args nil nil nil (list other globe)))))"
+        ).read_one().unwrap();
+        crate::assert_value(&e.runtime_form(form).unwrap(), "((y . after) (x . first))");
+    }
 
     #[test]
     fn simple_optional_binder_preserves_values_and_declines_complex_patterns() {
