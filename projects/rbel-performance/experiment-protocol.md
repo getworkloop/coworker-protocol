@@ -25,7 +25,8 @@ Keep one [roadmap goal](roadmap.md) active. Use up to three independent experime
 - **Explore cheaply.** Use focused correctness checks and paired before-and-after probes. Standard builds are suitable for discovery. Aim for **10% or more on a representative workload**. A smaller result can advance if it enables a specific larger optimization. Record the missing capability and a test that demonstrates it. Drop losing trials promptly and retain their results.
 - **Integrate selectively.** Keep each patch reversible. Combine compatible changes that address one bottleneck when this saves a full verification cycle. Measure the parts and the combined result against the same base. Remove redundant changes and isolate failures. Never add independent percentage gains together. A standalone improvement can advance immediately.
 - **Accept on the reference machine.** Treat the exact proposed patch or batch as one candidate. Start fresh with the optimized build and the [trial procedure](#run-one-experiment) below. Exploration samples do not count toward acceptance. Require the predeclared noise-adjusted floor of at least 2%, four wins in five screening pairs and eight wins in ten fresh confirmation pairs. Keep all [correctness and regression gates](#confirm-the-result), including the full suite, native and Wasm behavior, and repository CI. Enabling work gets no exemption from merge criteria.
-- **Refresh after merging.** Rebuild and remeasure merged main before selecting the next experiment. Rebase outstanding candidates and repeat comparisons against the refreshed baseline before accepting them. Reassign agents using the new profile. Count merges toward independent review, even when a PR contains several patches.
+- **Overlap independent checks.** Start repository CI on a draft PR while the reference machine runs acceptance on that same commit. Use the [experiment runner](pipeline/README.md) for JSON decoding. Keep raw results and a report with the run. Attach the results to the review and record them in the log. A new commit needs verification of its own.
+- **Refresh after merging.** [Rebuild and remeasure merged main](#refresh-merged-main) before selecting the next experiment. Rebase outstanding candidates and repeat comparisons against the refreshed baseline before accepting them. Reassign agents using the new profile. Count merges toward independent review, even when a PR contains several patches.
 
 ## Dungeon performance acceptance
 
@@ -117,7 +118,14 @@ Retain the change for review when the improvement repeats, correctness passes, a
 
 Merge each self-contained improvement or coherent batch as soon as its exact revision passes the acceptance checks. Do not wait for the entire roadmap goal to finish.
 
-After each merge, pin the exact commit on main, rebuild it, and use its measured result as the baseline for the next experiment. After every five merges, ask an independent subagent, using the model and reasoning effort best suited to the review, to assess the evidence and suggest new directions.
+After every five merges, ask an independent subagent, using the model and reasoning effort best suited to the review, to assess the evidence and suggest new directions.
+
+## Refresh merged main
+
+1. Fetch and fast-forward clean main. Record its commit and root Git tree. Compare the tree with the exact candidate that passed the full five-run suite, focused checks and repository CI. A squash merge can change the commit ID while preserving the tree.
+2. **Identical trees.** Reuse that candidate's verified full-suite report. Record the source commit and report digest. Rebuild the optimized executable from clean main and take five fresh checked samples of the affected workloads. For JSON decoding include the micro document, notification, full response with and without schema, scaling and string controls. Keep results keyed by document and ID.
+3. **Different trees or missing evidence.** Run the full five-sample suite on clean main as well as the focused refresh. If evidence is corrupt or measurements drift, investigate and establish a fresh full baseline before relying on it. Never count interrupted samples.
+4. Keep the complete pre-merge checks for every optimization and the final clean run of the entire roadmap. The shortcut only removes the duplicate post-merge suite.
 
 ## Stop and report
 

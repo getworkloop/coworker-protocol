@@ -892,6 +892,104 @@ mod tests {
 
 
     #[test]
+    fn dispatch_tail_macro_expansion_keeps_the_private_row_scope() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(dispatch) = e.globals["rbel/region-dispatch"].clone() else { unreachable!() };
+        let name = "rbel/region-dispatch";
+        let key = list([symbol("key")]);
+        let row = list([key.clone(), e.globals["id"].clone(), Value::Nil, Value::Nil]);
+        let args = vec![key, list([row.clone()]), Value::Nil];
+        let transformer = e.runtime_form(Reader::new("(rbel-closure nil 'row)").read_one().unwrap()).unwrap();
+        let descriptor = list([symbol("lit"), symbol("mac"), transformer]);
+        e.runtime_call("xar", vec![cdr(&row).unwrap(), descriptor]).unwrap();
+
+        // The macro returns the symbol row. Its expansion reads the dispatcher's let binding.
+        let plan = dispatch.aot.take();
+        let reference = e.runtime_call(name, args.clone()).unwrap();
+        assert!(identical(&reference, &row));
+        dispatch.aot.set(plan);
+        if CANONICAL_PRS_IMAGE_SOURCES && !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            let plan = plan.expect("dispatcher must compile");
+            assert_eq!(plan.dependencies, e.compiler_dependencies());
+            assert!(e.trusted_bundled_dependencies_current());
+            assert!((plan.code)(&mut e, &args).unwrap().is_none());
+        }
+        let result = e.runtime_call(name, args).unwrap();
+        assert!(identical(&result, &reference));
+    }
+
+    // Edit the installed private primitive table
+    // in place, then reattach. The actual macro must handle the next invocation.
+    #[test]
+    fn dispatch_tail_observes_apply_transformer_registry_edits() {
+        if !CANONICAL_PRS_IMAGE_SOURCES || NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+            return;
+        }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let name = "rbel/region-dispatch";
+        let Value::Closure(dispatch) = e.globals[name].clone() else { unreachable!() };
+        let plan = dispatch.aot.get().expect("dispatcher must compile");
+        let key = list([symbol("key")]);
+        let row = list([key.clone(), e.globals["id"].clone(), Value::Nil, Value::Nil]);
+        let args = vec![key, list([row]), list([symbol("x"), symbol("x")])];
+        assert!(matches!((plan.code)(&mut e, &args).unwrap(), Some(Step::Call(_, _))));
+        let registry = proper_list(e.globals["bootstrap-primitives"].clone()).unwrap();
+        let entry = registry.into_iter().find(|entry|
+            car(entry).is_ok_and(|head| identical(&head, &symbol("bootstrap-expand-apply")))).unwrap();
+        let replacement = e.runtime_form(Reader::new(
+            "(rbel-closure (function arguments) '(quote changed-apply))"
+        ).read_one().unwrap()).unwrap();
+        e.runtime_call("xdr", vec![entry, replacement]).unwrap();
+        assert_ne!(plan.dependencies, e.compiler_dependencies());
+        e.activate_bundled_compiler(false);
+        assert!(!e.trusted_bundled_dependencies_current());
+        assert!((plan.code)(&mut e, &args).unwrap().is_none());
+        crate::assert_value(&e.runtime_call(name, args.clone()).unwrap(), "changed-apply");
+
+        // With the embedded-image provenance guard, a synthetic altered image
+        // cannot acquire the shortcut even if a test explicitly reseals it.
+        #[cfg(rbel_startup_images)]
+        {
+            let image = e.encode_startup(&Value::Nil).unwrap();
+            let mut restored = Evaluator::restore_library(crate::source::Document::stdin().unwrap(), &image).unwrap();
+            restored.seal_trusted_bundled_dependencies();
+            assert!(restored.trusted_bundled_dependencies_current());
+            crate::assert_value(&restored.runtime_call(name, args).unwrap(), "changed-apply");
+        }
+    }
+
+    #[test]
+    fn compiled_dispatch_tail_reads_live_rows_and_keeps_guards() {
+        if !CANONICAL_PRS_IMAGE_SOURCES || NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(dispatch) = &e.globals["rbel/region-dispatch"] else { unreachable!() };
+        let plan = dispatch.aot.get().expect("dispatcher must compile");
+        let key = list([symbol("key")]);
+        let shared = list([symbol("shared")]);
+        let row = list([key.clone(), e.globals["id"].clone(), symbol("third"), Value::Nil]);
+        let mut args = [key, list([row.clone()]), list([shared.clone(), shared.clone()])];
+        let Some(Step::Call(target, values)) = (plan.code)(&mut e, &args).unwrap() else { panic!() };
+        assert!(identical(&target, &e.globals["id"]));
+        assert_eq!(values.len(), 2);
+        assert!(values.iter().all(|v| identical(v, &shared)));
+        let join = e.globals["join"].clone();
+        e.runtime_call("xar", vec![cdr(&row).unwrap(), join.clone()]).unwrap();
+        let Some(Step::Call(target, _)) = (plan.code)(&mut e, &args).unwrap() else { panic!() };
+        assert!(identical(&target, &join));
+        for bad in [list([shared.clone()]), list([shared.clone(), shared.clone(), join]),
+                    list([list([symbol("lit"), symbol("num"), symbol("foreign")]), shared])] {
+            args[2] = bad;
+            let Some(Step::Call(target, _)) = (plan.code)(&mut e, &args).unwrap() else { panic!() };
+            assert!(identical(&target, &e.globals["err"]));
+        }
+        e.trusted_printer_image = false;
+        assert!((plan.code)(&mut e, &args).unwrap().is_none());
+        e.trusted_printer_image = true;
+        e.trusted_bundled_dependencies = None;
+        assert!((plan.code)(&mut e, &args).unwrap().is_none());
+    }
+
+    #[test]
     fn compiled_whole_add_matches_reference_shape_and_identity() {
         fn pairs(value: &Value, out: &mut Vec<Value>) {
             if let Value::Pair(pair) = value {

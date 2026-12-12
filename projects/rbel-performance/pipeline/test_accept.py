@@ -1,0 +1,112 @@
+"""Exercise the local decision with real reports and stand-ins for expensive stages."""
+from contextlib import ExitStack
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from . import accept
+from .common import MICRO, PROJECT, digest, save
+
+RESULTS = PROJECT / "results/json-parallel"
+KEY = "json-decode-string-1"
+BASE = "a" * 40
+TREE = "b" * 40
+
+
+class AcceptanceTest(unittest.TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        self.base = root / "main"
+        self.out = root / "trial"
+        self.base.mkdir()
+        (self.base / "native").write_bytes(b"baseline")
+        self.suite = (RESULTS / "main/suite.txt").read_text()
+        (self.base / "suite.txt").write_text(self.suite)
+        self.info = dict(commit=BASE, tree=TREE, toolchain={"reference": "laptop"},
+                         native_sha256=digest(self.base / "native"),
+                         suite_sha256=digest(self.base / "suite.txt"))
+        save(self.base / "baseline.json", self.info)
+
+        def replace(name, **kwargs):
+            return stack.enter_context(patch.object(accept, name, **kwargs))
+
+        def git(*args):
+            return {"rev-parse": TREE if args[-1].endswith("^{tree}") else BASE,
+                    "merge-base": BASE, "ls-files": str(MICRO), "diff": ""}[args[0]]
+
+        def build(path, script, *args):
+            if script.name == "bench.sh":
+                path.write_text(self.suite)
+            else:
+                args[0].write_bytes(b"built")
+
+        def native(out):
+            (out / "native").write_bytes(b"native")
+            return digest(out / "native")
+
+        self.git = replace("git", side_effect=git)
+        self.tool = replace("toolchain", return_value=dict(self.info["toolchain"]))
+        replace("checkout", return_value={"commit": "c" * 40, "tree": "d" * 40})
+        replace("check_power")
+        replace("build_native", side_effect=native)
+        replace("rust_checks", return_value={"focused": 66, "disabled": 4})
+        self.build = replace("run", side_effect=build)
+        replace("native_checks", return_value={"cli": 35})
+        self.wasm = replace("wasm_checks", return_value={"cli": 65})
+        row = dict(wins=5, groups=5, gain_pct=15, saving_seconds=0.001)
+        self.primary = replace("run_pairs", return_value={
+            "thresholds": {KEY: 2}, "screening": {KEY: row},
+            "confirmation": {KEY: dict(row, wins=10, groups=10)}, "passed": True})
+        self.secondary = replace("measure_pairs", return_value={KEY: row})
+
+    def verify(self):
+        return accept.local_run(self.base, self.out, MICRO, [KEY], 3, "Reduce binding work")
+
+    def test_local_success_is_separate_from_certification(self):
+        result = self.verify()
+        self.assertTrue(result["local_passed"])
+        self.assertEqual(result, json.loads((self.out / "local.json").read_text()))
+        self.assertEqual(len(result["secondary"]), len(accept.FOCUS))
+        self.assertEqual(len(result["comparison"]["changes_pct"]), 131)
+        self.assertEqual(result["suite_sha256"], self.info["suite_sha256"])
+        self.assertFalse((self.out / "verification.json").exists())
+        with self.assertRaises(FileExistsError):
+            self.verify()
+        self.primary.assert_called_once()
+
+    def test_failed_screen_retains_report_and_skips_expensive_checks(self):
+        self.primary.return_value.update(passed=False, confirmation={})
+        result = self.verify()
+        self.assertFalse(result["local_passed"])
+        self.assertIn("Do not merge", (self.out / "report.md").read_text())
+        self.secondary.assert_not_called()
+        self.wasm.assert_not_called()
+        self.assertFalse((self.out / "suite.txt").exists())
+
+    def test_terminal_regression_needs_review_even_after_warm_recheck(self):
+        self.suite = (RESULTS / "parameters/suite.txt").read_text()
+        self.secondary.return_value["bel-dedup-characters"] = {"gain_pct": 1}
+        result = self.verify()
+        self.assertFalse(result["local_passed"])
+        self.assertEqual(result["blockers"], ["startup"])
+
+    def test_mismatched_host_and_changed_executable_cannot_start(self):
+        self.tool.return_value["reference"] = "studio"
+        with self.assertRaisesRegex(ValueError, "Toolchain mismatch"):
+            self.verify()
+        self.tool.return_value = self.info["toolchain"]
+        (self.base / "native").write_bytes(b"other")
+        with self.assertRaisesRegex(ValueError, "binary changed"):
+            self.verify()
+        self.build.assert_not_called()
+
+    def test_changed_document_stops_before_build(self):
+        git = self.git.side_effect
+        self.git.side_effect = lambda *args: "areas/changed.rbel.md" if args[0] == "diff" else git(*args)
+        with self.assertRaisesRegex(ValueError, "runtime-loaded source"):
+            self.verify()
+        self.build.assert_not_called()

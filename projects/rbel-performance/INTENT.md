@@ -25,7 +25,7 @@ Make JSON processing fast generally, including decoding and encoding, with decod
 
 Start from a clean accepted baseline. The experimental commit `444310f` is evidence, not an accepted improvement. Another team will test the larger workflow; a live Hello Assistant exchange is not required.
 
-Use [parallel exploration](experiment-protocol.md#parallel-exploration-and-acceptance) within the current goal. Merge each self-contained improvement or coherent batch as soon as it passes the applicable correctness, performance, and regression checks on the reference machine and in CI. After each merge, rebuild and remeasure the merged baseline before choosing the next experiment. After every five merges, ask an independent subagent, using the model and reasoning effort best suited to the review, to assess the evidence and suggest new directions.
+Use [parallel exploration](experiment-protocol.md#parallel-exploration-and-acceptance) within the current goal. Merge each self-contained improvement or coherent batch as soon as it passes the applicable correctness, performance, and regression checks on the reference machine and in CI. After each merge, [refresh the baseline](experiment-protocol.md#refresh-merged-main) before choosing the next experiment. When the Git trees match, reuse the verified full suite and rebuild and remeasure the affected workloads on clean main. After every five merges, ask an independent subagent, using the model and reasoning effort best suited to the review, to assess the evidence and suggest new directions.
 
 ## Historical Starting State (November 30, 2026)
 

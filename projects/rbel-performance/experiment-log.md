@@ -3996,3 +3996,165 @@ gained 3.86% on the notification, 4.08% on the checked response and
 exact VM diff matches the full suite and cross-backend tests. The
 new comparisons supersede the original mismatched-path timings for
 acceptance. Apply the path control to future direct comparisons.
+
+## December 12. Rebuild after PR #208 and automate the experiment loop
+
+Merge 4 of 5 before independent review. [PR #208](https://github.com/getworkloop/coworker-protocol/pull/208)
+passed all three checks and merged as af8afc13d8fc59bb9d5c4ffc708ad6133e05423f.
+The verified commit d09532dab71cc3e1076ffc37f697329748289cc4 and
+merged main share Git tree 834894bfc0f38efcbed385c1fbe093acb71a93f8.
+The previous [full suite](results/json-parallel/parameters/suite.txt)
+had five passing correctness runs and retained 107 of 130 at target.
+
+A pause interrupted the fifth correctness run of the duplicate suite.
+Exclude that partial run. With approval to reuse complete pre-merge
+evidence for identical trees, rebuild clean main and measure the nine
+micro cases, notification, full response with and without schema,
+44 scaling probes and five string controls. The M4 Max on AC with
+Rust 1.100.0 took 228 seconds from build through the last measurement.
+The preceding full refresh took about 17 minutes under different
+conditions. These times describe the verification workflow.
+The [checked response](results/json-pipeline/main/thread-start.txt)
+took 2,690.031 ms (2,686.631–2,718.111). The [plain response](results/json-pipeline/main/thread-start-plain.txt)
+took 2,709.984 ms. The [notification](results/json-pipeline/main/benchmark-json-decode.txt)
+took 88.996 ms. Both scaling and string documents have a `decode-one`
+case. The first summary detected the collision. Keep each document's
+readings separate. Revalidated all 305 recorded samples by document
+and ID without overwriting or retiming any samples.
+
+Automate trial setup, native and Wasm checks, noise calibration, timing,
+suite comparisons, rechecks and exact-revision CI verification. Prioritize
+fast feedback on the next JSON trial. Require retained raw evidence,
+fresh matched processes and rejection of incomplete or stale runs. Exercise
+the runner against the previous pass and deliberately failing fixtures
+before trusting it with a new candidate.
+
+The [replay](results/json-pipeline/README.md#replay-a-verified-optimization)
+passed all 65 native and Wasm comparisons. The quick probe correctly
+reported an inconclusive result for the empty object with schema.
+The independent replay of the previous three-pair groups passed both
+primaries with ten wins each. Use grouped comparisons for noisy cases
+and keep the decision separate from the earlier discovery sample.
+
+## December 12. Check the character guard before allocating a list
+
+Pin af8afc13. The [previous profile](results/json-parallel/studio-combined/counts.json)
+found 90 of 1,475 stacks in field extraction during character lookup
+checks. The discovery agent on the first Studio will try a bounded
+five-field read for literal closure candidates. Aim for 5–10% on the
+checked 113-character string and roughly 0.1 s off the full response
+if the profile transfers. Use the same standard build flags on both
+sides. Recheck ordinary data, captures, shadowing, malformed lists,
+cycles, edits and character-table identity. Keep rejection before
+any lookup effects. If the gain is small, only pursue the change
+as part of a measured improvement to the full guard traversal.
+
+**Rejected.** The standard-build [five pairs](results/json-pipeline/guard/screen.jsonl)
+improved 0.45% with three wins, less than the 0.56% median absolute
+[A/A change](results/json-pipeline/guard/noise.jsonl). This did not
+justify a full response run. All 64 focused tests, five with compilation
+disabled and 18 checked JSON examples passed. Drop the change.
+
+## December 12. Bind plain suffixes after evaluated parameters
+
+At af8afc13 the evaluator still destructures plain suffixes of typed
+patterns one step at a time. On the first Studio, try the existing
+bounded binder for plain patterns inside the general evaluator's
+`pass` when no other thread is queued. Preserve the original predicate
+evaluation and continuation. Test argument errors, captures, sharing,
+mutation, shadowing and pending threads. Aim for 10% on the checked
+one-character string, which builds a control table with 33 typed
+calls, and 3% on the complete response. Use separate standard builds
+for discovery and compare five A/A and five A/B pairs before deciding
+whether to continue.
+
+## December 12. Compile dynamic tail calls in the private dispatcher
+
+In parallel on the reference M4 Max, pin af8afc13 and isolate the data
+agent's trial from the main checkout. Check whether the private dispatcher
+runs once per control row for ordinary characters. Expect about 3,616
+dispatches on the checked 113-character string. Only pursue a compiler
+change if those calls are present. Try general tail calls with a dynamic
+operator and the existing private dispatcher source. Aim for 10% on
+`ordinary-string-113` and about 6% on the response if half the measured
+captured-call gap closes. Keep live binding, alias, arity, compact input,
+mutation and fallback behavior. Use matching standard builds, five A/A
+pairs and five A/B pairs on the original document. Avoid other local
+builds or timings while the agent has the machine.
+
+## December 12. Extend the plain suffix experiment to the handoff
+
+The Studio [plain suffix probe](results/json-pipeline/suffix/trial.jsonl)
+won five pairs on one character, with a 7.05% median gain above
+[1.34% noise](results/json-pipeline/suffix/noise.jsonl). Ten focused
+tests, five with compilation disabled, six compiler checks and 18 JSON
+examples passed. Hold the standalone change below the 10% discovery
+goal. The remaining two calls through the same evaluator procedure
+still inspect the leading typed pattern in the interpreter.
+
+Keep the same af8afc13 build on the first Studio. For a live, simple
+leading typed pattern and no queued work, test calling the original
+`destructure` and `typecheck` branches directly from the same compiled
+entry. Keep the predicate and its continuation in Bel. Check malformed
+and mutable patterns, variable markers, argument errors, effects and
+rebinding. Use the original one-character decode, five A/A pairs and
+five A/B pairs. Measure the handoff alone and together with the plain
+suffix change. Aim for 10% together and 3% on the response. Check the
+full response on a promising combination.
+
+## December 12. Select a string optimization for reference checks
+
+The combined parameter handoff and suffix binder gained 9.58% in
+[five Studio pairs](results/json-pipeline/handoff/trial.jsonl) with
+five wins and [0.35% variation](results/json-pipeline/handoff/noise.jsonl).
+The 11 focused checks, five with compilation disabled, six compiler tests
+and 18 JSON examples passed. Stop below the 10% discovery goal. Neither
+the isolated handoff nor the full response was timed for this patch.
+
+The [dispatcher counts](results/json-pipeline/dynamic/counts.json) on
+af8afc13 confirmed 32 calls per ordinary character. The checked
+113-character input made 3,616 calls in all three evaluations. The
+complete response made 43,773 calls. Count the original private
+closure by identity only while evaluating the checked expression.
+Omit instrumented elapsed times from performance comparisons.
+
+The standard native M4 Max builds with counters removed passed six
+compiler tests, 11 focused Rust tests, 35 command-line comparisons
+and 23 checked examples. One additional rest-list test with all
+compilation disabled ran for five minutes. It was stopped and excluded
+from passing counts. On the 113-character example the dispatcher
+change won all [five pairs](results/json-pipeline/dynamic/trial.jsonl)
+with 16.82% median gain and 30.211 ms saved. The [A/A pairs](results/json-pipeline/dynamic/noise.jsonl)
+had median absolute variation of 2.24%. Both builds checked all
+eight lengths with identical inputs.
+
+On the [checked response](results/json-pipeline/response/trial.jsonl)
+the same standard builds showed a 10.16% median paired
+gain with 5 wins in five comparisons. The arm medians were
+3,953.679 and 3,552.176 ms.
+[A/A variation](results/json-pipeline/response/noise.jsonl) was
+0.05%. Keep this secondary comparison separate
+from the predeclared 113-character discovery gate.
+
+## December 12. Verify compiled dynamic calls on the reference machine
+
+Select the dispatcher alone for the first end-to-end run of the
+[experiment runner](pipeline/README.md). Use af8afc13 on the M4 Max,
+the pinned compiler and the default profile-guided builds. Compile
+the current private Bel definition through the existing lowerer.
+Extend its two-argument tail `apply` path to ordinary private closures
+and primitives only. A macro expansion can read the dispatcher's
+local scope. Leave macro and unfamiliar callable values to the
+interpreter. Check live row changes, malformed arguments, captured
+values, arity, identity, compact data, source edits, and loss of trust.
+Keep public Bel, the private dispatcher and all checked inputs unchanged.
+
+Primary is [ordinary-string-113](results/json-parallel/strings.rbel.md).
+Expect a gain of about 10% on the string and 6% on the checked response.
+Measure the original document with one alternating pair per group.
+Use five fresh A/A pairs to set the floor at twice the median absolute
+variation rounded up to 0.01 percentage point, with a 2% minimum.
+Require four of five wins, then eight of ten fresh pairs with swapped
+executable locations and both medians above the floor. Check all 61
+other JSON cases, the complete five-run suite, CLI and terminal
+results, Wasm parity, regressions and repository CI on the same commit.
