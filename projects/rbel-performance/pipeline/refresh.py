@@ -5,10 +5,11 @@ import re
 import shutil
 import subprocess
 import statistics
+from pathlib import Path
 
 from .pairs import workloads
 from .suite import parse_suite
-from .ci import check_pr
+from .ci import check_pr, validate_local
 from .common import (BOOTSTRAP, FOCUS, build_native, check_power, checkout, digest,
                      git, require, run, save, toolchain)
 
@@ -45,17 +46,13 @@ def reuse_suite(verified, merged_tree, info):
     local_path, ci_path = verified / "local.json", verified / "ci.json"
     require(digest(local_path) == record["local_sha256"] and digest(ci_path) == record["ci_sha256"],
             "Local or CI evidence changed after verification")
-    local = json.loads(local_path.read_text())
-    require(local["local_passed"] is True and not local["blockers"] and
-            all(record[k] == local[k] for k in ("base", "commit", "tree", "toolchain", "suite_sha256")),
+    local = validate_local(verified)
+    require(all(record[k] == local[k] for k in ("base", "commit", "tree", "toolchain", "suite_sha256")),
             "Inconsistent verification record")
     ci = json.loads(ci_path.read_text())
     require(ci["number"] == record["pr"], "PR number differs from CI evidence")
     check_pr(ci, local)
-    suite = verified / "suite.txt"
-    require(digest(suite) == record["suite_sha256"], "Verified suite was changed")
-    parse_suite(suite.read_text())
-    return commit
+    return local
 
 
 def refresh(out, verified=None):
@@ -64,29 +61,36 @@ def refresh(out, verified=None):
             git("rev-parse", "origin/main") == start["commit"], "Fetch and fast-forward main first")
     info = toolchain()
     check_power()
-    reused = reuse_suite(verified, start["tree"], info)
+    evidence = reuse_suite(verified, start["tree"], info)
+    reused = evidence["commit"] if evidence else None
+    documents = list(FOCUS)
     out.mkdir(parents=True)
     save(out / "start.json", {**start, "toolchain": info, "reused_suite_from": reused})
     if reused:
         print("Exact tree match. Reusing pre-merge suite from", reused, flush=True)
         shutil.copyfile(verified / "suite.txt", out / "suite.txt")
-        require(digest(out / "suite.txt") == json.loads((verified / "verification.json").read_text())["suite_sha256"],
-                "Copied suite failed validation")
+        suite_hash = evidence["suite_sha256"]
+        require(digest(out / "suite.txt") == suite_hash, "Copied suite failed validation")
+        primary = Path(evidence["document"])
+        if primary not in documents:
+            documents.append(primary)
     else:
         run(out / "suite.log", BOOTSTRAP / "bench.sh")
         extract_suite(out)
+        suite_hash = digest(out / "suite.txt")
     native_hash = build_native(out)
     check_power()
     focus = {}
-    for doc in FOCUS:
-        focus[str(doc)] = measure_focus(out / "native", doc, out / doc.name.replace(".rbel.md", ".txt"))
+    for doc in documents:
+        filename = doc.name.replace(".rbel.md", ".txt") if doc in FOCUS else "primary.txt"
+        focus[str(doc)] = measure_focus(out / "native", doc, out / filename)
         check_power()
     require(checkout() == start and git("rev-parse", "origin/main") == start["commit"],
             "Checkout or pinned main changed while measuring")
-    require(digest(out / "native") == native_hash and toolchain() == info,
-            "Executable or reference environment changed during refresh")
+    require(digest(out / "suite.txt") == suite_hash and digest(out / "native") == native_hash
+            and toolchain() == info, "Suite, executable or reference environment changed during refresh")
     result = {**start, "reused_suite_from": reused, "toolchain": info, "native_sha256": native_hash,
-              "suite_sha256": digest(out / "suite.txt"), "focus_seconds": focus}
+              "suite_sha256": suite_hash, "focus_seconds": focus}
     save(out / "baseline.json", result)
     return result
 

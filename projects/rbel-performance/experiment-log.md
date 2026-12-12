@@ -4081,3 +4081,23 @@ captured-call gap closes. Keep live binding, alias, arity, compact input,
 mutation and fallback behavior. Use matching standard builds, five A/A
 pairs and five A/B pairs on the original document. Avoid other local
 builds or timings while the agent has the machine.
+
+## December 12. Extend the plain suffix experiment to the handoff
+
+The Studio [plain suffix probe](results/json-pipeline/suffix/trial.jsonl)
+won five pairs on one character, with a 7.05% median gain above
+[1.34% noise](results/json-pipeline/suffix/noise.jsonl). Ten focused
+tests, five with compilation disabled, six compiler checks and 18 JSON
+examples passed. Hold the standalone change below the 10% discovery
+goal. The remaining two calls through the same evaluator procedure
+still inspect the leading typed pattern in the interpreter.
+
+Keep the same af8afc13 build on the first Studio. For a live, simple
+leading typed pattern and no queued work, test calling the original
+`destructure` and `typecheck` branches directly from the same compiled
+entry. Keep the predicate and its continuation in Bel. Check malformed
+and mutable patterns, variable markers, argument errors, effects and
+rebinding. Use the original one-character decode, five A/A pairs and
+five A/B pairs. Measure the handoff alone and together with the plain
+suffix change. Aim for 10% together and 3% on the response. Check the
+full response on a promising combination.

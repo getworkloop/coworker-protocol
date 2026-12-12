@@ -43,8 +43,12 @@ def recheck(report, paired, base, trial, out):
         print("Rechecking", path, *sorted(keys), flush=True)
         readings = measure_pairs(base, trial, Path(path), out / str(index), count=10, reverse=True)
         check_power()
-        checks[path] = {key: readings[key] for key in sorted(keys)}
-        pending.extend(f"{path} / {key}" for key in sorted(keys) if readings[key]["gain_pct"] < -10)
+        require(keys <= readings.keys(), f"Recheck omitted flagged cases in {path}")
+        checks[path] = readings
+        # A repeat can uncover a different slowdown in the same document.
+        # Keep those cases open for investigation alongside repeated signals.
+        pending.extend(f"{path} / {key}" for key, row in sorted(readings.items())
+                       if row["gain_pct"] < -10)
     return {"measurements": checks, "unresolved": pending}
 
 
@@ -120,6 +124,7 @@ def local_run(baseline, out, document, primaries, group_size, hypothesis):
 def finish(out, trial, blockers):
     trial.update(local_passed=not blockers, blockers=blockers)
     save(out / "local.json", trial)
+    save(out / "local.sha256.json", {"sha256": digest(out / "local.json")})
     lines = ["# RBel experiment", "", trial["hypothesis"], "",
              f"Baseline `{trial['base']}`, candidate `{trial['commit']}`.", "",
              "| Primary | Floor | Screen | Confirmation | Median saving |",

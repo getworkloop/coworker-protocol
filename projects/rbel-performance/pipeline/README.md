@@ -86,7 +86,8 @@ The default is three. Use one for an ungrouped trial.
    the unmodified five-run suite. Compare all original 130 IDs and any new
    workloads. A newly missed target blocks acceptance. A slowdown above 10%
    triggers ten fresh pairs of the relevant document. Repeated regressions
-   block acceptance. Cases without a standalone document, including terminal
+   block acceptance. A newly slow case in that repeat also requires review.
+   Cases without a standalone document, including terminal
    replay and suite time, need separate investigation if flagged.
 4. Inspect `report.md`, `local.json`, `suite.txt`, individual samples and
    slower cases. Exit 1 means the local decision failed. An invalid input,
