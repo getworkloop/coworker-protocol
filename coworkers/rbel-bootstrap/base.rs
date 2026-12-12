@@ -2977,8 +2977,11 @@ fn nullary_closures_use_their_own_live_bindings_and_keep_errors() {
     )).unwrap();
     let call = |e: &mut Evaluator, f: &Value| e.call(f.clone(), Vec::new(), &caller, 0);
     assert!(call(&mut e, &read).err().unwrap().contains("unbound symbol"));
-    for word in ["before", "after"] {
-        e.runtime_form(parse(&format!("(rbel-bind 'leaf-key '{word})"))).unwrap();
+    for (source, word) in [
+        ("(rbel-bind 'leaf-key 'before)", "before"),
+        ("(rbel-bind 'leaf-key 'after)", "after"),
+    ] {
+        e.runtime_form(parse(source)).unwrap();
         crate::assert_value(&call(&mut e, &read).unwrap(), word);
     }
     let first = call(&mut e, &captured).unwrap();

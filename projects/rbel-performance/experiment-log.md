@@ -4811,3 +4811,8 @@ The coordinator expects at least 20% improvement on the global
 read. Use the M4 Max, repeat all three earlier signals, retain
 the original 25% goals for one field and the response, and run
 the complete checks on a fresh head against 31fdaf43.
+
+The new test in 0155d8ce borrowed a temporary string through
+a parser closure. The Rust test build stopped with E0716 before
+any timing. Use literal source for both rebinding forms. Keep
+the runtime code, baseline, hypothesis and checks unchanged.
