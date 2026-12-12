@@ -40,7 +40,7 @@ class VerificationTest(unittest.TestCase):
                           screening={key: dict(gain_pct=5, wins=4, groups=5, group_size=3)},
                           confirmation={key: dict(gain_pct=6, wins=9, groups=10, group_size=3)},
                           secondary={str(doc): dict.fromkeys(workloads(doc), {}) for doc in FOCUS},
-                          native_checks=dict(focused=63, disabled=4, examples=29, cli=35, pty=11, ci=6),
+                          native_checks=dict(focused=66, disabled=4, examples=29, cli=35, pty=11, ci=6),
                           wasm_checks=dict(cli=65, json=12, arithmetic=18, dispatch=35),
                           comparison=compare_suites(suite, suite), recheck=dict(unresolved=[]))
         self.save_local(self.local)

@@ -53,6 +53,7 @@ class AcceptanceTest(unittest.TestCase):
         replace("checkout", return_value={"commit": "c" * 40, "tree": "d" * 40})
         replace("check_power")
         replace("build_native", side_effect=native)
+        replace("rust_checks", return_value={"focused": 66, "disabled": 4})
         self.build = replace("run", side_effect=build)
         replace("native_checks", return_value={"cli": 35})
         self.wasm = replace("wasm_checks", return_value={"cli": 65})

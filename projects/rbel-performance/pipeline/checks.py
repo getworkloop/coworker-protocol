@@ -20,6 +20,7 @@ RESULTS = PROJECT / "results"
 PARAMETERS = RESULTS / "json-parallel/parameters"
 REFERENCE = Path("projects/bel-source-completion")
 FOCUSED = {
+    "dispatch_tail": 3,
     "literal_dispatch_probe_tests": 3,
     "compiled_plain_closure_binding_tests": 5,
     "evaluator_helpers_are_reached_with_checked_results": 1,
@@ -197,14 +198,20 @@ def terminal_checks(base, candidate, out):
     return len(after)
 
 
-def native_checks(base: Path, candidate: Path, tests: Path, out: Path) -> dict:
+def rust_checks(tests: Path, out: Path) -> dict:
     require("RBEL_AOT_DISABLE" not in os.environ, "Native checks require default AOT")
-    base, candidate, tests = base.absolute(), candidate.absolute(), tests.absolute()
+    tests = tests.absolute()
     out.mkdir(parents=True)
     run(out / "focus.log", tests, *FOCUSED)
     focused = rust_count((out / "focus.log").read_text(), FOCUSED)
     run(out / "disabled.log", "env", "RBEL_AOT_DISABLE=1", tests, *DISABLED)
     disabled = rust_count((out / "disabled.log").read_text(), DISABLED)
+    return dict(focused=focused, disabled=disabled)
+
+
+def native_checks(base: Path, candidate: Path, out: Path) -> dict:
+    base, candidate = base.absolute(), candidate.absolute()
+    out.mkdir(parents=True)
     for spec, count in EXAMPLES.items():
         doc = RESULTS / f"{spec}.rbel.md"
         text = capture(out / f"{doc.parent.name}.out", candidate, "--benchmark", doc)
@@ -212,8 +219,7 @@ def native_checks(base: Path, candidate: Path, tests: Path, out: Path) -> dict:
     cli = parity(out, PARAMETERS, "dispatch-checks", 35, base, candidate)
     submissions = terminal_checks(base, candidate, out)
     ci_checks(candidate, out)
-    return dict(focused=focused, disabled=disabled, examples=sum(EXAMPLES.values()),
-                cli=cli, pty=submissions, ci=6)
+    return dict(examples=sum(EXAMPLES.values()), cli=cli, pty=submissions, ci=6)
 
 
 def wasm_checks(base: Path, candidate: Path, wasm: Path, out: Path) -> dict:

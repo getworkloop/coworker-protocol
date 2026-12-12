@@ -4101,3 +4101,60 @@ rebinding. Use the original one-character decode, five A/A pairs and
 five A/B pairs. Measure the handoff alone and together with the plain
 suffix change. Aim for 10% together and 3% on the response. Check the
 full response on a promising combination.
+
+## December 12. Select a string optimization for reference checks
+
+The combined parameter handoff and suffix binder gained 9.58% in
+[five Studio pairs](results/json-pipeline/handoff/trial.jsonl) with
+five wins and [0.35% variation](results/json-pipeline/handoff/noise.jsonl).
+The 11 focused checks, five with compilation disabled, six compiler tests
+and 18 JSON examples passed. Stop below the 10% discovery goal. Neither
+the isolated handoff nor the full response was timed for this patch.
+
+The [dispatcher counts](results/json-pipeline/dynamic/counts.json) on
+af8afc13 confirmed 32 calls per ordinary character. The checked
+113-character input made 3,616 calls in all three evaluations. The
+complete response made 43,773 calls. Count the original private
+closure by identity only while evaluating the checked expression.
+Omit instrumented elapsed times from performance comparisons.
+
+The standard native M4 Max builds with counters removed passed six
+compiler tests, 11 focused Rust tests, 35 command-line comparisons
+and 23 checked examples. One additional rest-list test with all
+compilation disabled ran for five minutes. It was stopped and excluded
+from passing counts. On the 113-character example the dispatcher
+change won all [five pairs](results/json-pipeline/dynamic/trial.jsonl)
+with 16.82% median gain and 30.211 ms saved. The [A/A pairs](results/json-pipeline/dynamic/noise.jsonl)
+had median absolute variation of 2.24%. Both builds checked all
+eight lengths with identical inputs.
+
+On the [checked response](results/json-pipeline/response/trial.jsonl)
+the same standard builds showed a 10.16% median paired
+gain with 5 wins in five comparisons. The arm medians were
+3,953.679 and 3,552.176 ms.
+[A/A variation](results/json-pipeline/response/noise.jsonl) was
+0.05%. Keep this secondary comparison separate
+from the predeclared 113-character discovery gate.
+
+## December 12. Verify compiled dynamic calls on the reference machine
+
+Select the dispatcher alone for the first end-to-end run of the
+[experiment runner](pipeline/README.md). Use af8afc13 on the M4 Max,
+the pinned compiler and the default profile-guided builds. Compile
+the current private Bel definition through the existing lowerer.
+Extend its two-argument tail `apply` path to ordinary private closures
+and primitives only. A macro expansion can read the dispatcher's
+local scope. Leave macro and unfamiliar callable values to the
+interpreter. Check live row changes, malformed arguments, captured
+values, arity, identity, compact data, source edits, and loss of trust.
+Keep public Bel, the private dispatcher and all checked inputs unchanged.
+
+Primary is [ordinary-string-113](results/json-parallel/strings.rbel.md).
+Expect a gain of about 10% on the string and 6% on the checked response.
+Measure the original document with one alternating pair per group.
+Use five fresh A/A pairs to set the floor at twice the median absolute
+variation rounded up to 0.01 percentage point, with a 2% minimum.
+Require four of five wins, then eight of ten fresh pairs with swapped
+executable locations and both medians above the floor. Check all 61
+other JSON cases, the complete five-run suite, CLI and terminal
+results, Wasm parity, regressions and repository CI on the same commit.

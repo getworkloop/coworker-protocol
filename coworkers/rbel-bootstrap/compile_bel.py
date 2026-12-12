@@ -79,6 +79,7 @@ rbel/region-dispatch = all some in mem caris begins list cons reduce find map ke
 """.split())
 static_predicates = {("all", "char"): "all-with-char"}
 tail_regions = {
+    "rbel/region-dispatch": {"err", "apply"},
     "ev": {"mev", "vref", "sigerr", "evcall"},
     "mev": {"ev", "sched"},
     "evmark": {"mev", "sigerr"},
@@ -108,7 +109,7 @@ public-plan-exit-value public-plan-continuation-exit
 public-plan-immediate-catch public-plan-ccc-body public-plan-immediate-ccc
 public-plan-real-value public-plan-real-operand public-plan-real-arithmetic
 """.split())
-fallback = frozenset("""rbel/tree-token rbel/plain-symbol-name sym nom host-pattern-bind coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+fallback = frozenset("""rbel/integer/contains-candidate rbel/tree-token rbel/plain-symbol-name sym nom host-pattern-bind coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-rejoin-output rbel/repl-output-begin rbel/repl-output-end rbel/repl-output-lines rbel/repl-example-result-with-output
 rbel/repl-render rbel/evaluate-form repl-fold rbel/repl-finish-example rbel/repl-saved-result""".split())
 fallback = fallback | frozenset("""rbel/repl-run-example-with-output
@@ -573,6 +574,18 @@ class Lower:
                     out.append(line(f"let {slot} = {self.expr(arg, slots)};"))
                     nested[name] = slot
                 return out + self.emit(body, nested, indent)
+            if (operator == "apply" and operator in tail_regions[self.name]
+                    and operator not in slots and len(arguments) == 2):
+                # The private macro emits (rbel-host-call function arguments).
+                # Only a sealed image can claim its unchanged expansion.
+                target, values = (self.expr(arg, slots) for arg in arguments)
+                return [
+                    line(f"let callable = {target};"),
+                    # Macros evaluate their expansion in the dispatcher's lexical scope.
+                    line("if !matches!(callable, Value::Closure(_) | Value::Primitive(_)) { return Ok(None); }"),
+                    line(f"let arguments = super::proper_list({values})?;"),
+                    line("return Ok(Some(Step::Call(callable, arguments)));"),
+                ]
             dynamic = isinstance(operator, list)
             if dynamic or (operator in tail_regions[self.name] and operator not in slots):
                 try:
@@ -1595,6 +1608,17 @@ def render():
     ]) + "),")
     for name in sorted(guarded_helpers):
         params, body = read_active_reference(name)
+        if name == "rbel/region-dispatch":
+            # Preserve the all-or-nothing source check for the existing dispatcher.
+            lower = Lower(name, params)
+            out.extend(lower.render(body))
+            assert not lower.literals
+            metadata = [json.dumps(name), "(3, 3)", json.dumps(syntax(params)), json.dumps(syntax(body)),
+                        "Some(|e, args| if e.trusted_printer_image && e.trusted_bundled_dependencies_current() { "
+                        "rbel_region_dispatch(e, args) } else { Ok(None) })",
+                        "true", "&[]", "Some(canonical_private_if_and_quote)"]
+            table.append("    (" + ", ".join(metadata) + "),")
+            continue
         if name == "begins":
             lowered = lower_identity_prefix(params, body)
             if lowered:

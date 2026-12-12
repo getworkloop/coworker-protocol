@@ -3,7 +3,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from .checks import native_checks, wasm_checks
+from .checks import native_checks, rust_checks, wasm_checks
 from .common import (BOOTSTRAP, FOCUS, build_native, check_power, checkout, digest, git,
                      require, run, save, toolchain)
 from .pairs import measure_pairs, run_pairs, workloads
@@ -81,8 +81,9 @@ def local_run(baseline, out, document, primaries, group_size, hypothesis):
     binary = out / "native"
     base = baseline / "native"
     run(out / "test-build.log", BOOTSTRAP / "build.sh", out / "tests", "--test")
+    trial["native_checks"] = rust_checks(out / "tests", out / "rust")
     trial["native_sha256"] = build_native(out)
-    trial["native_checks"] = native_checks(base, binary, out / "tests", out / "checks")
+    trial["native_checks"].update(native_checks(base, binary, out / "checks"))
     check_power()
     print("Calibrating A/A, screening, then confirming", *primaries, flush=True)
     primary = run_pairs(base, binary, document, primaries, out / "primary", group_size)
