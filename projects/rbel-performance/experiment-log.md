@@ -4646,3 +4646,210 @@ the two additional command-line calls did not finish within 24 or
 120 seconds. Do not count the interrupted checks. Compare the
 prepared count through the evaluator without command-line reading
 and keep those results with the next verification.
+
+### December 12. Clean main after [#213](https://github.com/getworkloop/coworker-protocol/pull/213)
+
+[Verified comparison and fresh measurements](results/json-pending/README.md)
+cover 305 checked samples after rebuilding 31fdaf43 on
+the reference M4 Max. The root tree matched 8d4993c5. The
+full correctness run passed in 96.58 s. The exact
+verified suite supplied the comparison for the other workloads.
+No project target was lost. All 65 parity cases and CI passed.
+
+The five-sample median of the full 1,785-byte response with schema
+went from 892.735 to 620.194 ms, a reduction of 272.541 ms.
+The plain response took 624.160 ms and the notification
+took 15.518 ms. The original nine target count is 0 of 9.
+
+From 13:46:08 through 16:14:28 Eastern, 2.47 hours elapsed.
+The total reduction from 2128b04e is 1848.296 ms, or
+747.6 ms saved per elapsed hour. Individual gains do not add
+linearly. Only clean main measurements count toward this rate.
+
+## December 12. Reduce repeated local binding and destructuring
+
+On the M2 Max at f81cfbe3, the high-effort VM agent will investigate
+a direct handoff for common lexical scopes. Public reader forms
+repeatedly expand let, withs and do, bind one value or a two-element
+result and continue the original body. A fresh checked replay on the
+loop prototype took 1,372 ms for the response versus 518 ms for the
+89 isolated string calls and 270 ms for three separate number calls.
+Each replay has its own setup and call costs. Test reducing general
+evaluator overhead outside the character loop. Retain all live
+guards, the exact body environment and late operator resolution,
+source provenance, scheduling, aliasing and nonlocal behavior. Use
+json-decode-one-field as primary. Expect 15% there and 10% on the
+schema response. Screen in five A/A and five A/B pairs with identical
+flags, a 10% floor or twice observed variation and four wins. Recheck
+on the refreshed tree before accepting any changes.
+
+## December 12. Compile the repeated pure callback of a cursor
+
+Use the high-effort VM agent on the code for #212, ab53d8b3.
+Measure the work remaining per iteration once the loop and
+its supplied branch have been proved read-only. The 113-character
+string took 14.786 ms on the Studio and a one-character string
+4.699 ms. Preserve the authoritative Bel callback and its first
+matching list tail, key checks, live edits, effects and fallback.
+Keep memoization within one verified iteration sequence. Expect
+30% on ordinary-string-113 in the unchanged strings document
+and 5% on the complete response. Check on the M2 Max, with
+five A/A pairs then five A/B pairs against the same build settings,
+requiring four wins and at least 10% or twice variation.
+
+## December 12. Avoid repeated work on empty lookup tables
+
+The post-loop arithmetic discovery still takes 9 ms on a one-field
+object and 2 ms on true. An ordinary node conversion repeatedly
+looks for an entry with a key even when its record is empty or
+a default parameter is absent. A high-effort worker tests compiling
+generic closed calls with a missing optional argument, a pure
+lookup on an empty list and a conditional on its result. Never
+skip argument evaluation or live bindings. Preserve default
+evaluation, location and side effects. Use the M2 Max, the draft
+at ab53d8b3 and the original json-decode-true-boolean-schema. Target
+15% there and 5% on the full checked response. Take five A/A and
+five alternating discovery pairs. Require at least four wins and
+the larger of twice variation and 10%. Rebase before acceptance.
+
+## December 12. Recognize closure-shaped data before scanning its spine
+
+A two-second profile of the post-loop Studio code found 454 of
+1,476 main-thread samples under region_avoids_lookup, including
+252 under fields. The coordinator will test reading a data row
+as a closure only when its leading symbol permits that shape.
+Resolve the watched definitions once per immutable scan. Preserve
+all lookup identity checks, exact arity, cycles, current bindings,
+malformed rows, traversal limits and error paths. Use the existing
+1,785-byte checked response as primary on the M2 Max. Expect 15%
+with the later arithmetic and scope work and check small cases in
+parallel with the other trials. Use serial timing, five A/A pairs
+then five alternating pairs and require at least four wins above
+the 10% or noise threshold. Do not count profiling measurements.
+
+### December 12. Trial results for scope, iteration and guards
+
+The [discovery record](results/json-scope-guards/discovery/README.md)
+keeps the paired readings from each version. On f81cfbe3, reducing
+binding work gained 21.27% on one field and 11.13% on the original
+response. With the newer compiler and arithmetic at ab53d8b3,
+the gains were 30.88% and 15.08%. A new test for edits in a second
+evaluator passed with 35 other focused checks, plus five tests
+with native compilation disabled. The repeated trial gained 31.80%
+and 14.54% respectively.
+
+Reuse within a read-only loop cut 75.66% from the repeated string
+and 23.29% from a separate checked replay of the 89 actual suffixes.
+The latter used five pairs and the same public string reader with
+the unread tail included. The response improved 6.26% in three wins.
+The separate implicit default trial lost four pairs on true with a
+Boolean schema. Drop it. It is absent from subsequent comparisons.
+
+The updated character guard reduced the response by 23.38% with
+four of five wins. There was little change to the small values.
+The three changes together gained 32.50% on one field and 40.13%
+on the full response over the two arithmetic changes on 3168d1da.
+All 50 targeted tests passed on the combination. An independent
+review checked initializer replay, pending futures, lexical and
+dynamic scope, aliases, captured answers and malformed literals.
+No semantic issue was identified. Keep the original CLI and Wasm
+coverage and look at the suspended initializer separately.
+
+## December 12. Combine scope handoff, callback reuse and cheaper guard walks
+
+The latest M2 Max trial over both arithmetic changes reduced a
+one-field decode by 32.50% in five wins and the complete checked
+response by 40.13% in three. Integrate the same three improvements
+on 8d4993c5, then recheck on the refreshed arithmetic merge.
+Keep macro construction, dynamic scope, body locations, callback
+semantics, edited definitions and observable cells unchanged.
+The coordinator uses a separate checkout. The one-field case is
+the reference primary in the original micro document, one pair per
+group. Expect 25% there and 25% on the full response. Require
+the A/A floor, four screening wins and eight confirmation wins
+with the complete acceptance protocol. Save the measured cohort
+and inputs with each decision. Only use the M4 Max for acceptance.
+
+### December 12. Restore the size of the private lexical scope
+
+Hold cce17368. The one-field primary gained 35.07% in ten
+confirmation wins and the checked response 39.96% in five pairs.
+The runner rejected the changes after repeated slowdowns of
+12.98% on the 16-cell traversal, 25.29% on the first identity
+lookup and 14.63% on a prepared global read past three captures.
+
+Use groups of three pairs on the original documents, with five
+controls and ten per path assignment. The first lookup slowed
+6.12% overall. The global read slowed 11.90% in all 20 groups.
+No initializer runs in this case. The new future flag enlarged
+every private scope. Restore its size with a 32-bit length
+filter. A collision only permits a lookup by full name. Test
+names separated by 32 and 64 bytes, rebinding and misses.
+
+On the M4 Max repeat full verification from 31fdaf43. Keep all
+thresholds and the 25% targets on one field and the full response.
+Aim to recover 8% on the prepared read from the failed candidate
+and check all three signals against main again.
+
+### December 12. Avoid constructing a caller scope for a closed leaf
+
+Hold 496ed88d. All required checks passed except the prepared
+global read. The five-sample suite went from 42 to 46 ns. The
+paired recheck found an 11.90% slowdown in all ten pairs. The
+same workload lost all 20 groups in the separate comparison
+with both executable locations, by 12.05% overall. Restoring
+the size of the private scope alone was insufficient. Keep the
+smaller representation and its exact-lookup collision test.
+
+The caller of a parameterless bootstrap closure currently copies
+the calling scope into a new machine. That scope is replaced by
+the captured scope before the body runs. For an atomic body
+with no private dispatch plan, perform the same live read in
+the captured scope directly. Preserve observers, depth and
+arity errors, global edits, captured identity and shadowing.
+The coordinator expects at least 20% improvement on the global
+read. Use the M4 Max, repeat all three earlier signals, retain
+the original 25% goals for one field and the response, and run
+the complete checks on a fresh head against 31fdaf43.
+
+The new test in 0155d8ce borrowed a temporary string through
+a parser closure. The Rust test build stopped with E0716 before
+any timing. Use literal source for both rebinding forms. Keep
+the runtime code, baseline, hypothesis and checks unchanged.
+
+### December 12. Transfer a callable value directly to operand preparation
+
+Revision 7e3b00c9 passed the primary, suite correctness and CI,
+and reduced the prepared scope read from 42 to 7 ns. Do not
+merge it. The runner found public-get-first-id 15.80% slower
+in its paired recheck, with seven slower pairs. The independent
+20 groups of three pairs split across the two path assignments
+measured 1.80% faster overall, with nine slower groups and 17.80%
+A/A variation. Keep both results.
+
+A public plan can already contain a ready callable. Omit the
+temporary operator frame for closure or primitive values while
+keeping the depth check, operand parsing and actual application.
+The coordinator expects about 10% on the first lookup without
+changing the earlier one-field or response predictions. Keep
+the same full M4 Max verification design and recheck all three
+previous signals with both path assignments before merging.
+
+### December 12. Share argument preparation within a public call
+
+Revision ea0027d6 failed the regression gate. Its one-field
+gain was 34.15% in ten wins. On public-get-first-id, the paired
+runner reported 14.58% slower and the separate 60 pairs measured
+19.53% slower in 18 of 20 groups. On bel-append-eight the runner
+reported 19.55% slower and the grouped check showed 7.32% slower
+in 15 groups. Retain those decisions and all samples.
+
+Replace the broad operator change with a narrower way to
+enter a prepared call. Where the operator is a closure and
+every argument has an immediate static expansion, prepare
+the values together and call the same VM. Reuse an operator
+lookup only within the immutable sequence. Keep live revisions,
+all call guards and the full fallback. The coordinator expects
+at least 15% on the public first-row hit and smaller savings on
+short append. Keep the same primary and checked response
+targets, verification on the M4 Max and grouped comparisons.

@@ -8,6 +8,11 @@ pub(in super::super) use accumulator::AccumulatorLoop;
 #[path = "private_case.rs"]
 mod private_case;
 #[cfg(rbel_startup_images)]
+#[path = "direct_scope.rs"]
+mod direct_scope;
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) use direct_scope::certify_direct_scope;
+#[cfg(rbel_startup_images)]
 pub(in super::super) use private_case::PrivateCase;
 
 pub(super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Option<Step>>;
@@ -3662,8 +3667,8 @@ mod tests {
         assert!(identical(&evaluator.globals["host-fn-effect"], &symbol("visited")));
     }
 
-fn reference_public_plan_cell(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
-    let mut v_0 = args[0].clone();
+fn reference_public_plan_cell(_evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {
+    let v_0 = args[0].clone();
     let mut v_1 = args[1].clone();
     let mut v_2 = args[2].clone();
     loop {
@@ -5064,17 +5069,23 @@ fn try_call_setup(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
         pending = tail;
     }
     if !matches!(pending, Value::Nil) { return Ok(None); }
+    let scope = argument_future_scope(args, operator, returned.clone(), operands);
+    let frame = compiled_future_frame(e, params, body, scope);
+    let next = Value::list(expressions.into_iter(), Value::pair(frame, stack.clone()));
+    Ok(Some(dispatch_step(e, "mev", vec![next, returned, machine.clone()])))
+}
+
+fn argument_future_scope(args: &[Value], operator: Value, returned: Value, operands: Value) -> Scope {
+    let [call, environment, stack, results, machine] = args else { unreachable!() };
     let mut scope = Scope::default();
     for (name, value) in [
         ("call", call.clone()), ("a", environment.clone()), ("s", stack.clone()),
         ("results", results.clone()), ("m", machine.clone()), ("op", operator),
-        ("r", returned.clone()), ("es", operands),
+        ("r", returned), ("es", operands),
     ] {
         scope.insert(Rc::from(name), value);
     }
-    let frame = compiled_future_frame(e, params, body, scope);
-    let next = Value::list(expressions.into_iter(), Value::pair(frame, stack.clone()));
-    Ok(Some(dispatch_step(e, "mev", vec![next, returned, machine.clone()])))
+    scope
 }
 
 pub(super) fn try_argument_future(e: &Evaluator, closure: &Rc<super::Closure>, args: &[Value]) -> Option<Step> {
@@ -5086,6 +5097,12 @@ pub(super) fn try_argument_future(e: &Evaluator, closure: &Rc<super::Closure>, a
         return None;
     }
     let scope = &closure.lexical;
+    #[cfg(rbel_startup_images)]
+    if scope.fresh_scope_call {
+        if let Some(step) = direct_scope::resume(e, scope, stack, results, machine) {
+            return Some(step);
+        }
+    }
     let mut operands = scope.get("es")?.clone();
     let mut tail = results.clone();
     let mut reversed = Vec::new();
@@ -5675,6 +5692,12 @@ fn symbol_call_prefix(e: &mut Evaluator, args: &[Value]) -> Option<Step> {
         return None;
     }
     let operator = pair_field(&cell, false).ok()?;
+    #[cfg(rbel_startup_images)]
+    if e.direct_scope && matches!(&name, Value::Symbol(key) if matches!(key.as_ref(), "let" | "withs" | "do")) {
+        if let Some(step) = direct_scope::enter(e, args, &operator, &forms, &globe) {
+            return Some(step);
+        }
+    }
     let returned = Value::pair(operator, results.clone());
     let next_machine = list([Value::Nil, globe]);
     Some(dispatch_step(e, "evcall2", vec![
@@ -7240,6 +7263,16 @@ mod resumable_branch_tests {
 }
 
 #[cfg(rbel_startup_images)]
+fn function_body(body_forms: Value) -> Option<Value> {
+    match &body_forms {
+        Value::Nil => Some(Value::Nil),
+        Value::Pair(forms) if matches!(forms.borrow().1, Value::Nil) => Some(forms.borrow().0.clone()),
+        Value::Pair(_) => Some(Value::pair(symbol("do"), body_forms)),
+        _ => None,
+    }
+}
+
+#[cfg(rbel_startup_images)]
 fn public_function_body(site: Value, body: Value) -> Value {
     if !matches!(site, Value::Nil)
         && matches!(&body, Value::Pair(_)) && body.source_site().is_none()
@@ -7271,12 +7304,7 @@ fn try_source_function_constructor(e: &mut Evaluator, args: &[Value]) -> Result<
         return Ok(None);
     }
     let (parameters, body_forms) = operands.borrow().clone();
-    let body = match &body_forms {
-        Value::Nil => Value::Nil,
-        Value::Pair(forms) if matches!(forms.borrow().1, Value::Nil) => forms.borrow().0.clone(),
-        Value::Pair(_) => Value::pair(symbol("do"), body_forms),
-        _ => return Ok(None),
-    };
+    let Some(body) = function_body(body_forms) else { return Ok(None) };
     let Some(binding) = live_stack_cell(&e.globals["rbel/source-mark"], stack.clone(), &e.globals["smark"])
     else { return Ok(None); };
     let Ok(site) = pair_field(&binding, false) else { return Ok(None); };

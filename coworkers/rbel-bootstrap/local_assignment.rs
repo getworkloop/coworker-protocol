@@ -7,12 +7,21 @@ use super::*;
 thread_local! {
     static ITERATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static PROOFS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static REUSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 pub(super) struct Cursor {
     cells: [Value; 2],
     checked: HashSet<*const crate::Pair>,
-    callback: Option<[Value; 4]>,
+    callback: Option<Callback>,
+}
+
+struct Callback {
+    op: Value,
+    items: Value,
+    predicate: Value,
+    check: Value,
+    answers: Vec<(Value, Value)>,
 }
 
 impl Cursor {
@@ -38,20 +47,34 @@ impl Cursor {
     pub(super) fn callback(
         &mut self, e: &mut Evaluator, op: Value, key: Value, items: Value, predicate: Value,
     ) -> Option<Value> {
-        // Cache the private predicate, never a result. The selected Bel
-        // operation still runs for every key and returns the live suffix.
-        if !self.callback.as_ref().is_some_and(|[a, b, c, _]|
-            identical(a, &op) && identical(b, &items) && identical(c, &predicate))
+        // The proof and all its answers expire together. No writes or
+        // observable calls can intervene inside this speculative loop.
+        if !self.callback.as_ref().is_some_and(|c|
+            identical(&c.op, &op) && identical(&c.items, &items) && identical(&c.predicate, &predicate))
         {
             let check = e.runtime_call("rbel/region-supplied-predicate",
                 vec![op.clone(), items.clone(), predicate.clone()]).ok()?;
             if !matches!(check, Value::Closure(_)) { return None; }
-            self.callback = Some([op, items, predicate, check]);
+            self.callback = Some(Callback { op, items, predicate, check, answers: Vec::new() });
             #[cfg(test)] PROOFS.set(PROOFS.get() + 1);
         }
-        let check = self.callback.as_ref()?[3].clone();
-        let result = e.call(check, vec![key], &Scope::default(), 0).ok()?;
+        let callback = self.callback.as_mut()?;
+        let atom = matches!(key, Value::Nil | Value::Character(_) | Value::Symbol(_));
+        if atom {
+            if let Some((_, answer)) = callback.answers.iter().find(|(k, _)| identical(k, &key)) {
+                #[cfg(test)] REUSES.set(REUSES.get() + 1);
+                return Some(answer.clone());
+            }
+        }
+        let result = e.call(callback.check.clone(), vec![key.clone()], &Scope::default(), 0).ok()?;
         let [value] = fields(&result)?;
+        // Bel chooses the first matching tail. Reuse only nil or a pair
+        // that existed before speculation, never a fresh allocation.
+        if atom && callback.answers.len() < 32 && (matches!(value, Value::Nil)
+            || matches!(&value, Value::Pair(pair) if self.checked.contains(&Rc::as_ptr(pair))))
+        {
+            callback.answers.push((key, value.clone()));
+        }
         Some(value)
     }
 }
@@ -168,6 +191,7 @@ mod tests {
     fn run(e: &mut Evaluator, source: &str) -> Value {
         let form = crate::document_repl::read_one(e, source).unwrap();
         PROOFS.set(0);
+        REUSES.set(0);
         ITERATIONS.set(0);
         e.evaluate_bel(form).unwrap()
     }
@@ -180,11 +204,58 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_none() {
             assert_eq!(ITERATIONS.get(), 4);
             assert_eq!(PROOFS.get(), 1);
+            assert_eq!(REUSES.get(), 0);
         }
         let result = run(&mut e, r#"(onerr 'caught (std/json/reader/string
             (list (car "\"") \a \b \lf (car "\""))))"#);
         crate::assert_value(&result, "caught");
         assert_eq!(ITERATIONS.get(), 0);
+    }
+
+    #[test]
+    fn cursor_loop_reuses_live_suffixes_and_misses_but_builds_fresh_results() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        run(&mut e, r"(set cursor-rows '((\z) (\a first) (\a second)))");
+        run(&mut e, "(def cursor-collect (keys rows)
+            (let out nil
+              (while keys
+                (let (item rest) (list (list (mem (car keys) rows caris)) (cdr keys))
+                  (set out (join item out)) (set keys rest)))
+              out))");
+        let call = r#"(let out (cursor-collect "ababa" cursor-rows)
+            (list (id (car (car out)) (cdr cursor-rows))
+                  (id (car (caddr out)) (cdr cursor-rows))
+                  (id (car out) (caddr out)) (cadr out)))"#;
+        crate::assert_value(&run(&mut e, call), "(t t nil (nil))");
+        if std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert_eq!(ITERATIONS.get(), 5);
+            assert_eq!(PROOFS.get(), 1);
+            assert_eq!(REUSES.get(), 3);
+        }
+
+        run(&mut e, r"(xar (cadr cursor-rows) \b)");
+        crate::assert_value(&run(&mut e, call), r"(nil nil nil (((\b first) (\a second))))");
+
+        // A key outside the proved domain still declines after a hit.
+        let mixed = r"(cursor-collect (list \a \a 'other) cursor-rows)";
+        crate::assert_value(&run(&mut e, mixed), r"((nil) (((\a second))) (((\a second))))");
+        assert_eq!(ITERATIONS.get(), 0);
+    }
+
+    #[test]
+    fn cursor_loop_forgets_answers_when_the_table_changes() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let result = run(&mut e, "(withs (tables '((a b) (c) (z a)) key 'a out nil)
+            (while tables
+              (let (item rest) (list (mem key (car tables) id) (cdr tables))
+                (set out (join item out)) (set tables rest)))
+            out)");
+        crate::assert_value(&result, "((a) nil (a b))");
+        if std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+            assert_eq!(ITERATIONS.get(), 3);
+            assert_eq!(PROOFS.get(), 3);
+            assert_eq!(REUSES.get(), 0);
+        }
     }
 
     #[test]
