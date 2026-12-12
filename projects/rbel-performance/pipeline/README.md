@@ -1,0 +1,136 @@
+# Run a JSON decoding experiment
+
+The [runner](../experiment.py) automates local verification and reads GitHub checks.
+The coordinator owns the [experiment log](../experiment-log.md), reviews the
+evidence and merges. Use the [protocol](../experiment-protocol.md) for the
+decision. This version covers compiled evaluator changes for the JSON decoding
+milestone. It runs both executables against the same tracked inputs. A change
+to runtime-loaded source or the benchmarks needs an isolated comparison.
+
+Run from the repository root. Keep the reference machine on AC, idle and in
+the pinned development shell. Use one measurement job per machine. The runner
+takes a lock shared by checkouts under the same home directory. Keep other
+builds and profilers off that machine. Keep local runs in ignored `tmp/`
+directories. Choose a new output directory each time, except when certifying
+a finished local run. Incomplete runs retain their logs for diagnosis.
+
+## Establish a reference
+
+Fetch, fast-forward clean main, then build and measure. Omit `--verified` for
+the first reference, a fresh comparison after drift and the final roadmap run.
+
+```sh
+git fetch origin main
+git switch main
+git merge --ff-only origin/main
+runner=projects/rbel-performance/experiment.py
+runs=tmp/experiments
+direnv exec . python3 -B "$runner" refresh --out "$runs/main-1"
+```
+
+This runs the five-sample suite, builds a fresh profile-guided native
+executable and records five checked measurements of every focused workload.
+`baseline.json` identifies the commit, Git tree, toolchain, binary and report.
+The runner checks a local reference ID stored under
+`~/.cache/coworker-protocol/` to prevent accidentally mixing hosts. Keep the
+cache and private run metadata local.
+
+## Screen a hypothesis
+
+Record the pinned commit, owner, machine, proposed change, expected gain,
+primary IDs and behavior at risk before editing. In an isolated checkout,
+build two executables on the same machine with identical flags. Check the
+affected behavior first. Standard builds work for discovery.
+
+```sh
+direnv exec . python3 -B "$runner" probe \
+  --base-binary "$runs/before" --candidate-binary "$runs/after" \
+  --primary json-decode-string-1 --out "$runs/discovery"
+```
+
+The probe measures five alternating pairs of identical baseline copies,
+then five fresh baseline and candidate pairs. It reports whether every primary
+won at least four times and cleared both 10% and twice the median absolute
+paired variation. A completed probe writes its decision to `discovery.json`.
+Its exit status indicates whether it collected valid measurements. Discovery
+never certifies a candidate.
+
+## Verify a committed candidate
+
+Commit the proposed change and its tests on a branch based on that main.
+Start CI on a draft PR in parallel with local acceptance on the reference
+machine. Verify the same clean commit. In this example set `PR` to its number.
+
+```sh
+direnv exec . python3 -B "$runner" verify \
+  --baseline "$runs/main-1" --out "$runs/trial-1" \
+  --hypothesis 'Reduce repeated binding work on typed calls by 10%.' \
+  --primary json-decode-string-1 --group-size 3 --pr "$PR"
+```
+
+The default document is the [JSON micro benchmark](../../../areas/rbel/benchmark-json-decode-micro.rbel.md).
+Use `--document PATH` for a different tracked document with named examples.
+Repeat `--primary ID` for co-primary cases. Choose the group size in advance.
+The default is three. Use one for an ungrouped trial.
+
+1. Check the clean revisions, local toolchain and baseline digests. Run the
+   native build, focused Rust tests, checked examples, reference comparisons,
+   CLI and real terminal checks. Add specific tests for the change.
+2. Use equal-length sibling executable paths and alternate AB and BA in fresh
+   processes. Set each floor to the greater of 2% and twice the median absolute
+   change over five A/A groups, rounded up to 0.01 percentage point. Each group
+   uses the median of its paired percentage changes. Require that floor and
+   four wins in five groups, then swap paths and require the same floor and
+   eight wins in ten fresh groups. A failed primary ends the trial.
+3. Compare the remaining JSON cases, check native and Wasm behavior and run
+   the unmodified five-run suite. Compare all original 130 IDs and any new
+   workloads. A newly missed target blocks acceptance. A slowdown above 10%
+   triggers ten fresh pairs of the relevant document. Repeated regressions
+   block acceptance. Cases without a standalone document, including terminal
+   replay and suite time, need separate investigation if flagged.
+4. Inspect `report.md`, `local.json`, `suite.txt`, individual samples and
+   slower cases. Exit 1 means the local decision failed. An invalid input,
+   interrupted check or failed external command cannot certify a run.
+   Keep each run for review, including failures.
+
+Without `--pr` the command stops after local verification. If the local checks
+passed, run this step separately once the PR exists. This also lets you retry
+a transient GitHub failure without timing again.
+
+```sh
+direnv exec . python3 -B "$runner" certify --out "$runs/trial-1" --pr "$PR"
+```
+
+Certification waits for CI and checks the repository, base and head commits,
+required jobs, review state and local evidence. Only a successful run writes
+`verification.json`. Review all results and any outstanding feedback before
+merging. Include the measurements in the PR description. Record the outcome in
+the project log at the next commit. Changing the proposed commit requires a
+new verification.
+
+## Refresh merged main
+
+```sh
+git fetch origin main
+git switch main
+git merge --ff-only origin/main
+direnv exec . python3 -B "$runner" refresh \
+  --verified "$runs/trial-1" --out "$runs/main-2"
+```
+
+An identical Git tree, matching reference environment and intact verification
+allow reuse of just the full-suite report. This works across a squash merge.
+A different tree or environment triggers the full suite. Missing or corrupt
+files in a supplied run stop the command. Investigate and refresh without
+`--verified` for a fresh full suite. In every case, rebuild clean main and
+remeasure the focused workloads. Compare them with the candidate before
+starting another experiment. Count each merge toward the five-merge review.
+
+## Test the runner
+
+```sh
+python3 -B -m unittest discover -s projects/rbel-performance -p 'test_*.py'
+```
+
+The unit tests use temporary executables and saved benchmark data. They run
+without building RBel or contacting GitHub.

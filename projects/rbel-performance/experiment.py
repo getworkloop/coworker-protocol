@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Run from the repo root inside direnv. Measurements are serial and never push or merge."""
+import argparse
+from contextlib import contextmanager
+import fcntl
+from pathlib import Path
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+
+from pipeline.common import MICRO, check_power, require, save
+from pipeline.accept import local_run
+from pipeline.ci import certify
+from pipeline.pairs import measure_pairs, workloads
+from pipeline.refresh import refresh
+
+
+@contextmanager
+def measurement_lock():
+    # The lock is shared by all checkouts using the same home on this machine.
+    lock = Path.home() / ".cache" / "coworker-protocol" / "rbel-measure.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("a") as stream:
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError("Another RBel measurement is running") from exc
+        yield
+
+
+def probe(args):
+    """Explore two same-host builds. This result is never valid for certification."""
+    require(len(set(args.primary)) == len(args.primary) and set(args.primary) <= workloads(args.document),
+            "Select distinct primary IDs from the benchmark document")
+    args.out.mkdir(parents=True)
+    check_power()
+    noise = measure_pairs(args.base_binary, args.base_binary, args.document, args.out / "noise")
+    floors = {key: max(10, 2 * noise[key]["variation_pct"]) for key in args.primary}
+    save(args.out / "thresholds.json", floors)
+    paired = measure_pairs(args.base_binary, args.candidate_binary, args.document, args.out / "trial")
+    check_power()
+    advance = True
+    for key, floor in floors.items():
+        row = paired[key]
+        advance &= row["wins"] >= 4 and row["gain_pct"] >= floor
+        print(f"{key}: {row['gain_pct']:.2f}% gain, {row['wins']}/5 wins, {floor:.2f}% discovery threshold")
+    save(args.out / "discovery.json", {"primaries": args.primary, "advance": advance})
+    print("Explore further" if advance else "Below discovery threshold")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    cmds = parser.add_subparsers(dest="action", required=True)
+    baseline = cmds.add_parser("refresh", help="Build and measure clean merged main")
+    baseline.add_argument("--verified", type=Path, help="Successful pre-merge run directory")
+    baseline.add_argument("--out", type=Path, required=True)
+    verify = cmds.add_parser("verify", help="Build and evaluate one committed candidate against main")
+    verify.add_argument("--baseline", type=Path, required=True)
+    explore = cmds.add_parser("probe", help="Screen two prebuilt executables for discovery only")
+    explore.add_argument("--base-binary", type=Path, required=True)
+    explore.add_argument("--candidate-binary", type=Path, required=True)
+    for cmd in (verify, explore):
+        cmd.add_argument("--out", type=Path, required=True)
+        cmd.add_argument("--document", type=Path, default=MICRO)
+        cmd.add_argument("--primary", action="append", required=True, help="Repeat for co-primary IDs")
+    verify.add_argument("--group-size", type=int, default=3)
+    verify.add_argument("--hypothesis", required=True)
+    verify.add_argument("--pr", type=int, help="Wait for GitHub after local checks")
+    finish = cmds.add_parser("certify", help="Check CI for an existing successful local run")
+    finish.add_argument("--out", type=Path, required=True, help="Existing verification run directory")
+    finish.add_argument("--pr", type=int, required=True)
+    args = parser.parse_args()
+    require(Path("projects/rbel-performance").is_dir(), "Run from the repository root")
+    if args.action == "certify":
+        certify(args.out, args.pr)
+        return 0
+    with measurement_lock():
+        if args.action == "probe":
+            probe(args)
+            return 0
+        if args.action == "refresh":
+            result = refresh(args.out, args.verified)
+            print(f"Baseline {result['commit']} ready in {args.out}")
+            return 0
+        result = local_run(args.baseline, args.out, args.document, args.primary,
+                           args.group_size, args.hypothesis)
+    if not result["local_passed"]:
+        return 1
+    if args.pr is not None:
+        certify(args.out, args.pr)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        print(f"Experiment stopped. {exc}", file=sys.stderr)
+        sys.exit(2)
