@@ -4816,3 +4816,21 @@ The new test in 0155d8ce borrowed a temporary string through
 a parser closure. The Rust test build stopped with E0716 before
 any timing. Use literal source for both rebinding forms. Keep
 the runtime code, baseline, hypothesis and checks unchanged.
+
+### December 12. Transfer a callable value directly to operand preparation
+
+Revision 7e3b00c9 passed the primary, suite correctness and CI,
+and reduced the prepared scope read from 42 to 7 ns. Do not
+merge it. The runner found public-get-first-id 15.80% slower
+in its paired recheck, with seven slower pairs. The independent
+20 groups of three pairs split across the two path assignments
+measured 1.80% faster overall, with nine slower groups and 17.80%
+A/A variation. Keep both results.
+
+A public plan can already contain a ready callable. Omit the
+temporary operator frame for closure or primitive values while
+keeping the depth check, operand parsing and actual application.
+The coordinator expects about 10% on the first lookup without
+changing the earlier one-field or response predictions. Keep
+the same full M4 Max verification design and recheck all three
+previous signals with both path assignments before merging.

@@ -2062,6 +2062,15 @@ impl Evaluator {
             }
             return self.apply_operator(machine, callable, pair, operands, self.expansion_revision);
         }
+        // A compiled call can contain the callable itself. Eval of either
+        // value returns it unchanged. Keep the depth check from that step
+        // after reading the operands, before evaluating any of them.
+        if matches!(operator, Value::Closure(_) | Value::Primitive(_)) {
+            if machine.depth + 1 >= 2048 {
+                return Err("bootstrap evaluation depth exceeded".into());
+            }
+            return self.apply_operator(machine, operator, pair, operands, self.expansion_revision);
+        }
         Ok(machine.await_step(
             Step::Eval(operator), Continuation::Operator {
                 syntax: pair, operands, operand_revision: self.expansion_revision,
@@ -2963,6 +2972,32 @@ fn closures_keep_captured_bindings_and_ordered_rest_arguments() {
     crate::assert_value(&evaluator.runtime_form(arguments).unwrap(), "(t (x) (last))");
 }
 
+
+#[cfg(test)]
+#[test]
+fn callable_values_preserve_argument_order_identity_and_depth() {
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let mut scope = Scope::default();
+    let cell = list([symbol("before")]);
+    scope.insert("box".into(), cell.clone());
+    let f = e.runtime_form(parse("(rbel-closure (x y) y)")).unwrap();
+    let read = list([Value::Primitive(Primitive::Car), symbol("box")]);
+    let body = list([f.clone(), parse("(xar box 'after)"), read.clone()]);
+    crate::assert_value(&e.eval(body, &scope, 0).unwrap(), "after");
+    let body = list([f.clone(), Value::Nil, symbol("box")]);
+    assert!(identical(&cell, &e.eval(body, &scope, 0).unwrap()));
+    let fail = list([f.clone(), symbol("no-first-argument"), parse("(xar box 'wrong)")]);
+    assert!(e.eval(fail, &scope, 0).err().unwrap().contains("no-first-argument"));
+    crate::assert_value(&e.eval(read.clone(), &scope, 0).unwrap(), "after");
+    for operator in [f, Value::Primitive(Primitive::Car)] {
+        let form = list([operator.clone(), parse("(xar box 'wrong)")]);
+        assert_eq!(e.eval(form, &scope, 2047).err().unwrap(), "bootstrap evaluation depth exceeded");
+        let dotted = Value::pair(operator, symbol("dotted"));
+        assert_ne!(e.eval(dotted, &scope, 2047).err().unwrap(), "bootstrap evaluation depth exceeded");
+    }
+    crate::assert_value(&e.eval(read, &scope, 0).unwrap(), "after");
+}
 
 #[cfg(test)]
 #[test]
