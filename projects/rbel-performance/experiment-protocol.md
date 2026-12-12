@@ -2,6 +2,31 @@
 
 Use this protocol for an unattended pass on RBel startup, warm evaluation, or checked REPL submissions. The [project intent](INTENT.md) sets the performance budgets. This protocol bounds the search and defines the evidence needed to keep a change.
 
+## Parallel exploration and acceptance
+
+Keep one [roadmap goal](roadmap.md) active. Use up to three independent experiments to attack its largest measured costs. Prefer changes with a plausible path to a tenfold improvement. For JSON decoding, estimate how much time each proposed change could remove from the complete schema-checked response as well as the smallest failing input.
+
+| Owner | Initial assignment | Evidence to bring back |
+| --- | --- | --- |
+| Coordinator | Own the experiment log, reference machine, integration and merges | Pinned baseline, accepted or rejected trials, verified merged results |
+| VM agent | Compile more recursive calls and avoid interpreter re-entry | Calls per input, time in dispatch and fallback behavior |
+| Binding agent | Reduce repeated parameter validation and binding | Cost per call, omitted and supplied arguments, live edits and errors |
+| Data agent | Reduce allocation and repeated traversal | Cells visited or allocated, scaling, identity and mutation checks |
+
+### Schedule the machines
+
+1. The coordinator pins one clean merged revision. Give each agent an isolated checkout and branch, a distinct hypothesis, a checked primary workload and a place for raw results. Record the owner, machine and scope in the [log](experiment-log.md) before editing. Agents return patches and evidence to the coordinator.
+2. Use the two M2 Max Studios for independent trials. The third agent can use the local M4 Max when the coordinator releases it. Reserve that machine for final acceptance. Keep SSH aliases and checkout paths in local operator notes. If a machine is unavailable, queue its measurements and continue independent analysis.
+3. Check the revision, pinned development environment, available tools and machine load before timing. Build both arms on the same host with identical flags. Allow one timing job per machine. Keep other builds, tests and profiling off that host while it measures. Never pool timings across machines or compare a Studio candidate with a laptop baseline.
+4. For direct binary comparisons, use the same executable name under sibling directories of equal length. Calibrate A/A with verified copies at both locations. Swap locations for confirmation. If results depend on location, repeat at both original path lengths and report both comparisons. A [baseline copy](results/json-parallel/README.md#control-executable-location) reproduced a 15% arithmetic slowdown without a code change.
+
+### Decide what advances
+
+- **Explore cheaply.** Use focused correctness checks and paired before-and-after probes. Standard builds are suitable for discovery. Aim for **10% or more on a representative workload**. A smaller result can advance if it enables a specific larger optimization. Record the missing capability and a test that demonstrates it. Drop losing trials promptly and retain their results.
+- **Integrate selectively.** Keep each patch reversible. Combine compatible changes that address one bottleneck when this saves a full verification cycle. Measure the parts and the combined result against the same base. Remove redundant changes and isolate failures. Never add independent percentage gains together. A standalone improvement can advance immediately.
+- **Accept on the reference machine.** Treat the exact proposed patch or batch as one candidate. Start fresh with the optimized build and the [trial procedure](#run-one-experiment) below. Exploration samples do not count toward acceptance. Require the predeclared noise-adjusted floor of at least 2%, four wins in five screening pairs and eight wins in ten fresh confirmation pairs. Keep all [correctness and regression gates](#confirm-the-result), including the full suite, native and Wasm behavior, and repository CI. Enabling work gets no exemption from merge criteria.
+- **Refresh after merging.** Rebuild and remeasure merged main before selecting the next experiment. Rebase outstanding candidates and repeat comparisons against the refreshed baseline before accepting them. Reassign agents using the new profile. Count merges toward independent review, even when a PR contains several patches.
+
 ## Dungeon performance acceptance
 
 The Dungeon performance objective is a median below 20 ms for each provider-free move. Measure from real PTY submission through the next prompt. Prime once, then record five warm samples with the original submitted source and rendered output identical to the clean reference. Use `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 20ms` for the repository suite. A prebuilt native binary is suitable for move-only comparisons when both revisions use the same launcher and input. Record the executable, commit, and timing boundaries. The 5 ms reporting buffer does not satisfy the Dungeon objective.
@@ -90,7 +115,7 @@ Retain the change for review when the improvement repeats, correctness passes, a
 
 ## Merge confirmed progress
 
-Merge each self-contained improvement as soon as it clears the trial threshold and passes the applicable correctness, performance, and regression checks. Keep the **2% or measured noise floor** for individual trials.
+Merge each self-contained improvement or coherent batch as soon as its exact revision passes the acceptance checks. Do not wait for the entire roadmap goal to finish.
 
 After each merge, pin the exact commit on main, rebuild it, and use its measured result as the baseline for the next experiment. After every five merges, ask an independent subagent, using the model and reasoning effort best suited to the review, to assess the evidence and suggest new directions.
 

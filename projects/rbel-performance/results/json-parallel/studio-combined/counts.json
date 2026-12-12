@@ -1,0 +1,49 @@
+{
+  "trace_sha256": "c0619bc40a4d4468581e8a71d2d9e53408892ee1c4ddf1727a2d17ac2f981659",
+  "samples": 1475,
+  "main_thread": 1475,
+  "grouped_frames": 2223,
+  "leaf_total": 1475,
+  "stack_presence": {
+    "measure": 1474,
+    "evaluate_bel": 1474,
+    "run_step": 1468,
+    "try_dispatch_applylit": 756,
+    "fast_library": 786,
+    "region_avoids_lookup": 188,
+    "fields": 90,
+    "scan_compact_candidate_with_seen": 116,
+    "live_lookup_cell": 118,
+    "live_stack_cell": 106,
+    "pure_public_closure_with_shadows": 40,
+    "try_plain_closure_binding": 2
+  },
+  "stack_intersections": {
+    "measure_and_evaluate_bel": 1474,
+    "try_dispatch_applylit_and_fast_library": 747,
+    "guard_and_fields": 90,
+    "guard_and_compact": 0,
+    "fast_library_and_guard": 188,
+    "fast_library_and_compact": 116,
+    "live_lookup_and_live_stack": 94
+  },
+  "selected_leaf_groups": {
+    "drop Value": 160,
+    "drop Pair": 41,
+    "clone involving Value": 52,
+    "pair_field": 93,
+    "run_step": 93,
+    "identical": 55,
+    "SipHash": 81,
+    "hash table insert": 48,
+    "live_stack_cell": 47,
+    "<deduplicated_symbol>": 49
+  },
+  "hash_leaves": {
+    "all": 182,
+    "guard": 71,
+    "guard_fields": 21,
+    "compact": 44
+  },
+  "allocator_leaves": 176
+}
