@@ -3747,3 +3747,252 @@ was 1.70% and 0.49% respectively. The largest grouped slowdown was
 kept all classifications. Correctness took 85.38 s against 85.93 s,
 paste took 0.419 ms and bootstrap closure 148 ns. No slowdown over
 10% repeated. Retain the private Bel traversal change.
+
+## December 12. Rebuild after PR #207 and check timing drift
+
+Merge 3 of 5 before independent review. [PR #207](https://github.com/getworkloop/coworker-protocol/pull/207)
+passed CI and merged as aac8d2337fc80f92571136f325cf1bbbc0ebd794.
+The tree matched e485bbb1. The clean [suite](results/json-parallel/main/suite.txt)
+retained the same 130 classifications with five passing correctness
+runs, median 85.13 s. The [response](results/json-parallel/main/thread-start.txt)
+took 4,038.536 ms and the [plain response](results/json-parallel/main/thread-start-plain.txt)
+varied from 2,729 to 4,062 ms. The previous trial measured 2,678 ms
+with the schema. Check both fixtures again with the original five
+samples, then compare the schema case against the previous main in
+five alternating pairs. Recheck the 12.31% increase in
+bel-put-comparator-dynamic in ten alternating pairs. Use the native
+PGO builds on the M4 Max with Rust 1.100.0. The merged binary has
+SHA-256 `e9ae2c9044d11b8fc3870c66242b8e9f76b12fa46a0faf8fc2331266f480ecd2`.
+
+## December 12. Parallel discovery on aac8d233
+
+Use separate branches and baseline binaries at the same commit.
+The VM agent on the first M2 Max will investigate revalidating
+simple leading typed parameters on every recursive call. Aim to cut
+the original one-character decode by 10% while preserving mandatory
+predicate calls, errors, live edits and scheduling. The binding agent
+on the second M2 Max will test multiple trailing implicit-nil optional
+parameters against the original empty object with schema. Aim for
+10% with binding order, defaults, rest parameters and arity preserved.
+The data agent will profile repeated scans and allocation in the full
+response and eight-character string, initially by source analysis only.
+Use same-machine pairs for discovery. Keep original workloads and
+five alternating pairs per screen. Record follow-on hypotheses before
+editing. Only optimized, independent reference runs count for acceptance.
+
+The [schema repeat](results/json-parallel/main/repeat-thread-start.txt)
+remained slow at 4,155.507 ms on battery. During the [plain repeat](results/json-parallel/main/repeat-thread-start-plain.txt)
+the laptop switched to AC and timings returned to roughly 2.7 s.
+The laptop reports different power modes on battery and AC. This
+observation suggests a source of drift but does not establish causality.
+In [five alternating pairs on AC](results/json-parallel/main/response-repeat.jsonl)
+the new main won five times with 1.66% median gain, 2,705.137 ms
+versus 2,746.096 ms. The [comparator](results/json-parallel/main/put-repeat.jsonl)
+was 0.94% slower in ten new pairs. Neither slowdown reproduced under
+paired measurement. Use AC for subsequent reference comparisons.
+
+## December 12. Pre-expand private two-operand apply
+
+The data agent counted 1,348 ordinary characters in 89 strings.
+A failed membership test traverses 32 control rows. On the dynamic
+callback route the dispatcher and guarded target each expand a
+two-operand private apply around a complete argument list. Test using
+the existing expansion directly there and in the corresponding
+numeric wrapper. Keep the same operands, evaluation order, guarded
+targets, compact-value scans and public apply macro. Cover live
+rebinding, edited rows, identity, arity, defaults and printer behavior.
+
+Pin aac8d233. Expect 10% on the checked eight-character decode.
+Use five exploratory pairs and the callback probes. Calibrate with
+five groups of three A/A pairs. If the trial merits acceptance testing,
+require the greater of 2% and twice grouped median absolute variation
+on the same workload for a separate 4/5 screen and 8/10 confirmation,
+each with three alternating pairs per group. Keep all original checks.
+
+The [A/A groups](results/json-parallel/bridge/grouped-noise.jsonl)
+varied by 1.217% in absolute median. Require 2.44% median gain for
+both formal stages. [Five schema-free runs on AC](results/json-parallel/main/ac-thread-start-plain.txt)
+measured 2,773.702 ms, range 2,724.059–3,305.033 ms.
+
+The first Studio used Rust 1.100.0 from the pinned Nix environment.
+The [typed validation trial](results/json-parallel/studio-typed/screen.jsonl)
+won all five pairs on the one-character decode with 11.64% gain.
+The [counter probe](results/json-parallel/studio-typed/screen-counter.jsonl)
+gained 17.92% on the full table. Eight focused checks passed.
+Promote to reference exploration. The second Studio could not access
+its Nix daemon. Queue the binding trial on the first Studio after
+the VM trial finishes. Keep the verified standard baseline unchanged.
+
+**Drop the private expansion.** On the M4 Max, 66 focused tests,
+18 decoder cases, five callback checks and 14 native comparisons passed.
+[Captured calls](results/json-parallel/bridge/dispatch.jsonl) improved
+12.51% in five wins. The [eight-character decode](results/json-parallel/bridge/discovery.jsonl)
+slowed 0.31% with two wins. That misses the discovery target.
+
+The [optional binding trial](results/json-parallel/studio-binding/screen.jsonl)
+on the first Studio used the same standard baseline binary as the
+typed trial. Five checks and three additional runs with compilation
+disabled passed. The schema-checked empty object went from 2.226 to
+1.947 ms, a 12.85% paired reduction with five wins. Baseline variation
+was 1.31%. Promote both changes to a combined trial.
+
+## December 12. Validate ordinary closure parameters together
+
+On aac8d233, combine the two bounded checks at the same literal
+dispatch site. The accepted parameter shapes are disjoint. Expect
+about 10% each on the one-character string and schema-checked empty
+object. Both are primary checks. The whole response may benefit less
+because these changes leave the per-character scan in place. Estimate
+roughly 0.1 s saved if the fixed string cost falls by 1 ms per string.
+Check both changes separately and together on the same Studio base.
+Reserve optimized acceptance for the M4 Max on AC. Use five groups
+of three alternating pairs to estimate A/A noise separately per
+primary. Round twice each median absolute group change up to the
+next 0.01 percentage point and take at least 2%. Require both floors
+and 4/5 screening and 8/10 fresh confirmation wins per primary with
+the same group size. Preserve evaluation of live type predicates,
+implicit defaults, arity errors, identity, mutations and scheduling.
+Check the complete response and all existing guardrails.
+
+The [reference A/A sample](results/json-parallel/parameters/grouped-noise.jsonl)
+gave median absolute group changes of 1.6476% on the one-character
+string and 1.2688% on the empty object with schema. Use **3.30%**
+and **2.54%**, respectively, in both stages. Independent cross-review
+found no overlap in parameter shapes. Strengthen the tests by checking
+exact arity errors, the direct binding route, mixed forms, and fallback
+with a queued thread.
+
+The [combined Studio build](results/json-parallel/studio-combined/screen.jsonl)
+won five pairs on both checks, gaining 13.10% on the one-character
+string and 12.71% on the schema-checked empty object. On the reference
+machine, 63 focused tests, four behavior tests with AOT disabled, 29
+checked examples, 35 native CLI comparisons and 11 REPL submissions
+passed. Both workloads won all five [screening groups](results/json-parallel/parameters/screen.jsonl)
+and all ten [confirmation groups](results/json-parallel/parameters/confirm.jsonl).
+The one-character string improved 13.89% then 13.55% (1.224 ms).
+The empty object with schema improved 11.67% then 11.46% (0.171 ms).
+Both remain above 1 ms. Continue with larger paired inputs, native
+and Wasm comparisons, the full suite and regression checks. Sample
+the checked response on the idle Studio for diagnostic attribution.
+
+The [larger checks](results/json-parallel/README.md#larger-workloads)
+show five wins with 3.34% gain on the 1,785-byte schema response
+and 3.53% without. The notification gained 2.49% in four wins. The
+schema-checked median is 2,717.14 ms. All 44 scaling checks improved.
+The average marginal string cost stayed near 1.05 ms per character.
+A [Studio sample](results/json-parallel/README.md#profile-of-the-remaining-work)
+found character lookup checks and compact scans on 304 of 1,475
+stacks. The candidate matched all 65 cross-backend checks.
+
+The full suite passed five times with a median of 88.65 s versus
+85.13 s previously. All 130 statuses were unchanged. Deduplicating
+characters rose 20.61% and real REPL startup rose 25.26%. Recheck
+the original micro document and startup to the first PTY prompt
+in ten alternating pairs. Keep the Nix launch, input and terminal
+dimensions fixed. If the micro document is noisy, use the previous
+ten-pair group design with five A/A groups and ten A/B groups.
+
+In [ten pairs](results/json-parallel/parameters/micro-repeat.jsonl)
+the deduplication difference fell to 0.002%. Fraction addition,
+integer comparison and decimal input slowed by 18.11%, 10.45% and
+10.34% with median absolute changes over 10%. Run the predeclared
+groups for the whole micro document before a decision.
+
+**Reject this build.** In [ten PTY pairs](results/json-parallel/parameters/pty-repeat.jsonl)
+with the actual Nix launcher, startup slowed 1.21%, with identical
+submissions, rendered move output and zero provider calls. The
+[ten groups](results/json-parallel/parameters/micro-grouped-repeat.jsonl)
+showed a repeatable fraction addition slowdown of 16.98% across all
+ten groups, compared with [3.22% A/A variation](results/json-parallel/parameters/micro-grouped-noise.jsonl).
+Integer addition slowed 8.77%. Character deduplication improved 1.59%.
+The [Studio combination](results/json-parallel/studio-combined/arithmetic.jsonl)
+slowed fraction addition 0.20% in ten pairs. Keep builds separate.
+The reference result prevents merging despite the JSON gains.
+
+## December 12. Keep the validator out of the library dispatch path
+
+The pinned M4 Max PGO binaries have no separate symbol for
+`builtin_literal`. The text interval for `try_dispatch_applylit`
+grew from 8,412 to 10,372 bytes. The two arithmetic expressions are
+eligible for cached public plans. They need no new parameter binding.
+The independent suite build measured fraction addition 4.10% faster,
+so code generation or layout may matter. Keep the fallback in a
+separate function using an inlining boundary. Leave the arithmetic
+implementation unchanged. Expect the same roughly 10% gains on both
+JSON cases and fraction addition within 10% of main. Verify fallback,
+argument identity and live bindings as before.
+
+Stay on aac8d233 with the same PGO baseline on AC. Keep the 3.30%
+and 2.54% thresholds from the original A/A checks and require fresh
+4/5 and 8/10 groups of three on both cases. Repeat the ten groups of
+ten micro pairs with fraction addition as an explicit guardrail.
+Test a second optimized build on arithmetic as well. Require the full
+verification again before accepting this change.
+
+The inlining boundary reduced the dispatcher text interval to 4,332
+bytes. The same 63 focused tests, four checks without AOT, 29 examples
+and 35 native comparisons passed. A PTY harness stopped draining output
+at EOF and timed out waiting for the original executable to exit. A
+fresh native replay matched all 11 transcripts and exited. Recheck with
+output drained through shutdown. The [screen](results/json-parallel/outlined/screen.jsonl)
+gained 14.76% and 9.39% in five wins each, then [confirmation](results/json-parallel/outlined/confirm.jsonl)
+gained 14.90% and 13.12% in ten wins each. In [ten groups](results/json-parallel/outlined/micro.jsonl),
+fraction addition still slowed 15.96% and integer addition slowed 10.58%.
+This also fails the regression gate. Complete the planned independent
+build for diagnosis only. Do not carry the inlining change forward.
+
+The second PGO executable built from identical source slowed fractions
+2.85% and integer addition 2.40% in [another ten groups](results/json-parallel/outlined/second-micro.jsonl).
+The largest slowdown was 3.83% on integer sorting. Both native
+executables exited cleanly after draining terminal output. Check the
+effect of executable location separately by copying the baseline and
+both builds into neighboring paths of equal length and timing each
+against the original baseline or its copy for ten pairs. Record these
+as diagnostics. Keep the original gate decisions.
+
+## December 12. Control executable location
+
+The [same executable against its copy](results/json-parallel/outlined/path-a.jsonl)
+showed a 15.12% slowdown on fractions, ten losses in ten pairs.
+Both files have SHA-256 `e9ae2c9044d11b8fc3870c66242b8e9f76b12fa46a0faf8fc2331266f480ecd2`.
+The two separate [outlined builds](results/json-parallel/outlined/path-b.jsonl)
+[compared at matching lengths](results/json-parallel/outlined/path-c.jsonl)
+slowed 6.13% and 1.49%. At those same lengths the [original combined
+build](results/json-parallel/outlined/path-d.jsonl) slowed 0.74%.
+This reproduces most of the apparent regression without a source
+change. The exact cause is unknown. The earlier A/A controls ran
+the same binary at the same path, while the comparisons used different
+path lengths. Keep the earlier observations and reject that comparison
+design for attribution.
+
+Return to the first combined patch without the extra inlining boundary,
+same verified binary hashes. Predeclare two independent comparisons on
+AC. For each, name both binaries `native` and put them in sibling
+directories whose names differ by one letter. Use lengths 8 and 40
+for the directory names, matching each original path length. Run A/A
+with separate copies in each location, then swap the two assignments
+between screening and confirmation. Check hashes before each stage.
+Use five A/A groups of three for JSON. Keep the original floors of
+3.30% and 2.54%, raising each to twice the new median absolute group
+variation rounded up to 0.01% if larger. Expect about 10% for each
+primary. Require 4/5 screen and 8/10 confirmation groups for each at
+**both** lengths. For all arithmetic guardrails, run five A/A and
+ten A/B groups of ten at each length, reversing locations halfway
+through A/B. Require no repeatable slowdown over 10% in either
+comparison. Repeat larger inputs with both arms at the short length if
+the controls and primary tests pass. The unchanged combined source
+already passed its five-run suite, CLI, terminal and Wasm checks.
+
+**Confirmed after matching both locations.** The new A/A thresholds
+were 4.88% and 6.50% at length 8 and 3.30% and 8.32% at length 40.
+The [matched comparisons](results/json-parallel/README.md#control-executable-location)
+passed all four screens, including four wins for empty objects with
+schema at length 40. All four confirmations had ten wins. Gains were
+14.36% and 13.87% on one character and 12.10% and 12.07% on the
+empty object with schema. Fraction addition slowed 1.56% and 2.62%.
+The worst micro slowdown was 5.76%. The [larger checks](results/json-parallel/README.md#final-checks-on-larger-inputs)
+gained 3.86% on the notification, 4.08% on the checked response and
+4.03% without the schema. Retain the original combined patch. Its
+exact VM diff matches the full suite and cross-backend tests. The
+new comparisons supersede the original mismatched-path timings for
+acceptance. Apply the path control to future direct comparisons.

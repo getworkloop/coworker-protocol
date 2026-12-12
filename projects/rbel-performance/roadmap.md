@@ -16,7 +16,9 @@ The [December 11 suite at 9e40623](results/9e40623-suite.txt) recorded 130 workl
 | 8 | [Checked REPL submissions](#8-checked-repl-submissions) | 1 | Submit and check all 256 examples in 1 ms |
 | 9 | [Graph access and Dungeon moves](#9-graph-access-and-dungeon-moves) | 4 | Both graph operations in 1 ms each and both moves below 20 ms each |
 
-Each goal includes the [shared experiment and merge criteria](#shared-experiment-and-merge-criteria). The order after decoding is a starting priority. Revisit it after each goal using the remaining measured costs. Keep existing [suite targets](../../areas/rbel/benchmark.rbel.md) fixed. New sizes are diagnostic probes unless a milestone gives them a target. Record fixed costs, the extra time per added element and how elapsed time changes as the input doubles.
+Use [parallel exploration and acceptance](experiment-protocol.md#parallel-exploration-and-acceptance) within each goal. Three agents can investigate independent bottlenecks while the coordinator manages the reference machine and [merge criteria](#shared-experiment-and-merge-criteria).
+
+The order after decoding is a starting priority. Revisit it after each goal using the remaining measured costs. Keep existing [suite targets](../../areas/rbel/benchmark.rbel.md) fixed. New sizes are diagnostic probes unless a milestone gives them a target. Record fixed costs, the extra time per added element and how elapsed time changes as the input doubles.
 
 ## 1. JSON decoding
 
@@ -39,7 +41,7 @@ Decode the complete sanitized response with `std/json/decode` and its schema in 
 - [ ] **Isolate string costs.** Start at the empty string, then 1 and 8 ASCII characters, each below 1 ms. Measure longer strings, escapes and Unicode separately. Check malformed input and [reader rebinding](results/json-binding-fix-2026-12-10/README.md).
 - [ ] **Increase object width.** Hold Boolean values and key length fixed. Grow from one to two, four and eight keys. Compare no schema, object type and property checks at each width. Reach below 1 ms on the small objects.
 - [ ] **Increase depth.** Hold leaf count fixed and test nested objects and arrays before the mixed notification. Reach 1 ms on the notification and verify all nine rows above.
-- [ ] **Confirm the full response.** Track 100 ms, then 10 ms, then 1 ms over five warm samples each. Report schema-free timing alongside it. The schema-checked response decides completion. The separate live exchange belongs to the integration team.
+- [ ] **Confirm the full response.** Track 1,000 ms, 100 ms, 10 ms and 1 ms over five warm samples each. Report schema-free timing alongside it. The schema-checked response decides completion. The separate live exchange belongs to the integration team.
 
 The fixture was absent from `main` at 9e40623. The handoff copy of `codex-thread-start-sanitized.json` contains 1,784 JSON bytes plus LF. Its SHA-256 is `5f4227f0aecfd49e4834aaf98369b1d715f4d0d57e03122c110052c384b0374c`. Preserve the newline. The small notification and the full response measure different inputs.
 
@@ -148,10 +150,10 @@ Bring each [graph operation](../../areas/rbel/benchmark-graph.rbel.md) within 1 
 Use the [experiment protocol](experiment-protocol.md), [project intent](INTENT.md) and [RBel constraints](../../areas/rbel/INTENT.md#constraints) for every goal. Each measured improvement can land independently before the family reaches its final target.
 
 1. **Pin a clean baseline.** Record main revision, machine, toolchain, build flags and input identities in the [experiment log](experiment-log.md). Run `direnv exec . ./coworkers/rbel-bootstrap/bench.sh` on an idle machine. Use the same optimized build settings throughout. Keep compilation outside the measurements. Record five-sample medians and ranges.
-2. **Choose one experiment.** Profile the smallest failing case and check its contribution to the complete workload. Record the hypothesis, primary metric and risks before editing. Prefer reusable VM or plain Bel improvements. Keep the published Bel and RBel definitions unchanged. Preserve original inputs, checks, timing boundaries and iteration counts.
+2. **Choose one experiment per agent.** Profile the smallest failing case and check its contribution to the complete workload. Record each hypothesis, primary metric and risks before editing. Prioritize 10% exploration gains or specific enabling work. Prefer reusable VM or plain Bel improvements. Keep the published Bel and RBel definitions unchanged. Preserve original inputs, checks, timing boundaries and iteration counts.
 3. **Separate signal from noise.** Run baseline against itself. Set the required median paired gain to at least 2%, raising it above observed noise as needed before the trial. Alternate order on the same machine. Require the declared gain and at least 4 wins in 5 pairs, then the same gain and at least 8 wins in 10 fresh pairs. Keep all samples and decisions, including failed trials.
 4. **Verify before merging.** Run focused checks, the full correctness and benchmark suite, affected CLI and REPL paths, and native and Wasm checks for shared behavior. Require passing repository checks, no newly missed target and no repeatable regression over 10% on other headline workloads. Include reader paste, bootstrap closure and full-suite time. Document smaller regressions. Leave incomplete evidence marked unconfirmed.
-5. **Merge and remeasure.** Merge each self-contained improvement that clears these checks. Pin the resulting main commit, rebuild, remeasure and rank remaining costs. After every five merges, have an independent reviewer assess the evidence and suggest directions as specified in the [protocol](experiment-protocol.md#merge-confirmed-progress).
+5. **Merge and remeasure.** Merge each self-contained improvement or coherent batch that clears these checks on the reference machine. Pin the resulting main commit, rebuild, remeasure and rank remaining costs. After every five merges, have an independent reviewer assess the evidence and suggest directions as specified in the [protocol](experiment-protocol.md#merge-confirmed-progress).
 6. **Escalate substantive decisions.** Raise any change to Bel semantics, the host boundary or native/Wasm equivalence before proceeding with it. If competing work prevents reliable timing, retry once under quiet conditions and record unresolved contention. Report confirmed gains, rejected and unconfirmed work, and the next supported experiment.
 
 ## Project completion

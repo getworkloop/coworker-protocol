@@ -1,0 +1,26 @@
+{
+  "binary_sha256": "422cb24a59e148beaff247b1a815f7971c53199343e2c79ce0ad32a8c1c81c55",
+  "document": "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+  "document_sha256": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432",
+  "data_sha256": "5f4227f0aecfd49e4834aaf98369b1d715f4d0d57e03122c110052c384b0374c",
+  "sampling_interval_ms": 1,
+  "control": {
+    "stdout_received_s": 10.033079792003264,
+    "wall_s": 10.036221709000529,
+    "exit_code": 0,
+    "metric": "codex-thread-start-decode",
+    "decode_s": 3.898518209
+  },
+  "observed": {
+    "requested_duration_s": 2,
+    "observer_start_s": 7.093908791997819,
+    "observer_return_code": 0,
+    "observer_stop_s": 9.210821875007241,
+    "running_after_observer": true,
+    "stdout_received_s": 10.262830459003453,
+    "wall_s": 10.265630666996003,
+    "exit_code": 0,
+    "metric": "codex-thread-start-decode",
+    "decode_s": 4.111448917
+  }
+}

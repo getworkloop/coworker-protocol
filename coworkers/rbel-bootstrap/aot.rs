@@ -4360,28 +4360,54 @@ fn plain_parameters(value: &Value, vmark: &Value, budget: &mut usize, depth: usi
     }
 }
 
-// The ordinary binder can also handle a final optional symbol with an implicit
-// nil default. Other optional patterns still go through the public interpreter.
-fn simple_optional_names(pattern: &Value) -> Option<Vec<Value>> {
+// The installed validator accepts a three-field typed parameter when its
+// variable is valid and its predicate is present. Check only the live shape.
+// The original pass and typecheck still evaluate the predicate in its scope.
+fn leading_typed_parameters(pattern: &Value) -> bool {
+    fn ordinary(value: &Value) -> bool {
+        matches!(value, Value::Symbol(name) if !matches!(name.as_ref(), "t" | "o" | "apply" | "lit" | "nil"))
+    }
+    let Value::Pair(cell) = pattern else { return false };
+    let (head, mut tail) = cell.borrow().clone();
+    let Some([tag, variable, predicate]) = fixed_fields::<3>(&head) else { return false };
+    if !named(&tag, "t") || !ordinary(&variable) || !ordinary(&predicate) {
+        return false;
+    }
+    for _ in 0..128 {
+        let Value::Pair(cell) = tail else { return matches!(tail, Value::Nil) };
+        let fields = cell.borrow();
+        if !ordinary(&fields.0) { return false; }
+        tail = fields.1.clone();
+    }
+    false
+}
+
+// Only trailing optional symbols with implicit nil defaults can be bound
+// without evaluating a default expression. Return the required prefix length.
+fn simple_optional_names(pattern: &Value) -> Option<(Vec<Value>, usize)> {
     let mut cursor = pattern.clone();
     let mut names = Vec::new();
+    let mut required = 0;
     for _ in 0..128 {
         let Value::Pair(pair) = cursor else { return None };
         let (head, tail) = pair.borrow().clone();
         if let Some([tag, name]) = fixed_fields::<2>(&head) {
             let Value::Symbol(symbol_name) = &name else { return None };
-            if !named(&tag, "o") || !matches!(tail, Value::Nil)
-                || matches!(symbol_name.as_ref(), "t" | "o" | "apply") {
+            if !named(&tag, "o") || matches!(symbol_name.as_ref(), "t" | "o" | "apply") {
                 return None;
             }
             names.push(name);
-            return Some(names);
+            if matches!(tail, Value::Nil) { return Some((names, required)); }
+            cursor = tail;
+            continue;
         }
+        if names.len() != required { return None; } // A required parameter after an optional.
         let Value::Symbol(symbol_name) = &head else { return None };
         // A parameter-list suffix headed by `lit` is a literal pattern,
         // not an ordinary parameter; let the reference evaluator reject it.
         if matches!(symbol_name.as_ref(), "t" | "o" | "apply" | "lit") { return None; }
         names.push(head);
+        required += 1;
         cursor = tail;
     }
     None
@@ -4399,7 +4425,12 @@ fn builtin_literal(
         LiteralCall::Primitive(name) => dispatch_step(evaluator, "applyprim",
             vec![name, operands.clone(), stack.clone(), results.clone(), machine.clone()]),
         LiteralCall::Closure([env, params, body]) => {
-            if plain_environment(env.clone()) && (plain_parameters(&params, &evaluator.globals["vmark"], &mut 256, 32) || simple_optional_names(&params).is_some()) {
+            if plain_environment(env.clone())
+                && (plain_parameters(&params, &evaluator.globals["vmark"], &mut 256, 32)
+                    || simple_optional_names(&params).is_some()
+                    || (matches!(fixed_fields::<2>(machine), Some([Value::Nil, _]))
+                        && leading_typed_parameters(&params)))
+            {
                 dispatch_step(evaluator, "applyclo",
                     vec![params, operands.clone(), env, body, stack.clone(), results.clone(), machine.clone()])
             } else {
@@ -4464,6 +4495,70 @@ fn try_dispatch_applylit(e: &mut Evaluator, args: &[Value]) -> Result<Option<Ste
 #[cfg(all(test, rbel_startup_images))]
 mod literal_dispatch_probe_tests {
     use super::*;
+
+    #[test]
+    fn leading_type_handoff_keeps_the_live_predicate_and_declines_mutated_patterns() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let parse = |text| crate::Reader::new(text).read_one().unwrap();
+        for text in [
+            "((t x))", "((t x nil))", "((t x symbol extra))", "((t t symbol))",
+            "((t x symbol) . rest)", "((t x symbol) (o y))", "((t x symbol) lit)",
+            "((t x (fn (_) t)))", "((t (x y) symbol))",
+        ] {
+            assert!(!leading_typed_parameters(&parse(text)), "{}", text);
+        }
+        let params = parse("((t x symbol) y)");
+        let args = parse("(input tail)");
+        let body = parse("(list x y)");
+        let source = list([symbol("lit"), symbol("clo"), Value::Nil, params.clone(), body.clone()]);
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let invocation = [source, args.clone(), Value::Nil, Value::Nil, Value::Nil, machine.clone()];
+        let Some(Step::Call(target, actual)) = try_dispatch_applylit(&mut e, &invocation).unwrap()
+            else { panic!("expected a literal handoff") };
+        assert!(identical(&target, &e.globals["applyclo"]));
+        assert!(identical(&actual[0], &params) && identical(&actual[1], &args));
+        assert!(identical(&actual[3], &body) && identical(&actual[6], &machine));
+        assert!(try_plain_closure_binding(&mut e, &actual).unwrap().is_none());
+
+        let mut pending = invocation.clone();
+        pending[5] = list([list([symbol("queued")]), e.globals["globe"].clone()]);
+        let Step::Call(target, _) = builtin_literal(&e, literal_call(&pending[0]).unwrap(), &pending)
+            else { unreachable!() };
+        assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+
+        let Value::Pair(last) = cdr(&params).unwrap() else { unreachable!() };
+        last.borrow_mut().1 = params.clone();
+        assert!(!leading_typed_parameters(&params));
+        last.borrow_mut().1 = Value::Nil;
+        let Value::Pair(slot) = cdr(&cdr(&car(&params).unwrap()).unwrap()).unwrap() else { unreachable!() };
+        slot.borrow_mut().0 = Value::Nil;
+        let Some(Step::Call(target, _)) = try_dispatch_applylit(&mut e, &invocation).unwrap()
+            else { panic!("expected the original validator") };
+        assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+        slot.borrow_mut().0 = symbol("symbol");
+        e.runtime_form(parse("(rbel-bind 'oktoparm (rbel-closure (pattern) nil))")).unwrap();
+        assert!(try_dispatch_applylit(&mut e, &invocation).unwrap().is_none());
+    }
+
+    #[test]
+    fn leading_type_handoff_preserves_errors_and_predicate_effects() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for (text, expected) in [
+            ("(let f (fn ((t x symbol) y) (list x y)) (f 'a 'b))", "(a b)"),
+            ("(eif e ((fn ((t x symbol)) x) '(a)) e nil)", "mistype"),
+            ("(eif e ((fn ((t x symbol) y) x) 'a) e nil)", "underargs"),
+            ("(eif e ((fn ((t x symbol)) x) 'a 'b) e nil)", "overargs"),
+            ("(let seen (list nil) (let p (fn (x) (xdr seen (join x (cdr seen)))) (list ((fn ((t v p)) v) 'a) seen)))", "(a (nil a))"),
+            ("(dyn symbol (fn (arg) nil) (eif e ((fn ((t x symbol)) x) 'a) e nil))", "mistype"),
+            ("(let seen (list nil) (let p (fn (x) (xdr seen (join x (cdr seen))))
+                (list ((fn ((t v p) (o y) (o z)) (list v y z)) 'a 'b) seen)))",
+             "((a b nil) (nil a))"),
+        ] {
+            let result = e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
+            crate::assert_value(&result, expected);
+        }
+    }
 
     #[test]
     fn compiled_dispatch_preserves_live_handlers_and_leaves_location_calls_in_bel() {
@@ -5603,7 +5698,7 @@ fn bind_plain_parameters(
 thread_local! { static OPTIONAL_BIND_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
 fn bind_simple_optional(pattern: &Value, arguments: &Value, mut lexical: Value) -> Option<Value> {
-    let names = simple_optional_names(pattern)?;
+    let (names, required) = simple_optional_names(pattern)?;
     let mut values = arguments.clone();
     for (index, name) in names.iter().enumerate() {
         let value = match values {
@@ -5612,7 +5707,7 @@ fn bind_simple_optional(pattern: &Value, arguments: &Value, mut lexical: Value) 
                 values = tail;
                 head
             }
-            Value::Nil if index + 1 == names.len() => Value::Nil,
+            Value::Nil if index >= required => Value::Nil,
             _ => return None,
         };
         lexical = Value::pair(Value::pair(name.clone(), value), lexical);
@@ -5696,6 +5791,87 @@ mod compiled_plain_closure_binding_tests {
             assert!(OPTIONAL_BIND_HITS.with(|hits| hits.get()) > 0, "split uses the optional binder");
         }
         crate::assert_value(&eval(&mut e, "(rbel/integer/to-text (rbel/integer/from-text \"999\"))"), "\"999\"");
+    }
+
+    #[test]
+    fn trailing_optionals_preserve_order_identity_and_fallback() {
+        let parse = |text| crate::Reader::new(text).read_one().unwrap();
+        let params = parse("(x (o y) (o z))");
+        let outer = parse("((y . outer))");
+        let shared = list([symbol("shared")]);
+        let args = list([symbol("first"), shared.clone()]);
+        let bound = bind_simple_optional(&params, &args, outer.clone()).unwrap();
+        crate::assert_value(&bound, "((z) (y shared) (x . first) (y . outer))");
+        assert!(identical(&cdr(&car(&cdr(&bound).unwrap()).unwrap()).unwrap(), &shared));
+        assert!(identical(&cdr(&cdr(&cdr(&bound).unwrap()).unwrap()).unwrap(), &outer));
+        let empty = bind_simple_optional(&parse("((o x) (o y))"), &Value::Nil, Value::Nil).unwrap();
+        crate::assert_value(&empty, "((y) (x))");
+        for args in ["nil", "(a b c d)", "(a . b)", "(a b c . d)"] {
+            assert!(bind_simple_optional(&params, &parse(args), Value::Nil).is_none(), "{args}");
+        }
+        for params in [
+            "(x (o y) (o z nil))", "(x (o y) (t z pair))", "(x (o y) (o (z)))",
+            "(x (o y) (o t))", "(x (o y) (o apply))", "(x (o y) (o))",
+            "(x (o y) z (o w))", "(x (o y) (o z) . rest)", "(x (o y) (o z . expr))",
+        ] {
+            assert!(simple_optional_names(&parse(params)).is_none(), "{params}");
+        }
+        let Value::Pair(last) = cdr(&cdr(&params).unwrap()).unwrap() else { unreachable!() };
+        last.borrow_mut().1 = params.clone();
+        assert!(simple_optional_names(&params).is_none());
+        last.borrow_mut().1 = Value::Nil;
+    }
+
+    #[test]
+    fn trailing_optionals_observe_live_defaults_and_argument_count() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let eval = |e: &mut Evaluator, text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
+        if e.trusted_bundled_dependencies_current() {
+            let parse = |text| crate::Reader::new(text).read_one().unwrap();
+            let call = [
+                parse("(lit clo nil (x (o y) (o z)) z)"), parse("(one two)"),
+                Value::Nil, Value::Nil, Value::Nil, list([Value::Nil, e.globals["globe"].clone()]),
+            ];
+            let Some(Step::Call(target, args)) = try_dispatch_applylit(&mut e, &call).unwrap()
+                else { panic!("expected a literal handoff") };
+            assert!(identical(&target, &e.globals["applyclo"]));
+            OPTIONAL_BIND_HITS.with(|hits| hits.set(0));
+            assert!(try_plain_closure_binding(&mut e, &args).unwrap().is_some());
+            assert_eq!(OPTIONAL_BIND_HITS.with(|hits| hits.get()), 1);
+        }
+        for (form, expected) in [
+            ("((fn (x (o y) (o z)) (list x y z)) 'one)", "(one nil nil)"),
+            ("((fn (x (o y) (o z)) (list x y z)) 'one 'two)", "(one two nil)"),
+            ("((fn (x (o y) (o z)) (list x y z)) 'one nil 'three)", "(one nil three)"),
+            ("((fn (x (o x) (o x)) x) 'one 'two 'three)", "three"),
+            ("((fn (x (o x) (o x)) x) 'one 'two)", "nil"),
+            ("(eif e ((fn (x (o y) (o z)) x)) e nil)", "underargs"),
+            ("(eif e ((fn (x (o y) (o z)) x) 'a 'b 'c 'd) e nil)", "overargs"),
+            ("(let shared (list 'v) (id shared ((fn ((o x) (o y)) y) nil shared)))", "t"),
+            ("(dyn z 'live ((fn (x (o y) (o z)) z) 'a))", "live"),
+            ("(let tail (list 'rest) (id tail (apply (fn ((o x) (o y) . r) r) 'a 'b tail)))", "t"),
+            ("(let events (list nil) (let f (fn ((o a) (o b (xar events 'ran))) b)
+                 (list (f nil nil) (car events) (do (f) (car events)))))", "(nil nil ran)"),
+            ("(let final (list 'o 'z)
+                 (let f (list 'lit 'clo nil (list 'x (list 'o 'y) final) 'z)
+                   (list (f 'a) (do (xdr (cdr final) (list (list 'quote 'changed))) (f 'a))
+                         (f 'a 'b 'supplied))))", "(nil changed supplied)"),
+        ] {
+            crate::assert_value(&eval(&mut e, form), expected);
+        }
+    }
+
+    #[test]
+    fn trailing_optionals_leave_pending_threads_in_control() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = crate::Reader::new(
+            "(let args (list 'first 'second 'before)
+               (let worker (fu (s r m)
+                    (let changed (xar (cddr args) 'after) (mev s r m)))
+                 (let other (list (list (list worker) nil))
+                   (applylit '(lit clo nil (x (o y) (o z)) z) args nil nil nil (list other globe)))))"
+        ).read_one().unwrap();
+        crate::assert_value(&e.runtime_form(form).unwrap(), "after");
     }
 
     #[test]
