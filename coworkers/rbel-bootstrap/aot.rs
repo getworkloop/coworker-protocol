@@ -7075,6 +7075,38 @@ mod quoted_templates_probe_tests {
     use super::*;
 
     #[test]
+    fn compiled_templates_observe_aliased_constructor_helpers() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for (name, operands, helper, replacement, expected) in [
+            ("atomic", "((quote body))", "spa", "(quote (edited))", "(bind lock t edited)"),
+            ("push", "((quote inserted) destination)", "uvar", "(quote alias)",
+             "(let alias (quote inserted) (zap (fn (_) (cons alias _)) destination))"),
+        ] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let globe = e.globals["rbel/printer-globe"].clone();
+            let descriptor = super::super::super::value_for(&symbol(name), globe.clone()).unwrap();
+            let [_, _, target] = fixed_fields(&descriptor).unwrap();
+            let source = super::super::super::value_for(&symbol(helper), globe).unwrap();
+            let body_cell = literal_at(source, "dddd").unwrap();
+            let read = |source| crate::Reader::new(source).read_one().unwrap();
+            let args = [target, read(operands), Value::Nil, Value::Nil, Value::Nil,
+                        list([Value::Nil, e.globals["globe"].clone()])];
+            assert!(try_binding_template(&mut e, &args).is_some());
+            let saved = e.binding_template.take();
+            let old = e.runtime_call("applyf", args.to_vec()).unwrap();
+            e.binding_template = saved;
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            peer.runtime_call("xar", vec![body_cell, read(replacement)]).unwrap();
+            let actual = e.runtime_call("applyf", args.to_vec()).unwrap();
+            let _saved = e.binding_template.take();
+            let normal = e.runtime_call("applyf", args.to_vec()).unwrap();
+            assert!(same_syntax(&normal, &read(expected)), "ordinary {helper}");
+            assert!(!same_syntax(&old, &normal));
+            assert!(same_syntax(&actual, &normal), "compiled {helper}");
+        }
+    }
+
+    #[test]
     fn quoted_template_compiler_matches_the_live_macro_transformers() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let binding = evaluator.binding_template.as_ref().expect("trusted syntax compiler");
@@ -7358,6 +7390,60 @@ fn source_template_address(value: &Value) -> Option<usize> {
 #[cfg(all(test, rbel_startup_images))]
 mod source_template_tests {
     use super::*;
+
+    #[test]
+    fn compiled_templates_observe_shared_body_edits_with_pending_revisions() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut missed = Vec::new();
+        for (name, text) in [
+            ("letu", "(v x)"),
+            ("case", "(value a (quote first) b (quote second) (quote default))"),
+            ("zap", "(append (cdr cell) (quote (tail)))"),
+            ("bind", "(lock (quote t) (quote body))"),
+            ("atomic", "((quote body))"),
+            ("push", "((quote insertion) cell)"),
+            ("pull", "((quote removal) cell (quote comparison))"),
+            ("from", "((quote name) (quote body))"),
+            ("to", "((quote name) (quote body))"),
+            ("withfile", "(stream (quote name) (quote in) (quote body))"),
+            ("accum", "(collect (quote body))"),
+            ("poll", "((quote expr) (quote predicate))"),
+            ("drain", "((quote expr))"),
+            ("rfn", "(recur (x) (quote return))"),
+        ] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let globe = e.globals["rbel/printer-globe"].clone();
+            let descriptor = super::super::super::value_for(&symbol(name), globe).unwrap();
+            let [_, _, target] = fixed_fields(&descriptor).unwrap();
+            let body_cell = literal_at(target.clone(), "dddd").unwrap();
+            let operands = crate::Reader::new(text).read_one().unwrap();
+            let args = [target, operands, Value::Nil, Value::Nil, Value::Nil,
+                        list([Value::Nil, e.globals["globe"].clone()])];
+            assert!(try_binding_template(&mut e, &args).is_some(), "first {name}");
+            let first = e.runtime_call("applyf", args.to_vec()).unwrap();
+            let before = e.expansion_revision;
+            e.runtime_call("xar", vec![list([symbol("data")]), symbol("updated")]).unwrap();
+            assert_eq!(e.expansion_revision, before + 1);
+            assert!(try_binding_template(&mut e, &args).is_some(), "ordinary write {name}");
+            assert_eq!(e.expansion_revision, before + 1);
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let quoted = list([symbol("edited"), symbol(name)]);
+            assert!(!identical(&first, &quoted));
+            peer.runtime_call("xar", vec![body_cell, list([symbol("quote"), quoted.clone()])]).unwrap();
+            assert_eq!(e.expansion_revision, before + 1);
+            let actual = e.runtime_call("applyf", args.to_vec()).unwrap();
+            let saved = e.binding_template.take();
+            let normal = e.runtime_call("applyf", args.to_vec()).unwrap();
+            e.binding_template = saved;
+            assert!(identical(&normal, &quoted), "ordinary {name}");
+            if !identical(&actual, &normal) { missed.push(name); }
+            e.activate_bundled_compiler(false);
+            assert!(try_binding_template(&mut e, &args).is_none(), "reattached {name}");
+            assert!(identical(&e.runtime_call("applyf", args.to_vec()).unwrap(), &quoted),
+                    "reattached result {name}");
+        }
+        assert!(missed.is_empty(), "stale expansion for {missed:?}");
+    }
 
     #[test]
     fn compiled_source_templates_preserve_original_expansion_identities() {

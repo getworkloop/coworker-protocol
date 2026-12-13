@@ -7550,3 +7550,37 @@ the full suite, frozen reference, caller repeats, CI and all
 other protocol checks. Defer the separate map, membership and
 selector experiments. Their coverage measurements are promising,
 but no speed decision has been made.
+
+### December 13. Reject the first linked build and repair stale macro bodies
+
+[First measurements](results/json-linked-223/first-224/review.md)
+of 2814b0b6 on M4 Max AC improved full decoding by 47.21% and plain
+by 47.24%. Ten of ten confirmation pairs won. Correctness and CI
+passed, but the repeat after sorting by length flagged a sibling
+case. Formatting a prepared multiline narration added 4.375 µs
+(+15.60%). This blocks the candidate. Replays of the same document
+at matched directory lengths 8 and 40 showed +9.62% and −8.16%
+against #223 and +4.13% and −3.73% against #213. Retain the initial
+block. The sensitivity to placement warrants rechecking the entire
+document with fresh binaries.
+
+An additional test confirmed a stale expansion on both the first
+linked head and unchanged #223. After another evaluator changed
+a live transformer body, all 14 compiled templates could return the
+old expansion. The helper test also failed on spa. Check the existing
+shared compiled-source write count before admitting a binding
+template. Retain the actual source, untouched data writes, quote
+identity and reattachment checks. All five targeted comparisons
+passed with the repair, including the spa and uvar helper changes.
+An earlier scratch probe missed its requested filters. Discard that probe and use only the rerun that
+verified every patch and filter.
+
+The dispatch worker owns the template repair. The compiler worker
+checks closure lowering and the traversal worker checks live aliases
+on separate future candidates. The coordinator repeats the exact
+linked build with the guard and tests under the original M4 policy,
+including #223, frozen #213, early repeats, 62 extra expressions,
+all previous caller runs, CI and the complete checked Wasm response.
+Keep the 25% full and 10% one-field estimates. Measure the incremental
+guard on the Studio. The separate [component comparisons](results/json-linked-223/discovery/arc45-summary.tsv)
+won all five pairs for each individual change against main.

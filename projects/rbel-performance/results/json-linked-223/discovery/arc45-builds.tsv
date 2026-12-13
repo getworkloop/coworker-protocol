@@ -1,0 +1,8 @@
+variant	tree	standard_sha256	tests	changes_in_order
+limits	0b853dfa868c1ce9f415af5c49728b17ca68f643	fcb0444c3ba64fe73b2f26d5630f52bd6e7cca5237ea9d43a89a6f660c968012	150	limits-2.patch, limits-supplement-1.patch
+without	b0d4778f1d4b68f2113f833c28e5e2b3adf599ec	3a1471bfae0f9fa2df5520b5b2f70361cb9814abe1b1cd60574f9ff532348521	156	slots-after-projection-v3.patch, bounded-after-projection-only-v4.patch, controls-groups.patch
+slots	55d250c629d8e88e9a53469eeff68f04dea4bc86	e7355dc939ea96a5e6b1ed8536173241322bf74a0fb520b030df853abb9ca489	160	slots-after-projection-v3.patch, slots-limits-2.patch, slots-limits-supplement-1.patch, controls-groups.patch
+cases	09d1094e739ce3559bc404de0561c56f8127b6bb	e5b7b86a8efa8163914d443177fc64ab65c32520841f8749118886048844de06	151	case.patch, case-peer.patch
+unary	571bfd2bbda5eda0e10e6557e141d7e12cf3996d	58cc417c74107380826dda5f46394f581e7cd2d61295b7cc50bfbb77aa080e4c	150	unary-5657b32.patch, unary-peer.patch, v1-to-u.patch
+handoff	7b0d7fd583fffb51c141df7eec6e81a10f087c72	33815156556968fbb1008a3ae4b4d9e2a3b8f534cc0948990340e72b66efb715	156	handoff.patch, handoff-peer.patch, guarded-functions.patch, list-handoff-test.patch
+arith	dd75e43222c2b1309dd71897cf921dbb4149c460	378ecb4ce2f1c703e65eb35a545e03ea0233306c43304f4da8f3f8c85b835909	142	recurrence-v2-9e791c8.patch, counted-5657-v1.patch, counted-supplement-hot6-all.patch
