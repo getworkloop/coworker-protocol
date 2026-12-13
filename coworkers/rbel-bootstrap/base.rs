@@ -4056,3 +4056,60 @@ fn image_let_tracks_the_compiled_function_expander() {
     let direct = e.runtime_form(form).unwrap();
     assert!(identical(&direct, &ordinary), "restored let must preserve compiled expansion");
 }
+
+#[cfg(all(test, rbel_startup_images))]
+mod cursor_peer_order {
+    use super::*;
+
+    // A shared VM template reuses its primitive target at the same
+    // expansion revision. Warm Id in the peer, then observe which primitive
+    // runs in the evaluator whose own registry still has Join.
+    fn observe(source: &str, expected: &str, peer_revision: u64) -> (u64, &'static str) {
+        let read = |s: &str| crate::Reader::new(s).read_one().unwrap();
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let template = e.runtime_form(read("(rbel-closure nil ((lit prim join) t nil))")).unwrap();
+        let registry = Value::pair(Value::pair(symbol("join"), Value::Primitive(Primitive::Id)),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        for _ in 1..peer_revision {
+            peer.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+        }
+        let run = |vm: &mut Evaluator| vm.call(template.clone(), vec![], &Scope::default(), 0).unwrap();
+        assert_eq!(e.expansion_revision, 0);
+        assert_eq!(peer.expansion_revision, peer_revision);
+        assert!(matches!(run(&mut peer), Value::Nil));
+        let answer = e.evaluate_bel(read(source)).unwrap();
+        crate::assert_value(&answer, expected);
+        let revision = e.expansion_revision;
+        let result = run(&mut e);
+        let observed = if matches!(result, Value::Nil) { "nil" } else {
+            crate::assert_value(&result, "(t)");
+            "(t)"
+        };
+        (revision, observed)
+    }
+
+    #[test]
+    fn order_while_peer() {
+        for (items, expected, writes, peer) in [
+            ("()", "nil", 0, 2),
+            ("(a)", "(a)", 2, 2),
+            ("(a b)", "(b a)", 4, 2),
+            ("(a b)", "(b a)", 4, 4),
+        ] {
+            // An equivalent two-operand if keeps the control on the public path.
+            let eval = |expr: &str| observe(&format!(
+                "(withs (xs '{items} out nil)
+                   (while xs
+                     (let (x rest) (list (car xs) (cdr xs))
+                       (set out {expr})
+                       (set xs rest)))
+                   out)"
+            ), expected, peer);
+            let reference = eval("(if t (join x out))");
+            assert_eq!(reference.0, writes);
+            assert_eq!(eval("(join x out)"), reference, "items={items} peer={peer}");
+        }
+    }
+}

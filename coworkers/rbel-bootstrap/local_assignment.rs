@@ -27,6 +27,18 @@ struct Callback {
 }
 
 impl Cursor {
+    // Shared templates can observe each write's expansion revision.
+    // Finish every fallible check before replaying the original order.
+    fn commit(self, evaluator: &mut Evaluator, writes: Vec<(Value, Option<Value>)>) {
+        let [left, right] = self.cells;
+        for (vx, vy) in writes {
+            Primitive::Xdr.call(evaluator, &[left.clone(), vx]).expect("checked lexical cell");
+            if let Some(vy) = vy {
+                Primitive::Xdr.call(evaluator, &[right.clone(), vy]).expect("checked lexical cell");
+            }
+        }
+    }
+
     // Shadowing the two cells is sound only if the program cannot reach
     // their *old* values by another path, e.g. a saved scope, where or
     // a closure body alias. Scan incoming data and each live source once.
@@ -199,15 +211,7 @@ impl Evaluator {
             writes.push((vx, vy));
         }
 
-        // Shared templates can observe each write's expansion revision.
-        // Finish every fallible check before replaying the original order.
-        let [left, right] = fold.cursor.take()?.cells;
-        for (vx, vy) in writes {
-            Primitive::Xdr.call(fold.evaluator, &[left.clone(), vx]).expect("checked lexical cell");
-            if let Some(vy) = vy {
-                Primitive::Xdr.call(fold.evaluator, &[right.clone(), vy]).expect("checked lexical cell");
-            }
-        }
+        fold.cursor.take()?.commit(fold.evaluator, writes);
         #[cfg(test)] MAPPED.set(MAPPED.get() + answers.len());
         Some(list(answers))
     }
@@ -232,18 +236,12 @@ impl Evaluator {
         let (mut cursor, mut slots) = self.local_cursor(lexical, stack, &globe, &x, Some(&y))?;
         cursor.disjoint(operands)?;
         let mut fold = Fold { evaluator: self, globe: &globe, fuel: 64, cursor: Some(cursor) };
-        for iteration in 0..4096 {
+        let mut writes = Vec::new();
+        for _ in 0..4096 {
             fold.fuel = 64;
             if matches!(fold.form(&condition, &slots, 16)?, Value::Nil) {
-                if iteration != 0 {
-                    let [left, right] = fold.cursor.take()?.cells;
-                    let (vx, vy) = (slots.get(&x)?.clone(), slots.get(&y)?.clone());
-                    // Both targets are checked pairs. No more decisions,
-                    // callbacks or fallible reads after the first write.
-                    Primitive::Xdr.call(fold.evaluator, &[left, vx]).expect("checked lexical cell");
-                    Primitive::Xdr.call(fold.evaluator, &[right, vy]).expect("checked lexical cell");
-                    #[cfg(test)] ITERATIONS.set(ITERATIONS.get() + iteration);
-                }
+                #[cfg(test)] ITERATIONS.set(ITERATIONS.get() + writes.len());
+                fold.cursor.take()?.commit(fold.evaluator, writes);
                 return Some(Value::Nil);
             }
             let [head, rest] = fields(&fold.form(&subject, &slots, 16)?)?;
@@ -253,8 +251,9 @@ impl Evaluator {
             let vx = fold.form(&next_x, &nested, 16)?;
             nested.insert(x.clone(), vx.clone());
             let vy = fold.form(&next_y, &nested, 16)?;
-            slots.insert(x.clone(), vx);
-            slots.insert(y.clone(), vy);
+            slots.insert(x.clone(), vx.clone());
+            slots.insert(y.clone(), vy.clone());
+            writes.push((vx, Some(vy)));
         }
         None
     }
@@ -494,6 +493,31 @@ mod tests {
             assert_eq!(ITERATIONS.get(), 3);
             assert_eq!(PROOFS.get(), 3);
             assert_eq!(REUSES.get(), 0);
+        }
+    }
+
+    #[test]
+    fn cursor_loop_preserves_every_write_and_replays_late_failure_once() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for (items, expected, writes, iterations) in [
+            ("nil", "(nil nil nil)", 0, 0),
+            ("((a))", "(nil (a) nil)", 2, 1),
+            ("((a) (b))", "(nil (b a) nil)", 4, 2),
+            ("((a) bad)", "(caught (a) (bad))", 2, 0),
+        ] {
+            let (result, actual) = run_counted(&mut e, &format!(
+                "(withs (xs '{items} out nil)
+                   (list (onerr 'caught
+                           (while xs
+                             (let (item tail) (list (car xs) (cdr xs))
+                               (set out (join (car item) out))
+                               (set xs tail))))
+                         out xs))"));
+            crate::assert_value(&result, expected);
+            assert_eq!(actual, writes, "{items}");
+            if std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+                assert_eq!(ITERATIONS.get(), iterations, "{items}");
+            }
         }
     }
 
