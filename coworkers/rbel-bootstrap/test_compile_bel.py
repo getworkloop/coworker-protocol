@@ -10,20 +10,6 @@ import compile_bel
 from compile_bel import lower_symbol_tree_scan, parse, tokens
 
 
-class PairedRestTests(unittest.TestCase):
-    def test_preserve_the_rest_list_when_the_helper_observes_it(self):
-        name, params, body = next(row for row in compile_bel.read_defs() if row[0] == "bootstrap-expand-if")
-        def emit(form):
-            return "\n".join(compile_bel.Lower(name, params).render(form))
-        self.assertIn("args.chunks_exact(2)", emit(body))
-        self.assertNotIn("list(args.iter().cloned())", emit(body))
-        changed = [*body[:3], [*body[3][:2], params, body[3][3]]]
-        self.assertNotIn("args.chunks_exact(2)", emit(changed))
-        self.assertIn("list(args.iter().cloned())", emit(changed))
-        changed = [*body[:2], "t", body[3]]
-        self.assertNotIn("args.chunks_exact(2)", emit(changed))
-
-
 class UnaryReadTests(unittest.TestCase):
     def test_requires_pure_bounded_fixed_arity(self):
         source = lambda text: parse(iter(tokens(text)))

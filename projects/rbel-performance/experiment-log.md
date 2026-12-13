@@ -7829,3 +7829,56 @@ Dispatch will count the remaining symbol operations and exits on the
 combined stack. Use the Studio for these diagnostics. A procedure that
 leaves fewer public calls on the long numeric suffixes could remove
 10–20% of the full response with little effect on a single field.
+
+### December 13. Reject e52e39aa and isolate generated list calls
+
+The first #225 trial passed 248 targeted, 92 focused and four
+compilation-disabled checks. With 4.68% median absolute A/A variation
+the single-pair floor was 9.36%. Screening gained 11.35% (5/5), then
+confirmation 8.76% (8/10, 4.108 ms saved). This failed. The runner
+stopped before the suite and has no regression documents for
+`--retry-of`. Preserve the original data. The additional 65-case
+location probes found material flags for the integer roundtrip of
+999 (+10.67%, 92.521 µs against #224 at length 40), list traversal
+at 32 (+10.50%, 1,152.5 ns against #213 at length 8) and 16
+(+10.03%, 590 ns against #213 at length 40). Hold this revision.
+
+The M4 also had substantial background load. The same integer
+workload in the earlier separate builds was faster for both
+components and both path lengths. Test the traversal worker's
+selected-field recurrence on #224 alone, on the traversal arm and
+with the combined changes. Use the same M4 binaries and matched
+lengths for all siblings in the micro document. Check the surviving
+build against both references before any fresh acceptance. Expect
+at least 50% on the list walk, unchanged integer behavior and little
+direct effect on either full or one-field JSON. The two-list and
+recursive terminal paths must still preserve the live tail, including
+effects, opaque inputs and replacement. Do not assume an unrelated
+integer effect is repaired by a list change.
+
+Use the documented grouping method once on a new surviving revision, keeping the prior failure. Each new group contains three fresh alternating process pairs. Use the median paired change within each group. Calibrate with five new identical-build groups, then require at least four wins in five screening groups and eight in ten fresh confirmation groups with locations swapped. Both stages must meet the greater of 2% and twice the median absolute grouped A/A change rounded up to 0.01 percentage point. Keep all other inputs, correctness checks, caller review, CI and regression requirements unchanged.
+
+### December 13. Advance the smaller traversal and recurrence change
+
+The [separated M4 builds](results/json-continuations-224/first-225/review.md)
+exclude the combined cold constructor and lowering changes. That
+combination cleared the original flags with the new tail recurrence,
+but added 10.37% and 6.021 µs in the random caller at length 40
+against #224. Two-list map also added 11.91% and 959 ns against
+#213 at length 8. Remove the call series. All 65 cases with
+traversal and recurrence alone cleared the material thresholds
+at both lengths against both references. The integer roundtrip of
+999 improved 1.98% and 3.54% against #224. Check eight-cell append
+again over 8,000 calls after its +229 and +166.5 ns frozen flags.
+
+Select `44d90389` on def60fb2. On the Studio the [smaller build](results/json-continuations-224/discovery/arc109-summary.tsv)
+passed 39 focused checks. The full decode moved 72.129 to 64.490 ms,
+a 10.35% gain in all five pairs. The 32-item walk improved 90.90%.
+All eight final public terminal checks matched across four builds.
+The real three-cdr expression replaced an unbound cdddr in the
+first attempt. Retain the common error. The registry and private
+selector [trial](results/json-continuations-224/discovery/arc107-summary.tsv)
+did not advance. Combined they won only 2/5 pairs under drifting
+standard-build timings. Recheck the earlier flags and run the
+predeclared grouped primary, all callers, live and cross-target
+checks and fresh CI on the smaller candidate.

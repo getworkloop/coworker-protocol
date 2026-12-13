@@ -54,7 +54,7 @@ improved the complete response 45.85% against that baseline, with
 difference between a counted event and a measurable time saving.
 They are independent of the acceptance run.
 
-## Selecting the combined trial
+## First combined trial
 
 The [three Studio builds](discovery/arc104-builds.tsv) have the same
 runtime trees as the M4 exploratory builds. The table reports
@@ -86,3 +86,14 @@ and all four outputs in order, clean main, traversal only, calls only and
 combined. Two initial expected strings printed repeated tails twice.
 All four builds printed the same sharing labels for these aliases.
 Keep that stronger output check in native and Wasm parity.
+
+## Smaller trial after isolation
+
+The [first M4 review](first-225/review.md) explains why the larger
+trial was rejected, including the timing failure and caller flags.
+The [fresh Studio comparisons](discovery/arc109-summary.tsv)
+use the same runtime sources as the M4 isolation. The traversal
+plus tail recurrence variant (walktail) passed 39 focused checks,
+saved 10.35% on full decode and 90.90% on the 32-item walk in five
+alternating pairs. Keep cold constructors and expression reuse out
+of this version. Check native and Wasm again on the exact commit.

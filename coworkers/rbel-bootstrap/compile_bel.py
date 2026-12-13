@@ -882,32 +882,6 @@ class Lower:
                 f"fn {name}_predicate(evaluator: &Evaluator, input: &Value) -> Result<bool> {{",
                 *body, "}", ""]
 
-    def paired_rest_constructor(self, form):
-        # The rest spine is fresh and only read by car, cdr and nil tests.
-        # A final atom is returned as-is. Construct result cells from right
-        # to left while retaining the original operator and operand values.
-        rest = self.rest
-        if rest is None or rest in {"id", "nil", "car", "cdr", "join", "rbel-host-call", "rbel-branch"}:
-            return None
-        prefix = ["cdr", ["lit", ".", "rbel-branch"]]
-        tail = ["cdr", rest]
-        remaining = ["cdr", tail]
-        recur = ["rbel-host-call", self.name, remaining]
-        join = ["join", prefix, ["join", ["car", rest],
-            ["join", ["car", tail], ["join", recur, "nil"]]]]
-        expected = ["rbel-branch", ["id", rest, "nil"], "nil",
-            ["rbel-branch", ["id", tail, "nil"], ["car", rest], join]]
-        if form != expected:
-            return None
-        return [
-            "    let pairs = args.chunks_exact(2);",
-            "    let mut result = pairs.remainder().first().cloned().unwrap_or(Value::Nil);",
-            "    for pair in pairs.rev() {",
-            f"        result = list([{constant(prefix[1][2])}, pair[0].clone(), pair[1].clone(), result]);",
-            "    }",
-            "    Ok(result)",
-        ]
-
     def render(self, form, predicate=False, destructured=False):
         self.predicate = predicate
         self.paths = dict(string_paths(form))
@@ -939,8 +913,6 @@ class Lower:
         out = ["#[allow(unused_variables, unused_mut, unused_parens, clippy::never_loop)]",
                f"fn {name}(evaluator: &mut Evaluator, args: &[Value]) -> Result<{result_type}> {{"]
         if self.rest is not None:
-            if paired := self.paired_rest_constructor(form):
-                return out + paired + ["}", ""]
             function = call_name(self.name)
             out.extend([
                 f"    {function}_rest(evaluator, list(args.iter().cloned()))",
