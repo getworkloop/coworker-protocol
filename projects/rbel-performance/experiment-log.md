@@ -8133,3 +8133,69 @@ CI to the combined revision, including live branch and closed
 predicate checks. Expect 15–25% on full decode and 0–8% on one field.
 Record synthetic costs and inspect the actual calling operations
 before deciding. No correctness or acceptance criterion changes.
+
+## 2026-12-13 · Compile through real constructors and reduce redundant walks
+
+[PR #226](https://github.com/getworkloop/coworker-protocol/pull/226)
+passed M4 acceptance on the exact tree merged as
+`0894e64784a8951dc9c5096879be98a4f31fe994`. Full decode saved 9.215 ms
+(24.07%) with 5/5 and 10/10 groups. All original controls improved.
+The local pipeline retained all met targets. One attempt stopped before
+timing when a warning shared a result line. The complete unchanged rerun,
+CI and the caller review passed. Retain the 124 µs stress cost across
+8,000 end tests against #213. The one- and eight-element public maps
+were 7.10% and 6.68% slower against #213 and 1.00% and 1.32% slower
+against #225. Actual folds and repeated get callers improved against
+#213. No material caller loss was demonstrated. Requested the independent
+review after the five merges from #222 through #226.
+
+Use this new pin. The coordinator keeps acceptance serialized on M4 Max
+and independent standard discovery on the Studio. The compiler worker
+studies linked searches, closures and private continuations. The traversal
+worker studies repeated source and identity-table reads. The dispatch
+worker studies constructor splices, pending work and expression delivery.
+The independent reviewer temporarily occupies one worker position.
+
+First isolate the existing optional-compiler issue where an unmatched
+helper or marker tail can be walked before the finite shape is checked.
+A finite peer-edit probe reproduced these walks on #225 and #226.
+Normal and compiler-disabled calls and the frame plan removed for control
+preserved visible results in the finite examples. Validate rejection,
+restoration, identity and bounded traversal independently. Keep the real
+source and marker cells. Compare the fix against main before the speed
+trials.
+
+Expect 8–16% on full decode from the guarded constructor and rest work
+and a further 2–8% from removing repeated walks and forwarding across
+operations. Check the full public result first, then the original small
+cases, one-byte read, scaling, strings and plain response. Separate
+diagnostic counts and discovery from reference acceptance. Require
+a fresh candidate, seven alternating pairs per group, five A/A groups,
+a floor of at least 2% and twice noise, 4/5 and 8/10 wins, both
+same-host references, full suite, affected callers and locations,
+native and Wasm, and mandatory CI.
+
+### #226 refresh, independent review and next selection
+
+See [measurements, tests and profile](results/json-forwarding-226/README.md).
+The reviewer found all 61 clean medians higher than in acceptance.
+Repeat all six documents at both placements. The combined differences
+on matching trees were below 5% in absolute value. The two-property
+flag against #225 also cleared on repeat. Keep the original five
+fresh readings. Full decode measured 31.199625 ms, plain 32.045250 ms
+and one field 1.454112 ms. The Studio standard build measured 46.066583 ms
+on full decode in a separate series. Prioritize the private call path,
+real constructors and return frames, and repeated source walks.
+
+The finite reattachment repair was neutral in ten paired M4 repeats
+on full decode after losing the five-pair screen. Keep it to avoid
+walking unmatched source. On the repaired baseline the constructor
+arm improved full decode by 7.57%. With linked searches, validated
+source paths and operand reuse the improvement was 16.26% and 20.43%
+on full decode and one field. The direct incremental full comparison
+favored the combined build by 4.84% in ten of ten pairs. One-byte
+reads need rechecking. Independent Studio discovery found a 17.63%
+full gain against the repair. Use the combined runtime
+`6cf9c40fff1921d53bd43765cd21635bc40ca896` for fresh M4 acceptance
+on clean #226 and fixed #213. Expect 10–22% on the original full
+response and 8–20% on one field at the predeclared gates above.

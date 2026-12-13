@@ -1,0 +1,681 @@
+STRETCH226 codex-thread-start-decode totals [0, 78175, 113711, 34735, 16729, 7565, 14047, 3073, 4995, 7654, 39174, 15609, 3191, 1842, 13295] starts,vm,leafpairs,eval,done,interpreted,native,source,bind,operand,nested,edits,writes,exit,other-head
+STRETCH226 codex-thread-start-decode form [0, 78175, 113711, 34735, 16729, 7565, 14047, 3073, 4995, 7654, 39174, 15609, 3191, 1842, 13295] ALL
+STRETCH226 codex-thread-start-decode form [0, 5821, 922, 0, 5821, 0, 0, 0, 0, 5821, 0, 0, 0, 0, 0] done  args
+STRETCH226 codex-thread-start-decode form [0, 3622, 0, 0, 3622, 0, 0, 0, 3622, 0, 0, 0, 0, 0, 0] done  branch
+STRETCH226 codex-thread-start-decode form [0, 3200, 50453, 0, 0, 0, 3200, 0, 0, 0, 21797, 7036, 2817, 0, 0] call native mev
+STRETCH226 codex-thread-start-decode form [0, 3072, 0, 0, 0, 0, 0, 3072, 0, 0, 0, 0, 0, 0, 0] source
+STRETCH226 codex-thread-start-decode form [0, 2939, 0, 2939, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  control rbel-branch xxx
+STRETCH226 codex-thread-start-decode form [0, 2147, 0, 2147, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  control let vxx
+STRETCH226 codex-thread-start-decode form [0, 2115, 0, 0, 2115, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] done  end
+STRETCH226 codex-thread-start-decode form [0, 1833, 0, 0, 1833, 0, 0, 0, 0, 1833, 0, 0, 0, 0, 0] done  operator
+STRETCH226 codex-thread-start-decode form [0, 1608, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] indirect
+STRETCH226 codex-thread-start-decode form [0, 1512, 0, 1512, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  atom
+STRETCH226 codex-thread-start-decode form [0, 1419, 0, 0, 0, 0, 1419, 0, 0, 0, 276, 493, 0, 0, 0] call native applyf
+STRETCH226 codex-thread-start-decode form [0, 1374, 0, 0, 1374, 0, 0, 0, 0, 0, 0, 0, 0, 1374, 0] done  macro
+STRETCH226 codex-thread-start-decode form [0, 1373, 0, 0, 1373, 0, 0, 0, 1373, 0, 0, 0, 0, 0, 0] done  let
+STRETCH226 codex-thread-start-decode form [0, 1242, 2935, 0, 0, 0, 1242, 0, 0, 0, 0, 0, 0, 0, 0] call native list
+STRETCH226 codex-thread-start-decode form [0, 1220, 3024, 0, 0, 0, 1220, 0, 0, 0, 15334, 838, 244, 0, 0] call native applylit
+STRETCH226 codex-thread-start-decode form [0, 1176, 0, 1176, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  cached if xxx
+STRETCH226 codex-thread-start-decode form [0, 1169, 369, 1169, 0, 0, 0, 0, 0, 0, 0, 458, 0, 0, 0] eval  control quote a
+STRETCH226 codex-thread-start-decode form [0, 1141, 0, 1141, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  control rbel-closure xx
+STRETCH226 codex-thread-start-decode form [0, 864, 495, 864, 0, 0, 0, 0, 0, 0, 0, 858, 0, 0, 0] eval  control quote v
+STRETCH226 codex-thread-start-decode form [0, 671, 1342, 671, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  macro and xx
+STRETCH226 codex-thread-start-decode form [0, 628, 1464, 628, 0, 0, 0, 0, 0, 0, 0, 628, 0, 0, 0] eval  macro fn xx
+STRETCH226 codex-thread-start-decode form [0, 619, 0, 619, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 619] eval  global id xx
+STRETCH226 codex-thread-start-decode form [0, 531, 0, 531, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  macro and x
+STRETCH226 codex-thread-start-decode form [0, 531, 531, 0, 0, 0, 531, 0, 0, 0, 0, 0, 0, 0, 0] call native anonymous args (if _ _ _…)
+STRETCH226 codex-thread-start-decode form [0, 523, 0, 523, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  (rbel-closure _ _)
+STRETCH226 codex-thread-start-decode form [0, 522, 240, 522, 0, 0, 0, 0, 0, 0, 0, 522, 0, 0, 0] eval  macro if xxx
+STRETCH226 codex-thread-start-decode form [0, 521, 521, 521, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 521] eval  global mev vxv
+STRETCH226 codex-thread-start-decode form [0, 500, 500, 0, 0, 0, 500, 0, 0, 0, 0, 0, 0, 0, 0] call native inwhere
+STRETCH226 codex-thread-start-decode form [0, 500, 0, 500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 500] eval  global inwhere v
+STRETCH226 codex-thread-start-decode form [0, 474, 1422, 474, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  macro and xxx
+STRETCH226 codex-thread-start-decode form [0, 468, 0, 0, 468, 0, 0, 0, 0, 0, 0, 0, 0, 468, 0] done  other
+STRETCH226 codex-thread-start-decode form [0, 460, 4657, 0, 0, 0, 460, 0, 0, 0, 0, 0, 0, 0, 0] call native applyclo
+STRETCH226 codex-thread-start-decode form [0, 438, 0, 438, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  (quote clo)
+STRETCH226 codex-thread-start-decode form [0, 431, 1257, 0, 0, 0, 431, 0, 0, 0, 0, 0, 0, 0, 0] call native reduce
+STRETCH226 codex-thread-start-decode form [0, 422, 1266, 422, 0, 0, 0, 0, 0, 0, 0, 422, 0, 0, 0] eval  macro fn ax
+STRETCH226 codex-thread-start-decode form [0, 420, 0, 0, 0, 0, 420, 0, 0, 0, 0, 0, 0, 0, 0] call native pair
+STRETCH226 codex-thread-start-decode form [0, 413, 826, 0, 0, 413, 0, 0, 0, 0, 0, 0, 0, 0, 0] call interpreted cons
+STRETCH226 codex-thread-start-decode form [0, 413, 0, 413, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 413] eval  global reduce vv
+STRETCH226 codex-thread-start-decode form [0, 408, 0, 408, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  cached if xxxxx
+STRETCH226 codex-thread-start-decode form [0, 390, 0, 390, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  control rbel-branch vxx
+STRETCH226 codex-thread-start-decode form [0, 385, 0, 385, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  control rbel-branch xxa
+STRETCH226 codex-thread-start-decode form [0, 381, 0, 381, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  control rbel-branch xax
+STRETCH226 codex-thread-start-decode form [0, 364, 0, 0, 0, 0, 364, 0, 0, 0, 0, 0, 0, 0, 0] call native get
+STRETCH226 codex-thread-start-decode form [0, 363, 0, 363, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 363] eval  global car x
+STRETCH226 codex-thread-start-decode form [0, 362, 0, 362, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 362] eval  global car v
+STRETCH226 codex-thread-start-decode form [0, 355, 0, 355, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 355] eval  global caddr v
+STRETCH226 codex-thread-start-decode form [0, 355, 0, 0, 0, 355, 0, 0, 0, 0, 0, 0, 0, 0, 0] call interpreted srden
+STRETCH226 codex-thread-start-decode form [0, 352, 3036, 352, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  macro and xxxxxx
+STRETCH226 codex-thread-start-decode form [0, 350, 0, 350, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 350] eval  global id vx
+STRETCH226 codex-thread-start-decode form [0, 344, 0, 344, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 344] eval  local f x
+STRETCH226 codex-thread-start-decode form [0, 328, 742, 0, 0, 0, 328, 0, 0, 0, 0, 0, 0, 0, 0] call native anonymous args (if _ nil _…)
+STRETCH226 codex-thread-start-decode form [0, 323, 0, 0, 0, 323, 0, 0, 0, 0, 0, 0, 0, 0, 0] call program anonymous (rbel-compiled-discard) (rbel-branch rbel-compiled-discard rbel-compiled-discard _)
+STRETCH226 codex-thread-start-decode form [0, 308, 634, 0, 0, 0, 308, 0, 0, 0, 0, 0, 0, 0, 0] call native rbel/reference-evcall2
+STRETCH226 codex-thread-start-decode form [0, 308, 1631, 0, 0, 0, 308, 0, 0, 0, 0, 0, 0, 0, 0] call native evcall2
+STRETCH226 codex-thread-start-decode form [0, 301, 0, 301, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  (fn _ _)
+STRETCH226 codex-thread-start-decode form [0, 267, 572, 267, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 267] eval  global mev xvv
+STRETCH226 codex-thread-start-decode form [0, 264, 0, 264, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  cached if vxx
+STRETCH226 codex-thread-start-decode form [0, 252, 0, 252, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  (quote #0)
+STRETCH226 codex-thread-start-decode form [0, 251, 0, 0, 0, 251, 0, 0, 0, 0, 0, 0, 0, 0, 0] call interpreted anonymous nil (rbel-closure _ _)
+STRETCH226 codex-thread-start-decode form [0, 250, 0, 250, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 250] eval  global list xvv
+STRETCH226 codex-thread-start-decode form [0, 248, 0, 248, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 248] eval  global list xa
+STRETCH226 codex-thread-start-decode form [0, 242, 0, 0, 0, 0, 242, 0, 0, 0, 0, 0, 0, 0, 0] call native no
+STRETCH226 codex-thread-start-decode form [0, 238, 0, 0, 0, 238, 0, 0, 0, 0, 0, 0, 0, 0, 0] call interpreted anonymous (parameters body) (list _ _)
+STRETCH226 codex-thread-start-decode form [0, 238, 0, 238, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 238] eval  global fu xx
+STRETCH226 codex-thread-start-decode form [0, 238, 0, 238, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 238] eval  global list xx
+STRETCH226 codex-thread-start-decode form [0, 238, 0, 0, 0, 238, 0, 0, 0, 0, 0, 0, 0, 0, 0] call interpreted future-frame
+STRETCH226 codex-thread-start-decode form [0, 238, 0, 238, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 238] eval  global list vxv
+STRETCH226 codex-thread-start-decode form [0, 238, 0, 238, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 238] eval  global future-frame x
+STRETCH226 codex-thread-start-decode form [0, 234, 0, 0, 0, 234, 0, 0, 0, 0, 0, 0, 0, 0, 0] call interpreted bootstrap-apply-arguments
+STRETCH226 codex-thread-start-decode form [0, 234, 0, 0, 0, 234, 0, 0, 0, 0, 0, 0, 0, 0, 0] call interpreted bootstrap-expand-apply
+STRETCH226 codex-thread-start-decode form [0, 234, 234, 234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 234] eval  global bootstrap-apply-arguments x
+STRETCH226 codex-thread-start-decode form [0, 234, 0, 234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 234] eval  global bootstrap-apply-form vx
+STRETCH226 codex-thread-start-decode form [0, 233, 864, 0, 0, 0, 233, 0, 0, 0, 0, 0, 0, 0, 0] call native applym
+STRETCH226 codex-thread-start-decode form [0, 224, 0, 224, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 224] eval  global get vvv
+STRETCH226 codex-thread-start-decode form [0, 221, 0, 0, 0, 221, 0, 0, 0, 0, 0, 0, 0, 0, 0] call interpreted bootstrap-and
+STRETCH226 codex-thread-start-decode form [0, 220, 0, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 220] eval  global pair x
+STRETCH226 codex-thread-start-decode form [0, 219, 0, 0, 0, 219, 0, 0, 0, 0, 0, 0, 0, 0, 0] call interpreted applyprim
+STRETCH226 codex-thread-start-decode form [0, 219, 98, 219, 0, 0, 0, 0, 0, 0, 317, 20, 0, 0, 219] eval  global rbel/primitive-result xv
+STRETCH226 codex-thread-start-decode form [0, 215, 0, 215, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 215] eval  global join xx
+STRETCH226 codex-thread-start-decode form [0, 215, 0, 0, 0, 215, 0, 0, 0, 0, 0, 0, 0, 0, 0] call interpreted bootstrap-case-thunks
+STRETCH226 codex-thread-start-decode pair [1437, 39174, 76240, 16158, 6354, 2833, 10162, 3072, 2287, 3546, 38990, 10873, 3066, 1479, 6974] ALL
+STRETCH226 codex-thread-start-decode pair [149, 3858, 3860, 1966, 672, 144, 879, 149, 480, 144, 596, 2, 0, 197, 672] cons -> cons
+STRETCH226 codex-thread-start-decode pair [99, 3456, 6039, 1540, 553, 193, 865, 198, 329, 143, 0, 76, 0, 107, 476] std/json/reader/default-field -> get
+STRETCH226 codex-thread-start-decode pair [12, 2583, 1698, 1272, 561, 276, 402, 24, 156, 357, 0, 114, 0, 60, 612] (lit clo _ args…) -> apply
+STRETCH226 codex-thread-start-decode pair [17, 2309, 2618, 1291, 526, 203, 229, 33, 196, 320, 34, 399, 0, 27, 495] list -> std/json/reader/skip-whitespace
+STRETCH226 codex-thread-start-decode pair [31, 1340, 1996, 594, 219, 155, 310, 31, 0, 188, 0, 92, 0, 62, 310] std/json/reader/skip-whitespace -> std/json/reader/whitespace?
+STRETCH226 codex-thread-start-decode pair [6, 1308, 1158, 642, 270, 138, 216, 18, 78, 168, 12, 30, 0, 30, 306] atom -> apply
+STRETCH226 codex-thread-start-decode pair [7, 1203, 693, 678, 224, 91, 161, 21, 175, 21, 0, 57, 0, 35, 203] std/json/last-fields -> rev
+STRETCH226 codex-thread-start-decode pair [6, 1161, 900, 648, 279, 111, 105, 6, 72, 201, 0, 219, 0, 12, 270] car -> get
+STRETCH226 codex-thread-start-decode pair [112, 1008, 2689, 0, 0, 0, 224, 784, 0, 0, 0, 0, 0, 0, 0] map -> (lit clo _ _…)
+STRETCH226 codex-thread-start-decode pair [10, 919, 720, 501, 211, 90, 96, 12, 60, 146, 3521, 1157, 276, 9, 208] car -> (lit clo _ _…)
+STRETCH226 codex-thread-start-decode pair [13, 911, 2097, 402, 171, 89, 199, 31, 27, 125, 0, 71, 3, 32, 211] in -> car
+STRETCH226 codex-thread-start-decode pair [4, 845, 953, 459, 204, 86, 81, 6, 51, 148, 472, 409, 108, 9, 197] car -> list
+STRETCH226 codex-thread-start-decode pair [4, 804, 750, 436, 200, 84, 68, 8, 48, 148, 954, 390, 0, 8, 180] car -> std/json/reader/node
+STRETCH226 codex-thread-start-decode pair [3, 777, 957, 420, 165, 75, 99, 6, 36, 120, 0, 48, 0, 12, 192] car -> std/json/reader/default-kind
+STRETCH226 codex-thread-start-decode pair [3, 732, 706, 381, 183, 78, 75, 6, 39, 138, 6, 191, 0, 9, 168] list -> (lit prim rbel/expand-set)
+STRETCH226 codex-thread-start-decode pair [16, 720, 3488, 240, 96, 64, 240, 64, 0, 80, 0, 16, 0, 32, 144] get -> =
+STRETCH226 codex-thread-start-decode pair [14, 623, 539, 238, 112, 84, 161, 14, 14, 84, 168, 171, 0, 28, 168] (lit clo nil _…) -> (lit clo nil _…)
+STRETCH226 codex-thread-start-decode pair [3, 567, 429, 321, 129, 48, 60, 3, 36, 90, 0, 42, 0, 6, 135] car -> in
+STRETCH226 codex-thread-start-decode pair [2, 464, 499, 252, 98, 42, 58, 8, 24, 70, 7010, 2165, 821, 6, 110] car -> std/json/reader/after-object-colon
+STRETCH226 codex-thread-start-decode pair [73, 463, 1565, 0, 0, 0, 258, 205, 0, 0, 164, 0, 0, 67, 0] get -> map
+STRETCH226 codex-thread-start-decode pair [2, 400, 357, 222, 82, 39, 48, 2, 23, 54, 0, 22, 0, 7, 95] car -> srnum
+STRETCH226 codex-thread-start-decode pair [7, 392, 1267, 126, 77, 35, 112, 35, 7, 63, 0, 35, 0, 14, 77] std/json/first-fields -> (lit clo nil _…)
+STRETCH226 codex-thread-start-decode pair [5, 376, 1310, 161, 55, 35, 100, 20, 15, 35, 0, 14, 0, 10, 85] in -> cons
+STRETCH226 codex-thread-start-decode pair [7, 350, 1302, 105, 56, 35, 112, 35, 7, 42, 22, 15, 0, 14, 77] rev -> (lit clo nil _…)
+STRETCH226 codex-thread-start-decode pair [8, 347, 353, 128, 64, 40, 99, 8, 8, 48, 0, 8, 0, 16, 88] (lit clo _ _…) -> (lit clo nil _…)
+STRETCH226 codex-thread-start-decode pair [59, 337, 3385, 0, 0, 0, 244, 93, 0, 0, 178, 0, 0, 37, 0] (lit clo _ _…) -> std/json/reader/default-field
+STRETCH226 codex-thread-start-decode pair [14, 336, 602, 126, 28, 14, 140, 28, 28, 0, 0, 0, 0, 0, 42] = -> map
+STRETCH226 codex-thread-start-decode pair [12, 312, 855, 117, 45, 30, 102, 12, 0, 39, 12, 21, 0, 16, 60] (lit clo _ _…) -> car
+STRETCH226 codex-thread-start-decode pair [5, 310, 475, 135, 60, 35, 65, 5, 0, 50, 10, 10, 0, 15, 85] no -> car
+STRETCH226 codex-thread-start-decode pair [7, 301, 259, 112, 56, 35, 84, 7, 7, 42, 0, 7, 0, 14, 77] std/json/reader/default-check-required -> (lit clo nil _…)
+STRETCH226 codex-thread-start-decode pair [3, 298, 658, 131, 45, 31, 71, 15, 9, 31, 3188, 1718, 1035, 8, 71] in -> list
+STRETCH226 codex-thread-start-decode pair [48, 288, 192, 0, 0, 0, 144, 144, 0, 0, 192, 0, 0, 48, 0] (lit clo _ _…) -> map
+STRETCH226 codex-thread-start-decode pair [6, 269, 378, 155, 54, 6, 42, 6, 42, 6, 24, 1, 0, 12, 42] cons -> std/json/last-fields
+STRETCH226 codex-thread-start-decode pair [44, 264, 484, 0, 0, 0, 176, 88, 0, 0, 123, 0, 0, 41, 0] (lit clo _ _…) -> get
+STRETCH226 codex-thread-start-decode pair [15, 264, 756, 135, 30, 15, 66, 18, 30, 0, 0, 0, 0, 0, 45] = -> =
+STRETCH226 codex-thread-start-decode pair [3, 255, 372, 123, 36, 33, 51, 6, 0, 30, 6, 6, 0, 9, 63] string -> all
+STRETCH226 codex-thread-start-decode pair [16, 249, 1057, 78, 26, 13, 103, 16, 13, 0, 0, 0, 0, 26, 26] get -> std/json/reader/default-field
+STRETCH226 codex-thread-start-decode pair [1, 223, 140, 101, 56, 20, 41, 1, 13, 39, 17, 23, 1, 5, 59] (lit prim rbel/expand-set) -> (lit clo nil _…)
+STRETCH226 codex-thread-start-decode pair [3, 219, 105, 99, 51, 21, 42, 3, 9, 39, 51, 21, 0, 6, 63] (lit prim rbel/expand-set) -> std/json/reader/skip-whitespace
+STRETCH226 codex-thread-start-decode pair [1, 217, 228, 122, 48, 18, 26, 1, 15, 32, 0, 14, 0, 2, 52] car -> cons
+STRETCH226 codex-thread-start-decode pair [10, 200, 530, 90, 20, 10, 60, 20, 20, 0, 0, 0, 0, 0, 30] = -> std/json/reader/default-field
+STRETCH226 codex-thread-start-decode pair [15, 195, 619, 15, 0, 15, 135, 30, 0, 0, 45, 336, 0, 15, 15] (lit clo nil _…) -> map
+STRETCH226 codex-thread-start-decode pair [1, 190, 219, 107, 43, 16, 21, 1, 12, 30, 0, 14, 0, 2, 45] car -> std/json/last-fields
+STRETCH226 codex-thread-start-decode pair [5, 190, 482, 76, 24, 20, 51, 15, 0, 20, 742, 240, 60, 6, 40] in -> (lit clo _ _…)
+STRETCH226 codex-thread-start-decode pair [17, 187, 2448, 0, 0, 0, 153, 34, 0, 0, 0, 0, 0, 0, 0] std/json/reader/default-node-value -> (lit clo _ _…)
+STRETCH226 codex-thread-start-decode pair [3, 186, 564, 72, 24, 12, 57, 9, 12, 0, 6, 0, 0, 15, 24] append -> rbel/integer/compact?
+STRETCH226 codex-thread-start-decode pair [2, 184, 480, 76, 24, 20, 46, 14, 0, 20, 5910, 1632, 517, 6, 40] in -> std/json/reader/after-object-colon
+STRETCH226 codex-thread-start-decode pair [1, 176, 80, 83, 45, 15, 29, 1, 12, 30, 17, 18, 1, 4, 48] (lit prim rbel/expand-set) -> (lit clo _ _…)
+STRETCH226 codex-thread-start-decode pair [15, 164, 407, 13, 6, 4, 117, 23, 0, 5, 21, 3, 0, 9, 9] (lit clo _ _…) -> (lit clo _ _…)
+STRETCH226 codex-thread-start-decode pair [31, 155, 775, 0, 0, 0, 124, 31, 0, 0, 93, 0, 0, 31, 0] std/json/reader/whitespace? -> in
+STRETCH226 codex-thread-start-decode pair [3, 132, 210, 48, 24, 15, 36, 6, 3, 18, 963, 21, 0, 6, 33] < -> (lit clo nil _…)
+STRETCH226 codex-thread-start-decode pair [3, 129, 57, 75, 27, 3, 18, 3, 21, 3, 648, 54, 0, 6, 21] rbel/integer/public-subtract -> first
+STRETCH226 codex-thread-start-decode pair [3, 129, 210, 45, 24, 15, 36, 6, 3, 18, 48, 15, 0, 6, 33] all -> (lit clo nil _…)
+STRETCH226 codex-thread-start-decode pair [3, 126, 207, 36, 18, 9, 54, 6, 0, 15, 0, 3, 0, 6, 24] (lit clo _ _…) -> <
+STRETCH226 codex-thread-start-decode pair [24, 120, 936, 0, 0, 0, 96, 24, 0, 0, 0, 0, 0, 0, 0] reduce -> no
+STRETCH226 codex-thread-start-decode pair [7, 119, 77, 63, 14, 7, 28, 7, 14, 0, 0, 0, 0, 0, 21] = -> std/json/reader/default-check-required
+STRETCH226 codex-thread-start-decode pair [6, 114, 726, 0, 0, 0, 90, 24, 0, 0, 0, 0, 0, 0, 0] cor -> reduce
+STRETCH226 codex-thread-start-decode pair [6, 114, 726, 0, 0, 0, 90, 24, 0, 0, 0, 0, 0, 0, 0] compose -> reduce
+STRETCH226 codex-thread-start-decode pair [3, 111, 174, 45, 18, 12, 30, 3, 0, 15, 90, 12, 0, 6, 27] rbel/integer/strip-zeroes -> append
+STRETCH226 codex-thread-start-decode pair [3, 111, 402, 45, 15, 6, 36, 9, 9, 6, 6, 0, 0, 3, 21] no -> list
+STRETCH226 codex-thread-start-decode pair [3, 105, 72, 45, 18, 12, 24, 3, 0, 15, 627, 27, 0, 6, 27] rbel/integer/finite-spine -> string
+STRETCH226 codex-thread-start-decode pair [7, 105, 301, 0, 0, 0, 91, 14, 0, 0, 0, 0, 0, 0, 0] yc -> (lit clo _ _…)
+STRETCH226 codex-thread-start-decode pair [26, 104, 100, 0, 0, 0, 78, 26, 0, 0, 90, 0, 0, 15, 0] get -> (lit clo _ _…)
+STRETCH226 codex-thread-start-decode pair [1, 102, 115, 53, 21, 8, 16, 1, 7, 11, 2, 2, 0, 4, 24] srnum -> car
+STRETCH226 codex-thread-start-decode pair [3, 96, 96, 36, 18, 9, 27, 3, 0, 15, 0, 3, 0, 6, 24] rbel/integer/text-valid -> rbel/integer/finite-spine
+STRETCH226 codex-thread-start-decode pair [7, 91, 273, 7, 0, 7, 63, 14, 0, 0, 21, 0, 0, 7, 7] (lit clo nil _…) -> yc
+STRETCH226 codex-thread-start-decode pair [7, 91, 399, 7, 0, 7, 63, 14, 0, 0, 21, 0, 0, 7, 7] (lit clo nil _…) -> std/json/reader/default-field
+STRETCH226 codex-thread-start-decode pair [18, 90, 414, 0, 0, 0, 72, 18, 0, 0, 0, 0, 0, 0, 0] map -> no
+STRETCH226 codex-thread-start-decode pair [2, 88, 38, 52, 18, 2, 12, 2, 14, 2, 208, 20, 0, 4, 14] first -> =
+STRETCH226 codex-thread-start-decode pair [2, 88, 38, 52, 18, 2, 12, 2, 14, 2, 14, 0, 0, 4, 14] len -> drop
+STRETCH226 codex-thread-start-decode pair [2, 86, 38, 50, 18, 2, 12, 2, 14, 2, 360, 96, 0, 4, 14] len -> first
+STRETCH226 codex-thread-start-decode pair [6, 84, 180, 0, 0, 0, 72, 12, 0, 0, 0, 0, 0, 0, 0] (lit clo _ _…) -> (lit clo _ args…)
+STRETCH226 codex-thread-start-decode pair [7, 84, 294, 0, 0, 0, 70, 14, 0, 0, 610, 122, 122, 7, 0] map -> std/json/first-fields
+STRETCH226 codex-thread-start-decode pair [16, 80, 586, 0, 0, 0, 64, 16, 0, 0, 6, 0, 0, 3, 0] get -> std/json/reader/default-node-value
+STRETCH226 codex-thread-start-decode pair [20, 80, 449, 0, 0, 0, 60, 20, 0, 0, 40, 0, 0, 20, 0] no -> (lit clo _ _…)
+STRETCH226 codex-thread-start-decode pair [18, 72, 378, 0, 0, 0, 54, 18, 0, 0, 36, 0, 0, 18, 0] no -> some
+STRETCH226 codex-thread-start-decode pair [6, 72, 174, 0, 0, 0, 60, 12, 0, 0, 0, 0, 0, 0, 0] (lit clo _ _…) -> cor
+STRETCH226 codex-thread-start-decode pair [10, 70, 800, 0, 0, 0, 50, 20, 0, 0, 40, 0, 0, 10, 0] cons -> =
+STRETCH226 codex-thread-start-decode pair [1, 67, 136, 27, 12, 7, 16, 3, 0, 10, 2, 2, 0, 3, 17] srnum -> =
+STRETCH226 codex-thread-start-decode pair [1, 65, 86, 40, 11, 4, 7, 2, 11, 0, 0, 0, 0, 1, 11] car -> std/json/reader/default-node-object
+STRETCH226 codex-thread-start-decode public-run [477, 4626, 21764, 642, 156, 78, 2356, 1394, 141, 15, 0, 0, 0, 0, 234] ALL
+STRETCH226 codex-thread-start-decode public-run [217, 1910, 6391, 180, 48, 24, 814, 844, 39, 9, 0, 0, 0, 0, 72] 1
+STRETCH226 codex-thread-start-decode public-run [123, 1179, 8547, 162, 36, 18, 713, 250, 36, 0, 0, 0, 0, 0, 54] 4-7
+STRETCH226 codex-thread-start-decode public-run [80, 823, 3161, 192, 48, 24, 407, 152, 42, 6, 0, 0, 0, 0, 72] 2
+STRETCH226 codex-thread-start-decode public-run [57, 714, 3665, 108, 24, 12, 422, 148, 24, 0, 0, 0, 0, 0, 36] 3
+STRETCH226 codex-thread-start-decode owner [0, 78175, 113711, 34735, 16729, 7565, 14047, 3073, 4995, 7654, 39174, 15609, 3191, 1842, 13295] ALL
+STRETCH226 codex-thread-start-decode owner [0, 6699, 4396, 3565, 883, 149, 1220, 784, 745, 138, 16784, 1198, 244, 0, 941] applylit
+STRETCH226 codex-thread-start-decode owner [0, 5466, 50453, 0, 218, 0, 3200, 2049, 0, 0, 21797, 7036, 2817, 0, 0] mev
+STRETCH226 codex-thread-start-decode owner [0, 2484, 3353, 0, 1242, 0, 1242, 0, 31, 825, 0, 0, 0, 238, 0] list
+STRETCH226 codex-thread-start-decode owner [0, 2464, 616, 1584, 616, 88, 0, 0, 264, 264, 0, 528, 0, 0, 528] rbel/region-supplied-predicate
+STRETCH226 codex-thread-start-decode owner [0, 2340, 532, 1690, 520, 130, 0, 0, 390, 130, 0, 520, 130, 0, 520] rbel/assignment-write
+STRETCH226 codex-thread-start-decode owner [0, 2197, 317, 1759, 219, 219, 0, 0, 219, 0, 317, 232, 0, 0, 657] applyprim
+STRETCH226 codex-thread-start-decode owner [0, 2154, 4268, 1803, 219, 44, 0, 0, 132, 87, 0, 87, 0, 0, 836] rbel/whole-count
+STRETCH226 codex-thread-start-decode owner [0, 2041, 1211, 1409, 274, 221, 0, 0, 0, 274, 0, 160, 0, 0, 632] bootstrap-and
+STRETCH226 codex-thread-start-decode owner [0, 1848, 0, 848, 677, 323, 0, 0, 152, 525, 0, 60, 0, 0, 0] anonymous (rbel-compiled-discard) (rbel-branch rbel-compiled-discard rbel-compiled-discard _)
+STRETCH226 codex-thread-start-decode owner [0, 1717, 1257, 619, 490, 177, 431, 0, 0, 77, 0, 30, 0, 0, 295] reduce
+STRETCH226 codex-thread-start-decode owner [0, 1654, 215, 1224, 215, 215, 0, 0, 0, 215, 0, 23, 0, 0, 602] bootstrap-case-thunks
+STRETCH226 codex-thread-start-decode owner [0, 1654, 3726, 912, 608, 134, 0, 0, 0, 364, 0, 1092, 0, 0, 12] anonymous (rbel-compiled-self n xs) (rbel-branch n _ _)
+STRETCH226 codex-thread-start-decode owner [0, 1589, 942, 1089, 373, 84, 0, 0, 84, 289, 0, 288, 0, 0, 94] rbel/builtin-applylit
+STRETCH226 codex-thread-start-decode owner [0, 1548, 0, 90, 21, 18, 1419, 0, 18, 3, 276, 499, 0, 0, 54] applyf
+STRETCH226 codex-thread-start-decode owner [0, 1422, 672, 948, 224, 138, 0, 0, 0, 224, 0, 250, 0, 0, 138] rbel/drop-count
+STRETCH226 codex-thread-start-decode owner [0, 1328, 118, 590, 325, 118, 0, 0, 0, 59, 0, 0, 0, 236, 354] anonymous args (f _)
+STRETCH226 codex-thread-start-decode owner [0, 1286, 763, 594, 398, 98, 0, 0, 98, 104, 0, 26, 0, 196, 196] anonymous rbel-region-guard-arguments (rbel-branch _ _ _)
+STRETCH226 codex-thread-start-decode owner [0, 1181, 0, 966, 0, 215, 0, 0, 0, 0, 0, 23, 0, 0, 559] bootstrap-case-select
+STRETCH226 codex-thread-start-decode owner [0, 1152, 216, 886, 133, 133, 0, 0, 9, 110, 0, 10, 0, 0, 364] map
+STRETCH226 codex-thread-start-decode owner [0, 1136, 0, 668, 234, 234, 0, 0, 0, 234, 0, 34, 0, 0, 234] bootstrap-apply-arguments
+STRETCH226 codex-thread-start-decode owner [0, 1065, 0, 355, 355, 355, 0, 0, 174, 181, 0, 0, 0, 0, 355] srden
+STRETCH226 codex-thread-start-decode owner [0, 1062, 531, 0, 531, 0, 531, 0, 0, 0, 0, 0, 0, 531, 0] anonymous args (if _ _ _…)
+STRETCH226 codex-thread-start-decode owner [0, 1000, 500, 0, 500, 0, 500, 0, 315, 185, 0, 0, 0, 0, 0] inwhere
+STRETCH226 codex-thread-start-decode owner [0, 868, 0, 95, 394, 15, 364, 0, 234, 20, 0, 10, 0, 0, 15] get
+STRETCH226 codex-thread-start-decode owner [0, 840, 0, 0, 420, 0, 420, 0, 420, 0, 0, 0, 0, 0, 0] pair
+STRETCH226 codex-thread-start-decode owner [0, 834, 57, 536, 60, 238, 0, 0, 0, 60, 0, 60, 0, 0, 476] anonymous (parameters body) (list _ _)
+STRETCH226 codex-thread-start-decode owner [0, 826, 826, 413, 0, 413, 0, 0, 0, 0, 0, 0, 0, 0, 413] cons
+STRETCH226 codex-thread-start-decode owner [0, 805, 10, 591, 122, 87, 0, 0, 102, 20, 0, 36, 0, 0, 378] vref
+STRETCH226 codex-thread-start-decode owner [0, 794, 82, 712, 0, 82, 0, 0, 0, 0, 0, 26, 0, 0, 246] rbel/reference-vref
+STRETCH226 codex-thread-start-decode owner [0, 774, 0, 506, 30, 238, 0, 0, 0, 30, 0, 30, 0, 0, 476] future-frame
+STRETCH226 codex-thread-start-decode owner [0, 763, 8009, 383, 178, 59, 0, 0, 0, 178, 0, 148, 0, 0, 59] compose
+STRETCH226 codex-thread-start-decode owner [0, 753, 0, 251, 251, 251, 0, 0, 0, 0, 0, 0, 0, 0, 0] anonymous nil (rbel-closure _ _)
+STRETCH226 codex-thread-start-decode owner [0, 732, 0, 366, 244, 122, 0, 0, 0, 244, 0, 0, 0, 0, 0] anonymous (n xs) (_ _)
+STRETCH226 codex-thread-start-decode owner [0, 707, 828, 414, 86, 207, 0, 0, 18, 59, 0, 207, 0, 0, 121] anonymous (value next) (if value value _)
+STRETCH226 codex-thread-start-decode owner [0, 702, 234, 468, 0, 234, 0, 0, 0, 0, 0, 0, 0, 0, 468] bootstrap-expand-apply
+STRETCH226 codex-thread-start-decode owner [0, 656, 1667, 270, 42, 18, 308, 0, 18, 24, 0, 12, 0, 0, 90] evcall2
+STRETCH226 codex-thread-start-decode owner [0, 640, 1438, 307, 117, 104, 0, 0, 0, 102, 0, 104, 0, 0, 198] rev
+STRETCH226 codex-thread-start-decode owner [0, 636, 634, 51, 19, 18, 308, 240, 0, 18, 0, 3, 0, 0, 0] rbel/reference-evcall2
+STRETCH226 codex-thread-start-decode owner [0, 610, 276, 366, 122, 122, 0, 0, 0, 122, 0, 122, 0, 0, 122] anonymous (rbel-compiled-target) (rbel-compiled-target rbel-compiled-target _ xs)
+STRETCH226 codex-thread-start-decode owner [0, 594, 0, 445, 30, 119, 0, 0, 0, 1, 0, 30, 0, 0, 118] len
+STRETCH226 codex-thread-start-decode owner [0, 559, 0, 198, 168, 42, 151, 0, 148, 0, 0, 4, 0, 0, 63] some
+STRETCH226 codex-thread-start-decode owner [0, 550, 165, 330, 110, 55, 0, 0, 0, 110, 0, 55, 0, 0, 275] rbel/source-applym
+STRETCH226 codex-thread-start-decode owner [0, 526, 18, 275, 9, 121, 0, 0, 0, 9, 0, 3, 0, 0, 121] anonymous nil (or _)
+STRETCH226 codex-thread-start-decode owner [0, 525, 0, 388, 0, 137, 0, 0, 0, 0, 0, 23, 0, 0, 137] anonymous (s r m) (if _ _ _)
+STRETCH226 codex-thread-start-decode owner [0, 523, 0, 379, 48, 96, 0, 0, 42, 0, 0, 11, 0, 0, 99] all
+STRETCH226 codex-thread-start-decode owner [0, 507, 60, 375, 66, 66, 0, 0, 0, 60, 0, 3, 0, 0, 180] keep
+STRETCH226 codex-thread-start-decode owner [0, 484, 0, 0, 242, 0, 242, 0, 165, 0, 0, 0, 0, 0, 0] no
+STRETCH226 codex-thread-start-decode owner [0, 476, 473, 281, 152, 43, 0, 0, 0, 109, 0, 23, 0, 43, 258] anonymous (expression . ?) (join _ nil)
+STRETCH226 codex-thread-start-decode owner [0, 468, 702, 0, 234, 34, 200, 0, 0, 0, 0, 167, 0, 234, 0] bootstrap-apply-form
+STRETCH226 codex-thread-start-decode owner [0, 460, 4657, 0, 0, 0, 460, 0, 0, 0, 0, 0, 0, 0, 0] applyclo
+STRETCH226 codex-thread-start-decode owner [0, 449, 742, 0, 121, 0, 328, 0, 0, 0, 0, 0, 0, 121, 0] anonymous args (if _ nil _…)
+STRETCH226 codex-thread-start-decode owner [0, 442, 0, 206, 118, 118, 0, 0, 0, 118, 0, 30, 0, 0, 0] anonymous (f g) (fn args _)
+STRETCH226 codex-thread-start-decode owner [0, 430, 688, 0, 215, 23, 192, 0, 0, 215, 0, 138, 0, 0, 0] bootstrap-thunk-form
+STRETCH226 codex-thread-start-decode owner [0, 414, 3378, 0, 207, 29, 178, 0, 0, 0, 0, 899, 0, 207, 0] bootstrap-or-form
+STRETCH226 codex-thread-start-decode owner [0, 362, 220, 252, 55, 55, 0, 0, 55, 0, 0, 23, 0, 0, 55] rbel/apply-source-macro
+STRETCH226 codex-thread-start-decode owner [0, 354, 530, 178, 133, 43, 0, 0, 45, 88, 0, 90, 0, 0, 88] anonymous (key . ?) (if _ _ _)
+STRETCH226 codex-thread-start-decode owner [0, 344, 1892, 0, 172, 23, 149, 0, 0, 172, 0, 460, 0, 0, 0] bootstrap-case-arm
+STRETCH226 codex-thread-start-decode owner [0, 344, 172, 0, 172, 0, 172, 0, 0, 0, 0, 0, 0, 0, 0] rbel/opaque-binary-call
+STRETCH226 codex-thread-start-decode owner [0, 344, 344, 0, 172, 23, 149, 0, 0, 172, 0, 92, 0, 0, 0] bootstrap-case-tail
+STRETCH226 codex-thread-start-decode owner [0, 342, 54, 249, 57, 18, 0, 0, 0, 57, 0, 27, 0, 0, 126] anonymous (op r) (let es _ _)
+STRETCH226 codex-thread-start-decode owner [0, 322, 66, 256, 0, 33, 0, 0, 0, 0, 0, 8, 0, 0, 132] anonymous (env parms) (if _ _ _)
+STRETCH226 codex-thread-start-decode owner [0, 316, 906, 0, 158, 0, 158, 0, 146, 12, 0, 0, 0, 0, 0] =
+STRETCH226 codex-thread-start-decode owner [0, 300, 0, 150, 90, 60, 0, 0, 0, 90, 0, 33, 0, 0, 0] anonymous (character) (_ character _ _…)
+STRETCH226 codex-thread-start-decode owner [0, 290, 0, 0, 145, 0, 145, 0, 44, 98, 0, 0, 0, 0, 0] cadr
+STRETCH226 codex-thread-start-decode owner [0, 288, 0, 174, 96, 18, 0, 0, 0, 93, 0, 15, 0, 0, 0] anonymous (rbel-compiled-self slow fast) (rbel-branch _ _ _)
+STRETCH226 codex-thread-start-decode owner [0, 280, 715, 2, 138, 2, 0, 0, 111, 0, 0, 50, 0, 0, 2] in
+STRETCH226 codex-thread-start-decode owner [0, 268, 134, 0, 134, 0, 134, 0, 0, 134, 0, 0, 0, 0, 0] rbel/countdown-equal
+STRETCH226 codex-thread-start-decode owner [0, 266, 16, 146, 68, 16, 36, 0, 68, 0, 0, 14, 0, 0, 40] begins
+STRETCH226 codex-thread-start-decode owner [0, 264, 0, 0, 132, 0, 132, 0, 132, 0, 0, 0, 0, 0, 0] rbel/finite-spine
+STRETCH226 codex-thread-start-decode owner [0, 263, 16, 165, 41, 23, 0, 0, 41, 0, 0, 16, 0, 0, 56] okparms
+STRETCH226 codex-thread-start-decode owner [0, 258, 2947, 0, 129, 0, 129, 0, 0, 18, 0, 0, 0, 0, 0] append
+STRETCH226 codex-thread-start-decode owner [0, 246, 0, 123, 93, 30, 0, 0, 0, 93, 0, 6, 0, 0, 0] anonymous (c) (_ _)
+STRETCH226 codex-thread-start-decode owner [0, 246, 0, 0, 123, 0, 123, 0, 121, 0, 0, 0, 0, 0, 0] proper
+STRETCH226 codex-thread-start-decode owner [0, 244, 122, 0, 122, 0, 122, 0, 0, 122, 0, 0, 0, 0, 0] rbel/countdown-start
+STRETCH226 codex-thread-start-decode owner [0, 233, 864, 0, 0, 0, 233, 0, 0, 0, 0, 0, 0, 0, 0] applym
+STRETCH226 codex-thread-start-decode owner [0, 210, 210, 105, 0, 105, 0, 0, 0, 0, 0, 0, 0, 0, 105] snoc
+STRETCH226 codex-thread-start-decode owner [0, 210, 0, 105, 90, 15, 0, 0, 15, 75, 0, 9, 0, 0, 15] anonymous (next) (rbel-branch _ _ _)
+STRETCH226 codex-thread-start-decode owner [0, 200, 75, 150, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 50] anonymous (operands a s r…) (if _ _ _)
+STRETCH226 codex-thread-start-decode owner [0, 198, 0, 81, 81, 36, 0, 0, 3, 45, 0, 18, 0, 0, 0] anonymous (character) (_ character _)
+STRETCH226 codex-thread-start-decode owner [0, 198, 66, 132, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 66] okenv
+STRETCH226 codex-thread-start-decode private [0, 51014, 5861, 25846, 14765, 7271, 0, 3073, 4995, 7654, 0, 0, 0, 0, 12979] ALL
+STRETCH226 codex-thread-start-decode private [0, 4529, 65, 2713, 883, 149, 0, 784, 745, 138, 0, 0, 0, 0, 876] applylit
+STRETCH226 codex-thread-start-decode private [0, 2266, 0, 0, 218, 0, 0, 2049, 0, 0, 0, 0, 0, 0, 0] mev
+STRETCH226 codex-thread-start-decode private [0, 1864, 317, 1426, 219, 219, 0, 0, 219, 0, 0, 0, 0, 0, 536] applyprim
+STRETCH226 codex-thread-start-decode private [0, 1820, 130, 1170, 520, 130, 0, 0, 390, 130, 0, 0, 0, 0, 390] rbel/assignment-write
+STRETCH226 codex-thread-start-decode private [0, 1744, 800, 1249, 274, 221, 0, 0, 0, 274, 0, 0, 0, 0, 632] bootstrap-and
+STRETCH226 codex-thread-start-decode private [0, 1631, 215, 1201, 215, 215, 0, 0, 0, 215, 0, 0, 0, 0, 602] bootstrap-case-thunks
+STRETCH226 codex-thread-start-decode private [0, 1449, 0, 449, 677, 323, 0, 0, 152, 525, 0, 0, 0, 0, 0] anonymous (rbel-compiled-discard) (rbel-branch rbel-compiled-discard rbel-compiled-discard _)
+STRETCH226 codex-thread-start-decode private [0, 1320, 0, 616, 616, 88, 0, 0, 264, 264, 0, 0, 0, 0, 528] rbel/region-supplied-predicate
+STRETCH226 codex-thread-start-decode private [0, 1256, 0, 589, 490, 177, 0, 0, 0, 77, 0, 0, 0, 0, 295] reduce
+STRETCH226 codex-thread-start-decode private [0, 1187, 0, 924, 219, 44, 0, 0, 132, 87, 0, 0, 0, 0, 836] rbel/whole-count
+STRETCH226 codex-thread-start-decode private [0, 1158, 0, 943, 0, 215, 0, 0, 0, 0, 0, 0, 0, 0, 559] bootstrap-case-select
+STRETCH226 codex-thread-start-decode private [0, 1142, 216, 876, 133, 133, 0, 0, 9, 110, 0, 0, 0, 0, 364] map
+STRETCH226 codex-thread-start-decode private [0, 1102, 0, 634, 234, 234, 0, 0, 0, 234, 0, 0, 0, 0, 234] bootstrap-apply-arguments
+STRETCH226 codex-thread-start-decode private [0, 1065, 0, 355, 355, 355, 0, 0, 174, 181, 0, 0, 0, 0, 355] srden
+STRETCH226 codex-thread-start-decode private [0, 1004, 418, 0, 1004, 0, 0, 0, 31, 825, 0, 0, 0, 0, 0] list
+STRETCH226 codex-thread-start-decode private [0, 973, 0, 516, 373, 84, 0, 0, 84, 289, 0, 0, 0, 0, 94] rbel/builtin-applylit
+STRETCH226 codex-thread-start-decode private [0, 936, 18, 432, 486, 18, 0, 0, 0, 364, 0, 0, 0, 0, 12] anonymous (rbel-compiled-self n xs) (rbel-branch n _ _)
+STRETCH226 codex-thread-start-decode private [0, 856, 118, 590, 89, 118, 0, 0, 0, 59, 0, 0, 0, 0, 354] anonymous args (f _)
+STRETCH226 codex-thread-start-decode private [0, 836, 0, 474, 224, 138, 0, 0, 0, 224, 0, 0, 0, 0, 138] rbel/drop-count
+STRETCH226 codex-thread-start-decode private [0, 826, 826, 413, 0, 413, 0, 0, 0, 0, 0, 0, 0, 0, 413] cons
+STRETCH226 codex-thread-start-decode private [0, 774, 0, 476, 60, 238, 0, 0, 0, 60, 0, 0, 0, 0, 476] anonymous (parameters body) (list _ _)
+STRETCH226 codex-thread-start-decode private [0, 770, 763, 470, 202, 98, 0, 0, 98, 104, 0, 0, 0, 0, 196] anonymous rbel-region-guard-arguments (rbel-branch _ _ _)
+STRETCH226 codex-thread-start-decode private [0, 768, 82, 686, 0, 82, 0, 0, 0, 0, 0, 0, 0, 0, 246] rbel/reference-vref
+STRETCH226 codex-thread-start-decode private [0, 754, 0, 545, 122, 87, 0, 0, 102, 20, 0, 0, 0, 0, 378] vref
+STRETCH226 codex-thread-start-decode private [0, 753, 0, 251, 251, 251, 0, 0, 0, 0, 0, 0, 0, 0, 0] anonymous nil (rbel-closure _ _)
+STRETCH226 codex-thread-start-decode private [0, 744, 0, 476, 30, 238, 0, 0, 0, 30, 0, 0, 0, 0, 476] future-frame
+STRETCH226 codex-thread-start-decode private [0, 702, 234, 468, 0, 234, 0, 0, 0, 0, 0, 0, 0, 0, 468] bootstrap-expand-apply
+STRETCH226 codex-thread-start-decode private [0, 610, 0, 244, 244, 122, 0, 0, 0, 244, 0, 0, 0, 0, 0] anonymous (n xs) (_ _)
+STRETCH226 codex-thread-start-decode private [0, 512, 0, 368, 48, 96, 0, 0, 42, 0, 0, 0, 0, 0, 99] all
+STRETCH226 codex-thread-start-decode private [0, 504, 60, 372, 66, 66, 0, 0, 0, 60, 0, 0, 0, 0, 180] keep
+STRETCH226 codex-thread-start-decode private [0, 502, 0, 365, 0, 137, 0, 0, 0, 0, 0, 0, 0, 0, 137] anonymous (s r m) (if _ _ _)
+STRETCH226 codex-thread-start-decode private [0, 500, 0, 0, 500, 0, 0, 0, 315, 185, 0, 0, 0, 0, 0] inwhere
+STRETCH226 codex-thread-start-decode private [0, 500, 0, 207, 86, 207, 0, 0, 18, 59, 0, 0, 0, 0, 121] anonymous (value next) (if value value _)
+STRETCH226 codex-thread-start-decode private [0, 494, 0, 85, 394, 15, 0, 0, 234, 20, 0, 0, 0, 0, 15] get
+STRETCH226 codex-thread-start-decode private [0, 446, 0, 297, 30, 119, 0, 0, 0, 1, 0, 0, 0, 0, 118] len
+STRETCH226 codex-thread-start-decode private [0, 440, 0, 275, 110, 55, 0, 0, 0, 110, 0, 0, 0, 0, 275] rbel/source-applym
+STRETCH226 codex-thread-start-decode private [0, 424, 0, 203, 117, 104, 0, 0, 0, 102, 0, 0, 0, 0, 198] rev
+STRETCH226 codex-thread-start-decode private [0, 420, 0, 0, 420, 0, 0, 0, 420, 0, 0, 0, 0, 0, 0] pair
+STRETCH226 codex-thread-start-decode private [0, 412, 0, 176, 118, 118, 0, 0, 0, 118, 0, 0, 0, 0, 0] anonymous (f g) (fn args _)
+STRETCH226 codex-thread-start-decode private [0, 410, 473, 258, 109, 43, 0, 0, 0, 109, 0, 0, 0, 0, 258] anonymous (expression . ?) (join _ nil)
+STRETCH226 codex-thread-start-decode private [0, 404, 0, 194, 168, 42, 0, 0, 148, 0, 0, 0, 0, 0, 63] some
+STRETCH226 codex-thread-start-decode private [0, 366, 0, 122, 122, 122, 0, 0, 0, 122, 0, 0, 0, 0, 122] anonymous (rbel-compiled-target) (rbel-compiled-target rbel-compiled-target _ xs)
+STRETCH226 codex-thread-start-decode private [0, 355, 177, 117, 178, 59, 0, 0, 0, 178, 0, 0, 0, 0, 59] compose
+STRETCH226 codex-thread-start-decode private [0, 307, 0, 30, 19, 18, 0, 240, 0, 18, 0, 0, 0, 0, 0] rbel/reference-evcall2
+STRETCH226 codex-thread-start-decode private [0, 284, 0, 174, 55, 55, 0, 0, 55, 0, 0, 0, 0, 0, 55] rbel/apply-source-macro
+STRETCH226 codex-thread-start-decode private [0, 279, 0, 204, 57, 18, 0, 0, 0, 57, 0, 0, 0, 0, 126] anonymous (op r) (let es _ _)
+STRETCH226 codex-thread-start-decode private [0, 272, 0, 142, 9, 121, 0, 0, 0, 9, 0, 0, 0, 0, 121] anonymous nil (or _)
+STRETCH226 codex-thread-start-decode private [0, 264, 215, 88, 133, 43, 0, 0, 45, 88, 0, 0, 0, 0, 88] anonymous (key . ?) (if _ _ _)
+STRETCH226 codex-thread-start-decode private [0, 264, 0, 204, 42, 18, 0, 0, 18, 24, 0, 0, 0, 0, 90] evcall2
+STRETCH226 codex-thread-start-decode private [0, 242, 0, 0, 242, 0, 0, 0, 165, 0, 0, 0, 0, 0, 0] no
+STRETCH226 codex-thread-start-decode private [0, 216, 16, 132, 68, 16, 0, 0, 68, 0, 0, 0, 0, 0, 40] begins
+STRETCH226 codex-thread-start-decode private [0, 215, 0, 182, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 132] anonymous (env parms) (if _ _ _)
+STRETCH226 codex-thread-start-decode private [0, 215, 43, 0, 215, 0, 0, 0, 0, 215, 0, 0, 0, 0, 0] bootstrap-thunk-form
+STRETCH226 codex-thread-start-decode private [0, 210, 210, 105, 0, 105, 0, 0, 0, 0, 0, 0, 0, 0, 105] snoc
+STRETCH226 codex-thread-start-decode private [0, 207, 0, 57, 90, 60, 0, 0, 0, 90, 0, 0, 0, 0, 0] anonymous (character) (_ character _ _…)
+STRETCH226 codex-thread-start-decode private [0, 197, 0, 133, 41, 23, 0, 0, 41, 0, 0, 0, 0, 0, 56] okparms
+STRETCH226 codex-thread-start-decode private [0, 195, 0, 81, 96, 18, 0, 0, 0, 93, 0, 0, 0, 0, 0] anonymous (rbel-compiled-self slow fast) (rbel-branch _ _ _)
+STRETCH226 codex-thread-start-decode private [0, 180, 0, 57, 93, 30, 0, 0, 0, 93, 0, 0, 0, 0, 0] anonymous (c) (_ _)
+STRETCH226 codex-thread-start-decode private [0, 172, 0, 0, 172, 0, 0, 0, 0, 172, 0, 0, 0, 0, 0] bootstrap-case-tail
+STRETCH226 codex-thread-start-decode private [0, 172, 0, 0, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] rbel/opaque-binary-call
+STRETCH226 codex-thread-start-decode private [0, 172, 0, 0, 172, 0, 0, 0, 0, 172, 0, 0, 0, 0, 0] bootstrap-case-arm
+STRETCH226 codex-thread-start-decode private [0, 158, 0, 0, 158, 0, 0, 0, 146, 12, 0, 0, 0, 0, 0] =
+STRETCH226 codex-thread-start-decode private [0, 156, 0, 51, 90, 15, 0, 0, 15, 75, 0, 0, 0, 0, 15] anonymous (next) (rbel-branch _ _ _)
+STRETCH226 codex-thread-start-decode private [0, 156, 0, 52, 52, 52, 0, 0, 0, 0, 0, 0, 0, 0, 0] anonymous (fields last-first result seen) (rbel-closure _ _)
+STRETCH226 codex-thread-start-decode private [0, 145, 0, 0, 145, 0, 0, 0, 44, 98, 0, 0, 0, 0, 0] cadr
+STRETCH226 codex-thread-start-decode private [0, 144, 0, 27, 81, 36, 0, 0, 3, 45, 0, 0, 0, 0, 0] anonymous (character) (_ character _)
+STRETCH226 codex-thread-start-decode private [0, 144, 72, 72, 36, 36, 0, 0, 0, 36, 0, 0, 0, 0, 72] anonymous (_) (begins _ _ id)
+STRETCH226 codex-thread-start-decode private [0, 142, 9, 2, 138, 2, 0, 0, 111, 0, 0, 0, 0, 0, 2] in
+STRETCH226 codex-thread-start-decode private [0, 138, 0, 66, 36, 36, 0, 0, 0, 36, 0, 0, 0, 0, 0] isa
+STRETCH226 codex-thread-start-decode private [0, 134, 0, 0, 134, 0, 0, 0, 0, 134, 0, 0, 0, 0, 0] rbel/countdown-equal
+STRETCH226 codex-thread-start-decode private [0, 132, 0, 0, 132, 0, 0, 0, 132, 0, 0, 0, 0, 0, 0] rbel/finite-spine
+STRETCH226 codex-thread-start-decode private [0, 129, 0, 0, 129, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0] append
+STRETCH226 codex-thread-start-decode private [0, 126, 72, 72, 36, 18, 0, 0, 0, 36, 0, 0, 0, 0, 72] rbel/source-evcall
+STRETCH226 codex-thread-start-decode private [0, 125, 25, 100, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 50] anonymous (operands a s r…) (if _ _ _)
+STRETCH226 codex-thread-start-decode private [0, 123, 0, 84, 21, 18, 0, 0, 18, 3, 0, 0, 0, 0, 54] applyf
+STRETCH226 codex-thread-start-decode private [0, 123, 0, 0, 123, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0] proper
+STRETCH226 codex-thread-start-decode private [0, 123, 12, 72, 39, 12, 0, 0, 24, 15, 0, 0, 0, 0, 24] srinv
+STRETCH226 codex-thread-start-decode private [0, 123, 0, 96, 15, 12, 0, 0, 0, 15, 0, 0, 0, 0, 36] anonymous (d) (if _ _ _)
+STRETCH226 codex-thread-start-decode private [0, 122, 0, 0, 122, 0, 0, 0, 0, 122, 0, 0, 0, 0, 0] rbel/countdown-start
+STRETCH226 codex-thread-start-decode private [0, 120, 0, 102, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 36] evcall
+STRETCH226 codex-thread-start-decode private-run [19310, 51014, 5861, 25846, 14765, 7271, 0, 3073, 4995, 7654, 0, 0, 0, 0, 12979] ALL
+STRETCH226 codex-thread-start-decode private-run [2997, 16070, 1368, 9427, 3528, 2272, 0, 784, 1727, 1791, 0, 0, 0, 0, 3853] 4-7
+STRETCH226 codex-thread-start-decode private-run [1190, 10761, 1335, 7009, 1940, 1796, 0, 15, 647, 1286, 0, 0, 0, 0, 3508] 8-15
+STRETCH226 codex-thread-start-decode private-run [9645, 9645, 132, 2645, 4710, 511, 0, 1779, 1128, 1962, 0, 0, 0, 0, 2133] 1
+STRETCH226 codex-thread-start-decode private-run [3449, 6898, 1726, 2843, 2850, 1056, 0, 150, 935, 1887, 0, 0, 0, 0, 1760] 2
+STRETCH226 codex-thread-start-decode private-run [1949, 5847, 1124, 2753, 1449, 1300, 0, 345, 464, 540, 0, 0, 0, 0, 1276] 3
+STRETCH226 codex-thread-start-decode private-run [80, 1793, 176, 1169, 288, 336, 0, 0, 94, 188, 0, 0, 0, 0, 449] 16-31
+STRETCH226 codex-thread-start-decode same-run [111, 1476, 4237, 567, 126, 63, 567, 153, 126, 0, 0, 0, 0, 0, 189] ALL
+STRETCH226 codex-thread-start-decode same-run [80, 916, 2586, 324, 72, 36, 379, 105, 72, 0, 0, 0, 0, 0, 108] 1
+STRETCH226 codex-thread-start-decode same-run [22, 389, 1096, 162, 36, 18, 140, 33, 36, 0, 0, 0, 0, 0, 54] 2
+STRETCH226 codex-thread-start-decode same-run [9, 171, 555, 81, 18, 9, 48, 15, 18, 0, 0, 0, 0, 0, 27] 3
+STRETCH226 codex-thread-start-decode eligible [0, 68969, 96415, 30484, 14887, 7271, 13195, 3073, 4995, 7654, 0, 0, 0, 0, 12979] ALL
+STRETCH226 codex-thread-start-decode eligible [0, 5728, 4247, 3305, 883, 149, 607, 784, 745, 138, 0, 0, 0, 0, 876] applylit
+STRETCH226 codex-thread-start-decode eligible [0, 5448, 50366, 0, 218, 0, 3182, 2049, 0, 0, 0, 0, 0, 0, 0] mev
+STRETCH226 codex-thread-start-decode eligible [0, 2246, 3353, 0, 1004, 0, 1242, 0, 31, 825, 0, 0, 0, 0, 0] list
+STRETCH226 codex-thread-start-decode eligible [0, 1979, 4268, 1716, 219, 44, 0, 0, 132, 87, 0, 0, 0, 0, 836] rbel/whole-count
+STRETCH226 codex-thread-start-decode eligible [0, 1864, 317, 1426, 219, 219, 0, 0, 219, 0, 0, 0, 0, 0, 536] applyprim
+STRETCH226 codex-thread-start-decode eligible [0, 1820, 130, 1170, 520, 130, 0, 0, 390, 130, 0, 0, 0, 0, 390] rbel/assignment-write
+STRETCH226 codex-thread-start-decode eligible [0, 1788, 0, 788, 677, 323, 0, 0, 152, 525, 0, 0, 0, 0, 0] anonymous (rbel-compiled-discard) (rbel-branch rbel-compiled-discard rbel-compiled-discard _)
+STRETCH226 codex-thread-start-decode eligible [0, 1760, 616, 1056, 616, 88, 0, 0, 264, 264, 0, 0, 0, 0, 528] rbel/region-supplied-predicate
+STRETCH226 codex-thread-start-decode eligible [0, 1744, 800, 1249, 274, 221, 0, 0, 0, 274, 0, 0, 0, 0, 632] bootstrap-and
+STRETCH226 codex-thread-start-decode eligible [0, 1687, 1257, 589, 490, 177, 431, 0, 0, 77, 0, 0, 0, 0, 295] reduce
+STRETCH226 codex-thread-start-decode eligible [0, 1631, 215, 1201, 215, 215, 0, 0, 0, 215, 0, 0, 0, 0, 602] bootstrap-case-thunks
+STRETCH226 codex-thread-start-decode eligible [0, 1492, 0, 84, 21, 18, 1369, 0, 18, 3, 0, 0, 0, 0, 54] applyf
+STRETCH226 codex-thread-start-decode eligible [0, 1374, 3124, 748, 608, 18, 0, 0, 0, 364, 0, 0, 0, 0, 12] anonymous (rbel-compiled-self n xs) (rbel-branch n _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 1258, 168, 801, 373, 84, 0, 0, 84, 289, 0, 0, 0, 0, 94] rbel/builtin-applylit
+STRETCH226 codex-thread-start-decode eligible [0, 1158, 0, 943, 0, 215, 0, 0, 0, 0, 0, 0, 0, 0, 559] bootstrap-case-select
+STRETCH226 codex-thread-start-decode eligible [0, 1142, 216, 876, 133, 133, 0, 0, 9, 110, 0, 0, 0, 0, 364] map
+STRETCH226 codex-thread-start-decode eligible [0, 1102, 0, 634, 234, 234, 0, 0, 0, 234, 0, 0, 0, 0, 234] bootstrap-apply-arguments
+STRETCH226 codex-thread-start-decode eligible [0, 1065, 0, 355, 355, 355, 0, 0, 174, 181, 0, 0, 0, 0, 355] srden
+STRETCH226 codex-thread-start-decode eligible [0, 1060, 0, 698, 224, 138, 0, 0, 0, 224, 0, 0, 0, 0, 138] rbel/drop-count
+STRETCH226 codex-thread-start-decode eligible [0, 1000, 500, 0, 500, 0, 500, 0, 315, 185, 0, 0, 0, 0, 0] inwhere
+STRETCH226 codex-thread-start-decode eligible [0, 868, 763, 568, 202, 98, 0, 0, 98, 104, 0, 0, 0, 0, 196] anonymous rbel-region-guard-arguments (rbel-branch _ _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 858, 0, 85, 394, 15, 364, 0, 234, 20, 0, 0, 0, 0, 15] get
+STRETCH226 codex-thread-start-decode eligible [0, 856, 118, 590, 89, 118, 0, 0, 0, 59, 0, 0, 0, 0, 354] anonymous args (f _)
+STRETCH226 codex-thread-start-decode eligible [0, 840, 0, 0, 420, 0, 420, 0, 420, 0, 0, 0, 0, 0, 0] pair
+STRETCH226 codex-thread-start-decode eligible [0, 826, 826, 413, 0, 413, 0, 0, 0, 0, 0, 0, 0, 0, 413] cons
+STRETCH226 codex-thread-start-decode eligible [0, 774, 0, 476, 60, 238, 0, 0, 0, 60, 0, 0, 0, 0, 476] anonymous (parameters body) (list _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 768, 82, 686, 0, 82, 0, 0, 0, 0, 0, 0, 0, 0, 246] rbel/reference-vref
+STRETCH226 codex-thread-start-decode eligible [0, 764, 10, 555, 122, 87, 0, 0, 102, 20, 0, 0, 0, 0, 378] vref
+STRETCH226 codex-thread-start-decode eligible [0, 753, 0, 251, 251, 251, 0, 0, 0, 0, 0, 0, 0, 0, 0] anonymous nil (rbel-closure _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 744, 0, 476, 30, 238, 0, 0, 0, 30, 0, 0, 0, 0, 476] future-frame
+STRETCH226 codex-thread-start-decode eligible [0, 732, 0, 366, 244, 122, 0, 0, 0, 244, 0, 0, 0, 0, 0] anonymous (n xs) (_ _)
+STRETCH226 codex-thread-start-decode eligible [0, 702, 234, 468, 0, 234, 0, 0, 0, 0, 0, 0, 0, 0, 468] bootstrap-expand-apply
+STRETCH226 codex-thread-start-decode eligible [0, 633, 634, 48, 19, 18, 308, 240, 0, 18, 0, 0, 0, 0, 0] rbel/reference-evcall2
+STRETCH226 codex-thread-start-decode eligible [0, 626, 1667, 258, 42, 18, 308, 0, 18, 24, 0, 0, 0, 0, 90] evcall2
+STRETCH226 codex-thread-start-decode eligible [0, 564, 0, 415, 30, 119, 0, 0, 0, 1, 0, 0, 0, 0, 118] len
+STRETCH226 codex-thread-start-decode eligible [0, 555, 0, 194, 168, 42, 151, 0, 148, 0, 0, 0, 0, 0, 63] some
+STRETCH226 codex-thread-start-decode eligible [0, 531, 531, 0, 0, 0, 531, 0, 0, 0, 0, 0, 0, 0, 0] anonymous args (if _ _ _…)
+STRETCH226 codex-thread-start-decode eligible [0, 512, 0, 368, 48, 96, 0, 0, 42, 0, 0, 0, 0, 0, 99] all
+STRETCH226 codex-thread-start-decode eligible [0, 504, 60, 372, 66, 66, 0, 0, 0, 60, 0, 0, 0, 0, 180] keep
+STRETCH226 codex-thread-start-decode eligible [0, 502, 0, 365, 0, 137, 0, 0, 0, 0, 0, 0, 0, 0, 137] anonymous (s r m) (if _ _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 500, 0, 207, 86, 207, 0, 0, 18, 59, 0, 0, 0, 0, 121] anonymous (value next) (if value value _)
+STRETCH226 codex-thread-start-decode eligible [0, 488, 0, 244, 122, 122, 0, 0, 0, 122, 0, 0, 0, 0, 122] anonymous (rbel-compiled-target) (rbel-compiled-target rbel-compiled-target _ xs)
+STRETCH226 codex-thread-start-decode eligible [0, 484, 0, 0, 242, 0, 242, 0, 165, 0, 0, 0, 0, 0, 0] no
+STRETCH226 codex-thread-start-decode eligible [0, 473, 177, 235, 178, 59, 0, 0, 0, 178, 0, 0, 0, 0, 59] compose
+STRETCH226 codex-thread-start-decode eligible [0, 460, 4657, 0, 0, 0, 460, 0, 0, 0, 0, 0, 0, 0, 0] applyclo
+STRETCH226 codex-thread-start-decode eligible [0, 440, 0, 275, 110, 55, 0, 0, 0, 110, 0, 0, 0, 0, 275] rbel/source-applym
+STRETCH226 codex-thread-start-decode eligible [0, 424, 0, 203, 117, 104, 0, 0, 0, 102, 0, 0, 0, 0, 198] rev
+STRETCH226 codex-thread-start-decode eligible [0, 412, 0, 176, 118, 118, 0, 0, 0, 118, 0, 0, 0, 0, 0] anonymous (f g) (fn args _)
+STRETCH226 codex-thread-start-decode eligible [0, 410, 473, 258, 109, 43, 0, 0, 0, 109, 0, 0, 0, 0, 258] anonymous (expression . ?) (join _ nil)
+STRETCH226 codex-thread-start-decode eligible [0, 402, 18, 272, 9, 121, 0, 0, 0, 9, 0, 0, 0, 0, 121] anonymous nil (or _)
+STRETCH226 codex-thread-start-decode eligible [0, 384, 550, 0, 215, 0, 169, 0, 0, 215, 0, 0, 0, 0, 0] bootstrap-thunk-form
+STRETCH226 codex-thread-start-decode eligible [0, 344, 172, 0, 172, 0, 172, 0, 0, 0, 0, 0, 0, 0, 0] rbel/opaque-binary-call
+STRETCH226 codex-thread-start-decode eligible [0, 339, 220, 229, 55, 55, 0, 0, 55, 0, 0, 0, 0, 0, 55] rbel/apply-source-macro
+STRETCH226 codex-thread-start-decode eligible [0, 328, 742, 0, 0, 0, 328, 0, 0, 0, 0, 0, 0, 0, 0] anonymous args (if _ nil _…)
+STRETCH226 codex-thread-start-decode eligible [0, 316, 906, 0, 158, 0, 158, 0, 146, 12, 0, 0, 0, 0, 0] =
+STRETCH226 codex-thread-start-decode eligible [0, 298, 252, 0, 172, 0, 126, 0, 0, 172, 0, 0, 0, 0, 0] bootstrap-case-tail
+STRETCH226 codex-thread-start-decode eligible [0, 298, 1386, 0, 172, 0, 126, 0, 0, 172, 0, 0, 0, 0, 0] bootstrap-case-arm
+STRETCH226 codex-thread-start-decode eligible [0, 297, 0, 222, 57, 18, 0, 0, 0, 57, 0, 0, 0, 0, 126] anonymous (op r) (let es _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 290, 0, 0, 145, 0, 145, 0, 44, 98, 0, 0, 0, 0, 0] cadr
+STRETCH226 codex-thread-start-decode eligible [0, 281, 66, 248, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 132] anonymous (env parms) (if _ _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 273, 0, 159, 96, 18, 0, 0, 0, 93, 0, 0, 0, 0, 0] anonymous (rbel-compiled-self slow fast) (rbel-branch _ _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 268, 134, 0, 134, 0, 134, 0, 0, 134, 0, 0, 0, 0, 0] rbel/countdown-equal
+STRETCH226 codex-thread-start-decode eligible [0, 267, 0, 117, 90, 60, 0, 0, 0, 90, 0, 0, 0, 0, 0] anonymous (character) (_ character _ _…)
+STRETCH226 codex-thread-start-decode eligible [0, 264, 215, 88, 133, 43, 0, 0, 45, 88, 0, 0, 0, 0, 88] anonymous (key . ?) (if _ _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 264, 0, 0, 132, 0, 132, 0, 132, 0, 0, 0, 0, 0, 0] rbel/finite-spine
+STRETCH226 codex-thread-start-decode eligible [0, 258, 2947, 0, 129, 0, 129, 0, 0, 18, 0, 0, 0, 0, 0] append
+STRETCH226 codex-thread-start-decode eligible [0, 252, 16, 132, 68, 16, 36, 0, 68, 0, 0, 0, 0, 0, 40] begins
+STRETCH226 codex-thread-start-decode eligible [0, 246, 0, 0, 123, 0, 123, 0, 121, 0, 0, 0, 0, 0, 0] proper
+STRETCH226 codex-thread-start-decode eligible [0, 244, 122, 0, 122, 0, 122, 0, 0, 122, 0, 0, 0, 0, 0] rbel/countdown-start
+STRETCH226 codex-thread-start-decode eligible [0, 240, 0, 117, 93, 30, 0, 0, 0, 93, 0, 0, 0, 0, 0] anonymous (c) (_ _)
+STRETCH226 codex-thread-start-decode eligible [0, 233, 864, 0, 0, 0, 233, 0, 0, 0, 0, 0, 0, 0, 0] applym
+STRETCH226 codex-thread-start-decode eligible [0, 213, 16, 149, 41, 23, 0, 0, 41, 0, 0, 0, 0, 0, 56] okparms
+STRETCH226 codex-thread-start-decode eligible [0, 210, 210, 105, 0, 105, 0, 0, 0, 0, 0, 0, 0, 0, 105] snoc
+STRETCH226 codex-thread-start-decode eligible [0, 201, 0, 96, 90, 15, 0, 0, 15, 75, 0, 0, 0, 0, 15] anonymous (next) (rbel-branch _ _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 180, 0, 63, 81, 36, 0, 0, 3, 45, 0, 0, 0, 0, 0] anonymous (character) (_ character _)
+STRETCH226 codex-thread-start-decode eligible [0, 176, 0, 0, 88, 0, 88, 0, 88, 0, 0, 0, 0, 0, 0] rbel/region-character-rows
+STRETCH226 codex-thread-start-decode eligible [0, 175, 75, 150, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 50] anonymous (operands a s r…) (if _ _ _)
+STRETCH226 codex-thread-start-decode eligible [0, 174, 0, 0, 87, 0, 87, 0, 87, 0, 0, 0, 0, 0, 0] lookup
+STRETCH226 codex-thread-start-decode eligible [0, 167, 501, 0, 0, 0, 167, 0, 0, 0, 0, 0, 0, 0, 0] bootstrap-apply-form
+STRETCH226 codex-thread-start-decode eligible [0, 165, 66, 132, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 66] okenv
+STRETCH226 codex-thread-start-decode path [1437, 39174, 76240, 16158, 6354, 2833, 10162, 3072, 2287, 3546, 38990, 10873, 3066, 1479, 6974] ALL
+STRETCH226 codex-thread-start-decode path [670, 13185, 30746, 5012, 1868, 783, 4117, 1198, 786, 872, 26255, 4754, 1859, 830, 2188] ready clo applylit mev -> same
+STRETCH226 codex-thread-start-decode path [127, 11338, 12344, 6073, 2467, 1021, 1465, 191, 787, 1610, 12090, 5150, 1207, 134, 2534] ready prim applylit applyprim mev -> same
+STRETCH226 codex-thread-start-decode path [249, 5117, 15328, 1762, 678, 258, 1809, 490, 342, 242, 151, 117, 0, 187, 619] ready clo applylit applyclo mev -> mev
+STRETCH226 codex-thread-start-decode path [38, 1423, 2669, 606, 225, 158, 356, 46, 0, 193, 3, 93, 0, 65, 318] ready clo applylit applyclo mev mev mev -> other
+STRETCH226 codex-thread-start-decode path [6, 1317, 996, 630, 291, 138, 216, 18, 78, 189, 0, 84, 0, 30, 306] ready clo applylit applyclo mev applym mev mev mev mev mev -> mev
+STRETCH226 codex-thread-start-decode path [6, 1266, 702, 642, 270, 138, 186, 6, 78, 168, 0, 30, 0, 30, 306] ready clo applylit applyclo mev mev mev mev -> mev
+STRETCH226 codex-thread-start-decode path [7, 1203, 693, 678, 224, 91, 161, 21, 175, 21, 0, 57, 0, 35, 203] ready clo applylit applyclo mev applym mev mev -> other
+STRETCH226 codex-thread-start-decode path [50, 1048, 2298, 274, 112, 120, 449, 79, 14, 84, 276, 507, 0, 64, 204] ready clo mev -> same
+STRETCH226 codex-thread-start-decode path [112, 1008, 2689, 0, 0, 0, 224, 784, 0, 0, 0, 0, 0, 0, 0] ready clo applylit -> other
+STRETCH226 codex-thread-start-decode path [26, 498, 1594, 49, 24, 13, 344, 64, 0, 20, 0, 6, 0, 8, 33] ready clo applylit applyclo mev applym mev -> mev
+STRETCH226 codex-thread-start-decode path [9, 378, 1064, 150, 60, 38, 109, 13, 0, 52, 74, 44, 0, 16, 78] ready clo applylit applyclo mev mev mev mev -> other
+STRETCH226 codex-thread-start-decode path [8, 344, 331, 128, 64, 40, 96, 8, 8, 48, 0, 8, 0, 16, 88] ready clo applylit applyclo mev applym -> other
+STRETCH226 codex-thread-start-decode path [68, 340, 1834, 0, 0, 0, 272, 68, 0, 0, 135, 0, 0, 45, 0] ready clo applylit applyclo mev -> other
+STRETCH226 codex-thread-start-decode path [29, 297, 1594, 48, 24, 12, 161, 48, 0, 20, 0, 16, 0, 12, 32] ready clo applylit applyclo mev mev -> other
+STRETCH226 codex-thread-start-decode path [18, 165, 18, 90, 39, 18, 18, 0, 18, 21, 0, 6, 0, 3, 54] ready opaque -> other
+STRETCH226 codex-thread-start-decode path [10, 147, 568, 0, 0, 0, 124, 23, 0, 0, 0, 0, 0, 0, 0] ready clo applylit applyclo mev mev applym mev -> mev
+STRETCH226 codex-thread-start-decode path [1, 46, 59, 16, 8, 5, 15, 1, 1, 6, 0, 1, 0, 2, 11] ready clo applylit applyclo mev mev applym -> other
+STRETCH226 codex-thread-start-decode path [2, 40, 562, 0, 0, 0, 30, 10, 0, 0, 6, 0, 0, 2, 0] ready clo applylit applyclo mev applym mev mev mev applym mev mev -> other
+STRETCH226 codex-thread-start-decode path [1, 14, 151, 0, 0, 0, 10, 4, 0, 0, 0, 0, 0, 0, 0] ready clo applylit applyclo mev mev applym mev mev -> other
+STRETCH226 codex-thread-start-decode public [1437, 39174, 76240, 16158, 6354, 2833, 10162, 3072, 2287, 3546, 38990, 10873, 3066, 1479, 6974] ALL
+STRETCH226 codex-thread-start-decode public [37, 6409, 6098, 3528, 1470, 613, 669, 55, 388, 1039, 11957, 4480, 1205, 74, 1495] car
+STRETCH226 codex-thread-start-decode public [169, 4216, 5203, 2121, 726, 150, 986, 179, 522, 150, 676, 3, 0, 223, 714] cons
+STRETCH226 codex-thread-start-decode public [99, 3456, 6039, 1540, 553, 193, 865, 198, 329, 143, 0, 76, 0, 107, 476] std/json/reader/default-field
+STRETCH226 codex-thread-start-decode public [24, 3105, 3512, 1700, 717, 285, 324, 43, 243, 458, 48, 598, 0, 40, 675] list
+STRETCH226 codex-thread-start-decode public [12, 2583, 1698, 1272, 561, 276, 402, 24, 156, 357, 0, 114, 0, 60, 612] (lit clo _ args…)
+STRETCH226 codex-thread-start-decode public [221, 2249, 7540, 332, 154, 92, 1213, 437, 8, 125, 595, 54, 0, 188, 205] (lit clo _ _…)
+STRETCH226 codex-thread-start-decode public [43, 2116, 6148, 861, 327, 200, 564, 126, 52, 237, 9960, 3677, 1615, 66, 458] in
+STRETCH226 codex-thread-start-decode public [149, 1629, 6914, 318, 124, 77, 753, 329, 13, 80, 287, 19, 0, 145, 170] get
+STRETCH226 codex-thread-start-decode public [31, 1340, 1996, 594, 219, 155, 310, 31, 0, 188, 0, 92, 0, 62, 310] std/json/reader/skip-whitespace
+STRETCH226 codex-thread-start-decode public [6, 1308, 1158, 642, 270, 138, 216, 18, 78, 168, 12, 30, 0, 30, 306] atom
+STRETCH226 codex-thread-start-decode public [158, 1294, 3814, 0, 0, 0, 450, 844, 0, 0, 2282, 304, 244, 28, 0] map
+STRETCH226 codex-thread-start-decode public [7, 1203, 693, 678, 224, 91, 161, 21, 175, 21, 0, 57, 0, 35, 203] std/json/last-fields
+STRETCH226 codex-thread-start-decode public [54, 1055, 2332, 486, 108, 54, 326, 81, 108, 0, 0, 0, 0, 0, 162] =
+STRETCH226 codex-thread-start-decode public [50, 1048, 2298, 274, 112, 120, 449, 79, 14, 84, 276, 507, 0, 64, 204] (lit clo nil _…)
+STRETCH226 codex-thread-start-decode public [77, 814, 3627, 201, 83, 48, 359, 112, 10, 62, 154, 12, 0, 88, 119] no
+STRETCH226 codex-thread-start-decode public [5, 618, 325, 283, 152, 56, 112, 5, 34, 108, 85, 62, 2, 15, 170] (lit prim rbel/expand-set)
+STRETCH226 codex-thread-start-decode public [21, 467, 1679, 117, 61, 37, 187, 58, 10, 44, 132, 29, 0, 28, 84] rev
+STRETCH226 codex-thread-start-decode public [7, 392, 1267, 126, 77, 35, 112, 35, 7, 63, 0, 35, 0, 14, 77] std/json/first-fields
+STRETCH226 codex-thread-start-decode public [7, 301, 259, 112, 56, 35, 84, 7, 7, 42, 0, 7, 0, 14, 77] std/json/reader/default-check-required
+STRETCH226 codex-thread-start-decode public [3, 255, 372, 123, 36, 33, 51, 6, 0, 30, 6, 6, 0, 9, 63] string
+STRETCH226 codex-thread-start-decode public [3, 212, 318, 105, 42, 16, 38, 5, 14, 22, 6, 5, 0, 9, 48] srnum
+STRETCH226 codex-thread-start-decode public [11, 202, 102, 102, 36, 4, 45, 11, 28, 4, 1036, 250, 0, 15, 28] len
+STRETCH226 codex-thread-start-decode public [6, 198, 573, 72, 24, 12, 66, 12, 12, 0, 12, 0, 0, 18, 24] append
+STRETCH226 codex-thread-start-decode public [17, 187, 2448, 0, 0, 0, 153, 34, 0, 0, 0, 0, 0, 0, 0] std/json/reader/default-node-value
+STRETCH226 codex-thread-start-decode public [18, 165, 18, 90, 39, 18, 18, 0, 18, 21, 0, 6, 0, 3, 54] apply
+STRETCH226 codex-thread-start-decode public [6, 159, 225, 57, 24, 18, 48, 9, 3, 18, 1935, 57, 0, 9, 36] <
+STRETCH226 codex-thread-start-decode public [9, 156, 288, 45, 24, 15, 57, 12, 3, 18, 1932, 75, 0, 9, 33] all
+STRETCH226 codex-thread-start-decode public [31, 155, 775, 0, 0, 0, 124, 31, 0, 0, 93, 0, 0, 31, 0] std/json/reader/whitespace?
+STRETCH226 codex-thread-start-decode public [6, 150, 243, 75, 27, 3, 33, 9, 21, 3, 1305, 54, 0, 9, 21] rbel/integer/public-subtract
+STRETCH226 codex-thread-start-decode public [6, 149, 458, 52, 18, 2, 60, 15, 14, 2, 624, 60, 0, 8, 14] first
+STRETCH226 codex-thread-start-decode public [24, 120, 936, 0, 0, 0, 96, 24, 0, 0, 0, 0, 0, 0, 0] reduce
+STRETCH226 codex-thread-start-decode public [6, 114, 726, 0, 0, 0, 90, 24, 0, 0, 0, 0, 0, 0, 0] cor
+STRETCH226 codex-thread-start-decode public [6, 114, 726, 0, 0, 0, 90, 24, 0, 0, 0, 0, 0, 0, 0] compose
+STRETCH226 codex-thread-start-decode public [3, 111, 174, 45, 18, 12, 30, 3, 0, 15, 90, 12, 0, 6, 27] rbel/integer/strip-zeroes
+STRETCH226 codex-thread-start-decode public [7, 105, 301, 0, 0, 0, 91, 14, 0, 0, 0, 0, 0, 0, 0] yc
+STRETCH226 codex-thread-start-decode public [3, 105, 72, 45, 18, 12, 24, 3, 0, 15, 627, 27, 0, 6, 27] rbel/integer/finite-spine
+STRETCH226 codex-thread-start-decode public [3, 96, 96, 36, 18, 9, 27, 3, 0, 15, 0, 3, 0, 6, 24] rbel/integer/text-valid
+STRETCH226 codex-thread-start-decode public [18, 84, 550, 0, 0, 0, 62, 22, 0, 0, 36, 0, 0, 18, 0] some
+STRETCH226 codex-thread-start-decode public [12, 78, 732, 0, 0, 0, 60, 18, 0, 0, 966, 18, 0, 6, 0] split
+STRETCH226 codex-thread-start-decode public [6, 69, 579, 0, 0, 0, 51, 18, 0, 0, 2331, 45, 0, 6, 0] keep
+STRETCH226 codex-thread-start-decode public [2, 58, 114, 24, 10, 4, 18, 2, 6, 4, 442, 41, 0, 2, 14] drop
+STRETCH226 codex-thread-start-decode public [1, 55, 47, 28, 8, 7, 10, 1, 2, 5, 0, 4, 0, 2, 14] id
+STRETCH226 codex-thread-start-decode public [3, 51, 15, 27, 6, 3, 12, 3, 6, 0, 0, 0, 0, 0, 9] rbel/integer/compact?
+STRETCH226 codex-thread-start-decode public [3, 48, 668, 0, 0, 0, 36, 12, 0, 0, 9, 0, 0, 3, 0] std/json/reader/default-kind
+STRETCH226 codex-thread-start-decode public [3, 45, 15, 21, 6, 3, 12, 3, 6, 0, 0, 6, 0, 3, 9] cdr
+STRETCH226 codex-thread-start-decode public [1, 44, 151, 19, 6, 5, 11, 2, 0, 5, 74, 18, 0, 2, 10] std/json/reader/string
+STRETCH226 codex-thread-start-decode public [3, 42, 267, 0, 0, 0, 33, 9, 0, 0, 0, 0, 0, 0, 0] std/json/reader/integer-spelling
+STRETCH226 codex-thread-start-decode public [5, 35, 246, 0, 0, 0, 25, 10, 0, 0, 0, 0, 0, 0, 0] std/json/reader/node
+STRETCH226 codex-thread-start-decode public [4, 28, 228, 0, 0, 0, 20, 8, 0, 0, 0, 12, 0, 4, 0] std/json/reader/after-object-colon
+STRETCH226 codex-thread-start-decode public [6, 24, 30, 0, 0, 0, 18, 6, 0, 0, 24, 0, 0, 6, 0] snoc
+STRETCH226 codex-thread-start-decode public [3, 21, 171, 0, 0, 0, 15, 6, 0, 0, 0, 0, 0, 0, 0] rbel/integer/from-text
+STRETCH226 codex-thread-start-decode public [3, 21, 219, 0, 0, 0, 15, 6, 0, 0, 0, 0, 0, 0, 0] rbel/integer/canonical-text
+STRETCH226 codex-thread-start-decode public [2, 18, 26, 7, 0, 2, 7, 2, 0, 0, 4, 0, 0, 2, 2] proper
+STRETCH226 codex-thread-start-decode public [3, 15, 63, 0, 0, 0, 12, 3, 0, 0, 0, 0, 0, 0, 0] std/json/reader/exponent
+STRETCH226 codex-thread-start-decode public [3, 15, 123, 0, 0, 0, 12, 3, 0, 0, 0, 0, 0, 0, 0] std/json/reader/read-scalar
+STRETCH226 codex-thread-start-decode public [1, 14, 151, 0, 0, 0, 10, 4, 0, 0, 0, 0, 0, 0, 0] std/json/decode
+STRETCH226 codex-thread-start-decode public [3, 12, 9, 0, 0, 0, 9, 3, 0, 0, 966, 18, 0, 3, 0] >
+STRETCH226 codex-thread-start-decode public [2, 10, 136, 0, 0, 0, 8, 2, 0, 0, 0, 0, 0, 0, 0] std/json/reader/literal-value
+STRETCH226 codex-thread-start-decode public [2, 10, 40, 0, 0, 0, 8, 2, 0, 0, 6, 0, 0, 2, 0] std/json/reader/digit?
+STRETCH226 codex-thread-start-decode public [1, 7, 58, 0, 0, 0, 5, 2, 0, 0, 0, 0, 0, 0, 0] std/json/reader/default-node-object
+STRETCH226 codex-thread-start-decode public [1, 7, 71, 0, 0, 0, 5, 2, 0, 0, 2, 0, 0, 1, 0] cddr
+STRETCH226 codex-thread-start-decode public [1, 7, 80, 0, 0, 0, 5, 2, 0, 0, 0, 0, 0, 0, 0] std/json/reader/default-check-schema
+STRETCH226 codex-thread-start-decode completed [1437, 39174, 76240, 16158, 6354, 2833, 10162, 3072, 2287, 3546, 38990, 10873, 3066, 1479, 6974] ALL
+STRETCH226 codex-thread-start-decode completed [659, 16946, 28432, 7216, 2842, 1187, 4318, 1151, 1108, 1529, 38619, 9517, 3063, 864, 3122] child same another
+STRETCH226 codex-thread-start-decode completed [62, 6842, 11594, 3458, 1440, 657, 1042, 148, 329, 1037, 0, 894, 3, 136, 1578] write same another
+STRETCH226 codex-thread-start-decode completed [31, 3949, 3885, 1835, 831, 403, 727, 77, 210, 547, 0, 237, 0, 105, 904] write mev another
+STRETCH226 codex-thread-start-decode completed [66, 3476, 4321, 1622, 608, 342, 740, 84, 187, 341, 0, 207, 0, 146, 729] write other another
+STRETCH226 codex-thread-start-decode completed [24, 2400, 1896, 1248, 432, 144, 432, 48, 288, 72, 0, 0, 0, 96, 360] escape mev another
+STRETCH226 codex-thread-start-decode completed [188, 1685, 12000, 0, 0, 0, 1304, 381, 0, 0, 0, 0, 0, 0, 0] private mev another
+STRETCH226 codex-thread-start-decode completed [111, 1476, 4237, 567, 126, 63, 567, 153, 126, 0, 0, 0, 0, 0, 189] private same another
+STRETCH226 codex-thread-start-decode completed [178, 1465, 5527, 75, 30, 15, 485, 860, 15, 15, 0, 0, 0, 0, 45] private other another
+STRETCH226 codex-thread-start-decode completed [49, 317, 1816, 19, 6, 5, 227, 59, 0, 5, 218, 18, 0, 50, 10] child other another
+STRETCH226 codex-thread-start-decode completed [54, 311, 1407, 0, 0, 0, 216, 95, 0, 0, 151, 0, 0, 54, 0] child mev another
+STRETCH226 codex-thread-start-decode completed [14, 299, 1035, 118, 37, 17, 98, 15, 24, 0, 0, 0, 0, 27, 37] escape same another
+STRETCH226 codex-thread-start-decode completed [1, 8, 90, 0, 2, 0, 6, 1, 0, 0, 2, 0, 0, 1, 0] child same end
+STRETCH226 codex-thread-start-decode barrier [0, 78175, 113711, 34735, 16729, 7565, 14047, 3073, 4995, 7654, 39174, 15609, 3191, 1842, 13295] ALL
+STRETCH226 codex-thread-start-decode barrier [0, 51014, 5861, 25846, 14765, 7271, 0, 3073, 4995, 7654, 0, 0, 0, 0, 12979] private
+STRETCH226 codex-thread-start-decode barrier [0, 17955, 90554, 4638, 122, 0, 13195, 0, 0, 0, 0, 0, 0, 0, 0] attached
+STRETCH226 codex-thread-start-decode barrier [0, 4557, 7984, 4065, 0, 294, 180, 0, 0, 0, 0, 7084, 130, 0, 130] write
+STRETCH226 codex-thread-start-decode barrier [0, 3791, 9312, 0, 1842, 0, 0, 0, 0, 0, 0, 0, 0, 1842, 0] other
+STRETCH226 codex-thread-start-decode barrier [0, 858, 0, 186, 0, 0, 672, 0, 0, 0, 39174, 8525, 3061, 0, 186] child
+STRETCH226 codex-thread-start-decode native-run [10852, 68969, 96415, 30484, 14887, 7271, 13195, 3073, 4995, 7654, 0, 0, 0, 0, 12979] ALL
+STRETCH226 codex-thread-start-decode native-run [1466, 15159, 15260, 6646, 3031, 1793, 2471, 1188, 1077, 1794, 0, 0, 0, 0, 2846] 8-15
+STRETCH226 codex-thread-start-decode native-run [325, 14388, 24974, 7366, 2458, 1084, 2880, 600, 1182, 1267, 0, 0, 0, 0, 2655] 32-63
+STRETCH226 codex-thread-start-decode native-run [489, 11078, 24944, 4923, 1617, 1110, 2707, 721, 755, 856, 0, 0, 0, 0, 2152] 16-31
+STRETCH226 codex-thread-start-decode native-run [1935, 9896, 14807, 4045, 2393, 1385, 1864, 180, 697, 1125, 0, 0, 0, 0, 2163] 4-7
+STRETCH226 codex-thread-start-decode native-run [73, 6853, 6846, 3456, 1585, 638, 972, 202, 581, 999, 0, 0, 0, 0, 1179] 64+
+STRETCH226 codex-thread-start-decode native-run [2157, 4314, 6858, 1442, 1647, 377, 848, 0, 275, 564, 0, 0, 0, 0, 702] 2
+STRETCH226 codex-thread-start-decode native-run [1437, 4311, 1881, 1517, 1223, 646, 743, 182, 323, 407, 0, 0, 0, 0, 727] 3
+STRETCH226 codex-thread-start-decode native-run [2970, 2970, 845, 1089, 933, 238, 710, 0, 105, 642, 0, 0, 0, 0, 555] 1
+STRETCH226 codex-thread-start-decode writes 3066
+STRETCH226 json-decode-one-field totals [0, 4446, 7896, 2032, 826, 389, 930, 178, 295, 385, 822, 548, 8, 85, 788] starts,vm,leafpairs,eval,done,interpreted,native,source,bind,operand,nested,edits,writes,exit,other-head
+STRETCH226 json-decode-one-field public-run [37, 378, 2368, 81, 18, 9, 198, 72, 18, 0, 0, 0, 0, 0, 27] ALL
+STRETCH226 json-decode-one-field public-run [19, 219, 1156, 63, 14, 7, 99, 36, 14, 0, 0, 0, 0, 0, 21] 4-7
+STRETCH226 json-decode-one-field public-run [13, 120, 808, 18, 4, 2, 70, 26, 4, 0, 0, 0, 0, 0, 6] 1
+STRETCH226 json-decode-one-field public-run [3, 27, 317, 0, 0, 0, 20, 7, 0, 0, 0, 0, 0, 0, 0] 3
+STRETCH226 json-decode-one-field public-run [2, 12, 87, 0, 0, 0, 9, 3, 0, 0, 0, 0, 0, 0, 0] 2
+STRETCH226 json-decode-one-field same-run [16, 211, 803, 81, 18, 9, 80, 23, 18, 0, 0, 0, 0, 0, 27] ALL
+STRETCH226 json-decode-one-field same-run [6, 92, 307, 36, 8, 4, 35, 9, 8, 0, 0, 0, 0, 0, 12] 2
+STRETCH226 json-decode-one-field same-run [7, 62, 311, 18, 4, 2, 29, 9, 4, 0, 0, 0, 0, 0, 6] 1
+STRETCH226 json-decode-one-field same-run [3, 57, 185, 27, 6, 3, 16, 5, 6, 0, 0, 0, 0, 0, 9] 3
+STRETCH226 json-decode-one-field private [0, 2939, 373, 1647, 739, 374, 0, 178, 295, 385, 0, 0, 0, 0, 779] ALL
+STRETCH226 json-decode-one-field private [0, 304, 4, 213, 72, 12, 0, 7, 60, 12, 0, 0, 0, 0, 70] applylit
+STRETCH226 json-decode-one-field private [0, 271, 119, 193, 46, 32, 0, 0, 0, 46, 0, 0, 0, 0, 101] bootstrap-and
+STRETCH226 json-decode-one-field private [0, 196, 16, 150, 30, 16, 0, 0, 30, 0, 0, 0, 0, 0, 41] begins
+STRETCH226 json-decode-one-field private [0, 164, 28, 132, 16, 16, 0, 0, 16, 0, 0, 0, 0, 0, 44] applyprim
+STRETCH226 json-decode-one-field private [0, 155, 0, 0, 3, 0, 0, 153, 0, 0, 0, 0, 0, 0, 0] mev
+STRETCH226 json-decode-one-field private [0, 154, 0, 127, 10, 17, 0, 0, 10, 0, 0, 0, 0, 0, 49] okparms
+STRETCH226 json-decode-one-field private [0, 152, 20, 112, 20, 20, 0, 0, 0, 20, 0, 0, 0, 0, 56] bootstrap-case-thunks
+STRETCH226 json-decode-one-field private [0, 108, 0, 88, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 52] bootstrap-case-select
+STRETCH226 json-decode-one-field private [0, 94, 14, 66, 14, 14, 0, 0, 14, 0, 0, 0, 0, 0, 14] caris
+STRETCH226 json-decode-one-field private [0, 90, 0, 48, 34, 8, 0, 0, 8, 26, 0, 0, 0, 0, 10] rbel/builtin-applylit
+STRETCH226 json-decode-one-field private [0, 88, 0, 65, 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 23] anonymous (s r m) (if _ _ _)
+STRETCH226 json-decode-one-field private [0, 84, 49, 0, 84, 0, 0, 0, 1, 78, 0, 0, 0, 0, 0] list
+STRETCH226 json-decode-one-field private [0, 84, 0, 52, 6, 26, 0, 0, 0, 6, 0, 0, 0, 0, 52] anonymous (parameters body) (list _ _)
+STRETCH226 json-decode-one-field private [0, 81, 0, 52, 3, 26, 0, 0, 0, 3, 0, 0, 0, 0, 52] future-frame
+STRETCH226 json-decode-one-field form [0, 4446, 7896, 2032, 826, 389, 930, 178, 295, 385, 822, 548, 8, 85, 788] ALL
+STRETCH226 json-decode-one-field form [0, 339, 84, 0, 339, 0, 0, 0, 0, 339, 0, 0, 0, 0, 0] done  args
+STRETCH226 json-decode-one-field form [0, 261, 5269, 0, 0, 0, 261, 0, 0, 0, 0, 0, 0, 0, 0] call native mev
+STRETCH226 json-decode-one-field form [0, 224, 0, 224, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  control rbel-branch xxx
+STRETCH226 json-decode-one-field form [0, 197, 0, 0, 197, 0, 0, 0, 197, 0, 0, 0, 0, 0, 0] done  branch
+STRETCH226 json-decode-one-field form [0, 177, 0, 0, 0, 0, 0, 177, 0, 0, 0, 0, 0, 0, 0] source
+STRETCH226 json-decode-one-field form [0, 122, 0, 122, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  control let vxx
+STRETCH226 json-decode-one-field form [0, 110, 270, 0, 0, 0, 110, 0, 0, 0, 0, 0, 0, 0, 0] call native list
+STRETCH226 json-decode-one-field form [0, 104, 0, 104, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  atom
+STRETCH226 json-decode-one-field form [0, 99, 0, 0, 0, 0, 99, 0, 0, 0, 9, 70, 0, 0, 0] call native applyf
+STRETCH226 json-decode-one-field form [0, 98, 0, 0, 98, 0, 0, 0, 98, 0, 0, 0, 0, 0, 0] done  let
+STRETCH226 json-decode-one-field form [0, 84, 89, 0, 0, 0, 84, 0, 0, 0, 512, 64, 7, 0, 0] call native applylit
+STRETCH226 json-decode-one-field form [0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] indirect
+STRETCH226 json-decode-one-field form [0, 75, 0, 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 75, 0] done  macro
+STRETCH226 json-decode-one-field form [0, 70, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] eval  cached if xxx
+STRETCH226 json-decode-one-field completed [99, 3615, 7421, 1654, 605, 283, 837, 177, 250, 298, 820, 438, 7, 117, 665] ALL
+STRETCH226 json-decode-one-field completed [34, 1003, 1823, 431, 175, 77, 250, 52, 57, 102, 797, 266, 7, 50, 195] child same another
+STRETCH226 json-decode-one-field completed [3, 939, 590, 534, 183, 75, 120, 9, 113, 52, 0, 67, 0, 21, 173] write mev another
+STRETCH226 json-decode-one-field completed [9, 802, 1608, 400, 154, 79, 134, 21, 36, 107, 0, 82, 0, 20, 180] write same another
+STRETCH226 json-decode-one-field completed [8, 435, 516, 208, 73, 43, 90, 11, 26, 37, 0, 23, 0, 18, 90] write other another
+STRETCH226 json-decode-one-field completed [16, 211, 803, 81, 18, 9, 80, 23, 18, 0, 0, 0, 0, 0, 27] private same another
+STRETCH226 json-decode-one-field completed [13, 107, 1021, 0, 0, 0, 74, 33, 0, 0, 0, 0, 0, 0, 0] private other another
+STRETCH226 json-decode-one-field completed [8, 60, 544, 0, 0, 0, 44, 16, 0, 0, 0, 0, 0, 0, 0] private mev another
+STRETCH226 json-decode-one-field completed [7, 50, 426, 0, 0, 0, 39, 11, 0, 0, 21, 0, 0, 7, 0] child other another
+STRETCH226 json-decode-one-field completed [1, 8, 90, 0, 2, 0, 6, 1, 0, 0, 2, 0, 0, 1, 0] child same end
+STRETCH226 json-decode-one-field owner [0, 4446, 7896, 2032, 826, 389, 930, 178, 295, 385, 822, 548, 8, 85, 788] ALL
+STRETCH226 json-decode-one-field owner [0, 462, 193, 280, 72, 12, 84, 7, 60, 12, 805, 139, 7, 0, 74] applylit
+STRETCH226 json-decode-one-field owner [0, 416, 5269, 0, 3, 0, 261, 153, 0, 0, 0, 0, 0, 0, 0] mev
+STRETCH226 json-decode-one-field owner [0, 319, 188, 218, 46, 32, 0, 0, 0, 46, 0, 25, 0, 0, 101] bootstrap-and
+STRETCH226 json-decode-one-field owner [0, 220, 319, 0, 110, 0, 110, 0, 1, 78, 0, 0, 0, 26, 0] list
+STRETCH226 json-decode-one-field owner [0, 200, 16, 154, 30, 16, 0, 0, 30, 0, 0, 4, 0, 0, 41] begins
+STRETCH226 json-decode-one-field owner [0, 179, 14, 145, 10, 17, 0, 0, 10, 0, 0, 4, 0, 0, 49] okparms
+STRETCH226 json-decode-one-field owner [0, 172, 28, 140, 16, 16, 0, 0, 16, 0, 8, 4, 0, 0, 48] applyprim
+STRETCH226 json-decode-one-field owner [0, 154, 20, 114, 20, 20, 0, 0, 0, 20, 0, 2, 0, 0, 56] bootstrap-case-thunks
+STRETCH226 json-decode-one-field owner [0, 147, 88, 101, 34, 8, 0, 0, 8, 26, 0, 27, 0, 0, 10] rbel/builtin-applylit
+STRETCH226 json-decode-one-field owner [0, 110, 0, 90, 0, 20, 0, 0, 0, 0, 0, 2, 0, 0, 52] bootstrap-case-select
+STRETCH226 json-decode-one-field owner [0, 99, 0, 0, 0, 0, 99, 0, 0, 0, 9, 70, 0, 0, 0] applyf
+STRETCH226 json-decode-one-field owner [0, 96, 14, 68, 14, 14, 0, 0, 14, 0, 0, 2, 0, 0, 14] caris
+STRETCH226 json-decode-one-field owner [0, 90, 0, 67, 0, 23, 0, 0, 0, 0, 0, 2, 0, 0, 23] anonymous (s r m) (if _ _ _)
+STRETCH226 json-decode-one-field owner [0, 90, 6, 58, 6, 26, 0, 0, 0, 6, 0, 6, 0, 0, 52] anonymous (parameters body) (list _ _)
+STRETCH226 json-decode-one-field barrier [0, 4446, 7896, 2032, 826, 389, 930, 178, 295, 385, 822, 548, 8, 85, 788] ALL
+STRETCH226 json-decode-one-field barrier [0, 2939, 373, 1647, 739, 374, 0, 178, 295, 385, 0, 0, 0, 0, 779] private
+STRETCH226 json-decode-one-field barrier [0, 1065, 6998, 183, 2, 0, 880, 0, 0, 0, 0, 0, 0, 0, 0] attached
+STRETCH226 json-decode-one-field barrier [0, 225, 482, 194, 0, 15, 15, 0, 0, 0, 0, 363, 1, 0, 1] write
+STRETCH226 json-decode-one-field barrier [0, 174, 43, 0, 85, 0, 0, 0, 0, 0, 0, 0, 0, 85, 0] other
+STRETCH226 json-decode-one-field barrier [0, 43, 0, 8, 0, 0, 35, 0, 0, 0, 822, 185, 7, 0, 8] child
+STRETCH226 json-decode-one-field native-run [486, 4004, 7371, 1830, 741, 374, 880, 178, 295, 385, 0, 0, 0, 0, 779] ALL
+STRETCH226 json-decode-one-field native-run [23, 957, 1950, 488, 166, 75, 185, 43, 68, 98, 0, 0, 0, 0, 185] 32-63
+STRETCH226 json-decode-one-field native-run [31, 734, 2265, 291, 93, 66, 223, 61, 33, 60, 0, 0, 0, 0, 128] 16-31
+STRETCH226 json-decode-one-field native-run [69, 715, 1246, 322, 128, 72, 161, 31, 53, 71, 0, 0, 0, 0, 150] 8-15
+STRETCH226 json-decode-one-field native-run [8, 683, 1032, 383, 101, 47, 121, 31, 93, 8, 0, 0, 0, 0, 111] 64+
+STRETCH226 json-decode-one-field native-run [90, 474, 590, 182, 119, 57, 109, 7, 31, 77, 0, 0, 0, 0, 122] 4-7
+STRETCH226 json-decode-one-field native-run [80, 160, 143, 51, 54, 26, 29, 0, 5, 26, 0, 0, 0, 0, 24] 2
+STRETCH226 json-decode-one-field native-run [48, 144, 100, 64, 33, 26, 16, 5, 9, 5, 0, 0, 0, 0, 25] 3
+STRETCH226 json-decode-one-field native-run [137, 137, 45, 49, 47, 5, 36, 0, 3, 40, 0, 0, 0, 0, 34] 1
+STRETCH226 json-decode-one-field public [99, 3615, 7421, 1654, 605, 283, 837, 177, 250, 298, 820, 438, 7, 117, 665] ALL
+STRETCH226 json-decode-one-field public [9, 932, 766, 516, 172, 70, 139, 18, 112, 43, 0, 62, 0, 19, 162] std/json/reader/default-field
+STRETCH226 json-decode-one-field public [3, 559, 615, 308, 122, 55, 61, 5, 35, 82, 0, 73, 0, 8, 130] car
+STRETCH226 json-decode-one-field public [3, 339, 373, 181, 78, 32, 39, 4, 25, 50, 6, 67, 0, 6, 75] list
+STRETCH226 json-decode-one-field public [9, 232, 511, 87, 36, 23, 68, 12, 0, 30, 18, 6, 0, 15, 53] no
+STRETCH226 json-decode-one-field public [5, 214, 323, 96, 33, 25, 50, 5, 0, 28, 0, 10, 0, 10, 50] std/json/reader/skip-whitespace
+STRETCH226 json-decode-one-field public [1, 172, 99, 97, 32, 13, 23, 3, 25, 3, 0, 8, 0, 5, 29] std/json/last-fields
+STRETCH226 json-decode-one-field public [7, 167, 781, 57, 18, 15, 59, 15, 0, 15, 0, 6, 0, 6, 30] in
+STRETCH226 json-decode-one-field public [9, 166, 428, 81, 18, 9, 46, 12, 18, 0, 0, 0, 0, 0, 27] =
+STRETCH226 json-decode-one-field public [9, 141, 751, 35, 16, 9, 62, 17, 1, 10, 6, 3, 0, 9, 20] get
+STRETCH226 json-decode-one-field public [2, 113, 156, 56, 21, 9, 21, 3, 7, 11, 4, 2, 0, 5, 25] srnum
+STRETCH226 json-decode-one-field public [2, 87, 38, 51, 18, 2, 12, 2, 14, 2, 187, 48, 0, 4, 14] len
+STRETCH226 json-decode-one-field public [1, 56, 181, 18, 11, 5, 16, 5, 1, 9, 0, 5, 0, 2, 11] std/json/first-fields
+STRETCH226 json-decode-one-field public [2, 54, 190, 15, 8, 5, 19, 6, 1, 6, 12, 3, 0, 3, 11] rev
+STRETCH226 json-decode-one-field public [1, 44, 19, 26, 9, 1, 6, 1, 7, 1, 104, 10, 0, 2, 7] first
+STRETCH226 json-decode-one-field eligible [0, 4004, 7371, 1830, 741, 374, 880, 178, 295, 385, 0, 0, 0, 0, 779] ALL
+STRETCH226 json-decode-one-field eligible [0, 416, 5269, 0, 3, 0, 261, 153, 0, 0, 0, 0, 0, 0, 0] mev
+STRETCH226 json-decode-one-field eligible [0, 399, 161, 258, 72, 12, 50, 7, 60, 12, 0, 0, 0, 0, 70] applylit
+STRETCH226 json-decode-one-field eligible [0, 271, 119, 193, 46, 32, 0, 0, 0, 46, 0, 0, 0, 0, 101] bootstrap-and
+STRETCH226 json-decode-one-field eligible [0, 196, 16, 150, 30, 16, 0, 0, 30, 0, 0, 0, 0, 0, 41] begins
+STRETCH226 json-decode-one-field eligible [0, 194, 319, 0, 84, 0, 110, 0, 1, 78, 0, 0, 0, 0, 0] list
+STRETCH226 json-decode-one-field eligible [0, 168, 14, 141, 10, 17, 0, 0, 10, 0, 0, 0, 0, 0, 49] okparms
+STRETCH226 json-decode-one-field eligible [0, 164, 28, 132, 16, 16, 0, 0, 16, 0, 0, 0, 0, 0, 44] applyprim
+STRETCH226 json-decode-one-field eligible [0, 152, 20, 112, 20, 20, 0, 0, 0, 20, 0, 0, 0, 0, 56] bootstrap-case-thunks
+STRETCH226 json-decode-one-field eligible [0, 116, 16, 74, 34, 8, 0, 0, 8, 26, 0, 0, 0, 0, 10] rbel/builtin-applylit
+STRETCH226 json-decode-one-field eligible [0, 108, 0, 88, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 52] bootstrap-case-select
+STRETCH226 json-decode-one-field eligible [0, 96, 0, 0, 0, 0, 96, 0, 0, 0, 0, 0, 0, 0, 0] applyf
+STRETCH226 json-decode-one-field eligible [0, 94, 14, 66, 14, 14, 0, 0, 14, 0, 0, 0, 0, 0, 14] caris
+STRETCH226 json-decode-one-field eligible [0, 88, 0, 65, 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 23] anonymous (s r m) (if _ _ _)
+STRETCH226 json-decode-one-field eligible [0, 84, 0, 52, 6, 26, 0, 0, 0, 6, 0, 0, 0, 0, 52] anonymous (parameters body) (list _ _)
+STRETCH226 json-decode-one-field path [99, 3615, 7421, 1654, 605, 283, 837, 177, 250, 298, 820, 438, 7, 117, 665] ALL
+STRETCH226 json-decode-one-field path [15, 1064, 1416, 570, 218, 96, 146, 21, 78, 132, 6, 140, 0, 14, 232] ready prim applylit applyprim mev -> same
+STRETCH226 json-decode-one-field path [11, 999, 1134, 534, 183, 75, 164, 25, 113, 52, 0, 67, 0, 21, 173] ready clo applylit applyclo mev -> mev
+STRETCH226 json-decode-one-field path [42, 921, 2769, 339, 131, 66, 297, 70, 33, 77, 784, 138, 7, 54, 167] ready clo applylit mev -> same
+STRETCH226 json-decode-one-field path [6, 223, 445, 96, 33, 25, 56, 8, 0, 28, 0, 10, 0, 10, 50] ready clo applylit applyclo mev mev mev -> other
+STRETCH226 json-decode-one-field path [1, 172, 99, 97, 32, 13, 23, 3, 25, 3, 0, 8, 0, 5, 29] ready clo applylit applyclo mev applym mev mev -> other
+STRETCH226 json-decode-one-field path [7, 49, 379, 0, 0, 0, 35, 14, 0, 0, 0, 3, 0, 1, 0] ready clo applylit applyclo mev mev -> other
+STRETCH226 json-decode-one-field path [9, 45, 334, 0, 0, 0, 36, 9, 0, 0, 18, 0, 0, 6, 0] ready clo applylit applyclo mev -> other
+STRETCH226 json-decode-one-field path [1, 42, 37, 15, 8, 5, 12, 1, 1, 6, 0, 2, 0, 2, 11] ready clo applylit applyclo mev applym -> other
+STRETCH226 json-decode-one-field path [3, 39, 139, 3, 0, 3, 27, 6, 0, 0, 9, 70, 0, 3, 3] ready clo mev -> same
+STRETCH226 json-decode-one-field path [1, 21, 225, 0, 0, 0, 15, 6, 0, 0, 0, 0, 0, 0, 0] ready clo applylit applyclo mev mev applym mev mev applym mev mev -> other
+STRETCH226 json-decode-one-field path [1, 20, 281, 0, 0, 0, 15, 5, 0, 0, 3, 0, 0, 1, 0] ready clo applylit applyclo mev applym mev mev mev applym mev mev -> other
+STRETCH226 json-decode-one-field path [1, 11, 144, 0, 0, 0, 9, 2, 0, 0, 0, 0, 0, 0, 0] ready clo applylit applyclo mev mev mev mev -> other
+STRETCH226 json-decode-one-field path [1, 9, 19, 0, 0, 0, 2, 7, 0, 0, 0, 0, 0, 0, 0] ready clo applylit -> other
+STRETCH226 json-decode-one-field private-run [989, 2939, 373, 1647, 739, 374, 0, 178, 295, 385, 0, 0, 0, 0, 779] ALL
+STRETCH226 json-decode-one-field private-run [161, 853, 103, 564, 155, 125, 0, 7, 84, 70, 0, 0, 0, 0, 245] 4-7
+STRETCH226 json-decode-one-field private-run [76, 704, 133, 485, 123, 96, 0, 0, 53, 70, 0, 0, 0, 0, 220] 8-15
+STRETCH226 json-decode-one-field private-run [480, 480, 4, 97, 200, 16, 0, 167, 29, 135, 0, 0, 0, 0, 84] 1
+STRETCH226 json-decode-one-field private-run [120, 360, 18, 194, 99, 64, 0, 3, 67, 12, 0, 0, 0, 0, 100] 3
+STRETCH226 json-decode-one-field private-run [139, 278, 90, 106, 129, 43, 0, 1, 33, 94, 0, 0, 0, 0, 75] 2
+STRETCH226 json-decode-one-field private-run [13, 264, 25, 201, 33, 30, 0, 0, 29, 4, 0, 0, 0, 0, 55] 16-31
+STRETCH226 json-decode-one-field pair [99, 3615, 7421, 1654, 605, 283, 837, 177, 250, 298, 820, 438, 7, 117, 665] ALL
+STRETCH226 json-decode-one-field pair [9, 932, 766, 516, 172, 70, 139, 18, 112, 43, 0, 62, 0, 19, 162] std/json/reader/default-field -> get
+STRETCH226 json-decode-one-field pair [1, 262, 239, 137, 65, 28, 27, 1, 12, 50, 2, 65, 0, 4, 62] list -> no
+STRETCH226 json-decode-one-field pair [1, 259, 319, 140, 55, 25, 33, 2, 12, 40, 0, 16, 0, 4, 64] car -> std/json/reader/default-kind
+STRETCH226 json-decode-one-field pair [5, 214, 323, 96, 33, 25, 50, 5, 0, 28, 0, 10, 0, 10, 50] std/json/reader/skip-whitespace -> std/json/reader/whitespace?
+STRETCH226 json-decode-one-field pair [1, 201, 213, 109, 50, 21, 17, 2, 12, 37, 0, 56, 0, 2, 45] car -> std/json/reader/node
+STRETCH226 json-decode-one-field pair [1, 172, 99, 97, 32, 13, 23, 3, 25, 3, 0, 8, 0, 5, 29] std/json/last-fields -> rev
+STRETCH226 json-decode-one-field pair [2, 124, 190, 54, 24, 14, 26, 2, 0, 20, 4, 4, 0, 6, 34] no -> car
+STRETCH226 json-decode-one-field pair [1, 109, 153, 56, 21, 9, 18, 2, 7, 11, 2, 2, 0, 4, 25] srnum -> std/json/reader/default-node-object
+STRETCH226 json-decode-one-field pair [1, 99, 83, 59, 17, 9, 11, 1, 11, 5, 0, 1, 0, 2, 21] car -> srnum
+STRETCH226 json-decode-one-field pair [2, 90, 436, 30, 12, 8, 30, 8, 0, 10, 0, 2, 0, 4, 18] get -> =
+STRETCH226 json-decode-one-field pair [4, 71, 212, 36, 8, 4, 18, 5, 8, 0, 0, 0, 0, 0, 12] = -> =
+STRETCH226 json-decode-one-field pair [1, 61, 87, 37, 11, 3, 7, 2, 11, 0, 2, 0, 0, 1, 10] list -> std/json/reader/skip-whitespace
+STRETCH226 json-decode-one-field pair [1, 56, 181, 18, 11, 5, 16, 5, 1, 9, 0, 5, 0, 2, 11] std/json/first-fields -> (lit clo nil _…)
+STRETCH226 json-decode-one-field pair [1, 50, 253, 19, 6, 5, 15, 4, 0, 5, 0, 1, 0, 2, 10] in -> std/json/last-fields
+STRETCH226 json-decode-one-field writes 7

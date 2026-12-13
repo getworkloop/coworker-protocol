@@ -31,6 +31,78 @@ thread_local! {
     pub(super) static OPTIONAL_PASSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+// A forwarded search has already tested every ordinary operand. A
+// cold default branch and fn create shared expansions, followed by the
+// searcher's own conditional. Publish the same sites in call order.
+pub(super) struct SearchControls {
+    visits: [Visit; 3],
+    targets: [(Value, Value); 2],
+}
+
+impl SearchControls {
+    pub(super) fn compile(e: &Evaluator) -> Option<Rc<Self>> {
+        if !canonical_private_if_and_quote(e) { return None; }
+        let registry = e.globals.get("bootstrap-primitives")?;
+        let target = |key: &str| {
+            let name = symbol(key);
+            let target = cdr(&live_association(&name, registry.clone())?).ok()?;
+            let Value::Closure(c) = &target else { return None };
+            if !identical(&target, e.globals.get(key)?) || !protected_closure_source(c)
+                || !protected_macro_registry(registry.clone(), &[key])
+            { return None; }
+            c.aot.for_evaluator(e)?;
+            Some((name, target))
+        };
+        let targets = [target("bootstrap-expand-if")?, target("host-expand-pattern-fn")?];
+        let mut visits = Vec::new();
+        Visit::load(e, Route::Call, "mem", &["dda", "dddada"], &mut visits)?;
+        Visit::load(e, Route::Call, "some", &[""], &mut visits)?;
+        Some(Rc::new(Self { targets, visits: visits.try_into().ok()? }))
+    }
+
+    pub(super) fn publish(&self, e: &mut Evaluator) -> Option<()> {
+        // The verified expanders allocate only their own syntax. Prepare
+        // all replacements before changing any resolution or shared site.
+        let mut pending = [None, None, None];
+        for (visit, slot) in self.visits.iter().zip(&mut pending) {
+            let cache = visit.syntax.host_expansion.borrow();
+            if let Some(current) = cache.as_ref().filter(|c| c.revision == e.expansion_revision) {
+                if !visit.syntax.stable_expansion_shape.get()
+                    || !identical(&current.callable, &visit.callable) || current.immediate_call.is_some()
+                { return None; }
+                projection_expansion(&visit.syntax, visit.operator, &current.form)?;
+                continue;
+            }
+            let (key, target) = &self.targets[(visit.operator == "fn") as usize];
+            let (Value::Symbol(name), Value::Closure(helper)) = (key, target) else { return None };
+            let (at, known) = &e.primitive_resolution;
+            if *at == e.expansion_revision && known.get(name).is_some_and(|actual| !identical(actual, target)) {
+                return None;
+            }
+            let plan = helper.aot.for_evaluator(e)?;
+            if helper.accumulator.is_some() || !(plan.arity.0..=plan.arity.1).contains(&visit.operands.len()) {
+                return None;
+            }
+            let Step::Done(value) = (plan.code)(e, &visit.operands).ok()?? else { return None };
+            projection_expansion(&visit.syntax, visit.operator, &value)?;
+            *slot = Some((key, target, value));
+        }
+        let mut machine = Machine {
+            frames: Vec::new(), operand_buffers: None, scope: Rc::new(Scope::default()), depth: 0,
+        };
+        for (visit, staged) in self.visits.iter().zip(pending) {
+            let Some((key, expected, value)) = staged else { continue };
+            let actual = e.resolve_primitive(key)?;
+            if !identical(&actual, expected) { return None; }
+            let live = super::super::Continuation::Expansion {
+                syntax: visit.syntax.clone(), callable: visit.callable.clone(), starting_revision: e.expansion_revision,
+            };
+            let _ = e.resume(&mut machine, live, value).ok()?;
+        }
+        Some(())
+    }
+}
+
 impl Visit {
     fn load(e: &Evaluator, route: Route, name: &str, paths: &[&str], visits: &mut Vec<Visit>) -> Option<()> {
         let owner = if name == "case" || name == "fu" {

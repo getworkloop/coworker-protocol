@@ -881,6 +881,84 @@ mod fresh_checks {
     }
 
     #[test]
+    fn fresh_cursor_excludes_only_definite_misses_and_returns_original_tails() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        for (predicate, text) in [("caris", r"((\z) (\a first) (\a second))"), ("id", r"(\z \a \a)")] {
+            let source = read(&format!("(lit clo nil (xs items)
+                (do (set xs xs)
+                    (let result nil
+                      (while xs (let (item more) (list (car xs) (cdr xs))
+                        (set result (join (mem item items {predicate}) result))
+                        (set xs more)))
+                      (list result xs))))"));
+            let table = read(text);
+            let [head, _, _] = fields(&table).unwrap();
+            let Value::Pair(root) = &table else { panic!() };
+            let expected = root.borrow().1.clone();
+            // U+0161 has the same low byte as 'a'. It must run an exact search.
+            let keys = list(['w', 'q', '\u{161}', 'a', 'a'].map(Value::Character));
+            let args = list([keys, table.clone()]);
+            for baseline in [true, false] {
+                REFERENCE_SUFFIX.set(baseline);
+                EXCLUDED.set(0);
+                let rev = e.expansion_revision;
+                let answer = e.fold_activation(&source, &args, &Value::Nil, &globe).unwrap();
+                REFERENCE_SUFFIX.set(false);
+                let [suffixes, Value::Nil] = fields(&answer).unwrap() else { panic!() };
+                let [a, b, Value::Nil, Value::Nil, Value::Nil] = fields(&suffixes).unwrap() else { panic!() };
+                assert!(identical(&a, &expected) && identical(&b, &expected));
+                assert_eq!(e.expansion_revision, rev + 11);
+                assert_eq!(EXCLUDED.get(), if baseline { 0 } else { 1 }, "{predicate}");
+            }
+            let target = if predicate == "caris" { head } else { table.clone() };
+            peer.runtime_call("xar", vec![target, Value::Character('q')]).unwrap();
+            EXCLUDED.set(0);
+            let answer = e.fold_activation(&source, &args, &Value::Nil, &globe).unwrap();
+            let [suffixes, Value::Nil] = fields(&answer).unwrap() else { panic!() };
+            let [_, _, _, q, Value::Nil] = fields(&suffixes).unwrap() else { panic!() };
+            assert!(identical(&q, &table));
+            assert_eq!(EXCLUDED.get(), 0);
+        }
+    }
+
+    #[test]
+    fn fresh_cursor_rechecks_the_table_after_edits_and_the_active_target_on_every_read() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let table = read(r"((\a) (\b) (\a))");
+        let check = e.runtime_call("rbel/region-supplied-predicate",
+            vec![symbol("mem"), table.clone(), symbol("caris")]).unwrap();
+        let mut callback = Callback {
+            op: symbol("mem"), items: table.clone(), predicate: symbol("caris"),
+            check, answers: vec![], exclusions: None,
+        };
+        let key = Value::Character('z');
+        assert!(matches!(callback.suffix(&e, &key), Some(Value::Nil)));
+        assert!(callback.exclusions.is_some());
+        assert!(callback.suffix(&e, &symbol("wrong")).is_none());
+        assert!(callback.suffix(&e, &Value::Surrogate(0xd800)).is_none());
+        let first = callback.suffix(&e, &Value::Character('a')).unwrap();
+        assert!(identical(&first, &table));
+        let [head, _, _] = fields(&table).unwrap();
+        peer.runtime_call("xar", vec![head, key.clone()]).unwrap();
+        assert!(identical(&callback.suffix(&e, &key).unwrap(), &table));
+        callback.items = read(r"((\z) (\b) (\a))");
+        assert!(callback.suffix(&e, &key).is_none());
+        callback.items = table;
+        let Value::Closure(target) = &e.globals["rbel/region-character-suffix"] else { panic!() };
+        let plan = target.aot.take();
+        assert!(callback.suffix(&e, &key).is_none());
+        target.aot.set(plan);
+        let value = peer.globals["rbel/region-character-suffix"].clone();
+        e.globals.insert("rbel/region-character-suffix".into(), value);
+        assert!(callback.suffix(&e, &key).is_none());
+    }
+
+    #[test]
     fn fresh_cursor_reuses_only_actual_suffixes() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();

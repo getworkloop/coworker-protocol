@@ -1,0 +1,4 @@
+DELIVERY codex-thread-start-decode disabled=true steps=78175 pairs=145415 prim=219 writes=3066 passed/binding/forward=[0, 0, 0]
+DELIVERY codex-thread-start-decode disabled=false steps=77730 pairs=137528 prim=219 writes=3066 passed/binding/forward=[2338, 445, 0]
+DELIVERY json-decode-one-field disabled=true steps=4446 pairs=8476 prim=16 writes=7 passed/binding/forward=[0, 0, 0]
+DELIVERY json-decode-one-field disabled=false steps=4403 pairs=7614 prim=16 writes=7 passed/binding/forward=[257, 43, 0]

@@ -11,6 +11,8 @@ thread_local! {
     static PREFIX_WRITES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static MAPPED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static ITERATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static REFERENCE_SUFFIX: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static EXCLUDED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static PROOFS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static REUSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -28,6 +30,62 @@ struct Callback {
     predicate: Value,
     check: Value,
     answers: Vec<(Value, Value)>,
+    exclusions: Option<Exclusions>,
+}
+
+// The private constructor validated every row. Its unary callback
+// forwards the current key and a captured list to a native scan that
+// boxes its answer. Retain the real tail and omit the transient box.
+// A complete miss can rule out later character searches without an
+// extra pass. Equal low bytes still need an exact comparison.
+struct Exclusions {
+    bits: [u64; 4],
+    writes: u64,
+    revision: u64,
+}
+
+impl Callback {
+    fn suffix(&mut self, e: &Evaluator, key: &Value) -> Option<Value> {
+        use base::aot::SuffixRead;
+        #[cfg(test)] if REFERENCE_SUFFIX.get() { return None; }
+        let Value::Character(needle) = key else { return None };
+        let read = base::aot::suffix_read(e, &self.check, &self.items)?;
+        let writes = crate::SYNTAX_WRITES.get();
+        if writes == u64::MAX { return None; }
+        let bit = |c: char| ((c as usize >> 6) & 3, 1u64 << (c as usize & 63));
+        let (word, mask) = bit(*needle);
+        if self.exclusions.as_ref().is_some_and(|known| known.writes == writes
+            && known.revision == e.expansion_revision && known.bits[word] & mask == 0)
+        {
+            #[cfg(test)] EXCLUDED.set(EXCLUDED.get() + 1);
+            return Some(Value::Nil);
+        }
+        let mut bits = [0u64; 4];
+        let mut cursor = self.items.clone();
+        for _ in 0..128 {
+            let Value::Pair(link) = &cursor else { return None };
+            let parts = link.borrow();
+            let ch = match (&read, &parts.0) {
+                (SuffixRead::Head, Value::Character(c)) => *c,
+                (SuffixRead::RowHead, Value::Pair(row)) => {
+                    let Value::Character(c) = row.borrow().0 else { return None };
+                    c
+                }
+                _ => return None,
+            };
+            if ch == *needle { return Some(cursor.clone()); }
+            let (word, mask) = bit(ch);
+            bits[word] |= mask;
+            if matches!(parts.1, Value::Nil) {
+                self.exclusions = Some(Exclusions { bits, writes, revision: e.expansion_revision });
+                return Some(Value::Nil);
+            }
+            let next = parts.1.clone();
+            drop(parts);
+            cursor = next;
+        }
+        None
+    }
 }
 
 impl Cursor {
@@ -81,7 +139,7 @@ impl Cursor {
             let check = e.runtime_call("rbel/region-supplied-predicate",
                 vec![op.clone(), items.clone(), predicate.clone()]).ok()?;
             if !matches!(check, Value::Closure(_)) { return None; }
-            self.callback = Some(Callback { op, items, predicate, check, answers: Vec::new() });
+            self.callback = Some(Callback { op, items, predicate, check, answers: Vec::new(), exclusions: None });
             #[cfg(test)] PROOFS.set(PROOFS.get() + 1);
         }
         let callback = self.callback.as_mut()?;
@@ -92,8 +150,13 @@ impl Cursor {
                 return Some(answer.clone());
             }
         }
-        let result = e.call(callback.check.clone(), vec![key.clone()], &Scope::default(), 0).ok()?;
-        let [value] = fields(&result)?;
+        let value = if let Some(suffix) = callback.suffix(e, &key) {
+            suffix
+        } else {
+            let result = e.call(callback.check.clone(), vec![key.clone()], &Scope::default(), 0).ok()?;
+            let [value] = fields(&result)?;
+            value
+        };
         // Bel chooses the first matching tail. Reuse only nil or a pair
         // that existed before speculation, never a fresh allocation.
         if atom && callback.answers.len() < 32 && (matches!(value, Value::Nil)

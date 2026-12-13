@@ -300,6 +300,36 @@ def known_atom(form):
             or is_character(form))
 
 
+def identity_suffix_reads(definitions):
+    # A complete miss in either scan returns a singleton containing nil.
+    # Only the verified character domain can enter either callback.
+    # Keep the predicate argument and tail update in the same slots.
+    resolved = {name: (params, body) for name, params, body in definitions}
+    if not inspection_enabled.get() or resolved.get("no") != (["x"], ["id", "x", "nil"]):
+        return {}
+    reserved = {"if", "or", "no", "id", "car", "cdr", "list", "char", "nil", "t"}
+    scans = {}
+    candidates = []
+    for name, (params, body) in resolved.items():
+        if (not isinstance(params, list) or len(params) != 2 or not all(isinstance(x, str) for x in params)
+                or len(set(params)) != 2 or (reserved | {name}).intersection(params)):
+            continue
+        key, items = params
+        for path, item in [("Head", ["car", items]), ("RowHead", ["car", ["car", items]])]:
+            if body == ["if", ["or", ["no", items], ["id", key, item]],
+                        ["list", items], [name, key, ["cdr", items]]]:
+                scans[name] = path
+        if (isinstance(body, list) and len(body) == 3 and body[:2] == ["if", ["char", key]]
+                and isinstance(body[2], list) and body[2][1:] == [key, items]
+                and isinstance(body[2][0], str) and body[2][0] not in params):
+            candidates.append((name, body[2][0]))
+    if resolved.get("char") == (["x"], ["=", ["type", "x"], "'char"]):
+        for name, target in candidates:
+            if target in scans:
+                scans[name] = scans[target]
+    return scans
+
+
 def unary_read(params, body):
     """A bounded tree of primitive reads with exactly one lexical input."""
     if not isinstance(params, list) or len(params) != 1 or not isinstance(params[0], str):
@@ -828,9 +858,29 @@ class Lower:
                 f"        ({bindings}) = ({operations});",
                 "    }"]
 
+    def identity_rows(self, form):
+        # A successful identity test returns the same live row. A miss
+        # uses its link's tail immediately, with no intervening operation.
+        if (not self.borrow_inspection or self.predicate or self.destructured
+                or self.rest is not None or self.handoff or self.closure_tail
+                or self.name in tail_regions or self.borrow_fields
+                or tuple(self.params.values()) != ("v_0", "v_1")):
+            return False
+        key, rows = self.params
+        operators = {"if", "id", "nil", "no", "car", "cdr"}
+        if operators.intersection((key, rows, self.name)) or self.name in self.params:
+            return False
+        for empty in (["id", rows, "nil"], ["no", rows]):
+            if form == ["if", empty, "nil",
+                        ["id", key, ["car", ["car", rows]]], ["car", rows],
+                        [self.name, key, ["cdr", rows]]]:
+                return True
+        return False
+
     def borrowed_walk(self, form):
         # A pure tail call that advances just one cdr can borrow a short
         # run of links. Bound the borrow depth even on very long spines.
+        share_row = self.identity_rows(form)
         params = list(self.params)
         cursor = params[-1]
         recur = [self.name, *params[:-1], ["cdr", cursor]]
@@ -851,6 +901,8 @@ class Lower:
         # In particular a nil cdr never has to advance.
         assert not {"no", "id", "nil", "cdr"}.intersection(params)
         assert exits[0][0] in (["no", cursor], ["id", cursor, "nil"])
+        if share_row:
+            exits.pop()  # Emit the identity test under the live link borrow below.
         slots = {name: f"args[{i}]" for i, name in enumerate(params[:-1])}
         slots[cursor] = "(*cursor)"
         start = "input" if self.predicate else f"&args[{len(params)-1}]"
@@ -865,8 +917,10 @@ class Lower:
             out.extend([
                 '            let Value::Pair(link) = cursor else { return Err("expected a pair".into()); };',
                 '            let fields = link.borrow();',
-                '            let cursor = &fields.1;',
             ])
+            if share_row:
+                out.append("            if identical_head(&args[0], &fields.0)? { return Ok(fields.0.clone()); }")
+            out.append("            let cursor = &fields.1;")
         return out + ["            cursor.clone()", "        };", "        start = &remainder;", "    }"]
 
     def inspection(self, form):
@@ -917,11 +971,26 @@ class Lower:
             "    Ok(tail)",
         ]
 
+    def bounded_characters(self, form):
+        # Only the positive branch of this pure walk is reusable. Both
+        # arguments are evaluated and the final cdr of the budget matters.
+        if (not self.borrow_inspection or self.predicate or self.destructured
+                or self.rest is not None or self.handoff or self.name in tail_regions
+                or self.borrow_fields or len(self.params) != 2):
+            return False
+        data, fuel = self.params
+        operators = {"if", "no", "t", "nil", "and", "pair", "char", "car", "cdr"}
+        if operators.intersection((data, fuel, self.name)) or self.name in self.params:
+            return False
+        return form == ["if", ["no", data], "t",
+                        ["and", fuel, ["pair", data], ["char", ["car", data]]],
+                        [self.name, ["cdr", data], ["cdr", fuel]]]
+
     def render(self, form, predicate=False, destructured=False):
         self.predicate = predicate
         self.paths = dict(string_paths(form))
         self.destructured = reader_results[self.name] if destructured is True else destructured
-        borrow_walk = self.borrow_inspection and self.name == "bootstrap-global-cell"
+        borrow_walk = self.identity_rows(form) or (self.borrow_inspection and self.name == "bootstrap-global-cell")
         if borrow_walk:
             body = self.borrowed_walk(form)
         elif self.borrow_fields:
@@ -986,9 +1055,20 @@ class Lower:
             ])
         if self.borrow_fields or borrow_walk:
             return out + body + ["}", ""]
-        for i, slot in enumerate(self.params.values()):
-            out.append(f"    let mut {slot} = args[{i}].clone();")
-        return out + body + ["}", ""]
+        initial = [f"    let mut {slot} = args[{i}].clone();" for i, slot in enumerate(self.params.values())]
+        if self.bounded_characters(form):
+            original = initial + body
+            return out + [
+                "    fn fresh(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value> {",
+                *("    " + line for line in original),
+                "    }",
+                "    #[cfg(rbel_startup_images)]",
+                f"    {{ TextChecks::inspect(evaluator, args, fresh, || {constant('t')}) }}",
+                "    #[cfg(not(rbel_startup_images))]",
+                "    { fresh(evaluator, args) }",
+                "}", "",
+            ]
+        return out + initial + body + ["}", ""]
 
 def lower_symbol_span(params, form):
     assert len(params) == 2
@@ -1071,6 +1151,24 @@ def verify_reference():
         ]
         if len(forms) != 1 or hashlib.sha256(syntax(forms[0]).encode()).hexdigest() != expected:
             raise ValueError(f"the compiler dependency {name} changed")
+
+
+def query_links(predicate_loop):
+    """Forward actual processed operands into a captured suffix predicate."""
+    if predicate_loop == "None" or not inspection_enabled.get():
+        return False
+    # The generated table also checks the active restored closures against
+    # these sources and verifies their empty lexical environments.
+    for name, parameters, body in (
+        ("in", "(x . ys)", "(mem x ys)"),
+        ("mem", "(x ys . options)", "(let f (if options (car options) =) (some [f _ x] ys))"),
+        ("get", "(k kvs . options)", "(let f (if options (car options) =) (find [f (car _) k] kvs))"),
+        ("find", "(f xs)", "(let match (some f xs) (if match (car match)))"),
+    ):
+        actual, expression = read_active_reference(name)
+        if syntax(actual) != parameters or syntax(expression) != body:
+            return False
+    return True
 
 
 def lower_lookup(params, body):
@@ -1683,6 +1781,9 @@ def render_definitions(definitions):
         out.extend(Lower(specialized, remaining).render(specialized_body))
         if inspection_enabled.get():
             out.extend(Lower(specialized, remaining).inspection(specialized_body))
+    # The group check covers the caller. An optional callee can still be a
+    # foreign or edited graph. Compare with finite syntax before recursively
+    # inspecting its protection marks, including on reattachment.
     dispatch_params, dispatch_body = read_optimizer_helper("applylit", "bootstrap-dispatch.bel")
     apply_params, apply_body = read_active_reference("applyf")
     builtin_params, builtin_body = read_active_reference("applylit")
@@ -1693,8 +1794,8 @@ def render_definitions(definitions):
         '    let Ok(expected) = crate::Reader::new(' + json.dumps(syntax(builtin_body), ensure_ascii=False)
         + ').read_one() else { return false; };',
         '    let Ok(parameters) = crate::Reader::new("(f args a s r m)").read_one() else { return false; };',
-        "    protected_closure_source(closure) && same_syntax(&expected, &closure.body)",
-        "        && same_syntax(&parameters, &closure.parameters)",
+        "    same_syntax(&expected, &closure.body) && same_syntax(&parameters, &closure.parameters)",
+        "        && protected_closure_source(closure)",
         "        && closure.lexical.local_pair.iter().all(Option::is_none) && closure.lexical.other_locals.is_empty()",
         "}",
     ])
@@ -1743,10 +1844,11 @@ def render_definitions(definitions):
     out.extend([
         "    ].iter().all(|(name, params, body)| {",
         "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
-        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "        closure.lexical.local_pair.iter().all(Option::is_none)",
         "            && closure.lexical.other_locals.is_empty()",
         "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
         "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "            && protected_closure_source(closure)",
         "    })",
         "}",
     ])
@@ -1782,10 +1884,11 @@ def render_definitions(definitions):
     out.extend([
         "    ].iter().all(|(name, params, body)| {",
         "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
-        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "        closure.lexical.local_pair.iter().all(Option::is_none)",
         "            && closure.lexical.other_locals.is_empty()",
         "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
         "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "            && protected_closure_source(closure)",
         "    })",
         "}",
     ])
@@ -1808,10 +1911,11 @@ def render_definitions(definitions):
     out.extend([
         "    ].iter().all(|(name, params, body)| {",
         "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
-        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "        closure.lexical.local_pair.iter().all(Option::is_none)",
         "            && closure.lexical.other_locals.is_empty()",
         "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
         "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "            && protected_closure_source(closure)",
         "    })",
         "}",
     ])
@@ -1859,14 +1963,17 @@ def render_definitions(definitions):
         "    let Ok(Value::Closure(handler)) = pair_field(&entry, false) else { return false; };",
         '    let Some(mark) = e.globals.get("rbel/source-mark") else { return false; };',
         '    let Some(smark) = e.globals.get("smark") else { return false; };',
-        "    if identical(mark, smark) || !protected_syntax(mark) || !protected_syntax(smark) {",
+        "    if identical(mark, smark) || !matches!(fixed_fields(mark), Some([Value::Nil]))",
+        "        || !matches!(fixed_fields(smark), Some([Value::Nil]))",
+        "        || !protected_syntax(mark) || !protected_syntax(smark) {",
         "        return false;",
         "    }",
         "    let read = |source| crate::Reader::new(source).read_one().ok();",
-        "    protected_closure_source(&handler) && handler.lexical.local_pair.iter().all(Option::is_none)",
+        "    handler.lexical.local_pair.iter().all(Option::is_none)",
         "        && handler.lexical.other_locals.is_empty()",
         "        && read(" + json.dumps(syntax(source_parameters)) + ").is_some_and(|expected| same_syntax(&expected, &handler.parameters))",
         "        && read(" + json.dumps(syntax(source_body)) + ").is_some_and(|expected| same_syntax(&expected, &handler.body))",
+        "        && protected_closure_source(&handler)",
         "}",
     ])
     args, source = read_optimizer_helper("rbel/source-frame", "bootstrap-assignment.bel")
@@ -1889,10 +1996,11 @@ def render_definitions(definitions):
     out.extend([
         "    ].iter().all(|(name, params, body)| {",
         "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
-        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "        closure.lexical.local_pair.iter().all(Option::is_none)",
         "            && closure.lexical.other_locals.is_empty()",
         "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
         "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "            && protected_closure_source(closure)",
         "    })",
         "}",
     ])
@@ -1941,10 +2049,11 @@ def render_definitions(definitions):
     out.extend([
         "    ].iter().all(|(name, params, body)| {",
         "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
-        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "        closure.lexical.local_pair.iter().all(Option::is_none)",
         "            && closure.lexical.other_locals.is_empty()",
         "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
         "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "            && protected_closure_source(closure)",
         "    })",
         "}",
     ])
@@ -1962,10 +2071,11 @@ def render_definitions(definitions):
     out.extend([
         "    ].iter().all(|(name, params, body)| {",
         "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
-        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "        closure.lexical.local_pair.iter().all(Option::is_none)",
         "            && closure.lexical.other_locals.is_empty()",
         "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
         "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "            && protected_closure_source(closure)",
         "    })",
         "}",
     ])
@@ -2031,10 +2141,11 @@ def render_definitions(definitions):
     out.extend([
         "    ].iter().all(|(name, params, body)| {",
         "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
-        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+        "        closure.lexical.local_pair.iter().all(Option::is_none)",
         "            && closure.lexical.other_locals.is_empty()",
         "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
         "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+        "            && protected_closure_source(closure)",
         "    })",
         "}",
     ])
@@ -2095,6 +2206,7 @@ def render_definitions(definitions):
             json.dumps(syntax(body)), code, "true", "&[]", condition,
         ]) + "),")
     out.append(f"#[cfg(rbel_startup_images)] const PRIVATE_PREDICATE: Option<(Native, Native)> = {predicate_loop};")
+    out.append(f"#[cfg(rbel_startup_images)] const QUERY_LINKS: bool = {str(query_links(predicate_loop)).lower()};")
     params, body = read_active_reference("+")
     if syntax(params) == "ns" and syntax(body) == (
         "(foldr (fn (x y) (apply buildnum ((of c+ cddr) x y))) 0 ns)"
@@ -2116,6 +2228,8 @@ def render_definitions(definitions):
         "rbel/reader-form": (lower_reader_form, 2, 2),
         "rbel/repl-split-lines": (lower_repl_split_lines, 2, 2),
     }
+    suffixes = identity_suffix_reads(definitions)
+    suffix_entries = []
     for name, params, body in definitions:
         if name in symbol_tree_scans:
             lowered = lower_symbol_tree_scan(name, params, body)
@@ -2205,9 +2319,13 @@ def render_definitions(definitions):
                 out.append(f"fn {entry}(eval: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {body_code}")
                 wrap = entry
             tail_entries[name] = wrap
+        if name in suffixes:
+            suffix_entries.append(f"({json.dumps(name)}, {len(table)}, SuffixRead::{suffixes[name]})")
         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
                     json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]", "None"]
         table.append("    (" + ", ".join(metadata) + "),")
+    out.append("#[cfg(rbel_startup_images)] const SUFFIX_READS: &[(&str, usize, SuffixRead)] = &["
+               + ", ".join(suffix_entries) + "];")
     out.extend(lower_handoffs(definitions, branch_body, tail_entries))
     macro_table = []
     for name, (file, generated, condition) in ordinary_macro_sources.items():
@@ -2268,9 +2386,11 @@ if __name__ == "__main__":
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
         text = ("const CANONICAL_PRS_IMAGE_SOURCES: bool = false;\nconst CANONICAL_SIMPLE_FN_SOURCE: bool = false;\nconst LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\nconst OPTIONAL_NATIVE: &[Entry] = &[];\nconst MACRO_NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
                 "#[cfg(rbel_startup_images)] const HANDOFF: Option<handoff::Entries> = None;\n"
+                "#[cfg(rbel_startup_images)] const SUFFIX_READS: &[(&str, usize, SuffixRead)] = &[];\n"
                 "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_LIBRARY: &[&str] = &[];\n"
                 "const PRIVATE_READS: &[(Native, PublicLowerer)] = &[];\n")
         text += "#[cfg(rbel_startup_images)] const PRIVATE_PREDICATE: Option<(Native, Native)> = None;\n"
+        text += "#[cfg(rbel_startup_images)] const QUERY_LINKS: bool = false;\n"
     output.write_text(text, encoding="utf-8")

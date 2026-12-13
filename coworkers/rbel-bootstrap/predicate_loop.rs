@@ -137,6 +137,177 @@ pub(super) fn run(
     None
 }
 
+// The compiler checked the source and empty captures of all wrappers.
+// Weak references select the two private call roots without invoking
+// another lookup on every VM fallback. They prevent address reuse.
+pub(in crate::eval) struct Queries {
+    controls: Option<Rc<binding_controls::SearchControls>>,
+    forward: std::rc::Weak<super::super::Closure>,
+    lookup: std::rc::Weak<super::super::Closure>,
+}
+
+#[cfg(test)]
+thread_local! {
+    static QUERIES: std::cell::Cell<[usize; 2]> = const { std::cell::Cell::new([0; 2]) };
+}
+
+fn helper<'a>(e: &'a Evaluator, name: &str) -> Option<&'a Rc<super::super::Closure>> {
+    let Value::Closure(c) = e.globals.get(name)? else { return None };
+    Some(c)
+}
+
+// Ordinary image lets neither install a program nor visit their
+// transformers. Preserve the VM and those effects for every other let.
+fn direct_binding(c: &super::super::Closure) -> Option<()> {
+    let Value::Pair(root) = &c.body else { return None };
+    let Value::Pair(body) = literal_at(c.body.clone(), "ddda")? else { return None };
+    (root.restored && body.restored && !super::super::Program::may_compile(&body)).then_some(())
+}
+
+pub(in crate::eval) struct QueryAnswer {
+    #[cfg(test)] lookup: bool,
+    value: Value,
+    controls: Option<Rc<binding_controls::SearchControls>>,
+}
+
+#[cfg(test)]
+thread_local! {
+    static COLD_SEARCHES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+impl QueryAnswer {
+    pub(in crate::eval) fn commit(self, e: &mut Evaluator) -> Option<Value> {
+        if let Some(controls) = self.controls {
+            controls.publish(e)?;
+            #[cfg(test)]
+            COLD_SEARCHES.set(COLD_SEARCHES.get() + 1);
+        }
+        #[cfg(test)] {
+            let mut counters = QUERIES.get();
+            counters[self.lookup as usize] += 1;
+            QUERIES.set(counters);
+        }
+        Some(self.value)
+    }
+}
+
+impl Queries {
+    pub(in crate::eval) fn compile(e: &Evaluator) -> Option<Self> {
+        if !QUERY_LINKS || e.image_let.is_none() { return None; }
+        for name in ["in", "mem", "get", "find", "some", "=", "no"] {
+            if !protected_closure_source(helper(e, name)?) { return None; }
+        }
+        for name in ["get", "mem", "find"] {
+            direct_binding(helper(e, name)?)?;
+        }
+        Some(Self {
+            controls: binding_controls::SearchControls::compile(e),
+            forward: Rc::downgrade(helper(e, "in")?),
+            lookup: Rc::downgrade(helper(e, "get")?),
+        })
+    }
+
+    #[inline]
+    pub(in crate::eval) fn ready_call(
+        &self, e: &Evaluator, target: &Rc<super::super::Closure>, args: &[Value], depth: usize,
+    ) -> Option<QueryAnswer> {
+        let lookup = self.lookup.as_ptr() == Rc::as_ptr(target);
+        if lookup && !matches!(args, [Value::Pair(_), Value::Nil]) { return None; }
+        if !lookup && self.forward.as_ptr() != Rc::as_ptr(target) { return None; }
+        self.execute(e, target, args, depth, lookup)
+    }
+    #[inline(never)]
+    fn execute(
+        &self, e: &Evaluator, target: &Rc<super::super::Closure>, args: &[Value], depth: usize, lookup: bool,
+    ) -> Option<QueryAnswer> {
+        let [key, rest @ ..] = args else { return None };
+        if rest.is_empty() || rest.len() > 128 || depth >= 1600 || e.trace.is_some()
+            || e.compiled_character_check || super::super::function_observer::active()
+            || !e.trusted_bundled_dependencies_current() || !e.library_definitions_current()
+            || !e.private_controls_current()
+        { return None; }
+        let macros = e.image_let.as_ref()?;
+        if !identical(e.globals.get("let")?, &macros.binding)
+            || !identical(e.globals.get("fn")?, &macros.function) { return None; }
+
+        let (scan, equality) = PRIVATE_PREDICATE?;
+        let search = helper(e, "some")?;
+        let compare = helper(e, "=")?;
+        if search.accumulator.is_some() || compare.accumulator.is_some()
+            || !std::ptr::fn_addr_eq(search.aot.for_evaluator(e)?.code, scan)
+            || !std::ptr::fn_addr_eq(compare.aot.for_evaluator(e)?.code, equality)
+        { return None; }
+        let plain = |c: &super::super::Closure| {
+            c.accumulator.is_none() && c.program.get().is_none() && c.aot.get().is_none()
+        };
+        let delegate = if lookup {
+            if target.accumulator.is_some() || target.program.get().is_some()
+                || !Rc::ptr_eq(target, helper(e, "get")?)
+                || target.aot.for_evaluator(e).is_none_or(|plan| !(plan.arity.0..=plan.arity.1).contains(&args.len()))
+            { return None; }
+            let find = helper(e, "find")?;
+            if !plain(find) { return None; }
+            ordinary(&find.body)?;
+            ordinary(&Value::Pair(e.library.projection_paths.get(&find.body, "dda")?))?;
+            warm_private_site(e, find, "ddda")?;
+            target
+        } else {
+            let mem = helper(e, "mem")?;
+            if !plain(mem) || !plain(target) || !Rc::ptr_eq(target, helper(e, "in")?) {
+                return None;
+            }
+            ordinary(&target.body)?;
+            mem
+        };
+        ordinary(&delegate.body)?;
+        ordinary(&Value::Pair(e.library.projection_paths.get(&delegate.body, "ddda")?))?;
+        ordinary(&Value::Pair(e.library.projection_paths.get(&delegate.body, "dddadadda")?))?;
+        let controls = if warm_private_site(e, delegate, "dda").is_some()
+            && warm_private_site(e, delegate, "dddada").is_some()
+            && warm_private_site(e, search, "").is_some()
+        {
+            None
+        } else {
+            if lookup { return None; }
+            let empty = helper(e, "no")?;
+            if empty.accumulator.is_some() || empty.aot.for_evaluator(e).is_none() { return None; }
+            Some(self.controls.clone()?)
+        };
+
+        let answer = if lookup {
+            // The empty traversal still performs every lookup and creates
+            // the callback, though it never calls the private comparison.
+            // Keep the original VM for explicit tests and nonempty tables.
+            let [Value::Nil] = rest else { return None };
+            let empty = helper(e, "no")?;
+            if empty.accumulator.is_some() || empty.aot.for_evaluator(e).is_none() { return None; }
+            Value::Nil
+        } else {
+            if !atom(key) { return None; }
+            // Use the actual predicate. A matching suffix of this fresh
+            // rest can share values but no list links with another call.
+            let predicate = Predicate { key: key.clone(), selector: Selector::Item, identity: false };
+            let mut result = Value::Nil;
+            for (index, item) in rest.iter().enumerate() {
+                if predicate.test(item)? {
+                    result = list(rest[index..].iter().cloned());
+                    break;
+                }
+            }
+            #[cfg(test)] {
+                let n = rest.iter().position(|item| identical(item, key)).map_or(rest.len(), |i| i + 1);
+                if TRACKED.get() == usize::MAX && named(&rest[0], "probe-alpha") {
+                    VISITS.set((VISITS.get() << 8) | n as u64);
+                }
+                LOOPS.set(LOOPS.get() + 1);
+                TESTED.set(TESTED.get() + n);
+            }
+            result
+        };
+        Some(QueryAnswer { value: answer, controls, #[cfg(test)] lookup })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -204,6 +375,249 @@ mod tests {
         let records = Value::pair(read("((z))"), stop.clone());
         assert!(identical(&scan(&mut e, &callback, &records), &stop));
         assert_eq!((LOOPS.get(), TESTED.get()), (1, 2));
+    }
+
+    fn queried() -> Evaluator {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        assert!(e.private_queries.is_some());
+        for _ in 0..5 {
+            e.runtime_call("xar", vec![read("(unrelated)"), symbol("changed")]).unwrap();
+        }
+        QUERIES.set([0; 2]);
+        e
+    }
+
+    fn contains_args() -> Vec<Value> {
+        vec![symbol("pick"), symbol("skip"), symbol("pick"), symbol("end")]
+    }
+
+    #[test]
+    fn query_links_return_fresh_suffixes_and_warm_the_empty_search() {
+        if !enabled() { return; }
+        let mut e = queried();
+        let held = read("(alias)");
+        let args = || vec![symbol("match"), symbol("wrong"), symbol("match"), held.clone()];
+        let empty = || vec![read("(compound)"), Value::Nil];
+        for _ in 0..2 {
+            let _ = e.runtime_call("in", args()).unwrap();
+            assert!(matches!(e.runtime_call("get", empty()).unwrap(), Value::Nil));
+            let _ = QUERIES.replace([0; 2]);
+            let first = e.runtime_call("in", args()).unwrap();
+            let second = e.runtime_call("in", args()).unwrap();
+            assert!(!identical(&first, &second));
+            assert!(!identical(&cdr(&first).unwrap(), &cdr(&second).unwrap()));
+            assert!(identical(&car(&cdr(&first).unwrap()).unwrap(), &held));
+            assert!(matches!(e.runtime_call("get", empty()).unwrap(), Value::Nil));
+            assert_eq!(QUERIES.replace([0; 2]), [2, 1]);
+            e.runtime_call("xar", vec![read("(distinct)"), symbol("edited")]).unwrap();
+        }
+    }
+
+    #[test]
+    fn query_links_keep_real_operators_after_a_peer_edit_or_argument_write() {
+        if !enabled() { return; }
+        let mut e = queried();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut ordinary = queried();
+        ordinary.private_queries = None;
+        for owner in [&mut e, &mut ordinary] {
+            for _ in 0..2 {
+                crate::assert_value(&owner.runtime_call("in", contains_args()).unwrap(), "(pick end)");
+            }
+            let default = literal_at(helper(owner, "mem").unwrap().body.clone(), "ddaddd").unwrap();
+            assert!(named(&car(&default).unwrap(), "="));
+            peer.runtime_call("xar", vec![default, symbol("join")]).unwrap();
+        }
+        QUERIES.set([0; 2]);
+        let expected = ordinary.runtime_call("in", contains_args()).unwrap();
+        assert!(crate::eval::structurally_equal(&expected, &e.runtime_call("in", contains_args()).unwrap()));
+        assert_eq!(QUERIES.get(), [0, 0]);
+
+        let mut e = queried();
+        let args = contains_args();
+        let _ = e.runtime_call("in", args).unwrap();
+        QUERIES.set([0; 2]);
+        let replacement = e.runtime_form(read("(rbel-closure (k rows) (car rows))")).unwrap();
+        let cell = read("(old)");
+        let mut scope = Scope::default();
+        scope.insert("cell".into(), cell.clone());
+        scope.insert("edited".into(), symbol("edited"));
+        scope.insert("slot".into(), symbol("mem"));
+        scope.insert("replacement".into(), replacement);
+        let revision = e.expansion_revision;
+        let form = read("(in nil (xar cell edited) (rbel-bind slot replacement))");
+        crate::assert_value(&e.eval(form, &scope, 0).unwrap(), "edited");
+        crate::assert_value(&cell, "(edited)");
+        assert_eq!(e.expansion_revision, revision + 2);
+        assert_eq!(QUERIES.get(), [0, 0]);
+    }
+
+    #[test]
+    fn query_links_publish_the_real_private_controls_inside_pending_writes() {
+        if !enabled() { return; }
+        let mut e = queried();
+        let sites = [("mem", "dda"), ("mem", "dddada"), ("some", "")].map(|(name, path)| {
+            let source = helper(&e, name).unwrap().body.clone();
+            let Value::Pair(site) = literal_at(source, path).unwrap() else { unreachable!() };
+            site
+        });
+        let before = sites.each_ref().map(|site| {
+            site.host_expansion.borrow().as_ref().map(|cached| (cached.revision, cached.form.clone()))
+        });
+        let resolution = e.primitive_resolution.clone();
+        let revision = e.expansion_revision;
+        COLD_SEARCHES.set(0);
+        let result = e.with_expansion_history(|e| {
+            e.at_pending_writes(1, |e| {
+                let suffix = e.runtime_call("in", contains_args()).unwrap();
+                crate::assert_value(&suffix, "(pick end)");
+                assert_eq!(COLD_SEARCHES.get(), 1);
+                assert_eq!(e.primitive_resolution.0, revision + 1);
+                for name in ["bootstrap-expand-if", "host-expand-pattern-fn"] {
+                    assert!(identical(&e.primitive_resolution.1[name], &e.globals[name]));
+                }
+                for (site, operator) in sites.iter().zip(["if", "fn", "if"]) {
+                    let cache = site.host_expansion.borrow();
+                    let entry = cache.as_ref().unwrap();
+                    assert_eq!(entry.revision, revision + 1);
+                    projection_expansion(site, operator, &entry.form).unwrap();
+                }
+                Some(())
+            })?;
+            None::<()>
+        });
+        assert!(result.is_none());
+        assert_eq!(e.expansion_revision, revision);
+        assert_eq!(e.primitive_resolution.0, resolution.0);
+        assert_eq!(e.primitive_resolution.1.len(), resolution.1.len());
+        for (name, value) in resolution.1 {
+            assert!(identical(&value, &e.primitive_resolution.1[&name]));
+        }
+        for (site, previous) in sites.iter().zip(before) {
+            match (site.host_expansion.borrow().as_ref(), previous) {
+                (None, None) => {}
+                (Some(actual), Some((revision, form))) => {
+                    assert_eq!(actual.revision, revision);
+                    assert!(identical(&actual.form, &form));
+                }
+                _ => panic!("did not restore a displaced search expansion"),
+            }
+        }
+        for _ in 0..2 { let _ = e.runtime_call("in", contains_args()).unwrap(); }
+        assert_eq!(COLD_SEARCHES.get(), 2);
+    }
+
+    #[test]
+    fn query_links_leave_no_partial_fill_at_a_late_resolution_decline() {
+        if !enabled() { return; }
+        for offset in [0, 1] {
+            let run = |linked: bool| {
+                let mut e = queried();
+                COLD_SEARCHES.set(0);
+                if !linked { e.private_queries = None; }
+                let mut actual = None;
+                let rejected = e.with_expansion_history(|e| {
+                    e.at_pending_writes(offset, |e| {
+                        // The first (if) site needs a fill. Only a later
+                        // site (fn) sees an already displaced resolution.
+                        e.primitive_resolution.0 = e.expansion_revision;
+                        e.primitive_resolution.1.clear();
+                        e.primitive_resolution.1.insert("host-expand-pattern-fn".into(),
+                            Value::Primitive(Primitive::Type));
+                        if let Some(queries) = &e.private_queries {
+                            let before = crate::SYNTAX_WRITES.get();
+                            let plan = queries.ready_call(e, helper(e, "in").unwrap(),
+                                &contains_args(), 0).expect("projected search");
+                            assert!(plan.controls.is_some());
+                            assert!(plan.commit(e).is_none());
+                            assert_eq!(e.primitive_resolution.1.len(), 1);
+                            assert_eq!(crate::SYNTAX_WRITES.get(), before);
+                        }
+                        let answer = e.runtime_call("in", contains_args()).err().expect("wrong fn transformer");
+                        let selected = e.primitive_resolution.1.contains_key("bootstrap-expand-if");
+                        let sites = [("mem", "dda"), ("mem", "dddada"), ("some", "")].map(|(name, path)| {
+                            let body = helper(e, name).unwrap().body.clone();
+                            let Value::Pair(cell) = literal_at(body, path).unwrap() else { unreachable!() };
+                            let cached = cell.host_expansion.borrow();
+                            cached.as_ref().is_some_and(|site| site.revision == e.expansion_revision)
+                        });
+                        actual = Some((answer, selected, sites));
+                        Some(())
+                    })?;
+                    None::<()>
+                });
+                assert!(rejected.is_none());
+                assert_eq!(COLD_SEARCHES.get(), 0);
+                assert_eq!(QUERIES.get(), [0, 0]);
+                actual.unwrap()
+            };
+            let ordinary = run(false);
+            assert_eq!(ordinary.2, [true, false, false]);
+            assert_eq!(run(true), ordinary);
+        }
+    }
+
+    #[test]
+    fn query_links_recheck_cold_transformers_and_observers_before_any_publication() {
+        if !enabled() { return; }
+        for name in ["bootstrap-expand-if", "host-expand-pattern-fn"] {
+            let mut e = queried();
+            COLD_SEARCHES.set(0);
+            let transformer = helper(&e, name).unwrap().clone();
+            let old = transformer.aot.take();
+            let actual = e.runtime_call("in", contains_args());
+            transformer.aot.set(old);
+            crate::assert_value(&actual.unwrap(), "(pick end)");
+            assert_eq!(QUERIES.get(), [0; 2]);
+            assert_eq!(COLD_SEARCHES.get(), 0);
+        }
+        let mut e = queried();
+        COLD_SEARCHES.set(0);
+        let _scope = function_observer::EvaluationScope::enter(&e.profile_control);
+        function_observer::interactive_start(&e, Value::Nil).unwrap();
+        function_observer::refresh(&e);
+        for _ in 0..2 {
+            let answer = e.runtime_call("in", contains_args()).unwrap();
+            crate::assert_value(&answer, "(pick end)");
+            assert!(matches!(e.runtime_call("get", vec![read("(key)"), Value::Nil]).unwrap(), Value::Nil));
+        }
+        function_observer::interactive_stop(&e).unwrap();
+        function_observer::refresh(&e);
+        assert_eq!(QUERIES.get(), [0; 2]);
+        assert_eq!(COLD_SEARCHES.get(), 0);
+    }
+
+    #[test]
+    fn query_links_keep_displaced_branches_and_original_depth() {
+        if !enabled() { return; }
+        for name in ["mem", "some", "get", "find"] {
+            for offset in [0, 1] {
+                let mut e = queried();
+                let (callee, args) = if matches!(name, "mem" | "some") {
+                    ("in", contains_args())
+                } else {
+                    ("get", vec![read("(key)"), Value::Nil])
+                };
+                let _ = e.runtime_call(callee, args.clone()).unwrap();
+                let _ = e.runtime_call(callee, args.clone()).unwrap();
+                let hits = QUERIES.replace([0; 2]);
+                assert!(hits.iter().sum::<usize>() > 0, "{name}");
+                let _ = e.call(e.globals[callee].clone(), args.clone(), &Scope::default(), 1700).unwrap();
+                assert_eq!(QUERIES.get(), [0; 2]);
+                super::super::direct_traversal_controls::replace_conditional(&e, name, offset);
+                for _ in 0..offset {
+                    e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+                }
+                let actual = e.runtime_call(callee, args.clone());
+                assert_eq!(QUERIES.get(), [0; 2]);
+                e.private_queries = None;
+                match (actual, e.runtime_call(callee, args)) {
+                    (Ok(a), Ok(b)) => assert!(crate::eval::structurally_equal(&a, &b)),
+                    (Err(a), Err(b)) => assert_eq!(a, b),
+                    _ => panic!("different result for {name} displacement +{offset}"),
+                }
+            }
+        }
     }
 
     #[test]

@@ -38,6 +38,7 @@ fn attached(e: &Evaluator, name: &str, code: Native) -> bool {
 enum Next {
     Resume([Value; 2]),
     Exit(Step),
+    Forward(Step),
 }
 
 fn pending_controls(e: &Evaluator, quote: &Rc<super::super::Closure>) -> Option<()> {
@@ -424,16 +425,25 @@ mod selector_tests {
 fn operation(e: &mut Evaluator, fields: &[Value; 4], globe: &Value, depth: usize) -> Option<Next> {
     let [call, lexical, stack, prior] = fields;
     if !attached(e, "evcall", try_symbol_call_prefix) { return None; }
-    let (name, _) = ordinary_call_name(e, call, globe)?;
-    let Value::Symbol(key) = &name else { return None };
-    // An initializer can run, or its expansion can allocate a fresh name.
-    // Leave that route intact, before attempting any expansion here.
-    if e.direct_scope && matches!(key.as_ref(), "let" | "withs" | "do") { return None; }
+    let (name, forms) = ordinary_call_name(e, call, globe)?;
+    let prefix = [call, lexical, stack, prior];
+    if matches!(name, Value::Pair(_)) {
+        if depth >= 1699 { return None; }
+        let step = computed_prefix(e, prefix, name, &forms, globe, &machine(globe))?;
+        #[cfg(test)] FORWARDED.set(FORWARDED.get() + 1);
+        return Some(Next::Forward(step));
+    }
     let cell = live_lookup_cell(e, &name, lexical, stack, globe)?;
+    if matches!(cell, Value::Nil) { return None; }
     let operator = cdr(&cell).ok()?;
-    if !ordinary_call_operator(&operator) || !attached(e, "evcall2", try_call_source_adapter)
+    if scope_operator(e, &name) || !ordinary_call_operator(&operator)
+        || !attached(e, "evcall2", try_call_source_adapter)
         || !attached(e, "rbel/reference-evcall2", try_call_setup)
-    { return None; }
+    {
+        if depth >= 1699 { return None; }
+        #[cfg(test)] FORWARDED.set(FORWARDED.get() + 1);
+        return Some(Next::Forward(resolved_prefix(e, prefix, &name, operator, &forms, globe)));
+    }
     if let Some(step) = complete_leaf_operands(e, call, lexical, stack, &operator, prior, globe.clone()) {
         return Some(Next::Exit(step));
     }
@@ -580,6 +590,7 @@ fn resume_branch(
 #[cfg(test)]
 thread_local! {
     static TRANSFERS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static FORWARDED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 impl Entries {
@@ -599,7 +610,8 @@ impl Entries {
         let Some([Value::Nil, globe]) = fixed_fields(input) else { return Ok(None) };
         if !identical(&globe, &e.globals["globe"]) { return Ok(None); }
 
-        // No step in this loop runs a user callable or writes a pair.
+        // A forwarded binding can commit an initializer. Exit immediately
+        // with its real continuation, before reusing any proof in this loop.
         // Exit on an unknown target, on observable effects and on a
         // bounded back edge. Each exit owns the *current* arguments.
         let mut state = [stack.clone(), prior.clone()];
@@ -643,6 +655,7 @@ impl Entries {
                 }
                 Transfer::Operation(fields) => match operation(e, &fields, &globe, vm.depth) {
                     Some(Next::Resume(next)) => next,
+                    Some(Next::Forward(step)) => return Ok(Some(step)),
                     Some(Next::Exit(step)) => match completed_call(e, vm, &step, &globe, &mut proof) {
                         Some(next) => next,
                         None => return Ok(Some(step)),
@@ -668,10 +681,12 @@ impl Entries {
                         state = next;
                         continue;
                     }
-                    let args = [s, r, machine(&globe)];
-                    let step = try_argument_future(e, &c, &args)
-                        .or_else(|| try_operator_future(e, &c, &args))
-                        .unwrap_or_else(|| Step::Call(Value::Closure(c), Vec::from(args)));
+                    let step = argument_return(e, &c, &s, &r, FutureInput::Idle(&globe))
+                        .unwrap_or_else(|| {
+                            let args = [s, r, machine(&globe)];
+                            try_operator_future(e, &c, &args)
+                                .unwrap_or_else(|| Step::Call(Value::Closure(c), Vec::from(args)))
+                        });
                     let Some(next) = completed_call(e, vm, &step, &globe, &mut proof)
                         else { return Ok(Some(step)) };
                     next
@@ -919,6 +934,77 @@ mod tests {
         let [mark, _] = fixed_fields(&car(stack).unwrap()).unwrap();
         let [_, _, Value::Closure(value)] = fixed_fields(&mark).unwrap() else { panic!("future") };
         value
+    }
+
+    #[test]
+    fn linked_prefix_keeps_the_exact_machine_on_a_computed_operator_future() {
+        if !active() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let call = read("((choose f) (next x))");
+        let environment = read("((x . held))");
+        let stack = list([frame(symbol("later"))]);
+        let results = read("(previous)");
+        let globe = e.globals["globe"].clone();
+        let fields = [call.clone(), environment.clone(), stack.clone(), results.clone()];
+        let Some(Next::Forward(Step::Call(target, state))) =
+            operation(&mut e, &fields, &globe, 0) else { panic!("computed operator") };
+        assert!(identical(&target, &e.globals["mev"]));
+        let c = future(&cdr(&state[0]).unwrap());
+        for (name, source) in [("e", &call), ("a", &environment), ("s", &stack),
+                               ("r", &results), ("m", &state[2])] {
+            assert!(identical(c.lexical.get(name).unwrap(), source), "capture {name}");
+        }
+        let first = fixed_fields::<2>(&state[2]).unwrap();
+        assert!(matches!(first[0], Value::Nil) && identical(&first[1], &globe));
+        let resume = list([read("(other)"), globe.clone()]);
+        let args = [stack, results, resume.clone()];
+        let Some(Step::Call(adapter, actual)) = try_operator_future(&e, &c, &args)
+            else { panic!("resume") };
+        assert!(identical(&adapter, &e.globals["evcall2"]));
+        assert!(identical(&actual[4], &resume));
+        assert!(!identical(&resume, &state[2]));
+        assert!(operation(&mut e, &fields, &globe, 1699).is_none());
+        let Value::Closure(entry) = e.globals["evcall"].clone() else { unreachable!() };
+        let saved = entry.aot.take();
+        assert!(operation(&mut e, &fields, &globe, 0).is_none());
+        entry.aot.set(saved);
+        assert!(matches!(operation(&mut e, &fields, &globe, 0), Some(Next::Forward(_))));
+    }
+
+    #[test]
+    fn linked_prefix_reuses_the_lookup_but_calls_the_live_adapter_after_a_shadow() {
+        if !active() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let call = read("(let value initial body)");
+        let replacement = read("(lit prim join)");
+        let scope = list([Value::pair(symbol("let"), replacement.clone())]);
+        let prior = read("(result)");
+        let stack = list([frame(symbol("next"))]);
+        let fields = [call.clone(), scope.clone(), stack.clone(), prior.clone()];
+        let globe = e.globals["globe"].clone();
+        let Some(Next::Forward(Step::Call(target, args))) =
+            operation(&mut e, &fields, &globe, 0) else { panic!("declined scope adapter") };
+        assert!(identical(&target, &e.globals["evcall2"]));
+        assert!(identical(&args[0], &call) && identical(&args[1], &scope));
+        assert!(identical(&args[2], &stack));
+        assert!(identical(&car(&args[3]).unwrap(), &replacement));
+        assert!(identical(&cdr(&args[3]).unwrap(), &prior));
+        let [Value::Nil, root] = fixed_fields(&args[4]).unwrap() else { unreachable!() };
+        assert!(identical(&globe, &root));
+    }
+
+    #[test]
+    fn linked_prefix_executes_the_initializer_once_and_preserves_its_alias() {
+        if !active() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        FORWARDED.set(0);
+        let answer = e.evaluate_bel(read(
+            "(let cell (list 'held) (let result (do (xdr cell (cons 'once (cdr cell))) cell)
+                 (list cell result)))")).unwrap();
+        crate::assert_value(&answer, "((held once) (held once))");
+        let [cell, returned] = fixed_fields(&answer).unwrap();
+        assert!(identical(&cell, &returned));
+        assert!(FORWARDED.get() > 0);
     }
 
     #[test]

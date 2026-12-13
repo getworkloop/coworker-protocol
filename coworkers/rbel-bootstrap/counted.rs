@@ -236,7 +236,8 @@ impl Initial {
                 syntax: site.clone(), callable: self.descriptor.clone(),
                 starting_revision: e.expansion_revision,
             };
-            let _ = e.resume(machine, frame, self.constructor.literal(raw))?;
+            let form = self.constructor.site_literal(e, site, &self.descriptor, raw);
+            let _ = e.resume(machine, frame, form)?;
         }
         // Only the second evaluation in argument position resolves an
         // immediate target. Keep both fills in the original undo journal.

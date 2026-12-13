@@ -44,18 +44,19 @@ fn generated_operator(
     identical(&cdr(&cell).ok()?, e.globals.get(expected)?).then_some(())
 }
 
-#[inline(never)]
-pub(super) fn enter(
-    e: &mut Evaluator, args: &[Value], operator: &Value, forms: &Value, globe: &Value,
-) -> Option<Step> {
-    enter_known(e, args, operator, forms, globe, None)
-}
-
 pub(super) fn enter_known(
     e: &mut Evaluator, args: &[Value], operator: &Value, forms: &Value, globe: &Value,
     ready: Option<(Value, Value)>,
 ) -> Option<Step> {
     let [call, env, stack, results, _] = args else { return None };
+    enter(e, [call, env, stack, results], operator, forms, globe, ready)
+}
+
+#[inline(never)]
+pub(super) fn enter(
+    e: &mut Evaluator, [call, env, stack, results]: [&Value; 4], operator: &Value,
+    forms: &Value, globe: &Value, ready: Option<(Value, Value)>,
+) -> Option<Step> {
     let is_sequence = identical(operator, e.globals.get("rbel/canonical-do")?);
     let is_nested = identical(operator, e.globals.get("rbel/canonical-withs")?);
     if !(is_sequence || is_nested || identical(operator, e.globals.get("rbel/canonical-let")?))
@@ -170,13 +171,12 @@ pub(super) fn enter_known(
 }
 
 pub(super) fn resume(
-    e: &Evaluator, scope: &Scope, stack: &Value, results: &Value, machine: &Value,
+    e: &Evaluator, scope: &Scope, stack: &Value, results: &Value, globe: &Value,
 ) -> Option<Step> {
     // try_argument_future has validated the source and the image seal. A
     // decline here resumes that same future, never the macro or initializer.
-    let [Value::Nil, globe] = fixed_fields(machine)? else { return None; };
     if !e.direct_scope || super::super::function_observer::active()
-        || !identical(&globe, &e.globals["globe"])
+        || !identical(globe, &e.globals["globe"])
         || no_location(stack, &e.globals["smark"]) != Some(true)
         || fixed_fields::<1>(scope.get("es")?).is_none()
     {
@@ -185,7 +185,7 @@ pub(super) fn resume(
     let Value::Pair(top) = results else { return None };
     let (value, tail) = top.borrow().clone();
     let LiteralCall::Closure([env, pattern, body]) = literal_call(scope.get("op")?)? else { return None };
-    bind(e, &pattern, value, &env, body, stack, &tail, &globe, None)
+    bind(e, &pattern, value, &env, body, stack, &tail, globe, None)
 }
 
 fn bind(

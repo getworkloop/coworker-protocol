@@ -276,10 +276,96 @@ struct Machine {
     depth: usize,
 }
 
+// Restored private syntax often enters the VM many times between edits.
+// Keep just the decoded operand sequence. The operator, lexical scope,
+// expansions, primitive targets and every operand evaluation remain live.
+#[cfg(rbel_startup_images)]
+#[derive(Default)]
+pub(super) struct DecodedSites(Vec<DecodedSite>);
+
+#[cfg(rbel_startup_images)]
+#[derive(Default)]
+struct DecodedSite {
+    source: std::rc::Weak<Pair>,
+    writes: u64,
+    operands: Vec<Operand>,
+}
+
+#[cfg(rbel_startup_images)]
+enum Operand {
+    Atom(Value),
+    Form(std::rc::Weak<Pair>),
+}
+
+#[cfg(rbel_startup_images)]
+impl DecodedSite {
+    fn capture(&mut self, site: &Rc<Pair>, syntax: Value, writes: u64, fields: &[Value]) {
+        if !(1..=12).contains(&fields.len()) { return; }
+        // Every link must already notify PROGRAM_WRITES. An equal operand
+        // list installed by a user can have unprotected interior cells.
+        let mut rest = syntax;
+        self.source = std::rc::Weak::new();
+        self.operands.clear();
+        for item in fields {
+            let Value::Pair(link) = rest else { return };
+            if !link.restored || !link.compiled_syntax.get() { return; }
+            rest = link.borrow().1.clone();
+            self.operands.push(match item {
+                Value::Pair(form) => Operand::Form(Rc::downgrade(form)),
+                Value::Closure(_) | Value::Process(_) => return,
+                _ => Operand::Atom(item.clone()),
+            });
+        }
+        if matches!(rest, Value::Nil) {
+            self.writes = writes;
+            self.source = Rc::downgrade(site);
+        }
+    }
+}
+
+#[cfg(rbel_startup_images)]
+#[cfg(test)]
+thread_local! { static OPERAND_HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+#[cfg(rbel_startup_images)]
+impl DecodedSites {
+    fn read(&mut self, machine: &mut Machine, site: &Rc<Pair>, syntax: Value) -> Result<Vec<Value>> {
+        let writes = crate::PROGRAM_WRITES.get();
+        if !site.restored || !site.compiled_syntax.get() || writes == u64::MAX {
+            return machine.read_operands(syntax);
+        }
+        // Fixed storage per evaluator. The weak root prevents address reuse.
+        if self.0.is_empty() { self.0.resize_with(1024, DecodedSite::default); }
+        let hash = (Rc::as_ptr(site) as usize as u64).wrapping_mul(0x9e3779b97f4a7c15);
+        let entry = &mut self.0[(hash >> 54) as usize];
+        if entry.writes == writes && entry.source.as_ptr() == Rc::as_ptr(site) {
+            let mut result = machine.operand_buffer();
+            result.reserve(entry.operands.len());
+            for operand in &entry.operands {
+                result.push(match operand {
+                    Operand::Atom(value) => value.clone(),
+                    Operand::Form(form) => {
+                        let Some(form) = form.upgrade() else { return machine.read_operands(syntax) };
+                        Value::Pair(form)
+                    }
+                });
+            }
+            #[cfg(test)] OPERAND_HITS.set(OPERAND_HITS.get() + 1);
+            return Ok(result);
+        }
+        let fields = machine.read_operands(syntax.clone())?;
+        entry.capture(site, syntax, writes, &fields);
+        Ok(fields)
+    }
+}
+
 impl Machine {
+    fn operand_buffer(&mut self) -> Vec<Value> {
+        self.operand_buffers.get_or_insert_with(Vec::new).pop().unwrap_or_default()
+    }
+
     fn read_operands(&mut self, syntax: Value) -> Result<Vec<Value>> {
-        let buffers = self.operand_buffers.get_or_insert_with(Vec::new);
-        let mut operands = buffers.pop().unwrap_or_default();
+        let mut operands = self.operand_buffer();
         read_list_into(syntax, &mut operands)?;
         Ok(operands)
     }
@@ -1812,6 +1898,8 @@ impl Evaluator {
             #[cfg(rbel_startup_images)]
             private_case: None,
             #[cfg(rbel_startup_images)]
+            private_queries: None,
+            #[cfg(rbel_startup_images)]
             repl_field_bindings: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_applyprim: None,
@@ -1922,17 +2010,26 @@ impl Evaluator {
         }
         Ok(match form {
             Value::Symbol(name) => Argument::Ready(self.lookup_symbol(&machine.scope, &name)?),
-            Value::Pair(ref pair) if !matches!(&pair.borrow().0,
-                Value::Symbol(tag) if tag.as_ref() == "lit") =>
-            {
+            Value::Pair(ref pair) => {
+                // A computed operator needs its real VM frame. For a symbol,
+                // keep one borrow only through the synchronous probes.
+                let fields = pair.borrow();
+                let Value::Symbol(operator) = &fields.0 else {
+                    drop(fields);
+                    return Ok(Argument::Evaluate(form));
+                };
+                if operator.as_ref() == "lit" {
+                    drop(fields);
+                    return Ok(Argument::Ready(form));
+                }
                 // A private branch in operand position runs at depth + 1.
                 // Decode the live spine before its test, just like eval_step.
                 // Only a synchronous test can precede a direct return here.
-                if matches!(&pair.borrow().0, Value::Symbol(op) if op.as_ref() == "rbel-branch")
+                if operator.as_ref() == "rbel-branch"
                     && !pair.stable_expansion_shape.get() && machine.depth < 2048 - 11
                     && self.trace.is_none() && !function_observer::active()
                 {
-                    let branch = ControlForm::decode_branch(&pair.borrow().1);
+                    let branch = ControlForm::decode_branch(&fields.1);
                     if let Some(ControlForm::Branch { test, yes, no }) = branch {
                         if let Some(value) = self.try_native_expression(&test, &machine.scope, 8, machine.depth < 1799)? {
                             let selected = if matches!(value, Value::Nil) { no } else { yes };
@@ -1949,9 +2046,10 @@ impl Evaluator {
                 let immediate = if machine.depth < 2048 - 10 {
                     match self.try_immediate_expansion(&form, &machine.scope, &mut None)? {
                         Some(value) => Some(value),
-                        None => self.try_native_expression(&form, &machine.scope, 8, machine.depth < 1800)?,
+                        None => self.try_native_operator(operator, &fields, &machine.scope, 8, machine.depth < 1800)?,
                     }
                 } else { None };
+                drop(fields);
                 match immediate {
                     Some(value) => Argument::Ready(value),
                     None => Argument::Evaluate(form),
@@ -1981,6 +2079,16 @@ impl Evaluator {
         match callable {
             Value::Primitive(primitive) => {
                 self.finish_native_call(machine, primitive, operands)
+            }
+            #[cfg(rbel_startup_images)]
+            Value::Closure(f) if operands.len() <= 4 && machine.depth < 1700
+                && matches!(f.parameters, Value::Symbol(_)) && f.aot.get().is_none() =>
+            {
+                if let Some(value) = aot::RestCall::finish(self, &f, &mut operands) {
+                    machine.recycle_operands(operands);
+                    return Ok(Step::Done(value));
+                }
+                Ok(Step::Call(Value::Closure(f), operands))
             }
             callable => Ok(Step::Call(callable, operands)),
         }
@@ -2188,8 +2296,14 @@ impl Evaluator {
         };
         let pair = pair.borrow();
         let Value::Symbol(name) = &pair.0 else { return Ok(None); };
+        if name.as_ref() == "lit" { return Ok(Some(form.clone())); }
+        self.try_native_operator(name, &pair, scope, depth, allow_reads)
+    }
+
+    fn try_native_operator(
+        &mut self, name: &Rc<str>, pair: &(Value, Value), scope: &Scope, depth: usize, allow_reads: bool,
+    ) -> Result<Option<Value>> {
         match name.as_ref() {
-            "lit" => return Ok(Some(form.clone())),
             "rbel-at-source" | "rbel-host-call" | "rbel-branch" | "rbel-closure" | "rbel-accumulator-closure" => return Ok(None),
             _ => {}
         }
@@ -2197,6 +2311,9 @@ impl Evaluator {
             Ok(Value::Primitive(primitive)) => primitive,
             #[cfg(rbel_startup_images)]
             Ok(Value::Closure(closure)) if allow_reads => {
+                if matches!(closure.parameters, Value::Symbol(_)) {
+                    return aot::RestCall::operand(self, &closure, &pair.1, scope, depth);
+                }
                 let Value::Pair(input) = &pair.1 else { return Ok(None) };
                 let input = input.borrow();
                 if !matches!(input.1, Value::Nil) { return Ok(None); }
@@ -2216,7 +2333,11 @@ impl Evaluator {
         let first = first.borrow();
         let tail = match &first.1 {
             Value::Nil => None,
-            Value::Pair(second) if matches!(second.borrow().1, Value::Nil) => Some(second.borrow()),
+            Value::Pair(second) => {
+                let item = second.borrow();
+                if !matches!(item.1, Value::Nil) { return Ok(None); }
+                Some(item)
+            }
             _ => return Ok(None),
         };
         let Some(left) = self.try_native_expression(&first.0, scope, depth - 1, allow_reads)? else { return Ok(None); };
@@ -2309,6 +2430,15 @@ impl Evaluator {
                 return self.start_control(branch, machine);
             }
         }
+        #[cfg(rbel_startup_images)]
+        let operands = if self.trusted_bundled_dependencies_current()
+            && self.trace.is_none() && !function_observer::active()
+        {
+            self.library.decoded_sites.read(machine, &pair, operands)?
+        } else {
+            machine.read_operands(operands)?
+        };
+        #[cfg(not(rbel_startup_images))]
         let operands = machine.read_operands(operands)?;
         if matches!(operator, Value::Character(_) | Value::Surrogate(_))
             && operands.iter().all(|v| matches!(v, Value::Character(_) | Value::Surrogate(_))) {
@@ -2549,7 +2679,7 @@ impl Evaluator {
                             }
                             #[cfg(rbel_startup_images)]
                             if let Some(expansion) = aot::literal_expansion(
-                                self, &callable, transformer, &operands, machine.depth,
+                                self, &syntax, &callable, transformer, &operands, machine.depth,
                             ) {
                                 let frame = Continuation::Expansion {
                                     syntax, callable, starting_revision: operand_revision,
@@ -2677,6 +2807,19 @@ impl Evaluator {
         // captured scope first, including arity checks, shadowing and fresh
         // rest lists. Keep observers and special dispatch on the machine.
         if let Value::Closure(closure) = &callable {
+            #[cfg(rbel_startup_images)]
+            if let Some(value) = self.private_queries.as_ref().and_then(|queries|
+                queries.ready_call(self, closure, &arguments, depth))
+            {
+                // A compound key and no entries miss the native lookup.
+                // Keep its actual call before the certified fallback.
+                if let Some(plan) = closure.aot.for_evaluator(self) {
+                    if let Some(step) = (plan.code)(self, &arguments)? {
+                        return self.run_step(step, lexical, depth);
+                    }
+                }
+                if let Some(result) = value.commit(self) { return Ok(result); }
+            }
             if !matches!(closure.body, Value::Pair(_)) && depth < 2048
                 && closure.program.get().is_none() && !function_observer::active()
                 && !self.compiled_character_check
@@ -2946,6 +3089,15 @@ impl Evaluator {
                             }
                         }
                     }
+                    #[cfg(rbel_startup_images)]
+                    if let Some(value) = self.private_queries.as_ref().and_then(|queries|
+                        queries.ready_call(self, &closure, &arguments, machine.depth))
+                        .and_then(|answer| answer.commit(self))
+                    {
+                        machine.recycle_operands(arguments);
+                        step = Step::Done(value);
+                        continue;
+                    }
                     let bindings = if matches!(closure.parameters, Value::Nil) && arguments.is_empty() {
                         None
                     } else {
@@ -3147,6 +3299,224 @@ mod linked_literal_tests {
         crate::assert_value(&answer.unwrap(), "observed");
         assert_eq!(LITERAL_FILLS.get(), 2);
     }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod restored_operands {
+    use super::*;
+
+    // Protect just the expression and its operand links. The nested forms
+    // stay editable data and are evaluated afresh on each call.
+    fn restore(e: &Evaluator, text: &str) -> Value {
+        let form = crate::Reader::new(text).read_one().unwrap();
+        let mut cursor = form.clone();
+        while let Value::Pair(pair) = cursor {
+            pair.compiled_syntax.set(true);
+            cursor = pair.borrow().1.clone();
+        }
+        let bytes = e.encode_startup(&form).unwrap();
+        let (_, decoded) = Evaluator::decode_startup(Document::stdin().unwrap(), &bytes).unwrap();
+        decoded
+    }
+
+    fn tail(value: &Value) -> Value { pair_field(value, false).unwrap() }
+    fn head(value: &Value) -> Value { pair_field(value, true).unwrap() }
+    fn hits() -> usize { OPERAND_HITS.replace(0) }
+
+    #[test]
+    fn peer_replacement_rechecks_interior_marks_and_malformed_tails() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let form = restore(&e, "(join (car arg) nil)");
+        let mut scope = Scope::default();
+        scope.insert("arg".into(), list([symbol("a"), symbol("b")]));
+        let first = tail(&form);
+        let second = tail(&first);
+        let invoke = |e: &mut Evaluator| e.eval(form.clone(), &scope, 0).unwrap();
+        crate::assert_value(&invoke(&mut e), "(a)");
+        hits();
+        crate::assert_value(&invoke(&mut e), "(a)");
+        assert_eq!(hits(), usize::from(e.trusted_bundled_dependencies_current()));
+        let revision = e.syntax_revision;
+        Primitive::Xar.call(&mut peer, &[head(&first), symbol("cdr")]).unwrap();
+        // A nested operator edit does not alter the outer operand cells.
+        crate::assert_value(&invoke(&mut e), "((b))");
+        Primitive::Xar.call(&mut peer, &[second.clone(), symbol("arg")]).unwrap();
+        assert_eq!(e.syntax_revision, revision);
+        crate::assert_value(&invoke(&mut e), "((b) a b)");
+        Primitive::Xdr.call(&mut peer, &[second, symbol("dotted")]).unwrap();
+        for depth in [0, 2047] {
+            let error = e.eval(form.clone(), &Scope::default(), depth).err().unwrap();
+            assert_eq!(error, "expected a proper list");
+        }
+        let unprotected = list([symbol("arg")]);
+        Primitive::Xdr.call(&mut peer, &[first, unprotected.clone()]).unwrap();
+        crate::assert_value(&invoke(&mut e), "((b) a b)");
+        let writes = crate::PROGRAM_WRITES.get();
+        // The private symbol constructor does not parse nil. A fresh
+        // symbol named nil is an unbound lookup, unlike the empty list.
+        Primitive::Xar.call(&mut peer, &[unprotected.clone(), symbol("nil")]).unwrap();
+        assert_eq!(crate::PROGRAM_WRITES.get(), writes);
+        assert_eq!(e.eval(form.clone(), &scope, 0).err().as_deref(), Some("unbound symbol: nil"));
+        Primitive::Xar.call(&mut peer, &[unprotected, Value::Nil]).unwrap();
+        assert_eq!(crate::PROGRAM_WRITES.get(), writes);
+        crate::assert_value(&invoke(&mut e), "((b))");
+    }
+
+    #[test]
+    fn left_operand_cannot_replace_pending_right_operand() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = restore(&e, "(join (xar later 'nil) arg)");
+        let mut scope = Scope::default();
+        let arg = list([symbol("kept")]);
+        scope.insert("arg".into(), arg.clone());
+        scope.insert("later".into(), list([Value::Nil]));
+        assert!(identical(&tail(&e.eval(form.clone(), &scope, 0).unwrap()), &arg));
+        scope.insert("later".into(), tail(&tail(&form)));
+        let previous = e.expansion_revision;
+        hits();
+        let answer = e.eval(form.clone(), &scope, 0).unwrap();
+        assert!(identical(&tail(&answer), &arg));
+        assert_eq!(e.expansion_revision, previous + 1);
+        if std::env::var_os("RBEL_AOT_DISABLE").is_none() && aot::has_generated_native_entries() {
+            assert!(hits() > 0);
+        }
+        assert!(matches!(tail(&e.eval(form, &scope, 0).unwrap()), Value::Nil));
+        assert_eq!(e.expansion_revision, previous + 2);
+    }
+
+    #[test]
+    fn decoding_keeps_the_real_scope_depth_and_observation_modes() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = restore(&e, "(choose arg)");
+        let mut scope = Scope::default();
+        scope.insert("arg".into(), list([symbol("first"), symbol("last")]));
+        scope.insert("choose".into(), Value::Primitive(Primitive::Car));
+        crate::assert_value(&e.eval(form.clone(), &scope, 0).unwrap(), "first");
+        scope.insert("choose".into(), Value::Primitive(Primitive::Cdr));
+        crate::assert_value(&e.eval(form.clone(), &scope, 0).unwrap(), "(last)");
+        let error = e.eval(form.clone(), &scope, 2047).err().unwrap();
+        assert_eq!(error, "bootstrap evaluation depth exceeded");
+        hits();
+        e.trace = Some(crate::trace::Trace::create(None).unwrap());
+        crate::assert_value(&e.eval(form.clone(), &scope, 0).unwrap(), "(last)");
+        e.trace.take().unwrap().stop().unwrap();
+        assert_eq!(hits(), 0);
+        let _guard = function_observer::EvaluationScope::enter(&e.profile_control);
+        function_observer::interactive_start(&e, Value::Nil).unwrap();
+        function_observer::refresh(&e);
+        hits();
+        let value = e.eval(form, &scope, 0);
+        assert_eq!(hits(), 0);
+        function_observer::interactive_stop(&e).unwrap();
+        function_observer::refresh(&e);
+        crate::assert_value(&value.unwrap(), "(last)");
+    }
+
+    #[test]
+    fn computed_operator_cannot_change_its_captured_operands() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = restore(&e, "((rbel-branch (xar later nil) join join) arg arg)");
+        let mut scope = Scope::default();
+        let arg = list([symbol("payload")]);
+        scope.insert("arg".into(), arg.clone());
+        scope.insert("later".into(), list([symbol("unrelated")]));
+        assert!(identical(&tail(&e.eval(form.clone(), &scope, 0).unwrap()), &arg));
+        scope.insert("later".into(), tail(&tail(&form)));
+        let before = e.expansion_revision;
+        let answer = e.eval(form.clone(), &scope, 0).unwrap();
+        assert!(identical(&head(&answer), &arg));
+        assert!(identical(&tail(&answer), &arg));
+        assert_eq!(e.expansion_revision, before + 1);
+        assert!(matches!(tail(&e.eval(form, &scope, 0).unwrap()), Value::Nil));
+        assert_eq!(e.expansion_revision, before + 2);
+    }
+
+    #[test]
+    fn decoded_forms_follow_shared_quote_fills_at_current_and_future_revisions() {
+        for offset in [0, 1] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let form = restore(&e, "(join 'kept nil)");
+            let site = head(&tail(&form));
+            for _ in 0..2 {
+                crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "(kept)");
+            }
+            let alternate = peer.runtime_form(
+                crate::Reader::new("(rbel-closure args nil)").read_one().unwrap()).unwrap();
+            let registry = Value::pair(Value::pair(symbol("bootstrap-expand-quote"), alternate),
+                peer.globals["bootstrap-primitives"].clone());
+            peer.runtime_call("rbel-bind", vec![symbol("quote"), e.globals["quote"].clone()]).unwrap();
+            peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+            let bump = |vm: &mut Evaluator| {
+                Primitive::Xar.call(vm, &[list([Value::Nil]), Value::Nil]).unwrap();
+            };
+            bump(&mut e); // Leave the earlier cached quote revision before displacing it.
+            while e.expansion_revision < peer.expansion_revision { bump(&mut e); }
+            while peer.expansion_revision < e.expansion_revision + offset { bump(&mut peer); }
+            assert!(matches!(peer.runtime_form(site), Ok(Value::Nil)));
+            for _ in 0..offset { bump(&mut e); }
+            assert_eq!(e.expansion_revision, peer.expansion_revision);
+            crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "(nil)");
+            bump(&mut e);
+            crate::assert_value(&e.runtime_form(form).unwrap(), "(kept)");
+        }
+    }
+
+    #[test]
+    fn saturated_program_writes_decline_even_for_a_hot_site() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = restore(&e, "(join nil nil)");
+        for _ in 0..2 { crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "(nil)"); }
+        hits();
+        let before = crate::PROGRAM_WRITES.replace(u64::MAX);
+        let result = e.runtime_form(form);
+        crate::PROGRAM_WRITES.set(before);
+        crate::assert_value(&result.unwrap(), "(nil)");
+        assert_eq!(hits(), 0);
+    }
+
+    #[test]
+    fn decoded_sites_do_not_pin_source_or_reuse_after_raw_alias_edits() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = restore(&e, "(car (lit a))");
+        let weak = |v: &Value| {
+            let Value::Pair(pair) = v else { unreachable!() };
+            Rc::downgrade(pair)
+        };
+        let root = weak(&form);
+        let child = weak(&head(&tail(&form)));
+        for _ in 0..2 { crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "lit"); }
+        let Value::Pair(first) = tail(&form) else { unreachable!() };
+        first.borrow_mut().0 = list([symbol("lit"), symbol("replacement")]);
+        assert!(child.upgrade().is_none());
+        let Value::Pair(operator) = &form else { unreachable!() };
+        operator.borrow_mut().0 = symbol("cdr");
+        crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "(replacement)");
+        drop(form);
+        assert!(root.upgrade().is_none());
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn borrowed_operand_probes_release_syntax_before_the_call() {
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let parse = |text| crate::Reader::new(text).read_one().unwrap();
+    let form = parse("(join (xar source 'changed) nil)");
+    let source = pair_field(&pair_field(&form, false).unwrap(), true).unwrap();
+    let mut scope = Scope::default();
+    scope.insert("source".into(), source.clone());
+    let revision = e.expansion_revision;
+    crate::assert_value(&e.eval(form, &scope, 0).unwrap(), "(changed)");
+    assert_eq!(e.expansion_revision, revision + 1);
+    assert!(identical(&pair_field(&source, true).unwrap(), &symbol("changed")));
+
+    let computed = parse("(join ((rbel-closure (x) x) 'held) nil)");
+    crate::assert_value(&e.eval(computed, &scope, 0).unwrap(), "(held)");
+    let shadow = parse("(join (car '(first second)) nil)");
+    scope.insert("car".into(), Value::Primitive(Primitive::Cdr));
+    crate::assert_value(&e.eval(shadow, &scope, 0).unwrap(), "((second))");
 }
 
 #[cfg(test)]

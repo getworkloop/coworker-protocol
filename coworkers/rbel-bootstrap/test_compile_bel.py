@@ -38,6 +38,35 @@ class CanonicalBindingTests(unittest.TestCase):
                 self.assertNotIn("Ok(Some(", fallback)
 
 
+class BoundedCharacterTests(unittest.TestCase):
+    def test_only_exact_pure_recursive_calls_can_share_proofs(self):
+        def lower(source, params=("items", "rest")):
+            form = parse(iter(tokens(source)))
+            return "\n".join(compile_bel.Lower("walk", params).render(form))
+        source = "(if (no items) t (and rest (pair items) (char (car items))) (walk (cdr items) (cdr rest)))"
+        output = lower(source)
+        self.assertIn("TextChecks::inspect(", output)
+        self.assertIn("cdr(&v_1)?", output)
+        for changed in [source.replace("(cdr rest)", "rest"),
+                        source.replace("(car items)", "(car rest)"),
+                        source.replace(" t ", " rest "),
+                        source.replace("(char ", "(atom ")]:
+            self.assertNotIn("TextChecks::inspect(", lower(changed))
+        token = compile_bel.inspection_enabled.set(False)
+        try:
+            self.assertNotIn("TextChecks::inspect(", lower(source))
+        finally:
+            compile_bel.inspection_enabled.reset(token)
+
+    def test_canonical_helper_required_for_reusing_character_checks(self):
+        definitions = list(compile_bel.read_defs())
+        for name in ("pair", "no", "char"):
+            altered = [(key, params, "nil" if key == name else body) for key, params, body in definitions]
+            with patch.object(compile_bel, "read_defs", return_value=iter(altered)):
+                self.assertNotIn("TextChecks::inspect(", compile_bel.render())
+        self.assertIn("TextChecks::inspect(", compile_bel.render())
+
+
 class UnaryReadTests(unittest.TestCase):
     def test_requires_pure_bounded_fixed_arity(self):
         source = lambda text: parse(iter(tokens(text)))
@@ -103,6 +132,47 @@ class HandoffTests(unittest.TestCase):
             lower.render(["mev", "s", "r", "nil"])
 
 
+class IdentityRowTests(unittest.TestCase):
+    def test_share_one_link_per_identity_test_and_advance(self):
+        for name, key, rows in (("select", "item", "table"), ("scan", "what", "input")):
+            for empty in (f"(id {rows} nil)", f"(no {rows})"):
+                source = (f"(if {empty} nil (id {key} (car (car {rows}))) "
+                          f"(car {rows}) ({name} {key} (cdr {rows})))")
+                form = parse(iter(tokens(source)))
+                result = "\n".join(compile_bel.Lower(name, [key, rows]).render(form))
+                self.assertEqual(result.count("if identical_head(&args[0], &fields.0)?"), 4)
+                self.assertEqual(result.count("let fields = link.borrow();"), 4)
+                self.assertNotIn("identical_nested_head(", result)
+        generated = compile_bel.render()
+        caller = generated.split("fn bootstrap_global_cell(", 1)[1].split("\n}", 1)[0]
+        self.assertIn("if identical_head(&args[0], &fields.0)?", caller)
+
+    def test_decline_changed_branch_lookup_cursor_and_shadowed_operators(self):
+        source = "(if (id xs nil) nil (id k (car (car xs))) (car xs) (scan k (cdr xs)))"
+        def eligible(text, params=("k", "xs")):
+            lower = compile_bel.Lower("scan", params)
+            lower.predicate = lower.destructured = False
+            return lower.identity_rows(parse(iter(tokens(text))))
+        self.assertTrue(eligible(source))
+        for changed in (source.replace("(id xs nil)", "(id k nil)"),
+                        source.replace(" nil (id k", " xs (id k"),
+                        source.replace("(id k", "(id (car k)"),
+                        source.replace("(car (car xs))", "(car xs)"),
+                        source.replace("(car xs) (scan", "(cdr xs) (scan"),
+                        source.replace("(scan k", "(scan (xar k nil)"),
+                        source.replace("(cdr xs)", "(car xs)"),
+                        source.replace("(scan k", "(other k")):
+            self.assertFalse(eligible(changed))
+        for shadow in ("if", "id", "car", "cdr", "no", "nil", "scan"):
+            self.assertFalse(eligible(source.replace(" k ", f" {shadow} "), (shadow, "xs")))
+        self.assertFalse(eligible(source, ("k", "xs", "k")))
+        token = compile_bel.inspection_enabled.set(False)
+        try:
+            self.assertFalse(eligible(source))
+        finally:
+            compile_bel.inspection_enabled.reset(token)
+
+
 class BorrowedInspectionTests(unittest.TestCase):
     def test_alternate_effective_helpers_restore_owned_calls_and_frames(self):
         definitions = list(compile_bel.read_defs())
@@ -141,6 +211,30 @@ class BorrowedInspectionTests(unittest.TestCase):
         lower = compile_bel.Lower("ev", ["x"])
         with self.assertRaises(AssertionError):
             lower.borrowed_fields([["car", "x"], ["coin", "x"]], lower.params, 1)
+
+
+class IdentitySuffixTests(unittest.TestCase):
+    def test_identity_suffix_must_project_exact_checked_source(self):
+        definitions = list(compile_bel.read_defs())
+        reads = compile_bel.identity_suffix_reads
+        self.assertEqual(reads(definitions)["rbel/region-id-suffix"], "Head")
+        self.assertEqual(reads(definitions)["rbel/region-character-suffix"], "RowHead")
+        self.assertRegex(compile_bel.render(), r'\("rbel/region-character-suffix", [0-9]+, SuffixRead::RowHead\)')
+        additions = [
+            ("pick", ["k", "xs"], parse(iter(tokens(
+                "(if (or (no xs) (id k (car (car xs)))) (list xs) (pick k (cdr xs)))")))),
+            ("probe", ["item", "rows"], parse(iter(tokens("(if (char item) (pick item rows))")))),
+        ]
+        self.assertEqual(reads(definitions + additions)["probe"], "RowHead")
+        for target, old, new in [
+            ("pick", "id", "="), ("pick", "or", "and"), ("pick", "list", "changed"),
+            ("pick", "cdr", "car"), ("probe", "char", "pair"), ("probe", "rows", "item"),
+            ("char", "type", "car"), ("no", "nil", "t"),
+        ]:
+            current = [(name, params, compile_bel.replace_form(body, old, new) if name == target else body)
+                       for name, params, body in definitions + additions]
+            with self.subTest(target=target, old=old):
+                self.assertNotIn("probe", reads(current))
 
 
 class PrinterImageSourceTests(unittest.TestCase):
@@ -199,6 +293,28 @@ class SymbolTreeScanTests(unittest.TestCase):
                 body = parse(iter(tokens(source)))
                 code = lower_symbol_tree_scan(helper, [needle, tree], body)
                 self.assertEqual(bool(code), "quote" not in (needle, tree))
+
+
+class QueryLinkTests(unittest.TestCase):
+    def test_require_all_capture_and_return_edges(self):
+        links = compile_bel.query_links
+        self.assertTrue(links("Some((scan, equality))"))
+        self.assertFalse(links("None"))
+        original = compile_bel.read_active_reference
+        for target, old, new in (
+            ("in", "ys", "x"),
+            ("mem", "=", "id"),
+            ("get", "car", "cdr"),
+            ("find", "match", "xs"),
+        ):
+            def source(name):
+                params, body = original(name)
+                if name == target:
+                    body = compile_bel.replace_form(body, old, new)
+                return params, body
+
+            with self.subTest(name=target), patch.object(compile_bel, "read_active_reference", side_effect=source):
+                self.assertFalse(links("Some((scan, equality))"))
 
 
 class SomePredicateTests(unittest.TestCase):

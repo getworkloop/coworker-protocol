@@ -80,16 +80,24 @@ impl Evaluator {
 pub(super) struct Library {
     #[cfg(rbel_startup_images)]
     pub(super) expansion_history: Option<base::ExpansionHistory>,
+    #[cfg(rbel_startup_images)]
+    pub(super) decoded_sites: base::DecodedSites,
     pub(super) scan: Option<Scan>,
     map_compact: base::MapCompact,
     #[cfg(rbel_startup_images)]
+    pub(super) text_checks: base::aot::TextChecks,
+    #[cfg(rbel_startup_images)]
     pub(super) insertions: Vec<base::aot::RightInsertion>,
+    #[cfg(rbel_startup_images)]
+    pub(super) rest_calls: Vec<base::aot::RestCall>,
     #[cfg(test)]
     scan_hits: usize,
     regions: closure_regions::Regions,
     compiled_writes: u64,
     #[cfg(rbel_startup_images)]
     projection_seal: Option<(u64, Rc<Closure>)>,
+    #[cfg(rbel_startup_images)]
+    pub(super) projection_paths: base::aot::ProjectionPaths,
     local_edit: Option<LocalEdit>,
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
     all: LibraryGuard,
@@ -97,6 +105,8 @@ pub(super) struct Library {
     binding_template: LibraryGuard,
     cursor: LibraryGuard,
     source_templates: LibraryGuard,
+    #[cfg(rbel_startup_images)]
+    pub(super) projection_checks: base::aot::ProjectionChecks,
     printer: LibraryGuard,
     comparison_registry: Option<Vec<(Value, Value, Value, Value)>>,
     comparison_registry_initialized: bool,
@@ -377,7 +387,10 @@ impl Library {
                 self.compiled_writes = previous.compiled_writes;
             }
             #[cfg(rbel_startup_images)]
-            { self.insertions = previous.insertions.clone(); }
+            {
+                self.insertions = previous.insertions.clone();
+                self.rest_calls = previous.rest_calls.clone();
+            }
             self.comparison_registry = previous.comparison_registry.clone();
             self.comparison_registry_initialized = true;
         }
@@ -717,6 +730,26 @@ impl Evaluator {
         // Preserve room for the bounded binding and splice initializers.
         current && !base::function_observer::active() && guard.matches(globe)
             && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 448)
+    }
+
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn constructor_sources_ready(
+        &mut self, target: &Rc<crate::Pair>, stack: &Value, globe: &Value, fresh: bool,
+    ) -> bool {
+        let Some(quote) = self.selector_guard(stack, globe) else { return false };
+        let (revision, resolved) = &self.primitive_resolution;
+        if (*revision == self.expansion_revision && resolved.get("bootstrap-expand-quote")
+            .is_some_and(|v| !matches!(v, Value::Closure(q) if Rc::ptr_eq(q, quote))))
+            || !self.region_sources_current() || self.library.expansion_history.is_some()
+            || self.library.targets.contains_key(&Rc::as_ptr(target))
+            || region_stack(stack.clone(), &self.globals["smark"], &self.globals["rbel/source-mark"]).is_none()
+            || (fresh && !self.library.binding_template.matches(globe))
+        { return false; }
+        // First calls can install region watches and resolve private
+        // targets. Keep those helpers on the original route.
+        let ready = |name: &str| self.library.source_templates.expected.get(name)
+            .is_some_and(|v| self.prepared_activation_helper(v, globe).is_some());
+        ready("spa") && (!fresh || ready("uvar"))
     }
 
     // Pairs can be shared by evaluators on this thread. A write through

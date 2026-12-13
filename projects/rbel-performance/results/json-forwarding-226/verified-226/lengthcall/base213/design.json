@@ -1,0 +1,17 @@
+{
+  "baseline": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "calls": {
+    "repeat-bel-sort-by-length": 1000,
+    "repeat-foldl-eight": 1000,
+    "repeat-foldr-eight": 1000,
+    "repeat-vm-captured-fixed-two": 8000
+  },
+  "candidate": "96415523b46a5fbcf2953cbdf698386d8c7a5f5d",
+  "document": "7d266aa569c88f6b37500264463a35f8c75caadb1663710a0006b251bd9d24b3",
+  "policy": "10 percent trigger, above 10 percent and at least 500 ns per replay blocks on repeat. Review any other caller impact separately.",
+  "stages": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  }
+}

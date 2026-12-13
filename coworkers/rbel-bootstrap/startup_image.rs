@@ -457,6 +457,8 @@ impl Evaluator {
             #[cfg(rbel_startup_images)]
             private_case: None,
             #[cfg(rbel_startup_images)]
+            private_queries: None,
+            #[cfg(rbel_startup_images)]
             repl_field_bindings: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_applyprim: None,

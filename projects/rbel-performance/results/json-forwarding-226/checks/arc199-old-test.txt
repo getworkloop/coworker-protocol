@@ -1,0 +1,5 @@
+GUARD_SHAPE callee=rbel/builtin-applylit untouched=false active=false
+GUARD_SHAPE callee=bqthru untouched=false active=false
+GUARD_SHAPE callee=bqexpair untouched=false active=false
+GUARD_SHAPE callee=rbel/source-mark untouched=false active=true
+GUARD_SHAPE callee=smark untouched=false active=true

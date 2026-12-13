@@ -327,6 +327,8 @@ pub(super) struct Evaluator {
     #[cfg(rbel_startup_images)]
     private_case: Option<base::aot::PrivateCase>,
     #[cfg(rbel_startup_images)]
+    private_queries: Option<base::aot::Queries>,
+    #[cfg(rbel_startup_images)]
     repl_field_bindings: Option<base::aot::ReplFieldBindings>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     compiled_literals: Vec<Value>,
@@ -689,7 +691,9 @@ impl Evaluator {
                 }
                 base::aot::install_public_case_selection(self);
                 self.private_case = base::aot::PrivateCase::certify(self);
+                self.private_queries = base::aot::Queries::compile(self);
                 self.library.insertions = base::aot::RightInsertion::compile(self);
+                self.library.rest_calls = base::aot::RestCall::compile(self);
             }
         }
     }

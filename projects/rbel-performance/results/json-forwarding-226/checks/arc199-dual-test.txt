@@ -1,0 +1,4 @@
+SITESWALK225 json-decode-one-field original=true writes=7 path_links expansion_links path_calls hits saved checks reused=[2676, 2304, 459, 0, 0, 248, 0]
+SITESWALK225 codex-thread-start-decode original=true writes=3066 path_links expansion_links path_calls hits saved checks reused=[65445, 63567, 12861, 0, 0, 6990, 0]
+SITESWALK225 json-decode-one-field original=false writes=7 path_links expansion_links path_calls hits saved checks reused=[132, 1332, 459, 318, 2544, 248, 110]
+SITESWALK225 codex-thread-start-decode original=false writes=3066 path_links expansion_links path_calls hits saved checks reused=[4200, 25326, 12861, 8655, 61245, 6990, 4698]
