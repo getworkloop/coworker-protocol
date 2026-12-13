@@ -1,0 +1,212 @@
+{
+  "repeat-append-prefix-512": {
+    "call_count": 128,
+    "main_ms": 3.747456,
+    "material": false,
+    "paired_delta_ns": 230656.0,
+    "paired_delta_ns_per_call": 1802.0,
+    "paired_delta_pct": 6.289922859436629,
+    "slower_pairs": 3,
+    "trial_ms": 3.897728
+  },
+  "repeat-bel-append-eight": {
+    "call_count": 8000,
+    "main_ms": 6.064,
+    "material": false,
+    "paired_delta_ns": -56000.0,
+    "paired_delta_ns_per_call": -7.0,
+    "paired_delta_pct": -0.9247027741083224,
+    "slower_pairs": 1,
+    "trial_ms": 6.032
+  },
+  "repeat-bel-catch-throw": {
+    "call_count": 8000,
+    "main_ms": 1.3519999999999999,
+    "material": false,
+    "paired_delta_ns": -16000.000000000002,
+    "paired_delta_ns_per_call": -2.0,
+    "paired_delta_pct": -1.183431952662722,
+    "slower_pairs": 2,
+    "trial_ms": 1.3519999999999999
+  },
+  "repeat-bel-compare-integers": {
+    "call_count": 1000,
+    "main_ms": 0.878,
+    "material": false,
+    "paired_delta_ns": -47000.0,
+    "paired_delta_ns_per_call": -47.0,
+    "paired_delta_pct": -5.353075170842825,
+    "slower_pairs": 1,
+    "trial_ms": 0.8360000000000001
+  },
+  "repeat-bel-compare-ratios": {
+    "call_count": 1000,
+    "main_ms": 1.5710000000000002,
+    "material": false,
+    "paired_delta_ns": -99999.99999999999,
+    "paired_delta_ns_per_call": -100.0,
+    "paired_delta_pct": -6.365372374283895,
+    "slower_pairs": 0,
+    "trial_ms": 1.4300000000000002
+  },
+  "repeat-bel-list-traversal-16": {
+    "call_count": 1000,
+    "main_ms": 6.199000000000001,
+    "material": false,
+    "paired_delta_ns": -198999.99999999997,
+    "paired_delta_ns_per_call": -199.0,
+    "paired_delta_pct": -3.210195192773028,
+    "slower_pairs": 0,
+    "trial_ms": 6.019
+  },
+  "repeat-bel-list-traversal-32": {
+    "call_count": 1000,
+    "main_ms": 11.434999999999999,
+    "material": false,
+    "paired_delta_ns": 32000.000000000004,
+    "paired_delta_ns_per_call": 32.0,
+    "paired_delta_pct": 0.28188865398167723,
+    "slower_pairs": 3,
+    "trial_ms": 11.448
+  },
+  "repeat-bel-list-traversal-8": {
+    "call_count": 1000,
+    "main_ms": 3.2660000000000005,
+    "material": false,
+    "paired_delta_ns": 6000.0,
+    "paired_delta_ns_per_call": 6.0,
+    "paired_delta_pct": 0.18220467658669906,
+    "slower_pairs": 4,
+    "trial_ms": 3.31
+  },
+  "repeat-bel-nof-rand-ten": {
+    "call_count": 128,
+    "main_ms": 9.37984,
+    "material": false,
+    "paired_delta_ns": -354560.0,
+    "paired_delta_ns_per_call": -2770.0,
+    "paired_delta_pct": -3.8657995366622937,
+    "slower_pairs": 1,
+    "trial_ms": 8.944
+  },
+  "repeat-bel-two-parameter-call": {
+    "call_count": 8000,
+    "main_ms": 4.4479999999999995,
+    "material": false,
+    "paired_delta_ns": 16000.000000000002,
+    "paired_delta_ns_per_call": 2.0,
+    "paired_delta_pct": 0.3597122302158273,
+    "slower_pairs": 4,
+    "trial_ms": 4.5600000000000005
+  },
+  "repeat-bootstrap-reduce-join-two": {
+    "call_count": 8000,
+    "main_ms": 1.656,
+    "material": false,
+    "paired_delta_ns": 32000.000000000004,
+    "paired_delta_ns_per_call": 4.0,
+    "paired_delta_pct": 1.9047619047619047,
+    "slower_pairs": 3,
+    "trial_ms": 1.656
+  },
+  "repeat-launch-apply-or": {
+    "call_count": 8000,
+    "main_ms": 1.392,
+    "material": false,
+    "paired_delta_ns": -40000.0,
+    "paired_delta_ns_per_call": -5.0,
+    "paired_delta_pct": -2.9239766081871346,
+    "slower_pairs": 2,
+    "trial_ms": 1.3359999999999999
+  },
+  "repeat-launch-cons-list": {
+    "call_count": 8000,
+    "main_ms": 4.072,
+    "material": false,
+    "paired_delta_ns": -32000.000000000004,
+    "paired_delta_ns_per_call": -4.0,
+    "paired_delta_pct": -0.7874015748031497,
+    "slower_pairs": 1,
+    "trial_ms": 4.032
+  },
+  "repeat-len-eight-symbols-dynamic": {
+    "call_count": 128,
+    "main_ms": 3.3823999999999996,
+    "material": false,
+    "paired_delta_ns": 38400.0,
+    "paired_delta_ns_per_call": 300.0,
+    "paired_delta_pct": 1.1270568788038169,
+    "slower_pairs": 3,
+    "trial_ms": 3.4269439999999998
+  },
+  "repeat-loaded-sequential-writes": {
+    "call_count": 128,
+    "main_ms": 18.394623999999997,
+    "material": false,
+    "paired_delta_ns": -160896.0,
+    "paired_delta_ns_per_call": -1257.0,
+    "paired_delta_pct": -0.8901131583792434,
+    "slower_pairs": 1,
+    "trial_ms": 18.318848
+  },
+  "repeat-populated-scope-caller": {
+    "call_count": 8000,
+    "main_ms": 1.224,
+    "material": false,
+    "paired_delta_ns": -32000.000000000004,
+    "paired_delta_ns_per_call": -4.0,
+    "paired_delta_pct": -2.6143790849673203,
+    "slower_pairs": 1,
+    "trial_ms": 1.208
+  },
+  "repeat-public-get-first-id": {
+    "call_count": 8000,
+    "main_ms": 2.064,
+    "material": false,
+    "paired_delta_ns": 8000.000000000001,
+    "paired_delta_ns_per_call": 1.0,
+    "paired_delta_pct": 0.38910505836575876,
+    "slower_pairs": 3,
+    "trial_ms": 2.0959999999999996
+  },
+  "repeat-public-get-last-id": {
+    "call_count": 8000,
+    "main_ms": 2.392,
+    "material": false,
+    "paired_delta_ns": 88000.0,
+    "paired_delta_ns_per_call": 11.0,
+    "paired_delta_pct": 3.5947712418300655,
+    "slower_pairs": 4,
+    "trial_ms": 2.52
+  },
+  "repeat-runtime-append-eight": {
+    "call_count": 8000,
+    "main_ms": 5.352,
+    "material": false,
+    "paired_delta_ns": -64000.00000000001,
+    "paired_delta_ns_per_call": -8.0,
+    "paired_delta_pct": -1.195814648729447,
+    "slower_pairs": 1,
+    "trial_ms": 5.288
+  },
+  "repeat-scope-overflow-miss-prepared": {
+    "call_count": 8000,
+    "main_ms": 0.056,
+    "material": true,
+    "paired_delta_ns": 8000.000000000001,
+    "paired_delta_ns_per_call": 1.0,
+    "paired_delta_pct": 14.285714285714286,
+    "slower_pairs": 4,
+    "trial_ms": 0.07200000000000001
+  },
+  "repeat-vm-captured-rest-two": {
+    "call_count": 8000,
+    "main_ms": 0.904,
+    "material": false,
+    "paired_delta_ns": 16000.000000000002,
+    "paired_delta_ns_per_call": 2.0,
+    "paired_delta_pct": 1.7699115044247788,
+    "slower_pairs": 3,
+    "trial_ms": 0.92
+  }
+}

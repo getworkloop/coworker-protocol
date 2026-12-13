@@ -1,0 +1,4 @@
+variant	tree	standard_sha256	tests	changes_in_order
+proc	67fd5d696f2b26d909728b04f1853840d6247fa8	2404d5ef74840ed6efa6fec31d7e99c52348c37b542269166d2d9bed3eb67453	40	procedure-on-04f161c.patch
+slots	082253f3f8ef06637eb65274d338c10b6dc49caf	f3e416de755125a30c7b2c11f3919dd1a0a50392d0abaa0308cca7a0bdfbf8ef	41	procedure-on-04f161c.patch, indexed-after-procedure-on-04f161c.patch
+through	0f73c30cca06ab9ced66f774d027ec954810640c	f58cad3a37f7c3cc03a18af73b48ff3e59ebe4f171ea48c4a3bed2af198db9a3	43	procedure-on-04f161c.patch, indexed-after-procedure-on-04f161c.patch, through-after-procedure.patch

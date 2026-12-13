@@ -7,6 +7,8 @@ type Key = (Vec<PatternToken>, usize, Vec<Rc<str>>, Vec<PatternToken>);
 #[derive(Default)]
 pub(super) struct Regions {
     templates: HashMap<Key, Template>,
+    #[cfg(rbel_startup_images)]
+    pending: Vec<TemplateChange>,
     observed_syntax_revision: Option<u64>,
     order: VecDeque<Key>,
     host_references: HashMap<usize, u8>,
@@ -14,6 +16,41 @@ pub(super) struct Regions {
     guarded_plus: Option<Value>,
     pub(super) host_if: Option<Value>,
 }
+
+// A cold template lookup also resolves primitives. Keeping its template
+// after a speculative decline would silently omit those resolutions when
+// Bel retries the same call. Restore both replacements and FIFO evictions.
+#[cfg(rbel_startup_images)]
+struct TemplateChange {
+    key: Key,
+    previous: Option<Template>,
+    evicted: Option<(Key, Template)>,
+}
+
+#[cfg(rbel_startup_images)]
+impl Evaluator {
+    pub(in crate::eval) fn finish_region_attempt(&mut self, keep: bool) {
+        let regions = &mut self.library.regions;
+        if keep {
+            regions.pending.clear();
+            return;
+        }
+        while let Some(TemplateChange { key, previous, evicted }) = regions.pending.pop() {
+            if let Some(entry) = previous {
+                regions.templates.insert(key, entry);
+            } else {
+                regions.templates.remove(&key);
+                let last = regions.order.pop_back();
+                debug_assert!(last.as_ref() == Some(&key));
+            }
+            if let Some((old, entry)) = evicted {
+                regions.order.push_front(old.clone());
+                regions.templates.insert(old, entry);
+            }
+        }
+    }
+}
+
 // Library reattachment may follow a live host binding change. Trust only
 // the bundled descriptor whose registry entry is the verified transformer.
 pub(super) fn trusted_host_if(globals: &GlobalBindings) -> Option<Value> {
@@ -485,6 +522,15 @@ fn dependencies(
     Some((dependencies, referenced))
 }
 impl Evaluator {
+    // A peer may have edited a region already prepared here. Let the
+    // ordinary caller synchronize both syntax clocks on that call, before
+    // attempting a path that would otherwise bypass region preparation.
+    #[cfg(rbel_startup_images)]
+    pub(super) fn region_sources_current(&self) -> bool {
+        self.library.regions.observed_syntax_revision
+            .is_none_or(|seen| seen == super::super::character_guard::region_syntax_revision())
+    }
+
     pub(in super::super) fn note_local_region_syntax_write(&mut self) {
         // The local revision already invalidates every plan, including any
         // affected by earlier writes from another evaluator on this thread.
@@ -887,15 +933,16 @@ impl Evaluator {
             // Retain syntax only, never this invocation's captured environment.
             // A bounded FIFO also limits retention of replaced global constants.
             let regions = &mut self.library.regions;
+            let mut _evicted = None;
             if !regions.templates.contains_key(&key) {
                 if regions.order.len() == 256 {
                     if let Some(oldest) = regions.order.pop_front() {
-                        regions.templates.remove(&oldest);
+                        _evicted = regions.templates.remove_entry(&oldest);
                     }
                 }
                 regions.order.push_back(key.clone());
             }
-            regions.templates.insert(
+            let _previous = regions.templates.insert(
                 key.clone(),
                 Template {
                     _syntax: list([params.clone(), body.clone()]),
@@ -908,6 +955,12 @@ impl Evaluator {
                     callees,
                 },
             );
+            #[cfg(rbel_startup_images)]
+            if self.library.expansion_history.is_some() {
+                regions.pending.push(TemplateChange {
+                    key: key.clone(), previous: _previous, evicted: _evicted,
+                });
+            }
         }
         let entry = self.library.regions.templates.get(&key)?;
         if entry.referenced & shadows != 0 {
