@@ -11,7 +11,7 @@ sys.dont_write_bytecode = True
 
 from pipeline.common import MICRO, check_power, require, save
 from pipeline.accept import local_run
-from pipeline import callers
+from pipeline import caller_precheck, callers
 from pipeline.checks import rust_preflight
 from pipeline.ci import certify
 from pipeline.pairs import measure_pairs, workloads
@@ -94,6 +94,19 @@ def main():
     finish = cmds.add_parser("certify", help="Check CI for an existing successful local run")
     finish.add_argument("--out", type=Path, required=True, help="Existing verification run directory")
     finish.add_argument("--pr", type=int, required=True)
+    early = cmds.add_parser("caller-precheck", help="Diagnostic callers before verification")
+    modes = early.add_subparsers(dest="mode", required=True)
+    capture = modes.add_parser("capture", help="Use a prebuilt candidate under the measurement lock")
+    capture.add_argument("--source", type=Path, required=True, help="Directory containing native")
+    capture.add_argument("--commit", required=True, help="Full commit from the candidate build")
+    capture.add_argument("--native-sha256", required=True, help="Candidate SHA-256 from the build")
+    for name in ("--baseline", "--frozen", "--out"):
+        capture.add_argument(name, type=Path, required=True)
+    capture.add_argument("--family", choices=callers.FAMILIES, action="append", required=True)
+    saved = modes.add_parser("replay", help="Reconstruct saved diagnostics without measuring")
+    saved.add_argument("--saved", type=Path, required=True)
+    saved.add_argument("--sha256", required=True, help="Diagnostic digest recorded at capture")
+
     review = cmds.add_parser("callers", help="Measure supplementary callers or check their saved pairs")
     review.add_argument("--source", type=Path, required=True, help="Local verification directory")
     review.add_argument("--baseline", type=Path, required=True)
@@ -110,6 +123,14 @@ def main():
         return 0 if reassess(args.source, args.baseline, args.out)["local_passed"] else 1
     if args.action == "certify":
         certify(args.out, args.pr, args.caller_review)
+        return 0
+    if args.action == "caller-precheck":
+        if args.mode == "replay":
+            results = caller_precheck.replay(args.saved, args.sha256)
+        else:
+            with measurement_lock():
+                results = caller_precheck.capture(args)
+        caller_precheck.display(results)
         return 0
     if args.action == "callers":
         with nullcontext() if args.saved else measurement_lock():

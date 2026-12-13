@@ -222,6 +222,40 @@ merging. Include the measurements in the PR description. Record the outcome in
 the project log at the next commit. Changing the proposed commit requires a
 new verification.
 
+## Check callers during discovery
+
+Use a clean candidate checkout containing the helper, both same-host reference
+runs and a prebuilt native PGO executable in `$runs/early/native`. Supply the
+full candidate commit and binary SHA-256 recorded at build time. The helper
+checks both against the checkout and file. It trusts the build record for
+the binary's provenance. Keep any experiment-specific guards in place.
+
+```sh
+direnv exec . python3 -B "$runner" caller-precheck capture \
+  --source "$runs/early" --commit "$build_commit" --native-sha256 "$native_sha256" \
+  --baseline "$runs/main-1" --frozen "$runs/base213" --out "$runs/early-callers" \
+  --family callers --family somecall --family sortcall --family textcall
+```
+
+Choose each family explicitly. Under one measurement lock, capture compares
+each family with main and then #213 using the stages below. It checks the
+inputs again and reconstructs all reports before writing `diagnostic.json`.
+Keep the printed SHA-256 separately in the experiment log. Leave the output
+directory unchanged, including stderr logs. Replay from the repository root
+with the same checked documents, without the binaries or measurement lock.
+
+```sh
+python3 -B "$runner" caller-precheck replay --saved "$runs/early-callers" \
+  --sha256 "$digest_from_capture"
+```
+
+The digest detects changes after capture only if its separate copy is trusted.
+It cannot authenticate the host. Both commands print repeat deltas per call
+and per benchmark loop. Inspect each `callers/FAMILY/REFERENCE/replay.json`
+for all stages and raw pair hashes. These diagnostics cannot supply a local
+decision, retry, caller approval or certification. Run `verify` and any needed
+caller review separately.
+
 ## Replay callers before certification
 
 After a successful local verification, run this optional check in the same
