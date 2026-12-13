@@ -5,6 +5,7 @@ use super::*;
 
 #[cfg(test)]
 thread_local! {
+    static PREFIX_WRITES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static MAPPED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static ITERATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static PROOFS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -27,6 +28,12 @@ struct Callback {
 }
 
 impl Cursor {
+    // Only a single-update loop has one live cell and no map stack.
+    pub(super) fn single_update(&self) -> bool {
+        self.map_stack.is_none() && matches!(self.cells[0], Value::Pair(_))
+            && matches!(self.cells[1], Value::Nil)
+    }
+
     // Shared templates can observe each write's expansion revision.
     // Finish every fallible check before replaying the original order.
     fn commit(self, evaluator: &mut Evaluator, writes: Vec<(Value, Option<Value>)>) {
@@ -216,6 +223,53 @@ impl Evaluator {
         Some(list(answers))
     }
 
+    // Keep the last successful turn in Bel. Starting a fresh loop on
+    // the exhausted input would warm its setup at the final revision and
+    // skip the actual continuation from the assignment to the exit test.
+    pub(in crate::eval) fn advance_cursor_prefix(
+        &mut self, operator: &Value, operands: &Value, lexical: &Value,
+        stack: &Value, machine: &Value,
+    ) -> Option<()> {
+        if !identical(operator, self.library.cursor.expected.get("while")?) { return None; }
+        let [condition, body] = fields(operands)?;
+        let (x, update) = assignment(&body)?;
+        // The only RHS admitted here reads a field from the current
+        // cursor. No helper or user code can observe the assignment lock.
+        let [Value::Symbol(field), Value::Symbol(input)] = fields(&update)? else { return None };
+        if x != input || !matches!(field.as_ref(), "car" | "cdr") { return None; }
+        let [Value::Nil, globe] = fields(machine)? else { return None };
+        let (mut cursor, mut slots) = self.local_cursor(lexical, stack, &globe, &x, None)?;
+        if slots.get("rbel/assign").is_some() || slots.get(field.as_ref()).is_some() { return None; }
+        cursor.disjoint(operands)?;
+
+        // Even a successful proof must leave no speculative macro fills
+        // behind. Replay only the prefix writes after proving the exit.
+        let (cursor, mut writes) = self.isolated_expansions(|e| {
+            let mut writes = Vec::new();
+            for step in 0..=4096 {
+                let (saved, next) = e.at_pending_writes(step, |evaluator| {
+                    let mut fold = Fold { evaluator, globe: &globe, fuel: 64, cursor: Some(cursor) };
+                    let next = if matches!(fold.form(&condition, &slots, 16)?, Value::Nil) {
+                        None
+                    } else {
+                        Some(fold.form(&update, &slots, 16)?)
+                    };
+                    Some((fold.cursor?, next))
+                })?;
+                cursor = saved;
+                let Some(value) = next else { return Some((cursor, writes)) };
+                slots.insert(x.clone(), value.clone());
+                writes.push((value, None));
+            }
+            None
+        })?;
+        if writes.len() < 2 { return None; }
+        writes.pop();
+        #[cfg(test)] PREFIX_WRITES.set(PREFIX_WRITES.get() + writes.len());
+        cursor.commit(self, writes);
+        Some(())
+    }
+
     pub(in crate::eval) fn fold_cursor_loop(
         &mut self, operator: &Value, operands: &Value, lexical: &Value,
         stack: &Value, machine: &Value,
@@ -269,6 +323,7 @@ mod tests {
 
     fn run_counted(e: &mut Evaluator, source: &str) -> (Value, u64) {
         let form = crate::document_repl::read_one(e, source).unwrap();
+        PREFIX_WRITES.set(0);
         MAPPED.set(0);
         PROOFS.set(0);
         REUSES.set(0);
@@ -494,6 +549,76 @@ mod tests {
             assert_eq!(PROOFS.get(), 3);
             assert_eq!(REUSES.get(), 0);
         }
+    }
+
+    #[test]
+    fn cursor_prefix_leaves_the_last_write_and_exit_in_bel() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for (input, count) in [("]", 0u64), ("7]", 1), ("52]", 2), ("1229438585]", 10)] {
+            let (tail, writes) = run_counted(&mut e, &format!(r#"(std/json/reader/skip-digits "{input}")"#));
+            crate::assert_value(&tail, r#""]""#);
+            assert_eq!(writes, count, "{input}");
+            if std::env::var_os("RBEL_AOT_DISABLE").is_none() {
+                assert_eq!(PREFIX_WRITES.get(), count.saturating_sub(1) as usize, "{input}");
+            }
+        }
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        // A peer edit distinguishes the real exit's warm primitive
+        // dispatch from a proof that returned the tail directly.
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let read = |s: &str| crate::Reader::new(s).read_one().unwrap();
+        let Value::Closure(helper) = &e.globals["applyprim"] else { panic!() };
+        let mut arm = helper.body.clone();
+        for direction in b"dddadd" {
+            let Value::Pair(link) = arm else { panic!() };
+            let pair = link.borrow();
+            arm = if *direction == b'a' { pair.0.clone() } else { pair.1.clone() };
+        }
+        peer.runtime_call("xar", vec![arm, read("(mev s (cons (quote changed) r) m)")]).unwrap();
+        let probe = |vm: &mut Evaluator| {
+            vm.runtime_call("bootstrap-evaluator", vec![read("(car '(a b))")]).unwrap()
+        };
+        crate::assert_value(&probe(&mut e), "a");
+        e.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+        crate::assert_value(&probe(&mut e), "changed");
+    }
+
+    #[test]
+    fn cursor_prefix_keeps_lexical_cells_nested_caller_and_dynamic_lock() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let result = run(&mut e, "(withs (walk while xs '(a b c) stop (cddr xs))
+            (list (dyn lock t (walk (and xs (no (id xs stop))) (set xs (cdr xs))))
+                  (id stop xs) xs))");
+        crate::assert_value(&result, "(nil t (c))");
+        if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(PREFIX_WRITES.get(), 1); }
+        for source in [
+            "(let xs '(a b c) (while xs (set xs (if lock (cdr xs) (err 'unlocked)))) xs)",
+            "(withs (xs '(a b c) saved (car (where xs)))
+               (while (cdr saved) (set xs (cdr xs))) xs)",
+            "(withs (xs '(a b c) cdr (fn (v) nil)) (while xs (set xs (cdr xs))) xs)",
+        ] {
+            crate::assert_value(&run(&mut e, source), "nil");
+            assert_eq!(PREFIX_WRITES.get(), 0, "{source}");
+        }
+    }
+
+    #[test]
+    fn cursor_prefix_declines_late_effect_and_error_before_any_write() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        run(&mut e, "(set cursor-log (list nil))");
+        run(&mut e, "(def cursor-more (item)
+            (if (id item nil) (do (xdr cursor-log (join 'hit (cdr cursor-log))) nil) t))");
+        let (value, writes) = run_counted(&mut e, "(let xs '(a b nil)
+            (while (and xs (cursor-more (car xs))) (set xs (cdr xs)))
+            (list xs cursor-log))");
+        crate::assert_value(&value, "((nil) (nil hit))");
+        assert_eq!(writes, 3);
+        assert_eq!(PREFIX_WRITES.get(), 0);
+        let (value, writes) = run_counted(&mut e, "(let xs '(a b . bad)
+            (list (onerr 'caught (while (car xs) (set xs (cdr xs)))) xs))");
+        crate::assert_value(&value, "(caught bad)");
+        assert_eq!(writes, 2);
+        assert_eq!(PREFIX_WRITES.get(), 0);
     }
 
     #[test]

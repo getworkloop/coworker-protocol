@@ -80,6 +80,23 @@ impl Fold<'_> {
         }
         let Value::Symbol(name) = &operator else { return None };
         if locals.get(name).is_some() { return None; }
+        #[cfg(rbel_startup_images)]
+        if name.as_ref() == "in" && self.cursor.as_ref().is_some_and(local_assignment::Cursor::single_update) {
+            // As in the procedure compiler, run the sealed variadic Bel
+            // closure itself, with scalar inputs only and no local shadows.
+            for forms in [self.evaluator.globals.get("forms")?, self.evaluator.library.all.expected.get("forms")?] {
+                if !matches!(base::aot::live_association(&operator, forms.clone())?, Value::Nil) { return None; }
+            }
+            let Value::Pair(public) = self.evaluator.library.all.expected.get(name)? else { return None };
+            let (resolved, target) = self.evaluator.library.targets.get(&Rc::as_ptr(public))?;
+            if resolved != name { return None; }
+            let target = target.clone();
+            let args = closure_regions::bounded_list(operands, 16)?;
+            let values = self.arguments(&args, locals, depth)?;
+            if values.is_empty() || !values.iter().all(|value|
+                matches!(value, Value::Character(_) | Value::Symbol(_) | Value::Nil)) { return None; }
+            return self.evaluator.call(target, values, &Scope::default(), 0).ok();
+        }
         let args = closure_regions::bounded_list(operands, 8)?;
         match (name.as_ref(), args.as_slice()) {
             ("rbel/source-body", [_, expression]) => self.form(expression, locals, depth),
@@ -147,6 +164,7 @@ impl Fold<'_> {
                         let items = self.form(items, locals, depth)?;
                         #[cfg(rbel_startup_images)]
                         if let Some(cursor) = &mut self.cursor {
+                            if cursor.single_update() { return None; }
                             return cursor.callback(self.evaluator, operator, key, items, predicate.clone());
                         }
                         let result = self.evaluator.runtime_call("rbel/region-supplied-callback",

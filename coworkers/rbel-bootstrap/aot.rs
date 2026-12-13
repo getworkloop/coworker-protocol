@@ -8160,6 +8160,10 @@ fn try_function_macro_route(e: &mut Evaluator, args: &[Value]) -> Result<Option<
                 stack.clone(), Value::pair(value, results.clone()), machine.clone(),
             ])));
         }
+        if e.advance_cursor_prefix(target, operands, environment, stack, machine).is_some() {
+            // The same macro still owns the last assignment, exit and return.
+            return Ok(Some(dispatch_step(e, "rbel/apply-source-macro", args.to_vec())));
+        }
         if e.compiled_literals.get(LITERALS).is_some_and(|case| identical(case, target)) {
             if let Some(step) = try_public_case_selection(e, target, operands, environment, stack, results, machine) {
                 return Ok(Some(step));
