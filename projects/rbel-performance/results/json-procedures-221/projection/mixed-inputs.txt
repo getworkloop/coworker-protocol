@@ -1,0 +1,87 @@
+# Pure held callbacks
+```rbel code=setup
+(def live-inner (rows key (o d)) (let r (get key rows) (if r (cadr r) d)))
+(def live-list (v (o x)) (list v x))
+(def live-value (x (o option)) (if (id x 'unused) (xar x t) x))
+(def live-first (one two (o three)) (if (id one 'unused) (xar one t) one))
+(def live-second (one two (o three)) (if (id one 'unused) (xar one t) two))
+(def live-both (one two (o three)) (list one two))
+(def live-then (x (o option)) (if (id x 'a) 'yes x))
+(def live-left (x (o option)) (and x option))
+(def live-skip (x (o option)) (if x x option))
+(def live-warm (v (o tag) (o rev)) (if (id tag 'invalid) (err 'invalid)) (if (id tag t) (set tag nil)) (withs (kind v expected (live-inner tag "type")) (if (and expected (= expected kind)) (err 'unexpected)) (let item (if (= kind "tree") (list kind) kind) (if (= kind "tree") (err 'tree)) (let callback (live-inner rev 'read) (if callback (callback item) item)))))
+(set live-row (let state nil (fn ((k v)) (list k (live-warm v (live-inner (live-inner state "properties") k) (live-inner (live-inner state 'props) k))))))
+(map live-row '((a some) (b other) (c third)))
+```
+```rbel id=pure-0 example
+(let state nil (map (fn ((k v)) (list k (live-second (live-value v) k))) '((a x))))
+=> ((a a))
+```
+```rbel id=pure-1 example
+(let state nil (map (fn ((k v)) (list k (live-first (live-value v) k))) '((a x))))
+=> ((a x))
+```
+```rbel id=pure-2 example
+(let state nil (map (fn ((k v)) (list k (live-first v (live-value k)))) '((a x))))
+=> ((a x))
+```
+```rbel id=pure-3 example
+(let state nil (map (fn ((k v)) (list k (live-left (live-value v) k))) '((a x))))
+=> ((a a))
+```
+```rbel id=pure-4 example
+(let state nil (map (fn ((k v)) (list k (live-skip (live-value v) k))) '((a x))))
+=> ((a x))
+```
+```rbel id=pure-5 example
+(let state nil (map (fn ((k v)) (list k (live-inner (live-inner nil v) k))) '((a x))))
+=> ((a nil))
+```
+```rbel id=pure-6 example
+(let state nil (map (fn ((k v)) (list k (live-inner (live-inner nil v) k v))) '((a x))))
+=> ((a x))
+```
+```rbel id=pure-7 example
+(let state nil (map (fn ((k v)) (list k (live-inner (live-inner nil v) 'foo k))) '((a x))))
+=> ((a a))
+```
+```rbel id=pure-8 example
+(let state nil (map (fn ((k v)) (list k (live-value (live-inner nil v k)))) '((a x))))
+=> ((a a))
+```
+```rbel id=pure-9 example
+(let state nil (map (fn ((k v)) (list k (live-then (live-value k)))) '((a x))))
+=> ((a yes))
+```
+```rbel id=pure-10 example
+(let state nil (map (fn ((k v)) (list k (live-second (live-value (live-value v)) k))) '((a x))))
+=> ((a a))
+```
+```rbel id=pure-11 example
+(let state nil (map (fn ((k v)) (list k (live-first (live-value v) (live-value k) k))) '((a x))))
+=> ((a x))
+```
+```rbel id=pure-12 example
+(let state nil (map (fn ((k v)) (list k (live-second (live-value v) (live-value k) v))) '((a x))))
+=> ((a a))
+```
+```rbel id=pure-13 example
+(let state nil (map (fn ((k v)) (list k (live-second (live-value v) k (live-value k)))) '((a x))))
+=> ((a a))
+```
+```rbel id=pure-14 example
+(let state nil (map (fn ((k v)) (list k (live-first (live-second k v) k))) '((a x))))
+=> ((a x))
+```
+```rbel id=pure-15 example
+(let state nil (map (fn ((k v)) (list k (live-value (live-list k)))) '((a x))))
+=> ((a (a nil)))
+```
+```rbel id=pure-16 example
+(let state nil (map (fn ((k v)) (list k (live-first (live-list k) k))) '((a x))))
+=> ((a (a nil)))
+```
+```rbel id=pure-17 example
+(let state nil (map (fn ((k v)) (list k (live-second (live-list k) k))) '((a x))))
+=> ((a a))
+```

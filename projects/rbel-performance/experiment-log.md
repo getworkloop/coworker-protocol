@@ -7055,3 +7055,149 @@ gained 13.91% against the earlier draft on the Studio. The primitive
 and evaluator transfers together gained only 2.28%. Defer that pair
 and pursue fewer allocations across nested calls. Repeat the larger
 experiments against the next clean merged tree before selection.
+
+### December 12. Verify the live cursor and form changes in #221
+
+The [final M4 candidate](results/json-procedures-221/verified-221/summary.json)
+fd6f7c5e won 5/5 screening pairs and 10/10 fresh confirmation pairs
+against 88ef4874. The 6.93% floor, group size one, alternating order
+and path swap gave a confirmed 14.04% improvement, 19.594 ms on
+the schema response. Plain gained 12.58%. The notification took
+1.55% longer. All 130 cases retained their target status against
+current main. The correctness run took 85.65 s. Native, Wasm and
+[CI](https://github.com/getworkloop/coworker-protocol/pull/221) passed.
+
+The material-v1 repeat found an extra 3 ns on the prepared scope miss
+against #220 (+50%) and 208.5 ns on the first id row against #213
+(+27.08%). The direct 8,000-miss stress added 24 µs against #220.
+Keep its aggregate flag and the owner's acceptance of this synthetic
+tradeoff. The populated closure comparing the result added 8 µs
+(+0.65%) across 8,000 calls, 32 µs (+2.71%) against #213. The public
+first id replay saved 60.5 ns per call against #213. No new target
+misses or material caller regressions. Retain the
+[21-case replays](results/json-procedures-221/verified-221/callers)
+for both references, including all prior flags and slower controls.
+
+The clean merged revision 9dbe072e has the same tree as the verified
+head, aaf1ffd9fd4e540e1c3bf84ee99989112d7c64ec. Reuse the full
+suite with SHA-256
+`13b66cdda8932e977ff99580deb1300af1176a18eebcfc75ccf8a2ac68ee98b1`.
+Request independent review of #217 through #221 at this boundary.
+A separate long character scan lost all five Studio pairs and added
+3.35% on the response despite removing visits. Drop it. The procedure
+experiment on the guarded draft gained 15.60% on the response but
+added 4.86% on prepared node conversion. Recheck both on clean main.
+
+### December 12. Compile across a guarded writing call
+
+Start all three tracks at 9dbe072e. Use the Studio's separate clean
+standard build for serial discovery. The coordinator owns acceptance
+on the M4 Max with #213 still frozen. The complete public schema
+response with its LF and checked result decides each trial. Include
+the plain control, all nine original cases and the phase probes.
+Expect 10–15% from replacing repeated evaluator transitions across
+a closed procedure, 5% on one field and little change on true.
+Measure the procedure alone, inline helpers with indexed slots,
+then cross a caller ending in a writing child. Compare the parts
+with one another as well as against clean main.
+
+The compiler owner will also check whether recursive procedures can
+suspend and resume an ordinary continuation. The traversal owner
+will test immediate projections across children. Expect at least 10%
+overall if the new plan removes most conversion visits. The dispatch
+owner will count which admitted templates can use registers without
+materializing intermediate frames. Measure eligibility before timing.
+Require live shadowing, observed expansion and write order, fresh
+storage, private source changes, foreign evaluator edits, dynamic
+conditions, continuation returns and rollback of declined plans.
+Repeat the exact affected histories with a control under identical
+conditions. Keep unsupported calls on the original evaluator.
+
+### December 12. Separate projection from recursive continuation work
+
+The independent review confirmed the #221 evidence and recommended
+measuring the writing procedure steps separately, reducing allocation
+across nested calls and holding off on isolated stack lookups. Its
+request for the #219 record is covered by the earlier certified
+artifacts under [prior-219](results/json-procedures-221/prior-219).
+
+On the exact compiler stack, a register trial for already admitted
+templates removed only 1,492 of 968,925 evaluator steps and no pairs.
+Drop this route and study the remaining recursive call and return
+work. Test two independent extensions on the Studio. Use through as
+the direct control and #221 for the combined projection comparison.
+A callback projecting a fresh row can stay in slots while its
+caller retains the traversal. With 92,170 fewer evaluator steps in a
+diagnostic run, expect roughly 10% on the full response, most from
+node conversion. Require live captures and source changes between
+children. Keep the last callback on the ordinary path on any failed
+proof. The other trial defers allocation of suspended frames in a
+recursive group. Expect less than 10% from the current coverage.
+Only advance it if it saves substantial time over the through control
+or demonstrates an important enabling capability. Preserve executed
+fallback and distinguish timeouts from matching results.
+
+### December 12. Advance the writing procedure alone
+
+On the Studio the procedure gained 10.51%, procedure with indexed
+cursor 13.89%, and the three steps together 14.60% or 25.708 ms.
+All five pairs improved in each comparison. Direct incremental gains
+were 3.98% and 1.32%. A terminal child must actually write before its
+caller can elide dispatch. Retain this capability in the batch.
+See [all measurements](results/json-procedures-221/README.md).
+Retain the smaller conversion and Boolean regressions for M4 checks.
+The projection extension passed 17 histories and the ordered probes
+but missed three lookup sites in nine new callback cases. A peer edit
+then changed the next result to an error. Exclude it. The procedure
+batch matched all 18 controls. Keep recursive frame work separate
+until the group is useful on real inputs.
+
+Run fresh native PGO and Wasm verification against #221 and fixed
+#213, with an A/A floor of at least 2%, one pair per group,
+alternating order and swapped executable locations at confirmation.
+Expect 10% or more on the full checked response. Keep the original
+fixture and controls unchanged. Check aliases, private definitions,
+late decline, terminal writes, dynamic state and expansion effects.
+
+### December 12. Do not speculate on a very short input
+
+Reject 5f2e7d1b for material regressions against #221. Confirmation
+on the M4 gained 15.57%, 18.125 ms and ten of ten pairs, with medians
+of 116.395 and 98.428 ms. All 115 prior targets, 87.20 s correctness
+and required CI passed. The ten-pair repeats for empty strings added
+90.354 µs on decode (+13.51%), 105.229 µs with schema (+10.37%) and
+77.109 µs on the reader (+32.64%). Frozen #213 flagged four small
+lookups or VM calls below 500 ns added. Keep the
+[failed measurements](results/json-procedures-221/first-through/report.md)
+as recorded. No checkpoint claim.
+
+A cursor that executes no turns must decline if the ordinary exit
+could leave live dispatch state. The fresh procedure can spend more
+on constructing this plan than on the short call, and then still
+retry in the evaluator. Before preparing a unary procedure, leave a
+short character list of at most two elements to the ordinary path.
+Read a bounded prefix only. Test short, longer, improper and cyclic
+arguments, unrelated calls and the exact cold resolution case. The
+coordinator will recheck all flagged documents on the M4 before
+confirmation, still against #221 and frozen #213. Expect the original
+full-response gain of at least 10% and no repeatable empty-input loss.
+Keep dynamic scope, source watches, the exit test and write order.
+
+### December 12. Preserve first use of a public helper
+
+The short-input patch passed all 46 focused Studio tests. Stop
+before timing it alone. A new M4 cold call experiment exposed another
+problem in the first procedure revision. In five histories an ordinary
+first call prepared a helper, then a caller assigned a local and a
+later call used the existing template. Skipping the first preparation
+left three extra primitive resolutions on the later call. Results
+agreed but a subsequent edit can make this difference visible.
+
+The compiler worker will require an existing public template with
+the same live syntax, revision and dependencies before crossing into
+a user helper. Preserve a cold decline and a warm hit, suffix identity
+and the original resolution history. Check repeated calls, edits and
+aliases on the M4. Compare the repaired batch on the Studio against
+#221 in isolation. Expect at least 10% on the full response. Rerun M4
+verification including the earlier failure cases, with the same
+screen, confirmation, full suite, frozen reference and CI checks.

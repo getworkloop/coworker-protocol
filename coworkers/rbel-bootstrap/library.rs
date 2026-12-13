@@ -613,8 +613,10 @@ impl Evaluator {
             guard.rejects_region_parameters(&Value::Pair(pair.clone()))) {
             let Some(pattern) = self.checked_traversal_pattern(&Value::Pair(pair.clone()), args, globe)
             else {
-                return Ok(self.fold_supplied(&arguments[0], args, stack, globe)
-                    .map_or(Value::Nil, |value| list([value])));
+                let value = self.fold_supplied(&arguments[0], args, stack, globe);
+                #[cfg(rbel_startup_images)]
+                let value = value.or_else(|| self.fold_activation(&arguments[0], args, stack, globe));
+                return Ok(value.map_or(Value::Nil, |value| list([value])));
             };
             Some(pattern)
         } else { None };
@@ -661,6 +663,13 @@ impl Evaluator {
             (if map_scan { super::base::map_inputs_may_contain_compact(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
              else { super::base::contains_compact_candidate(args) }) {
+            // A compact decline never enters region preparation. Keep
+            // opaque operands private and avoid a second input walk.
+            #[cfg(rbel_startup_images)]
+            if target.is_none() {
+                return Ok(self.fold_activation(&arguments[0], args, stack, globe)
+                    .map_or(Value::Nil, |value| list([value])));
+            }
             #[cfg(rbel_startup_images)]
             if optional_predicate {
                 if let Some((name, _)) = &target {
@@ -694,6 +703,13 @@ impl Evaluator {
             let Some(target) =
                 self.prepare_public_root(&Value::Pair(pair.clone()), globe, shadows, checked_root)
             else {
+                // Preparing a cold region marks reachable syntax for later
+                // peer edits, even when the region itself declines. Preserve
+                // those watches before compiling the procedure in slots.
+                #[cfg(rbel_startup_images)]
+                if let Some(value) = self.fold_activation(&arguments[0], args, stack, globe) {
+                    return Ok(list([value]));
+                }
                 return Ok(Value::Nil);
             };
             if !opaque && self.character_guard.as_ref().is_some_and(|guard|

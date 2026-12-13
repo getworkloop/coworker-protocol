@@ -85,6 +85,7 @@ impl Evaluator {
         self.library.expansion_history = Some(ExpansionHistory(Vec::new()));
         let result = attempt(self);
         let history = self.library.expansion_history.take().expect("read-only call");
+        self.finish_region_attempt(keep_success && result.is_some());
         if !keep_success || result.is_none() {
             self.primitive_resolution = resolution;
             // Reverse order matters when a filled immediate target was then

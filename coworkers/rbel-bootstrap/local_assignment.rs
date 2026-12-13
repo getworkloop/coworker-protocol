@@ -3,6 +3,9 @@
 //! is touched until the complete traversal succeeds.
 use super::*;
 
+#[path = "activation.rs"]
+mod activation;
+
 #[cfg(test)]
 thread_local! {
     static PREFIX_WRITES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -51,6 +54,8 @@ impl Cursor {
     // a closure body alias. Scan incoming data and each live source once.
     // All roots are retained by the caller or the unchanged public globe.
     pub(super) fn disjoint(&mut self, root: &Value) -> Option<()> {
+        // An activation's fresh slots do not have public binding cells.
+        if matches!(self.cells[0], Value::Nil) { return Some(()); }
         let mut pending = vec![root.clone()];
         while let Some(value) = pending.pop() {
             let Value::Pair(pair) = &value else { continue };
@@ -92,6 +97,7 @@ impl Cursor {
         // Bel chooses the first matching tail. Reuse only nil or a pair
         // that existed before speculation, never a fresh allocation.
         if atom && callback.answers.len() < 32 && (matches!(value, Value::Nil)
+            || matches!(self.cells[0], Value::Nil) // fresh activation owns no public cells
             || matches!(&value, Value::Pair(pair) if self.checked.contains(&Rc::as_ptr(pair))))
         {
             callback.answers.push((key, value.clone()));
@@ -275,6 +281,33 @@ impl Evaluator {
         stack: &Value, machine: &Value,
     ) -> Option<Value> {
         if !identical(operator, self.library.cursor.expected.get("while")?) { return None; }
+        let plan = CursorLoop::parse(operands)?;
+        let [Value::Nil, globe] = fields(machine)? else { return None };
+        let (mut cursor, slots) = self.local_cursor(lexical, stack, &globe, &plan.x, Some(&plan.y))?;
+        cursor.disjoint(operands)?;
+        let mut fold = Fold { evaluator: self, globe: &globe, fuel: 64, cursor: Some(cursor) };
+        let writes = plan.run(&mut fold, slots)?;
+        #[cfg(test)] ITERATIONS.set(ITERATIONS.get() + writes.len());
+        fold.cursor.take()?.commit(fold.evaluator, writes);
+        Some(Value::Nil)
+    }
+}
+
+// Both entry points must select the same predicate helper and defer all
+// writes until the terminating test, including when a caller owns the slots.
+struct CursorLoop {
+    condition: Value,
+    a: Rc<str>,
+    b: Rc<str>,
+    subject: Value,
+    x: Rc<str>,
+    y: Rc<str>,
+    next_x: Value,
+    next_y: Value,
+}
+
+impl CursorLoop {
+    fn parse(operands: &Value) -> Option<Self> {
         let [condition, body] = fields(operands)?;
         let [Value::Symbol(binding), pattern, subject, first, second] = fields(&body)? else { return None };
         if binding.as_ref() != "let" { return None; }
@@ -286,25 +319,24 @@ impl Evaluator {
             return None;
         }
 
-        let [Value::Nil, globe] = fields(machine)? else { return None };
-        let (mut cursor, mut slots) = self.local_cursor(lexical, stack, &globe, &x, Some(&y))?;
-        cursor.disjoint(operands)?;
-        let mut fold = Fold { evaluator: self, globe: &globe, fuel: 64, cursor: Some(cursor) };
+        Some(Self { condition, a, b, subject, x, y, next_x, next_y })
+    }
+
+    fn run(&self, fold: &mut Fold<'_>, mut slots: Scope) -> Option<Vec<(Value, Option<Value>)>> {
+        let Self { condition, a, b, subject, x, y, next_x, next_y } = self;
         let mut writes = Vec::new();
         for _ in 0..4096 {
             fold.fuel = 64;
-            if matches!(fold.form(&condition, &slots, 16)?, Value::Nil) {
-                #[cfg(test)] ITERATIONS.set(ITERATIONS.get() + writes.len());
-                fold.cursor.take()?.commit(fold.evaluator, writes);
-                return Some(Value::Nil);
+            if matches!(fold.form(condition, &slots, 16)?, Value::Nil) {
+                return Some(writes);
             }
-            let [head, rest] = fields(&fold.form(&subject, &slots, 16)?)?;
+            let [head, rest] = fields(&fold.form(subject, &slots, 16)?)?;
             let mut nested = slots.clone();
             nested.insert(a.clone(), head);
             nested.insert(b.clone(), rest);
-            let vx = fold.form(&next_x, &nested, 16)?;
+            let vx = fold.form(next_x, &nested, 16)?;
             nested.insert(x.clone(), vx.clone());
-            let vy = fold.form(&next_y, &nested, 16)?;
+            let vy = fold.form(next_y, &nested, 16)?;
             slots.insert(x.clone(), vx.clone());
             slots.insert(y.clone(), vy.clone());
             writes.push((vx, Some(vy)));
