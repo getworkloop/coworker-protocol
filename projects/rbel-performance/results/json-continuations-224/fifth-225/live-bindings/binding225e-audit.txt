@@ -1,0 +1,137 @@
+running 11 tests
+test eval::base::aot::constructor_binding_preserves_the_shared_public_application_test ... ok
+test eval::base::aot::constructor_error_order_retains_the_prior_resolution_prefix ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_publication_retains_real_results_after_a_peer_registry_edit ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_rejects_live_substitutions_without_publishing ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_resolutions_match_the_ordinary_public_call ... ok
+test eval::base::aot::constructor_reuse_through_real_public_helpers_and_late_observation ... ok
+test eval::base::aot::full_quasiquote_probe_tests::source_templates_publication_respects_rollback_and_unselected_branches ... ok
+test eval::base::aot::full_quasiquote_probe_tests::source_templates_publish_cold_and_reuse_real_controls ... ok
+test eval::base::aot::opaque_shared_applyf_remembers_expansion_after_constructor ... SHARED_APPLYF letu public=false ordinary=ok candidate=ok
+SHARED_APPLYF letu public=true ordinary=ok candidate=ok
+SHARED_APPLYF atomic public=false ordinary=diverted candidate=diverted
+SHARED_APPLYF atomic public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF push public=false ordinary=ok candidate=ok
+SHARED_APPLYF push public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF case public=false ordinary=diverted candidate=diverted
+SHARED_APPLYF case public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF when public=false ordinary=diverted candidate=diverted
+SHARED_APPLYF when public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF while public=false ordinary=ok candidate=ok
+SHARED_APPLYF while public=true ordinary=ok candidate=ok
+ok
+test eval::base::aot::public_constructor_closure_transfer_probes_validators ... SHARED_HELPER letu (v x) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER letu ((a b) x) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER letu ((a) x) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER atomic (x) ordinary=["diverted", "diverted", "diverted", "diverted"] compiled=["diverted", "diverted", "diverted", "diverted"]
+SHARED_HELPER case (x key yes no) ordinary=["diverted", "diverted", "diverted", "diverted"] compiled=["diverted", "diverted", "diverted", "diverted"]
+SHARED_HELPER push (x place) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER zap (op cell x) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER poll (x f) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER drain (x) ordinary=["t", "nil", "nil", "t"] compiled=["t", "nil", "nil", "t"]
+SHARED_HELPER drain (x y) ordinary=["t", "nil", "nil", "t"] compiled=["t", "nil", "nil", "t"]
+ok
+test eval::base::aot::transformer_publication_census ... CTX_HISTORY each initial fresh=7 hits=0 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY each warm fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY each postwrite fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY each again fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM while initial disabled=true actual=16 live=16
+CTOR_PROGRAM while warm disabled=true actual=1 live=0
+CTOR_PROGRAM while again disabled=true actual=17 live=16
+CTOR_PROGRAM while initial disabled=false actual=16 live=16
+CTX_HISTORY while initial fresh=13 hits=0 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY while warm fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY while postwrite fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM while again disabled=false actual=16 live=16
+CTX_HISTORY while again fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY when initial fresh=7 hits=0 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY when warm fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY when postwrite fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY when again fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM loop initial disabled=true actual=16 live=16
+CTOR_PROGRAM loop warm disabled=true actual=1 live=0
+CTOR_PROGRAM loop again disabled=true actual=17 live=16
+CTOR_PROGRAM loop initial disabled=false actual=16 live=16
+CTX_HISTORY loop initial fresh=13 hits=0 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY loop warm fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY loop postwrite fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM loop again disabled=false actual=16 live=16
+CTX_HISTORY loop again fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic initial fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic warm fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic postwrite fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic again fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu initial disabled=true actual=16 live=16
+CTOR_PROGRAM letu again disabled=true actual=16 live=16
+CTOR_PROGRAM letu initial disabled=false actual=16 live=16
+CTX_HISTORY letu initial fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu warm fresh=5 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu postwrite fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu again disabled=false actual=16 live=16
+CTX_HISTORY letu again fresh=5 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu initial disabled=true actual=34 live=32
+CTOR_PROGRAM letu warm disabled=true actual=8 live=6
+CTOR_PROGRAM letu postwrite disabled=true actual=34 live=32
+CTOR_PROGRAM letu again disabled=true actual=8 live=6
+CTOR_PROGRAM letu initial disabled=false actual=32 live=32
+CTX_HISTORY letu initial fresh=18 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:dda=template/compound", "region-list:ddadda=template/compound", "region-list:ddaddada=immediate/quote", "region-list:ddaddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu warm disabled=false actual=6 live=6
+CTX_HISTORY letu warm fresh=18 hits=1 missing=["region-list:dda=template/compound", "region-list:ddadda=template/compound"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu postwrite disabled=false actual=32 live=32
+CTX_HISTORY letu postwrite fresh=18 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:dda=template/compound", "region-list:ddadda=template/compound", "region-list:ddaddada=immediate/quote", "region-list:ddaddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu again disabled=false actual=6 live=6
+CTX_HISTORY letu again fresh=18 hits=1 missing=["region-list:dda=template/compound", "region-list:ddadda=template/compound"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM case warm disabled=true actual=1 live=0
+CTOR_PROGRAM case again disabled=true actual=1 live=0
+CTX_HISTORY case initial fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY case warm fresh=0 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY case postwrite fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY case again fresh=0 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM push initial disabled=true actual=16 live=16
+CTOR_PROGRAM push warm disabled=true actual=1 live=0
+CTOR_PROGRAM push again disabled=true actual=17 live=16
+CTOR_PROGRAM push initial disabled=false actual=16 live=16
+CTX_HISTORY push initial fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY push warm fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY push postwrite fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM push again disabled=false actual=16 live=16
+CTX_HISTORY push again fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM zap initial disabled=true actual=37 live=32
+CTOR_PROGRAM zap warm disabled=true actual=12 live=6
+CTOR_PROGRAM zap postwrite disabled=true actual=37 live=32
+CTOR_PROGRAM zap again disabled=true actual=12 live=6
+CTOR_PROGRAM zap initial disabled=false actual=32 live=32
+CTX_HISTORY zap initial fresh=18 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:dda=template/compound", "region-list:ddada=immediate/quote", "region-list:ddada=site/quote", "region-list:ddadda=template/compound", "region-list:ddaddada=immediate/quote", "region-list:ddaddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM zap warm disabled=false actual=6 live=6
+CTX_HISTORY zap warm fresh=18 hits=1 missing=["region-list:dda=template/compound", "region-list:ddadda=template/compound"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM zap postwrite disabled=false actual=32 live=32
+CTX_HISTORY zap postwrite fresh=18 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:dda=template/compound", "region-list:ddada=immediate/quote", "region-list:ddada=site/quote", "region-list:ddadda=template/compound", "region-list:ddaddada=immediate/quote", "region-list:ddaddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM zap again disabled=false actual=6 live=6
+CTX_HISTORY zap again fresh=18 hits=1 missing=["region-list:dda=template/compound", "region-list:ddadda=template/compound"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM poll initial disabled=true actual=36 live=32
+CTOR_PROGRAM poll warm disabled=true actual=11 live=6
+CTOR_PROGRAM poll postwrite disabled=true actual=36 live=32
+CTOR_PROGRAM poll again disabled=true actual=11 live=6
+CTOR_PROGRAM poll initial disabled=false actual=32 live=32
+CTX_HISTORY poll initial fresh=18 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:dda=template/compound", "region-list:ddada=immediate/quote", "region-list:ddada=site/quote", "region-list:ddadda=template/compound", "region-list:ddaddada=immediate/quote", "region-list:ddaddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM poll warm disabled=false actual=6 live=6
+CTX_HISTORY poll warm fresh=18 hits=1 missing=["region-list:dda=template/compound", "region-list:ddadda=template/compound"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM poll postwrite disabled=false actual=32 live=32
+CTX_HISTORY poll postwrite fresh=18 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:dda=template/compound", "region-list:ddada=immediate/quote", "region-list:ddada=site/quote", "region-list:ddadda=template/compound", "region-list:ddaddada=immediate/quote", "region-list:ddaddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM poll again disabled=false actual=6 live=6
+CTX_HISTORY poll again fresh=18 hits=1 missing=["region-list:dda=template/compound", "region-list:ddadda=template/compound"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM drain initial disabled=true actual=32 live=32
+CTOR_PROGRAM drain warm disabled=true actual=7 live=6
+CTOR_PROGRAM drain postwrite disabled=true actual=32 live=32
+CTOR_PROGRAM drain again disabled=true actual=7 live=6
+CTOR_PROGRAM drain initial disabled=false actual=32 live=32
+CTX_HISTORY drain initial fresh=24 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM drain warm disabled=false actual=6 live=6
+CTX_HISTORY drain warm fresh=24 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM drain postwrite disabled=false actual=32 live=32
+CTX_HISTORY drain postwrite fresh=24 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM drain again disabled=false actual=6 live=6
+CTX_HISTORY drain again fresh=24 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 743 filtered out; finished in 16.68s

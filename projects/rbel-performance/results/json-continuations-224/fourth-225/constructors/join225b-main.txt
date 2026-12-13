@@ -1,0 +1,93 @@
+test eval::base::aot::existing_constructor_resolution_matrix ... JOIN_MATRIX letu warmup=false cold hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX letu warmup=false warm hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX letu warmup=false again hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX letu warmup=true cold hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX letu warmup=true warm hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX letu warmup=true again hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX case warmup=false cold hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX case warmup=false warm hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX case warmup=false again hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX case warmup=true cold hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX case warmup=true warm hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX case warmup=true again hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX zap warmup=false cold hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX zap warmup=false warm hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX zap warmup=false again hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX zap warmup=true cold hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX zap warmup=true warm hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX zap warmup=true again hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX bind warmup=false cold hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX bind warmup=false warm hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX bind warmup=false again hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX bind warmup=true cold hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX bind warmup=true warm hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX bind warmup=true again hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX atomic warmup=false cold hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX atomic warmup=false warm hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX atomic warmup=false again hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX atomic warmup=true cold hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX atomic warmup=true warm hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX atomic warmup=true again hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX push warmup=false cold hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX push warmup=false warm hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX push warmup=false again hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX push warmup=true cold hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX push warmup=true warm hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX push warmup=true again hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX pull warmup=false cold hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX pull warmup=false warm hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX pull warmup=false again hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX pull warmup=true cold hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX pull warmup=true warm hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX pull warmup=true again hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX from warmup=false cold hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX from warmup=false warm hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX from warmup=false again hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX from warmup=true cold hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX from warmup=true warm hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX from warmup=true again hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX to warmup=false cold hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX to warmup=false warm hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX to warmup=false again hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX to warmup=true cold hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX to warmup=true warm hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX to warmup=true again hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX withfile warmup=false cold hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX withfile warmup=false warm hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX withfile warmup=false again hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX withfile warmup=true cold hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX withfile warmup=true warm hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX withfile warmup=true again hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX accum warmup=false cold hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX accum warmup=false warm hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX accum warmup=false again hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX accum warmup=true cold hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX accum warmup=true warm hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX accum warmup=true again hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX poll warmup=false cold hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX poll warmup=false warm hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX poll warmup=false again hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX poll warmup=true cold hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX poll warmup=true warm hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX poll warmup=true again hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX drain warmup=false cold hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX drain warmup=false warm hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX drain warmup=false again hits=1 missing=["car", "id", "join", "type"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX drain warmup=true cold hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX drain warmup=true warm hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX drain warmup=true again hits=1 missing=["join"] extra=[] normal_join=true compiled_join=false
+JOIN_MATRIX rfn warmup=false cold hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX rfn warmup=false warm hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX rfn warmup=false again hits=1 missing=["car", "id", "type"] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX rfn warmup=true cold hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX rfn warmup=true warm hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX rfn warmup=true again hits=1 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX case warmup=false cold hits=0 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX case warmup=false warm hits=0 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX case warmup=false again hits=0 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX case warmup=true cold hits=0 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX case warmup=true warm hits=0 missing=[] extra=[] normal_join=false compiled_join=false
+JOIN_MATRIX case warmup=true again hits=0 missing=[] extra=[] normal_join=false compiled_join=false
+thread 'eval::base::aot::existing_constructor_resolution_matrix' panicked at coworkers/rbel-bootstrap/aot.rs:7392:5:
+resolution history mismatch [("letu", false, "cold"), ("letu", false, "warm"), ("letu", false, "again"), ("letu", true, "cold"), ("letu", true, "warm"), ("letu", true, "again"), ("case", false, "cold"), ("case", false, "warm"), ("case", false, "again"), ("case", true, "cold"), ("case", true, "warm"), ("case", true, "again"), ("zap", false, "cold"), ("zap", false, "warm"), ("zap", false, "again"), ("zap", true, "cold"), ("zap", true, "warm"), ("zap", true, "again"), ("bind", false, "cold"), ("bind", false, "warm"), ("bind", false, "again"), ("atomic", false, "cold"), ("atomic", false, "warm"), ("atomic", false, "again"), ("push", false, "cold"), ("push", false, "warm"), ("push", false, "again"), ("push", true, "cold"), ("push", true, "warm"), ("push", true, "again"), ("pull", false, "cold"), ("pull", false, "warm"), ("pull", false, "again"), ("pull", true, "cold"), ("pull", true, "warm"), ("pull", true, "again"), ("from", false, "cold"), ("from", false, "warm"), ("from", false, "again"), ("from", true, "cold"), ("from", true, "warm"), ("from", true, "again"), ("to", false, "cold"), ("to", false, "warm"), ("to", false, "again"), ("to", true, "cold"), ("to", true, "warm"), ("to", true, "again"), ("withfile", false, "cold"), ("withfile", false, "warm"), ("withfile", false, "again"), ("accum", false, "cold"), ("accum", false, "warm"), ("accum", false, "again"), ("accum", true, "cold"), ("accum", true, "warm"), ("accum", true, "again"), ("poll", false, "cold"), ("poll", false, "warm"), ("poll", false, "again"), ("poll", true, "cold"), ("poll", true, "warm"), ("poll", true, "again"), ("drain", false, "cold"), ("drain", false, "warm"), ("drain", false, "again"), ("drain", true, "cold"), ("drain", true, "warm"), ("drain", true, "again"), ("rfn", false, "cold"), ("rfn", false, "warm"), ("rfn", false, "again")]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 710 filtered out; finished in 0.83s

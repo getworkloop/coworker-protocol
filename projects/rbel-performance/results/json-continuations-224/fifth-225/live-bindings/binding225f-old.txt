@@ -1,0 +1,20 @@
+running 1 test
+test eval::base::aot::constructor_peer_history_under_dynamic_and_deep_callers ... STACK225 atomic (x) warm=false depth=1 hits=1 syntax=true targets=false peer=["other", "other", "other", "other", "other"]/["other", "other", "other", "other", "other"]
+STACK225 atomic (x) warm=false depth=4 hits=1 syntax=true targets=false peer=["other", "other", "other", "other", "other"]/["other", "other", "other", "other", "other"]
+STACK225 atomic (x) warm=false depth=508 hits=1 syntax=true targets=false peer=["other", "other", "other", "nil", "other"]/["other", "other", "other", "other", "other"]
+STACK225 atomic (x) warm=false depth=512 hits=1 syntax=true targets=false peer=["other", "other", "other", "nil", "other"]/["other", "other", "other", "other", "other"]
+STACK225 atomic (x) warm=false depth=513 hits=1 syntax=true targets=false peer=["other", "other", "other", "nil", "other"]/["other", "other", "other", "other", "other"]
+
+thread 'eval::base::aot::constructor_peer_history_under_dynamic_and_deep_callers' (9205531) panicked at coworkers/rbel-bootstrap/aot.rs:8235:34:
+assertion `left == right` failed
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    eval::base::aot::constructor_peer_history_under_dynamic_and_deep_callers
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 710 filtered out; finished in 0.47s

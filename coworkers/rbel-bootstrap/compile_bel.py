@@ -882,6 +882,41 @@ class Lower:
                 f"fn {name}_predicate(evaluator: &Evaluator, input: &Value) -> Result<bool> {{",
                 *body, "}", ""]
 
+    def bounded_pair_fold(self, form):
+        # The private argument slice already has the exact arity and
+        # order of a fresh proper rest list. Fold complete adjacent pairs
+        # from the right when no rest link escapes into the result.
+        xs = self.rest
+        if (xs is None or self.name in tail_regions or xs in
+                ("nil", "id", "car", "cdr", "join", "lit", "rbel-branch", "rbel-host-call")):
+            return None
+        if not (isinstance(form, list) and len(form) == 4 and
+                isinstance(form[3], list) and len(form[3]) == 4):
+            return None
+        step = form[3][3]
+        if not (isinstance(step, list) and len(step) == 3):
+            return None
+        tag = step[1]
+        if not (isinstance(tag, list) and len(tag) == 2 and tag[0] == "cdr" and
+                isinstance(tag[1], list) and len(tag[1]) == 3 and tag[1][:2] == ["lit", "."] and
+                isinstance(tag[1][2], str)):
+            return None
+        first, rest = ["car", xs], ["cdr", xs]
+        recurse = ["rbel-host-call", self.name, ["cdr", rest]]
+        result = ["join", tag, ["join", first,
+                  ["join", ["car", rest], ["join", recurse, "nil"]]]]
+        if form != ["rbel-branch", ["id", xs, "nil"], "nil",
+                    ["rbel-branch", ["id", rest, "nil"], first, result]]:
+            return None
+        return [
+            "    let pairs = args.chunks_exact(2);",
+            "    let mut tail = pairs.remainder().first().cloned().unwrap_or(Value::Nil);",
+            "    for pair in pairs.rev() {",
+            f"        tail = list([{self.expr(tag, self.params)}, pair[0].clone(), pair[1].clone(), tail]);",
+            "    }",
+            "    Ok(tail)",
+        ]
+
     def render(self, form, predicate=False, destructured=False):
         self.predicate = predicate
         self.paths = dict(string_paths(form))
@@ -913,6 +948,8 @@ class Lower:
         out = ["#[allow(unused_variables, unused_mut, unused_parens, clippy::never_loop)]",
                f"fn {name}(evaluator: &mut Evaluator, args: &[Value]) -> Result<{result_type}> {{"]
         if self.rest is not None:
+            if folded := self.bounded_pair_fold(form):
+                return out + folded + ["}", ""]
             function = call_name(self.name)
             out.extend([
                 f"    {function}_rest(evaluator, list(args.iter().cloned()))",
@@ -1948,6 +1985,7 @@ def render_definitions(definitions):
         '"bqex"', "(2, 2)", json.dumps(syntax(params), ensure_ascii=False), json.dumps(syntax(body), ensure_ascii=False),
         "Some(try_full_quasiquote)", "true", "&[]", "Some(canonical_quasiquote_family)",
     ]) + "),")
+    predicate_loop = "None"
     for name in sorted(guarded_helpers):
         params, body = read_active_reference(name)
         if name == "rbel/region-dispatch":
@@ -1971,6 +2009,9 @@ def render_definitions(definitions):
         if name == "some" and ("no", ["x"], ["id", "x", "nil"]) in definitions:
             lowered = lower_some_no_one(params, body)
             if lowered:
+                # Both the caller's branch and the captured comparison
+                # must be generated from the checked source in this image.
+                predicate_loop = "Some((try_some_no_one, try_binary_equal))"
                 out.extend(lowered)
                 metadata = [json.dumps(name), "(2, 2)", json.dumps(syntax(params)), json.dumps(syntax(body)),
                             "Some(try_some_no_one)", "true", "&[]",
@@ -1995,6 +2036,7 @@ def render_definitions(definitions):
             json.dumps(name), arity, json.dumps(syntax(params)),
             json.dumps(syntax(body)), code, "true", "&[]", condition,
         ]) + "),")
+    out.append(f"#[cfg(rbel_startup_images)] const PRIVATE_PREDICATE: Option<(Native, Native)> = {predicate_loop};")
     params, body = read_active_reference("+")
     if syntax(params) == "ns" and syntax(body) == (
         "(foldr (fn (x y) (apply buildnum ((of c+ cddr) x y))) 0 ns)"
@@ -2172,4 +2214,5 @@ if __name__ == "__main__":
                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_LIBRARY: &[&str] = &[];\n"
                 "const PRIVATE_READS: &[(Native, PublicLowerer)] = &[];\n")
+        text += "#[cfg(rbel_startup_images)] const PRIVATE_PREDICATE: Option<(Native, Native)> = None;\n"
     output.write_text(text, encoding="utf-8")

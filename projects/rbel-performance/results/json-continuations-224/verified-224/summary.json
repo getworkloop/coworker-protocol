@@ -1,0 +1,152 @@
+{
+  "base": "fe5ba05dced1c7e3d9faa74497c41e31658a145a",
+  "commit": "7a44ef06b981e4282a37eed86e53b6c3ad7980e9",
+  "tree": "bc5be15b685cb5268eb814b75bdd2e906502e8fb",
+  "policy": "material-v1",
+  "frozen_commit": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "thresholds": {
+    "codex-thread-start-decode": 3.16
+  },
+  "confirmation": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.09872875,
+        "median": 0.0889837705,
+        "min": 0.087667958
+      },
+      "candidate": {
+        "max": 0.055309708,
+        "median": 0.049378062,
+        "min": 0.047376583
+      },
+      "gain_pct": 44.85456225548029,
+      "group_size": 1,
+      "groups": 10,
+      "losses": 0,
+      "saving_seconds": 0.040233396,
+      "ties": 0,
+      "variation_pct": 44.85456225548029,
+      "wins": 10
+    }
+  },
+  "screening": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.092373166,
+        "median": 0.088802333,
+        "min": 0.087608667
+      },
+      "candidate": {
+        "max": 0.048669375,
+        "median": 0.048032667,
+        "min": 0.047066916
+      },
+      "gain_pct": 46.23727194527421,
+      "group_size": 1,
+      "groups": 5,
+      "losses": 0,
+      "saving_seconds": 0.0409385,
+      "ties": 0,
+      "variation_pct": 46.23727194527421,
+      "wins": 5
+    }
+  },
+  "group_size": 1,
+  "native_sha256": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+  "wasm_sha256": "0d1f724a08c078b812186d06cfcb46d418499c029367448e20913e88b4f73099",
+  "suite_sha256": "80e9534fad5872f889610629d4b083fc9d0f8130d7e00b2bb2a733a6e0166c93",
+  "native_checks": {
+    "ci": 6,
+    "cli": 35,
+    "disabled": 4,
+    "examples": 29,
+    "focused": 92,
+    "pty": 11
+  },
+  "wasm_checks": {
+    "arithmetic": 18,
+    "cli": 65,
+    "dispatch": 35,
+    "json": 12
+  },
+  "correctness": {
+    "seconds": 95.55
+  },
+  "local_passed": true,
+  "local_sha256": "0439202828c05e56586c32d0a00f9dd97d4ac4d9c74eb6c70784151f3eada451",
+  "documents": {
+    "primary/confirm.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "primary/noise.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "primary/screen.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "secondary/benchmark-json-decode-micro.rbel/pairs.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "681a4ba212d62fb2b94911d1ccc85c7c1a4d5c4e383013a0cfc72ca506fbb9b5"
+    },
+    "secondary/benchmark-json-decode.rbel/pairs.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "0c8661fd5c78a2495e45f2f007d6c1b53babf4dd8b521e5e4c8c67ba5f762c66"
+    },
+    "secondary/decode-scaling.rbel/pairs.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "2d85fba006ccd9bdbbc1a5ce390f1e54d4ee9e8bc3b95d6c2569f170adff8676"
+    },
+    "secondary/string-costs.rbel/pairs.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "902930323455c29a9771ee2ee33c07e05de063999cabf0aa9d818677fff4aea0"
+    },
+    "secondary/thread-start-plain.rbel/pairs.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "6a177d7a77d4015133fc6dedc79bdc54e5e02199d2620a5d31275cb78633ab7f"
+    },
+    "repeat/0/pairs.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "repeat-frozen/0/pairs.jsonl": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "repeat-frozen/1/pairs.jsonl": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    },
+    "precheck/0/pairs.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "precheck/1/pairs.jsonl": {
+      "base": "1c69411857303e47eaccb87a19b1415d4d89670815701de88738ccffe0226154",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    },
+    "precheck_frozen/0/pairs.jsonl": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    }
+  },
+  "ci_sha256": "42e4f37f5b333889aa9cda7148a216e9c8c84f4e937f9d76c5eb542b0037aa40",
+  "pr": 224,
+  "caller_review": "I reviewed all 34 caller replays against clean #223 and frozen #213. Each comparison used five A/A, five screen and ten fresh swapped-location alternating pairs. Time changes here use the ten paired medians, with positive values meaning slower. No caller crossed both material thresholds or lost a target. The first-row public get prechecks added 187.5 ns and 250 ns respectively, with a 208 ns increase on the #213 repeat. On 8,000 calls the total changed by +4 \u00b5s (+0.19%) against #223 and \u2212360 \u00b5s (\u221214.16%) against #213. Catch and throw added 42 ns in precheck. Its 8,000-call totals were \u22124 \u00b5s and +16 \u00b5s. Eight-cell append changed by +244 \u00b5s (+3.94%) and \u2212172 \u00b5s (\u22122.65%) in 8,000 calls. The two-list map replay changed by +2.56% and +4.91%, integer sorting by +1.05% and +6.39%, and 25-part concatenation by +5.90% and +8.23%. The concatenation change repeated across all ten pairs and is worth tracking. Sorting by length itself repeated at \u22124.84% and +9.84% (+166.5 ns). I found no material harm in the real workloads. Across the extra branch controls at both original path lengths the largest increase was +3.36% for the frozen lookup replay. The full public decode improved 44.85%, plain 45.13% and notification 47.18%. The full original response also passed in Wasm.\n\nThe additional 65-case micro document used both directory lengths (8 and 40) with both references and retained every screen and ten-pair repeat. Against #223, narration changed \u22122.14% and \u22122.18%, eight captured pushes \u22120.79% and \u22120.40%, 512-element prefix append +1.37% and \u22120.02%. Against #213 at length 8, the traversal and concatenation flags repeated at +2.94% and +7.57%. Eight-cell append rose 14.22% (+187.5 ns) there. Its 8,000-call replay was faster than #213. At length 40 it repeated at +7.95%. Neither location showed a blocking regression."
+}

@@ -1,6 +1,5 @@
-//! Skip only interior calls in a checked, non-tail constructor recurrence.
-//! One actual caller has already entered every operation we intend to skip.
-//! Leave both the terminal call and that first constructor in the VM.
+//! Advance only interior calls of verified generated recurrences.
+//! Retain the terminal activation, and any pending constructors, in the VM.
 use super::*;
 use super::super::{Closure, Continuation, ControlForm, Frame, Machine};
 
@@ -32,6 +31,78 @@ fn quoted(e: &Evaluator, form: &Value, argument: bool) -> Option<Value> {
     let Value::Pair(operand) = &call.operand else { return None };
     let operand = operand.borrow();
     (named(&operand.0, "lit") && identical(&operand.1, &original)).then_some(original)
+}
+
+// A tail call under a selector guard can re-read the same input. Accept
+// only a literal whose normal registry lookup already found the requested
+// primitive. Cold and displaced entries still run through resolve_primitive.
+fn selected_field(e: &Evaluator, expression: &Value, parameter: &Value) -> Option<Primitive> {
+    let [call, input] = plain(expression)?;
+    if !identical(&input, parameter) { return None; }
+    let [tag, kind, Value::Symbol(name)] = plain(&call)? else { return None };
+    if !named(&tag, "lit") || !named(&kind, "prim") { return None; }
+    match (name.as_ref(), e.primitive_resolution.1.get(&name)?) {
+        ("car", Value::Primitive(Primitive::Car)) => Some(Primitive::Car),
+        ("cdr", Value::Primitive(Primitive::Cdr)) => Some(Primitive::Cdr),
+        _ => None,
+    }
+}
+
+// The public compiler passes the generated target as its own first
+// argument. Both the guard and the tail update have to read exactly the
+// same field. No binding, callback or event can occur between the two.
+#[inline(never)]
+pub(in crate::eval::base) fn advance_selected_tail(
+    e: &Evaluator, f: &Rc<Closure>, args: &mut [Value], depth: usize,
+) -> Option<usize> {
+    let [Value::Closure(owner), data] = args else { return None };
+    let Value::Pair(root) = data else { return None };
+    if depth >= 1700 || !Rc::ptr_eq(f, owner) || !e.compiled_character_check
+        || f.accumulator.is_some() || f.aot.get().is_some()
+        || !e.stable_embedded_printer_spelling() || !e.library_definitions_current()
+        || !e.private_controls_current() || e.primitive_resolution.0 != e.expansion_revision
+        || e.trace.is_some() || super::super::function_observer::active()
+    { return None; }
+
+    let [target, parameter @ Value::Symbol(_)] = fixed_fields(&f.parameters)? else { return None };
+    if !named(&target, "rbel-compiled-self") || identical(&target, &parameter) { return None; }
+    let program = f.program.get()?;
+    let ControlForm::Branch { test, yes, no } = &program.form else { return None };
+    let [branch, guard, repeat, terminal] = plain(&f.body)?;
+    if program.revision != e.syntax_revision || !named(&branch, "rbel-branch")
+        || !identical(test, &guard) || !identical(yes, &repeat) || !identical(no, &terminal)
+    { return None; }
+    let [operator, receiver, next] = plain(&repeat)?;
+    if !identical(&operator, &target) || !identical(&receiver, &target) { return None; }
+    let selector = selected_field(e, &guard, &parameter)?;
+    if selector != selected_field(e, &next, &parameter)? { return None; }
+
+    // Commit only after a complete bounded walk to the terminal input.
+    // The original activation still evaluates its test and the entire
+    // uninspected exit arm, using the live pair and real continuation.
+    let mut cursor = root.clone();
+    for steps in 0..=512 {
+        let field = {
+            let pair = cursor.borrow();
+            if selector == Primitive::Car { pair.0.clone() } else { pair.1.clone() }
+        };
+        match field {
+            Value::Pair(next) => cursor = next,
+            Value::Nil if steps >= 2 => {
+                *data = Value::Pair(cursor);
+                #[cfg(test)]
+                SELECTED_TAIL.set(SELECTED_TAIL.get() + steps);
+                return Some(steps);
+            }
+            _ => return None,
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+thread_local! {
+    static SELECTED_TAIL: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 fn helper(e: &Evaluator, form: &Value, name: &str, arity: usize) -> Option<()> {
@@ -199,4 +270,112 @@ fn counted_constructor_restores_actual_pending_operators_on_rebinding() {
     assert_eq!((machine.frames.len(), machine.depth), (2,2));
     let answer = e.run_machine(action, machine).unwrap();
     assert!(named(&answer, "outer"));
+}
+
+#[cfg(test)]
+mod selected_tail_tests {
+    use super::*;
+
+    fn read(source: &str) -> Value { crate::Reader::new(source).read_one().unwrap() }
+
+    fn ready() -> Option<Evaluator> {
+        if PUBLIC_PLAN.is_none() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return None; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        e.protect_bundled_compiler();
+        Some(e)
+    }
+
+    #[test]
+    fn selected_tail_keeps_the_true_terminal_pair_and_observes_rebinding() {
+        for selector in ["cdr", "car"] {
+            let Some(mut e) = ready() else { return };
+            let definition = format!("(def descend (tree) (if ({selector} tree)
+                                    (descend ({selector} tree)) tree))");
+            e.evaluate_bel(read(&definition)).unwrap();
+            let terminal = if selector == "cdr" { read("(end)") } else { read("(nil end)") };
+            let mut path = terminal.clone();
+            for _ in 0..5 {
+                path = if selector == "cdr" { Value::pair(symbol("node"), path) }
+                    else { Value::pair(path, Value::Nil) };
+            }
+            let call = list([symbol("descend"), list([symbol("quote"), path.clone()])]);
+            assert!(identical(&e.evaluate_bel(call.clone()).unwrap(), &terminal));
+            SELECTED_TAIL.set(0);
+            assert!(identical(&e.evaluate_bel(call.clone()).unwrap(), &terminal));
+            assert_eq!(SELECTED_TAIL.get(), 5, "{selector}");
+            let new = if selector == "cdr" { read("(new)") } else { read("(nil new)") };
+            let edit = if selector == "cdr" { "xdr" } else { "xar" };
+            e.runtime_call(edit, vec![path, new.clone()]).unwrap();
+            assert!(identical(&e.evaluate_bel(call.clone()).unwrap(), &new));
+            e.evaluate_bel(read("(def descend (tree) 'changed)")).unwrap();
+            crate::assert_value(&e.evaluate_bel(call).unwrap(), "changed");
+        }
+    }
+
+    fn owner(e: &mut Evaluator, terminal: &str) -> Rc<Closure> {
+        let source = format!("(rbel-closure (rbel-compiled-self ys)
+            (rbel-branch ((lit prim cdr) ys)
+             (rbel-compiled-self rbel-compiled-self ((lit prim cdr) ys)) {terminal}))");
+        let Value::Closure(f) = e.runtime_form(read(&source)).unwrap() else { unreachable!() };
+        f
+    }
+
+    #[test]
+    fn selected_tail_preserves_a_cold_first_visit_and_actual_exit() {
+        let Some(mut e) = ready() else { return };
+        let f = owner(&mut e, "(xar ys (lit . changed))");
+        let path = read("(a b c d e)");
+        let mut end = path.clone();
+        for _ in 0..4 { end = cdr(&end).unwrap(); }
+        e.primitive_resolution.1.remove("cdr");
+        e.compiled_character_check = true;
+        let before = e.expansion_revision;
+        SELECTED_TAIL.set(0);
+        let value = e.call(Value::Closure(f.clone()), vec![Value::Closure(f), path.clone()],
+            &Scope::default(), 0).unwrap();
+        assert_eq!(SELECTED_TAIL.get(), 3);
+        assert_eq!(e.expansion_revision, before + 1);
+        assert!(identical(&value, &car(&end).unwrap()));
+        crate::assert_value(&path, "(a b c d (lit . changed))");
+    }
+
+    #[test]
+    fn selected_tail_declines_displaced_owners_targets_and_live_source_edits() {
+        let Some(mut e) = ready() else { return };
+        let f = owner(&mut e, "ys");
+        let other = owner(&mut e, "ys");
+        let path = read("(a b c d)");
+        let attempt = |e: &Evaluator, receiver: &Rc<Closure>, input: Value, depth: usize| {
+            let mut args = [Value::Closure(receiver.clone()), input.clone()];
+            let count = advance_selected_tail(e, &f, &mut args, depth);
+            if count.is_none() { assert!(identical(&input, &args[1])); }
+            count
+        };
+        e.compiled_character_check = true;
+        e.primitive_resolution.0 = e.expansion_revision;
+        e.primitive_resolution.1.remove("cdr");
+        assert_eq!(attempt(&e, &f, path.clone(), 0), None);
+        e.primitive_resolution.1.insert("cdr".into(), Value::Primitive(Primitive::Car));
+        assert_eq!(attempt(&e, &f, path.clone(), 0), None);
+        e.primitive_resolution.1.insert("cdr".into(), Value::Primitive(Primitive::Cdr));
+        assert_eq!(attempt(&e, &f, path.clone(), 0), Some(3));
+        assert_eq!(attempt(&e, &other, path.clone(), 0), None);
+        assert_eq!(attempt(&e, &f, path.clone(), 1700), None);
+        assert_eq!(attempt(&e, &f, read("(a b c . bad)"), 0), None);
+        let cycle = read("(x)");
+        let Value::Pair(cell) = &cycle else { unreachable!() };
+        cell.borrow_mut().1 = cycle.clone();
+        assert_eq!(attempt(&e, &f, cycle.clone(), 0), None);
+        cell.borrow_mut().1 = Value::Nil;
+        e.primitive_resolution.0 = e.expansion_revision + 1;
+        assert_eq!(attempt(&e, &f, path.clone(), 0), None);
+        e.primitive_resolution.0 = e.expansion_revision;
+        let [_, _, repeat, _] = fixed_fields(&f.body).unwrap();
+        let [_, _, next] = fixed_fields(&repeat).unwrap();
+        let [operator, _] = fixed_fields(&next).unwrap();
+        let field = cdr(&cdr(&operator).unwrap()).unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        peer.runtime_call("xar", vec![field, symbol("car")]).unwrap();
+        assert_eq!(attempt(&e, &f, path, 0), None);
+    }
 }

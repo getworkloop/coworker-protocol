@@ -1,0 +1,19 @@
+{
+  "arm": "seal",
+  "baseline": "def60fb29ff2bc1619bc176a73989346b754afc2",
+  "counts": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  },
+  "directory_length": 8,
+  "goals": [
+    "captured-list-push-8",
+    "bel-pcase-number",
+    "bel-list-traversal-32",
+    "bel-add-integers",
+    "dungeon-format-multiline-narration",
+    "append-prefix-512"
+  ],
+  "revision": "b66d57cec926dbecc1440d729ff3275691c11007"
+}

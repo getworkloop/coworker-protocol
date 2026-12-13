@@ -1,0 +1,70 @@
+running 22 tests
+test eval::base::aot::private_case::tests::private_case_declines_changed_helpers_and_unsupported_calls ... ok
+test eval::base::aot::private_case::tests::private_case_declines_target_only_peer_writes ... ok
+test eval::base::aot::private_case::tests::private_case_entry_and_template_peers ... CASE_PEER site=case edit=quote car=true hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=case edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=case edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-select edit=if car=true hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-select edit=if car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-select edit=if car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-thunks edit=if car=true hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-thunks edit=if car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-thunks edit=if car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-thunks edit=quote car=true hits=0 actual="symbol ok" normal="symbol ok"
+CASE_PEER site=bootstrap-case-thunks edit=quote car=false hits=0 actual="symbol ok" normal="symbol ok"
+CASE_PEER site=bootstrap-case-thunks edit=quote car=false hits=0 actual="symbol ok" normal="symbol ok"
+CASE_PEER site=bootstrap-case-thunks edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-value edit=quote car=true hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-value edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-value edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-tail edit=quote car=true hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-tail edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-tail edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-arm edit=quote car=true hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-arm edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-arm edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-function edit=quote car=true hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-function edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-function edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-thunk-form edit=quote car=true hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-thunk-form edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-thunk-form edit=quote car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-function edit=cdr car=true hits=0 actual="err expected a proper list" normal="err expected a proper list"
+CASE_PEER site=bootstrap-case-function edit=cdr car=false hits=0 actual="err expected a proper list" normal="err expected a proper list"
+CASE_PEER site=bootstrap-case-function edit=cdr car=false hits=0 actual="err expected a proper list" normal="err expected a proper list"
+CASE_PEER site=bootstrap-case-function edit=join car=true hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-function edit=join car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+CASE_PEER site=bootstrap-case-function edit=join car=false hits=0 actual="err expected a callable value" normal="err expected a callable value"
+ok
+test eval::base::aot::private_case::tests::private_case_preserves_first_match_identity_and_lazy_caller_scope ... ok
+test eval::base::aot::private_case::tests::private_case_reaches_the_bundled_bqex_site ... ok
+test eval::base::aot::tests::compiled_ordinary_or_builds_the_suffix_thunk_after_the_first_operand ... ok
+test eval::base::aot::tests::compiled_ordinary_or_keeps_unsealed_and_near_depth_limit_calls_interpreted ... ok
+test eval::base::aot::tests::compiled_ordinary_or_preserves_source_mutation_and_caller_effects ... ok
+test eval::base::aot::tests::compiled_ordinary_or_requires_tracked_macro_dependencies ... ok
+test eval::base::aot::tests::compiled_ordinary_or_retains_raw_operands_for_a_rebound_macro_builder ... ok
+test eval::base::aot::tests::compiled_ordinary_or_tail_calls_live_builder_for_each_fresh_expansion ... ok
+test eval::base::aot::tests::compiled_ordinary_or_uses_changed_private_quote_after_image_restore ... ok
+test eval::base::aot::tests::shared_private_body_edit_retires_both_attachments_and_escaped_plans ... ok
+test eval::base::short_circuit_tests::compiled_ordinary_or_tracks_peer_if_at_current_revision ... ok
+test eval::base::tests::unrelated_evaluator_edit_preserves_warmed_template ... ok
+test eval::base::vm_source_alias::vm_source_alias_control_and_template_operands_follow_edits_and_restores ... ok
+test eval::base::vm_source_alias::vm_source_alias_equal_replacement_spine_can_change_again ... ok
+test eval::base::vm_source_alias::vm_source_alias_ordinary_macro_uses_the_live_builder ... ok
+test eval::base::vm_source_alias::vm_source_alias_startup_omits_stale_program_and_rebuilds_current_one ... ok
+test eval::base::vm_source_alias_nested_operand_reads_the_current_spine_after_the_left_operand ... ok
+test eval::library::supplied::local_assignment::activation::projection_tests::projection_rechecks_private_case_sites ... PROJECTION_PEER site=case edit=quote admitted=false actual="expected a callable value" normal="expected a callable value"
+PROJECTION_PEER site=bootstrap-case-select edit=if admitted=false actual="expected a callable value" normal="expected a callable value"
+PROJECTION_PEER site=bootstrap-case-thunks edit=if admitted=false actual="expected a callable value" normal="expected a callable value"
+PROJECTION_PEER site=bootstrap-case-thunks edit=quote admitted=false actual="row" normal="row"
+PROJECTION_PEER site=bootstrap-case-value edit=quote admitted=false actual="row" normal="row"
+PROJECTION_PEER site=bootstrap-case-tail edit=quote admitted=false actual="expected a callable value" normal="expected a callable value"
+PROJECTION_PEER site=bootstrap-case-arm edit=quote admitted=false actual="expected a callable value" normal="expected a callable value"
+PROJECTION_PEER site=bootstrap-case-function edit=quote admitted=false actual="expected a callable value" normal="expected a callable value"
+PROJECTION_PEER site=bootstrap-thunk-form edit=quote admitted=false actual="expected a callable value" normal="expected a callable value"
+PROJECTION_PEER site=bootstrap-case-function edit=cdr admitted=false actual="expected a proper list" normal="expected a proper list"
+PROJECTION_PEER site=bootstrap-case-function edit=join admitted=false actual="expected a callable value" normal="expected a callable value"
+ok
+test eval::startup_image::tests::image_preserves_shared_syntax_and_invalidates_compiled_closures_on_write ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 716 filtered out; finished in 3.86s

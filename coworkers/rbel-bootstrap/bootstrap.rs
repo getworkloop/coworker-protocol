@@ -122,6 +122,13 @@ fn note_syntax_write() {
     SYNTAX_WRITES.set(SYNTAX_WRITES.get().saturating_add(1));
 }
 
+// A peer can edit a VM instruction without changing the compiling
+// evaluator's syntax revision. Receipt of a write only requires checking
+// the decoded fields, not invalidating an unrelated closure or library.
+thread_local! {
+    static PROGRAM_WRITES: Cell<u64> = const { Cell::new(0) };
+}
+
 struct Pair {
     restored: bool,
     parts: RefCell<(Value, Value)>,
@@ -160,6 +167,9 @@ impl Pair {
     fn borrow_mut(&self) -> std::cell::RefMut<'_, (Value, Value)> {
         #[cfg(rbel_startup_images)]
         note_syntax_write();
+        if self.compiled_syntax.get() {
+            PROGRAM_WRITES.set(PROGRAM_WRITES.get().saturating_add(1));
+        }
         if self.private_source.get() {
             eval::note_private_source_write(self);
         }

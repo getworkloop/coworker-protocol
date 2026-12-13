@@ -1,0 +1,16 @@
+running 3 tests
+test eval::base::aot::compare224::single_byte_census ... SINGLE225 read-text-single-byte/1 cold=false enabled=false steps=15326 pairs=31604 writes=12 edits=1241 literal=false emitted=0 roots=0 events=[19, 19, 1, 1] grouped=0 groups=0 held=0 eval=0 linked=0 exits=0 pass=0
+SINGLE225 read-text-single-byte/2 cold=false enabled=false steps=15124 pairs=15801 writes=12 edits=1269 literal=false emitted=0 roots=0 events=[19, 19, 1, 1] grouped=0 groups=0 held=0 eval=0 linked=0 exits=0 pass=0
+SINGLE225 read-text-single-byte/1 cold=true enabled=false steps=15251 pairs=27952 writes=12 edits=1241 literal=false emitted=0 roots=26 events=[19, 19, 1, 1] grouped=0 groups=0 held=0 eval=26 linked=0 exits=41 pass=1
+SINGLE225 read-text-single-byte/2 cold=true enabled=false steps=15049 pairs=15801 writes=12 edits=1269 literal=false emitted=0 roots=26 events=[19, 19, 1, 1] grouped=0 groups=0 held=0 eval=26 linked=0 exits=41 pass=1
+SINGLE225 read-text-single-byte/1 cold=false enabled=false steps=12718 pairs=27952 writes=12 edits=1241 literal=true emitted=326 roots=0 events=[19, 19, 1, 1] grouped=0 groups=0 held=0 eval=0 linked=0 exits=0 pass=2
+SINGLE225 read-text-single-byte/2 cold=false enabled=false steps=12532 pairs=15801 writes=12 edits=1269 literal=true emitted=324 roots=0 events=[19, 19, 1, 1] grouped=0 groups=0 held=0 eval=0 linked=0 exits=0 pass=2
+SINGLE225 read-text-single-byte/1 cold=true enabled=false steps=11768 pairs=27952 writes=12 edits=1241 literal=true emitted=326 roots=26 events=[19, 19, 1, 1] grouped=0 groups=0 held=0 eval=211 linked=0 exits=0 pass=3
+SINGLE225 read-text-single-byte/2 cold=true enabled=false steps=11582 pairs=15801 writes=12 edits=1269 literal=true emitted=324 roots=26 events=[19, 19, 1, 1] grouped=0 groups=0 held=0 eval=211 linked=0 exits=0 pass=3
+SINGLE225 read-text-single-byte/1 cold=true enabled=true steps=11768 pairs=27952 writes=12 edits=1241 literal=true emitted=326 roots=26 events=[19, 19, 1, 1] grouped=169 groups=25 held=0 eval=42 linked=209 exits=0 pass=4
+SINGLE225 read-text-single-byte/2 cold=true enabled=true steps=11582 pairs=15801 writes=12 edits=1269 literal=true emitted=324 roots=26 events=[19, 19, 1, 1] grouped=169 groups=25 held=0 eval=42 linked=209 exits=0 pass=4
+ok
+test eval::base::aot::constructor_storage_tests::constructor_rejects_shared_observed_and_changed_wrapper_cells ... ok
+test eval::base::aot::constructor_storage_tests::constructor_retained_quote_resets_pending_target_and_rolls_back ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 755 filtered out; finished in 0.46s

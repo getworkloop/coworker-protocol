@@ -511,6 +511,140 @@ fn full_scan_handles_long_shared_cyclic_and_improper_spines() {
 }
 
 #[test]
+fn map_scan_single_input_keeps_spine_and_elements_distinct() {
+    let mut check = super::MapCompact::default();
+    let mut inspect = |row| check.check(&list([symbol("callback"), row]));
+    assert!(!inspect(list([symbol("lit"), symbol("num"), symbol("foreign")])));
+    let rows = list([symbol("ordinary"), compact("9007199254740993")]);
+    let Value::Pair(root) = &rows else { unreachable!() };
+    assert!(inspect(rows.clone()));
+    root.borrow_mut().1 = symbol("dotted");
+    assert!(inspect(rows.clone()));
+    root.borrow_mut().1 = rows.clone();
+    assert!(inspect(rows.clone()));
+    root.borrow_mut().1 = Value::Nil;
+    root.borrow_mut().0 = rows.clone();
+    assert!(!inspect(rows.clone()));
+    root.borrow_mut().0 = symbol("ordinary");
+    assert!(!inspect(rows));
+}
+
+#[test]
+fn map_scan_single_input_rechecks_reachable_aliases_and_empty_lists() {
+    let mut check = super::MapCompact::default();
+    let tag = list([symbol("foreign")]);
+    let callback = list([symbol("lit"), symbol("num"), symbol("foreign")]);
+    let payload = list([Value::pair(symbol("lit"), Value::pair(symbol("num"), tag.clone()))]);
+    let row = list([symbol("row")]);
+    let args = list([payload.clone(), row.clone()]);
+    assert!(check.check(&args));
+    assert!(check.check(&args));
+    assert!(!check.check(&list([payload.clone(), Value::Nil])));
+    assert!(!check.check(&list([payload.clone(), row.clone(), Value::Nil])));
+    let mut peer = super::super::Evaluator::for_stdin_document().unwrap();
+    peer.runtime_call("xar", vec![tag.clone(), symbol("ordinary")]).unwrap();
+    assert!(!check.check(&args));
+    assert!(check.check(&list([callback, row])));
+    assert!(!check.check(&args));
+    peer.runtime_call("xar", vec![tag, symbol("foreign")]).unwrap();
+    assert!(check.check(&args));
+}
+
+#[test]
+fn map_scan_single_input_matches_the_graph_walk_across_joins_and_cycles() {
+    let mut plan = super::MapCompact::default();
+    let tag = compact("9007199254740993");
+    let long = text_value(&"x".repeat(600));
+    assert!(contains_compact_candidate(&long));
+    assert!(!contains_compact_candidate_for_full_traversal(&long));
+    let ordinary = list([long.clone()]);
+    let present = list([tag.clone()]);
+    for first in 0..5 {
+        for next in 0..5 {
+            let a = list([symbol("a")]);
+            let b = list([symbol("b")]);
+            let c = list([symbol("c")]);
+            let [Value::Pair(root), Value::Pair(second), Value::Pair(last)] = [&a, &b, &c] else { unreachable!() };
+            let edges = [Value::Nil, a.clone(), b.clone(), c.clone(), symbol("dotted")];
+            root.borrow_mut().1 = b.clone();
+            second.borrow_mut().1 = c.clone();
+            last.borrow_mut().1 = edges[next].clone();
+            root.borrow_mut().0 = edges[first].clone();
+            for call in [ordinary.clone(), present.clone(), list([a.clone()]), a.clone()] {
+                for head in [long.clone(), c.clone(), a.clone(), tag.clone()] {
+                    second.borrow_mut().0 = head;
+                    for row in [a.clone(), b.clone(), c.clone(), Value::Nil, symbol("bad")] {
+                        let args = list([call.clone(), row]);
+                        let expected = map_inputs_may_contain_compact(&args);
+                        for _ in 0..2 {
+                            assert_eq!(plan.check(&args), expected, "head {first} tail {next}");
+                        }
+                    }
+                }
+            }
+            // Break the test's possible self and mutual cycles.
+            root.borrow_mut().0 = Value::Nil;
+            second.borrow_mut().0 = Value::Nil;
+            last.borrow_mut().1 = Value::Nil;
+        }
+    }
+    assert!(!plan.check(&list([ordinary, list([long])])));
+}
+
+#[cfg(rbel_startup_images)]
+#[test]
+fn map_scan_single_input_forgets_detached_tags_on_peer_writes_and_drops() {
+    let mut plan = super::MapCompact::default();
+    let owner = super::super::Evaluator::for_stdin_document().unwrap();
+    let mut peer = super::super::Evaluator::for_stdin_document().unwrap();
+    let current = owner.expansion_revision;
+    let tag = compact("9007199254740993");
+    let binding = Value::pair(symbol("capture"), tag.clone());
+    let other = list([symbol("other")]);
+    let args = list([list([binding.clone()]), list([symbol("row")])]);
+    assert!(plan.check(&args));
+    let (observed, initial) = plan.tag.as_ref().unwrap().clone();
+    assert_eq!(initial, crate::SYNTAX_WRITES.get());
+    assert_eq!(observed.strong_count(), 1);
+    // A same-value edit must still invalidate the witness.
+    peer.runtime_call("xdr", vec![binding.clone(), tag.clone()]).unwrap();
+    assert_ne!(initial, crate::SYNTAX_WRITES.get());
+    assert!(plan.check(&args));
+    assert_eq!(plan.tag.as_ref().unwrap().1, crate::SYNTAX_WRITES.get());
+    peer.runtime_call("xdr", vec![binding.clone(), other.clone()]).unwrap();
+    assert_eq!(owner.expansion_revision, current);
+    assert!(contains_compact_candidate_for_full_traversal(&tag));
+    assert!(!plan.check(&args));
+    assert!(!plan.check(&list([other, list([symbol("row")])])));
+    peer.runtime_call("xdr", vec![binding, tag]).unwrap();
+    assert!(plan.check(&args));
+    drop(args);
+    assert!(observed.upgrade().is_none());
+}
+
+#[cfg(rbel_startup_images)]
+#[test]
+fn map_scan_single_input_disables_reuse_when_the_write_counter_saturates() {
+    // Saturation must be confined to this disposable thread.
+    std::thread::spawn(|| {
+        let mut plan = super::MapCompact::default();
+        let tag = list([symbol("foreign")]);
+        let capture = Value::pair(symbol("lit"), Value::pair(symbol("num"), tag.clone()));
+        let args = list([capture, list([symbol("one")])]);
+        let Value::Pair(third) = tag else { unreachable!() };
+        crate::SYNTAX_WRITES.set(u64::MAX - 1);
+        assert!(plan.check(&args));
+        third.borrow_mut().0 = symbol("ordinary");
+        assert!(!plan.check(&args));
+        third.borrow_mut().0 = symbol("foreign");
+        assert!(plan.check(&args));
+        third.borrow_mut().0 = symbol("ordinary");
+        assert_eq!(crate::SYNTAX_WRITES.get(), u64::MAX);
+        assert!(!plan.check(&args));
+    }).join().unwrap();
+}
+
+#[test]
 fn map_scan_stops_at_the_shortest_input() {
     let value = compact("9007199254740993");
     let longer = list([symbol("first"), value.clone()]);

@@ -1,0 +1,19 @@
+{
+  "arm": "linked",
+  "baseline": "def60fb29ff2bc1619bc176a73989346b754afc2",
+  "counts": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  },
+  "directory_length": 8,
+  "goals": [
+    "captured-list-push-8",
+    "bel-pcase-number",
+    "bel-list-traversal-32",
+    "bel-add-integers",
+    "dungeon-format-multiline-narration",
+    "append-prefix-512"
+  ],
+  "revision": "079340610c652fb0d2e4f2ccdca47d7941d3ade0"
+}

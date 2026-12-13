@@ -1,0 +1,14 @@
+running 2 tests
+test eval::base::aot::constructor_binding_preserves_the_shared_public_application_test ... ok
+test eval::base::aot::constructor_optional_rechecks_reattached_predicate_macros ...
+thread 'eval::base::aot::constructor_optional_rechecks_reattached_predicate_macros' (2312926) panicked at coworkers/rbel-bootstrap/aot.rs:9087:13:
+and ((rdc))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    eval::base::aot::constructor_optional_rechecks_reattached_predicate_macros
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 747 filtered out; finished in 0.76s

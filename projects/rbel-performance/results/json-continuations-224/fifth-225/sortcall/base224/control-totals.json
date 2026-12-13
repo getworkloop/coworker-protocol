@@ -1,0 +1,42 @@
+{
+  "repeat-bel-sort-integers": {
+    "call_count": 8000,
+    "main_ms": 12.152,
+    "material": false,
+    "paired_delta_ns": 0.0,
+    "paired_delta_ns_per_call": 0.0,
+    "paired_delta_pct": 0.0,
+    "slower_pairs": 2,
+    "trial_ms": 12.256
+  },
+  "repeat-capture-and-branch": {
+    "call_count": 1000,
+    "main_ms": 18.196,
+    "material": false,
+    "paired_delta_ns": -386000.0,
+    "paired_delta_ns_per_call": -386.0,
+    "paired_delta_pct": -2.129537680679687,
+    "slower_pairs": 1,
+    "trial_ms": 17.945
+  },
+  "repeat-capture-and-rest": {
+    "call_count": 1000,
+    "main_ms": 183.143,
+    "material": false,
+    "paired_delta_ns": 3732000.0,
+    "paired_delta_ns_per_call": 3732.0,
+    "paired_delta_pct": 1.9991536273496215,
+    "slower_pairs": 4,
+    "trial_ms": 187.88299999999998
+  },
+  "repeat-map-two-lists": {
+    "call_count": 1000,
+    "main_ms": 7.586,
+    "material": false,
+    "paired_delta_ns": 24999.999999999996,
+    "paired_delta_ns_per_call": 25.0,
+    "paired_delta_pct": 0.3295544423938835,
+    "slower_pairs": 3,
+    "trial_ms": 7.611
+  }
+}

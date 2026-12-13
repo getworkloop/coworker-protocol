@@ -81,6 +81,7 @@ pub(super) struct Library {
     #[cfg(rbel_startup_images)]
     pub(super) expansion_history: Option<base::ExpansionHistory>,
     pub(super) scan: Option<Scan>,
+    map_compact: base::MapCompact,
     #[cfg(rbel_startup_images)]
     pub(super) insertions: Vec<base::aot::RightInsertion>,
     #[cfg(test)]
@@ -457,18 +458,91 @@ fn region_stack(stack: Value, marker: &Value, source_mark: &Value) -> Option<u8>
 
 impl Evaluator {
     #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn constructor_helper(&self, name: &str) -> Option<Value> {
+        self.library.binding_template.expected.get(name).cloned()
+    }
+
+    // The certified constructor only reads its caller. Inspect that stack
+    // once for this synchronous expansion, then discard the shadow mask.
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn constructor_context(&mut self, stack: &Value) -> Option<(Value, u8)> {
+        let globe = self.globals.get("globe")?.clone();
+        if !self.region_sources_current() || !self.trusted_bundled_dependencies_current()
+            || !self.library.all.matches(&globe) || !self.library.binding_template.matches(&globe)
+        { return None; }
+        let shadows = region_stack(stack.clone(), &self.globals["smark"], &self.globals["rbel/source-mark"])?;
+        Some((globe, shadows))
+    }
+
+    // Even a failed public plan can resolve primitives and enter the
+    // negative cache. Visit every selected closure in source order.
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn prepare_constructor_roots(&mut self, roots: &[Value], context: &(Value, u8)) -> Option<()> {
+        if !self.trusted_bundled_dependencies_current() { return None; }
+        for root in roots {
+            let _ = self.prepare_public_root(root, &context.0, context.1, None);
+        }
+        Some(())
+    }
+
+    // The certified initializer accepts only binder names and returns
+    // (name original-quoted-expression). Use the same public closure as
+    // fast_library. No name can invoke a callback or change the lexical
+    // environment, and a later invocation cannot replace a region row.
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn run_binding_initializer(
+        &mut self, context: &(Value, u8), source: &Value, names: &[Value], initializer: &Value,
+    ) -> Option<()> {
+        if names.is_empty() { return Some(()); }
+        if !self.trusted_bundled_dependencies_current()
+            || names.iter().any(|v| !matches!(v, Value::Symbol(_))) { return None; }
+        let target = self.prepare_public_root(source, &context.0, context.1, None)?;
+        let scope = Scope::default();
+        for name in names {
+            if self.character_guard.as_ref().is_some_and(|guard|
+                !guard.region_avoids_lookup(source, &list([name.clone()]), &self.globals))
+            { return None; }
+            let row = self.call(target.clone(), vec![name.clone()], &scope, 0).ok()?;
+            let [key, expr] = base::fields(&row)?;
+            if !identical(&key, name) || !identical(&expr, initializer) { return None; }
+        }
+        Some(())
+    }
+
+    #[cfg(rbel_startup_images)]
     pub(in crate::eval) fn binding_template_allowed(&mut self, stack: &Value, globe: &Value, from_source: bool) -> bool {
         let current = self.library_definitions_current() && self.private_controls_current()
             && self.stable_printer_spelling() && identical(globe, &self.globals["globe"]);
         let guard = if from_source { &mut self.library.source_templates } else { &mut self.library.binding_template };
+        // The public constructor makes nested calls before returning its
+        // expansion. Near the 512-frame stack limit those calls can switch
+        // to Bel and heat private controls shared with another evaluator.
+        // Preserve room for the bounded binding and splice initializers.
         current && !base::function_observer::active() && guard.matches(globe)
-            && ordinary_stack(stack.clone(), &self.globals["smark"])
+            && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 448)
     }
 
     // Pairs can be shared by evaluators on this thread. A write through
     // another evaluator changes neither our local epoch nor pair identity.
     pub(super) fn library_definitions_current(&self) -> bool {
         self.library.compiled_writes == COMPILED_WRITES.get()
+    }
+
+    // Reuse a complete watch set. A speculative selector must not be
+    // the first operation to install the original binding watches.
+    #[cfg(rbel_startup_images)]
+    pub(super) fn selector_guard(&self, stack: &Value, globe: &Value) -> Option<&Rc<Closure>> {
+        let (revision, root, true) = self.library.all.checked.as_ref()? else { return None };
+        let (writes, quote) = self.library.projection_seal.as_ref()?;
+        if *revision != BINDING_REVISION.get() || !identical(root, globe)
+            || *writes != COMPILED_WRITES.get() || !self.library_definitions_current()
+            || !self.stable_embedded_printer_spelling() || !self.private_controls_current()
+            || !self.direct_scope || self.trace.is_some() || self.compiled_character_check
+            || base::function_observer::active()
+            || !ordinary_stack_with_limit(stack.clone(), self.globals.get("smark")?, 496)
+            || matches!(self.compiler_public_cell(&symbol("forms"), globe, usize::MAX)?, Value::Nil)
+        { return None; }
+        Some(quote)
     }
 
     // A bounded scan can decline because of data the operation never
@@ -496,6 +570,52 @@ impl Evaluator {
         }
         self.runtime_call("rbel/opaque-binary-call",
             vec![Value::Symbol(name.clone()), first, second]).ok()
+    }
+
+    #[cfg(all(test, rbel_startup_images))]
+    pub(super) fn mixed_route(&self, target: &Value) -> Option<&str> {
+        let Value::Pair(pair) = target else { return None };
+        self.library.targets.get(&Rc::as_ptr(pair)).map(|(name, _)| name.as_ref())
+    }
+
+    // Reuse only the established public guards. Compact rejection can
+    // precede the first binding scan. Let ordinary calls install it.
+    #[cfg(rbel_startup_images)]
+    pub(super) fn map_operators(
+        &self, target: &Value, globe: &Value, stack: &Value, operator: &Value, rest: &Value,
+    ) -> Option<(Value, Value)> {
+        let library = &self.library;
+        let (revision, root, true) = library.all.checked.as_ref()? else { return None };
+        if !identical(target, library.all.expected.get("map")?)
+            || *revision != BINDING_REVISION.get() || !identical(root, globe)
+            || !identical(globe, self.globals.get("globe")?)
+            || library.projection_seal.as_ref()?.0 != COMPILED_WRITES.get()
+            || !self.library_definitions_current() || !self.stable_embedded_printer_spelling()
+            || !self.private_controls_current() || !self.direct_scope
+            || !identical(library.cursor.expected.get("vmark")?, self.globals.get("vmark")?)
+            || self.trace.is_some() || base::function_observer::active()
+        { return None; }
+        // The dropped public calls put no more than four frames above
+        // this stack. Leave room for those lookups and reject shadows.
+        let marker = self.globals.get("smark")?;
+        if !ordinary_stack_with_limit(stack.clone(), marker, 496)
+            || !StackWalk::Lookup(operator).scan(stack.clone(), marker, 496, |_, key|
+                !identical(operator, key) && !identical(rest, key))
+            || !StackWalk::Lookup(rest).scan(stack.clone(), marker, 496, |_, key|
+                !identical(rest, key))
+        { return None; }
+        for name in ["map", "no", "some"] {
+            let Value::Pair(pair) = library.all.expected.get(name)? else { return None };
+            let (op, Value::Closure(plan)) = library.targets.get(&Rc::as_ptr(pair))? else { return None };
+            if op.as_ref() != name { return None; }
+            if name != "map" { plan.aot.for_evaluator(self)?; }
+        }
+        for name in ["car", "cdr"] {
+            let [Value::Symbol(tag), Value::Symbol(kind), Value::Symbol(op)] =
+                base::fields(library.all.expected.get(name)?)? else { return None };
+            if tag.as_ref() != "lit" || kind.as_ref() != "prim" || op.as_ref() != name { return None; }
+        }
+        Some((library.all.expected.get("forms")?.clone(), library.all.expected.get("cons")?.clone()))
     }
 
     // A unary predicate over the item and literal arguments cannot
@@ -679,7 +799,7 @@ impl Evaluator {
             }
         }
         if checked_root.is_none() && inspect_compact && !callback_safe &&
-            (if map_scan { super::base::map_inputs_may_contain_compact(args) }
+            (if map_scan { self.library.map_compact.check(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
              else { super::base::contains_compact_candidate(args) }) {
             // A compact decline never enters region preparation. Keep

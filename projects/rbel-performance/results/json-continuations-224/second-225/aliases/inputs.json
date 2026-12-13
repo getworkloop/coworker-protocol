@@ -1,0 +1,89 @@
+[
+  {
+    "name": "trial",
+    "source": "1095e6782c450dd55cb5287415e561094acd8d40",
+    "diffs": [
+      {
+        "name": "vm-peer.patch",
+        "sha256": "16ea0ed79da6eaf72b2e3618275d33b50199a792ba6062d1f226ecccd54af5cb"
+      },
+      {
+        "name": "vm-peer-more.patch",
+        "sha256": "76c09da5d00f07de800cf5bc8ff7dbe7098972ae5af745b5108da498c9fc6aa4"
+      }
+    ],
+    "raw_sha256": "9d821c8fea8ee40c572e1c513f641abf7384b726277d494adbc92d5f6666fe68"
+  },
+  {
+    "name": "main",
+    "source": "def60fb29ff2bc1619bc176a73989346b754afc2",
+    "diffs": [
+      {
+        "name": "vm-peer-tests.patch",
+        "sha256": "a62dea8db518a7e5d47f3c0ba50f5355a7ebb984ac413385a0dd29596f741200"
+      },
+      {
+        "name": "vm-peer-mid-tests.patch",
+        "sha256": "8256f3ba3d83d55967a4ecf9d3edf29ba19ca96d265337f3260c617a95aa4658"
+      }
+    ],
+    "raw_sha256": "50178babb2dcacd48eca43d2cb2df8ac074f0796e4d12499093e3f68bcd6c8c9"
+  },
+  {
+    "name": "first-repair",
+    "source": "1095e6782c450dd55cb5287415e561094acd8d40",
+    "diffs": [
+      {
+        "name": "vm-peer-fix.patch",
+        "sha256": "f27bee4c445b9cb50bd011d9b5aea09db7194dd2b80be5aca870f3c94447d0a3"
+      },
+      {
+        "name": "vm-peer-tests.patch",
+        "sha256": "a62dea8db518a7e5d47f3c0ba50f5355a7ebb984ac413385a0dd29596f741200"
+      },
+      {
+        "name": "vm-peer-mid-tests.patch",
+        "sha256": "8256f3ba3d83d55967a4ecf9d3edf29ba19ca96d265337f3260c617a95aa4658"
+      }
+    ],
+    "raw_sha256": "8ce5beb6841e854828fc8de9d85548c0d28642f1a720e334aadd68b5310dcdf2"
+  },
+  {
+    "name": "second-repair",
+    "source": "1095e6782c450dd55cb5287415e561094acd8d40",
+    "diffs": [
+      {
+        "name": "vm-peer-fix-v2.patch",
+        "sha256": "4ce0bea5030ff7d008ef8186ef94c4e304e580f355ba8acff066610518c8bd57"
+      },
+      {
+        "name": "vm-peer-tests.patch",
+        "sha256": "a62dea8db518a7e5d47f3c0ba50f5355a7ebb984ac413385a0dd29596f741200"
+      },
+      {
+        "name": "vm-peer-mid-tests.patch",
+        "sha256": "8256f3ba3d83d55967a4ecf9d3edf29ba19ca96d265337f3260c617a95aa4658"
+      }
+    ],
+    "raw_sha256": "13d6fce3b7dbb6720b7b7d8760a9978e3da0a582ec96806d932375909902832a"
+  },
+  {
+    "name": "without-aot",
+    "source": "1095e6782c450dd55cb5287415e561094acd8d40",
+    "diffs": [
+      {
+        "name": "vm-peer-fix-v2.patch",
+        "sha256": "4ce0bea5030ff7d008ef8186ef94c4e304e580f355ba8acff066610518c8bd57"
+      },
+      {
+        "name": "vm-peer-tests.patch",
+        "sha256": "a62dea8db518a7e5d47f3c0ba50f5355a7ebb984ac413385a0dd29596f741200"
+      },
+      {
+        "name": "vm-peer-mid-tests.patch",
+        "sha256": "8256f3ba3d83d55967a4ecf9d3edf29ba19ca96d265337f3260c617a95aa4658"
+      }
+    ],
+    "raw_sha256": "8c39dc3d40ea8a273d130b19bc6f51c32c48d7c583ff8323c409803fc890c75f"
+  }
+]

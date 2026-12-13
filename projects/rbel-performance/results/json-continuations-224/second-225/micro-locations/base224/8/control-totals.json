@@ -1,0 +1,327 @@
+{
+  "append-prefix-512": {
+    "change_ns": 430.0,
+    "change_pct": 1.455554803330851,
+    "material": false
+  },
+  "bel-add-fractions": {
+    "change_ns": 166.0,
+    "change_pct": 0.2968685730636479,
+    "material": false
+  },
+  "bel-add-integers": {
+    "change_ns": 166.0,
+    "change_pct": 4.377637130801688,
+    "material": false
+  },
+  "bel-append-eight": {
+    "change_ns": -41.0,
+    "change_pct": -2.8120713305898493,
+    "material": false
+  },
+  "bel-compare-integers": {
+    "change_ns": 83.0,
+    "change_pct": 6.64,
+    "material": false
+  },
+  "bel-compare-ratios": {
+    "change_ns": 41.0,
+    "change_pct": 2.3990637799882975,
+    "material": false
+  },
+  "bel-dedup-characters": {
+    "change_ns": 750.0,
+    "change_pct": 14.17233560090703,
+    "material": true
+  },
+  "bel-find-closure-predicate": {
+    "change_ns": 41.0,
+    "change_pct": 1.696317749275962,
+    "material": false
+  },
+  "bel-format-fraction": {
+    "change_ns": 666.0,
+    "change_pct": 5.399708123885196,
+    "material": false
+  },
+  "bel-format-integer": {
+    "change_ns": 582.0,
+    "change_pct": 4.364781760911955,
+    "material": false
+  },
+  "bel-keep-rem-predicate-dynamic": {
+    "change_ns": 1301.0,
+    "change_pct": 2.3943169479360287,
+    "material": false
+  },
+  "bel-list-traversal-16": {
+    "change_ns": 0.0,
+    "change_pct": 0.0,
+    "material": false
+  },
+  "bel-list-traversal-32": {
+    "change_ns": 166.0,
+    "change_pct": 1.4700673042862202,
+    "material": false
+  },
+  "bel-list-traversal-8": {
+    "change_ns": 111.0,
+    "change_pct": 3.197004608294931,
+    "material": false
+  },
+  "bel-map-two-lists": {
+    "change_ns": 250.0,
+    "change_pct": 2.898550724637681,
+    "material": false
+  },
+  "bel-nof-rand-ten": {
+    "change_ns": 3416.0,
+    "change_pct": 6.154954954954955,
+    "material": false
+  },
+  "bel-pcase-number": {
+    "change_ns": 17250.0,
+    "change_pct": 4.11722024383491,
+    "material": false
+  },
+  "bel-put-comparator-dynamic": {
+    "change_ns": 192.0,
+    "change_pct": 0.4992978623810267,
+    "material": false
+  },
+  "bel-put-eight": {
+    "change_ns": 6984.0,
+    "change_pct": 4.064411376161739,
+    "material": false
+  },
+  "bel-put-eight-dynamic": {
+    "change_ns": 7054.0,
+    "change_pct": 3.7162108767918576,
+    "material": false
+  },
+  "bel-read-bracket-shorthand": {
+    "change_ns": 5667.0,
+    "change_pct": 7.391803406986147,
+    "material": false
+  },
+  "bel-read-decimal": {
+    "change_ns": 625.0,
+    "change_pct": 3.0736697157470245,
+    "material": false
+  },
+  "bel-reader-checked-example": {
+    "change_ns": 1408.0,
+    "change_pct": 3.7405026300409117,
+    "material": false
+  },
+  "bel-set-generalized-place": {
+    "change_ns": -2374.0,
+    "change_pct": -2.6875573115370246,
+    "material": false
+  },
+  "bel-sort-by-length": {
+    "change_ns": 41.0,
+    "change_pct": 2.3990637799882975,
+    "material": false
+  },
+  "bel-sort-integers": {
+    "change_ns": 124.0,
+    "change_pct": 5.950095969289827,
+    "material": false
+  },
+  "bel-string-concatenation-25": {
+    "change_ns": 125.0,
+    "change_pct": 0.3597122302158273,
+    "material": false
+  },
+  "bel-string-concatenation-5": {
+    "change_ns": -1.0,
+    "change_pct": -0.010713520462824084,
+    "material": false
+  },
+  "bel-tokenize-words": {
+    "change_ns": 334.0,
+    "change_pct": 5.566666666666666,
+    "material": false
+  },
+  "bootstrap-map-car-two": {
+    "change_ns": 0.0,
+    "change_pct": 0.0,
+    "material": false
+  },
+  "bootstrap-nested-arguments": {
+    "change_ns": 1420.0,
+    "change_pct": 2.1375884389583018,
+    "material": false
+  },
+  "captured-list-push-8": {
+    "change_ns": 3959.0,
+    "change_pct": 0.2688549928321181,
+    "material": false
+  },
+  "captured-list-set-8": {
+    "change_ns": 22750.0,
+    "change_pct": 4.104031331347764,
+    "material": false
+  },
+  "dungeon-checkpoint-range": {
+    "change_ns": 1517.0,
+    "change_pct": 2.32312404287902,
+    "material": false
+  },
+  "dungeon-format-multiline-narration": {
+    "change_ns": 792.0,
+    "change_pct": 2.933333333333333,
+    "material": false
+  },
+  "dungeon-prs-roller-request-id": {
+    "change_ns": 624.0,
+    "change_pct": 0.8315343407691692,
+    "material": false
+  },
+  "dungeon-record-version-lte-checkpoint": {
+    "change_ns": 679.0,
+    "change_pct": 1.3253176663478616,
+    "material": false
+  },
+  "exact-complex-multiply": {
+    "change_ns": 4999.0,
+    "change_pct": 2.6108801470741847,
+    "material": false
+  },
+  "exact-component-pop-control": {
+    "change_ns": 3721.0,
+    "change_pct": 1.9820913967325589,
+    "material": false
+  },
+  "exact-decimal-add": {
+    "change_ns": 2504.0,
+    "change_pct": 1.2959589267969527,
+    "material": false
+  },
+  "exact-decimal-compare": {
+    "change_ns": 122.0,
+    "change_pct": 1.2376990970883637,
+    "material": false
+  },
+  "exact-decimal-expansion-power-100": {
+    "change_ns": 5973.0,
+    "change_pct": 2.528928349147074,
+    "material": false
+  },
+  "exact-decimal-expansion-power-8": {
+    "change_ns": 3029.0,
+    "change_pct": 1.5503201469963508,
+    "material": false
+  },
+  "exact-decimal-first-component-thousandth": {
+    "change_ns": 3664.0,
+    "change_pct": 1.4820987229842608,
+    "material": false
+  },
+  "exact-integer-first-component-1000": {
+    "change_ns": 5041.0,
+    "change_pct": 2.1246285798579647,
+    "material": false
+  },
+  "exact-large-integer-cancellation": {
+    "change_ns": 1518.0,
+    "change_pct": 0.8279382809645099,
+    "material": false
+  },
+  "exact-mixed-integer-decimal-add": {
+    "change_ns": -1938.0,
+    "change_pct": -1.0540284772606137,
+    "material": false
+  },
+  "exact-nonterminating-fraction": {
+    "change_ns": 981.0,
+    "change_pct": 0.5022192870636298,
+    "material": false
+  },
+  "increment-seven-dynamic": {
+    "change_ns": 2129.0,
+    "change_pct": 10.260735457130464,
+    "material": true
+  },
+  "increment-thirty-one-dynamic": {
+    "change_ns": 2397.0,
+    "change_pct": 11.314075332766922,
+    "material": true
+  },
+  "integer-roundtrip-1000": {
+    "change_ns": -2083.0,
+    "change_pct": -1.1074897784488762,
+    "material": false
+  },
+  "integer-roundtrip-999": {
+    "change_ns": -8709.0,
+    "change_pct": -1.0099826972765606,
+    "material": false
+  },
+  "integer-roundtrip-negative-large": {
+    "change_ns": 83.0,
+    "change_pct": 0.02811176968670618,
+    "material": false
+  },
+  "launch-cons-list": {
+    "change_ns": 37.0,
+    "change_pct": 6.434782608695652,
+    "material": false
+  },
+  "launch-destructure": {
+    "change_ns": 50.0,
+    "change_pct": 2.5693730729701953,
+    "material": false
+  },
+  "len-eight-symbols-dynamic": {
+    "change_ns": 1170.0,
+    "change_pct": 5.077684228799583,
+    "material": false
+  },
+  "loaded-sequential-writes": {
+    "change_ns": 1196.0,
+    "change_pct": 0.8586032621180795,
+    "material": false
+  },
+  "loaded-two-writes-dynamic": {
+    "change_ns": 4283.0,
+    "change_pct": 4.299121706398997,
+    "material": false
+  },
+  "loaded-two-writes-withs-dynamic": {
+    "change_ns": 3990.0,
+    "change_pct": 3.7891378049591173,
+    "material": false
+  },
+  "loaded-writer-dynamic": {
+    "change_ns": 6658.0,
+    "change_pct": 8.610856041696305,
+    "material": false
+  },
+  "nontail-copy-8": {
+    "change_ns": -546.0,
+    "change_pct": -3.460295329235059,
+    "material": false
+  },
+  "private-and-transformer-two": {
+    "change_ns": 1.0,
+    "change_pct": 0.5319148936170213,
+    "material": false
+  },
+  "public-get-last-default": {
+    "change_ns": 84.0,
+    "change_pct": 11.2,
+    "material": false
+  },
+  "public-get-last-id": {
+    "change_ns": 83.0,
+    "change_pct": 13.28,
+    "material": false
+  },
+  "pure-loaded-withs-dynamic": {
+    "change_ns": 282.0,
+    "change_pct": 0.8489373231380577,
+    "material": false
+  }
+}

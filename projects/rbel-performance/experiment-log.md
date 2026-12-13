@@ -7709,3 +7709,343 @@ all the second revision's repeat flags and the micro cases above.
 The separate larger build also flagged 32-item list traversal at
 one of the two lengths. Leave those extensions out and re-rank
 after a verified merge. See the [test record](results/json-linked-223/second-224/live.txt).
+
+### December 13. Linked calls merged in #224
+
+[Merged #224](https://github.com/getworkloop/coworker-protocol/pull/224)
+at `def60fb2` with tree `bc5be15b685cb5268eb814b75bdd2e906502e8fb`.
+This is the third merge since the independent review at #221. The
+verified M4 Max build `7a44ef06` improved the schema-checked response
+from 88.984 to 49.378 ms in confirmation. The median within-pair
+saving was 40.233 ms (44.85%, 10/10) against a 3.16% floor.
+Screening passed 5/5, plain improved 45.13% and notification 47.18%.
+All 130 workloads had five samples. Correctness took 95.55 s (+6.88%).
+Reader paste was 0.445 ms and bootstrap closure calls 150 ns.
+The 34 replay results against each reference met the material-v1
+policy. Eight thousand first-row lookups changed by +4 µs against
+#223 and −360 µs against #213. The 208 ns single lookup cost
+against #213 overstates the cost for that caller. Keep watching
+25-part string concatenation (+5.90% and +8.23% in repeated calls).
+
+The extra branch probes and all 65 micro cases passed at both
+executable path lengths. The native, terminal and Wasm checks include
+74 additional three-way comparisons and a full checked Wasm response.
+The [verified measurements](results/json-continuations-224/verified-224/summary.json)
+and the [review](https://github.com/getworkloop/coworker-protocol/pull/224)
+include the prior regression checks and deltas. Refresh clean main on
+both machines and re-rank from the new M4 profile before selecting
+the next performance trial.
+
+The pending Studio checks are diagnostics for the same hypotheses
+recorded on #223. Recheck the lost cold transformer build with a
+refutable pattern corrected, and measure actual generated-list dispatch
+counts on the new clean baseline and on the literal selector arm.
+Retain observed callbacks, same-input live edits and exact remaining
+list identities, including displaced, malformed and deep expressions.
+
+### December 13. Follow list callbacks and private calls on #224
+
+The clean M4 Max [refresh](results/json-continuations-224/m4-main-224/source.json)
+on AC used the identical tree, a fresh PGO build and 305 checked samples.
+Full schema decode took 47.066666 ms (46.346625–47.320167), plain
+46.850625 ms, notification 2.607000 ms and one field 1.686621 ms.
+Five of the nine original small cases are below 1 ms. A separate
+[profile](results/json-continuations-224/m4-main-224/profile.txt)
+of 79 checked calls has 274 exclusive run_step samples among 1,422.
+Free and tiny allocation account for 182 more. Inclusive stacks
+include 422 in fast_library, 402 in symbol_call_prefix and 367
+in try_dispatch_applylit. They overlap. Target the repeated crossings.
+The [Studio](results/json-continuations-224/studio-224.tsv) standard
+build on the same tree measured 72.384583 ms full, 70.859084 ms plain.
+Keep each machine independent.
+
+Use three isolated patch series against def60fb2. The traversal
+worker owns direct one-list map continuation, predicate membership,
+selector calls and the single-spine witness. The dispatch worker owns
+cold function and conditional expanders, generated rest pairs and
+shared constructor continuations. Include the compiler's local
+lowering reuse in that trial. Compare these series alone and together
+on the Studio with full, one field, notification and the original
+micro document including list traversal and integer addition. Expect
+8–13% full for traversal with little one-field effect, 2–5% full for
+dispatch with 3–6% on one field. Check marginal results and remove
+unproductive work. On the M4 inspect the two previously flagged
+path lengths on fresh PGO builds, with the host free of competing
+jobs. Keep the original micro cases intact.
+
+The compiler worker also owns direct selection and guarded private
+table lookup. In the checked trace, the latter can remove 291,552
+individual visits per full response, 9,218 on one field. Estimate
+3–8% full and 2–5% on a field, subject to the replacement guard cost.
+Measure independently and in combination if either enables the
+larger call plan. Characterize intervening writes, shared edited
+bodies, aliases, cold and displaced controls, observers and errors.
+Do not change the standard library, the host boundary or the input.
+A standalone candidate can advance if no compatible peer is ready.
+
+### December 13. Test the generated list loop on #224
+
+The first literal operator change passed its isolated tests but the
+public 32-item walk still took 390 steps. All 63 eligible operators
+were current and the public character check was active. Its blanket
+fallback prevented the experiment from exercising this route. The
+first alternate cold layout test build failed on a refutable pattern.
+The corrected version passed 18 tests and still showed 390 steps.
+Retain the cold variant separately.
+
+On def60fb2, check the dispatch worker's guarded literal car, cdr
+and type path and the traversal worker's independent tail recursion
+proposal on a generated branch that tests and reuses the same live
+field. They must retain the actual terminal call, original error
+and character-table fallback. Verify standalone and with the call
+and traversal stack in the Studio queue. Both are expected to reduce
+work in the 32-item case, with little direct JSON benefit. Advance
+only if they fix a measured issue or contribute to JSON performance.
+
+### December 13. Follow live callbacks into the next call
+
+Select runtime `cd9416342c4b60117fd19d454574e775936634cc` for
+the M4 reference. The [Studio discovery](results/json-continuations-224/README.md)
+measured 9.78% on the traversal changes, 2.73% on call handling
+and 12.88% on both together, winning 5/5 pairs against #224 and
+against each component. The [M4 samples](results/json-continuations-224/w225a/summary.tsv)
+show a 5.24% and 4.94% increase for the 32-item walk at the two
+path lengths. All 65 cases cleared material thresholds on repeat.
+Keep watching traversal in the actual callers. All 12 callback
+examples agreed across four builds including the two shared suffix
+renderings. Keep both the original expectations and the stronger
+print checks. The M4 script initially compared a squash commit
+directly with its PR commit and stopped before measurement. Check
+the clean commit, tree, verified source commit, suite digest and
+toolchain separately.
+
+Test the exact new revision against #224 and #213 under material-v1
+with all prior controls. No speculative selector or registry extension
+is in this batch. Separately, the compiler worker will investigate
+whether a 512-cell traversal can prove that the ordinary evaluator
+would decline an unprepared helper, retaining real future and write
+effects. The data worker will count repeated roots and tag scans.
+Dispatch will count the remaining symbol operations and exits on the
+combined stack. Use the Studio for these diagnostics. A procedure that
+leaves fewer public calls on the long numeric suffixes could remove
+10–20% of the full response with little effect on a single field.
+
+### December 13. Reject e52e39aa and isolate generated list calls
+
+The first #225 trial passed 248 targeted, 92 focused and four
+compilation-disabled checks. With 4.68% median absolute A/A variation
+the single-pair floor was 9.36%. Screening gained 11.35% (5/5), then
+confirmation 8.76% (8/10, 4.108 ms saved). This failed. The runner
+stopped before the suite and has no regression documents for
+`--retry-of`. Preserve the original data. The additional 65-case
+location probes found material flags for the integer roundtrip of
+999 (+10.67%, 92.521 µs against #224 at length 40), list traversal
+at 32 (+10.50%, 1,152.5 ns against #213 at length 8) and 16
+(+10.03%, 590 ns against #213 at length 40). Hold this revision.
+
+The M4 also had substantial background load. The same integer
+workload in the earlier separate builds was faster for both
+components and both path lengths. Test the traversal worker's
+selected-field recurrence on #224 alone, on the traversal arm and
+with the combined changes. Use the same M4 binaries and matched
+lengths for all siblings in the micro document. Check the surviving
+build against both references before any fresh acceptance. Expect
+at least 50% on the list walk, unchanged integer behavior and little
+direct effect on either full or one-field JSON. The two-list and
+recursive terminal paths must still preserve the live tail, including
+effects, opaque inputs and replacement. Do not assume an unrelated
+integer effect is repaired by a list change.
+
+Use the documented grouping method once on a new surviving revision, keeping the prior failure. Each new group contains three fresh alternating process pairs. Use the median paired change within each group. Calibrate with five new identical-build groups, then require at least four wins in five screening groups and eight in ten fresh confirmation groups with locations swapped. Both stages must meet the greater of 2% and twice the median absolute grouped A/A change rounded up to 0.01 percentage point. Keep all other inputs, correctness checks, caller review, CI and regression requirements unchanged.
+
+### December 13. Advance the smaller traversal and recurrence change
+
+The [separated M4 builds](results/json-continuations-224/first-225/review.md)
+exclude the combined cold constructor and lowering changes. That
+combination cleared the original flags with the new tail recurrence,
+but added 10.37% and 6.021 µs in the random caller at length 40
+against #224. Two-list map also added 11.91% and 959 ns against
+#213 at length 8. Remove the call series. All 65 cases with
+traversal and recurrence alone cleared the material thresholds
+at both lengths against both references. The integer roundtrip of
+999 improved 1.98% and 3.54% against #224. Check eight-cell append
+again over 8,000 calls after its +229 and +166.5 ns frozen flags.
+
+Select `44d90389` on def60fb2. On the Studio the [smaller build](results/json-continuations-224/discovery/arc109-summary.tsv)
+passed 39 focused checks. The full decode moved 72.129 to 64.490 ms,
+a 10.35% gain in all five pairs. The 32-item walk improved 90.90%.
+All eight final public terminal checks matched across four builds.
+The real three-cdr expression replaced an unbound cdddr in the
+first attempt. Retain the common error. The registry and private
+selector [trial](results/json-continuations-224/discovery/arc107-summary.tsv)
+did not advance. Combined they won only 2/5 pairs under drifting
+standard-build timings. Recheck the earlier flags and run the
+predeclared grouped primary, all callers, live and cross-target
+checks and fresh CI on the smaller candidate.
+
+### December 13. Recheck terminal startup and edited VM instructions
+
+Retain the [failed run of 1095e678](results/json-continuations-224/second-225/review.md)
+on the M4 Max. The grouped primary saved 4.593 ms (10.11%, ten of ten).
+Correctness passed in 89.18 s and CI passed. Terminal startup increased
+24.25% against both references. Repeat the original PTY workflow at two
+matched locations, keeping launcher downloads in the timing. Across all
+84 sessions the REPL text matched. Ten swapped pairs gave +8.5 ms (+1.12%)
+against #224 and +4 ms (+0.53%) against #213. Adventure loading and both
+moves improved. Keep the failure separate from the next verification.
+
+A later disjunction experiment exposed stale VM source. On unchanged #224
+all five new tests failed. The first repair missed a left operand writing
+to a freshly replaced inner operand spine. Recheck bounded instructions
+and their syntax marks after possible shared edits. This also protects
+the case and disjunction controls underlying the traversal change. All
+22 focused checks passed on the revised code, including five alias tests
+also checked with native compilation disabled. Exclude the experimental
+disjunction.
+
+Keep the smaller traversal trial with the VM repair. On the M4 against
+#224 and frozen #213, precheck prior signals and run fresh A/A, screening
+and confirmation groups of three. Expect 8–10% on full, about 3% on
+one field and more than 50% on 32-item walks. Check accumulated lookup,
+append, predicates, multi-list map, integer comparison and random calls.
+Repeat all acceptance checks on this exact revision.
+
+## 2026-12-13 · Recheck public constructor resolution on #224
+
+On 7fc9e3b4, the three-pair M4 primary missed its 18.29% noise
+threshold. Keep [that failure](results/json-continuations-224/third-225/review.md).
+Seven pairs per primary group on the same revision gave a 2% floor,
+10.28% screening and 10.50% confirmation, winning every group. The
+full suite and CI passed. An additional shared-registry check then
+found the same error on def60fb2 and 7fc9e3b4. Withhold that candidate.
+The [fourth run](results/json-continuations-224/fourth-225/review.md) retains
+the original evidence, including 43 supplemental caller comparisons.
+The isolated end test added 15 ns against #213. Keep the full map and
+fold callers alongside the direct repeat.
+
+On ten paths a macro skipped the ordinary join resolution after a
+write. Cold calls could also omit car, id and type. A later peer edit
+could then change the selected primitive. The first repair fixed join
+but left 132 of 405 mixed histories different. Restore the real public
+preparations including unsuccessful compilations and cache eviction
+order. Check stale targets, proper operands and registry ownership
+before publishing any changes. With the full guard, both bases matched
+all 405 mixed histories, thirteen cache states and the original live
+results. The proposed runtime passed 261 focused checks. Another 34
+cases tested three write phases each, including malformed operands,
+errors, generated variables and compact data. The separate while and
+loop expansion remains outside this trial.
+
+On the Studio the intermediate repair in isolation moved full decode by
+−0.10% paired gain against #224. With the list changes the full response
+improved 9.57% over #224. Measure the final guard separately on that
+host. Use the M4 Max on AC for acceptance against clean #224 and frozen
+#213. Expect 8–11% on the complete response with schema, about 3% on
+one field and over 50% on the 32-cell walk. Check the original controls,
+integer and text workloads, captured pushes, append, public sorting,
+lookups, map and both folds. Precheck prior signals. Keep seven pairs
+per primary group. Require at least 2% and twice calibrated noise,
+four wins in five screening groups and eight in ten fresh swapped
+confirmation groups. Repeat all checks including CI on the new head.
+
+## 2026-12-13 · Preserve binding behavior across evaluator calls on #224
+
+The [fifth M4 run](results/json-continuations-224/fifth-225/review.md)
+on d761cf83 passed the original local checks and CI. Full decode gained
+10.29% in screening and 10.60% in confirmation, with 15 wins in 15
+groups. The paired confirmation saving was 4.769 ms. A separate test
+then transferred actual helpers to another evaluator. Five of twelve
+uses exposed a different conditional after an unrelated write, both on
+that commit and on clean #224. Withhold the revision.
+
+The coordinator retains M4 Max acceptance on AC. Dispatch owns the public
+binding controls. The compiler worker owns call boundaries, depth and
+template continuations. The traversal worker owns list and suffix costs.
+Keep the three experiments separate on the Studio. All trials use
+def60fb2 as the base and preserve the fixture, schema, outputs, controls
+and timing boundaries.
+
+[Direct evaluation](results/json-continuations-224/discovery/arc141-summary.tsv)
+restored shared conditionals but consumed most of the traversal saving.
+Eight pushes and numeric pattern matching failed the M4 regression checks
+at both locations. Project the selected calls from the protected source,
+let Bel bind real optional parameters, use the actual map callback once
+per name, leave deep stacks to Bel and only reuse private expansion cells
+that have no external owner, watch or weak reference. Test real transfers,
+eviction, displaced targets, rollback, held interiors, cyclic operands and
+dynamic callers before timing.
+
+The [initial compilation](results/json-continuations-224/discovery/arc147-summary.tsv)
+improved full decode by 9.63% on the Studio. Eight pushes were
+still over the M4 regression limit. Share a single checked context inside
+each read-only initializer and check the captured helpers at each use.
+[Location replays](results/json-continuations-224/fifth-225/bindl225/summary.tsv)
+compare the final steps including eligible storage reuse. Track the
+cost of real eight-push callers and the separate one, two and four
+element points alongside the set control and numeric pattern dispatch.
+
+The [Studio comparison](results/json-continuations-224/discovery/arc150-summary.tsv)
+against #224 saved 11.25% on the complete response, 4.70% on one field
+and 90.99% on the 32-cell walk. On the M4, the two 65-case location
+repeats for this build put eight pushes at +3.41% and +3.28%.
+The separate linked compiler touches eleven files and changes how
+multiple callers return. Keep its larger trial attributable against
+the next clean baseline.
+
+Advance the traversal and live binding revision on the M4 Max on AC.
+Expect 8–12% on full decode, 3–5% on one field and more than 50% on
+the 32-cell walk. Use seven pairs per primary group and a floor of at
+least 2% and twice measured noise. Require 4/5 screen and 8/10 fresh
+confirmation wins at swapped locations. Repeat every gate against #224
+and frozen #213. Check the previous signals early, both location
+lengths, the new mutation scale, numeric pattern dispatch, length,
+lookups, branch behavior, public map, both folds, integer arithmetic
+and Dungeon text. Check the entire original response in Wasm. Retain
+the nine cases and existing controls, and add 24 three-way checks of
+live calls, stacks and suffixes to the 94 earlier comparisons.
+
+## 2026-12-13 · Preserve the public reader on the way through binding
+
+The [sixth trial](results/json-continuations-224/sixth-225/README.md)
+on 8bee610e saved 4.937 ms per response but added 543.875 µs per
+one-byte public file read. Both the 31.87% paired loss on ten pairs
+and the repeats at the two matched location lengths block it. CI and
+the correctness suite passed. Reject this revision. Keep the complete
+reader call, its original file and its exact result.
+
+Keep the M4 Max on AC as the acceptance machine with #224 def60fb2 and
+frozen #213. Use the Studio for independent probes. The dispatch worker
+owns binding and control transfers. The compiler worker checks peer
+behavior, literals and constructors. The traversal worker checks bounded
+visits and the file reader. The coordinator owns integration, numbers,
+host serialization and validation.
+
+The [isolation runs](results/json-continuations-224/sixth-225/one-byte/summary.tsv)
+separate public preparation, unchecked and protected optional paths,
+and return strategies. A single symbolic binding can share its checked
+predicate after the real optional argument selection. A guarded compiled
+validator must also resolve the original primitives at the selected sites.
+Check the current plans of both Boolean macros, including a change by
+a second evaluator at the same revision. Reject the earlier version
+which missed a conditional in an overlapping macro. The restored
+sequence matched all 36 ordered event and resolution comparisons,
+696 public observations and [884 additional observations across 34
+helpers](results/json-continuations-224/sixth-225/read-checks/arc170-peers.txt).
+
+Advance the smaller build with checked literal publication and direct
+conditional and function transfers on verified plans. The earlier
+[Studio trial](results/json-continuations-224/discovery/arc166-summary.tsv)
+improved full decode by 15.55% on five pairs. The M4 build with the
+corrected validation order added 87.42 and 114.31 µs on the file read,
+5.02% and 6.24% versus #224. It improved both comparisons against #213.
+Keep the larger caller and stack changes separately attributable.
+
+Expect 11–17% on the full response and 2–7% on one field. Recheck the
+file reader before primary timing. Require the larger of 2% and twice
+calibrated noise, seven pairs per group, 4/5 screening wins and 8/10
+wins in fresh confirmation with reversed locations. Keep all correctness
+and regression checks, 49 caller probes, 126 extra native and Wasm
+comparisons, the complete public response in Wasm, the nine original
+cases and both location lengths. Recheck both baselines and all prior
+signals, including the one-character string, first and last key lookups,
+push, numeric dispatch, append, public folds and Dungeon narration.

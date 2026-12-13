@@ -40,11 +40,276 @@ enum Next {
     Exit(Step),
 }
 
+fn pending_controls(e: &Evaluator, quote: &Rc<super::super::Closure>) -> Option<()> {
+    // These helpers have no required native plans. A changed protected
+    // field expires the library seal. Bound even the check for protection
+    // so that an unprotected source with a cycle can only decline.
+    fn guarded(value: &Value, fuel: &mut usize) -> bool {
+        let Value::Pair(link) = value else { return true };
+        if !link.compiled_syntax.get() || *fuel == 0 { return false; }
+        *fuel -= 1;
+        let fields = link.borrow();
+        guarded(&fields.0, fuel) && guarded(&fields.1, fuel)
+    }
+    e.private_case.as_ref()?;
+    e.short_circuit.as_ref()?;
+    e.image_let.as_ref()?;
+    if !e.library.canonical_host_if(&e.globals) { return None; }
+    let helper = |name: &str| match e.globals.get(name)? {
+        Value::Closure(source) => Some(source),
+        _ => None,
+    };
+    for name in ["applyf", "applylit", "inwhere", "cadr", "no", "=", "some"] {
+        helper(name)?.aot.for_evaluator(e)?;
+    }
+    let mut fuel = 128;
+    for name in ["mem", "in", "cddr"] {
+        let closure = helper(name)?;
+        if !(guarded(&closure.parameters, &mut fuel) && guarded(&closure.body, &mut fuel)) {
+            return None;
+        }
+    }
+    warm_control_targets(e, quote)?;
+    let warm = |name: &str, paths: &[&str]| {
+        let owner = helper(name)?;
+        for path in paths { warm_private_site(e, owner, path)?; }
+        Some(())
+    };
+    // A pending atom cannot select a location. A literal primitive
+    // selects the membership check and the first builtin tag, skipping
+    // the closure validator, optional patterns and all extension paths.
+    warm("applylit", &["dddadda", "dddaddda", "dddadddadddadadda", "dddadddadddddadadda",
+                       "dddadddadddddddadda", "dddadddadddddddaddda",
+                       "dddadddadddddddadddda", "dddadddadddddddaddddda"])?;
+    warm("mem", &["dda", "dddada"])?;
+    warm("some", &[""])?;
+    warm("rbel/builtin-applylit", &["ddda"])?;
+    let transformer = ordinary_macro_transformer(e.globals.get("case")?)?;
+    warm_private_site(e, &transformer, "dadadadda")?;
+    warm("bootstrap-case-thunks", &[""])?;
+    warm("bootstrap-case-select", &[""])?;
+    for &name in PROJECTION_TEMPLATES {
+        if name != "bootstrap-or-form" { warm_template(e, name)?; }
+    }
+    Some(())
+}
+
+// A nested selector and a bare operand have no intervening call once the
+// selector is known to succeed. Resolve actual cells now. The subject may
+// have been edited by the previous callback, including through an alias.
+#[inline(never)]
+fn selector_operands(
+    e: &mut Evaluator, fields: &[Value; 4], operator: &Value, globe: &Value,
+) -> Option<Step> {
+    let [call, lexical, stack, prior] = fields;
+    let [_, first, second] = fixed_fields(call)?;
+    let (selector, other, pending) = match (&first, &second) {
+        (v @ Value::Pair(_), w @ (Value::Symbol(_) | Value::Character(_))) => (v, w, true),
+        (w @ (Value::Symbol(_) | Value::Character(_)), v @ Value::Pair(_)) => (v, w, false),
+        _ => return None,
+    };
+    let [Value::Symbol(name), input] = fixed_fields(selector)? else { return None };
+    if !matches!(name.as_ref(), "car" | "cdr") || !matches!(input, Value::Symbol(_) | Value::Pair(_))
+        || no_location(stack, e.globals.get("smark")?) != Some(true)
+        || !attached(e, "vref", try_variable_access)
+    { return None; }
+    let quote = e.selector_guard(stack, globe)?;
+    if pending { pending_controls(e, quote)?; }
+    warm_selector_path(e)?;
+
+    let resolve = |e: &mut Evaluator, form: &Value| {
+        let (key, _) = ordinary_call_name(e, form, globe)?;
+        if !matches!(live_association(&key, e.globals.get("forms")?.clone())?, Value::Nil) {
+            return None;
+        }
+        let cell = live_lookup_cell(e, &key, lexical, stack, globe)?;
+        let LiteralCall::Primitive(actual) = literal_call(&cdr(&cell).ok()?)? else { return None };
+        if !identical(&actual, &key) { return None; }
+        match &actual {
+            Value::Symbol(name) if name.as_ref() == "car" => Some(true),
+            Value::Symbol(name) if name.as_ref() == "cdr" => Some(false),
+            _ => None,
+        }
+    };
+    let outer = resolve(e, selector)?;
+    let (subject, inner) = if matches!(input, Value::Pair(_)) {
+        let [key, subject @ Value::Symbol(_)] = fixed_fields(&input)? else { return None };
+        if !named(&key, "car") && !named(&key, "cdr") { return None; }
+        (subject, Some(resolve(e, &input)?))
+    } else {
+        (input.clone(), None)
+    };
+    let read = |e: &mut Evaluator, expression: &Value|
+        leaf_operand_value(e, expression, lexical, stack, globe);
+    // A non-pair selector must signal through its actual private handler.
+    // Nothing above has executed an operand or changed the caller.
+    let select = |e: &mut Evaluator| {
+        let mut value = read(e, &subject)?;
+        if let Some(head) = inner { value = pair_field(&value, head).ok()?; }
+        pair_field(&value, outer).ok()
+    };
+    let args = if pending {
+        [select(e)?, read(e, other)?]
+    } else {
+        [read(e, other)?, select(e)?]
+    };
+    let action = dispatch_step(e, "applyf", vec![
+        operator.clone(), list(args), lexical.clone(), stack.clone(), prior.clone(), machine(globe),
+    ]);
+    let mut step = Step::AtSource { source: call.clone(), action: Box::new(action) };
+    if selector.source_site().is_some() {
+        step = Step::AtSource { source: selector.clone(), action: Box::new(step) };
+    }
+    if inner.is_some() && input.source_site().is_some() {
+        step = Step::AtSource { source: input, action: Box::new(step) };
+    }
+    #[cfg(test)] {
+        let mut count = SELECTED.get();
+        count[usize::from(pending)] += 1;
+        SELECTED.set(count);
+    }
+    Some(step)
+}
+
+#[cfg(test)]
+thread_local! {
+    static SELECTED: std::cell::Cell<[usize; 2]> = const { std::cell::Cell::new([0; 2]) };
+}
+
+#[cfg(test)]
+mod selector_tests {
+    use super::*;
+
+    fn read(source: &str) -> Value { crate::Reader::new(source).read_one().unwrap() }
+    fn warm(e: &mut Evaluator) {
+        let run = |e: &mut Evaluator, expr: &str| e.runtime_call("bootstrap-evaluator", vec![read(expr)]).unwrap();
+        crate::assert_value(&run(e, "(no nil)"), "t");
+        for _ in 0..3 {
+            crate::assert_value(&run(e, r#"(id (car "ab") \a)"#), "t");
+        }
+        SELECTED.set([0; 2]);
+    }
+    fn ready() -> Option<Evaluator> {
+        if HANDOFF.is_none() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return None; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        if !e.stable_embedded_printer_spelling() { return None; }
+        warm(&mut e);
+        Some(e)
+    }
+    fn state(form: &str, first: Value, expected: Value) -> [Value; 4] {
+        let lexical = list([Value::pair(symbol("xs"), first), Value::pair(symbol("expected"), expected)]);
+        [read(form), lexical, Value::Nil, read("(prior)")]
+    }
+    fn entered(e: &mut Evaluator, args: &[Value; 4], depth: usize) -> Option<Vec<Value>> {
+        let globe = e.globals["globe"].clone();
+        SELECTED.set([0; 2]);
+        let next = operation(e, args, &globe, depth);
+        if SELECTED.get() == [0,0] { return None; }
+        let Some(Next::Exit(mut step)) = next else { panic!("source handoff") };
+        let [_, a, b] = fixed_fields(&args[0]).unwrap();
+        let selected = if matches!(a, Value::Pair(_)) { a } else { b };
+        let [_, inner] = fixed_fields(&selected).unwrap();
+        let mut sources = vec![];
+        if inner.source_site().is_some() { sources.push(inner); }
+        if selected.source_site().is_some() { sources.push(selected); }
+        sources.push(args[0].clone());
+        for expected in sources {
+            let Step::AtSource { source, action } = step else { panic!("source handoff") };
+            assert!(identical(&source, &expected));
+            step = *action;
+        }
+        let Step::Call(target, passed) = step else { panic!("applyf") };
+        assert!(identical(&target, &e.globals["applyf"]));
+        assert!(identical(&passed[2], &args[1]) && identical(&passed[3], &args[2]));
+        assert!(identical(&passed[4], &args[3]));
+        Some(passed)
+    }
+
+    #[test]
+    fn selector_handoff_preserves_the_live_item_and_suffix() {
+        let Some(mut e) = ready() else { return };
+        let tail = read("(later)");
+        let item = Value::pair(symbol("first"), tail.clone());
+        let input = list([item.clone()]);
+        let left = state("(id (car xs) expected)", input.clone(), item.clone());
+        let right = state("(join expected (cdr (car xs)))", input, item.clone());
+        let actual = entered(&mut e, &left, 0).expect("pending selector");
+        let [a, b] = fixed_fields(&actual[1]).unwrap();
+        assert!(identical(&a, &item) && identical(&a, &b));
+        assert_eq!(SELECTED.get(), [0,1]);
+        let actual = entered(&mut e, &right, 0).expect("final selector chain");
+        let [a, b] = fixed_fields(&actual[1]).unwrap();
+        assert!(identical(&a, &item) && identical(&b, &tail));
+        assert_eq!(SELECTED.get(), [1,0]);
+        let replacement = read("(new)");
+        e.runtime_call("xdr", vec![item, replacement.clone()]).unwrap();
+        assert!(entered(&mut e, &right, 0).is_none(), "leave cold private branches intact");
+        warm(&mut e);
+        let actual = entered(&mut e, &right, 0).unwrap();
+        let [_, new] = fixed_fields(&actual[1]).unwrap();
+        assert!(identical(&new, &replacement));
+    }
+
+    #[test]
+    fn selector_handoff_keeps_errors_dynamic_shadows_observers_and_raw_futures_in_bel() {
+        let Some(mut e) = ready() else { return };
+        let left = state("(id (car xs) expected)", read("(a)"), symbol("a"));
+        assert!(entered(&mut e, &left, 0).is_some());
+        assert!(entered(&mut e, &left, 1700).is_none());
+        for args in [state("(id (car xs) expected)", symbol("bad"), symbol("a")),
+                     state("(id (car xs) (effect))", read("(a)"), symbol("a")),
+                     state("(id missing (cdr xs))", read("(a)"), symbol("a"))] {
+            assert!(entered(&mut e, &args, 0).is_none());
+        }
+        for (kind, payload) in [("fut", read("(lit mac m)")), ("loc", symbol("where")),
+                               ("bind", read("(car lit prim cdr)"))] {
+            let mut args = left.clone();
+            let marker = list([e.globals["smark"].clone(), symbol(kind), payload]);
+            args[2] = list([list([marker, Value::Nil])]);
+            assert!(entered(&mut e, &args, 0).is_none());
+        }
+        let mut shadow = left.clone();
+        shadow[1] = Value::pair(read("(car lit prim cdr)"), shadow[1].clone());
+        assert!(entered(&mut e, &shadow, 0).is_none());
+        use crate::eval::base::function_observer;
+        let _scope = function_observer::EvaluationScope::enter(&e.profile_control);
+        function_observer::interactive_start(&e, Value::Nil).unwrap();
+        function_observer::refresh(&e);
+        assert!(entered(&mut e, &left, 0).is_none());
+        function_observer::interactive_stop(&e).unwrap();
+        function_observer::refresh(&e);
+        assert!(entered(&mut e, &left, 0).is_some());
+    }
+
+    #[test]
+    fn selector_handoff_leaves_displaced_caches_and_cold_primitive_sites_alone() {
+        let Some(mut e) = ready() else { return };
+        let left = state("(id (car xs) expected)", read("(a)"), symbol("a"));
+        let right = state("(id expected (car xs))", read("(a)"), symbol("a"));
+        for (name, path) in [("applyprim", "ddda"), ("applyprim", "dddaddaddda"),
+                             ("some", ""), ("mem", "dddada"), ("applylit", "dddadddadddddddadda")] {
+            let Value::Closure(owner) = &e.globals[name] else { unreachable!() };
+            let Value::Pair(site) = literal_at(owner.body.clone(), path).unwrap() else { unreachable!() };
+            let saved = site.host_expansion.take().unwrap();
+            assert!(entered(&mut e, &left, 0).is_none());
+            assert_eq!(entered(&mut e, &right, 0).is_some(), name != "applyprim");
+            assert!(site.host_expansion.borrow().is_none());
+            site.host_expansion.replace(Some(saved));
+            assert!(entered(&mut e, &left, 0).is_some());
+        }
+        let original = e.primitive_resolution.clone();
+        e.primitive_resolution.1.insert(Rc::from("car"), Value::Primitive(Primitive::Cdr));
+        assert!(entered(&mut e, &right, 0).is_none());
+        e.primitive_resolution = original;
+        assert!(entered(&mut e, &right, 0).is_some());
+    }
+}
+
 // A successful symbol prefix creates two fresh objects: a result pair
 // containing the operator and the next machine. For ordinary calls the
 // source adapter forwards both unchanged. Create them only for an actual
 // argument future, whose lexical scope can escape.
-fn operation(e: &mut Evaluator, fields: &[Value; 4], globe: &Value) -> Option<Next> {
+fn operation(e: &mut Evaluator, fields: &[Value; 4], globe: &Value, depth: usize) -> Option<Next> {
     let [call, lexical, stack, prior] = fields;
     if !attached(e, "evcall", try_symbol_call_prefix) { return None; }
     let (name, _) = ordinary_call_name(e, call, globe)?;
@@ -61,6 +326,11 @@ fn operation(e: &mut Evaluator, fields: &[Value; 4], globe: &Value) -> Option<Ne
         return Some(Next::Exit(step));
     }
 
+    if depth < 1700 {
+        if let Some(step) = selector_operands(e, fields, &operator, globe) {
+            return Some(Next::Exit(step));
+        }
+    }
     let operands = cdr(call).ok()?;
     let args = [call.clone(), lexical.clone(), stack.clone(),
         Value::pair(operator.clone(), prior.clone()), machine(globe)];
@@ -150,7 +420,7 @@ impl Entries {
                     }
                     return Ok(Some(dispatch_step(e, "vref", vec![x, a, s, r, machine(&globe)])));
                 }
-                Transfer::Operation(fields) => match operation(e, &fields, &globe) {
+                Transfer::Operation(fields) => match operation(e, &fields, &globe, vm.depth) {
                     Some(Next::Resume(next)) => next,
                     Some(Next::Exit(step)) => return Ok(Some(step)),
                     None => {

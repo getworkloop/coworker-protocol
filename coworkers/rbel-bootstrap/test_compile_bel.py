@@ -32,6 +32,20 @@ class UnaryReadTests(unittest.TestCase):
         self.assertNotIn("get", reads)
 
 
+class BoundedPairFoldTests(unittest.TestCase):
+    def test_fold_keeps_only_a_sealed_projection(self):
+        source = next((params, body) for name, params, body in compile_bel.read_defs()
+                      if name == "bootstrap-expand-if")
+        params, body = source
+        lower = compile_bel.Lower("bootstrap-expand-if", params)
+        direct = "\n".join(lower.render(body))
+        self.assertIn("args.chunks_exact(2)", direct)
+        self.assertNotIn("list(args.iter().cloned())", direct)
+        for replacement in [params, ["cdr", params], ["car", ["cdr", params]]]:
+            altered = [*body[:3], [*body[3][:2], replacement, body[3][3]]]
+            self.assertIsNone(lower.bounded_pair_fold(altered))
+
+
 class BorrowedIdentityTests(unittest.TestCase):
     def test_only_borrow_heads_of_evaluated_slots(self):
         lower = compile_bel.Lower("probe", ["key", "rows"])
@@ -170,6 +184,19 @@ class SomePredicateTests(unittest.TestCase):
             emitted = compile_bel.render()
         self.assertIn('("no", (1, 1), "(x)", "x"', emitted)
         self.assertNotIn("try_some_no_one", emitted)
+        self.assertIn("const PRIVATE_PREDICATE: Option<(Native, Native)> = None;", emitted)
+
+    def test_private_loop_needs_the_same_tail_call_and_suffix_return(self):
+        original = compile_bel.read_active_reference
+        self.assertIn("Some((try_some_no_one, try_binary_equal))", compile_bel.render())
+        for text in ("(if (no xs) nil (f (car xs)) t (some f (cdr xs)))",
+                     "(if (no xs) nil (f (car xs)) xs (some f xs))"):
+            changed = parse(iter(tokens(text)))
+            def definition(name):
+                return (["f", "xs"], changed) if name == "some" else original(name)
+            with patch.object(compile_bel, "read_active_reference", side_effect=definition):
+                emitted = compile_bel.render()
+            self.assertIn("const PRIVATE_PREDICATE: Option<(Native, Native)> = None;", emitted)
 
 
 class FreshSimpleFnProofTests(unittest.TestCase):

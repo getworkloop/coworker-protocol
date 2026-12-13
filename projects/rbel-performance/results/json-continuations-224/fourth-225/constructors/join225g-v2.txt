@@ -1,0 +1,6 @@
+test eval::base::aot::constructor_resolution_tests::constructor_publication_retains_real_results_after_a_peer_registry_edit ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_rejects_live_substitutions_without_publishing ...
+thread 'eval::base::aot::constructor_resolution_tests::constructor_rejects_live_substitutions_without_publishing' panicked at coworkers/rbel-bootstrap/aot.rs:8624:13:
+test eval::base::aot::constructor_resolution_tests::constructor_resolutions_match_the_ordinary_public_call ... ok
+eval::base::aot::constructor_resolution_tests::constructor_rejects_live_substitutions_without_publishing
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 738 filtered out; finished in 1.45s
