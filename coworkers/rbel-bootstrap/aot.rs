@@ -392,6 +392,39 @@ pub(in crate::eval) fn projection_sources_protected(e: &Evaluator) -> Option<Rc<
     Some(quote)
 }
 
+// A peer can share the descriptor itself, resolve its transformer
+// through another registry, then replace this expansion at our revision.
+// Check the generated control structure against the sealed operands.
+#[cfg(rbel_startup_images)]
+fn projection_expansion(site: &crate::Pair, operator: &str, form: &Value) -> Option<()> {
+    let mut operands = site.borrow().1.clone();
+    if operator == "fn" {
+        let [params, body] = fixed_fields(&operands)?;
+        let [tag, actual, expression] = fixed_fields(form)?;
+        return (named(&tag, "rbel-closure") && identical(&params, &actual)
+            && identical(&body, &expression)).then_some(());
+    }
+    if operator != "if" { return None; }
+    let mut result = form.clone();
+    for _ in 0..16 {
+        let Value::Pair(first) = operands else {
+            return (matches!(operands, Value::Nil) && matches!(result, Value::Nil)).then_some(());
+        };
+        let first = first.borrow();
+        let Value::Pair(next) = &first.1 else {
+            return (matches!(first.1, Value::Nil) && identical(&first.0, &result)).then_some(());
+        };
+        let next = next.borrow();
+        let [tag, test, yes, no] = fixed_fields(&result)?;
+        if !named(&tag, "rbel-branch") || !identical(&test, &first.0) || !identical(&yes, &next.0) {
+            return None;
+        }
+        operands = next.1.clone();
+        result = no;
+    }
+    None
+}
+
 // A pending operand can enter the private literal validator even for a
 // closure with plain parameters. Missing one of its expansions is observable
 // after a later edit in another evaluator. Check the canonical route before
@@ -444,7 +477,7 @@ pub(in crate::eval) fn projection_control_ready(e: &Evaluator, original_quote: &
             || !identical(&entry.callable, e.globals.get(operator)?)
         { return None; }
         match (&entry.immediate_call, operator.as_ref()) {
-            (None, "if" | "fn" | "let") => Some(()),
+            (None, "if" | "fn") => projection_expansion(&site, operator, &entry.form),
             (Some(call), "quote") => {
                 // Even a non-template quote can take try_immediate_expansion
                 // during argument preparation and fill a previously cold target.

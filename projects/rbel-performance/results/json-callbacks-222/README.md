@@ -150,3 +150,15 @@ on parsing and 4.45% on the notification. Empty string, one field
 and Boolean schema controls stayed within 5%. Advance both changes
 to M4 acceptance. Their benefits were measured together and with
 each component removed.
+
+## Adversarial check after the first full run
+
+[The first measurement](pre-guard-223/review.md) preserves the rejected
+1dc812a result. With a shared private conditional descriptor a second
+evaluator could replace the expansion at the same revision using a
+different registry. A callback then returned a pair instead of raising
+`bad-clo`. This needs private evaluator setup. It has a direct Rust
+reproducer. Check the branch structure and each operand's identity,
+including the original parameters and body of function expansions.
+All 310 projections still execute. The 601 histories and 48 examples
+match #222 after the repair. Use fresh acceptance on the changed tree.

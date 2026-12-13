@@ -7257,3 +7257,28 @@ of at least 2%, four of five wins and eight of ten fresh pairs with
 swapped paths, group size one. Recheck all 130 cases and prior targets
 against current and frozen references. Compare real callers, effects,
 errors, suffix identity and rebound readers in native and Wasm.
+
+### December 13. Match live expansion contents across evaluators
+
+Reject the initial callback and reversal revision 1dc812a despite an
+11.26% confirmation gain and green CI. A new two-evaluator test in
+activation.rs shares the private conditional and replaces its expansion
+at the same revision through a different transformer registry. The
+projected result was a pair and the ordinary result was `bad-clo`.
+[Retain the samples and caller replays](results/json-callbacks-222/pre-guard-223/review.md).
+Do not count this run toward acceptance.
+
+Require the generated branch and closure shapes and the original
+operand identities. The new test must see `bad-clo` on both paths.
+Keep the full primary, all existing gates and the original expected
+10% improvement. Recheck affected documents on #222 and #213 first,
+then use a fresh M4 PGO build comparison with the same 2% minimum,
+four of five screening wins and eight of ten confirmation wins.
+Include the independent public sort and closure replays.
+
+The compiler worker will measure reuse of dependency proofs, the
+traversal worker will check repeated exhausted searches over unchanged
+syntax and the dispatch worker will measure unary projections across
+the interpreter. Compare on the Studio, keeping all results separate
+from M4 acceptance. Test both successful calls and declines, including
+peer edits with matching local revisions and different registries.

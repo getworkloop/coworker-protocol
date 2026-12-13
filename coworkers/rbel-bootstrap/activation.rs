@@ -1509,6 +1509,53 @@ mod projection_tests {
     }
 
     #[test]
+    fn projection_same_revision_static_descriptor_peer() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let (mut e, callback) = fixture();
+        let args = read(r#"((a ("leaf" v)))"#);
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let site = private_site(&e, "okparms", "");
+        let who = e.globals["if"].clone();
+        let other = peer.runtime_form(read("(rbel-closure args nil)")).unwrap();
+        let registry = Value::pair(Value::pair(symbol("bootstrap-expand-if"), other),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("if"), who.clone()]).unwrap();
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        while peer.expansion_revision >= e.expansion_revision {
+            e.runtime_call("xar", vec![read("(unrelated)"), symbol("new")]).unwrap();
+        }
+        eval(&mut e, r#"(map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
+        eval(&mut e, "(if 'x (if (and t t) t nil))");
+        assert!(project(&mut e, &callback, &args).is_some());
+        let revision = e.expansion_revision;
+        assert!(peer.expansion_revision < revision);
+        // First displace the original entry, then fill at the same
+        // revision using the same callable with a different transformer.
+        let run = |peer: &mut Evaluator| peer.eval(Value::Pair(site.clone()), &Scope::default(), 0);
+        assert!(matches!(run(&mut peer), Ok(Value::Nil)));
+        while peer.expansion_revision < revision {
+            peer.runtime_call("xar", vec![read("(unrelated)"), symbol("new")]).unwrap();
+        }
+        assert!(matches!(run(&mut peer), Ok(Value::Nil)));
+        {
+            let cache = site.host_expansion.borrow();
+            let entry = cache.as_ref().unwrap();
+            assert_eq!(entry.revision, revision);
+            assert!(identical(&entry.callable, &who));
+            assert!(matches!(entry.form, Value::Nil));
+        }
+        assert!(project(&mut e, &callback, &args).is_none());
+        let globe = e.globals["globe"].clone();
+        let call = |e: &mut Evaluator| e.runtime_call("applyf", vec![
+            callback.clone(), args.clone(), Value::Nil, Value::Nil, Value::Nil,
+            list([Value::Nil, globe.clone()]),
+        ]).err();
+        assert_eq!(call(&mut e).as_deref(), Some("bad-clo"));
+        e.library.projection_seal.take();
+        assert_eq!(call(&mut e).as_deref(), Some("bad-clo"));
+    }
+
+    #[test]
     fn projection_keeps_opaque_aliases_and_rejects_cold_control() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let (mut e, callback) = fixture();
