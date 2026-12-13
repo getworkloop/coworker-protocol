@@ -15,24 +15,47 @@ from .common import (BOOTSTRAP, FOCUS, build_native, check_power, checkout, dige
                      git, prepare, require, run, save, toolchain)
 
 
+def focus_path(root, doc):
+    return root / (doc.name.replace(".rbel.md", ".txt") if doc in FOCUS else "primary.txt")
+
+
+def focus_summary(ids, samples, path):
+    """Validate each complete invocation before asking for the next one."""
+    series = {key: [] for key in ids}
+    for index, lines in enumerate(samples):
+        for line in lines:
+            key, value = line.split()
+            elapsed = float(value)
+            require(key in series and len(series[key]) == index and
+                    math.isfinite(elapsed) and elapsed > 0, f"Invalid measurement {line}")
+            series[key].append(elapsed)
+        require(all(len(v) == index + 1 for v in series.values()), f"Incomplete sample in {path}")
+    require(all(len(v) == 5 for v in series.values()), f"Expected five fresh samples in {path}")
+    return {key: {"median": statistics.median(v), "min": min(v), "max": max(v)}
+            for key, v in series.items()}
+
+
+def read_focus(root, document):
+    path = focus_path(root, document)
+    ids = workloads(document)
+    lines = path.read_text().splitlines()
+    size = len(ids)
+    return focus_summary(ids, (lines[i:i + size] for i in range(0, len(lines), size)), path)
+
+
 def measure_focus(binary, document, out):
     ids = workloads(document)
-    series = {key: [] for key in ids}
     print("Five checked samples", document, flush=True)
-    with out.open("x") as raw, out.with_suffix(".err").open("x") as err:
-        for index in range(5):
+
+    def samples(raw, err):
+        for _ in range(5):
             text = subprocess.check_output([binary, "--benchmark", document], stderr=err, text=True, timeout=1800)
             raw.write(text)
             raw.flush()
-            for line in text.splitlines():
-                key, value = line.split()
-                elapsed = float(value)
-                require(key in series and len(series[key]) == index and
-                        math.isfinite(elapsed) and elapsed > 0, f"Invalid measurement {line}")
-                series[key].append(elapsed)
-            require(all(len(v) == index + 1 for v in series.values()), f"Incomplete sample in {out}")
-    return {key: {"median": statistics.median(v), "min": min(v), "max": max(v)}
-            for key, v in series.items()}
+            yield text.splitlines()
+
+    with out.open("x") as raw, out.with_suffix(".err").open("x") as err:
+        return focus_summary(ids, samples(raw, err), out)
 
 
 def reuse_suite(verified, merged_tree, info):
@@ -60,7 +83,12 @@ def reuse_suite(verified, merged_tree, info):
     return local
 
 
-def refresh(out, verified=None, *, jobs=1):
+def refresh(out, verified=None, *, jobs=1, previous=None, repeat_all=False):
+    require(not previous or verified, "Supply --verified with --previous")
+    require(not repeat_all or previous, "Supply --previous with --repeat-all")
+    if previous:
+        require(all(not out.resolve().is_relative_to(root.resolve()) for root in (previous, verified)),
+                "Keep the new refresh outside the original evidence")
     start = checkout()
     require(git("branch", "--show-current") == "main" and
             git("rev-parse", "origin/main") == start["commit"], "Fetch and fast-forward main first")
@@ -70,9 +98,15 @@ def refresh(out, verified=None, *, jobs=1):
     reused = evidence["commit"] if evidence else None
     documents = list(FOCUS)
     out.mkdir(parents=True)
-    save(out / "start.json", {**start, "toolchain": info, "reused_suite_from": reused})
+    plan = {**start, "toolchain": info, "reused_suite_from": reused}
+    if previous:
+        plan["drift"] = {"repeat_all": repeat_all, "exact_match": bool(reused)}
+    save(out / "start.json", plan)
     durations = {}
     if reused:
+        if previous:
+            from . import drift
+            drift.references(verified, previous, evidence)
         print("Exact tree match. Reusing pre-merge suite from", reused, flush=True)
         shutil.copyfile(verified / "suite.txt", out / "suite.txt")
         suite_hash = evidence["suite_sha256"]
@@ -82,6 +116,9 @@ def refresh(out, verified=None, *, jobs=1):
             documents.append(primary)
         native_hash = build_native(out)
     else:
+        if previous:
+            print("No exact verified match. Running the full suite without drift comparisons.", flush=True)
+
         def build_tests():
             run(out / "test-build.log", BOOTSTRAP / "build.sh", out / "tests", "--test")
 
@@ -99,15 +136,17 @@ def refresh(out, verified=None, *, jobs=1):
     check_power()
     focus = {}
     for doc in documents:
-        filename = doc.name.replace(".rbel.md", ".txt") if doc in FOCUS else "primary.txt"
-        focus[str(doc)] = measure_focus(out / "native", doc, out / filename)
+        focus[str(doc)] = measure_focus(out / "native", doc, focus_path(out, doc))
         check_power()
+    result = {**start, "reused_suite_from": reused, "toolchain": info, "native_sha256": native_hash,
+              "suite_sha256": suite_hash, "focus_seconds": focus, "jobs": jobs, "task_seconds": durations}
+    if reused and previous:
+        require(drift.diagnose(out, verified, previous, out / "drift", clean=result, repeat_all=repeat_all),
+                "Review drift evidence. Run a fresh full refresh without --verified before relying on main")
     require(checkout() == start and git("rev-parse", "origin/main") == start["commit"],
             "Checkout or pinned main changed while measuring")
     require(digest(out / "suite.txt") == suite_hash and digest(out / "native") == native_hash
             and toolchain() == info, "Suite, executable or reference environment changed during refresh")
-    result = {**start, "reused_suite_from": reused, "toolchain": info, "native_sha256": native_hash,
-              "suite_sha256": suite_hash, "focus_seconds": focus, "jobs": jobs, "task_seconds": durations}
     save(out / "baseline.json", result)
     return result
 

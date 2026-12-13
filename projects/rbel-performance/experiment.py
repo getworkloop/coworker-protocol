@@ -57,6 +57,14 @@ def main():
     baseline = cmds.add_parser("refresh", help="Build and measure clean merged main")
     baseline.add_argument("--verified", type=Path, help="Successful pre-merge run directory")
     baseline.add_argument("--out", type=Path, required=True)
+    baseline.add_argument("--previous", type=Path, help="Check drift against the verified build and this prior main")
+    drift = cmds.add_parser("drift", help="Check saved clean main and drift evidence without measuring")
+    for name in ("--source", "--verified", "--previous", "--out"):
+        drift.add_argument(name, type=Path, required=True)
+    drift.add_argument("--accepted-pairs", type=Path, help="Existing same-tree repeat directory")
+    drift.add_argument("--previous-pairs", type=Path, help="Existing previous-main repeat directory")
+    for cmd in (baseline, drift):
+        cmd.add_argument("--repeat-all", action="store_true", help="Include all documents for both references")
     verify = cmds.add_parser("verify", help="Build and evaluate one committed candidate against main")
     preflight = cmds.add_parser("preflight", help="Run targeted Rust tests without timing or certification")
     preflight.add_argument("--out", type=Path, required=True)
@@ -108,6 +116,11 @@ def main():
             callers.replay(args.source, args.baseline, args.out, frozen=args.frozen,
                            families=args.family, saved=args.saved)
         return 0
+    if args.action == "drift":
+        from pipeline.drift import diagnose
+        ok = diagnose(args.source, args.verified, args.previous, args.out, repeat_all=args.repeat_all,
+                      accepted_pairs=args.accepted_pairs, previous_pairs=args.previous_pairs)
+        return 0 if ok else 1
     with measurement_lock():
         if args.action == "preflight":
             args.out.mkdir(parents=True)
@@ -118,7 +131,8 @@ def main():
             probe(args)
             return 0
         if args.action == "refresh":
-            result = refresh(args.out, args.verified, jobs=args.jobs)
+            result = refresh(args.out, args.verified, jobs=args.jobs,
+                             previous=args.previous, repeat_all=args.repeat_all)
             print(f"Baseline {result['commit']} ready in {args.out}")
             return 0
         result = local_run(args.baseline, args.out, args.document, args.primary,
