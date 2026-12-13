@@ -1,0 +1,145 @@
+{
+  "base": "07ff48465ba41c16d76a93c12b19eb176e47c2af",
+  "baseline_native_sha256": "16b2ebe14880a6746f205454e4a053dd86385f3b80904d3474d538c9fefbb9ed",
+  "caller_review": "Against current main 07ff4846, public-get-last-id added 83.5 ns per operation at +12.57%. In 8,000 repeated calls it added 9 ns per call, 0.072 ms total at +3.18%. Against frozen 31fdaf43, the retry precheck found bel-append-eight at +16.58% and +228.5 ns. The suite rechecks found bel-sort-integers at +17.16% and +396 ns and public-get-first-id at +17.15% and +125 ns. In matched 8,000-call replays against that build, append improved 4.09%, integer sort improved 3.72% and first-row lookup improved 20.09%. A loaded two-write caller with two lookups gained 1.84% against main and 15.72% against #213. I found no material caller harm or lost target across 15 replays against each anchor. Actual traffic frequencies are unknown. The first run that failed the frozen concatenation check remains blocked. Raw ten-pair repeats are under tmp/rapid/verify217c-callers-base215, tmp/rapid/verify217c-callers-base213, tmp/rapid/verify217c-sortcheck-base215 and tmp/rapid/verify217c-sortcheck-base213.",
+  "ci_sha256": "38f209e99be23271acd1f032679eb557a68b172818480e5672e3d655432aa801",
+  "commit": "fe7fd51e6e7a63a23ab514bcbc1802ba632abba3",
+  "confirmation": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.375489667,
+        "median": 0.37249156250000004,
+        "min": 0.370782583
+      },
+      "candidate": {
+        "max": 0.244407125,
+        "median": 0.242145229,
+        "min": 0.23894
+      },
+      "gain_pct": 34.93694392152719,
+      "group_size": 1,
+      "groups": 10,
+      "losses": 0,
+      "saving_seconds": 0.1302210205,
+      "ties": 0,
+      "variation_pct": 34.93694392152719,
+      "wins": 10
+    }
+  },
+  "document": "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+  "frozen_commit": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "frozen_findings": [
+    {
+      "added_ns": 396.0,
+      "document": "areas/rbel/benchmark-0-micro.rbel.md",
+      "key": "bel-sort-integers",
+      "material": false,
+      "slowdown_pct": 17.163529411764706
+    },
+    {
+      "added_ns": 125.0,
+      "document": "areas/rbel/benchmark-0-nano.rbel.md",
+      "key": "public-get-first-id",
+      "material": false,
+      "slowdown_pct": 17.148566055477197
+    }
+  ],
+  "frozen_native_sha256": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+  "frozen_regressions": [
+    "bel-continuation-dynamic-abort",
+    "dungeon-prs-roller-request-id",
+    "public-get-first-id"
+  ],
+  "frozen_suite_sha256": "158acfcf0c7a21dce23487e8fcccc1c0ffba75745f5c0ccbb41db3e0e2015a17",
+  "group_size": 1,
+  "local_sha256": "29314d09d84907d3b86f473156faeff03dde17e8cec46b5c5d2322a4af3797e6",
+  "native_checks": {
+    "ci": 6,
+    "cli": 35,
+    "disabled": 4,
+    "examples": 29,
+    "focused": 86,
+    "pty": 11
+  },
+  "native_sha256": "c9800f85d24713826f425465b1516a292df88e7e9da3a1223b9eacb9266e4823",
+  "noise_pct": {
+    "codex-thread-start-decode": 0.29735359732106076
+  },
+  "policy": "material-v1",
+  "pr": 217,
+  "precheck": [],
+  "precheck_frozen": [
+    {
+      "added_ns": 228.5,
+      "document": "areas/rbel/benchmark-0-micro.rbel.md",
+      "key": "bel-append-eight",
+      "material": false,
+      "slowdown_pct": 16.580074465237388
+    }
+  ],
+  "primaries": [
+    "codex-thread-start-decode"
+  ],
+  "recheck": [
+    {
+      "added_ns": 83.5,
+      "document": "areas/rbel/benchmark-0-micro.rbel.md",
+      "key": "public-get-last-id",
+      "material": false,
+      "slowdown_pct": 12.57220338983051
+    }
+  ],
+  "retry_of": "1df59692ff464ccef9ce9e7ce333e3967a32982d",
+  "screening": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.376592667,
+        "median": 0.37422,
+        "min": 0.370019959
+      },
+      "candidate": {
+        "max": 0.249259125,
+        "median": 0.241691208,
+        "min": 0.237578917
+      },
+      "gain_pct": 34.89618083007247,
+      "group_size": 1,
+      "groups": 5,
+      "losses": 0,
+      "saving_seconds": 0.129122834,
+      "ties": 0,
+      "variation_pct": 34.89618083007247,
+      "wins": 5
+    }
+  },
+  "stage_seconds": {
+    "Comparison and rechecks": 25.709,
+    "Correctness and five benchmark samples": 219.818,
+    "Native build": 152.306,
+    "Native checks": 27.347,
+    "Primary measurements": 86.503,
+    "Prior regression precheck": 9.688,
+    "Secondary measurements": 33.044,
+    "Test build and focused Rust checks": 162.837,
+    "Wasm build and checks": 142.868
+  },
+  "suite_sha256": "dd9d13cc9551bb7b47d123bfedbfa7437ef39677246bc3f874f5b8668512aa02",
+  "thresholds": {
+    "codex-thread-start-decode": 2.0
+  },
+  "toolchain": {
+    "build": "native-pgo",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "tree": "303543cff6ae4970c4110c7586d373c5acd00dff",
+  "wasm_checks": {
+    "arithmetic": 18,
+    "cli": 65,
+    "dispatch": 35,
+    "json": 12
+  },
+  "wasm_sha256": "8ad7b63dde94562fe9a4f823acb4991276d31dde3f664eb8ecbed6e2796dda00"
+}

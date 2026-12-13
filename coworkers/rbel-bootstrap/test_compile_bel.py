@@ -20,6 +20,46 @@ class BorrowedIdentityTests(unittest.TestCase):
         self.assertNotIn("identical_nested_head", test("(id key (car (car (cdr rows))))"))
 
 
+class BorrowedInspectionTests(unittest.TestCase):
+    def test_alternate_effective_helpers_restore_owned_calls_and_frames(self):
+        definitions = list(compile_bel.read_defs())
+        for changed, replacement in (("no", "x"), ("atom", "t")):
+            with self.subTest(changed=changed):
+                altered = [(name, params, replacement if name == changed else body)
+                           for name, params, body in definitions]
+                with patch.object(compile_bel, "read_defs", return_value=iter(altered)):
+                    output = compile_bel.render()
+                self.assertIn(f'("{changed}", (1, 1), "(x)", "{replacement}"', output)
+                for name in compile_bel.borrowed_tests:
+                    self.assertNotRegex(output, rf"\b{compile_bel.call_name(name)}_predicate\(")
+                for name in ("ev", "mev", "bootstrap_global_cell"):
+                    body = output.split(f"\nfn {name}(", 1)[1].split("\n}", 1)[0]
+                    self.assertIn("let mut v_0 = args[0].clone();", body)
+                    if name == "ev":
+                        self.assertIn("literal(evaluator, &", body)
+        # A declined render must not suppress inspection in the next image.
+        canonical = compile_bel.render()
+        self.assertIn("fn literal_predicate(", canonical)
+        self.assertIn("if literal_predicate(evaluator, &", canonical)
+
+    def test_only_slot_tests_take_the_borrowed_entry(self):
+        lower = compile_bel.Lower("probe", ["x"])
+        self.assertEqual(lower.test(["literal", "x"], lower.params), "literal_predicate(evaluator, &v_0)?")
+        self.assertNotIn("literal_predicate", lower.expr(["literal", "x"], lower.params))
+        self.assertNotIn("literal_predicate", lower.test(["literal", ["car", "x"]], lower.params))
+
+    def test_non_tail_and_changed_cursor_walks_are_not_unrolled(self):
+        for source in ["(if (no x) t (proper (car x)))", "(if (proper (cdr x)) t nil)"]:
+            lower = compile_bel.Lower("proper", ["x"])
+            with self.assertRaises((AssertionError, ValueError)):
+                lower.inspection(parse(iter(tokens(source))))
+
+    def test_effectful_operands_cannot_be_borrowed_as_projections(self):
+        lower = compile_bel.Lower("ev", ["x"])
+        with self.assertRaises(AssertionError):
+            lower.borrowed_fields([["car", "x"], ["coin", "x"]], lower.params, 1)
+
+
 class PrinterImageSourceTests(unittest.TestCase):
     def test_changed_dispatch_disables_specialized_dispatch(self):
         self.assertTrue(compile_bel.canonical_dispatch_source())

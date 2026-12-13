@@ -3,6 +3,9 @@
 mod startup_image;
 #[path = "base.rs"]
 mod base;
+#[path = "stack.rs"]
+pub(super) mod stack;
+use stack::StackWalk;
 #[path = "character_guard.rs"]
 mod character_guard;
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]

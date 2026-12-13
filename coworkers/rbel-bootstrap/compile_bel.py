@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 import sys
+from contextvars import ContextVar
 from itertools import chain
 from pathlib import Path
 
@@ -81,6 +82,13 @@ guarded_helpers = frozenset("""
 rbel/region-dispatch = all some in mem caris begins list cons reduce find map keep caddr cddr
 """.split())
 static_predicates = {("all", "char"): "all-with-char"}
+# These audited unary tests use only live reads. Generate a second entry
+# returning bool so tests need neither owned arguments nor intermediate
+# Bel results. The public entries still produce their actual values.
+borrowed_tests = frozenset({"atom", "pair", "char", "proper", "string", "literal", "variable",
+                            *static_predicates.values()})
+# All lowerers in a render, including optimizer helpers, share this decision.
+inspection_enabled = ContextVar("inspection_enabled", default=True)
 tail_regions = {
     "rbel/region-dispatch": {"err", "apply"},
     "ev": {"mev", "vref", "sigerr", "evcall"},
@@ -305,6 +313,9 @@ class Lower:
         self.index = len(self.params)
         self.literals = {}
         self.paths = {}
+        self.read_only = False
+        self.borrow_inspection = inspection_enabled.get()
+        self.borrow_fields = self.borrow_inspection and name in ("ev", "mev")
 
     def slot(self):
         result = f"v_{self.index}"
@@ -463,6 +474,43 @@ class Lower:
                 return "(" + (" && " if op=="and" else " || ").join(self.test(arg,slots) for arg in args) + ")"
             if op == "no":
                 return f"!({self.test(args[0], slots)})"
+            if (self.borrow_inspection and isinstance(op, str) and op not in slots and len(args) == 1 and op in borrowed_tests
+                and (self.read_only or (isinstance(args[0], str) and args[0] in slots))):
+                value = self.borrow(args[0], slots)
+                return f"{call_name(op)}_predicate(evaluator, {value})?"
+            if self.read_only:
+                if op == "if":
+                    return self.test(lower_if(args), slots)
+                if op == "rbel-branch":
+                    condition, yes, no = (self.test(arg, slots) for arg in args)
+                    return f"(if {condition} {{ {yes} }} else {{ {no} }})"
+                if op == "=" and op not in slots and len(args) == 2 and any(map(known_atom, args)):
+                    return self.test(["id", *args], slots)
+                if op == "in" and op not in slots and len(args) > 1:
+                    subject, *choices = args
+                    if (isinstance(subject, list) and len(subject) == 2 and subject[0] == "type"
+                        and "type" not in slots and all(isinstance(x, str) and x.startswith("'") for x in choices)):
+                        patterns = " | ".join(json.dumps(x[1:]) for x in choices)
+                        return f"matches!(({self.borrow(subject[1], slots)}).type_name(), {patterns})"
+                    if (isinstance(subject, str) and subject in slots
+                        and all(isinstance(x, str) and x not in slots and
+                                (x in ("nil", "t", "o") or x.startswith("'")) for x in choices)):
+                        value = self.borrow(subject, slots)
+                        tests = [f"matches!({value}, Value::Nil)" if x == "nil"
+                                 else f"named({value}, {json.dumps(x if x in ('o', 't') else x[1:])})"
+                                 for x in choices]
+                        return "(" + " || ".join(tests) + ")"
+                if (op == "caris" and op not in slots and len(args) == 2 and isinstance(args[0], str)
+                    and args[0] in slots and isinstance(args[1], str) and args[1].startswith("'")):
+                    value = self.borrow(args[0], slots)
+                    # Closures and primitives also report pair, but car must fail on them.
+                    name = json.dumps(args[1][1:])
+                    return (f'(match {value} {{ Value::Pair(cell) => named(&cell.borrow().0, {name}), '
+                            f'other => other.type_name() == "pair" && named(&car(other)?, {name}) }})')
+                if isinstance(op, str) and op not in slots and len(args) == 2 and isinstance(args[0], str) and args[0] not in slots:
+                    specialized = static_predicates.get((op, args[0]))
+                    if specialized:
+                        return f"{call_name(specialized)}_predicate(evaluator, {self.borrow(args[1], slots)})?"
             if op == "in" and op not in slots and len(args) > 1 and all(map(is_character, args[1:])):
                 patterns = " | ".join(self.expr(arg, slots) for arg in args[1:])
                 return f"matches!({self.borrow(args[0], slots)}, {patterns})"
@@ -497,6 +545,34 @@ class Lower:
         if isinstance(form, str) and form in ("t", "nil") and form not in slots:
             return str(form == "t").lower()
         return f"!matches!({self.borrow(form,slots)}, Value::Nil)"
+
+    def borrowed_fields(self, arguments, slots, indent):
+        # The audited tail regions only inspect their inputs and construct
+        # a Step. Never keep a Ref across a call back into Bel. Share common
+        # prefixes while evaluating projections in the original order.
+        out = ["    " * indent + "let empty = (Value::Nil, Value::Nil);"]
+        seen = {}
+        def project(arg):
+            if isinstance(arg, str):
+                return slots[arg]
+            op, parent = arg
+            assert op in ("car", "cdr", "cadr") and op not in slots
+            if op == "cadr":
+                return project(["car", ["cdr", parent]])
+            value = project(parent)
+            if value not in seen:
+                slot = seen[value] = self.slot()
+                out.extend("    " * indent + line for line in [
+                    f"let {slot} = match &{value} {{",
+                    "    Value::Pair(pair) => Some(pair.borrow()),",
+                    "    Value::Nil => None,",
+                    '    _ => return Err("expected a pair".into()),',
+                    "};",
+                    f"let {slot} = {slot}.as_deref().unwrap_or(&empty);",
+                ])
+            return seen[value] + (".0" if op == "car" else ".1")
+        fields = [project(arg) for arg in arguments]
+        return out, fields
 
     def emit(self, form, slots, indent):
         line = lambda txt: "    " * indent + txt
@@ -583,6 +659,10 @@ class Lower:
                 assert isinstance(names, list) and len(names) == len(arguments)
                 assert all(isinstance(name, str) and name != "." for name in names)
                 nested = slots.copy()
+                if self.borrow_fields:
+                    out, fields = self.borrowed_fields(arguments, slots, indent)
+                    nested.update(zip(names, fields))
+                    return out + self.emit(body, nested, indent)
                 out = []
                 for name, arg in zip(names, arguments):
                     slot = self.slot()
@@ -711,11 +791,72 @@ class Lower:
                 f"        ({bindings}) = ({operations});",
                 "    }"]
 
+    def borrowed_walk(self, form):
+        # A pure tail call that advances just one cdr can borrow a short
+        # run of links. Bound the borrow depth even on very long spines.
+        params = list(self.params)
+        cursor = params[-1]
+        recur = [self.name, *params[:-1], ["cdr", cursor]]
+        exits = []
+        while form != recur:
+            if form[0] == "if":
+                form = lower_if(form[1:])
+            if self.predicate and form[0] in ("and", "or"):
+                op, test, rest = form
+                form = ["rbel-branch", test, rest, "nil"] if op == "and" else ["rbel-branch", test, "t", rest]
+            branch, condition, yes, no = form
+            assert branch == "rbel-branch" and not includes(condition, self.name)
+            if includes(yes, self.name):
+                condition, yes, no = ["no", condition], no, yes
+            assert not includes(yes, self.name)
+            exits.append((condition, yes))
+            form = no
+        # In particular a nil cdr never has to advance.
+        assert not {"no", "id", "nil", "cdr"}.intersection(params)
+        assert exits[0][0] in (["no", cursor], ["id", cursor, "nil"])
+        slots = {name: f"args[{i}]" for i, name in enumerate(params[:-1])}
+        slots[cursor] = "(*cursor)"
+        start = "input" if self.predicate else f"&args[{len(params)-1}]"
+        out = [f"    let mut start = {start};", "    let mut remainder;", "    loop {",
+               "        remainder = {", "            let cursor = start;"]
+        for _ in range(4):
+            for condition, result in exits:
+                test = ("matches!(cursor, Value::Nil)" if condition == ["id", cursor, "nil"]
+                        else self.test(condition, slots))
+                value = (self.test if self.predicate else self.expr)(result, slots)
+                out.append(f"            if {test} {{ return Ok({value}); }}")
+            out.extend([
+                '            let Value::Pair(link) = cursor else { return Err("expected a pair".into()); };',
+                '            let fields = link.borrow();',
+                '            let cursor = &fields.1;',
+            ])
+        return out + ["            cursor.clone()", "        };", "        start = &remainder;", "    }"]
+
+    def inspection(self, form):
+        self.read_only = self.predicate = True
+        assert len(self.params) == 1
+        name = call_name(self.name)
+        if includes(form, self.name):
+            body = self.borrowed_walk(form)
+        else:
+            slots = {next(iter(self.params)): "(*input)"}
+            body = [f"    Ok({self.test(form, slots)})"]
+        return ["#[inline]", "#[allow(unused_variables, unused_parens)]",
+                f"fn {name}_predicate(evaluator: &Evaluator, input: &Value) -> Result<bool> {{",
+                *body, "}", ""]
+
     def render(self, form, predicate=False, destructured=False):
         self.predicate = predicate
         self.paths = dict(string_paths(form))
         self.destructured = destructured
-        body = self.reversed_accumulator(form) or ["    loop {", *self.emit(form, self.params, 2), "    }"]
+        borrow_walk = self.borrow_inspection and self.name == "bootstrap-global-cell"
+        if borrow_walk:
+            body = self.borrowed_walk(form)
+        elif self.borrow_fields:
+            slots = {name: f"args[{i}]" for i, name in enumerate(self.params)}
+            body = self.emit(form, slots, 1)
+        else:
+            body = self.reversed_accumulator(form) or ["    loop {", *self.emit(form, self.params, 2), "    }"]
         if self.name == "rbel/repl-run-example":
             body.insert(0, "    let initial_dependencies = evaluator.compiler_dependencies();")
         result_type = "Option<Step>" if self.name in tail_regions else "Value"
@@ -766,6 +907,8 @@ class Lower:
                 "        }",
                 "    }",
             ])
+        if self.borrow_fields or borrow_walk:
+            return out + body + ["}", ""]
         for i, slot in enumerate(self.params.values()):
             out.append(f"    let mut {slot} = args[{i}].clone();")
         return out + body + ["}", ""]
@@ -1247,10 +1390,27 @@ def canonical_prs_image_sources():
         return False
 
 
+def canonical_inspection(definitions):
+    # read_defs can resolve a definition before reaching the pinned reference.
+    # In particular the boolean no and caris tests assume canonical no and atom.
+    # An alternate helper could also run Bel while a frame is borrowed.
+    resolved = {name: (params, body) for name, params, body in definitions}
+    names = (borrowed_tests - set(static_predicates.values())) | {"no", "cadr", "ev", "mev"}
+    return all(resolved.get(name) == read_active_reference(name) for name in names)
+
+
 def render():
-    global literal_count
     verify_reference()
     definitions = list(read_defs())
+    token = inspection_enabled.set(canonical_inspection(definitions))
+    try:
+        return render_definitions(definitions)
+    finally:
+        inspection_enabled.reset(token)
+
+
+def render_definitions(definitions):
+    global literal_count
     out, table = lower_optimizer_helper("bootstrap-reduce-join"), []
     optional_table = []
     out.append(f"const CANONICAL_SIMPLE_FN_SOURCE: bool = {str(canonical_simple_fn_source()).lower()};")
@@ -1288,6 +1448,8 @@ def render():
         parameter, *remaining = params
         specialized_body = bind_predicate(body, function, parameter, predicate, specialized)
         out.extend(Lower(specialized, remaining).render(specialized_body))
+        if inspection_enabled.get():
+            out.extend(Lower(specialized, remaining).inspection(specialized_body))
     dispatch_params, dispatch_body = read_optimizer_helper("applylit", "bootstrap-dispatch.bel")
     apply_params, apply_body = read_active_reference("applyf")
     builtin_params, builtin_body = read_active_reference("applylit")
@@ -1742,6 +1904,8 @@ def render():
             continue
         if name != "rbel/evaluate-form":
             out.extend(lower.render(body))
+        if inspection_enabled.get() and name in borrowed_tests:
+            out.extend(Lower(name, params).inspection(body))
         if name in predicate_helpers:
             out.extend(lower.render(body, predicate=True))
         if name in reader_results:

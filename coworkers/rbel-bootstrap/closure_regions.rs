@@ -206,7 +206,7 @@ impl Admission {
 
 // Guards retain values only for names in code, and follow closed loaded
 // functions. Quoted payloads are shared values, not executable syntax.
-fn dynamic_flag(name: &str) -> u8 {
+pub(super) fn dynamic_flag(name: &str) -> u8 {
     match name {
         "err" => 1,
         "lock" => 2,
@@ -704,19 +704,19 @@ impl Evaluator {
     }
 
     pub(super) fn pure_public_closure(&mut self, source: &Value, globe: &Value) -> Option<Value> {
-        self.pure_public_closure_with_shadows(source, globe, &[])
+        self.pure_public_closure_with_shadows(source, globe, 0)
     }
     pub(super) fn pure_public_closure_with_shadows(
         &mut self,
         source: &Value,
         globe: &Value,
-        shadows: &[Rc<str>],
+        shadows: u8,
     ) -> Option<Value> {
         self.prepare_public_root(source, globe, shadows, None)
     }
 
     pub(super) fn prepare_public_root(
-        &mut self, source: &Value, globe: &Value, shadows: &[Rc<str>], checked_root: Option<Value>,
+        &mut self, source: &Value, globe: &Value, shadows: u8, checked_root: Option<Value>,
     ) -> Option<Value> {
         let current = super::super::character_guard::region_syntax_revision();
         let observed = self.library.regions.observed_syntax_revision.replace(current);
@@ -735,7 +735,7 @@ impl Evaluator {
         &mut self,
         source: &Value,
         globe: &Value,
-        shadows: &[Rc<str>],
+        shadows: u8,
         preparation: &mut Preparation,
     ) -> Option<Value> {
         let key = address(source);
@@ -800,7 +800,7 @@ impl Evaluator {
         &mut self,
         source: &Value,
         globe: &Value,
-        shadows: &[Rc<str>],
+        shadows: u8,
         preparation: &mut Preparation,
     ) -> Option<Value> {
         let parts = bounded_list(source.clone(), 6)?;
@@ -910,10 +910,7 @@ impl Evaluator {
             );
         }
         let entry = self.library.regions.templates.get(&key)?;
-        if shadows
-            .iter()
-            .any(|name| entry.referenced & dynamic_flag(name) != 0)
-        {
+        if entry.referenced & shadows != 0 {
             return None;
         }
         // Require the Bel lowerer's admission before binding any captured
@@ -935,7 +932,7 @@ impl Evaluator {
                     .map(|(_, target)| target.clone())
                     .unwrap_or(fields.get(1)?.clone());
                 let flags = canonical_references(self, &target);
-                if !shadows.iter().any(|name| flags & dynamic_flag(name) != 0) {
+                if flags & shadows == 0 {
                     bridges = super::entry(row, bridges);
                 }
             }
@@ -1769,8 +1766,8 @@ mod tests {
             panic!("join pair")
         };
         assert!(identical(&pair.borrow().0, &row));
-        assert!(e.pure_public_closure_with_shadows(&source, &globe, &[Rc::from("err")]).is_some());
-        assert!(e.pure_public_closure_with_shadows(&source, &globe, &[Rc::from("lock")]).is_some());
+        assert!(e.pure_public_closure_with_shadows(&source, &globe, dynamic_flag("err")).is_some());
+        assert!(e.pure_public_closure_with_shadows(&source, &globe, dynamic_flag("lock")).is_some());
     }
     #[test]
     fn lexical_dispatch_allows_absent_optional_callbacks_but_preserves_live_ones() {
@@ -2112,11 +2109,11 @@ mod tests {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();
         let source = e.evaluate_bel(crate::Reader::new("(let f = (let g (fn (x y) (f (car x) y)) (let x 'd (fn (_) (no (g _ x))))))").read_one().unwrap()).unwrap();
-        let shadows = vec![Rc::from("err"), Rc::from("lock")];
-        let target = e.pure_public_closure_with_shadows(&source, &globe, &shadows).unwrap();
+        let shadows = dynamic_flag("err") | dynamic_flag("lock");
+        let target = e.pure_public_closure_with_shadows(&source, &globe, shadows).unwrap();
         crate::assert_value(&e.call(target, vec![list([symbol("a")])], &Scope::default(), 0).unwrap(), "t");
         let source = e.evaluate_bel(crate::Reader::new("(let f (fn (x) lock) (fn (x) (f x)))").read_one().unwrap()).unwrap();
-        let target = e.pure_public_closure_with_shadows(&source, &globe, &shadows).unwrap();
+        let target = e.pure_public_closure_with_shadows(&source, &globe, shadows).unwrap();
         assert!(e.call(target, vec![symbol("a")], &Scope::default(), 0).is_err());
     }
     #[test]
@@ -2137,8 +2134,8 @@ mod tests {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();
         let source = error_test_eval(&mut e, "(fn (x) (if x x (err 'failure)))");
-        let shadows = [Rc::from("err"), Rc::from("lock")];
-        let target = e.pure_public_closure_with_shadows(&source, &globe, &shadows)
+        let shadows = dynamic_flag("err") | dynamic_flag("lock");
+        let target = e.pure_public_closure_with_shadows(&source, &globe, shadows)
             .expect("a canonical error call is a pure decline");
         crate::assert_value(&e.call(target.clone(), vec![symbol("ok")], &Scope::default(), 0).unwrap(), "ok");
         assert!(e.call(target, vec![Value::Nil], &Scope::default(), 0).is_err());
@@ -2205,7 +2202,7 @@ mod tests {
             "(fn () (let (err x) '(a b) (err 'failure)))",
         ] {
             let source = error_test_eval(&mut e, text);
-            assert!(e.pure_public_closure_with_shadows(&source, &globe, &[Rc::from("err")]).is_none(), "{text}");
+            assert!(e.pure_public_closure_with_shadows(&source, &globe, dynamic_flag("err")).is_none(), "{text}");
         }
         crate::assert_value(&error_test_eval(&mut e, "(dyn err 'live ((fn () err)))"), "live");
         crate::assert_value(&error_test_eval(&mut e, "(dyn err 'live ((fn () '(err err))))"), "(err err)");
@@ -2251,7 +2248,7 @@ mod tests {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();
         let source = error_test_eval(&mut e, "(fn (payload) (err payload))");
-        let target = e.pure_public_closure_with_shadows(&source, &globe, &[Rc::from("err")]).unwrap();
+        let target = e.pure_public_closure_with_shadows(&source, &globe, dynamic_flag("err")).unwrap();
         let cyclic = Value::pair(symbol("payload"), Value::Nil);
         e.runtime_call("xdr", vec![cyclic.clone(), cyclic.clone()]).unwrap();
         let error = e.call(target, vec![cyclic], &Scope::default(), 0).err().expect("private decline");
@@ -2285,7 +2282,7 @@ mod typed_countdown_tests {
             contains(&fields.0, helper) || contains(&fields.1, helper)
         }
         let pattern = e.checked_traversal_pattern(&call[0], &call[1], &call[3]).unwrap();
-        let Value::Closure(target) = e.prepare_public_root(&call[0], &call[3], &[], Some(pattern)).unwrap()
+        let Value::Closure(target) = e.prepare_public_root(&call[0], &call[3], 0, Some(pattern)).unwrap()
             else { panic!("expected a compiled traversal") };
         ["rbel/countdown-start", "rbel/countdown-step", "rbel/countdown-equal"]
             .iter().all(|name| contains(&target.body, &e.globals[*name]))
