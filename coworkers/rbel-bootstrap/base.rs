@@ -184,7 +184,7 @@ struct Fold {
     state: Value,
     items: Value,
     tail_operand: Value,
-    dependencies: (u64, u64),
+    dependencies: super::CompilerDependencies,
 }
 
 enum Step {
@@ -223,7 +223,7 @@ impl ImageLetMacros {
             let registered = e.resolve_primitive(&symbol(target))?;
             let Value::Closure(closure) = &registered else { return None };
             if !identical(&registered, e.globals.get(target)?)
-                || closure.aot.get()?.dependencies != e.compiler_dependencies() { return None; }
+                || closure.aot.for_evaluator(e).is_none() { return None; }
             Some((binding, closure.clone()))
         };
         let (binding, expander) = macro_target(evaluator, "let",
@@ -234,7 +234,7 @@ impl ImageLetMacros {
         { return None; }
         let (function, target) = macro_target(evaluator, "fn",
             "(lit static-mac (lit prim host-expand-pattern-fn))", "host-expand-pattern-fn")?;
-        aot::certified_simple_fn_plan(target.aot.get()).then_some(Self { binding, function })
+        aot::certified_simple_fn_plan(target.aot.for_evaluator(evaluator)).then_some(Self { binding, function })
     }
 }
 
@@ -331,6 +331,30 @@ impl ControlForm {
 }
 
 impl Program {
+    // A private closure can have both a native plan and a VM program.
+    // After a shared source edit, compare just the cells the program
+    // decoded. The original program bounds the walk even on cyclic edits.
+    pub(super) fn matches_private_source(&self, body: &Value) -> bool {
+        if !matches!(body, Value::Pair(pair) if pair.private_source.get()) { return true; }
+        fn template(call: &TemplateCall) -> bool {
+            let Some([operator, left, right]) = fields(&call.source) else { return false };
+            let Some([literal, tag, name]) = fields(&operator) else { return false };
+            identical(&operator, &call.callable) && compact_named(&literal, "lit")
+                && compact_named(&tag, "prim") && compact_named(&name, &call.name)
+                && identical(&left, &call.left.source) && identical(&right, &call.right.source)
+                && [&call.left, &call.right].iter().all(|arg|
+                    arg.nested.as_deref().is_none_or(template))
+        }
+        match &self.form {
+            ControlForm::Branch { test, yes, no } => fields(body).is_some_and(|[op, t, y, n]|
+                compact_named(&op, "rbel-branch") && identical(&t, test)
+                    && identical(&y, yes) && identical(&n, no)),
+            ControlForm::HostCall { function, arguments } => fields(body).is_some_and(|[op, f, args]|
+                compact_named(&op, "rbel-host-call") && identical(&f, function) && identical(&args, arguments)),
+            ControlForm::Template { call, .. } => template(call),
+        }
+    }
+
     #[cfg(rbel_startup_images)]
     fn may_compile(body: &Pair) -> bool {
         // Computed operators can build a primitive template. Both control
@@ -1705,7 +1729,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
+            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -2075,7 +2099,7 @@ impl Evaluator {
                 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                 ("rbel-accumulator-closure", [parameters, body, Value::Closure(metadata)]) => {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
-                        aot: std::cell::Cell::new(None),
+                        aot: Default::default(),
                         accumulator: metadata.accumulator.clone(),
                         parameters: parameters.clone(),
                         body: body.clone(),
@@ -2086,7 +2110,7 @@ impl Evaluator {
                 ("rbel-closure", [parameters, body]) => {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
                         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                        aot: std::cell::Cell::new(None),
+                        aot: Default::default(),
                         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                         accumulator: None,
                         parameters: parameters.clone(),
@@ -2639,9 +2663,8 @@ impl Evaluator {
                         }
                     }
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                    if let Some(plan) = closure.aot.get() {
-                        if plan.dependencies == self.compiler_dependencies()
-                            && (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
+                    if let Some(plan) = closure.aot.for_evaluator(self) {
+                        if (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
                         {
                             if let Some(result) = plan.execute(self, &closure, &arguments, &mut machine)? {
                                 machine.recycle_operands(arguments);
@@ -2659,6 +2682,8 @@ impl Evaluator {
                     };
                     let program = closure.program.get()
                         .filter(|program| program.revision == self.syntax_revision);
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    let program = program.filter(|p| p.matches_private_source(&closure.body));
                     if let Some(program) = program {
                         if machine.depth >= 2048 {
                             return Err("bootstrap evaluation depth exceeded".into());
@@ -2708,6 +2733,27 @@ thread_local! {
 mod tests {
     use super::*;
     use crate::Reader;
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn unrelated_evaluator_edit_preserves_warmed_template() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut third = Evaluator::for_stdin_document().unwrap();
+        let read = |s| crate::Reader::new(s).read_one().unwrap();
+        let registry = Value::pair(Value::pair(symbol("join"), Value::Primitive(Primitive::Id)),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        e.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+        assert_eq!(e.expansion_revision, peer.expansion_revision);
+        let f = e.runtime_form(read("(rbel-closure nil ((lit prim join) t nil))")).unwrap();
+        let run = |vm: &mut Evaluator| vm.call(f.clone(), vec![], &Scope::default(), 0).unwrap();
+        crate::assert_value(&run(&mut e), "(t)");
+        crate::assert_value(&run(&mut peer), "(t)");
+        let Value::Closure(g) = third.runtime_form(read("(rbel-closure nil (rbel-branch t t nil))")).unwrap() else { unreachable!() };
+        third.runtime_call("xar", vec![g.body.clone(), symbol("rbel-branch")]).unwrap();
+        crate::assert_value(&run(&mut peer), "(t)");
+    }
 
     #[test]
     fn compact_walk_counts_shared_cells_once_at_both_limits() {
@@ -4053,7 +4099,7 @@ fn direct_let_reuses_only_unaliased_scope_and_retains_values() {
 
     let mut shared = machine(Rc::new(outer.clone()));
     let capture = Value::Closure(Rc::new(Closure {
-        aot: std::cell::Cell::new(None),
+        aot: Default::default(),
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         accumulator: None,
         parameters: Value::Nil,

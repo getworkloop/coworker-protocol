@@ -126,6 +126,7 @@ struct Pair {
     restored: bool,
     parts: RefCell<(Value, Value)>,
     compiled_syntax: Cell<bool>,
+    private_source: Cell<bool>,
     public_syntax: Cell<bool>,
     library_binding_fields: Cell<u8>,
     character_watch: Cell<u8>,
@@ -159,6 +160,9 @@ impl Pair {
     fn borrow_mut(&self) -> std::cell::RefMut<'_, (Value, Value)> {
         #[cfg(rbel_startup_images)]
         note_syntax_write();
+        if self.private_source.get() {
+            eval::note_private_source_write(self);
+        }
         eval::stack::invalidate();
         self.parts.borrow_mut()
     }
@@ -216,7 +220,7 @@ impl Value {
     }
 
     fn pair_at(car: Self, cdr: Self, source: Option<Rc<source::SourceSite>>) -> Self {
-        Self::Pair(Rc::new(Pair { restored: false, parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), public_syntax: Cell::new(false), library_binding_fields: Cell::new(0), character_watch: Cell::new(0), character_revision: Cell::new(0), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
+        Self::Pair(Rc::new(Pair { restored: false, parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), private_source: Cell::new(false), public_syntax: Cell::new(false), library_binding_fields: Cell::new(0), character_watch: Cell::new(0), character_revision: Cell::new(0), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
     }
 
     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {

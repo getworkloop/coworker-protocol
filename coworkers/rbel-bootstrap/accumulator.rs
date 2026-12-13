@@ -53,7 +53,7 @@ fn decorate_form(evaluator: &Evaluator, form: &Value, budget: &mut usize) -> Opt
             return Some(annotated);
         };
         let metadata = Value::Closure(Rc::new(crate::eval::Closure {
-            aot: std::cell::Cell::new(None),
+            aot: Default::default(),
             accumulator: Some(Rc::new(plan)),
             parameters: Value::Nil,
             body: Value::Nil,
@@ -79,7 +79,7 @@ impl AccumulatorLoop {
     pub(super) fn compile(evaluator: &Evaluator, lowered: &Value) -> Option<Self> {
         let plus = evaluator.globals.get("+")?;
         let Value::Closure(add) = plus else { return None };
-        if !std::ptr::fn_addr_eq(add.aot.get()?.code, try_whole_add as super::Native) {
+        if !std::ptr::fn_addr_eq(add.aot.for_evaluator(evaluator)?.code, try_whole_add as super::Native) {
             return None;
         }
         // Generated regions call the guarded bridge; the loop kernel itself

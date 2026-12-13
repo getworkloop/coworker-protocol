@@ -22,8 +22,7 @@ pub(in crate::eval) fn certify_direct_scope(e: &Evaluator) -> bool {
     e.public_function_constructor && call_future_syntax(e).is_some()
         && plans.iter().all(|&(name, code)| {
             let Some(Value::Closure(closure)) = e.globals.get(name) else { return false };
-            closure.aot.get().is_some_and(|plan|
-                plan.dependencies == e.compiler_dependencies() && std::ptr::fn_addr_eq(plan.code, code))
+            closure.aot.for_evaluator(e).is_some_and(|plan| std::ptr::fn_addr_eq(plan.code, code))
         })
         && matches!((e.globals.get("rbel/source-fn"), e.globals.get("rbel/source-fn-shape")),
             (Some(actual), Some(expected)) if protected_syntax(actual) && protected_syntax(expected)

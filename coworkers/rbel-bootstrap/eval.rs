@@ -20,6 +20,45 @@ use std::rc::Rc;
 type Bindings = HashMap<Rc<str>, Value>;
 type Result<T> = std::result::Result<T, String>;
 
+// Private closures can share source across evaluators on this thread.
+// Keep a weak list of attachment groups and check identity only on writes.
+// Escaped plans keep their group alive without retaining any source pairs.
+type CompilerDependencies = (u64, u64, u64);
+#[derive(Default)]
+struct PrivateSources {
+    // Image-only handlers can retain their original group after a clean
+    // reattachment. The evaluator's identity remains the same.
+    owner: Rc<()>,
+    revision: std::cell::Cell<u64>,
+    cells: Vec<std::rc::Weak<crate::Pair>>,
+}
+
+thread_local! {
+    static PRIVATE_SOURCES: std::cell::RefCell<Vec<std::rc::Weak<PrivateSources>>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+impl PrivateSources {
+    fn register(self) -> Rc<Self> {
+        let sources = Rc::new(self);
+        PRIVATE_SOURCES.with_borrow_mut(|groups| {
+            groups.retain(|group| group.strong_count() != 0);
+            groups.push(Rc::downgrade(&sources));
+        });
+        sources
+    }
+}
+
+pub(super) fn note_private_source_write(pair: &crate::Pair) {
+    PRIVATE_SOURCES.with_borrow(|groups| {
+        for group in groups.iter().filter_map(std::rc::Weak::upgrade) {
+            if group.cells.iter().any(|cell| std::ptr::eq(cell.as_ptr(), pair)) {
+                group.revision.set(group.revision.get().wrapping_add(1));
+            }
+        }
+    });
+}
+
 const GLOBAL_CACHE_SLOTS: usize = 512;
 
 struct GlobalCacheEntry {
@@ -141,7 +180,7 @@ fn captured_scope_length_collisions_leave_call_provenance_private() {
 
 pub(super) struct Closure {
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-    aot: std::cell::Cell<Option<base::aot::Plan>>,
+    aot: base::aot::AttachedPlan,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     accumulator: Option<Rc<base::aot::AccumulatorLoop>>,
     parameters: Value,
@@ -171,7 +210,7 @@ pub(super) enum Primitive {
 struct BundledCompiler {
     repl: bool,
     expansion: u64,
-    dependencies: Option<(u64, u64)>,
+    dependencies: Option<CompilerDependencies>,
 }
 
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -211,7 +250,8 @@ pub(super) struct Evaluator {
     printer_seen: Option<(std::collections::HashSet<*const super::Pair>, Value, Value)>,
     expansion_revision: u64,
     bundled_compiler: Option<BundledCompiler>,
-    trusted_bundled_dependencies: Option<(u64, u64)>,
+    trusted_bundled_dependencies: Option<CompilerDependencies>,
+    private_sources: Rc<PrivateSources>,
     // This provenance is intentionally not serialized into startup images.
     trusted_printer_image: bool,
     #[cfg(rbel_startup_images)]
@@ -566,8 +606,8 @@ impl Evaluator {
         })
     }
 
-    fn compiler_dependencies(&self) -> (u64, u64) {
-        (self.syntax_revision, self.globals.revision)
+    fn compiler_dependencies(&self) -> CompilerDependencies {
+        (self.syntax_revision, self.globals.revision, self.private_sources.revision.get())
     }
 
     // Only call immediately after attaching an authentic bundled embedded image.
@@ -626,7 +666,10 @@ impl Evaluator {
         // Reattaching after a shared syntax edit must expire the same
         // trusted image plans as an edit made through this evaluator.
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-        if self.trusted_bundled_dependencies_current() && !self.library_definitions_current() {
+        if self.trusted_bundled_dependencies.is_some_and(|(local, globals, _)|
+            local == self.syntax_revision && globals == self.globals.revision)
+            && !self.library_definitions_current()
+        {
             self.syntax_revision += 1;
         }
         #[cfg(rbel_startup_images)]
