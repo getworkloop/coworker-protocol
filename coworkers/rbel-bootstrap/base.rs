@@ -2616,6 +2616,14 @@ impl Evaluator {
                         }
                     }
                     #[cfg(rbel_startup_images)]
+                    if let [items] = arguments.as_slice() {
+                        if let Some(result) = aot::RightInsertion::execute(self, &closure, items, machine.depth) {
+                            machine.recycle_operands(arguments);
+                            step = Step::Done(result);
+                            continue;
+                        }
+                    }
+                    #[cfg(rbel_startup_images)]
                     if let Some(plan) = &self.fixed_quasiquote {
                         if Rc::ptr_eq(&closure, &plan.expander)
                             && machine.depth < 1700

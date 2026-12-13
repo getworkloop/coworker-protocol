@@ -7201,3 +7201,59 @@ aliases on the M4. Compare the repaired batch on the Studio against
 #221 in isolation. Expect at least 10% on the full response. Rerun M4
 verification including the earlier failure cases, with the same
 screen, confirmation, full suite, frozen reference and CI checks.
+
+### December 12. Merge the guarded procedures and measure again
+
+[PR #222](https://github.com/getworkloop/coworker-protocol/pull/222)
+merged as 305a843f with tree 5def5186, identical to the approved
+a20927c7. The new helper check matched the control in 94 histories.
+All three short cases cleared ten-pair repeats on the M4. The full
+response passed the 5.30% floor with 16.70% in screening and 16.16%
+in confirmation, ten of ten wins and 18.850 ms saved per decode.
+The public notification gained 12.87%. All 115 targets were retained.
+The full correctness run took 88.52 s (+3.35%). A 104.5 ns first-row
+lookup loss against #213 did not persist over 8,000 public calls.
+All 21 caller replays cleared both references. CI, native and Wasm
+passed including the complete checked Wasm response.
+
+Reuse the matching suite and rebuild clean merged main. The new
+five-sample M4 median is 100.706167 ms (98.554084–101.388667) with
+the schema and 97.344 ms plain. The 100 ms checkpoint remains open.
+A separate checked profile of 41 calls gave the dispatch loop 361
+of 1,419 exclusive samples. Three allocation and release functions
+had 253 more. These include the whole call, without counting child
+time again. [Measurements and probes](results/json-callbacks-222/README.md).
+
+### December 12. Keep callback projections and reversal in compiled code
+
+The traversal worker will test the repaired expression-only callback
+and a separately removable linear compilation of recursive right
+insertion. Keep identity of input elements and output tails, fresh
+containers, dynamic state, observer entry and the original cold
+branch. Verify pending work, aliases, cross-evaluator edits and errors.
+Remove 52,280 temporary pairs on the full input in an untimed check.
+The callback should chiefly help the traversal of a prepared value.
+A previous Studio trial showed a strong conversion change but missed
+its noise-adjusted floor on the full response. Repeat both individual
+changes and their combination against clean #222. Expect ≥10% from
+the combination on the full response, with little change on one field.
+
+The compiler worker will test a stack of shared slots across nested
+operands with suspended calls. The dispatch worker will check general
+unary projections and private conditional expansion. Use the original
+schema-checked public full response as primary, normal-build Studio
+discovery only, and one coordinator-owned M4 PGO acceptance queue.
+Retain all controls, the frozen #213 baseline and the previous rules
+for preflight, noise, confirmation, rechecks, parity and CI.
+
+The combined runtime saved 19.6665 ms (13.14%) on the Studio,
+five wins in five pairs. Callbacks alone gained 11.73% and reversal
+alone 2.35%. Reversal also gained 2.45% on top of callbacks.
+Both were positive in all five direct pairs. The 601 matched
+records, 48 examples and 180 additional histories passed. Retain
+both changes. Add the last three direct tests. Require ≥10% expected
+gain on the full checked response. Screen against a calibrated floor
+of at least 2%, four of five wins and eight of ten fresh pairs with
+swapped paths, group size one. Recheck all 130 cases and prior targets
+against current and frozen references. Compare real callers, effects,
+errors, suffix identity and rebound readers in native and Wasm.

@@ -1,0 +1,3 @@
+variant	tree	standard_sha256	tests	changes_in_order
+guard	6ab0a5a3e9aec0e37e3b6da5de50a87043982b56	537ea3a7dd3af529f08c58ba363399b6a16b1e060a392797dcc1e7d2eca09a08	48	procedure-on-04f161c.patch, indexed-after-procedure-on-04f161c.patch, through-after-procedure.patch, fresh-after-through.patch, short-after-fresh.patch, fix3.patch
+project	fe920bd61ec8419ca14a9b3d5c90a5f61fab1023	3afe14ee9b06425ee16f03d2e840fc4082a179a6a505a549eef19d789d519c9d	56	procedure-on-04f161c.patch, indexed-after-procedure-on-04f161c.patch, through-after-procedure.patch, fresh-after-through.patch, short-after-fresh.patch, fix3.patch, projection4-clean-through.patch

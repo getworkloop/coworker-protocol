@@ -5,6 +5,12 @@ mod accumulator;
 pub(in super::super) use accumulator::AccumulatorLoop;
 
 #[cfg(rbel_startup_images)]
+#[path = "right_insertion.rs"]
+mod right_insertion;
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) use right_insertion::RightInsertion;
+
+#[cfg(rbel_startup_images)]
 #[path = "private_case.rs"]
 mod private_case;
 #[cfg(rbel_startup_images)]
@@ -301,6 +307,13 @@ fn fold_helpers_ready(e: &Evaluator, uses_default: bool) -> Option<()> {
         { return None; }
     }
 
+    warm_template(e, "bootstrap-apply-form")?;
+    if uses_default { warm_template(e, "bootstrap-or-form")?; }
+    Some(())
+}
+
+#[cfg(rbel_startup_images)]
+fn warm_template(e: &Evaluator, name: &str) -> Option<()> {
     // The authenticated bootstrap templates consist of binary joins,
     // variable holes and quoted leaves. Only the leaves expand macros.
     fn template(form: &Value, quote: &Value, revision: u64, fuel: &mut usize) -> Option<()> {
@@ -332,17 +345,129 @@ fn fold_helpers_ready(e: &Evaluator, uses_default: bool) -> Option<()> {
             && [&call.left, &call.right].iter().all(|operand|
                 operand.nested.as_ref().is_none_or(|child| joins_ready(child, revision)))
     }
-    let check = |name| {
-        let closure = helper(name)?;
-        let compiled = closure.program.get().filter(|p| p.revision == e.syntax_revision);
-        if let Some(program) = compiled {
-            let super::ControlForm::Template { call, .. } = &program.form else { return None };
-            if !joins_ready(call, e.expansion_revision) { return None; }
+    let Value::Closure(closure) = e.globals.get(name)? else { return None };
+    let compiled = closure.program.get().filter(|p| p.revision == e.syntax_revision);
+    if let Some(program) = compiled {
+        let super::ControlForm::Template { call, .. } = &program.form else { return None };
+        if !joins_ready(call, e.expansion_revision) { return None; }
+    }
+    template(&closure.body, e.globals.get("quote")?, e.expansion_revision, &mut 64)
+}
+
+#[cfg(rbel_startup_images)]
+const PROJECTION_SITES: &[(&str, &[&str])] = &[
+    ("applylit", &["dddadda", "dddaddda", "dddadddadddadadda",
+                   "dddadddadddddadadda", "dddadddaddddddaddda"]),
+    ("rbel/builtin-applylit", &["ddda", "dddadddadddadddddaa", "dddadddadddadddddaadda"]),
+    ("okparms", &["", "dddddddddada"]),
+    ("all", &[""]),
+    ("begins", &["dda", "ddda"]),
+    ("caris", &["dda"]),
+    ("bootstrap-and", &["", "dddddadaddadda"]),
+    ("future-frame", &["dadda"]),
+    ("bootstrap-case-thunks", &[""]),
+    ("bootstrap-case-select", &[""]),
+];
+
+#[cfg(rbel_startup_images)]
+const PROJECTION_TEMPLATES: &[&str] = &[
+    "bootstrap-or-form", "bootstrap-case-value", "bootstrap-case-tail",
+    "bootstrap-case-arm", "bootstrap-case-function", "bootstrap-thunk-form",
+];
+
+// Some validators are ordinary VM functions with no native plan. Their
+// parameters and bodies must be included in the existing compiled-write
+// guard. Check only while sealing the authenticated, finite startup image.
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn projection_sources_protected(e: &Evaluator) -> Option<Rc<super::Closure>> {
+    if !(e.direct_scope && e.image_let.is_some() && canonical_private_if_and_quote(e)
+        && PROJECTION_SITES.iter().map(|&(name, _)| name)
+            .chain(PROJECTION_TEMPLATES.iter().copied())
+            .all(|name| matches!(e.globals.get(name),
+                Some(Value::Closure(helper)) if protected_closure_source(helper))))
+    { return None; }
+    let Value::Closure(quote) = super::super::library::Library::private_static_macro_target(
+        &e.globals, "quote", "bootstrap-expand-quote",
+    )? else { return None };
+    Some(quote)
+}
+
+// A pending operand can enter the private literal validator even for a
+// closure with plain parameters. Missing one of its expansions is observable
+// after a later edit in another evaluator. Check the canonical route before
+// eliminating it, including the case and or templates it constructs.
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn projection_control_ready(e: &Evaluator, original_quote: &Rc<super::Closure>) -> Option<()> {
+    let (revision, resolved) = &e.primitive_resolution;
+    if *revision != e.expansion_revision
+        || !matches!(resolved.get("join"), Some(Value::Primitive(Primitive::Join)))
+        || !matches!(resolved.get("cdr"), Some(Value::Primitive(Primitive::Cdr)))
+    { return None; }
+    let Value::Closure(quote) = resolved.get("bootstrap-expand-quote")? else { return None };
+    if !Rc::ptr_eq(quote, original_quote) { return None; }
+    // These names are called directly in the private helpers. A
+    // successful image let also skips its primitive descriptor. An
+    // absent resolution stays absent, while a displaced one must replay.
+    for (name, expected) in [("type", Primitive::Type), ("id", Primitive::Id), ("car", Primitive::Car)] {
+        if resolved.get(name).is_some_and(|actual|
+            !matches!(actual, Value::Primitive(primitive) if *primitive == expected)) {
+            return None;
         }
-        template(&closure.body, e.globals.get("quote")?, e.expansion_revision, &mut 64)
+    }
+    for name in ["host-expand-pattern-fn", "bootstrap-expand-if", "bootstrap-expand-let"] {
+        let expected = e.globals.get(name)?;
+        let Value::Closure(helper) = expected else { return None };
+        match resolved.get(name) {
+            Some(actual) if identical(actual, expected) => {}
+            None if name == "bootstrap-expand-let" && e.image_let.is_some() => {}
+            _ => return None,
+        }
+        helper.aot.for_evaluator(e)?;
+    }
+    ordinary_macro_transformer(e.globals.get("or")?)?.aot.for_evaluator(e)?;
+    for name in ["ev", "mev", "evcall", "evcall2", "rbel/reference-evcall2", "vref",
+                 "rbel/source-frame", "applym", "rbel/reference-canonical-applym",
+                 "rbel/source-fn-handler", "applyf", "applylit", "applyclo"] {
+        let Value::Closure(helper) = e.globals.get(name)? else { return None };
+        helper.aot.for_evaluator(e)?;
+    }
+
+    // The other branches of applylit handle locations, concurrent runs
+    // and extension dispatch. None can occur on the selected path.
+    let ready = |target: &Value, path: &str| {
+        let Value::Closure(owner) = target else { return None };
+        let Value::Pair(site) = literal_at(owner.body.clone(), path)? else { return None };
+        let Value::Symbol(operator) = &site.borrow().0 else { return None };
+        let cache = site.host_expansion.borrow();
+        let entry = cache.as_ref()?;
+        if !site.stable_expansion_shape.get() || entry.revision != e.expansion_revision
+            || !identical(&entry.callable, e.globals.get(operator)?)
+        { return None; }
+        match (&entry.immediate_call, operator.as_ref()) {
+            (None, "if" | "fn" | "let") => Some(()),
+            (Some(call), "quote") => {
+                // Even a non-template quote can take try_immediate_expansion
+                // during argument preparation and fill a previously cold target.
+                if call.name.as_ref() != "cdr" || call.target.get() != Some(Primitive::Cdr) {
+                    return None;
+                }
+                let [_, operand] = fixed_fields(&Value::Pair(site.clone()))?;
+                let Value::Pair(literal) = &call.operand else { return None };
+                let literal = literal.borrow();
+                (named(&literal.0, "lit") && identical(&literal.1, &operand)).then_some(())
+            }
+            _ => None,
+        }
     };
-    check("bootstrap-apply-form")?;
-    if uses_default { check("bootstrap-or-form")?; }
+    for &(name, paths) in PROJECTION_SITES {
+        let target = e.globals.get(name)?;
+        for path in paths { ready(target, path)?; }
+    }
+    let Value::Pair(handler) = live_association(&symbol("quote"), e.globals.get("forms")?.clone())? else { return None };
+    ready(&handler.borrow().1, "")?;
+    for &name in PROJECTION_TEMPLATES {
+        warm_template(e, name)?;
+    }
     Some(())
 }
 

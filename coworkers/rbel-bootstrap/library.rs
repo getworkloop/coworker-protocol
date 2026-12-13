@@ -81,10 +81,14 @@ pub(super) struct Library {
     #[cfg(rbel_startup_images)]
     pub(super) expansion_history: Option<base::ExpansionHistory>,
     pub(super) scan: Option<Scan>,
+    #[cfg(rbel_startup_images)]
+    pub(super) insertions: Vec<base::aot::RightInsertion>,
     #[cfg(test)]
     scan_hits: usize,
     regions: closure_regions::Regions,
     compiled_writes: u64,
+    #[cfg(rbel_startup_images)]
+    projection_seal: Option<(u64, Rc<Closure>)>,
     local_edit: Option<LocalEdit>,
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
     all: LibraryGuard,
@@ -151,7 +155,15 @@ impl Library {
         };
     }
 
+    #[cfg(rbel_startup_images)]
+    pub(super) fn seal_projection_sources(&mut self, quote: Rc<Closure>) {
+        self.projection_seal = Some((COMPILED_WRITES.get(), quote));
+    }
+
     pub(super) fn preserve_comparison_registry(&mut self, previous: &Self) {
+        // Reattaching the compiler cannot authenticate an edited validator.
+        #[cfg(rbel_startup_images)]
+        { self.projection_seal = previous.projection_seal.clone(); }
         if previous.comparison_registry_initialized {
             // Only successful reattachment after exactly the two local writes
             // can recover the library. Any other protected write blocks it.
@@ -160,6 +172,8 @@ impl Library {
             {
                 self.compiled_writes = previous.compiled_writes;
             }
+            #[cfg(rbel_startup_images)]
+            { self.insertions = previous.insertions.clone(); }
             self.comparison_registry = previous.comparison_registry.clone();
             self.comparison_registry_initialized = true;
         }

@@ -1,0 +1,13 @@
+reference	trial	comparison	workload	A_ms	B_ms	paired_saving_ms	paired_gain_pct	wins
+through	lazy	probe/noise	codex-thread-start-decode	150.173625	150.507417	-1.357458	-0.90393	2
+through	lazy	probe/trial	codex-thread-start-decode	150.893041	138.518084	11.728667	7.76038	5
+through	lazy	micro	json-decode-empty-object	0.437813	0.464301	-0.028014	-6.39862	0
+through	lazy	micro	json-decode-empty-object-schema	1.120687	1.150708	-0.0294	-2.5735	0
+through	lazy	micro	json-decode-one-field	3.652779	3.611462	0.039784	1.09137	5
+through	lazy	micro	json-decode-one-field-object-schema	4.047887	4.009937	0.029492	0.7301	5
+through	lazy	micro	json-decode-one-field-property-schema	4.945904	4.899583	0.038187	0.77289	5
+through	lazy	micro	json-decode-string-1	1.043225	0.779312	0.267579	25.68072	5
+through	lazy	micro	json-decode-string-8	1.054154	0.794833	0.265575	24.86569	5
+through	lazy	micro	json-decode-true	1.005696	1.132596	-0.120646	-11.83123	0
+through	lazy	micro	json-decode-true-boolean-schema	1.411425	1.525525	-0.115512	-8.29046	0
+through	lazy	notification	json-decode-notification	8.084458	6.933625	1.118499	13.83518	5

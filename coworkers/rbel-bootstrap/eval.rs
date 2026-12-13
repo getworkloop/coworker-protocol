@@ -630,8 +630,12 @@ impl Evaluator {
                 base::aot::install_function_macro_route(self);
                 base::aot::install_public_function_constructor(self);
                 self.direct_scope = base::aot::certify_direct_scope(self);
+                if let Some(quote) = base::aot::projection_sources_protected(self) {
+                    self.library.seal_projection_sources(quote);
+                }
                 base::aot::install_public_case_selection(self);
                 self.private_case = base::aot::PrivateCase::certify(self);
+                self.library.insertions = base::aot::RightInsertion::compile(self);
             }
         }
     }

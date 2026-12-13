@@ -1,0 +1,13 @@
+reference	trial	comparison	workload	A_ms	B_ms	paired_saving_ms	paired_gain_pct	wins
+through	reg2	probe/noise	codex-thread-start-decode	150.8135	148.660125	2.153375	1.42784	3
+through	reg2	probe/trial	codex-thread-start-decode	149.143833	147.040417	2.103416	1.41033	5
+through	reg2	micro	json-decode-empty-object	0.434091	0.43638	-0.002192	-0.50496	1
+through	reg2	micro	json-decode-empty-object-schema	1.126504	1.130829	-0.004129	-0.36166	2
+through	reg2	micro	json-decode-one-field	3.65445	3.618071	0.036387	0.99547	4
+through	reg2	micro	json-decode-one-field-object-schema	4.063888	4.037204	0.026684	0.65661	4
+through	reg2	micro	json-decode-one-field-property-schema	4.9474	4.952154	0.017388	0.35146	3
+through	reg2	micro	json-decode-string-1	1.047396	1.001796	0.044601	4.29408	5
+through	reg2	micro	json-decode-string-8	1.056004	1.0177	0.038304	3.62726	5
+through	reg2	micro	json-decode-true	1.003046	0.999029	-0.001717	-0.17389	2
+through	reg2	micro	json-decode-true-boolean-schema	1.404221	1.393667	-0.003596	-0.25869	1
+through	reg2	notification	json-decode-notification	8.119667	7.831041	0.274709	3.38325	5
