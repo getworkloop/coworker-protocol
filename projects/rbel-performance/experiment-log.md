@@ -7909,3 +7909,41 @@ and confirmation groups of three. Expect 8–10% on full, about 3% on
 one field and more than 50% on 32-item walks. Check accumulated lookup,
 append, predicates, multi-list map, integer comparison and random calls.
 Repeat all acceptance checks on this exact revision.
+
+## 2026-12-13 · Recheck public constructor resolution on #224
+
+On 7fc9e3b4, the three-pair M4 primary missed its 18.29% noise
+threshold. Keep [that failure](results/json-continuations-224/third-225/review.md).
+Seven pairs per primary group on the same revision gave a 2% floor,
+10.28% screening and 10.50% confirmation, winning every group. The
+full suite and CI passed. An additional shared-registry check then
+found the same error on def60fb2 and 7fc9e3b4. Withhold that candidate.
+The [fourth run](results/json-continuations-224/fourth-225/review.md) retains
+the original evidence, including 43 supplemental caller comparisons.
+The isolated end test added 15 ns against #213. Keep the full map and
+fold callers alongside the direct repeat.
+
+On ten paths a macro skipped the ordinary join resolution after a
+write. Cold calls could also omit car, id and type. A later peer edit
+could then change the selected primitive. The first repair fixed join
+but left 132 of 405 mixed histories different. Restore the real public
+preparations including unsuccessful compilations and cache eviction
+order. Check stale targets, proper operands and registry ownership
+before publishing any changes. With the full guard, both bases matched
+all 405 mixed histories, thirteen cache states and the original live
+results. The proposed runtime passed 261 focused checks. Another 34
+cases tested three write phases each, including malformed operands,
+errors, generated variables and compact data. The separate while and
+loop expansion remains outside this trial.
+
+On the Studio the intermediate repair in isolation moved full decode by
+−0.10% paired gain against #224. With the list changes the full response
+improved 9.57% over #224. Measure the final guard separately on that
+host. Use the M4 Max on AC for acceptance against clean #224 and frozen
+#213. Expect 8–11% on the complete response with schema, about 3% on
+one field and over 50% on the 32-cell walk. Check the original controls,
+integer and text workloads, captured pushes, append, public sorting,
+lookups, map and both folds. Precheck prior signals. Keep seven pairs
+per primary group. Require at least 2% and twice calibrated noise,
+four wins in five screening groups and eight in ten fresh swapped
+confirmation groups. Repeat all checks including CI on the new head.

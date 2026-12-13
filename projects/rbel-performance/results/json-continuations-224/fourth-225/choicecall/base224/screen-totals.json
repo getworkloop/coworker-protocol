@@ -1,0 +1,32 @@
+{
+  "repeat-branch-fallback": {
+    "call_count": 8000,
+    "main_ms": 1.48,
+    "material": false,
+    "paired_delta_ns": 88000.0,
+    "paired_delta_ns_per_call": 11.0,
+    "paired_delta_pct": 5.583756345177665,
+    "slower_pairs": 4,
+    "trial_ms": 1.512
+  },
+  "repeat-branch-lookup": {
+    "call_count": 1000,
+    "main_ms": 0.272,
+    "material": false,
+    "paired_delta_ns": 4000.0000000000005,
+    "paired_delta_ns_per_call": 4.0,
+    "paired_delta_pct": 1.486988847583643,
+    "slower_pairs": 3,
+    "trial_ms": 0.27399999999999997
+  },
+  "repeat-branch-return": {
+    "call_count": 8000,
+    "main_ms": 1.656,
+    "material": false,
+    "paired_delta_ns": 72000.0,
+    "paired_delta_ns_per_call": 9.0,
+    "paired_delta_pct": 4.455445544554456,
+    "slower_pairs": 3,
+    "trial_ms": 1.688
+  }
+}

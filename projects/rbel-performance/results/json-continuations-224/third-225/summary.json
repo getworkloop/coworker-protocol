@@ -1,0 +1,72 @@
+{
+  "base": "def60fb29ff2bc1619bc176a73989346b754afc2",
+  "commit": "7fc9e3b4fb3fc90942ece04dc189b33182e0f88b",
+  "tree": "70e24cc040083b7a5c76755b643fa3caf939ddda",
+  "policy": "material-v1",
+  "frozen_commit": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "thresholds": {
+    "codex-thread-start-decode": 18.29
+  },
+  "confirmation": {},
+  "screening": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.055067417,
+        "median": 0.04571825,
+        "min": 0.044890208
+      },
+      "candidate": {
+        "max": 0.050411791,
+        "median": 0.040811125,
+        "min": 0.040250041
+      },
+      "gain_pct": 11.524435068706318,
+      "group_size": 3,
+      "groups": 5,
+      "losses": 1,
+      "saving_seconds": 0.005242792,
+      "ties": 0,
+      "variation_pct": 11.524435068706318,
+      "wins": 4
+    }
+  },
+  "group_size": 3,
+  "native_sha256": "0ceb6671679953485ec17992184b9197faf54c5df5d2cd0dd00b07b7959bda8a",
+  "wasm_sha256": "dffce419ab8457c8f4264b16e917b630d04447013c5c91407c7f7d6a640a656d",
+  "native_checks": {
+    "ci": 6,
+    "cli": 35,
+    "disabled": 4,
+    "examples": 29,
+    "focused": 92,
+    "pty": 11
+  },
+  "wasm_checks": {
+    "arithmetic": 18,
+    "cli": 65,
+    "dispatch": 35,
+    "json": 12
+  },
+  "local_passed": false,
+  "blockers": [
+    "Primary timing gate failed"
+  ],
+  "local_sha256": "4f05671cd054521e387a6ffeb777df9adb7854c8165e9b1ff820e8ac39c19171",
+  "documents": {
+    "primary/noise.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "0ceb6671679953485ec17992184b9197faf54c5df5d2cd0dd00b07b7959bda8a",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "primary/screen.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "0ceb6671679953485ec17992184b9197faf54c5df5d2cd0dd00b07b7959bda8a",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "precheck_frozen/0/pairs.jsonl": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "0ceb6671679953485ec17992184b9197faf54c5df5d2cd0dd00b07b7959bda8a",
+      "document": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    }
+  }
+}

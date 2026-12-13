@@ -6821,7 +6821,13 @@ impl ConstructorSites {
             if !identical(&target, e.globals.get(key)?) { return None; }
             targets.push((symbol(key), target));
         }
-        if !matches!(lookup("cdr")?, Value::Primitive(Primitive::Cdr)) { return None; }
+        for (name, expected) in [("car", Primitive::Car), ("cdr", Primitive::Cdr),
+                                 ("id", Primitive::Id), ("type", Primitive::Type),
+                                 ("join", Primitive::Join)] {
+            if !matches!(lookup(name)?, Value::Primitive(actual) if actual == expected)
+                || !protected_macro_registry(registry.clone(), &[name])
+            { return None; }
+        }
         targets.push((symbol("cdr"), Value::Primitive(Primitive::Cdr)));
         // canonical_private_quote_source checked the exact three joins,
         // both literals, empty capture and protected source above.
@@ -6893,7 +6899,8 @@ impl ConstructorSites {
         Some(Self { sites, targets, quote_operator, quote_tag })
     }
 
-    fn publish(&self, e: &mut Evaluator, twice: bool, binding: bool) -> Option<()> {
+    fn publish(&self, e: &mut Evaluator, twice: bool, binding: bool, case: bool,
+        roots: &[Value], stack: &Value) -> Option<()> {
         let attached = |name| {
             let Value::Closure(c) = e.globals.get(name)? else { return None };
             c.aot.for_evaluator(e)
@@ -6907,11 +6914,41 @@ impl ConstructorSites {
             entry.syntax.stable_expansion_shape.get() && entry.syntax.host_expansion.borrow()
                 .as_ref().is_some_and(|c| c.revision == revision && identical(&c.callable, &entry.callable))
         };
-        if self.sites.iter().all(|entry| ready(entry) && (!entry.quote
+        // A shared registry edit need not change this owner's resolution
+        // revision. Do not cross a live cached substitution, including a
+        // narrower public region helper the ordinary call could reach.
+        let (at, bindings) = &e.primitive_resolution;
+        if *at == revision {
+            for (name, expected) in [("car", Primitive::Car), ("id", Primitive::Id),
+                                     ("type", Primitive::Type), ("join", Primitive::Join)] {
+                if bindings.get(name).is_some_and(|value|
+                    !matches!(value, Value::Primitive(actual) if *actual == expected))
+                { return None; }
+            }
+            for (key, expected) in &self.targets {
+                let Value::Symbol(name) = key else { return None; };
+                if bindings.get(name).is_some_and(|value| !identical(value, expected)) { return None; }
+            }
+        }
+        // The binding and fresh-name initializers use join even if all
+        // static controls are already warm. A lone bquote does not.
+        let join = if (binding || twice || case) && (*at != revision || !bindings.contains_key("join")) {
+            let key = symbol("join");
+            let row = live_association(&key, e.globals.get("bootstrap-primitives")?.clone())?;
+            if !matches!(cdr(&row).ok()?, Value::Primitive(Primitive::Join)) { return None; }
+            Some(key)
+        } else { None };
+        let warm = self.sites.iter().all(|entry| ready(entry) && (!entry.quote
             || entry.syntax.host_expansion.borrow().as_ref().and_then(|c| c.immediate_call.as_ref())
-                .is_some_and(|call| call.target.get() == Some(Primitive::Cdr))))
-        { return Some(()); }
+                .is_some_and(|call| call.target.get() == Some(Primitive::Cdr))));
         e.with_expansion_history(|e| {
+            e.prepare_constructor_roots(roots, stack)?;
+            if let Some(key) = join {
+                if !matches!(e.resolve_primitive(&key)?, Value::Primitive(Primitive::Join)) {
+                    return None;
+                }
+            }
+            if warm { return Some(()); }
             for (key, expected) in &self.targets {
                 if !identical(&e.resolve_primitive(key)?, expected) { return None; }
             }
@@ -6948,6 +6985,82 @@ impl ConstructorSites {
     }
 }
 
+// Rebuild the closures visited by the verified binding and backquote
+// forms, retaining the original parameters, captures and body identities.
+// Their public compiler runs before the first evaluation. A cached plan
+// on a later revision, including a negative plan, skips that lookup.
+#[cfg(rbel_startup_images)]
+fn constructor_roots(e: &Evaluator, args: &[Value], binding: bool, twice: bool, case: bool) -> Option<Vec<Value>> {
+    let [target, operands, _, _, _, _] = args else { return None; };
+    if super::contains_compact_candidate(operands) { return None; }
+    bounded_operand_spine(operands.clone())?;
+    let [_, _, _, params, body] = fixed_fields(target)?;
+    let mut roots = Vec::new();
+    let closure = |lexical, params, body| {
+        list([symbol("lit"), symbol("clo"), lexical, params, body])
+    };
+    let capture = |key: &str, value, tail| Value::pair(Value::pair(symbol(key), value), tail);
+    let proper = bounded_operand_spine(params).filter(|names|
+        names.iter().all(|name| matches!(name, Value::Symbol(_))));
+    if proper.is_some() { roots.push(target.clone()); }
+    let helper = |name| e.constructor_helper(name);
+    let mut continuation = None;
+    if binding || twice {
+        let binding_args = if binding { operands.clone() } else { cdr(&body).ok()? };
+        let variables = car(&binding_args).ok()?;
+        let variable = helper("variable")?;
+        let [_, _, environment, _, reducer] = fixed_fields(&helper("cor")?)?;
+        let [reduce, callback, _] = fixed_fields(&reducer)?;
+        let [operator, parameters, form] = fixed_fields(&callback)?;
+        if !named(&reduce, "reduce") || !named(&operator, "fn") { return None; }
+        let fs = list([variable.clone(), helper("atom")?]);
+        roots.push(closure(capture("fs", fs, environment), parameters, form));
+        roots.push(variable);
+        if matches!(variables, Value::Symbol(_)) {
+            roots.push(helper("literal")?);
+        } else if !e.binding_template.as_ref()?.binding_name(&variables) {
+            let [_, _, _, _, branch] = fixed_fields(&e.binding_template.as_ref()?.target)?;
+            let [_, _, _, parallel] = fixed_fields(&branch)?;
+            let [_, with] = fixed_fields(&parallel)?;
+            let [_, bindings, _] = fixed_fields(&with)?;
+            let [_, fuse] = fixed_fields(&bindings)?;
+            let [_, callback, _] = fixed_fields(&fuse)?;
+            let [_, parameters, form] = fixed_fields(&callback)?;
+            let captures = capture("v", variables.clone(), Value::Nil);
+            let captures = capture("body", cdr(&binding_args).ok()?, captures);
+            roots.push(closure(captures, parameters, form));
+            if twice {
+                let [_, _, quoted] = fixed_fields(&body)?;
+                let [_, _, _, mut params, _] = fixed_fields(target)?;
+                let mut values = operands.clone();
+                let mut captured = Value::Nil;
+                for _ in 0..32 {
+                    let Value::Pair(cell) = &params else { break; };
+                    let (name, rest) = cell.borrow().clone();
+                    let Value::Symbol(name) = name else { return None; };
+                    captured = capture(&name, car(&values).ok()?, captured);
+                    values = cdr(&values).ok()?;
+                    params = rest;
+                }
+                match params {
+                    Value::Symbol(name) => captured = capture(&name, values, captured),
+                    Value::Nil if matches!(values, Value::Nil) => {}
+                    _ => return None,
+                }
+                // With constructs a fresh formal spine. Do not mark the
+                // caller's original variable list as that spine.
+                let formals = list(bounded_operand_spine(variables)?);
+                continuation = Some(closure(captured, formals, quoted));
+            }
+        }
+    }
+    if case { roots.push(helper("uvar")?); }
+    roots.push(helper("spa")?);
+    if twice { roots.push(helper("uvar")?); }
+    roots.extend(continuation);
+    Some(roots)
+}
+
 #[cfg(rbel_startup_images)]
 fn publish_constructor_quotes(e: &mut Evaluator, args: &[Value]) -> Option<()> {
     if !e.private_controls_current() || !e.stable_embedded_printer_spelling()
@@ -6960,7 +7073,10 @@ fn publish_constructor_quotes(e: &mut Evaluator, args: &[Value]) -> Option<()> {
     let template = e.binding_template.as_ref()?;
     let binding = identical(&template.target, &args[0]);
     let plan = template.controls.clone()?;
-    plan.publish(e, quotes[1].is_some(), binding)
+    let case = template.case.as_ref().is_some_and(|case| identical(&case.target, &args[0]));
+    let twice = quotes[1].is_some();
+    let roots = constructor_roots(e, args, binding, twice, case)?;
+    plan.publish(e, twice, binding, case, &roots, &args[3])
 }
 
 fn try_dispatch_applyf(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
@@ -8430,6 +8546,116 @@ impl SourceTemplate {
 fn source_template_address(value: &Value) -> Option<usize> {
     let Value::Pair(pair) = value else { return None };
     Some(Rc::as_ptr(pair) as usize)
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod constructor_resolution_tests {
+    use super::*;
+
+    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+
+    fn inputs(e: &Evaluator, name: &str, text: &str) -> [Value; 6] {
+        let globe = e.globals["rbel/printer-globe"].clone();
+        let descriptor = super::super::super::value_for(&symbol(name), globe).unwrap();
+        let [_, _, target] = fixed_fields(&descriptor).unwrap();
+        [target, read(text), Value::Nil, Value::Nil, Value::Nil,
+         list([Value::Nil, e.globals["globe"].clone()])]
+    }
+
+    #[test]
+    fn constructor_resolutions_match_the_ordinary_public_call() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for (name, operands) in [
+            ("letu", "(v x)"), ("letu", "((a b) x)"), ("letu", "(v)"),
+            ("case", "(value a first b second default)"), ("case", "(value a first)"),
+            ("case", "(value default)"), ("case", "(value)"),
+            ("zap", "(append (cdr cell) (quote (tail)))"),
+            ("bind", "(lock t body)"), ("atomic", "(body)"), ("atomic", "nil"),
+            ("push", "(insertion cell)"), ("pull", "(removal cell comparison)"),
+            ("from", "(name body)"), ("to", "(name body)"), ("withfile", "(stream name in body)"),
+            ("accum", "(collect body)"), ("poll", "(expr predicate)"),
+            ("drain", "(expr)"), ("drain", "(expr predicate)"), ("rfn", "(recur (x) result)"),
+        ] {
+            let history = |ordinary: bool, warm: bool| {
+                let mut e = Evaluator::for_stdin_document().unwrap();
+                if ordinary { e.binding_template = None; }
+                let args = inputs(&e, name, operands);
+                if warm { for _ in 0..2 { e.runtime_call("applyf", args.to_vec()).unwrap(); } }
+                let mut events = Vec::new();
+                for write in [true, false, false, true] {
+                    if write { e.runtime_call("xar", vec![read("(data)"), symbol("written")]).unwrap(); }
+                    e.runtime_call("applyf", args.to_vec()).unwrap();
+                    let (at, targets) = &e.primitive_resolution;
+                    events.push(targets.keys().filter(|_| *at == e.expansion_revision)
+                        .cloned().collect::<std::collections::BTreeSet<_>>());
+                }
+                events
+            };
+            for warm in [false, true] {
+                assert_eq!(history(true, warm), history(false, warm), "{name} {operands} warm={warm}");
+            }
+        }
+    }
+
+    #[test]
+    fn constructor_publication_retains_real_results_after_a_peer_registry_edit() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for (name, operands) in [("push", "(x cell)"), ("atomic", "(body)"), ("case", "(x default)")] {
+            let run = |ordinary: bool, warm: bool| {
+                let mut e = Evaluator::for_stdin_document().unwrap();
+                if ordinary { e.binding_template = None; }
+                let mut peer = Evaluator::for_stdin_document().unwrap();
+                let args = inputs(&e, name, operands);
+                if warm { e.runtime_call("applyf", args.to_vec()).unwrap(); }
+                e.runtime_call("xar", vec![read("(data)"), symbol("written")]).unwrap();
+                e.runtime_call("applyf", args.to_vec()).unwrap();
+                let revision = e.expansion_revision;
+                let registry = e.globals["bootstrap-primitives"].clone();
+                for (key, alternate) in [("join", Primitive::Id), ("car", Primitive::Cdr),
+                                         ("id", Primitive::Join), ("type", Primitive::Car)] {
+                    let row = live_association(&symbol(key), registry.clone()).unwrap();
+                    peer.runtime_call("xdr", vec![row, Value::Primitive(alternate)]).unwrap();
+                }
+                assert_eq!(revision, e.expansion_revision);
+                ["((lit prim join) (lit . held) nil)", "((lit prim car) (lit . held))",
+                 "((lit prim id) (lit . held) nil)", "((lit prim type) (lit . held))"]
+                    .map(|form| e.runtime_form(read(form)).unwrap())
+            };
+            for warm in [false, true] {
+                let expected = run(true, warm);
+                let actual = run(false, warm);
+                for (x, y) in actual.iter().zip(&expected) {
+                    assert!(same_syntax(x, y), "{name} warm={warm}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn constructor_rejects_live_substitutions_without_publishing() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let args = inputs(&e, "push", "(new cell)");
+        e.runtime_call("xar", vec![read("(before)"), symbol("after")]).unwrap();
+        assert!(try_binding_template(&mut e, &args).is_some());
+        let revision = e.expansion_revision;
+        for name in ["join", "car", "cdr", "id", "type", "bootstrap-expand-if"] {
+            let other = symbol("other");
+            e.primitive_resolution = (revision, Default::default());
+            e.primitive_resolution.1.insert(Rc::from(name), other.clone());
+            assert!(publish_constructor_quotes(&mut e, &args).is_none(), "{name}");
+            assert_eq!(e.primitive_resolution.1.len(), 1);
+            assert!(identical(&e.primitive_resolution.1[name], &other));
+        }
+        e.primitive_resolution = (revision, Default::default());
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let row = live_association(&symbol("join"), e.globals["bootstrap-primitives"].clone()).unwrap();
+        peer.runtime_call("xdr", vec![row, Value::Primitive(Primitive::Id)]).unwrap();
+        assert!(try_binding_template(&mut e, &args).is_none());
+        assert!(publish_constructor_quotes(&mut e, &args).is_none());
+        assert!(e.primitive_resolution.1.is_empty());
+        assert!(matches!(e.runtime_form(read("((lit prim join) (lit . held) nil)")).unwrap(), Value::Nil));
+    }
 }
 
 #[cfg(all(test, rbel_startup_images))]

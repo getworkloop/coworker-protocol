@@ -458,6 +458,29 @@ fn region_stack(stack: Value, marker: &Value, source_mark: &Value) -> Option<u8>
 
 impl Evaluator {
     #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn constructor_helper(&self, name: &str) -> Option<Value> {
+        self.library.binding_template.expected.get(name).cloned()
+    }
+
+    // A cold public plan can resolve private primitives even if the
+    // eventual closure is rejected. Use the public planner itself so its
+    // dependency watches, insertion order and evictions stay identical.
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn prepare_constructor_roots(&mut self, roots: &[Value], stack: &Value) -> Option<()> {
+        let globe = self.globals.get("globe")?.clone();
+        if !self.region_sources_current() || !self.trusted_bundled_dependencies_current()
+            || !self.library.all.matches(&globe) || !self.library.binding_template.matches(&globe)
+        { return None; }
+        let shadows = region_stack(stack.clone(), &self.globals["smark"], &self.globals["rbel/source-mark"])?;
+        for root in roots {
+            // Only planning is requested. The public body can have no
+            // region and still install its ordinary negative cache entry.
+            let _ = self.prepare_public_root(root, &globe, shadows, None);
+        }
+        Some(())
+    }
+
+    #[cfg(rbel_startup_images)]
     pub(in crate::eval) fn binding_template_allowed(&mut self, stack: &Value, globe: &Value, from_source: bool) -> bool {
         let current = self.library_definitions_current() && self.private_controls_current()
             && self.stable_printer_spelling() && identical(globe, &self.globals["globe"]);
