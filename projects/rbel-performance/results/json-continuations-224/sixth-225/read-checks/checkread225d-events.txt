@@ -1,0 +1,14 @@
+error[E0521]: borrowed data escapes outside of closure
+     --> coworkers/rbel-bootstrap/aot.rs:11713:45
+      |
+11709 |     let read=|text| crate::Reader::new(text).read_one().unwrap();
+      |         ---- `read` declared here, outside of the closure body
+11710 |     let run=|pre:&str, enabled:bool| {
+      |              --- `pre` is only valid in the closure body
+...
+11713 |         if !pre.is_empty() { e.evaluate_bel(read(pre)).unwrap(); }
+      |                                             ^^^^^^^^^ `pre` escapes the closure body here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0521`.

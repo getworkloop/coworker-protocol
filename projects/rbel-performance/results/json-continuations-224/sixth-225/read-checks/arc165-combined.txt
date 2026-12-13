@@ -1,0 +1,310 @@
+running 13 tests
+test eval::base::aot::constructor_storage_tests::constructor_rejects_shared_observed_and_changed_wrapper_cells ... ok
+test eval::base::aot::constructor_storage_tests::constructor_retained_quote_resets_pending_target_and_rolls_back ... ok
+test eval::base::aot::direct_control_liveness::private_control_retains_lexical_bindings_lazy_branches_and_test_failures ... ok
+test eval::base::aot::direct_control_liveness::private_function_reuses_only_exclusive_wrappers_and_always_captures_again ... ok
+test eval::base::aot::direct_control_tests::direct_controls_follow_lexical_shadow_and_generic_parameter_patterns ... ok
+test eval::base::aot::direct_control_tests::direct_controls_keep_live_expander_lookup_across_registry_edits ... ok
+test eval::base::aot::tests::simple_host_fn_plan_attaches_before_and_after_repl_with_exact_source ... ok
+test eval::base::aot::tests::simple_host_fn_plan_cannot_reattach_with_replaced_compiled_dependencies ... ok
+test eval::base::aot::tests::simple_host_fn_plan_declines_before_effectful_complex_helpers ... ok
+test eval::base::aot::tests::simple_host_fn_plan_declines_complex_opaque_and_bounded_inputs_without_mutation ... ok
+test eval::base::aot::tests::simple_host_fn_plan_declines_live_if_and_registry_on_reattachment ... ok
+test eval::base::aot::tests::simple_host_fn_plan_preserves_original_identity_and_fresh_spines ... ok
+test eval::base::compact_paths::compact_paths_225 ... COMPACT225 read-text-single-byte writes=12 map_scans=0 entries={"-": 28, "cons": 2, "keep": 1, "no": 7, "rdc": 2, "reduce": 4, "rev": 1}
+COMPACT225 read-text-single-byte calls visits unary char complete cells alias repeated repeats sameEpoch sameVisits unaliased sameCells sameLinks unaliased clear clearEpoch clearCells
+COMPACT225 read-text-single-byte all [54, 2960, 3, 995, 28, 994, 0, 25, 945, 10, 470, 470, 25, 945, 945, 54, 470, 945]
+COMPACT225 read-text-single-byte $/bound [23, 484, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 0, 0]
+COMPACT225 read-text-single-byte $/full [5, 588, 0, 188, 4, 188, 0, 4, 188, 3, 141, 141, 4, 188, 188, 5, 141, 188]
+COMPACT225 read-text-single-byte anon/bound [26, 1888, 0, 807, 24, 806, 0, 21, 757, 7, 329, 329, 21, 757, 757, 26, 329, 757]
+warning: std/json/schema/any-value was first assigned in stdlib/json/schema.rbel.md:30 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:30
+warning: std/json/schema/schema-value was first assigned in stdlib/json/schema.rbel.md:32 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:32
+warning: std/json/schema/type was first assigned in stdlib/json/schema.rbel.md:43 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:43
+warning: std/json/schema/types/boolean was first assigned in stdlib/json/schema.rbel.md:59 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:59
+warning: std/json/schema/types/string was first assigned in stdlib/json/schema.rbel.md:71 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:71
+warning: std/json/schema/types/number was first assigned in stdlib/json/schema.rbel.md:83 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:83
+warning: std/json/schema/types/integer was first assigned in stdlib/json/schema.rbel.md:95 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:95
+warning: std/json/schema/types/null was first assigned in stdlib/json/schema.rbel.md:107 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:107
+warning: std/json/schema/types/array was first assigned in stdlib/json/schema.rbel.md:122 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:122
+warning: std/json/schema/items was first assigned in stdlib/json/schema.rbel.md:125 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:125
+warning: std/json/schema/prefix-items was first assigned in stdlib/json/schema.rbel.md:142 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:142
+warning: std/json/schema/reject-items was first assigned in stdlib/json/schema.rbel.md:162 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:162
+warning: std/json/schema/types/object was first assigned in stdlib/json/schema.rbel.md:184 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:184
+warning: std/json/schema/property was first assigned in stdlib/json/schema.rbel.md:187 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:187
+warning: std/json/schema/reject-property was first assigned in stdlib/json/schema.rbel.md:190 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:190
+warning: std/json/schema/properties was first assigned in stdlib/json/schema.rbel.md:193 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:193
+warning: std/json/schema/enum was first assigned in stdlib/json/schema.rbel.md:235 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:235
+warning: std/json/schema/const was first assigned in stdlib/json/schema.rbel.md:238 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:238
+warning: std/json/schema/minimum was first assigned in stdlib/json/schema.rbel.md:268 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:268
+warning: std/json/schema/maximum was first assigned in stdlib/json/schema.rbel.md:271 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:271
+warning: std/json/schema/exclusive-minimum was first assigned in stdlib/json/schema.rbel.md:294 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:294
+warning: std/json/schema/exclusive-maximum was first assigned in stdlib/json/schema.rbel.md:297 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:297
+warning: std/json/schema/multiple-of was first assigned in stdlib/json/schema.rbel.md:311 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:311
+warning: std/json/schema/min-length was first assigned in stdlib/json/schema.rbel.md:327 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:327
+warning: std/json/schema/max-length was first assigned in stdlib/json/schema.rbel.md:330 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:330
+warning: std/json/schema/pattern was first assigned in stdlib/json/schema.rbel.md:345 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:345
+warning: std/json/schema/contains was first assigned in stdlib/json/schema.rbel.md:362 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:362
+warning: std/json/schema/reject-contains was first assigned in stdlib/json/schema.rbel.md:365 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:365
+warning: std/json/schema/min-contains was first assigned in stdlib/json/schema.rbel.md:380 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:380
+warning: std/json/schema/max-contains was first assigned in stdlib/json/schema.rbel.md:383 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:383
+warning: std/json/schema/min-items was first assigned in stdlib/json/schema.rbel.md:399 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:399
+warning: std/json/schema/max-items was first assigned in stdlib/json/schema.rbel.md:402 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:402
+warning: std/json/schema/unique-items was first assigned in stdlib/json/schema.rbel.md:418 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:418
+warning: std/json/schema/property-names was first assigned in stdlib/json/schema.rbel.md:434 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:434
+warning: std/json/schema/reject-property-names was first assigned in stdlib/json/schema.rbel.md:437 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:437
+warning: std/json/schema/pattern-properties was first assigned in stdlib/json/schema.rbel.md:453 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:453
+warning: std/json/schema/additional-properties was first assigned in stdlib/json/schema.rbel.md:471 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:471
+warning: std/json/schema/reject-additional-properties was first assigned in stdlib/json/schema.rbel.md:474 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:474
+warning: std/json/schema/required was first assigned in stdlib/json/schema.rbel.md:506 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:506
+warning: std/json/schema/dependency was first assigned in stdlib/json/schema.rbel.md:522 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:522
+warning: std/json/schema/dependent-required was first assigned in stdlib/json/schema.rbel.md:525 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:525
+warning: std/json/schema/dependent-schema was first assigned in stdlib/json/schema.rbel.md:543 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:543
+warning: std/json/schema/reject-dependent-schema was first assigned in stdlib/json/schema.rbel.md:546 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:546
+warning: std/json/schema/dependent-schemas was first assigned in stdlib/json/schema.rbel.md:549 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:549
+warning: std/json/schema/min-properties was first assigned in stdlib/json/schema.rbel.md:571 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:571
+warning: std/json/schema/max-properties was first assigned in stdlib/json/schema.rbel.md:574 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:574
+warning: std/json/schema/all-of was first assigned in stdlib/json/schema.rbel.md:591 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:591
+warning: std/json/schema/any-of was first assigned in stdlib/json/schema.rbel.md:606 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:606
+warning: std/json/schema/one-of was first assigned in stdlib/json/schema.rbel.md:622 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:622
+warning: std/json/schema/not was first assigned in stdlib/json/schema.rbel.md:636 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:636
+warning: std/json/schema/if was first assigned in stdlib/json/schema.rbel.md:663 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:663
+warning: std/json/schema/reject-if was first assigned in stdlib/json/schema.rbel.md:666 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:666
+warning: std/json/schema/then was first assigned in stdlib/json/schema.rbel.md:669 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:669
+warning: std/json/schema/reject-then was first assigned in stdlib/json/schema.rbel.md:672 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:672
+warning: std/json/schema/else was first assigned in stdlib/json/schema.rbel.md:675 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:675
+warning: std/json/schema/reject-else was first assigned in stdlib/json/schema.rbel.md:678 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:678
+warning: std/json/schema/definition was first assigned in stdlib/json/schema.rbel.md:700 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:700
+warning: std/json/schema/reject-definition was first assigned in stdlib/json/schema.rbel.md:703 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:703
+warning: std/json/schema/definitions was first assigned in stdlib/json/schema.rbel.md:706 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:706
+warning: std/json/schema/ref was first assigned in stdlib/json/schema.rbel.md:709 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:709
+warning: std/json/schema/id was first assigned in stdlib/json/schema.rbel.md:735 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:735
+warning: std/json/schema/anchor was first assigned in stdlib/json/schema.rbel.md:738 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:738
+warning: std/json/schema/title was first assigned in stdlib/json/schema.rbel.md:764 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:764
+warning: std/json/schema/description was first assigned in stdlib/json/schema.rbel.md:767 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:767
+warning: std/json/schema/default was first assigned in stdlib/json/schema.rbel.md:785 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:785
+warning: std/json/schema/examples was first assigned in stdlib/json/schema.rbel.md:788 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:788
+warning: std/json/schema/read-only was first assigned in stdlib/json/schema.rbel.md:807 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:807
+warning: std/json/schema/write-only was first assigned in stdlib/json/schema.rbel.md:810 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:810
+warning: std/json/schema/deprecated was first assigned in stdlib/json/schema.rbel.md:813 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:813
+warning: std/json/schema/format was first assigned in stdlib/json/schema.rbel.md:837 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:837
+warning: std/json/schema/version was first assigned in stdlib/json/schema.rbel.md:856 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:856
+warning: std/json/reader/whitespace? was first assigned in stdlib/json/json.rbel.md:24 and overwritten from areas/rbel/stdlib/json/json.rbel.md:24
+warning: std/json/reader/skip-whitespace was first assigned in stdlib/json/json.rbel.md:27 and overwritten from areas/rbel/stdlib/json/json.rbel.md:27
+warning: std/json/reader/next-character was first assigned in stdlib/json/json.rbel.md:35 and overwritten from areas/rbel/stdlib/json/json.rbel.md:35
+warning: std/json/reader/literal was first assigned in stdlib/json/json.rbel.md:87 and overwritten from areas/rbel/stdlib/json/json.rbel.md:87
+warning: std/json/reader/control-character? was first assigned in stdlib/json/json.rbel.md:129 and overwritten from areas/rbel/stdlib/json/json.rbel.md:129
+warning: std/json/reader/default-control-character? was first assigned in stdlib/json/json.rbel.md:132 and overwritten from areas/rbel/stdlib/json/json.rbel.md:132
+warning: std/json/reader/string-escape was first assigned in stdlib/json/json.rbel.md:134 and overwritten from areas/rbel/stdlib/json/json.rbel.md:134
+warning: std/json/reader/default-string-escape was first assigned in stdlib/json/json.rbel.md:143 and overwritten from areas/rbel/stdlib/json/json.rbel.md:143
+warning: std/json/reader/string-character was first assigned in stdlib/json/json.rbel.md:150 and overwritten from areas/rbel/stdlib/json/json.rbel.md:150
+warning: std/json/reader/default-string-character was first assigned in stdlib/json/json.rbel.md:164 and overwritten from areas/rbel/stdlib/json/json.rbel.md:164
+warning: std/json/reader/string was first assigned in stdlib/json/json.rbel.md:170 and overwritten from areas/rbel/stdlib/json/json.rbel.md:170
+warning: std/json/reader/digit? was first assigned in stdlib/json/json.rbel.md:301 and overwritten from areas/rbel/stdlib/json/json.rbel.md:301
+warning: std/json/reader/skip-digits was first assigned in stdlib/json/json.rbel.md:304 and overwritten from areas/rbel/stdlib/json/json.rbel.md:304
+warning: std/json/reader/require-digits was first assigned in stdlib/json/json.rbel.md:309 and overwritten from areas/rbel/stdlib/json/json.rbel.md:309
+warning: std/json/reader/number-end was first assigned in stdlib/json/json.rbel.md:314 and overwritten from areas/rbel/stdlib/json/json.rbel.md:314
+warning: std/json/reader/exponent was first assigned in stdlib/json/json.rbel.md:361 and overwritten from areas/rbel/stdlib/json/json.rbel.md:361
+warning: std/json/reader/integer-spelling was first assigned in stdlib/json/json.rbel.md:371 and overwritten from areas/rbel/stdlib/json/json.rbel.md:371
+warning: std/json/reader/number was first assigned in stdlib/json/json.rbel.md:387 and overwritten from areas/rbel/stdlib/json/json.rbel.md:387
+warning: std/json/reader/literal-value was first assigned in stdlib/json/json.rbel.md:439 and overwritten from areas/rbel/stdlib/json/json.rbel.md:439
+warning: std/json/reader/kind was first assigned in stdlib/json/json.rbel.md:449 and overwritten from areas/rbel/stdlib/json/json.rbel.md:449
+warning: std/json/reader/default-kind was first assigned in stdlib/json/json.rbel.md:458 and overwritten from areas/rbel/stdlib/json/json.rbel.md:458
+warning: std/json/reader/read-scalar was first assigned in stdlib/json/json.rbel.md:474 and overwritten from areas/rbel/stdlib/json/json.rbel.md:474
+warning: std/json/reader/value was first assigned in stdlib/json/json.rbel.md:486 and overwritten from areas/rbel/stdlib/json/json.rbel.md:486
+warning: std/json/reader/object-key was first assigned in stdlib/json/json.rbel.md:496 and overwritten from areas/rbel/stdlib/json/json.rbel.md:496
+warning: std/json/reader/after-object-colon was first assigned in stdlib/json/json.rbel.md:504 and overwritten from areas/rbel/stdlib/json/json.rbel.md:504
+warning: std/json/last-fields was first assigned in stdlib/json/json.rbel.md:512 and overwritten from areas/rbel/stdlib/json/json.rbel.md:512
+warning: std/json/first-fields was first assigned in stdlib/json/json.rbel.md:523 and overwritten from areas/rbel/stdlib/json/json.rbel.md:523
+warning: std/json/check-required was first assigned in stdlib/json/json.rbel.md:534 and overwritten from areas/rbel/stdlib/json/json.rbel.md:534
+warning: std/json/reader/default-field was first assigned in stdlib/json/json.rbel.md:538 and overwritten from areas/rbel/stdlib/json/json.rbel.md:538
+warning: std/json/reader/default-check-required was first assigned in stdlib/json/json.rbel.md:538 and overwritten from areas/rbel/stdlib/json/json.rbel.md:538
+warning: std/json/reader/node was first assigned in stdlib/json/json.rbel.md:543 and overwritten from areas/rbel/stdlib/json/json.rbel.md:543
+warning: std/json/reader/node-array was first assigned in stdlib/json/json.rbel.md:569 and overwritten from areas/rbel/stdlib/json/json.rbel.md:569
+warning: std/json/reader/default-node-array was first assigned in stdlib/json/json.rbel.md:575 and overwritten from areas/rbel/stdlib/json/json.rbel.md:575
+warning: std/json/reader/node-array-items was first assigned in stdlib/json/json.rbel.md:577 and overwritten from areas/rbel/stdlib/json/json.rbel.md:577
+warning: std/json/reader/node-object was first assigned in stdlib/json/json.rbel.md:587 and overwritten from areas/rbel/stdlib/json/json.rbel.md:587
+warning: std/json/reader/default-node-object was first assigned in stdlib/json/json.rbel.md:594 and overwritten from areas/rbel/stdlib/json/json.rbel.md:594
+warning: std/json/reader/node-object-items was first assigned in stdlib/json/json.rbel.md:596 and overwritten from areas/rbel/stdlib/json/json.rbel.md:596
+warning: std/json/reader/node-value was first assigned in stdlib/json/json.rbel.md:609 and overwritten from areas/rbel/stdlib/json/json.rbel.md:609
+warning: std/json/reader/default-node-value was first assigned in stdlib/json/json.rbel.md:635 and overwritten from areas/rbel/stdlib/json/json.rbel.md:635
+warning: std/json/reader/object-field was first assigned in stdlib/json/json.rbel.md:683 and overwritten from areas/rbel/stdlib/json/json.rbel.md:683
+warning: std/json/reader/check-properties was first assigned in stdlib/json/json.rbel.md:725 and overwritten from areas/rbel/stdlib/json/json.rbel.md:725
+warning: std/json/reader/check-required-names was first assigned in stdlib/json/json.rbel.md:734 and overwritten from areas/rbel/stdlib/json/json.rbel.md:734
+warning: std/json/reader/check-schema was first assigned in stdlib/json/json.rbel.md:738 and overwritten from areas/rbel/stdlib/json/json.rbel.md:738
+warning: std/json/reader/default-check-schema was first assigned in stdlib/json/json.rbel.md:754 and overwritten from areas/rbel/stdlib/json/json.rbel.md:754
+warning: std/json/schema/external was first assigned in stdlib/json/json.rbel.md:763 and overwritten from areas/rbel/stdlib/json/json.rbel.md:763
+warning: std/json/schema/decode was first assigned in stdlib/json/json.rbel.md:783 and overwritten from areas/rbel/stdlib/json/json.rbel.md:783
+warning: std/json/decode was first assigned in stdlib/json/json.rbel.md:794 and overwritten from areas/rbel/stdlib/json/json.rbel.md:794
+warning: std/json/conversion/on-read was first assigned in stdlib/json/json.rbel.md:1069 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1069
+warning: std/json/conversion/items was first assigned in stdlib/json/json.rbel.md:1072 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1072
+warning: std/json/conversion/property was first assigned in stdlib/json/json.rbel.md:1075 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1075
+warning: std/json/conversion/properties was first assigned in stdlib/json/json.rbel.md:1078 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1078
+warning: std/json/writer/value was first assigned in stdlib/json/json.rbel.md:1194 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1194
+warning: std/json/writer/integer was first assigned in stdlib/json/json.rbel.md:1224 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1224
+warning: std/json/writer/number was first assigned in stdlib/json/json.rbel.md:1230 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1230
+warning: std/json/writer/ordinary-number was first assigned in stdlib/json/json.rbel.md:1235 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1235
+warning: std/json/writer/array was first assigned in stdlib/json/json.rbel.md:1261 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1261
+warning: std/json/writer/object was first assigned in stdlib/json/json.rbel.md:1273 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1273
+warning: std/json/encode was first assigned in stdlib/json/json.rbel.md:1302 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1302
+COMPACT225 json-decode-notification writes=113 map_scans=9 entries={"-": 63, "append": 6, "cadr": 2, "cons": 40, "get": 27, "in": 4, "map": 13, "no": 8, "rev": 4, "some": 2}
+COMPACT225 json-decode-notification calls visits unary char complete cells alias repeated repeats sameEpoch sameVisits unaliased sameCells sameLinks unaliased clear clearEpoch clearCells
+COMPACT225 json-decode-notification all [84, 2119, 11, 1292, 131, 1292, 0, 109, 1052, 30, 328, 328, 109, 1052, 1052, 84, 328, 1052]
+COMPACT225 json-decode-notification $/bound [3, 189, 0, 148, 17, 148, 0, 17, 148, 0, 0, 0, 17, 148, 148, 3, 0, 148]
+COMPACT225 json-decode-notification $/full [12, 685, 3, 370, 41, 370, 0, 40, 360, 10, 98, 98, 40, 360, 360, 12, 98, 360]
+COMPACT225 json-decode-notification anon/bound [38, 1043, 8, 626, 50, 626, 0, 34, 420, 14, 182, 182, 34, 420, 420, 38, 182, 420]
+COMPACT225 json-decode-notification get/bound [27, 182, 0, 128, 19, 128, 0, 18, 124, 6, 48, 48, 18, 124, 124, 27, 48, 124]
+COMPACT225 json-decode-notification in/bound [4, 20, 0, 20, 4, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0]
+warning: std/json/schema/any-value was first assigned in stdlib/json/schema.rbel.md:30 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:30
+warning: std/json/schema/schema-value was first assigned in stdlib/json/schema.rbel.md:32 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:32
+warning: std/json/schema/type was first assigned in stdlib/json/schema.rbel.md:43 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:43
+warning: std/json/schema/types/boolean was first assigned in stdlib/json/schema.rbel.md:59 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:59
+warning: std/json/schema/types/string was first assigned in stdlib/json/schema.rbel.md:71 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:71
+warning: std/json/schema/types/number was first assigned in stdlib/json/schema.rbel.md:83 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:83
+warning: std/json/schema/types/integer was first assigned in stdlib/json/schema.rbel.md:95 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:95
+warning: std/json/schema/types/null was first assigned in stdlib/json/schema.rbel.md:107 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:107
+warning: std/json/schema/types/array was first assigned in stdlib/json/schema.rbel.md:122 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:122
+warning: std/json/schema/items was first assigned in stdlib/json/schema.rbel.md:125 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:125
+warning: std/json/schema/prefix-items was first assigned in stdlib/json/schema.rbel.md:142 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:142
+warning: std/json/schema/reject-items was first assigned in stdlib/json/schema.rbel.md:162 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:162
+warning: std/json/schema/types/object was first assigned in stdlib/json/schema.rbel.md:184 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:184
+warning: std/json/schema/property was first assigned in stdlib/json/schema.rbel.md:187 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:187
+warning: std/json/schema/reject-property was first assigned in stdlib/json/schema.rbel.md:190 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:190
+warning: std/json/schema/properties was first assigned in stdlib/json/schema.rbel.md:193 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:193
+warning: std/json/schema/enum was first assigned in stdlib/json/schema.rbel.md:235 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:235
+warning: std/json/schema/const was first assigned in stdlib/json/schema.rbel.md:238 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:238
+warning: std/json/schema/minimum was first assigned in stdlib/json/schema.rbel.md:268 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:268
+warning: std/json/schema/maximum was first assigned in stdlib/json/schema.rbel.md:271 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:271
+warning: std/json/schema/exclusive-minimum was first assigned in stdlib/json/schema.rbel.md:294 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:294
+warning: std/json/schema/exclusive-maximum was first assigned in stdlib/json/schema.rbel.md:297 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:297
+warning: std/json/schema/multiple-of was first assigned in stdlib/json/schema.rbel.md:311 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:311
+warning: std/json/schema/min-length was first assigned in stdlib/json/schema.rbel.md:327 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:327
+warning: std/json/schema/max-length was first assigned in stdlib/json/schema.rbel.md:330 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:330
+warning: std/json/schema/pattern was first assigned in stdlib/json/schema.rbel.md:345 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:345
+warning: std/json/schema/contains was first assigned in stdlib/json/schema.rbel.md:362 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:362
+warning: std/json/schema/reject-contains was first assigned in stdlib/json/schema.rbel.md:365 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:365
+warning: std/json/schema/min-contains was first assigned in stdlib/json/schema.rbel.md:380 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:380
+warning: std/json/schema/max-contains was first assigned in stdlib/json/schema.rbel.md:383 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:383
+warning: std/json/schema/min-items was first assigned in stdlib/json/schema.rbel.md:399 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:399
+warning: std/json/schema/max-items was first assigned in stdlib/json/schema.rbel.md:402 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:402
+warning: std/json/schema/unique-items was first assigned in stdlib/json/schema.rbel.md:418 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:418
+warning: std/json/schema/property-names was first assigned in stdlib/json/schema.rbel.md:434 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:434
+warning: std/json/schema/reject-property-names was first assigned in stdlib/json/schema.rbel.md:437 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:437
+warning: std/json/schema/pattern-properties was first assigned in stdlib/json/schema.rbel.md:453 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:453
+warning: std/json/schema/additional-properties was first assigned in stdlib/json/schema.rbel.md:471 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:471
+warning: std/json/schema/reject-additional-properties was first assigned in stdlib/json/schema.rbel.md:474 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:474
+warning: std/json/schema/required was first assigned in stdlib/json/schema.rbel.md:506 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:506
+warning: std/json/schema/dependency was first assigned in stdlib/json/schema.rbel.md:522 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:522
+warning: std/json/schema/dependent-required was first assigned in stdlib/json/schema.rbel.md:525 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:525
+warning: std/json/schema/dependent-schema was first assigned in stdlib/json/schema.rbel.md:543 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:543
+warning: std/json/schema/reject-dependent-schema was first assigned in stdlib/json/schema.rbel.md:546 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:546
+warning: std/json/schema/dependent-schemas was first assigned in stdlib/json/schema.rbel.md:549 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:549
+warning: std/json/schema/min-properties was first assigned in stdlib/json/schema.rbel.md:571 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:571
+warning: std/json/schema/max-properties was first assigned in stdlib/json/schema.rbel.md:574 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:574
+warning: std/json/schema/all-of was first assigned in stdlib/json/schema.rbel.md:591 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:591
+warning: std/json/schema/any-of was first assigned in stdlib/json/schema.rbel.md:606 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:606
+warning: std/json/schema/one-of was first assigned in stdlib/json/schema.rbel.md:622 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:622
+warning: std/json/schema/not was first assigned in stdlib/json/schema.rbel.md:636 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:636
+warning: std/json/schema/if was first assigned in stdlib/json/schema.rbel.md:663 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:663
+warning: std/json/schema/reject-if was first assigned in stdlib/json/schema.rbel.md:666 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:666
+warning: std/json/schema/then was first assigned in stdlib/json/schema.rbel.md:669 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:669
+warning: std/json/schema/reject-then was first assigned in stdlib/json/schema.rbel.md:672 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:672
+warning: std/json/schema/else was first assigned in stdlib/json/schema.rbel.md:675 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:675
+warning: std/json/schema/reject-else was first assigned in stdlib/json/schema.rbel.md:678 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:678
+warning: std/json/schema/definition was first assigned in stdlib/json/schema.rbel.md:700 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:700
+warning: std/json/schema/reject-definition was first assigned in stdlib/json/schema.rbel.md:703 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:703
+warning: std/json/schema/definitions was first assigned in stdlib/json/schema.rbel.md:706 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:706
+warning: std/json/schema/ref was first assigned in stdlib/json/schema.rbel.md:709 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:709
+warning: std/json/schema/id was first assigned in stdlib/json/schema.rbel.md:735 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:735
+warning: std/json/schema/anchor was first assigned in stdlib/json/schema.rbel.md:738 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:738
+warning: std/json/schema/title was first assigned in stdlib/json/schema.rbel.md:764 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:764
+warning: std/json/schema/description was first assigned in stdlib/json/schema.rbel.md:767 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:767
+warning: std/json/schema/default was first assigned in stdlib/json/schema.rbel.md:785 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:785
+warning: std/json/schema/examples was first assigned in stdlib/json/schema.rbel.md:788 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:788
+warning: std/json/schema/read-only was first assigned in stdlib/json/schema.rbel.md:807 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:807
+warning: std/json/schema/write-only was first assigned in stdlib/json/schema.rbel.md:810 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:810
+warning: std/json/schema/deprecated was first assigned in stdlib/json/schema.rbel.md:813 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:813
+warning: std/json/schema/format was first assigned in stdlib/json/schema.rbel.md:837 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:837
+warning: std/json/schema/version was first assigned in stdlib/json/schema.rbel.md:856 and overwritten from areas/rbel/stdlib/json/schema.rbel.md:856
+warning: std/json/reader/whitespace? was first assigned in stdlib/json/json.rbel.md:24 and overwritten from areas/rbel/stdlib/json/json.rbel.md:24
+warning: std/json/reader/skip-whitespace was first assigned in stdlib/json/json.rbel.md:27 and overwritten from areas/rbel/stdlib/json/json.rbel.md:27
+warning: std/json/reader/next-character was first assigned in stdlib/json/json.rbel.md:35 and overwritten from areas/rbel/stdlib/json/json.rbel.md:35
+warning: std/json/reader/literal was first assigned in stdlib/json/json.rbel.md:87 and overwritten from areas/rbel/stdlib/json/json.rbel.md:87
+warning: std/json/reader/control-character? was first assigned in stdlib/json/json.rbel.md:129 and overwritten from areas/rbel/stdlib/json/json.rbel.md:129
+warning: std/json/reader/default-control-character? was first assigned in stdlib/json/json.rbel.md:132 and overwritten from areas/rbel/stdlib/json/json.rbel.md:132
+warning: std/json/reader/string-escape was first assigned in stdlib/json/json.rbel.md:134 and overwritten from areas/rbel/stdlib/json/json.rbel.md:134
+warning: std/json/reader/default-string-escape was first assigned in stdlib/json/json.rbel.md:143 and overwritten from areas/rbel/stdlib/json/json.rbel.md:143
+warning: std/json/reader/string-character was first assigned in stdlib/json/json.rbel.md:150 and overwritten from areas/rbel/stdlib/json/json.rbel.md:150
+warning: std/json/reader/default-string-character was first assigned in stdlib/json/json.rbel.md:164 and overwritten from areas/rbel/stdlib/json/json.rbel.md:164
+warning: std/json/reader/string was first assigned in stdlib/json/json.rbel.md:170 and overwritten from areas/rbel/stdlib/json/json.rbel.md:170
+warning: std/json/reader/digit? was first assigned in stdlib/json/json.rbel.md:301 and overwritten from areas/rbel/stdlib/json/json.rbel.md:301
+warning: std/json/reader/skip-digits was first assigned in stdlib/json/json.rbel.md:304 and overwritten from areas/rbel/stdlib/json/json.rbel.md:304
+warning: std/json/reader/require-digits was first assigned in stdlib/json/json.rbel.md:309 and overwritten from areas/rbel/stdlib/json/json.rbel.md:309
+warning: std/json/reader/number-end was first assigned in stdlib/json/json.rbel.md:314 and overwritten from areas/rbel/stdlib/json/json.rbel.md:314
+warning: std/json/reader/exponent was first assigned in stdlib/json/json.rbel.md:361 and overwritten from areas/rbel/stdlib/json/json.rbel.md:361
+warning: std/json/reader/integer-spelling was first assigned in stdlib/json/json.rbel.md:371 and overwritten from areas/rbel/stdlib/json/json.rbel.md:371
+warning: std/json/reader/number was first assigned in stdlib/json/json.rbel.md:387 and overwritten from areas/rbel/stdlib/json/json.rbel.md:387
+warning: std/json/reader/literal-value was first assigned in stdlib/json/json.rbel.md:439 and overwritten from areas/rbel/stdlib/json/json.rbel.md:439
+warning: std/json/reader/kind was first assigned in stdlib/json/json.rbel.md:449 and overwritten from areas/rbel/stdlib/json/json.rbel.md:449
+warning: std/json/reader/default-kind was first assigned in stdlib/json/json.rbel.md:458 and overwritten from areas/rbel/stdlib/json/json.rbel.md:458
+warning: std/json/reader/read-scalar was first assigned in stdlib/json/json.rbel.md:474 and overwritten from areas/rbel/stdlib/json/json.rbel.md:474
+warning: std/json/reader/value was first assigned in stdlib/json/json.rbel.md:486 and overwritten from areas/rbel/stdlib/json/json.rbel.md:486
+warning: std/json/reader/object-key was first assigned in stdlib/json/json.rbel.md:496 and overwritten from areas/rbel/stdlib/json/json.rbel.md:496
+warning: std/json/reader/after-object-colon was first assigned in stdlib/json/json.rbel.md:504 and overwritten from areas/rbel/stdlib/json/json.rbel.md:504
+warning: std/json/last-fields was first assigned in stdlib/json/json.rbel.md:512 and overwritten from areas/rbel/stdlib/json/json.rbel.md:512
+warning: std/json/first-fields was first assigned in stdlib/json/json.rbel.md:523 and overwritten from areas/rbel/stdlib/json/json.rbel.md:523
+warning: std/json/check-required was first assigned in stdlib/json/json.rbel.md:534 and overwritten from areas/rbel/stdlib/json/json.rbel.md:534
+warning: std/json/reader/default-field was first assigned in stdlib/json/json.rbel.md:538 and overwritten from areas/rbel/stdlib/json/json.rbel.md:538
+warning: std/json/reader/default-check-required was first assigned in stdlib/json/json.rbel.md:538 and overwritten from areas/rbel/stdlib/json/json.rbel.md:538
+warning: std/json/reader/node was first assigned in stdlib/json/json.rbel.md:543 and overwritten from areas/rbel/stdlib/json/json.rbel.md:543
+warning: std/json/reader/node-array was first assigned in stdlib/json/json.rbel.md:569 and overwritten from areas/rbel/stdlib/json/json.rbel.md:569
+warning: std/json/reader/default-node-array was first assigned in stdlib/json/json.rbel.md:575 and overwritten from areas/rbel/stdlib/json/json.rbel.md:575
+warning: std/json/reader/node-array-items was first assigned in stdlib/json/json.rbel.md:577 and overwritten from areas/rbel/stdlib/json/json.rbel.md:577
+warning: std/json/reader/node-object was first assigned in stdlib/json/json.rbel.md:587 and overwritten from areas/rbel/stdlib/json/json.rbel.md:587
+warning: std/json/reader/default-node-object was first assigned in stdlib/json/json.rbel.md:594 and overwritten from areas/rbel/stdlib/json/json.rbel.md:594
+warning: std/json/reader/node-object-items was first assigned in stdlib/json/json.rbel.md:596 and overwritten from areas/rbel/stdlib/json/json.rbel.md:596
+warning: std/json/reader/node-value was first assigned in stdlib/json/json.rbel.md:609 and overwritten from areas/rbel/stdlib/json/json.rbel.md:609
+warning: std/json/reader/default-node-value was first assigned in stdlib/json/json.rbel.md:635 and overwritten from areas/rbel/stdlib/json/json.rbel.md:635
+warning: std/json/reader/object-field was first assigned in stdlib/json/json.rbel.md:683 and overwritten from areas/rbel/stdlib/json/json.rbel.md:683
+warning: std/json/reader/check-properties was first assigned in stdlib/json/json.rbel.md:725 and overwritten from areas/rbel/stdlib/json/json.rbel.md:725
+warning: std/json/reader/check-required-names was first assigned in stdlib/json/json.rbel.md:734 and overwritten from areas/rbel/stdlib/json/json.rbel.md:734
+warning: std/json/reader/check-schema was first assigned in stdlib/json/json.rbel.md:738 and overwritten from areas/rbel/stdlib/json/json.rbel.md:738
+warning: std/json/reader/default-check-schema was first assigned in stdlib/json/json.rbel.md:754 and overwritten from areas/rbel/stdlib/json/json.rbel.md:754
+warning: std/json/schema/external was first assigned in stdlib/json/json.rbel.md:763 and overwritten from areas/rbel/stdlib/json/json.rbel.md:763
+warning: std/json/schema/decode was first assigned in stdlib/json/json.rbel.md:783 and overwritten from areas/rbel/stdlib/json/json.rbel.md:783
+warning: std/json/decode was first assigned in stdlib/json/json.rbel.md:794 and overwritten from areas/rbel/stdlib/json/json.rbel.md:794
+warning: std/json/conversion/on-read was first assigned in stdlib/json/json.rbel.md:1069 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1069
+warning: std/json/conversion/items was first assigned in stdlib/json/json.rbel.md:1072 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1072
+warning: std/json/conversion/property was first assigned in stdlib/json/json.rbel.md:1075 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1075
+warning: std/json/conversion/properties was first assigned in stdlib/json/json.rbel.md:1078 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1078
+warning: std/json/writer/value was first assigned in stdlib/json/json.rbel.md:1194 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1194
+warning: std/json/writer/integer was first assigned in stdlib/json/json.rbel.md:1224 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1224
+warning: std/json/writer/number was first assigned in stdlib/json/json.rbel.md:1230 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1230
+warning: std/json/writer/ordinary-number was first assigned in stdlib/json/json.rbel.md:1235 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1235
+warning: std/json/writer/array was first assigned in stdlib/json/json.rbel.md:1261 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1261
+warning: std/json/writer/object was first assigned in stdlib/json/json.rbel.md:1273 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1273
+warning: std/json/encode was first assigned in stdlib/json/json.rbel.md:1302 and overwritten from areas/rbel/stdlib/json/json.rbel.md:1302
+COMPACT225 json-decode-one-field writes=7 map_scans=4 entries={"-": 48, "append": 3, "cadr": 2, "cons": 19, "drop": 1, "get": 9, "in": 7, "len": 2, "map": 6, "no": 9, "rev": 2, "some": 1}
+COMPACT225 json-decode-one-field calls visits unary char complete cells alias repeated repeats sameEpoch sameVisits unaliased sameCells sameLinks unaliased clear clearEpoch clearCells
+COMPACT225 json-decode-one-field all [56, 599, 18, 254, 53, 254, 0, 27, 137, 7, 38, 38, 27, 137, 137, 56, 38, 137]
+COMPACT225 json-decode-one-field $/bound [1, 15, 1, 8, 2, 8, 0, 2, 8, 0, 0, 0, 2, 8, 8, 1, 0, 8]
+COMPACT225 json-decode-one-field $/full [4, 133, 4, 33, 7, 33, 0, 5, 17, 1, 1, 1, 5, 17, 17, 4, 1, 17]
+COMPACT225 json-decode-one-field anon/bound [34, 345, 9, 141, 30, 141, 0, 14, 83, 6, 37, 37, 14, 83, 83, 34, 37, 83]
+COMPACT225 json-decode-one-field drop/bound [1, 21, 4, 5, 1, 5, 0, 1, 5, 0, 0, 0, 1, 5, 5, 1, 0, 5]
+COMPACT225 json-decode-one-field get/bound [9, 46, 0, 28, 6, 28, 0, 5, 24, 0, 0, 0, 5, 24, 24, 9, 0, 24]
+COMPACT225 json-decode-one-field in/bound [7, 39, 0, 39, 7, 39, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0]
+COMPACT225 codex-thread-start-decode writes=3066 map_scans=144 entries={"-": 723, "<": 6, ">": 3, "all": 9, "append": 49, "atom": 6, "cadr": 3, "cddr": 1, "cons": 448, "drop": 2, "get": 492, "in": 43, "keep": 6, "len": 11, "map": 158, "no": 77, "proper": 2, "reduce": 24, "rev": 21, "snoc": 6, "some": 18, "split": 12, "string": 3}
+COMPACT225 codex-thread-start-decode calls visits unary char complete cells alias repeated repeats sameEpoch sameVisits unaliased sameCells sameLinks unaliased clear clearEpoch clearCells
+COMPACT225 codex-thread-start-decode all [1181, 126192, 7169, 95335, 4186, 69856, 13524, 3922, 62949, 2257, 39678, 29535, 3922, 62949, 52806, 1044, 19045, 24419]
+COMPACT225 codex-thread-start-decode $/bound [47, 3713, 18, 2787, 103, 1248, 0, 88, 1158, 21, 222, 222, 88, 1158, 1158, 44, 222, 1158]
+COMPACT225 codex-thread-start-decode $/full [109, 39654, 59, 31853, 1274, 31853, 13524, 1256, 28273, 308, 14193, 4050, 1256, 28273, 18130, 89, 12300, 13593]
+COMPACT225 codex-thread-start-decode -/bound [6, 6858, 6735, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0]
+COMPACT225 codex-thread-start-decode </bound [6, 150, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0]
+COMPACT225 codex-thread-start-decode >/bound [3, 75, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0]
+COMPACT225 codex-thread-start-decode all/bound [9, 1980, 9, 1671, 54, 216, 0, 30, 84, 0, 0, 0, 30, 84, 84, 6, 0, 82]
+COMPACT225 codex-thread-start-decode anon/bound [464, 44234, 277, 35495, 1026, 13926, 0, 866, 11065, 506, 6063, 6063, 866, 11065, 11065, 403, 4471, 6623]
+COMPACT225 codex-thread-start-decode drop/bound [2, 239, 9, 206, 2, 206, 0, 2, 206, 0, 0, 0, 2, 206, 206, 2, 0, 206]
+COMPACT225 codex-thread-start-decode get/bound [492, 29017, 34, 23065, 1676, 22149, 0, 1670, 22106, 1420, 19190, 19190, 1670, 22106, 22106, 442, 2042, 2700]
+COMPACT225 codex-thread-start-decode in/bound [43, 272, 1, 258, 51, 258, 0, 10, 57, 2, 10, 10, 10, 57, 57, 43, 10, 57]
+ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 773 filtered out; finished in 46.38s

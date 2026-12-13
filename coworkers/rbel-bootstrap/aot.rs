@@ -6054,6 +6054,142 @@ fn bounded_template_matches_ordinary_expansion_and_literal_identity() {
 }
 
 #[cfg(all(test, rbel_startup_images))]
+mod direct_control_liveness {
+    use super::*;
+    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+
+    #[test]
+    fn private_function_reuses_only_exclusive_wrappers_and_always_captures_again() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(owner) = &e.globals["mem"] else { unreachable!() };
+        let Value::Pair(site) = literal_at(owner.body.clone(), "dddada").unwrap() else { unreachable!() };
+        assert!(site.restored && site.compiled_syntax.get() && named(&site.borrow().0,"fn"));
+        let next = |e: &mut Evaluator| {
+            e.runtime_call("xar", vec![read("(temporary)"), symbol("updated")]).unwrap();
+            let value = e.runtime_form(Value::Pair(site.clone())).unwrap();
+            let slot = site.host_expansion.borrow();
+            assert_eq!(slot.as_ref().unwrap().revision, e.expansion_revision);
+            assert!(matches!(&value, Value::Closure(_)));
+            value
+        };
+        let current = || site.host_expansion.borrow().as_ref().unwrap().form.clone();
+        let first = next(&mut e);
+        let held = current();
+        let second = next(&mut e);
+        assert!(!identical(&first, &second) && !identical(&held, &current()));
+        let interior = cdr(&current()).unwrap();
+        next(&mut e);
+        assert!(!identical(&interior, &cdr(&current()).unwrap()));
+        let weak = {
+            let Value::Pair(root) = current() else {unreachable!()};
+            Rc::downgrade(&root)
+        };
+        next(&mut e);
+        assert!(weak.upgrade().is_none());
+        // The previous wrapper is now exclusive. A failed trial must
+        // restore its revision and retain both operand identities.
+        let address = || {
+            let Value::Pair(root) = current() else {unreachable!()};
+            Rc::as_ptr(&root)
+        };
+        let revision = e.expansion_revision;
+        let original = address();
+        e.runtime_call("xar", vec![read("(temporary)"), symbol("updated")]).unwrap();
+        let trial: Option<()> = e.with_expansion_history(|e| {
+            let _ = e.runtime_form(Value::Pair(site.clone())).unwrap();
+            assert_eq!(original, address());
+            assert_eq!(site.host_expansion.borrow().as_ref().unwrap().revision, e.expansion_revision);
+            None
+        });
+        assert!(trial.is_none());
+        assert_eq!(original, address());
+        assert_eq!(site.host_expansion.borrow().as_ref().unwrap().revision, revision);
+    }
+
+    #[test]
+    fn private_control_retains_lexical_bindings_lazy_branches_and_test_failures() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for (expr, expected) in [
+            ("((fn (x) ((fn (y) (if y x absent)) t)) (cdr (lit . captured)))", "captured"),
+            ("(if nil unknown nil unknown t (cdr (lit . selected)) unknown)", "selected"),
+            ("(if (car (cdr (lit . bad))) t nil)", "expected a pair"),
+            ("(if t unknown nil)", "unbound symbol: unknown"),
+        ] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let off = e.binding_template.take();
+            let run = |e: &mut Evaluator| match e.runtime_form(read(expr)) {
+                Ok(Value::Symbol(value)) => value.to_string(),
+                Ok(_) => panic!("unexpected value for {expr}"),
+                Err(message) => message,
+            };
+            assert_eq!(run(&mut e), expected, "{expr}");
+            e.binding_template = off;
+            assert_eq!(run(&mut e), expected, "{expr}");
+        }
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod direct_control_tests {
+    use super::*;
+    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+
+    #[test]
+    fn direct_controls_follow_lexical_shadow_and_generic_parameter_patterns() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        crate::assert_value(&e.runtime_form(read(
+            "((rbel-closure (if) (if (cdr (lit . shadow)) nil)) join)")).unwrap(), "(shadow)");
+        crate::assert_value(&e.runtime_form(read(
+            "((rbel-closure (fn) (fn (cdr (lit . ordinary)) nil)) join)")).unwrap(), "(ordinary)");
+        crate::assert_value(&e.runtime_form(read(
+            "((fn ((x y)) (if y x nil)) (cdr (lit . (left right))))")).unwrap(), "left");
+        let Value::Pair(syntax) = read("(if t (lit . kept) nil)") else { unreachable!() };
+        let operands = bounded_operand_spine(syntax.borrow().1.clone()).unwrap();
+        let mut machine = super::super::Machine {
+            frames: Vec::new(), operand_buffers: None, scope: Rc::new(Scope::default()), depth: 1700,
+        };
+        let operator = e.globals["if"].clone();
+        assert!(direct_control(&mut e, &mut machine, "if", &syntax, &operator, &operands).is_none());
+        assert!(syntax.host_expansion.borrow().is_none());
+        machine.depth = 0;
+        let Value::Closure(c) = e.globals["bootstrap-expand-if"].clone() else { unreachable!() };
+        let original = c.aot.take();
+        assert!(direct_control(&mut e, &mut machine, "if", &syntax, &operator, &operands).is_none());
+        assert!(syntax.host_expansion.borrow().is_none());
+        c.aot.set(original);
+        assert!(matches!(direct_control(&mut e, &mut machine, "if", &syntax, &operator, &operands),
+            Some(Step::Eval(_))));
+        assert!(syntax.host_expansion.borrow().is_some());
+    }
+
+    #[test]
+    fn direct_controls_keep_live_expander_lookup_across_registry_edits() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for (key, expression) in [("bootstrap-expand-if", "(if t (lit . left) nil)"),
+                                  ("host-expand-pattern-fn", "(fn (x) x)")] {
+            for filled in [false, true] {
+                let mut e = Evaluator::for_stdin_document().unwrap();
+                let mut peer = Evaluator::for_stdin_document().unwrap();
+                let changed = peer.runtime_form(read(
+                    "(rbel-closure args (cdr (lit . (lit . changed))))")).unwrap();
+                e.runtime_call("xar", vec![read("(data)"), symbol("write")]).unwrap();
+                if filled { e.runtime_form(read(expression)).unwrap(); }
+                let row = live_association(&symbol(key), e.globals["bootstrap-primitives"].clone()).unwrap();
+                let revision = e.expansion_revision;
+                peer.runtime_call("xdr", vec![row, changed]).unwrap();
+                assert_eq!(revision, e.expansion_revision);
+                let answer = e.runtime_form(read(expression)).unwrap();
+                if !filled { crate::assert_value(&answer, "(lit . changed)"); }
+                else if key == "bootstrap-expand-if" { crate::assert_value(&answer, "(lit . left)"); }
+                else { assert!(matches!(answer, Value::Closure(_))); }
+            }
+        }
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
 mod live_lookup_probe_tests {
     use super::*;
 
@@ -6796,6 +6932,7 @@ mod binding_controls;
 #[cfg(rbel_startup_images)]
 struct ConstructorSites {
     predicate: Option<binding_controls::TestPlan>,
+    compiled_at: u64,
     sites: Vec<ConstructorSite>,
     targets: Vec<(Value, Value)>,
     quote_operator: Value,
@@ -6901,7 +7038,7 @@ impl ConstructorSites {
                     repeated: repeated && !frame, frame });
             }
         }
-        Some(Self { sites, targets, quote_operator, quote_tag,
+        Some(Self { compiled_at: crate::PROGRAM_WRITES.get(), sites, targets, quote_operator, quote_tag,
             predicate: binding_controls::TestPlan::compile(e) })
     }
 
@@ -6996,6 +7133,38 @@ impl ConstructorSites {
     }
 }
 
+
+// A cold static call still owns the expansion it installs. Compile the
+// exact three primitive joins of the authenticated quote source. The
+// result shares the operator literal with the transformer and the input
+// with its caller. No operand is inspected or copied.
+#[cfg(rbel_startup_images)]
+pub(super) fn literal_expansion(
+    e: &mut Evaluator, callable: &Value, transformer: &Value, args: &[Value], depth: usize,
+) -> Option<Value> {
+    let [argument] = args else { return None };
+    if depth >= 1700 || !identical(callable, e.globals.get("quote")?)
+        || !e.private_controls_current() || !e.stable_embedded_printer_spelling()
+        || !e.library_definitions_current() || e.trace.is_some() || super::function_observer::active()
+    { return None; }
+    let plan = e.binding_template.as_ref()?.controls.clone()?;
+    if plan.compiled_at == u64::MAX || plan.compiled_at != crate::PROGRAM_WRITES.get() {
+        return None;
+    }
+    let [literal, kind, key] = fixed_fields(transformer)?;
+    if !named(&literal, "lit") || !named(&kind, "prim") || !named(&key, "bootstrap-expand-quote") {
+        return None;
+    }
+    let (_, original) = plan.targets.iter().find(|(name, _)| identical(name, &key))?;
+    let Value::Closure(quote) = original else { return None };
+    if quote.program.get().is_some() || quote.accumulator.is_some() || quote.aot.get().is_some()
+        || !matches!(e.globals.get("join"), Some(Value::Primitive(Primitive::Join)))
+        || !matches!(e.globals.get("car"), Some(Value::Primitive(Primitive::Car)))
+        || !identical(&e.resolve_primitive(&key)?, original)
+    { return None; }
+    Some(list([plan.quote_operator.clone(), Value::pair(plan.quote_tag.clone(), argument.clone())]))
+}
+
 // Preserve the original public binder when a declared default is
 // present. The certified optional pattern has only a quoted default.
 // Project the last bound slot, then consume the constructor only if
@@ -7058,9 +7227,15 @@ impl ConstructorRoots {
         let context = e.constructor_context(stack)?;
         e.prepare_constructor_roots(self.entry.as_slice(), &context)?;
         if let Some(optional) = &self.optional {
-            let bound = e.runtime_call("applylit", vec![optional.function.clone(), optional.arguments.clone(),
-                Value::Nil, Value::Nil, Value::Nil, machine.clone()]).ok()?;
-            if !identical(&bound, &optional.expected) { return None; }
+            let projected = match &sites.predicate {
+                Some(plan) => plan.optional(e,sites,optional,machine)?,
+                None => false,
+            };
+            if !projected {
+                let bound = e.runtime_call("applylit", vec![optional.function.clone(), optional.arguments.clone(),
+                    Value::Nil, Value::Nil, Value::Nil, machine.clone()]).ok()?;
+                if !identical(&bound, &optional.expected) { return None; }
+            }
         }
         if let Some(test) = &self.test {
             let evaluate = |e: &mut Evaluator, source: &Value| {
@@ -7119,12 +7294,13 @@ fn constructor_roots(e: &Evaluator, args: &[Value], binding: bool, twice: bool, 
         let [_, _, _, _, branch] = fixed_fields(&template.target)?;
         let [_, guard, _, parallel] = fixed_fields(&branch)?;
         let single = template.binding_name(&variables);
-        // Leave marker-bearing bindings and optional validation to
-        // the ordinary predicate. Reproduce the public compiler entries
-        // with the very same captures for plain symbols and lists.
-        let projected = if optional.is_none() && (matches!(variables, Value::Symbol(_))
-            || (!single && bounded_operand_spine(variables.clone())?.iter()
-                .all(|name| matches!(name, Value::Symbol(_)))))
+        // Any optional validation has its own real applylit call before
+        // this predicate. Its result does not change the binder or the
+        // constructor's predicate captures. Leave marker-bearing inputs
+        // and nested optional bindings on the ordinary predicate.
+        let projected = if matches!(variables, Value::Symbol(_))
+            || (optional.is_none() && !single && bounded_operand_spine(variables.clone())?.iter()
+                .all(|name| matches!(name, Value::Symbol(_))))
         {
             let variable = helper("variable")?;
             let [_, _, environment, _, reducer] = fixed_fields(&helper("cor")?)?;
@@ -7178,6 +7354,92 @@ fn constructor_roots(e: &Evaluator, args: &[Value], binding: bool, twice: bool, 
     if twice { roots.push(helper("uvar")?); }
     roots.extend(continuation);
     Some(ConstructorRoots { entry, optional, test, helpers: roots })
+}
+
+// A cold static call has published the real expansion. Enter its
+// first instruction in the restored scope. Drop the syntax borrow before
+// any test. Preserve the normal branch and closure entry paths, including
+// their effects, errors, frames and program installation.
+#[cfg(rbel_startup_images)]
+pub(super) fn enter_expanded_control(e: &mut Evaluator, machine: &mut super::Machine,
+    step: Step) -> Result<Step> {
+    if let Step::Eval(Value::Pair(pair)) = &step {
+        if pair.stable_expansion_shape.get() { return Ok(step); }
+        let fields = pair.borrow();
+        if named(&fields.0, "rbel-branch") {
+            if let Some(branch) = super::ControlForm::decode_branch(&fields.1) {
+                drop(fields);
+                return e.start_control(branch, machine);
+            }
+        } else if named(&fields.0, "rbel-closure") {
+            if let Some([params, body]) = fixed_fields(&fields.1) {
+                drop(fields);
+                return Ok(e.start_closure(machine, params, body));
+            }
+        }
+    }
+    Ok(step)
+}
+
+// A private static operator has already been resolved and all source
+// arguments have been captured. Dispatch the authenticated primitive
+// transformer in the current machine and retain its actual continuation.
+// A shadowed operator, moved program or generic parameter pattern still
+// goes through the ordinary call.
+#[cfg(rbel_startup_images)]
+pub(super) fn direct_control(e: &mut Evaluator, machine: &mut super::Machine, name: &str,
+    source: &Rc<crate::Pair>, callable: &Value, operands: &[Value]) -> Option<Step> {
+    if machine.depth >= 1700 || !e.private_controls_current() || !e.stable_embedded_printer_spelling()
+        || !e.library_definitions_current() || e.trace.is_some() || super::function_observer::active()
+        || !identical(callable, e.globals.get(name)?)
+    { return None; }
+    let helper = match (name, operands.len()) {
+        ("if", 0..=12) => "bootstrap-expand-if",
+        ("fn", 2) => "host-expand-pattern-fn",
+        _ => return None,
+    };
+    // Preserve even an unstable hit before considering a fresh transfer.
+    if source.host_expansion.borrow().as_ref().is_some_and(|old|
+        old.revision == e.expansion_revision && identical(&old.callable, callable))
+    { return None; }
+    let sites = e.binding_template.as_ref()?.controls.clone()?;
+    let (key, target) = sites.targets.iter().find(|(key, _)| named(key, helper))?;
+    let Value::Closure(c) = target else { return None };
+    let plan = c.aot.for_evaluator(e)?;
+    if c.accumulator.is_some() || !(plan.arity.0..=plan.arity.1).contains(&operands.len()) { return None; }
+    // The original static descriptor would perform precisely this
+    // lookup first, including on a later decline by the parameter scan.
+    if !identical(&e.resolve_primitive(key)?, target) { return None; }
+
+    // ImageLetMacros certified the installed simple-fn helper when
+    // these controls were attached. Check the current argument even on
+    // a previously simple hit. An edited dotted tail, pattern or cycle
+    // must still reach the classifier with the original operand.
+    fn simple(params: &Value, fuel: usize) -> bool {
+        match params {
+            Value::Nil | Value::Symbol(_) => true,
+            Value::Pair(link) if fuel != 0 => {
+                let fields = link.borrow();
+                matches!(fields.0, Value::Symbol(_)) && simple(&fields.1, fuel - 1)
+            }
+            _ => false,
+        }
+    }
+    let reusable = if name == "if" { operands.len() >= 2 } else {
+        CANONICAL_SIMPLE_FN_SOURCE && e.image_let.is_some()
+            && e.library.canonical_host_if(&e.globals) && simple(&operands[0], 12)
+    };
+    let retained = if reusable && source.restored && source.compiled_syntax.get() {
+        sites.retained_control(source, callable, name, operands)
+    } else { None };
+    let value = if let Some(form) = retained { form } else {
+        let Step::Done(form) = (plan.code)(e, operands).ok()?? else { return None };
+        form
+    };
+    let continuation = super::Continuation::Expansion {
+        syntax: source.clone(), callable: callable.clone(), starting_revision: e.expansion_revision,
+    };
+    e.resume(machine, continuation, value).ok()
 }
 
 #[cfg(rbel_startup_images)]
@@ -7277,6 +7539,29 @@ fn dispatch_applylit(e: &mut Evaluator, args: &[Value], shallow: bool) -> Result
         }
     }
     Ok(Some(builtin_literal(e, call, args)))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn compiled_bounded_pair_fold_preserves_fresh_spines_and_operand_aliases() {
+    if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let Value::Closure(helper) = e.globals["bootstrap-expand-if"].clone() else { unreachable!() };
+    let plan = helper.aot.for_evaluator(&e).unwrap();
+    let item = list([symbol("held")]);
+    let other = list([symbol("alias")]);
+    for n in 0..=13 {
+        let args = (0..n).map(|i| if i % 2 == 0 { item.clone() } else { other.clone() }).collect::<Vec<_>>();
+        let Value::Pair(source) = Value::pair(symbol("if"), list(args.iter().cloned())) else { unreachable!() };
+        let first = e.runtime_call("bootstrap-expand-if", args.clone()).unwrap();
+        let next = e.runtime_call("bootstrap-expand-if", args.clone()).unwrap();
+        helper.aot.take();
+        let ordinary = e.runtime_call("bootstrap-expand-if", args).unwrap();
+        helper.aot.set(Some(plan));
+        assert!(same_syntax(&first, &ordinary));
+        assert!(projection_expansion(&source, "if", &first).is_some());
+        if n >= 2 { assert!(!identical(&first, &next)); }
+    }
 }
 
 #[cfg(all(test, rbel_startup_images))]
@@ -7907,6 +8192,62 @@ fn constructor_peer_sees_only_completed_template_targets() {
                 }
             }
         }
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn constructor_optional_matches_live_validation_and_commits_once() {
+    if !has_generated_native_entries() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    use super::ExpansionChange::*;
+
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let globe = e.globals["rbel/printer-globe"].clone();
+    let descriptor = super::super::value_for(&symbol("drain"), globe).unwrap();
+    let [_, _, target] = fixed_fields(&descriptor).unwrap();
+    let [_, _, _, params, _] = fixed_fields(&target).unwrap();
+    let names = bounded_operand_spine(params).unwrap();
+    let machine = list([Value::Nil, e.globals["globe"].clone()]);
+    let sites = e.binding_template.as_ref().unwrap().controls.clone().unwrap();
+    let plan = sites.predicate.as_ref().unwrap();
+    let held = list([symbol("held")]);
+    for (i, supplied) in [false, true, true, false].into_iter().enumerate() {
+        if i == 2 {
+            e.runtime_call("xar", vec![held.clone(), symbol("updated")]).unwrap();
+        }
+        let args = if supplied { list([held.clone(), held.clone()]) } else { list([held.clone()]) };
+        let binding = ProjectedBinding::select(&target, &args, &names).unwrap();
+        let check = |e: &mut Evaluator, projected| e.isolated_expansions(|e| {
+            if projected {
+                assert!(plan.optional(e, &sites, &binding, &machine)?);
+            } else {
+                let bound = e.runtime_call("applylit", vec![binding.function.clone(), args.clone(),
+                    Value::Nil, Value::Nil, Value::Nil, machine.clone()]).unwrap();
+                assert!(identical(&bound, &binding.expected));
+            }
+            let mut visits = Vec::new();
+            for event in &e.library.expansion_history.as_ref()?.0 {
+                let (kind, site) = match event {
+                    Site(site, _, _) => (0, site),
+                    Immediate(site) => (1, site),
+                    Template(call, _) => {
+                        let Value::Pair(site) = &call.source else { return None };
+                        (2, site)
+                    }
+                };
+                if site.restored { visits.push((kind, Rc::as_ptr(site))); }
+            }
+            Some((visits, e.primitive_resolution.1.clone()))
+        }).unwrap();
+        let (reference, targets) = check(&mut e, false);
+        let (actual, resolved) = check(&mut e, true);
+        assert_eq!(reference, actual, "binding {i}");
+        assert_eq!(targets.len(), resolved.len());
+        for (name, value) in targets { assert!(identical(&value, &resolved[&name])); }
+        let before = binding_controls::OPTIONAL_PASSES.get();
+        e.runtime_call("applyf", vec![target.clone(), args, Value::Nil,
+            Value::Nil, Value::Nil, machine.clone()]).unwrap();
+        assert_eq!(binding_controls::OPTIONAL_PASSES.get(), before + 1);
     }
 }
 
@@ -9031,6 +9372,56 @@ mod constructor_resolution_tests {
         assert!(publish_constructor_quotes(&mut e, &args).is_none());
         assert!(e.primitive_resolution.1.is_empty());
         assert!(matches!(e.runtime_form(read("((lit prim join) (lit . held) nil)")).unwrap(), Value::Nil));
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn constructor_optional_rechecks_reattached_predicate_macros() {
+    if !has_generated_native_entries() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    let read = |source| crate::Reader::new(source).read_one().unwrap();
+    for operator in ["and", "or"] {
+        for operands in ["((rdc))", "((rdc) no)"] {
+            let mut owner = Evaluator::for_stdin_document().unwrap();
+            let mut other = Evaluator::for_stdin_document().unwrap();
+            let mut probe = Evaluator::for_stdin_document().unwrap();
+            let source = owner.globals["rbel/printer-globe"].clone();
+            let form = super::super::value_for(&symbol("drain"), source).unwrap();
+            let [_, _, target] = fixed_fields(&form).unwrap();
+            let call = vec![target, read(operands), Value::Nil, Value::Nil, Value::Nil,
+                list([Value::Nil, owner.globals["globe"].clone()])];
+            let descriptor = owner.globals[operator].clone();
+            let transformer = ordinary_macro_transformer(&descriptor).unwrap();
+
+            let replacement = probe.runtime_form(read(
+                "(rbel-closure clauses (cdr (lit . (lit . other))))")).unwrap();
+            let row = Value::pair(symbol("bootstrap-expand-if"), replacement);
+            let registry = Value::pair(row, probe.globals["bootstrap-primitives"].clone());
+            probe.runtime_call("rbel-bind", vec![symbol("if"), owner.globals["if"].clone()]).unwrap();
+            probe.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+            while owner.expansion_revision < probe.expansion_revision {
+                owner.runtime_call("xar", vec![read("(data)"), symbol("write")]).unwrap();
+            }
+            for _ in 0..2 { owner.runtime_call("applyf", call.clone()).unwrap(); }
+            assert!(transformer.aot.for_evaluator(&owner).is_some());
+
+            // Sharing changes the attached native plan without changing
+            // the source or the original evaluator's expansion revision.
+            other.runtime_call("rbel-bind", vec![symbol(operator), descriptor]).unwrap();
+            other.activate_bundled_compiler(false);
+            assert!(transformer.aot.for_evaluator(&owner).is_none());
+            assert!(owner.private_controls_current());
+            owner.runtime_call("applyf", call).unwrap();
+            assert_eq!(probe.expansion_revision, owner.expansion_revision);
+
+            // The real validator must have entered the interpreted macro's
+            // conditional. A missing publication resolves the peer's branch.
+            let invoke = |e: &mut Evaluator| e.call(Value::Closure(transformer.clone()),
+                vec![symbol("held")], &Scope::default(), 0).unwrap();
+            assert!(named(&invoke(&mut probe), "held"), "{operator} {operands}");
+            probe.runtime_call("xar", vec![read("(data)"), symbol("write")]).unwrap();
+            assert!(same_syntax(&invoke(&mut probe), &read("(lit . other)")), "{operator} {operands}");
+        }
     }
 }
 

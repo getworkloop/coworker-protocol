@@ -32,6 +32,20 @@ class UnaryReadTests(unittest.TestCase):
         self.assertNotIn("get", reads)
 
 
+class BoundedPairFoldTests(unittest.TestCase):
+    def test_fold_keeps_only_a_sealed_projection(self):
+        source = next((params, body) for name, params, body in compile_bel.read_defs()
+                      if name == "bootstrap-expand-if")
+        params, body = source
+        lower = compile_bel.Lower("bootstrap-expand-if", params)
+        direct = "\n".join(lower.render(body))
+        self.assertIn("args.chunks_exact(2)", direct)
+        self.assertNotIn("list(args.iter().cloned())", direct)
+        for replacement in [params, ["cdr", params], ["car", ["cdr", params]]]:
+            altered = [*body[:3], [*body[3][:2], replacement, body[3][3]]]
+            self.assertIsNone(lower.bounded_pair_fold(altered))
+
+
 class BorrowedIdentityTests(unittest.TestCase):
     def test_only_borrow_heads_of_evaluated_slots(self):
         lower = compile_bel.Lower("probe", ["key", "rows"])

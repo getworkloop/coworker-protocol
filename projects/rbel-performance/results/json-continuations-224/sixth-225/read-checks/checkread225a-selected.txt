@@ -1,0 +1,31 @@
+running 5 tests
+test eval::base::aot::constructor_binding_preserves_the_shared_public_application_test ... ok
+test eval::base::aot::constructor_peer_sees_only_completed_template_targets ... ok
+test eval::base::aot::constructor_preserves_public_parameter_checks_seen_by_a_peer ... ok
+test eval::base::aot::constructor_validation_leaves_peer_operands_live_and_rejects_broken_spines ... ok
+test eval::base::aot::optional225::optional_public_histories ... OPTIONAL225 explicit=false cold folded=1 checks=[1, 1] old=[1, 0] alias=[[1, 0]]
+OPTIONAL225 explicit=false warm folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 0], [1, 0], [1, 0]]
+OPTIONAL225 explicit=false write folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 0], [1, 0], [1, 0]]
+OPTIONAL225 explicit=false alias folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 0], [1, 0], [1, 0]]
+OPTIONAL225 explicit=false dynamic folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 0], [1, 0], [1, 0]]
+OPTIONAL225 explicit=false cutoff folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 0], [1, 0], [1, 0]]
+OPTIONAL225 explicit=false past folded=0 checks=[0, 0] old=[0, 0] alias=[[1, 0], [1, 0], [1, 0]]
+OPTIONAL225 explicit=false and folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 0], [1, 0], [1, 0]]
+OPTIONAL225 explicit=false or folded=3 checks=[3, 2] old=[3, 0] alias=[[1, 0], [1, 0], [1, 0]]
+OPTIONAL225 explicit=false branch folded=2 checks=[2, 2] old=[2, 0] alias=[[1, 0], [1, 0], [0, 0]]
+OPTIONAL225 explicit=false rebind folded=2 checks=[2, 2] old=[2, 0] alias=[[1, 0], [1, 0], [0, 0]]
+OPTIONAL225 explicit=true cold folded=1 checks=[1, 1] old=[1, 0] alias=[[1, 1]]
+OPTIONAL225 explicit=true warm folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 1], [1, 1], [1, 1]]
+OPTIONAL225 explicit=true write folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 1], [1, 1], [1, 1]]
+OPTIONAL225 explicit=true alias folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 1], [1, 1], [1, 1]]
+OPTIONAL225 explicit=true dynamic folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 1], [1, 1], [1, 1]]
+OPTIONAL225 explicit=true cutoff folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 1], [1, 1], [1, 1]]
+OPTIONAL225 explicit=true past folded=0 checks=[0, 0] old=[0, 0] alias=[[1, 1], [1, 1], [1, 1]]
+OPTIONAL225 explicit=true and folded=3 checks=[3, 3] old=[3, 0] alias=[[1, 1], [1, 1], [1, 1]]
+OPTIONAL225 explicit=true or folded=3 checks=[3, 2] old=[3, 0] alias=[[1, 1], [1, 1], [1, 1]]
+OPTIONAL225 explicit=true branch folded=2 checks=[2, 2] old=[2, 0] alias=[[1, 1], [1, 1], [0, 0]]
+OPTIONAL225 explicit=true rebind folded=2 checks=[2, 2] old=[2, 0] alias=[[1, 1], [1, 1], [0, 0]]
+OPTIONAL225 564 outcomes, 50 predicate projections
+ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 744 filtered out; finished in 5.72s

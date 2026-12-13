@@ -8003,3 +8003,49 @@ lookups, branch behavior, public map, both folds, integer arithmetic
 and Dungeon text. Check the entire original response in Wasm. Retain
 the nine cases and existing controls, and add 24 three-way checks of
 live calls, stacks and suffixes to the 94 earlier comparisons.
+
+## 2026-12-13 · Preserve the public reader on the way through binding
+
+The [sixth trial](results/json-continuations-224/sixth-225/README.md)
+on 8bee610e saved 4.937 ms per response but added 543.875 µs per
+one-byte public file read. Both the 31.87% paired loss on ten pairs
+and the repeats at the two matched location lengths block it. CI and
+the correctness suite passed. Reject this revision. Keep the complete
+reader call, its original file and its exact result.
+
+Keep the M4 Max on AC as the acceptance machine with #224 def60fb2 and
+frozen #213. Use the Studio for independent probes. The dispatch worker
+owns binding and control transfers. The compiler worker checks peer
+behavior, literals and constructors. The traversal worker checks bounded
+visits and the file reader. The coordinator owns integration, numbers,
+host serialization and validation.
+
+The [isolation runs](results/json-continuations-224/sixth-225/one-byte/summary.tsv)
+separate public preparation, unchecked and protected optional paths,
+and return strategies. A single symbolic binding can share its checked
+predicate after the real optional argument selection. A guarded compiled
+validator must also resolve the original primitives at the selected sites.
+Check the current plans of both Boolean macros, including a change by
+a second evaluator at the same revision. Reject the earlier version
+which missed a conditional in an overlapping macro. The restored
+sequence matched all 36 ordered event and resolution comparisons,
+696 public observations and [884 additional observations across 34
+helpers](results/json-continuations-224/sixth-225/read-checks/arc170-peers.txt).
+
+Advance the smaller build with checked literal publication and direct
+conditional and function transfers on verified plans. The earlier
+[Studio trial](results/json-continuations-224/discovery/arc166-summary.tsv)
+improved full decode by 15.55% on five pairs. The M4 build with the
+corrected validation order added 87.42 and 114.31 µs on the file read,
+5.02% and 6.24% versus #224. It improved both comparisons against #213.
+Keep the larger caller and stack changes separately attributable.
+
+Expect 11–17% on the full response and 2–7% on one field. Recheck the
+file reader before primary timing. Require the larger of 2% and twice
+calibrated noise, seven pairs per group, 4/5 screening wins and 8/10
+wins in fresh confirmation with reversed locations. Keep all correctness
+and regression checks, 49 caller probes, 126 extra native and Wasm
+comparisons, the complete public response in Wasm, the nine original
+cases and both location lengths. Recheck both baselines and all prior
+signals, including the one-character string, first and last key lookups,
+push, numeric dispatch, append, public folds and Dungeon narration.
