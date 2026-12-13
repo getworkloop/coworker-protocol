@@ -1,0 +1,25 @@
+running 1 test
+test eval::base::aot::opaque_shared_applyf_remembers_expansion_after_constructor ... SHARED_APPLYF letu public=false ordinary=ok candidate=diverted
+SHARED_APPLYF letu public=true ordinary=ok candidate=diverted
+SHARED_APPLYF atomic public=false ordinary=diverted candidate=diverted
+SHARED_APPLYF atomic public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF push public=false ordinary=ok candidate=diverted
+SHARED_APPLYF push public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF case public=false ordinary=diverted candidate=diverted
+SHARED_APPLYF case public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF when public=false ordinary=diverted candidate=diverted
+SHARED_APPLYF when public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF while public=false ordinary=ok candidate=diverted
+SHARED_APPLYF while public=true ordinary=ok candidate=diverted
+
+thread 'eval::base::aot::opaque_shared_applyf_remembers_expansion_after_constructor' (2074851) panicked at coworkers/rbel-bootstrap/aot.rs:8212:5:
+[("letu", false, "ok", "diverted"), ("letu", true, "ok", "diverted"), ("push", false, "ok", "diverted"), ("while", false, "ok", "diverted"), ("while", true, "ok", "diverted")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    eval::base::aot::opaque_shared_applyf_remembers_expansion_after_constructor
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 710 filtered out; finished in 0.82s

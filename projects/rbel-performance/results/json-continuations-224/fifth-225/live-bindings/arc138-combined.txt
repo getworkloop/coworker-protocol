@@ -1,0 +1,123 @@
+running 9 tests
+test eval::base::aot::constructor_error_order_retains_the_prior_resolution_prefix ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_publication_retains_real_results_after_a_peer_registry_edit ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_rejects_live_substitutions_without_publishing ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_resolutions_match_the_ordinary_public_call ... ok
+test eval::base::aot::constructor_reuse_through_real_public_helpers_and_late_observation ... ok
+test eval::base::aot::full_quasiquote_probe_tests::source_templates_publication_respects_rollback_and_unselected_branches ... ok
+test eval::base::aot::full_quasiquote_probe_tests::source_templates_publish_cold_and_reuse_real_controls ... ok
+test eval::base::aot::opaque_shared_applyf_remembers_expansion_after_constructor ... SHARED_APPLYF letu public=false ordinary=ok candidate=ok
+SHARED_APPLYF letu public=true ordinary=ok candidate=ok
+SHARED_APPLYF atomic public=false ordinary=diverted candidate=diverted
+SHARED_APPLYF atomic public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF push public=false ordinary=ok candidate=ok
+SHARED_APPLYF push public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF case public=false ordinary=diverted candidate=diverted
+SHARED_APPLYF case public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF when public=false ordinary=diverted candidate=diverted
+SHARED_APPLYF when public=true ordinary=diverted candidate=diverted
+SHARED_APPLYF while public=false ordinary=ok candidate=ok
+SHARED_APPLYF while public=true ordinary=ok candidate=ok
+ok
+test eval::base::aot::transformer_publication_census ... CTX_HISTORY each initial fresh=7 hits=0 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY each warm fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY each postwrite fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY each again fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM while initial disabled=true actual=16 live=16
+CTOR_PROGRAM while warm disabled=true actual=1 live=0
+CTOR_PROGRAM while again disabled=true actual=17 live=16
+CTOR_PROGRAM while initial disabled=false actual=16 live=16
+CTX_HISTORY while initial fresh=13 hits=0 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY while warm fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY while postwrite fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM while again disabled=false actual=16 live=16
+CTX_HISTORY while again fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY when initial fresh=7 hits=0 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY when warm fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY when postwrite fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY when again fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM loop initial disabled=true actual=16 live=16
+CTOR_PROGRAM loop warm disabled=true actual=1 live=0
+CTOR_PROGRAM loop again disabled=true actual=17 live=16
+CTOR_PROGRAM loop initial disabled=false actual=16 live=16
+CTX_HISTORY loop initial fresh=13 hits=0 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY loop warm fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY loop postwrite fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM loop again disabled=false actual=16 live=16
+CTX_HISTORY loop again fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic initial fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic warm fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic postwrite fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic again fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu initial disabled=true actual=16 live=16
+CTOR_PROGRAM letu again disabled=true actual=16 live=16
+CTOR_PROGRAM letu initial disabled=false actual=16 live=16
+CTX_HISTORY letu initial fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu warm fresh=5 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu postwrite fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu again disabled=false actual=16 live=16
+CTX_HISTORY letu again fresh=5 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu initial disabled=true actual=34 live=32
+CTOR_PROGRAM letu warm disabled=true actual=8 live=6
+CTOR_PROGRAM letu postwrite disabled=true actual=34 live=32
+CTOR_PROGRAM letu again disabled=true actual=8 live=6
+CTOR_PROGRAM letu initial disabled=false actual=34 live=32
+CTX_HISTORY letu initial fresh=28 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu warm disabled=false actual=8 live=6
+CTX_HISTORY letu warm fresh=28 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu postwrite disabled=false actual=34 live=32
+CTX_HISTORY letu postwrite fresh=28 hits=1 missing=["region-if:ddadaaddaddaa=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM letu again disabled=false actual=8 live=6
+CTX_HISTORY letu again fresh=28 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM case warm disabled=true actual=1 live=0
+CTOR_PROGRAM case again disabled=true actual=1 live=0
+CTX_HISTORY case initial fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY case warm fresh=0 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY case postwrite fresh=0 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY case again fresh=0 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM push initial disabled=true actual=16 live=16
+CTOR_PROGRAM push warm disabled=true actual=1 live=0
+CTOR_PROGRAM push again disabled=true actual=17 live=16
+CTOR_PROGRAM push initial disabled=false actual=16 live=16
+CTX_HISTORY push initial fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY push warm fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY push postwrite fresh=5 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM push again disabled=false actual=16 live=16
+CTX_HISTORY push again fresh=5 hits=1 missing=["region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM zap initial disabled=true actual=37 live=32
+CTOR_PROGRAM zap warm disabled=true actual=12 live=6
+CTOR_PROGRAM zap postwrite disabled=true actual=37 live=32
+CTOR_PROGRAM zap again disabled=true actual=12 live=6
+CTOR_PROGRAM zap initial disabled=false actual=34 live=32
+CTX_HISTORY zap initial fresh=28 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=immediate/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM zap warm disabled=false actual=8 live=6
+CTX_HISTORY zap warm fresh=28 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM zap postwrite disabled=false actual=34 live=32
+CTX_HISTORY zap postwrite fresh=28 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=immediate/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM zap again disabled=false actual=8 live=6
+CTX_HISTORY zap again fresh=28 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM poll initial disabled=true actual=36 live=32
+CTOR_PROGRAM poll warm disabled=true actual=11 live=6
+CTOR_PROGRAM poll postwrite disabled=true actual=36 live=32
+CTOR_PROGRAM poll again disabled=true actual=11 live=6
+CTOR_PROGRAM poll initial disabled=false actual=34 live=32
+CTX_HISTORY poll initial fresh=28 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=immediate/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM poll warm disabled=false actual=8 live=6
+CTX_HISTORY poll warm fresh=28 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM poll postwrite disabled=false actual=34 live=32
+CTX_HISTORY poll postwrite fresh=28 hits=1 missing=["region-if:ddadaaddaddaa=site/quote", "region-list:ddada=immediate/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM poll again disabled=false actual=8 live=6
+CTX_HISTORY poll again fresh=28 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM drain initial disabled=true actual=32 live=32
+CTOR_PROGRAM drain warm disabled=true actual=7 live=6
+CTOR_PROGRAM drain postwrite disabled=true actual=32 live=32
+CTOR_PROGRAM drain again disabled=true actual=7 live=6
+CTOR_PROGRAM drain initial disabled=false actual=16 live=16
+CTX_HISTORY drain initial fresh=5 hits=1 missing=["all:=site/if", "bootstrap-case-arm:=template/compound", "bootstrap-case-arm:da=immediate/quote", "bootstrap-case-arm:da=site/quote", "bootstrap-case-arm:dda=template/compound", "bootstrap-case-arm:ddada=template/compound", "bootstrap-case-arm:ddadada=immediate/quote", "bootstrap-case-arm:ddadada=site/quote", "bootstrap-case-arm:ddadadda=template/compound", "bootstrap-case-arm:ddadaddada=immediate/quote", "bootstrap-case-arm:ddadaddada=site/quote", "bootstrap-case-arm:ddadaddadda=template/compound", "bootstrap-case-arm:ddadaddaddada=template/compound", "bootstrap-case-arm:ddadaddaddadada=immediate/quote", "bootstrap-case-arm:ddadaddaddadada=site/quote", "bootstrap-case-arm:ddadaddaddadadda=template/compound", "bootstrap-case-arm:ddadaddaddadaddadda=immediate/quote", "bootstrap-case-arm:ddadaddaddadaddadda=site/quote", "bootstrap-case-arm:ddadaddaddadda=immediate/quote", "bootstrap-case-arm:ddadaddaddadda=site/quote", "bootstrap-case-arm:ddadda=template/compound", "bootstrap-case-arm:ddaddada=template/compound", "bootstrap-case-arm:ddaddadada=immediate/quote", "bootstrap-case-arm:ddaddadada=site/quote", "bootstrap-case-arm:ddaddadadda=template/compound", "bootstrap-case-arm:ddaddadaddadda=immediate/quote", "bootstrap-case-arm:ddaddadaddadda=site/quote", "bootstrap-case-arm:ddaddadda=template/compound", "bootstrap-case-arm:ddaddaddadda=immediate/quote", "bootstrap-case-arm:ddaddaddadda=site/quote", "bootstrap-case-function:da=site/quote", "bootstrap-case-function:ddadada=site/quote", "bootstrap-case-function:ddadadda=site/quote", "bootstrap-case-function:ddaddadda=site/quote", "bootstrap-case-select:=site/if", "bootstrap-case-tail:=template/compound", "bootstrap-case-tail:da=immediate/quote", "bootstrap-case-tail:da=site/quote", "bootstrap-case-tail:dda=template/compound", "bootstrap-case-tail:ddadda=immediate/quote", "bootstrap-case-tail:ddadda=site/quote", "bootstrap-case-thunks:=site/if", "bootstrap-case-value:da=site/quote", "bootstrap-case-value:ddadda=site/quote", "bootstrap-thunk-form:=template/compound", "bootstrap-thunk-form:da=immediate/quote", "bootstrap-thunk-form:da=site/quote", "bootstrap-thunk-form:dda=template/compound", "bootstrap-thunk-form:ddada=immediate/quote", "bootstrap-thunk-form:ddada=site/quote", "bootstrap-thunk-form:ddadda=template/compound", "bootstrap-thunk-form:ddaddadda=immediate/quote", "bootstrap-thunk-form:ddaddadda=site/quote", "case:dadadadda=site/quote", "destructure:a=site/fn", "destructure:adda=site/if", "destructure:addadda=site/if", "okparms:=site/if", "okparms:dddddddddada=site/if", "pass:dda=site/fn", "pass:ddda=site/if", "rbel/builtin-applylit:ddda=site/if", "rbel/builtin-applylit:dddadddadddadddddaa=site/fn", "rbel/builtin-applylit:dddadddadddadddddaadda=site/if", "region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY drain warm fresh=5 hits=1 missing=["bootstrap-case-function:=template/compound", "bootstrap-case-function:da=immediate/quote", "bootstrap-case-function:dda=template/compound", "bootstrap-case-function:ddada=template/compound", "bootstrap-case-function:ddadada=immediate/quote", "bootstrap-case-function:ddadadda=immediate/quote", "bootstrap-case-function:ddadda=template/compound", "bootstrap-case-function:ddaddadda=immediate/quote", "bootstrap-case-value:=template/compound", "bootstrap-case-value:da=immediate/quote", "bootstrap-case-value:dda=template/compound", "bootstrap-case-value:ddadda=immediate/quote", "case:dadadadda=immediate/quote", "region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY drain postwrite fresh=5 hits=1 missing=["all:=site/if", "bootstrap-case-arm:=template/compound", "bootstrap-case-arm:da=immediate/quote", "bootstrap-case-arm:da=site/quote", "bootstrap-case-arm:dda=template/compound", "bootstrap-case-arm:ddada=template/compound", "bootstrap-case-arm:ddadada=immediate/quote", "bootstrap-case-arm:ddadada=site/quote", "bootstrap-case-arm:ddadadda=template/compound", "bootstrap-case-arm:ddadaddada=immediate/quote", "bootstrap-case-arm:ddadaddada=site/quote", "bootstrap-case-arm:ddadaddadda=template/compound", "bootstrap-case-arm:ddadaddaddada=template/compound", "bootstrap-case-arm:ddadaddaddadada=immediate/quote", "bootstrap-case-arm:ddadaddaddadada=site/quote", "bootstrap-case-arm:ddadaddaddadadda=template/compound", "bootstrap-case-arm:ddadaddaddadaddadda=immediate/quote", "bootstrap-case-arm:ddadaddaddadaddadda=site/quote", "bootstrap-case-arm:ddadaddaddadda=immediate/quote", "bootstrap-case-arm:ddadaddaddadda=site/quote", "bootstrap-case-arm:ddadda=template/compound", "bootstrap-case-arm:ddaddada=template/compound", "bootstrap-case-arm:ddaddadada=immediate/quote", "bootstrap-case-arm:ddaddadada=site/quote", "bootstrap-case-arm:ddaddadadda=template/compound", "bootstrap-case-arm:ddaddadaddadda=immediate/quote", "bootstrap-case-arm:ddaddadaddadda=site/quote", "bootstrap-case-arm:ddaddadda=template/compound", "bootstrap-case-arm:ddaddaddadda=immediate/quote", "bootstrap-case-arm:ddaddaddadda=site/quote", "bootstrap-case-function:da=site/quote", "bootstrap-case-function:ddadada=site/quote", "bootstrap-case-function:ddadadda=site/quote", "bootstrap-case-function:ddaddadda=site/quote", "bootstrap-case-select:=site/if", "bootstrap-case-tail:=template/compound", "bootstrap-case-tail:da=immediate/quote", "bootstrap-case-tail:da=site/quote", "bootstrap-case-tail:dda=template/compound", "bootstrap-case-tail:ddadda=immediate/quote", "bootstrap-case-tail:ddadda=site/quote", "bootstrap-case-thunks:=site/if", "bootstrap-case-value:da=site/quote", "bootstrap-case-value:ddadda=site/quote", "bootstrap-or-form:=template/compound", "bootstrap-or-form:da=template/compound", "bootstrap-or-form:dada=immediate/quote", "bootstrap-or-form:dadda=template/compound", "bootstrap-or-form:daddada=template/compound", "bootstrap-or-form:daddadada=immediate/quote", "bootstrap-or-form:daddadadda=template/compound", "bootstrap-or-form:daddadaddada=immediate/quote", "bootstrap-or-form:daddadaddadda=immediate/quote", "bootstrap-or-form:daddadda=template/compound", "bootstrap-or-form:daddaddada=template/compound", "bootstrap-or-form:daddaddadada=immediate/quote", "bootstrap-or-form:daddaddadadda=template/compound", "bootstrap-or-form:daddaddadaddada=immediate/quote", "bootstrap-or-form:daddaddadaddadda=template/compound", "bootstrap-or-form:daddaddadaddaddada=immediate/quote", "bootstrap-or-form:daddaddadaddaddadda=template/compound", "bootstrap-or-form:daddaddadaddaddaddada=template/compound", "bootstrap-or-form:daddaddadaddaddaddadada=immediate/quote", "bootstrap-or-form:daddaddadaddaddaddadadda=immediate/quote", "bootstrap-or-form:daddaddadaddaddaddadda=immediate/quote", "bootstrap-or-form:daddaddadda=immediate/quote", "bootstrap-or-form:dda=template/compound", "bootstrap-or-form:ddadda=template/compound", "bootstrap-or-form:ddaddada=template/compound", "bootstrap-or-form:ddaddadada=immediate/quote", "bootstrap-or-form:ddaddadadda=template/compound", "bootstrap-or-form:ddaddadaddada=immediate/quote", "bootstrap-or-form:ddaddadaddadda=template/compound", "bootstrap-or-form:ddaddadaddaddadda=immediate/quote", "bootstrap-or-form:ddaddadda=immediate/quote", "bootstrap-thunk-form:=template/compound", "bootstrap-thunk-form:da=immediate/quote", "bootstrap-thunk-form:da=site/quote", "bootstrap-thunk-form:dda=template/compound", "bootstrap-thunk-form:ddada=immediate/quote", "bootstrap-thunk-form:ddada=site/quote", "bootstrap-thunk-form:ddadda=template/compound", "bootstrap-thunk-form:ddaddadda=immediate/quote", "bootstrap-thunk-form:ddaddadda=site/quote", "case:dadadadda=site/quote", "destructure:a=site/fn", "destructure:adda=site/if", "destructure:addadda=site/if", "okparms:=site/if", "okparms:dddddddddada=site/if", "pass:dda=site/fn", "pass:ddda=site/if", "rbel/builtin-applylit:ddda=site/if", "rbel/builtin-applylit:dddadddadddadddddaa=site/fn", "rbel/builtin-applylit:dddadddadddadddddaadda=site/if", "region-if:ddadaaddaddaa=site/quote", "region-list:ddada=site/quote"] extra=[] targets_missing=[] targets_extra=[]
+CTOR_PROGRAM drain again disabled=false actual=16 live=16
+CTX_HISTORY drain again fresh=5 hits=1 missing=["bootstrap-case-function:=template/compound", "bootstrap-case-function:da=immediate/quote", "bootstrap-case-function:dda=template/compound", "bootstrap-case-function:ddada=template/compound", "bootstrap-case-function:ddadada=immediate/quote", "bootstrap-case-function:ddadadda=immediate/quote", "bootstrap-case-function:ddadda=template/compound", "bootstrap-case-function:ddaddadda=immediate/quote", "bootstrap-case-value:=template/compound", "bootstrap-case-value:da=immediate/quote", "bootstrap-case-value:dda=template/compound", "bootstrap-case-value:ddadda=immediate/quote", "case:dadadadda=immediate/quote", "region-list:dda=template/compound", "region-list:ddada=immediate/quote"] extra=["bootstrap-or-form:=template/compound", "bootstrap-or-form:da=template/compound", "bootstrap-or-form:dada=immediate/quote", "bootstrap-or-form:dadda=template/compound", "bootstrap-or-form:daddada=template/compound", "bootstrap-or-form:daddadada=immediate/quote", "bootstrap-or-form:daddadadda=template/compound", "bootstrap-or-form:daddadaddada=immediate/quote", "bootstrap-or-form:daddadaddadda=immediate/quote", "bootstrap-or-form:daddadda=template/compound", "bootstrap-or-form:daddaddada=template/compound", "bootstrap-or-form:daddaddadada=immediate/quote", "bootstrap-or-form:daddaddadadda=template/compound", "bootstrap-or-form:daddaddadaddada=immediate/quote", "bootstrap-or-form:daddaddadaddadda=template/compound", "bootstrap-or-form:daddaddadaddaddada=immediate/quote", "bootstrap-or-form:daddaddadaddaddadda=template/compound", "bootstrap-or-form:daddaddadaddaddaddada=template/compound", "bootstrap-or-form:daddaddadaddaddaddadada=immediate/quote", "bootstrap-or-form:daddaddadaddaddaddadadda=immediate/quote", "bootstrap-or-form:daddaddadaddaddaddadda=immediate/quote", "bootstrap-or-form:daddaddadda=immediate/quote", "bootstrap-or-form:dda=template/compound", "bootstrap-or-form:ddadda=template/compound", "bootstrap-or-form:ddaddada=template/compound", "bootstrap-or-form:ddaddadada=immediate/quote", "bootstrap-or-form:ddaddadadda=template/compound", "bootstrap-or-form:ddaddadaddada=immediate/quote", "bootstrap-or-form:ddaddadaddadda=template/compound", "bootstrap-or-form:ddaddadaddaddadda=immediate/quote", "bootstrap-or-form:ddaddadda=immediate/quote"] targets_missing=[] targets_extra=[]
+ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 743 filtered out; finished in 19.28s

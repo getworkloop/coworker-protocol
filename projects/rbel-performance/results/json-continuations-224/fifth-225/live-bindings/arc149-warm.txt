@@ -1,0 +1,88 @@
+running 26 tests
+test eval::base::aot::binding_template_probe_tests::compiled_templates_observe_real_constructor_calls ... ok
+test eval::base::aot::constructor_binding_preserves_the_shared_public_application_test ... ok
+test eval::base::aot::constructor_peer_sees_only_completed_template_targets ... ok
+test eval::base::aot::constructor_preserves_public_parameter_checks_seen_by_a_peer ... ok
+test eval::base::aot::constructor_preserves_shared_map_near_the_stack_limit ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_publication_retains_real_results_after_a_peer_registry_edit ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_rejects_live_substitutions_without_publishing ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_resolutions_match_the_ordinary_public_call ... ok
+test eval::base::aot::constructor_storage_tests::constructor_rejects_shared_observed_and_changed_wrapper_cells ... ok
+test eval::base::aot::constructor_storage_tests::constructor_retained_quote_resets_pending_target_and_rolls_back ... ok
+test eval::base::aot::counted::counted_constructor_restores_actual_pending_operators_on_rebinding ... ok
+test eval::base::aot::direct_traversal_controls::applylit_constructor_matrix ... ok
+test eval::base::aot::direct_traversal_controls::generated_reader_constructor_respects_shared_list_dependencies ... ok
+test eval::base::aot::existing_census_peer_join ... CTX_JOIN atomic disabled=true hits=0 cached=false joined=false
+CTX_JOIN atomic disabled=false hits=1 cached=false joined=false
+CTX_JOIN letu disabled=true hits=0 cached=true joined=true
+CTX_JOIN letu disabled=false hits=1 cached=true joined=true
+CTX_JOIN letu disabled=true hits=0 cached=true joined=true
+CTX_JOIN letu disabled=false hits=1 cached=true joined=true
+CTX_JOIN case disabled=true hits=0 cached=true joined=true
+CTX_JOIN case disabled=false hits=1 cached=true joined=true
+CTX_JOIN push disabled=true hits=0 cached=true joined=true
+CTX_JOIN push disabled=false hits=1 cached=true joined=true
+CTX_JOIN zap disabled=true hits=0 cached=true joined=true
+CTX_JOIN zap disabled=false hits=1 cached=true joined=true
+CTX_JOIN poll disabled=true hits=0 cached=true joined=true
+CTX_JOIN poll disabled=false hits=1 cached=true joined=true
+CTX_JOIN drain disabled=true hits=0 cached=true joined=true
+CTX_JOIN drain disabled=false hits=1 cached=true joined=true
+ok
+test eval::base::aot::existing_publication_census ... CTX_HISTORY atomic initial fresh=0 hits=1 missing=["retained:site:(quote (# .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic warm fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic postwrite fresh=0 hits=1 missing=["retained:site:(quote (# .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY atomic again fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu initial fresh=0 hits=1 missing=["retained:site:(quote (# .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu warm fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu postwrite fresh=0 hits=1 missing=["retained:site:(quote (# .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu again fresh=0 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu initial fresh=4 hits=1 missing=["retained:site:(quote (# .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu warm fresh=2 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu postwrite fresh=4 hits=1 missing=["retained:site:(quote (# .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY letu again fresh=2 hits=1 missing=[] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY case initial fresh=0 hits=1 missing=["retained:site:(quote (# .))", "retained:site:(quote ((. .) .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY case warm fresh=0 hits=1 missing=["retained:immediate:(quote ((. .) .))", "retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY case postwrite fresh=0 hits=1 missing=["retained:site:(quote (# .))", "retained:site:(quote ((. .) .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY case again fresh=0 hits=1 missing=["retained:immediate:(quote ((. .) .))", "retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY push initial fresh=0 hits=1 missing=["retained:site:(quote (# .))", "retained:site:(quote ((. .) .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY push warm fresh=0 hits=1 missing=["retained:immediate:(quote ((. .) .))", "retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY push postwrite fresh=0 hits=1 missing=["retained:site:(quote (# .))", "retained:site:(quote ((. .) .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY push again fresh=0 hits=1 missing=["retained:immediate:(quote ((. .) .))", "retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY zap initial fresh=4 hits=1 missing=["retained:immediate:(quote ((. .) .))", "retained:site:(quote (# .))", "retained:site:(quote ((. .) .))", "retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY zap warm fresh=2 hits=1 missing=["retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY zap postwrite fresh=4 hits=1 missing=["retained:immediate:(quote ((. .) .))", "retained:site:(quote (# .))", "retained:site:(quote ((. .) .))", "retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY zap again fresh=2 hits=1 missing=["retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY poll initial fresh=4 hits=1 missing=["retained:immediate:(quote ((. .) .))", "retained:site:(quote (# .))", "retained:site:(quote ((. .) .))", "retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY poll warm fresh=2 hits=1 missing=["retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY poll postwrite fresh=4 hits=1 missing=["retained:immediate:(quote ((. .) .))", "retained:site:(quote (# .))", "retained:site:(quote ((. .) .))", "retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY poll again fresh=2 hits=1 missing=["retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY drain initial fresh=24 hits=1 missing=["retained:site:(quote (# .))", "retained:site:(quote ((. .) .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY drain warm fresh=24 hits=1 missing=["retained:immediate:(quote ((. .) .))", "retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY drain postwrite fresh=24 hits=1 missing=["retained:site:(quote (# .))", "retained:site:(quote ((. .) .))"] extra=[] targets_missing=[] targets_extra=[]
+CTX_HISTORY drain again fresh=24 hits=1 missing=["retained:immediate:(quote ((. .) .))", "retained:template:((lit (prim (join .))) ((quote ((. .) .)) (. .)))"] extra=[] targets_missing=[] targets_extra=[]
+ok
+test eval::base::aot::full_quasiquote_probe_tests::source_templates_publish_cold_and_reuse_real_controls ... ok
+test eval::base::aot::public_constructor_closure_transfer_probes_validators ... SHARED_HELPER letu (v x) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER letu ((a b) x) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER letu ((a) x) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER atomic (x) ordinary=["diverted", "diverted", "diverted", "diverted"] compiled=["diverted", "diverted", "diverted", "diverted"]
+SHARED_HELPER case (x key yes no) ordinary=["diverted", "diverted", "diverted", "diverted"] compiled=["diverted", "diverted", "diverted", "diverted"]
+SHARED_HELPER push (x place) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER zap (op cell x) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER poll (x f) ordinary=["diverted", "nil", "nil", "diverted"] compiled=["diverted", "nil", "nil", "diverted"]
+SHARED_HELPER drain (x) ordinary=["t", "nil", "nil", "t"] compiled=["t", "nil", "nil", "t"]
+SHARED_HELPER drain (x y) ordinary=["t", "nil", "nil", "t"] compiled=["t", "nil", "nil", "t"]
+ok
+test eval::base::aot::quoted_templates_probe_tests::compiled_templates_observe_aliased_constructor_helpers ... ok
+test eval::base::aot::returned_function_constructor_tests::returned_function_constructor_preserves_scope_source_and_multi_body_aliases ... ok
+test eval::base::aot::tests::binary_number_parser_observes_live_numeric_constructor_after_warming ... warning: buildnum was first assigned in bel.rbel.md:4866 and overwritten from an unknown source
+ok
+test eval::base::aot::tests::compiled_fresh_rest_respects_constructor_source_edits ... ok
+test eval::library::closure_regions::tests::implicit_macro_constructor_shadow_is_not_bypassed ... ok
+test eval::library::closure_regions::tests::region_list_constructor_admits_composite_and_keeps_shared_values ... ok
+test eval::library::closure_regions::typed_countdown_tests::counted_constructor_keeps_the_lazy_terminal_at_pending_revisions ... ok
+test eval::library::closure_regions::typed_countdown_tests::counted_constructor_preserves_unread_data_and_fresh_return_cells ... ok
+test eval::library::closure_regions::typed_countdown_tests::counted_constructor_runs_the_live_terminal_and_replays_only_waiting_calls ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 724 filtered out; finished in 10.15s

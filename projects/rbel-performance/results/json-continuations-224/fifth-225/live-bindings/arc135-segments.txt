@@ -1,0 +1,17 @@
+error[E0603]: module `base` is private
+   --> coworkers/rbel-bootstrap/bootstrap.rs:233:60
+    |
+233 |         #[cfg(all(test,rbel_startup_images))] crate::eval::base::groups225::note(4);
+    |                                                            ^^^^             ---- function `note` is not publicly re-exported
+    |                                                            |
+    |                                                            private module
+    |
+note: the module `base` is defined here
+   --> coworkers/rbel-bootstrap/eval.rs:5:1
+    |
+  5 | mod base;
+    | ^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0603`.

@@ -462,20 +462,49 @@ impl Evaluator {
         self.library.binding_template.expected.get(name).cloned()
     }
 
-    // A cold public plan can resolve private primitives even if the
-    // eventual closure is rejected. Use the public planner itself so its
-    // dependency watches, insertion order and evictions stay identical.
+    // The certified constructor only reads its caller. Inspect that stack
+    // once for this synchronous expansion, then discard the shadow mask.
     #[cfg(rbel_startup_images)]
-    pub(in crate::eval) fn prepare_constructor_roots(&mut self, roots: &[Value], stack: &Value) -> Option<()> {
+    pub(in crate::eval) fn constructor_context(&mut self, stack: &Value) -> Option<(Value, u8)> {
         let globe = self.globals.get("globe")?.clone();
         if !self.region_sources_current() || !self.trusted_bundled_dependencies_current()
             || !self.library.all.matches(&globe) || !self.library.binding_template.matches(&globe)
         { return None; }
         let shadows = region_stack(stack.clone(), &self.globals["smark"], &self.globals["rbel/source-mark"])?;
+        Some((globe, shadows))
+    }
+
+    // Even a failed public plan can resolve primitives and enter the
+    // negative cache. Visit every selected closure in source order.
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn prepare_constructor_roots(&mut self, roots: &[Value], context: &(Value, u8)) -> Option<()> {
+        if !self.trusted_bundled_dependencies_current() { return None; }
         for root in roots {
-            // Only planning is requested. The public body can have no
-            // region and still install its ordinary negative cache entry.
-            let _ = self.prepare_public_root(root, &globe, shadows, None);
+            let _ = self.prepare_public_root(root, &context.0, context.1, None);
+        }
+        Some(())
+    }
+
+    // The certified initializer accepts only binder names and returns
+    // (name original-quoted-expression). Use the same public closure as
+    // fast_library. No name can invoke a callback or change the lexical
+    // environment, and a later invocation cannot replace a region row.
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn run_binding_initializer(
+        &mut self, context: &(Value, u8), source: &Value, names: &[Value], initializer: &Value,
+    ) -> Option<()> {
+        if names.is_empty() { return Some(()); }
+        if !self.trusted_bundled_dependencies_current()
+            || names.iter().any(|v| !matches!(v, Value::Symbol(_))) { return None; }
+        let target = self.prepare_public_root(source, &context.0, context.1, None)?;
+        let scope = Scope::default();
+        for name in names {
+            if self.character_guard.as_ref().is_some_and(|guard|
+                !guard.region_avoids_lookup(source, &list([name.clone()]), &self.globals))
+            { return None; }
+            let row = self.call(target.clone(), vec![name.clone()], &scope, 0).ok()?;
+            let [key, expr] = base::fields(&row)?;
+            if !identical(&key, name) || !identical(&expr, initializer) { return None; }
         }
         Some(())
     }
@@ -485,8 +514,12 @@ impl Evaluator {
         let current = self.library_definitions_current() && self.private_controls_current()
             && self.stable_printer_spelling() && identical(globe, &self.globals["globe"]);
         let guard = if from_source { &mut self.library.source_templates } else { &mut self.library.binding_template };
+        // The public constructor makes nested calls before returning its
+        // expansion. Near the 512-frame stack limit those calls can switch
+        // to Bel and heat private controls shared with another evaluator.
+        // Preserve room for the bounded binding and splice initializers.
         current && !base::function_observer::active() && guard.matches(globe)
-            && ordinary_stack(stack.clone(), &self.globals["smark"])
+            && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 448)
     }
 
     // Pairs can be shared by evaluators on this thread. A write through

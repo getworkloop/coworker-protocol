@@ -1,0 +1,9 @@
+running 6 tests
+test eval::base::aot::constructor_binding_preserves_the_shared_public_application_test ... ok
+test eval::base::aot::constructor_preserves_public_parameter_checks_seen_by_a_peer ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_publication_retains_real_results_after_a_peer_registry_edit ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_rejects_live_substitutions_without_publishing ... ok
+test eval::base::aot::constructor_resolution_tests::constructor_resolutions_match_the_ordinary_public_call ... ok
+test eval::base::aot::full_quasiquote_probe_tests::source_templates_publish_cold_and_reuse_real_controls ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 709 filtered out; finished in 2.52s

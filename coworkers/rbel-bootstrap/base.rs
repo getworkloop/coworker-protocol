@@ -2041,16 +2041,12 @@ impl Evaluator {
         target.call(self, std::slice::from_ref(&call.operand)).map(Some)
     }
 
-    fn try_template(
-        &mut self, call: &Rc<TemplateCall>, scope: &Scope,
-        previous_operator: &mut Option<(Rc<str>, Value)>,
-    ) -> Result<Option<Value>> {
-        let Some(left) = self.try_template_operand(&call.left, scope, previous_operator)? else { return Ok(None); };
-        let Some(right) = self.try_template_operand(&call.right, scope, previous_operator)? else { return Ok(None); };
+    #[inline]
+    fn template_target(&mut self, call: &Rc<TemplateCall>) -> Option<Primitive> {
         let target = match call.target.get() {
             Some((revision, target)) if revision == self.expansion_revision => target,
             _ => {
-                let Some(target) = self.resolve_template_primitive(&call.name) else { return Ok(None); };
+                let target = self.resolve_template_primitive(&call.name)?;
                 // A shared template can lose a previously proven target
                 // when another evaluator runs it at a different revision.
                 #[cfg(rbel_startup_images)]
@@ -2065,6 +2061,16 @@ impl Evaluator {
                 target
             }
         };
+        Some(target)
+    }
+
+    fn try_template(
+        &mut self, call: &Rc<TemplateCall>, scope: &Scope,
+        previous_operator: &mut Option<(Rc<str>, Value)>,
+    ) -> Result<Option<Value>> {
+        let Some(left) = self.try_template_operand(&call.left, scope, previous_operator)? else { return Ok(None); };
+        let Some(right) = self.try_template_operand(&call.right, scope, previous_operator)? else { return Ok(None); };
+        let Some(target) = self.template_target(call) else { return Ok(None); };
         if target == Primitive::Join {
             Ok(Some(Value::pair(left, right)))
         } else {

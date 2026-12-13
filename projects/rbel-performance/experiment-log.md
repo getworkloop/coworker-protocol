@@ -7947,3 +7947,59 @@ lookups, map and both folds. Precheck prior signals. Keep seven pairs
 per primary group. Require at least 2% and twice calibrated noise,
 four wins in five screening groups and eight in ten fresh swapped
 confirmation groups. Repeat all checks including CI on the new head.
+
+## 2026-12-13 · Preserve binding behavior across evaluator calls on #224
+
+The [fifth M4 run](results/json-continuations-224/fifth-225/review.md)
+on d761cf83 passed the original local checks and CI. Full decode gained
+10.29% in screening and 10.60% in confirmation, with 15 wins in 15
+groups. The paired confirmation saving was 4.769 ms. A separate test
+then transferred actual helpers to another evaluator. Five of twelve
+uses exposed a different conditional after an unrelated write, both on
+that commit and on clean #224. Withhold the revision.
+
+The coordinator retains M4 Max acceptance on AC. Dispatch owns the public
+binding controls. The compiler worker owns call boundaries, depth and
+template continuations. The traversal worker owns list and suffix costs.
+Keep the three experiments separate on the Studio. All trials use
+def60fb2 as the base and preserve the fixture, schema, outputs, controls
+and timing boundaries.
+
+[Direct evaluation](results/json-continuations-224/discovery/arc141-summary.tsv)
+restored shared conditionals but consumed most of the traversal saving.
+Eight pushes and numeric pattern matching failed the M4 regression checks
+at both locations. Project the selected calls from the protected source,
+let Bel bind real optional parameters, use the actual map callback once
+per name, leave deep stacks to Bel and only reuse private expansion cells
+that have no external owner, watch or weak reference. Test real transfers,
+eviction, displaced targets, rollback, held interiors, cyclic operands and
+dynamic callers before timing.
+
+The [initial compilation](results/json-continuations-224/discovery/arc147-summary.tsv)
+improved full decode by 9.63% on the Studio. Eight pushes were
+still over the M4 regression limit. Share a single checked context inside
+each read-only initializer and check the captured helpers at each use.
+[Location replays](results/json-continuations-224/fifth-225/bindl225/summary.tsv)
+compare the final steps including eligible storage reuse. Track the
+cost of real eight-push callers and the separate one, two and four
+element points alongside the set control and numeric pattern dispatch.
+
+The [Studio comparison](results/json-continuations-224/discovery/arc150-summary.tsv)
+against #224 saved 11.25% on the complete response, 4.70% on one field
+and 90.99% on the 32-cell walk. On the M4, the two 65-case location
+repeats for this build put eight pushes at +3.41% and +3.28%.
+The separate linked compiler touches eleven files and changes how
+multiple callers return. Keep its larger trial attributable against
+the next clean baseline.
+
+Advance the traversal and live binding revision on the M4 Max on AC.
+Expect 8–12% on full decode, 3–5% on one field and more than 50% on
+the 32-cell walk. Use seven pairs per primary group and a floor of at
+least 2% and twice measured noise. Require 4/5 screen and 8/10 fresh
+confirmation wins at swapped locations. Repeat every gate against #224
+and frozen #213. Check the previous signals early, both location
+lengths, the new mutation scale, numeric pattern dispatch, length,
+lookups, branch behavior, public map, both folds, integer arithmetic
+and Dungeon text. Check the entire original response in Wasm. Retain
+the nine cases and existing controls, and add 24 three-way checks of
+live calls, stacks and suffixes to the 94 earlier comparisons.
