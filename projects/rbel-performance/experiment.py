@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run from the repo root inside direnv. Measurements are serial and never push or merge."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import fcntl
 from pathlib import Path
 import subprocess
@@ -11,6 +11,7 @@ sys.dont_write_bytecode = True
 
 from pipeline.common import MICRO, check_power, require, save
 from pipeline.accept import local_run
+from pipeline import callers
 from pipeline.checks import rust_preflight
 from pipeline.ci import certify
 from pipeline.pairs import measure_pairs, workloads
@@ -85,6 +86,13 @@ def main():
     finish = cmds.add_parser("certify", help="Check CI for an existing successful local run")
     finish.add_argument("--out", type=Path, required=True, help="Existing verification run directory")
     finish.add_argument("--pr", type=int, required=True)
+    review = cmds.add_parser("callers", help="Measure supplementary callers or check their saved pairs")
+    review.add_argument("--source", type=Path, required=True, help="Local verification directory")
+    review.add_argument("--baseline", type=Path, required=True)
+    review.add_argument("--frozen", type=Path, help="Pinned #213 baseline (default sibling base213)")
+    review.add_argument("--family", choices=callers.FAMILIES, action="append", help="Repeat to select families")
+    review.add_argument("--saved", type=Path, help="Read existing caller runs here without measuring")
+    review.add_argument("--out", type=Path, required=True)
     for cmd in (verify, finish):
         cmd.add_argument("--caller-review", help="Evidence that advisory findings do not harm affected callers")
     args = parser.parse_args()
@@ -94,6 +102,11 @@ def main():
         return 0 if reassess(args.source, args.baseline, args.out)["local_passed"] else 1
     if args.action == "certify":
         certify(args.out, args.pr, args.caller_review)
+        return 0
+    if args.action == "callers":
+        with nullcontext() if args.saved else measurement_lock():
+            callers.replay(args.source, args.baseline, args.out, frozen=args.frozen,
+                           families=args.family, saved=args.saved)
         return 0
     with measurement_lock():
         if args.action == "preflight":

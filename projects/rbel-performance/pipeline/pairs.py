@@ -47,6 +47,21 @@ def _measure(executable, document, cwd, expected, err):
     return readings
 
 
+def read_pairs(path, names, count):
+    """Replay complete alternating pairs. Both arms report seconds per operation."""
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    require(len(rows) == count, f"Expected {count} pairs in {path}")
+    for i, row in enumerate(rows):
+        require(isinstance(row, dict) and row.get("order") == ("BA" if i % 2 else "AB"),
+                f"Incorrect pair order in {path} at pair {i + 1}")
+        for arm in ("A", "B"):
+            values = row.get(arm)
+            require(isinstance(values, dict) and values.keys() == names and all(
+                type(x) in (float, int) and math.isfinite(x) and x > 0 for x in values.values()),
+                f"Invalid readings in {path} at pair {i + 1} arm {arm}")
+    return rows
+
+
 def _summarize(rows, name, size):
     def grouped(values):
         return [median(values[i:i + size]) for i in range(0, len(values), size)]

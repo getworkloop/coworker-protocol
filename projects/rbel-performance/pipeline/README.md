@@ -222,6 +222,42 @@ merging. Include the measurements in the PR description. Record the outcome in
 the project log at the next commit. Changing the proposed commit requires a
 new verification.
 
+## Replay callers before certification
+
+After a successful local verification, run this optional check in the same
+clean candidate checkout on the reference host. Supply the same moving and
+frozen baselines. Use a fresh output directory outside the original runs.
+
+```sh
+direnv exec . python3 -B "$runner" callers --source "$runs/trial-1" \
+  --baseline "$runs/main-1" --frozen "$runs/base213" --out "$runs/callers-1"
+```
+
+This runs the [seven checked documents from #225](../results/json-segments-225/verified-225/)
+against each reference. Repeat `--family` to narrow the selection, for
+example `--family callers --family somecall`. The runner holds the measurement
+lock across all families. It checks power, binaries, documents and call counts,
+then uses five A/A pairs, five screening pairs and ten fresh pairs with
+executable locations exchanged. Each stage alternates AB and BA. A is the
+reference. B is a second reference copy for A/A and the candidate otherwise.
+
+Inspect `report.md` and `summary.json`. Each family and reference retains its
+design, inputs, diagnostics, raw pairs, summaries and totals. The reports
+check raw seconds per operation against the saved summaries. To regenerate a
+report offline, add `--saved "$runs/callers-1"` and change `--out` to a new
+directory. For the original `arch-*.py` runs use their common parent as
+`--saved`. Retain the original build directories and Git objects. Offline
+replay compares the recorded host identities without taking the lock.
+
+The legacy `material` field in each totals file describes the entire timed
+loop. Review per-operation cost separately. For example, 8,000 repetitions
+of a single map end test are a stress check. The public eight-item map runs
+eight callbacks per invocation. Use its directly measured time. Never add
+the end-test cost to the map result or infer production volume from the
+benchmark count. Check additional affected callers, realistic frequencies,
+target losses and budgets separately. Record gaps and the reviewer's
+conclusion in `--caller-review`. The command never certifies a run.
+
 ## Refresh merged main
 
 ```sh
