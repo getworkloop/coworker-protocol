@@ -1,5 +1,9 @@
 use super::{contains_compact_candidate, is_valid_compact, is_valid_compact_decimal, identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Scope, Step, Value};
 
+#[cfg(rbel_startup_images)]
+#[path = "counted.rs"]
+pub(in crate::eval) mod counted;
+
 #[path = "accumulator.rs"]
 mod accumulator;
 pub(in super::super) use accumulator::AccumulatorLoop;
@@ -16,10 +20,19 @@ mod private_case;
 #[cfg(rbel_startup_images)]
 #[path = "direct_scope.rs"]
 mod direct_scope;
+
+#[cfg(rbel_startup_images)]
+#[path = "group_scope.rs"]
+pub(in crate::eval) mod group_scope;
 #[cfg(rbel_startup_images)]
 pub(in crate::eval) use direct_scope::certify_direct_scope;
 #[cfg(rbel_startup_images)]
 pub(in super::super) use private_case::PrivateCase;
+#[cfg(rbel_startup_images)]
+#[path = "handoff.rs"]
+mod handoff;
+#[cfg(rbel_startup_images)]
+use handoff::Transfer;
 
 pub(super) type Native = fn(&mut Evaluator, &[Value]) -> Result<Option<Step>>;
 type PublicLowerer = fn(&mut Evaluator, &[Value]) -> Result<Value>;
@@ -607,6 +620,11 @@ pub(super) fn try_application_fold(
     let caller = machine.frames.pop()?;
     machine.scope = caller.scope;
     machine.depth = caller.depth;
+    if functions.len() == 3 && matches!(inner, Value::Primitive(Primitive::Cdr)) {
+        if let Some(result) = repeated_tail_add(e, closure, functions, &inputs, machine) {
+            return Some(result);
+        }
+    }
     // The generated calls have exactly one pending argument each. Restore
     // the ordinary depths and keep every real call in the VM, including
     // error, effect and pending-add handling. No inputs remain to evaluate.
@@ -622,6 +640,114 @@ pub(super) fn try_application_fold(
     #[cfg(test)]
     APPLICATION_FOLDS.with(|hits| hits.set(hits.get() + 1));
     Some(Step::Call(inner.clone(), inputs))
+}
+
+// The next private call may be the same composition again. Admit a
+// pure recursive branch with an exact nil test and a literal base. Each
+// nonempty step takes the cdr and adds the same whole literal on return.
+// Leave the whole continuation intact unless the entire spine is proved.
+#[cfg(rbel_startup_images)]
+fn repeated_tail_add(
+    e: &Evaluator, operator: &Rc<super::Closure>, functions: &[Value], inputs: &[Value],
+    machine: &mut super::Machine,
+) -> Option<Step> {
+    let [Value::Pair(first)] = inputs else { return None };
+    if !matches!(first.borrow().1, Value::Pair(_)) || !e.private_controls_current() { return None; }
+    let [Value::Closure(step), Value::Closure(recur), Value::Primitive(Primitive::Cdr)] = functions
+        else { return None };
+    let [Value::Symbol(x)] = fixed_fields(&recur.parameters)? else { return None };
+    let [condition, test, initial, expression] = fixed_fields(&recur.body)?;
+    let [predicate, input] = fixed_fields(&test)?;
+    let [components, operand] = fixed_fields(&expression)?;
+    let [compose, addition, again, tail] = fixed_fields(&components)?;
+    let resolve = |name: &Value| {
+        let Value::Symbol(key) = name else { return None };
+        if key == &x { return None; }
+        e.globals.get(key)
+    };
+    if !named(&condition, "if") || !named(&input, &x) || !named(&operand, &x)
+        || !matches!(resolve(&compose)?, Value::Closure(c) if Rc::ptr_eq(operator, c))
+        || !identical(resolve(&addition)?, &functions[0]) || !identical(resolve(&again)?, &functions[1])
+        || !identical(resolve(&tail)?, &functions[2])
+    { return None; }
+    let Value::Closure(empty) = resolve(&predicate)? else { return None };
+    let [Value::Symbol(p)] = fixed_fields(&empty.parameters)? else { return None };
+    let [id, argument, nil] = fixed_fields(&empty.body)?;
+    if !named(&id, "id") || !named(&argument, &p) || !matches!(nil,Value::Nil)
+        || !matches!(e.globals.get("id")?, Value::Primitive(Primitive::Id)) { return None; }
+    let [Value::Symbol(k)] = fixed_fields(&step.parameters)? else { return None };
+    let [plus, left, right] = fixed_fields(&step.body)?;
+    if !named(&plus, "+") { return None; }
+    let literal = if named(&left, &k) { right } else if named(&right, &k) { left } else { return None };
+    let Value::Closure(add) = e.globals.get("+")? else { return None };
+    if !std::ptr::fn_addr_eq(add.aot.for_evaluator(e)?.code, try_whole_add as Native) { return None; }
+    if [&x, &p, &k].into_iter().any(|name| matches!(name.as_ref(), "nil" | "t" | "if" | "id" | "lit" | "+" | "rbel-branch")) { return None; }
+    for f in [recur, step, empty] {
+        if f.accumulator.is_some() || f.program.get().is_some()
+            || f.lexical.local_pair.iter().any(Option::is_some) || !f.lexical.other_locals.is_empty() {
+            return None;
+        }
+    }
+    if recur.aot.get().is_some() || step.aot.get().is_some() { return None; }
+    empty.aot.for_evaluator(e)?;
+    let Value::Pair(site) = &recur.body else { return None };
+    let cache = site.host_expansion.borrow();
+    let entry = cache.as_ref()?;
+    if entry.revision != e.expansion_revision || entry.immediate_call.is_some()
+        || !identical(&entry.callable, e.globals.get("if")?) { return None; }
+    projection_expansion(site, "if", &entry.form)?;
+    let unit = trusted_unit(e)?;
+    let mut total = whole_length(&initial, MAX_ADD_DIGITS)?;
+    let addend = whole_length(&literal, MAX_ADD_DIGITS)?;
+    let mut rest = inputs[0].clone();
+    let mut length = 0;
+    while let Value::Pair(cell) = rest {
+        length += 1;
+        if machine.depth + length >= 1776 { return None; }
+        total += addend;
+        if total > MAX_ADD_DIGITS { return None; }
+        rest = cell.borrow().1.clone();
+    }
+    if !matches!(rest,Value::Nil) { return None; }
+    #[cfg(test)] {
+        APPLICATION_FOLDS.set(APPLICATION_FOLDS.get() + length);
+        FUSED_ADDS.set(FUSED_ADDS.get() + length - 1);
+        RECURSIVE_ADDS.set(RECURSIVE_ADDS.get() + length);
+    }
+    Some(finish_additions(e, add, machine, total, unit))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+thread_local! {
+    static RECURSIVE_ADDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+#[cfg(all(test,rbel_startup_images))]
+#[test]
+fn recurrence_adds_preserve_zero_identity_cycles_and_arithmetic_rebinding() {
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    if !e.trusted_printer_image || !e.trusted_bundled_dependencies_current() { return; }
+    let Value::Closure(target) = &e.globals["len"] else { unreachable!() };
+    let [_,_,zero,_] = fixed_fields(&target.body).unwrap();
+    let data = list(std::iter::repeat_n(symbol("item"), 101));
+    for _ in 0..2 { e.runtime_call("len", vec![data.clone()]).unwrap(); }
+    RECURSIVE_ADDS.set(0);
+    assert!(identical(&e.runtime_call("len", vec![Value::Nil]).unwrap(), &zero));
+    assert_eq!(RECURSIVE_ADDS.get(), 0);
+    let result = e.runtime_call("len", vec![data.clone()]).unwrap();
+    assert_eq!(whole_length(&result, 101), Some(101));
+    assert_eq!(RECURSIVE_ADDS.replace(0), 101);
+    let cycle = Value::pair(symbol("item"),Value::Nil);
+    let Value::Pair(cell) = &cycle else { unreachable!() };
+    cell.borrow_mut().1 = cycle.clone();
+    let result = e.runtime_call("len", vec![cycle.clone()]);
+    cell.borrow_mut().1 = Value::Nil;
+    assert_eq!(result.err().as_deref(), Some("bootstrap evaluation depth exceeded"));
+    assert_eq!(RECURSIVE_ADDS.get(), 0);
+    let alternate = e.runtime_form(crate::Reader::new("(rbel-closure (x y) 'changed)").read_one().unwrap()).unwrap();
+    e.globals.insert(Rc::from("+"), alternate);
+    let result = e.runtime_call("len", vec![list([symbol("x"),symbol("y")])]).unwrap();
+    assert!(named(&result, "changed"));
+    assert_eq!(RECURSIVE_ADDS.get(), 0);
 }
 
 // Only cross a pending call whose next (and only) use of the returned value
@@ -677,23 +803,43 @@ impl Plan {
             || machine.frames.is_empty() || super::function_observer::active()
             || !matches!(evaluator.globals.get("+"), Some(Value::Closure(add)) if Rc::ptr_eq(add, target))
         {
+            #[cfg(rbel_startup_images)]
+            if args.len() == 3 && machine.depth < 1800 {
+                if let Some(entries) = HANDOFF {
+                    if std::ptr::fn_addr_eq(self.code, entries.entry) {
+                        if let Some(step) = entries.run(evaluator, target, args, machine)? {
+                            return Ok(Some(step));
+                        }
+                    }
+                }
+            }
             return (self.code)(evaluator, args);
         }
         let Some(unit) = trusted_unit(evaluator) else { return Ok(None); };
-        let Some(mut total) = whole_sum(args) else { return Ok(None); };
-        // Keep intermediate whole numbers scalar until the first consumer
-        // that could observe them. Leave that frame in place: Done restores
-        // its scope and depth and passes it the usual fresh, shared-tail value.
-        while let Some(frame) = machine.frames.last() {
-            let Some(extra) = pending_addend(evaluator, target, frame, MAX_ADD_DIGITS - total)
-                else { break };
-            total += extra;
-            machine.frames.pop();
-            #[cfg(test)]
-            FUSED_ADDS.with(|hits| hits.set(hits.get() + 1));
-        }
-        Ok(Some(Step::Done(build_whole(total, unit))))
+        let Some(total) = whole_sum(args) else { return Ok(None); };
+        Ok(Some(finish_additions(evaluator, target, machine, total, unit)))
     }
+}
+
+// The operands and canonical native + plan were checked by the caller.
+// Unlike the proof for the completed calculation, each outer frame can
+// still hold another operator or an unevaluated right operand.
+fn finish_additions(
+    evaluator: &Evaluator, target: &Rc<super::Closure>, machine: &mut super::Machine,
+    mut total: usize, unit: Value,
+) -> Step {
+    // Keep intermediate whole numbers scalar until the first consumer
+    // that could observe them. Leave that frame in place so Done restores
+    // its scope and depth and passes it the usual fresh, shared-tail value.
+    while let Some(frame) = machine.frames.last() {
+        let Some(extra) = pending_addend(evaluator, target, frame, MAX_ADD_DIGITS - total)
+            else { break };
+        total += extra;
+        machine.frames.pop();
+        #[cfg(test)]
+        FUSED_ADDS.with(|hits| hits.set(hits.get() + 1));
+    }
+    Step::Done(build_whole(total, unit))
 }
 
 #[inline]
@@ -754,6 +900,27 @@ fn try_repl_fold(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Ste
         target: target.clone(), function: args[0].clone(), state: args[1].clone(),
         items: args[2].clone(), tail_operand, dependencies: evaluator.compiler_dependencies(),
     }))))
+}
+
+#[cfg(all(test, rbel_startup_images))]
+thread_local! {
+    pub(super) static UNARY_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+// The compiler accepts only a fixed, bounded tree of primitive reads on
+// one parameter. Identify the actual installed entry, including through
+// an alias. The same closure called through a different evaluator cannot
+// borrow either the source certificate or the owner's constants.
+#[cfg(rbel_startup_images)]
+#[inline]
+pub(super) fn unary_read(e: &Evaluator, closure: &super::Closure) -> Option<PublicLowerer> {
+    let plan = closure.aot.for_evaluator(e)?;
+    if plan.arity != (1, 1) || closure.accumulator.is_some() { return None; }
+    let (_, read) = PRIVATE_READS.iter().find(|(code, _)| std::ptr::fn_addr_eq(*code, plan.code))?;
+    if !e.trusted_bundled_dependencies_current() || !e.library_definitions_current()
+        || !e.private_controls_current() || e.trace.is_some() || super::function_observer::active()
+    { return None; }
+    Some(*read)
 }
 
 type NativeCondition = fn(&Evaluator) -> bool;
@@ -1791,6 +1958,37 @@ mod pending_add_tests {
         let value = e.runtime_form(form).unwrap();
         assert_eq!(FUSED_ADDS.with(|hits| hits.get()), expected);
         value
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn recurrence_passes_the_sum_to_only_ready_additions() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        if !e.trusted_printer_image || !e.trusted_bundled_dependencies_current() { return; }
+        let xs = list(std::iter::repeat_n(symbol("item"), 64));
+        let inner = list([symbol("len"), list([symbol("quote"), xs])]);
+        for _ in 0..2 { e.runtime_form(inner.clone()).unwrap(); }
+        for expr in [
+            list([symbol("+"), inner.clone(), num(2)]),
+            list([symbol("+"), num(2), inner.clone()]),
+        ] {
+            RECURSIVE_ADDS.set(0);
+            let sum = run(&mut e, expr, 64);
+            assert_eq!(whole_length(&sum, 66), Some(66));
+            assert_eq!(RECURSIVE_ADDS.get(), 64);
+        }
+
+        // A right operand that has not run must keep its actual frame.
+        let slot = list([symbol("before")]);
+        let write = list([symbol("xar"), list([symbol("quote"), slot.clone()]), num(2)]);
+        let revision = e.expansion_revision;
+        RECURSIVE_ADDS.set(0);
+        let result = run(&mut e, list([symbol("+"), inner, write]), 63);
+        assert_eq!(RECURSIVE_ADDS.get(), 64);
+        assert_eq!(e.expansion_revision, revision + 1);
+        assert_eq!(whole_length(&result, 66), Some(66));
+        assert_eq!(whole_length(&car(&slot).unwrap(), 2), Some(2));
     }
 
     #[test]
@@ -6297,7 +6495,15 @@ fn try_call_setup(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     if let Some(step) = try_leaf_call_operands(e, args, &operator, &returned) {
         return Ok(Some(step));
     }
-    let Some((params, body)) = call_future_syntax(e) else { return Ok(None); };
+    let Some(next) = schedule_operands(e, args, operator, &returned, operands) else { return Ok(None); };
+    Ok(Some(dispatch_step(e, "mev", vec![next, returned, machine.clone()])))
+}
+
+fn schedule_operands(
+    e: &Evaluator, args: &[Value], operator: Value, returned: &Value, operands: Value,
+) -> Option<Value> {
+    let [_, environment, stack, _, _] = args else { return None };
+    let (params, body) = call_future_syntax(e)?;
     let mut pending = operands.clone();
     let mut expressions = Vec::new();
     for _ in 0..128 {
@@ -6306,24 +6512,37 @@ fn try_call_setup(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
         expressions.push(list([expression, environment.clone()]));
         pending = tail;
     }
-    if !matches!(pending, Value::Nil) { return Ok(None); }
+    if !matches!(pending, Value::Nil) { return None; }
     let scope = argument_future_scope(args, operator, returned.clone(), operands);
     let frame = compiled_future_frame(e, params, body, scope);
     let next = Value::list(expressions.into_iter(), Value::pair(frame, stack.clone()));
-    Ok(Some(dispatch_step(e, "mev", vec![next, returned, machine.clone()])))
+    Some(next)
+}
+
+// Captured names are private lexical keys, never Bel values. Share
+// only those strings. Every invocation still owns its cells and scope.
+fn capture<const N: usize>(
+    names: &'static std::thread::LocalKey<[Rc<str>; N]>, fields: [Value; N],
+) -> Scope {
+    let mut scope = Scope::default();
+    names.with(|names| {
+        scope.other_locals.reserve(N.saturating_sub(2));
+        for (name, value) in names.iter().zip(fields) {
+            scope.insert(name.clone(), value);
+        }
+    });
+    scope
 }
 
 fn argument_future_scope(args: &[Value], operator: Value, returned: Value, operands: Value) -> Scope {
     let [call, environment, stack, results, machine] = args else { unreachable!() };
-    let mut scope = Scope::default();
-    for (name, value) in [
-        ("call", call.clone()), ("a", environment.clone()), ("s", stack.clone()),
-        ("results", results.clone()), ("m", machine.clone()), ("op", operator),
-        ("r", returned), ("es", operands),
-    ] {
-        scope.insert(Rc::from(name), value);
+    thread_local! {
+        static NAMES: [Rc<str>; 8] = ["call", "a", "s", "results", "m", "op", "r", "es"].map(Rc::from);
     }
-    scope
+    capture(&NAMES, [
+        call.clone(), environment.clone(), stack.clone(), results.clone(), machine.clone(),
+        operator, returned, operands,
+    ])
 }
 
 pub(super) fn try_argument_future(e: &Evaluator, closure: &Rc<super::Closure>, args: &[Value]) -> Option<Step> {
@@ -6897,9 +7116,7 @@ fn try_symbol_call_prefix(e: &mut Evaluator, args: &[Value]) -> Result<Option<St
     Ok(symbol_call_prefix(e, args))
 }
 
-fn symbol_call_prefix(e: &mut Evaluator, args: &[Value]) -> Option<Step> {
-    let [call, lexical, stack, results, machine] = args else { return None };
-    let [Value::Nil, globe] = fixed_fields(machine)? else { return None };
+fn ordinary_call_name(e: &mut Evaluator, call: &Value, globe: &Value) -> Option<(Value, Value)> {
     let name = pair_field(call, true).ok()?;
     if !matches!(&name, Value::Symbol(_) | Value::Pair(_))
         || matches!(&name, Value::Symbol(operator) if matches!(operator.as_ref(), "t" | "o" | "apply"))
@@ -6909,12 +7126,19 @@ fn symbol_call_prefix(e: &mut Evaluator, args: &[Value]) -> Option<Step> {
 
     // evcall checks the public form registry even after ev has consulted its
     // own forms. A registered handler still gets the original raw operands.
-    let forms = public_binding(e, &symbol("forms"), &globe);
+    let forms = public_binding(e, &symbol("forms"), globe);
     let forms = pair_field(&forms, false).ok()?;
     if !matches!(public_binding(e, &name, &forms), Value::Nil) {
         return None;
     }
 
+    Some((name, forms))
+}
+
+fn symbol_call_prefix(e: &mut Evaluator, args: &[Value]) -> Option<Step> {
+    let [call, lexical, stack, results, machine] = args else { return None };
+    let [Value::Nil, globe] = fixed_fields(machine)? else { return None };
+    let (name, forms) = ordinary_call_name(e, call, &globe)?;
     // The original operator frame places its future above the incoming stack.
     // That future is neither a location nor a binding and the scheduler is
     // empty. Preserve the same lookup precedence and read the current cell.
@@ -7793,6 +8017,11 @@ fn source_body_entry(
     e: &Evaluator, body: &Value, lexical: &Value, stack: &Value,
     results: &Value, machine: &Value,
 ) -> Option<Step> {
+    let entered = source_body_stack(e, body, lexical, stack)?;
+    Some(dispatch_step(e, "mev", vec![entered, results.clone(), machine.clone()]))
+}
+
+fn source_body_stack(e: &Evaluator, body: &Value, lexical: &Value, stack: &Value) -> Option<Value> {
     let Value::Pair(first) = body else { return None };
     let (name, fields) = &*first.borrow();
     if !named(name, "rbel/source-body") || !e.trusted_bundled_dependencies_current() {
@@ -7806,17 +8035,21 @@ fn source_body_entry(
     }
 
     let stack = compiled_source_frame(e, site, stack)?;
-    let entered = Value::pair(list([expression, lexical.clone()]), stack);
-    Some(dispatch_step(e, "mev", vec![entered, results.clone(), machine.clone()]))
+    Some(Value::pair(list([expression, lexical.clone()]), stack))
 }
 
 fn try_source_body_expression(e: &Evaluator, args: &[Value]) -> Option<Step> {
     let [stack, results, machine] = args else { return None };
+    let entered = source_stack(e, stack)?;
+    Some(dispatch_step(e, "mev", vec![entered, results.clone(), machine.clone()]))
+}
+
+fn source_stack(e: &Evaluator, stack: &Value) -> Option<Value> {
     let Value::Pair(frames) = stack else { return None };
     let (Value::Pair(top), rest) = &*frames.borrow() else { return None };
     let (body, Value::Pair(tail)) = &*top.borrow() else { return None };
     let (lexical, Value::Nil) = &*tail.borrow() else { return None };
-    source_body_entry(e, body, lexical, rest, results, machine)
+    source_body_stack(e, body, lexical, rest)
 }
 
 fn operator_future_syntax(e: &Evaluator) -> Option<(&Value, &Value)> {
@@ -8003,6 +8236,14 @@ fn leaf_operand_value(
 fn try_leaf_call_operands(e: &mut Evaluator, args: &[Value], operator: &Value, returned: &Value) -> Option<Step> {
     let [call, lexical, stack, _, machine] = args else { return None };
     let [Value::Nil, globe] = fixed_fields(machine)? else { return None };
+    complete_leaf_operands(e, call, lexical, stack, operator, returned, globe)
+}
+
+#[cfg(rbel_startup_images)]
+fn complete_leaf_operands(
+    e: &mut Evaluator, call: &Value, lexical: &Value, stack: &Value, operator: &Value,
+    returned: &Value, globe: Value,
+) -> Option<Step> {
     if !identical(&globe, e.globals.get("globe")?)
         || no_location(stack, e.globals.get("smark")?) != Some(true)
     {
@@ -8225,6 +8466,13 @@ fn try_variable_access(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>
     let [key, lexical, stack, results, machine] = args else { return Ok(None); };
     let Some([Value::Nil, globe]) = fixed_fields(machine) else { return Ok(None); };
     if !identical(&globe, &e.globals["globe"]) { return Ok(None); }
+    let Some((stack, value)) = resolved_variable(e, key, lexical, stack, &globe)? else { return Ok(None); };
+    Ok(Some(dispatch_step(e, "mev", vec![stack, Value::pair(value, results.clone()), machine.clone()])))
+}
+
+fn resolved_variable(
+    e: &mut Evaluator, key: &Value, lexical: &Value, stack: &Value, globe: &Value,
+) -> Result<Option<(Value, Value)>> {
     match key {
         Value::Symbol(name) if !matches!(name.as_ref(), "t" | "o" | "apply") => {}
         Value::Pair(pair) if identical(&pair.borrow().0, &e.globals["vmark"]) => {}
@@ -8248,13 +8496,13 @@ fn try_variable_access(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>
         }
         None => return Ok(None),
     };
-    let Some(cell) = live_lookup_cell(e, key, lexical, stack, &globe) else { return Ok(None); };
+    let Some(cell) = live_lookup_cell(e, key, lexical, stack, globe) else { return Ok(None); };
     if !matches!(cell, Value::Pair(_)) { return Ok(None); }
     let (stack, value) = match location_tail {
         Some(tail) => (tail, list([cell, symbol("d")])),
         None => (stack.clone(), pair_field(&cell, false)?),
     };
-    Ok(Some(dispatch_step(e, "mev", vec![stack, Value::pair(value, results.clone()), machine.clone()])))
+    Ok(Some((stack, value)))
 }
 
 #[cfg(all(test, rbel_startup_images))]
@@ -8490,41 +8738,56 @@ fn try_start_public_branch(e: &mut Evaluator, args: &[Value]) -> Result<Option<S
         return Ok(None);
     }
 
+    let Some([s, r]) = prepare_branch(e, forms, environment, stack, results, || machine.clone())
+        else { return Ok(None); };
+    Ok(Some(dispatch_step(e, "mev", vec![s, r, machine.clone()])))
+}
+
+#[cfg(rbel_startup_images)]
+fn prepare_branch(
+    e: &Evaluator, forms: &Value, environment: &Value, stack: &Value, results: &Value,
+    fresh_machine: impl FnOnce() -> Value,
+) -> Option<[Value; 2]> {
     if matches!(forms, Value::Nil) {
-        return Ok(Some(dispatch_step(e, "mev", vec![
-            stack.clone(), Value::pair(Value::Nil, results.clone()), machine.clone(),
-        ])));
+        return Some([stack.clone(), Value::pair(Value::Nil, results.clone())]);
     }
-    let Value::Pair(first) = forms else { return Ok(None); };
+    let Value::Pair(first) = forms else { return None; };
     let (condition, suffix) = first.borrow().clone();
     let stack = match &suffix {
         Value::Nil => stack.clone(),
         Value::Pair(_) => {
-            let Some(parameters) = e.compiled_literals.get(BRANCH_FUTURE_PARAMETERS) else { return Ok(None); };
-            let Some(body) = e.compiled_literals.get(BRANCH_FUTURE_BODY) else { return Ok(None); };
-            let mut scope = Scope::default();
-            for (name, value) in [("es", forms), ("a", environment), ("s", stack), ("r", results), ("m", machine)] {
-                scope.insert(Rc::from(name), value.clone());
+            let Some(parameters) = e.compiled_literals.get(BRANCH_FUTURE_PARAMETERS) else { return None; };
+            let Some(body) = e.compiled_literals.get(BRANCH_FUTURE_BODY) else { return None; };
+            thread_local! {
+                static NAMES: [Rc<str>; 5] = ["es", "a", "s", "r", "m"].map(Rc::from);
             }
+            let scope = capture(&NAMES, [
+                forms.clone(), environment.clone(), stack.clone(), results.clone(), fresh_machine(),
+            ]);
             let future = compiled_future_frame(e, parameters, body, scope);
             Value::pair(future, stack.clone())
         }
-        _ => return Ok(None),
+        _ => return None,
     };
     let ready = Value::pair(list([condition, environment.clone()]), stack);
-    Ok(Some(dispatch_step(e, "mev", vec![ready, results.clone(), machine.clone()])))
+    Some([ready, results.clone()])
 }
 
 fn try_resume_public_branch(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     if !e.trusted_bundled_dependencies_current() { return Ok(None); }
     let [suffix, environment, stack, results, machine] = args else { return Ok(None); };
     if !matches!(fixed_fields::<2>(machine), Some([Value::Nil, _])) { return Ok(None); }
-    let Value::Pair(result) = results else { return Ok(None); };
+    let Some([next, prior]) = select_branch(suffix, environment, stack, results) else { return Ok(None); };
+    Ok(Some(dispatch_step(e, "mev", vec![next, prior, machine.clone()])))
+}
+
+fn select_branch(suffix: &Value, environment: &Value, stack: &Value, results: &Value) -> Option<[Value; 2]> {
+    let Value::Pair(result) = results else { return None; };
     let (condition, prior) = result.borrow().clone();
-    let Ok(arm) = pair_field(suffix, !matches!(condition, Value::Nil)) else { return Ok(None); };
+    let Ok(arm) = pair_field(suffix, !matches!(condition, Value::Nil)) else { return None; };
     let arm = if matches!(condition, Value::Nil) { Value::pair(symbol("if"), arm) } else { arm };
     let next = Value::pair(list([arm, environment.clone()]), stack.clone());
-    Ok(Some(dispatch_step(e, "mev", vec![next, prior, machine.clone()])))
+    Some([next, prior])
 }
 
 #[cfg(all(test, rbel_startup_images))]
@@ -8911,7 +9174,7 @@ mod direct_traversal_controls {
 
     // Use the original descriptor in another evaluator with its own
     // transformer. No watched Bel source or global binding is edited here.
-    fn replace_conditional(e: &Evaluator, name: &str, offset: u64) {
+    pub(super) fn replace_conditional(e: &Evaluator, name: &str, offset: u64) {
         fn conditional(value: &Value, depth: usize) -> Option<Rc<crate::Pair>> {
             let depth = depth.checked_sub(1)?;
             let Value::Pair(pair) = value else { return None };
@@ -9237,5 +9500,192 @@ mod direct_traversal_controls {
     fn list_preserves_displaced_append_controls() { compare("list"); }
 
     #[test]
+    fn counted_return_rechecks_displaced_reducer_and_restores_each_live_argument() {
+        use super::super::{Continuation, Frame, Machine};
+        for pending in 0..=2 {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            if !e.stable_embedded_printer_spelling() { return; }
+            for _ in 0..5 {
+                e.runtime_call("xar", vec![read("(old)"), symbol("new")]).unwrap();
+            }
+            let constructor = e.globals["cons"].clone();
+            let outer = Frame {
+                continuation: Continuation::Arguments {
+                    callable: Value::Primitive(Primitive::Join),
+                    operands: vec![symbol("outer"), Value::Nil], index: 1,
+                },
+                scope: Rc::default(), depth: 3,
+            };
+            let mut machine = Machine {
+                frames: vec![outer], operand_buffers: None, scope: Rc::default(), depth: 4,
+            };
+            replace_conditional(&e, "reduce", pending);
+            assert!(!e.private_controls_current());
+            for _ in 0..pending {
+                e.runtime_call("xar", vec![read("(old)"), symbol("new")]).unwrap();
+            }
+            let revision = e.expansion_revision;
+            let step = counted::finish(&e, &mut machine, constructor.clone(),
+                vec![symbol("a"), symbol("b")], symbol("tail"));
+            assert_eq!((machine.frames.len(), machine.depth), (3, 6));
+            for (i, frame) in machine.frames[1..].iter().enumerate() {
+                let Continuation::Arguments { callable, operands, index: 1 } = &frame.continuation
+                    else { panic!("lost pending argument {i}") };
+                assert!(identical(callable, &constructor));
+                assert!(identical(&operands[0], &symbol(["a", "b"][i])));
+                assert_eq!(frame.depth, 4 + i);
+            }
+            let result = e.run_machine(step, machine).unwrap();
+            crate::assert_value(&result, "(outer)");
+            assert_eq!(e.expansion_revision, revision);
+        }
+    }
+
+    #[test]
     fn reduce_join_preserves_displaced_shared_controls() { compare("reduce"); }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod unary_expression_tests {
+    use super::*;
+    use super::super::function_observer;
+
+    fn source(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+    fn hits() -> usize { UNARY_READS.replace(0) }
+    fn enabled() -> bool { !PRIVATE_READS.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() }
+
+    #[test]
+    fn unary_expression_observes_live_aliased_inputs_and_nested_predicates() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut scope = Scope::default();
+        let xs = source("(first nil held)");
+        let tail = cdr(&xs).unwrap();
+        let held = cdr(&tail).unwrap();
+        scope.insert("xs".into(), xs);
+        scope.insert("held".into(), held.clone());
+        scope.insert("negate".into(), e.globals["no"].clone());
+        let form = source("(rbel-branch (negate (cadr xs)) held (err 'unexpected))");
+        hits();
+        assert!(identical(&e.eval(form, &scope, 0).unwrap(), &held));
+        assert_eq!(hits(), 2);
+        peer.runtime_call("xar", vec![tail, symbol("changed")]).unwrap();
+        let form = source("(join (negate (cadr xs)) (cddr xs))");
+        let value = e.eval(form, &scope, 0).unwrap();
+        crate::assert_value(&value, "(nil held)");
+        assert!(identical(&cdr(&value).unwrap(), &held));
+        assert_eq!(hits(), 3);
+    }
+
+    #[test]
+    fn unary_expression_preserves_effect_and_error_order_and_depth() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut scope = Scope::default();
+        let cell = source("(before)");
+        scope.insert("cell".into(), cell.clone());
+        let before = e.expansion_revision;
+        let form = source("(rbel-branch (no (xar cell 'once)) (err 'unexpected) cell)");
+        hits();
+        assert!(identical(&e.eval(form, &scope, 0).unwrap(), &cell));
+        crate::assert_value(&cell, "(once)");
+        assert_eq!(e.expansion_revision, before + 1);
+        assert_eq!(hits(), 0);
+        let bad = source("(rbel-branch (no (cadr t)) (xar cell 'bad) (xar cell 'bad))");
+        assert_eq!(e.eval(bad, &scope, 0).err().as_deref(), Some("expected a pair"));
+        assert_eq!(hits(), 1);
+        crate::assert_value(&cell, "(once)");
+        for depth in [1900, 2047] {
+            let form = source("(rbel-branch (no nil) cell (err 'unexpected))");
+            let result = e.eval(form, &scope, depth);
+            if depth == 1900 {
+                assert!(identical(&result.unwrap(), &cell));
+            } else {
+                assert_eq!(result.err().as_deref(), Some("bootstrap evaluation depth exceeded"));
+            }
+            assert_eq!(hits(), 0);
+        }
+        let wrong = source("(rbel-branch (no nil nil) t nil)");
+        assert_eq!(e.eval(wrong, &scope, 0).err().as_deref(), Some("invalid bootstrap argument list"));
+        assert_eq!(hits(), 0);
+    }
+
+    #[test]
+    fn unary_expression_respects_observation_shadowing_and_reattachment() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut scope = Scope::default();
+        scope.insert("x".into(), source("(yes)"));
+        let form = source("(rbel-branch (no x) 'left 'right)");
+        hits();
+        crate::assert_value(&e.eval(form.clone(), &scope, 0).unwrap(), "right");
+        assert_eq!(hits(), 1);
+        let mut shadow = scope.clone();
+        shadow.insert("no".into(), Value::Primitive(Primitive::Car));
+        crate::assert_value(&e.eval(form.clone(), &shadow, 0).unwrap(), "left");
+        assert_eq!(hits(), 0);
+        {
+            let _session = function_observer::EvaluationScope::enter(&e.profile_control);
+            function_observer::interactive_start(&e, Value::Nil).unwrap();
+            function_observer::refresh(&e);
+            assert!(function_observer::active());
+            crate::assert_value(&e.eval(form.clone(), &scope, 0).unwrap(), "right");
+            assert_eq!(hits(), 0);
+            function_observer::interactive_stop(&e).unwrap();
+        }
+        let shared = e.globals["no"].clone();
+        peer.globals.insert("no".into(), shared.clone());
+        peer.activate_bundled_compiler(false);
+        let Value::Closure(closure) = shared else { unreachable!() };
+        assert!(closure.aot.for_evaluator(&peer).is_some());
+        assert!(closure.aot.for_evaluator(&e).is_none());
+        crate::assert_value(&e.eval(form, &scope, 0).unwrap(), "right");
+        assert_eq!(hits(), 0);
+    }
+
+    #[test]
+    fn unary_expression_respects_a_shared_control_fill() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let form = source("(rbel-branch (no t) 'wrong 'ok)");
+        hits();
+        crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "ok");
+        assert_eq!(hits(), 1);
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        while peer.expansion_revision <= e.expansion_revision {
+            peer.runtime_call("xar", vec![source("(unused)"), symbol("new")]).unwrap();
+        }
+        let helper = e.globals["bootstrap-case-select"].clone();
+        assert!(e.private_controls_current());
+        peer.call(helper, vec![source("(key arm default)"), symbol("alternatives")],
+            &Scope::default(), 0).unwrap();
+        drop(peer);
+        assert!(!e.private_controls_current());
+        for reattach in [false, true] {
+            if reattach { e.activate_bundled_compiler(false); }
+            assert!(!e.private_controls_current());
+            hits();
+            crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "ok");
+            assert_eq!(hits(), 0);
+        }
+    }
+
+    #[test]
+    fn unary_expression_follows_peer_changes_to_the_attached_source() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let form = source("(rbel-branch (no t) 'changed 'initial)");
+        hits();
+        crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "initial");
+        assert_eq!(hits(), 1);
+        let Value::Closure(negation) = &e.globals["no"] else { unreachable!() };
+        let last = cdr(&cdr(&negation.body).unwrap()).unwrap();
+        peer.runtime_call("xar", vec![last, symbol("x")]).unwrap();
+        assert!(negation.aot.for_evaluator(&e).is_none());
+        crate::assert_value(&e.runtime_form(form).unwrap(), "changed");
+        assert_eq!(hits(), 0);
+    }
 }

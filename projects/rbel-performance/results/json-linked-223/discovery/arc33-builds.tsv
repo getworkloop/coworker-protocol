@@ -1,0 +1,4 @@
+variant	tree	standard_sha256	tests	changes_in_order
+fixed	3c90b700a7637e8470ec5b14940b1810a734a47c	4134d843270973ab3accac51aaac5f6cb2e455b34ddd9c6be8039b13ee7622f0	65	fixed223.patch
+reuse	932b57f4f15b9f283e62a6f6d964e983be53b695	890307e5370e80a96395de4e99b2c522617816072e23fd80ba3b88e85621dcfd	70	fixed223.patch, limits-2.patch, limits-supplement-1.patch
+bounded	864c7f32c92fedeedab6ccd5a369e37f38cccb9a	bb56212d9b37da35937bea0919b346df0b8c55c0410c44a8374365db8888fe8e	82	fixed223.patch, slots-after-projection-v3.patch, bounded-after-projection-only-v4.patch, slots-limits-2.patch, slots-limits-supplement-1.patch

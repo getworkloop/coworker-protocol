@@ -1,0 +1,4 @@
+variant	tree	standard_sha256	tests	changes_in_order
+groups	64310bad3d4d9449a5df847ca3b5d3f6867123ea	0c0a633b72665c2cebc2e55fdc6eb6e3e84ae55dba78d454f3f29236dc1f9199	70	projection4-222.patch, linear-3-after-projection4.patch, slots-after-projection-v3.patch
+branches	3b95faaeec87cb561e07ffde6c684aed28b77453	e8630add1dfbb2b2a71f23ce312c02737d952f7068964c546103ffea7431b46b	84	projection4-222.patch, linear-3-after-projection4.patch, case-v1b-after-projection4.patch
+combined	6712fbc12e5c5e343555e759db355833fc87f0b2	76f095b8a84559d671399225b94dad5d10f4171bd41045e6e5340e19db6ea3c7	93	projection4-222.patch, linear-3-after-projection4.patch, slots-after-projection-v3.patch, case-v1b-after-projection4.patch

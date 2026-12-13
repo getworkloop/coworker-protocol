@@ -300,8 +300,30 @@ def known_atom(form):
             or is_character(form))
 
 
+def unary_read(params, body):
+    """A bounded tree of primitive reads with exactly one lexical input."""
+    if not isinstance(params, list) or len(params) != 1 or not isinstance(params[0], str):
+        return False
+    param = params[0]
+    if param in (".", "nil", "t", "o", "car", "cdr", "type", "id") or not isinstance(body, list):
+        return False
+
+    def read(node, fuel):
+        if isinstance(node, str):
+            return node in ("nil", param)
+        if not fuel or not isinstance(node, list) or not node:
+            return False
+        op, *inputs = node
+        if op in ("car", "cdr", "type"):
+            return len(inputs) == 1 and read(inputs[0], fuel - 1)
+        return op == "id" and len(inputs) == 2 and all(read(x, fuel - 1) for x in inputs)
+
+    return read(body, 4)
+
+
 class Lower:
-    def __init__(self, name, params, internal_errors=False, closure_tail=False):
+    def __init__(self, name, params, internal_errors=False, closure_tail=False, handoff=False):
+        self.handoff = handoff
         self.internal_errors = internal_errors
         self.closure_tail = closure_tail
         self.name = name
@@ -683,6 +705,11 @@ class Lower:
                 ]
             dynamic = isinstance(operator, list)
             if dynamic or (operator in tail_regions[self.name] and operator not in slots):
+                if self.handoff:
+                    # Preserve dynamic callees. For a static edge the
+                    # destination checks the named live attachment.
+                    assert arguments[-1] == "m"
+                    arguments = arguments[:-1]
                 try:
                     values = ", ".join(self.expr(arg, slots) for arg in arguments)
                     if dynamic:
@@ -701,6 +728,16 @@ class Lower:
                     ]
                 else:
                     select = [line(f"let callable = {target};")]
+                if self.handoff:
+                    if dynamic:
+                        action = {2: "Invoke", 4: "Form"}[len(arguments)]
+                        return [*select, line(f"return Ok(Some(Transfer::{action}(callable, [{values}])));")]
+                    action = {("mev", 2): "Resume", ("vref", 4): "Lookup",
+                              ("evcall", 4): "Operation"}.get((operator, len(arguments)))
+                    if action:
+                        return [line(f"return Ok(Some(Transfer::{action}([{values}])));")]
+                    assert operator == "sigerr" and len(arguments) == 3
+                    return [*select, line(f"return Ok(Some(Transfer::Signal(callable, [{values}])));")]
                 return [*select, line(f"return Ok(Some(Step::Call(callable, vec![{values}])));")]
         if isinstance(form, list) and form[0] == self.name:
             values = [self.expr(arg,slots) for arg in form[1:]]
@@ -861,6 +898,9 @@ class Lower:
             body.insert(0, "    let initial_dependencies = evaluator.compiler_dependencies();")
         result_type = "Option<Step>" if self.name in tail_regions else "Value"
         name = call_name(self.name)
+        if self.handoff:
+            name = f"handoff_{name}"
+            result_type = "Option<Transfer>"
         if predicate:
             assert not self.rest and self.name not in tail_regions
             name = f"{name}_predicate"
@@ -881,7 +921,7 @@ class Lower:
                 f"fn {function}_rest(evaluator: &mut Evaluator, mut v_0: Value) -> Result<{result_type}> {{",
             ])
             return out + body + ["}", ""]
-        if self.name == "ev":
+        if self.name == "ev" and not self.handoff:
             out.extend([
                 "    if let Some(step) = try_source_body_expression(evaluator, args) {",
                 "        return Ok(Some(step));",
@@ -1408,6 +1448,54 @@ def canonical_inspection(definitions):
     return all(resolved.get(name) == read_active_reference(name) for name in names)
 
 
+def lower_handoffs(definitions, branch_body, entries):
+    effective = {name: (params, body) for name, params, body in definitions}
+    guard = "#[cfg(rbel_startup_images)]"
+    decline = [guard, "const HANDOFF: Option<handoff::Entries> = None;"]
+    if (not inspection_enabled.get() or effective.get("evmark") != read_active_reference("evmark")
+            or effective.get("no") != (["x"], ["id", "x", "nil"])):
+        return decline
+    # Project the empty-queue branch of the scheduler. The nonempty
+    # branch stays in the existing evaluator, including lock inspection.
+    params, body = effective["mev"]
+    if params != ["s", "r", "machine"] or not isinstance(body, list) or len(body) != 3:
+        return decline
+    fn, queue, globe = body
+    if ([queue, globe] != [["car", "machine"], ["cadr", "machine"]]
+            or not isinstance(fn, list) or len(fn) != 3 or fn[:2] != ["fn", ["p", "g"]]
+            or not isinstance(fn[2], list)
+            or fn[2][:-1] != ["if", ["no", "s"], ["if", "p", ["sched", "p", "g"], ["car", "r"]],
+                              ["no", "p"], ["ev", "s", "r", ["list", "nil", "g"]]]):
+        return decline
+    def continuation_matches(form):
+        if not isinstance(form, list):
+            return False
+        if form and form[0] == "fu":
+            return form == ["fu", ["s", "r", "m"], ["if2", ["cdr", "es"], "a", "s", "r", "m"]]
+        return any(continuation_matches(item) for item in form)
+
+    # The caller proved there is exactly one branch continuation.
+    if not continuation_matches(branch_body):
+        return decline
+    out = []
+    for name in ("ev", "evmark"):
+        params, body = effective[name]
+        if params[-1] != "m":
+            return decline
+        # An omitted formal cannot be read by any generated expression.
+        # Require explicit unmodified forwarding in every handoff below.
+        lower = Lower(name, params[:-1], handoff=True)
+        out.extend([guard, "#[inline]", *lower.render(body)])
+        assert not lower.literals
+    return out + [
+        guard,
+        "const HANDOFF: Option<handoff::Entries> = Some(handoff::Entries {",
+        f"    entry: {entries['mev']}, expression: ({entries['ev']}, handoff_ev),",
+        f"    marker: ({entries['evmark']}, handoff_evmark),",
+        "});", "",
+    ]
+
+
 def render():
     verify_reference()
     definitions = list(read_defs())
@@ -1449,6 +1537,18 @@ def render_definitions(definitions):
     global literal_count
     out, table = lower_optimizer_helper("bootstrap-reduce-join"), []
     optional_table = []
+    reads = []
+
+    def read_entry(routine):
+        entry = f"{routine}_unary_read"
+        out.extend([
+            f"fn {entry}(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {{",
+            f"    {routine}(e, args).map(|v| Some(Step::Done(v)))",
+            "}", "",
+        ])
+        reads.append(f"    ({entry}, {routine}),")
+        return entry
+
     out.append(f"const CANONICAL_SIMPLE_FN_SOURCE: bool = {str(canonical_simple_fn_source()).lower()};")
     out.append(f"const CANONICAL_PRS_IMAGE_SOURCES: bool = {str(canonical_prs_image_sources()).lower()};")
     out += [
@@ -1888,6 +1988,9 @@ def render_definitions(definitions):
             "list": 'Some(|e| protected_body(e, "list") && protected_body(e, "append"))',
             "reduce": "Some(canonical_private_if)",
         }.get(name, "None")
+        if code == "None" and unary_read(params, body):
+            out.extend(Lower(name, params).render(body))
+            arity, code = "(1, 1)", f"Some({read_entry(call_name(name))})"
         table.append("    (" + ", ".join([
             json.dumps(name), arity, json.dumps(syntax(params)),
             json.dumps(syntax(body)), code, "true", "&[]", condition,
@@ -1899,6 +2002,7 @@ def render_definitions(definitions):
         body[2] = ["lit", "num", ["+", "nil", ["t"]], ["+", "nil", ["t"]]]
         optional_table.append('    ("+", (1, 2), ' + json.dumps(syntax(params)) + ", "
                               + json.dumps(syntax(body)) + ", Some(try_whole_add), true, &[], None),")
+    tail_entries = {}
     list_callers = generated_list_callers(definitions)
     specializations = {
         "get": (lower_lookup, 2, 3),
@@ -1975,6 +2079,8 @@ def render_definitions(definitions):
         wrap = f"|eval, args| {routine}(eval, args).map(|value| Some(Step::Done(value)))"
         if name in tail_regions:
             wrap = routine
+        elif name != "rbel/evaluate-form" and lower.rest is None and unary_read(params, body):
+            wrap = read_entry(routine)
         if name == "rbel/evaluate-form":
             wrap = f"|eval, args| {routine}(eval, args).map(|value| (!matches!(value, Value::Nil)).then_some(Step::Done(value)))"
         arities = f"(0, {bounded_rest[name]})" if lower.rest is not None else f"({len(params)}, {len(params)})"
@@ -1990,9 +2096,19 @@ def render_definitions(definitions):
             wrap = (f"|eval, args| {{ #[cfg(rbel_startup_images)] "
                     f"if !eval.{guard}() {{ return Ok(None); }} "
                     f"{result} }}")
+        if name in tail_regions:
+            # Handoffs must recognize the installed entry, including its
+            # shared-list guard, rather than the routine behind that entry.
+            if name in list_callers:
+                entry = f"guarded_{routine}"
+                body_code = wrap.removeprefix("|eval, args| ")
+                out.append(f"fn {entry}(eval: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {body_code}")
+                wrap = entry
+            tail_entries[name] = wrap
         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
                     json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]", "None"]
         table.append("    (" + ", ".join(metadata) + "),")
+    out.extend(lower_handoffs(definitions, branch_body, tail_entries))
     macro_table = []
     for name, (file, generated, condition) in ordinary_macro_sources.items():
         source = (root / "areas/rbel" / file).read_text()
@@ -2030,6 +2146,8 @@ def render_definitions(definitions):
         "const PUBLIC_PLAN: Option<PublicLowerer> = Some(public_plan_root);",
         "const PUBLIC_REGION: Option<PublicLowerer> = Some(public_region_root);",
         f"const PUBLIC_LIBRARY: &[&str] = &[{names}];",
+        "const PRIVATE_READS: &[(Native, PublicLowerer)] = &[",
+        *reads, "];",
     ]
     planner_tests = [
         "#[cfg(test)]",
@@ -2049,7 +2167,9 @@ if __name__ == "__main__":
         text = render()
     except (AssertionError, IndexError, KeyError, StopIteration, ValueError):
         text = ("const CANONICAL_PRS_IMAGE_SOURCES: bool = false;\nconst CANONICAL_SIMPLE_FN_SOURCE: bool = false;\nconst LITERALS: usize = 0;\nconst NATIVE: &[Entry] = &[];\nconst OPTIONAL_NATIVE: &[Entry] = &[];\nconst MACRO_NATIVE: &[Entry] = &[];\n#[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];\n"
+                "#[cfg(rbel_startup_images)] const HANDOFF: Option<handoff::Entries> = None;\n"
                 "const PUBLIC_PLAN: Option<PublicLowerer> = None;\n"
                 "const PUBLIC_REGION: Option<PublicLowerer> = None;\n"
-                "const PUBLIC_LIBRARY: &[&str] = &[];\n")
+                "const PUBLIC_LIBRARY: &[&str] = &[];\n"
+                "const PRIVATE_READS: &[(Native, PublicLowerer)] = &[];\n")
     output.write_text(text, encoding="utf-8")

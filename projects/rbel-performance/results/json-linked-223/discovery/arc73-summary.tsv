@@ -1,0 +1,15 @@
+reference	trial	comparison	workload	A_ms	B_ms	paired_saving_ms	paired_gain_pct	wins
+previous	live	full	codex-thread-start-decode	133.668458	134.295458	-0.781208	-0.58444	1
+previous	live	notification	json-decode-notification	7.816042	7.94975	-0.142	-1.81871	1
+main	live	probe/noise	codex-thread-start-decode	151.801792	150.207542	1.59425	1.05022	3
+main	live	probe/trial	codex-thread-start-decode	149.698292	133.575541	16.010875	10.74687	5
+main	live	micro	json-decode-empty-object	0.43363	0.43093	0.000557	0.12944	3
+main	live	micro	json-decode-empty-object-schema	1.133704	1.128542	0.001608	0.14126	3
+main	live	micro	json-decode-one-field	3.670533	3.695717	-0.032425	-0.89199	1
+main	live	micro	json-decode-one-field-object-schema	4.076625	4.1167	-0.024575	-0.60054	1
+main	live	micro	json-decode-one-field-property-schema	4.989317	5.033463	-0.067121	-1.36789	1
+main	live	micro	json-decode-string-1	1.040925	1.047496	-0.013413	-1.29709	1
+main	live	micro	json-decode-string-8	1.054267	1.053321	-0.000691	-0.06657	1
+main	live	micro	json-decode-true	0.994579	1.013158	-0.009171	-0.91346	0
+main	live	micro	json-decode-true-boolean-schema	1.39265	1.406717	-0.014067	-1.01009	1
+main	live	notification	json-decode-notification	8.041916	7.898666	0.165459	2.03111	5

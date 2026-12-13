@@ -1,0 +1,3 @@
+variant	tree	standard_sha256	tests	changes_in_order
+scope	6c785231a0e07e1a188d3b8a0d094c3a394e0c61	a9e3de17d758c33b2b7130e102db19d6b840573b56b7e1e32f300fb63aef509b	115	head223e.patch, futures-223.patch
+fix	e80d23f031e81aae1f1f9e7ae3540e873a833f18	d8446649486051dff7033945c8d1380520796bce1ce08bfb74d1572af1f1847e	125	head223e.patch, futures-223.patch, constructors.patch, constructors-depth.patch

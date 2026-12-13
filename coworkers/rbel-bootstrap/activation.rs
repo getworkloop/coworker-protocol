@@ -7,6 +7,9 @@ use super::*;
 #[path = "cursor_slots.rs"]
 mod cursor_slots;
 
+#[path = "call_group.rs"]
+mod call_group;
+
 #[cfg(test)]
 thread_local! {
     static THROUGH_WRITES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -120,6 +123,7 @@ enum Code {
     List(Vec<Code>),
     Cursor(Box<CursorLoop>, Vec<Rc<str>>, usize, usize),
     Bridge(bool, Value, Vec<Code>),
+    Prefix(bool, Value, Vec<Code>),
     Traversal(Value, Vec<Code>),
     Call(Value, Vec<Code>),
     Projection(Value, Vec<Code>),
@@ -147,6 +151,7 @@ struct Activation<'a> {
     skipped_dispatch: bool,
     skipped_primitive: bool,
     procedures: HashMap<*const crate::Pair, Rc<Procedure>>,
+    before_writer: bool,
     syntax_left: usize,
     steps: usize,
     writes: usize,
@@ -184,7 +189,7 @@ impl Evaluator {
             let mut activation = Activation {
                 e, globe, stack, projecting: false, assigning: false, skipped_dispatch: false,
                 skipped_primitive: false, procedures: HashMap::new(),
-                syntax_left: 512, steps: 131072, writes: 0, iterations: 0,
+                before_writer: false, syntax_left: 512, steps: 131072, writes: 0, iterations: 0,
             };
             let answer = activation.invoke(source, args, 32, through);
             #[cfg(test)]
@@ -306,7 +311,7 @@ impl Evaluator {
             let mut activation = Activation {
                 e, globe, stack, projecting: true, assigning: false, skipped_dispatch: false,
                 skipped_primitive: false, procedures: HashMap::new(),
-                syntax_left: 512, steps: 4096, writes: 0, iterations: 0,
+                before_writer: false, syntax_left: 512, steps: 4096, writes: 0, iterations: 0,
             };
             let code = activation.lower(&body, &names, 28)?;
             let Code::List(arguments) = &code else { return None };
@@ -492,6 +497,16 @@ impl Activation<'_> {
         let Value::Pair(target) = &source else { return None };
         if let Some((resolved, host)) = self.e.library.targets.get(&Rc::as_ptr(target)) {
             if self.projecting { return None; }
+            if self.before_writer && protected && resolved == name
+                && matches!((resolved.as_ref(), args.len()), ("len", 1) | ("drop", 2))
+            {
+                let drop = name.as_ref() == "drop";
+                if !identical(self.e.library.all.expected.get(name)?, &source)
+                    || !identical(self.e.globals.get(if drop { "rbel/whole-drop" } else { "len" })?, host)
+                { return None; }
+                let host = host.clone();
+                return Some(Code::Prefix(drop, host, self.expressions(&args, names, depth)));
+            }
             if !matches!(resolved.as_ref(), "in" | "rev") || !protected || resolved != name {
                 // Other closed helpers such as no and cadr are lowered from
                 // their live public bodies by invoke, just like caller code.
@@ -703,7 +718,11 @@ impl Activation<'_> {
                 self.e.at_pending_writes(self.writes, |e|
                     e.call(host.clone(), values, &Scope::default(), 0).ok())
             }
+            Code::Prefix(drop, host, args) => self.prefix(*drop, host, args, slots, depth),
             Code::Traversal(source, args) => {
+                // A cold preparation may install new source watches. A
+                // speculative prefix must be able to leave without them.
+                if self.before_writer { self.e.prepared_activation_helper(source, self.globe)?; }
                 if self.projecting { return None; }
                 let args = list(self.values(args, slots, depth)?);
                 #[cfg(test)] if TRACE.get() { eprintln!("checking typed traversal"); }

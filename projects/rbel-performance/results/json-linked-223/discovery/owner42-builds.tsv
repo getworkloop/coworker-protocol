@@ -1,0 +1,3 @@
+variant	tree	standard_sha256	tests	changes_in_order
+owner	33821016ed5defee0488de5134492960b9d473c0	870510e11a7f2a044ff46597ab638c5cadc836035357bd1879ed1ca4cd6f2c24	21	controls-base.patch, case-peer-all-v3-222.patch
+withprojection	4a4029d2ca36077076b3d1f480b6f3bba7fbf1df	a97c696838095fa919a2a0e68dd80012de10b93c9dabede47113be7b842fe474	85	fixed223.patch, controls-base.patch, case-peer-all-v3-222.patch, controls-projection.patch, controls-right.patch, case-peer-all-v3-223.patch
