@@ -6049,6 +6049,10 @@ fn try_dispatch_applylit(e: &mut Evaluator, args: &[Value]) -> Result<Option<Ste
             return Ok(None);
         }
         if matches!(pending, Value::Nil) {
+            // The successful result is pushed by a live cons. Fall back
+            // before entering the library, since a bridge may have effects.
+            #[cfg(rbel_startup_images)]
+            if !e.list_controls_current() { return Ok(None); }
             let fast = Primitive::FastLibrary.call(e, &[target.clone(), operands.clone(), stack.clone(), globe])?;
             if !matches!(fast, Value::Nil) {
                 let head = pair_field(&fast, true)?;
@@ -8979,6 +8983,153 @@ mod direct_traversal_controls {
         let first = !cross_now && invoke(&mut e);
         e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
         (first, invoke(&mut e))
+    }
+
+    fn literal_box(site: &str, offset: Option<u64>, skip: bool, native: bool) -> (String, String) {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for _ in 0..5 {
+            e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        }
+        let Value::Closure(owner) = e.globals["applylit"].clone() else { unreachable!() };
+        assert!(owner.aot.for_evaluator(&e).is_some());
+        if !native { owner.aot.take(); }
+        let globe = e.globals["globe"].clone();
+        let target = cdr(&e.public_cell(&symbol("no"), &globe).unwrap()).unwrap();
+        let operands = list([Value::Nil]);
+        let machine = list([Value::Nil, globe.clone()]);
+        let arguments = || vec![target.clone(), operands.clone(), Value::Nil, Value::Nil, Value::Nil, machine.clone()];
+        let invoke = |e: &mut Evaluator| match e.runtime_call("applylit", arguments()) {
+            Ok(Value::Nil) => String::from("nil"),
+            Ok(Value::Symbol(name)) => name.to_string(),
+            Ok(value) => format!("value {:?}",value.type_name()),
+            Err(message) => format!("error {message}"),
+        };
+        // Prove that the target enters the successful bridge, then use the
+        // same arguments on both sides of the contrast.
+        let fast = Primitive::FastLibrary.call(&mut e, &[target.clone(), operands.clone(), Value::Nil, globe]).unwrap();
+        crate::assert_value(&fast, "(t)");
+        assert_eq!(invoke(&mut e), "t");
+        if let Some(offset) = offset { replace_conditional(&e, site, offset); }
+        let before = if skip { String::from("skipped") } else { invoke(&mut e) };
+        e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        (before, invoke(&mut e))
+    }
+
+    #[test]
+    fn applylit_boxes_with_the_live_constructor() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        if !e.stable_embedded_printer_spelling() { return; }
+        for site in ["reduce", "append", "some"] {
+            for (offset, skip) in [(None, false), (Some(0), false), (Some(1), true), (Some(1), false)] {
+                let ordinary = literal_box(site, offset, skip, false);
+                let native = literal_box(site, offset, skip, true);
+                assert_eq!(native, ordinary, "{site} {offset:?} {skip}");
+            }
+        }
+    }
+
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    enum Edit { Before, Inside, After }
+
+    struct Probe {
+        call: Native,
+        site: Rc<crate::source::Source>,
+        effect: Value,
+        inside: bool,
+        entries: usize,
+    }
+    thread_local! {
+        static OBSERVE_ATOM: std::cell::RefCell<Option<Probe>> = const { std::cell::RefCell::new(None) };
+    }
+
+    // Instrument one real library entry. Run the original target even in
+    // the effectful case, and never change the dispatcher's result shape.
+    fn observe_atom(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+        let (target, write) = OBSERVE_ATOM.with_borrow_mut(|state| {
+            let probe = state.as_mut().unwrap();
+            let selected = matches!(args, [v] if named(v, "bridge-input"));
+            if selected {
+                probe.entries += 1;
+                assert!(e.source().is_some_and(|site| Rc::ptr_eq(&site, &probe.site)));
+            }
+            (probe.call, (selected && probe.inside).then(|| probe.effect.clone()))
+        });
+        if let Some(log) = write { effect(e, &log); }
+        target(e, args)
+    }
+
+    fn effect(e: &mut Evaluator, log: &Value) {
+        let update = Value::pair(symbol("once"), cdr(log).unwrap());
+        e.runtime_call("xdr", vec![log.clone(), update]).unwrap();
+    }
+
+    fn boxed_call(control: &str, offset: u64, edit: Edit, compiled: bool) -> (String, usize) {
+        use crate::source::{Source, SourceSite};
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for _ in 0..5 {
+            e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        }
+        let Value::Closure(dispatch) = e.globals["applylit"].clone() else { unreachable!() };
+        let Value::Closure(closure) = e.globals["atom"].clone() else { unreachable!() };
+        let original = closure.aot.for_evaluator(&e).unwrap();
+        let globe = e.globals["globe"].clone();
+        let target = cdr(&e.public_cell(&symbol("atom"), &globe).unwrap()).unwrap();
+        let operands = list([symbol("bridge-input")]);
+        let args = vec![target, operands, Value::Nil, Value::Nil, read("(prior)"), list([Value::Nil, globe])];
+        crate::assert_value(&e.runtime_call("applylit", args.clone()).unwrap(), "t");
+        let owner = Evaluator::for_stdin_document().unwrap();
+        assert!(dispatch.aot.for_evaluator(&e).is_some());
+        assert!(dispatch.aot.for_evaluator(&owner).is_none());
+        if !compiled { dispatch.aot.take(); }
+        if control != "owner" { replace_conditional(&e, control, offset); }
+        let log = read("(seen)");
+        let start = e.expansion_revision;
+        let site = Rc::new(Source::Bundled("rbel.rbel.md"));
+        let expression = read("(atom bridge-input)").with_source(Rc::new(SourceSite {
+            file: Some(site.clone()), line: Some(31),
+        }));
+        OBSERVE_ATOM.with_borrow_mut(|state| *state = Some(Probe {
+            call: original.code, site, effect: log.clone(), inside: edit == Edit::Inside, entries: 0,
+        }));
+        closure.aot.set(Some(Plan { code: observe_atom, ..original }));
+        if edit == Edit::Before { effect(&mut e, &log); }
+        let previous = e.source();
+        let action = Step::Call(Value::Closure(dispatch), args);
+        let result = e.run_step(Step::AtSource { source: expression, action: Box::new(action) },
+                                &Scope::default(), 0);
+        assert!(e.source() == previous);
+        if edit == Edit::After { effect(&mut e, &log); }
+        closure.aot.set(Some(original));
+        let count = OBSERVE_ATOM.with_borrow_mut(|state| state.take().unwrap().entries);
+        assert_eq!(e.expansion_revision, start + 1, "{control} {offset} {edit:?} {compiled} {count}");
+        crate::assert_value(&log, "(seen once)");
+        let result = match result {
+            Ok(Value::Nil) => "nil".to_owned(),
+            Ok(Value::Symbol(name)) => name.to_string(),
+            Ok(value) => panic!("unexpected {}", value.type_name()),
+            Err(error) => format!("error {error}"),
+        };
+        (result, count)
+    }
+
+    #[test]
+    fn applylit_constructor_matrix() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        if !e.stable_embedded_printer_spelling() { return; }
+        for (control, offset, edit) in [
+            ("owner", 0, Edit::Inside), ("some", 0, Edit::Inside), ("append", 0, Edit::Inside),
+            ("reduce", 0, Edit::After), ("reduce", 0, Edit::Inside), ("reduce", 0, Edit::Before),
+            ("reduce", 1, Edit::Before), ("reduce", 1, Edit::Inside), ("reduce", 1, Edit::After),
+        ] {
+            let ordinary = boxed_call(control, offset, edit, false);
+            let compiled = boxed_call(control, offset, edit, true);
+            let expected = match (control, offset, edit) {
+                ("reduce", 0, Edit::After) | ("reduce", 1, Edit::Before) => "nil",
+                _ => "t",
+            };
+            assert_eq!(ordinary, (expected.to_string(), 1), "{control} {offset} {edit:?}");
+            assert_eq!(compiled, ordinary, "{control} {offset} {edit:?}");
+        }
     }
 
     // The generated reader helper returns (list status detail nil).

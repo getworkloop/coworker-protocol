@@ -7407,3 +7407,26 @@ owns caller-scope observations. The traversal worker checks generated
 list constructors. The compiler worker checks writer and optional
 histories on identical inputs. Compare the fixes independently on
 the Studio. Hold all new speed experiments for separate trials.
+
+### Preserve the live constructor on the last dispatcher return
+
+Reject 6f8373a. The normal return uses the public machine's actual
+list constructor to push a library result. With the private reduction
+conditional displaced by a peer, the earlier dispatcher optimization
+returned t instead of nil. This was reproducible at both the present
+and a pending revision. [Retain all twelve histories and evidence](results/json-callbacks-222/box-223/review.md).
+The earlier M4 acceptance passed with a paired 10.288 ms gain on the
+full response, all repository checks, 48 extra expressions matching
+across three binaries and 34 caller replays per reference. This
+additional semantic failure takes precedence.
+
+Preserve the ordinary call if a required constructor is no longer
+current. Decline before entering the library to avoid repeating any
+effects. The traversal worker checks real results and effect order.
+The compiler worker replays 648 writer and 648 optional histories.
+The dispatch worker checks downstream consumers of the guarded entry
+points. The coordinator compares the repaired runtime on the Studio
+and validates its exact committed head on the M4 Max on AC. Pin
+#222 and frozen #213, precheck flagged documents and retain all
+correctness, performance, caller and CI checks. Expect about 10%
+on the full schema input with a flat single field case.
