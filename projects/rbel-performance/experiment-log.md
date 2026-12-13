@@ -7300,3 +7300,30 @@ weak identities warrants a check on cold startup. Verify the combined
 tree with the same M4 thresholds, prechecks, caller replays and CI.
 Expect a 10% full response gain. Include all 34 comparisons and
 independent evaluator and reattachment tests.
+
+### December 13. Isolate an owner and return bound atoms directly
+
+Reject 5135e1a. M4 Max PGO against #222 saved 12.684 ms per full
+response across ten wins. The paired repeat of the micro document
+cost 11.28% and 583 ns per character deduplication. A separate replay
+of 1,000 calls cost 2.15% against #222 and gained 16.95% against #213.
+[Keep both comparisons](results/json-callbacks-222/owner-223/review.md).
+The run fails even though the repeated workload is cheaper than the
+fixed reference. Two closure replays also warrant attention. The
+dispatch worker found additional private expansion bypasses in older
+direct handlers. Compare the results with ordinary execution and
+repair any mismatch before advancing.
+
+Keep the full response with LF, schema and checked result as primary.
+I will defer indexing the protected source identities until another
+evaluator could use them. Avoid allocating a machine when a private
+closure only reads one of its arguments or a capture. Test live reads,
+edited and dotted parameter lists, errors, observation and remaining
+depth. The dispatch worker owns peer expansion tests and the shared
+guard, the compiler worker owns cross-call profiles and continuation
+tests, and the list worker measures mapping and dependency walks.
+Compare each on the Studio with separate discovery builds. Expect a
+10% primary gain over #222 from the complete runtime. Precheck
+flagged documents first against #222 and frozen #213 on M4 AC.
+Retain the same A/A floor, win counts, full suite, caller, parity
+and CI requirements.

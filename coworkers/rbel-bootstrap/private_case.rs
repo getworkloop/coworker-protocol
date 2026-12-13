@@ -266,6 +266,92 @@ mod tests {
     }
 
     #[test]
+    fn private_case_declines_target_only_peer_writes() {
+        use super::super::super::{ControlForm, ExpansionChange, ExpansionHistory};
+        if !enabled() { return; }
+        fn quotes(form: &Value, out: &mut Vec<Value>) {
+            let Value::Pair(p) = form else { return };
+            let (head, tail) = p.borrow().clone();
+            if named(&head, "quote") {
+                out.push(form.clone());
+            } else {
+                quotes(&head, out);
+                quotes(&tail, out);
+            }
+        }
+        for template in [false, true] {
+            let (mut e, forms) = probes(&["(case key wanted 'ok 'other)"]);
+            let mut scope = Scope::default();
+            scope.insert("key".into(), symbol("wanted"));
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let (name, alternate) = if template { ("join", Primitive::Id) } else { ("cdr", Primitive::Car) };
+            let registry = Value::pair(Value::pair(symbol(name), Value::Primitive(alternate)),
+                peer.globals["bootstrap-primitives"].clone());
+            peer.runtime_call("rbel-bind", vec![symbol("quote"), e.globals["quote"].clone()]).unwrap();
+            peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+            while peer.expansion_revision > e.expansion_revision {
+                e.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            while peer.expansion_revision < e.expansion_revision {
+                peer.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            let Value::Closure(helper) = e.globals["bootstrap-case-function"].clone() else { unreachable!() };
+            let ControlForm::Template { call, .. } = &helper.program.get().unwrap().form else { unreachable!() };
+            let mut sites = Vec::new();
+            quotes(&helper.body, &mut sites);
+            assert!(!sites.is_empty());
+            let argument = |site: &Value| list([symbol("join"), site.clone(), Value::Nil]);
+            for site in &sites {
+                e.runtime_form(site.clone()).unwrap();
+                if template { e.runtime_form(argument(site)).unwrap(); }
+                let Value::Pair(pair) = site else { unreachable!() };
+                let cache = pair.host_expansion.borrow();
+                let entry = cache.as_ref().unwrap();
+                assert_eq!(entry.revision, e.expansion_revision);
+                assert!(entry.immediate_call.as_ref().unwrap().target.get() == template.then_some(Primitive::Cdr));
+            }
+            assert!(call.target.get().is_none());
+            hits();
+            crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "ok");
+            assert_eq!(hits(), 1);
+            assert!(e.private_controls_current());
+            peer.with_expansion_history(|peer| {
+                if template {
+                    peer.call(Value::Closure(helper.clone()), vec![symbol("body")], &Scope::default(), 0).unwrap();
+                    assert!(matches!(call.target.get(), Some((r, Primitive::Id)) if r == e.expansion_revision));
+                } else {
+                    let result = peer.runtime_form(argument(&sites[0])).unwrap();
+                    crate::assert_value(&result, "(lit)");
+                }
+                let ExpansionHistory(changes) = peer.library.expansion_history.as_ref().unwrap();
+                assert!(!changes.is_empty());
+                for change in changes {
+                    match change {
+                        ExpansionChange::Site(..) => panic!("non-isolated static expansion"),
+                        ExpansionChange::Immediate(..) => assert!(!template),
+                        ExpansionChange::Template(..) => assert!(template),
+                    }
+                }
+                Some(())
+            }).unwrap();
+            assert!(!e.private_controls_current());
+            drop(peer);
+            for reattach in [false, true] {
+                if reattach { e.activate_bundled_compiler(false); }
+                assert!(!e.private_controls_current());
+                hits();
+                let actual = e.eval(forms[0].clone(), &scope, 0);
+                assert_eq!(hits(), 0);
+                let plan = e.private_case.take();
+                let normal = e.eval(forms[0].clone(), &scope, 0);
+                e.private_case = plan;
+                assert!(normal.is_err());
+                assert_eq!(actual.err(), normal.err());
+            }
+        }
+    }
+
+    #[test]
     fn private_case_reaches_the_bundled_bqex_site() {
         let mut e = Evaluator::for_stdin_document().unwrap();
         assert_eq!(e.private_case.is_some(), enabled());

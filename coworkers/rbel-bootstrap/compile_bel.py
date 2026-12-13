@@ -1933,6 +1933,13 @@ def render_definitions(definitions):
         if name == "rbel/evaluate-form":
             wrap = f"|eval, args| {routine}(eval, args).map(|value| (!matches!(value, Value::Nil)).then_some(Step::Done(value)))"
         arities = f"(0, {bounded_rest[name]})" if lower.rest is not None else f"({len(params)}, {len(params)})"
+        # The image let shortcut and its ordinary transformer both omit
+        # a static quote. Leave the shared expansion to the VM after a
+        # foreign fill, including through aliases of the transformer.
+        if name == "bootstrap-expand-let":
+            wrap = (f"|eval, args| {{ #[cfg(rbel_startup_images)] "
+                    f"if !eval.private_controls_current() {{ return Ok(None); }} "
+                    f"{routine}(eval, args).map(|value| Some(Step::Done(value))) }}")
         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
                     json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]", "None"]
         table.append("    (" + ", ".join(metadata) + "),")
@@ -1951,6 +1958,7 @@ def render_definitions(definitions):
         if generated not in tail_regions:
             result += ".map(|value| Some(Step::Done(value)))"
         wrapper = (f"|eval, args| {{ if !eval.trusted_bundled_dependencies_current() {{ return Ok(None); }} "
+                   f"#[cfg(rbel_startup_images)] if !eval.private_controls_current() {{ return Ok(None); }} "
                    f"{result} }}")
         metadata = [json.dumps(name), f"(0, {bounded_rest[generated]})",
                     json.dumps(syntax(params)), json.dumps(syntax(body)), f"Some({wrapper})",

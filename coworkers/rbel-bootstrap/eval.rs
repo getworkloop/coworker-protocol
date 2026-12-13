@@ -44,6 +44,7 @@ thread_local! {
 #[derive(Default)]
 struct PrivateControls {
     foreign: std::cell::Cell<bool>,
+    indexed: std::cell::Cell<bool>,
     // Weak identities do not retain closure bodies. An allocation cannot
     // be recycled under a live Weak, including after a helper is replaced.
     sites: std::cell::RefCell<Vec<std::rc::Weak<crate::Pair>>>,
@@ -52,11 +53,28 @@ struct PrivateControls {
 impl PrivateControls {
     fn protect(&self, mut sites: Vec<std::rc::Weak<crate::Pair>>) {
         let mut known = self.sites.borrow_mut();
-        sites.append(&mut known);
-        sites.sort_unstable_by_key(std::rc::Weak::as_ptr);
-        sites.dedup_by_key(|site| site.as_ptr());
+        // The first traversal already visited each cell once. Avoid
+        // indexing an image that may never share private controls.
+        if !known.is_empty() {
+            known.retain(|site| site.strong_count() != 0);
+            sites.append(&mut known);
+            sites.sort_unstable_by_key(std::rc::Weak::as_ptr);
+            sites.dedup_by_key(|site| site.as_ptr());
+            self.indexed.set(true);
+        } else {
+            self.indexed.set(false);
+        }
         sites.shrink_to_fit();
         *known = sites;
+    }
+
+    fn owns(&self, site: &crate::Pair) -> bool {
+        if !self.indexed.get() {
+            self.sites.borrow_mut().sort_unstable_by_key(std::rc::Weak::as_ptr);
+            self.indexed.set(true);
+        }
+        self.sites.borrow().binary_search_by_key(&std::ptr::from_ref(site),
+            std::rc::Weak::as_ptr).is_ok()
     }
 }
 
@@ -678,10 +696,7 @@ impl Evaluator {
                 let Some(group) = group.upgrade() else { continue };
                 let owner = &group.owner;
                 if Rc::ptr_eq(owner, &self.private_sources.owner) || owner.foreign.get() { continue; }
-                if owner.sites.borrow().binary_search_by_key(&std::ptr::from_ref(pair),
-                    std::rc::Weak::as_ptr).is_ok() {
-                    owner.foreign.set(true);
-                }
+                if owner.owns(pair) { owner.foreign.set(true); }
             }
         });
     }

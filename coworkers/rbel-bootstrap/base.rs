@@ -2184,6 +2184,7 @@ impl Evaluator {
             #[cfg(rbel_startup_images)]
             if name.as_ref() == "and" && (2..=12).contains(&operands.len())
                 && machine.depth + 1 < 1900 && self.trusted_bundled_dependencies_current()
+                && self.private_controls_current()
             {
                 if let Some(macros) = &self.short_circuit {
                     let conditional = machine.scope.get("if").or_else(|| self.globals.get("if"));
@@ -2259,7 +2260,7 @@ impl Evaluator {
     fn lower_fixed_quasiquote(&self, callable: &Value, operands: &[Value], machine: &Machine) -> Option<Value> {
         let plan = self.fixed_quasiquote.as_ref()?;
         if machine.depth >= 1800 || !self.trusted_bundled_dependencies_current()
-            || !identical(callable, &plan.operator)
+            || !self.private_controls_current() || !identical(callable, &plan.operator)
             || machine.scope.get("quote").is_some_and(|local| !identical(local, &plan.quote))
         { return None; }
         let [Value::Pair(template)] = operands else { return None };
@@ -2286,7 +2287,7 @@ impl Evaluator {
         let Some(macros) = &self.image_let else { return false };
         // The original let and fn expanders enter the AOT tier at d+1 and d+2.
         if machine.depth + 2 >= 1900 || !self.trusted_bundled_dependencies_current()
-            || !body.restored || !identical(callable, &macros.binding)
+            || !self.private_controls_current() || !body.restored || !identical(callable, &macros.binding)
         { return false; }
         let function = machine.scope.get("fn").or_else(|| self.globals.get("fn"));
         if !function.is_some_and(|value| identical(value, &macros.function)) { return false; }
@@ -2438,27 +2439,32 @@ impl Evaluator {
         }
     }
 
-    pub(crate) fn call(&mut self, callable: Value, arguments: Vec<Value>, lexical: &Scope, depth: usize) -> Result<Value> {
-        // A nullary closure with an atomic body neither binds arguments
-        // nor schedules more work. The caller's scope would be copied into
-        // a new machine and immediately replaced by the captured one.
-        if arguments.is_empty() && depth < 2048 {
-            if let Value::Closure(closure) = &callable {
-                if matches!(closure.parameters, Value::Nil)
-                    && !matches!(closure.body, Value::Pair(_))
-                    && closure.program.get().is_none()
-                    && !function_observer::active()
-                {
-                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                    let plain = closure.aot.get().is_none() && closure.accumulator.is_none();
-                    #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
-                    let plain = true;
-                    if plain {
-                        return match &closure.body {
-                            Value::Symbol(name) => self.lookup_symbol(&closure.lexical, name),
-                            value => Ok(value.clone()),
-                        };
-                    }
+    pub(crate) fn call(&mut self, callable: Value, mut arguments: Vec<Value>, lexical: &Scope, depth: usize) -> Result<Value> {
+        // An atomic body cannot schedule another expression. Bind in the
+        // captured scope first, including arity checks, shadowing and fresh
+        // rest lists. Keep observers and special dispatch on the machine.
+        if let Value::Closure(closure) = &callable {
+            if !matches!(closure.body, Value::Pair(_)) && depth < 2048
+                && closure.program.get().is_none() && !function_observer::active()
+                && !self.compiled_character_check
+            {
+                #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                let plain = closure.aot.get().is_none() && closure.accumulator.is_none();
+                #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
+                let plain = true;
+                if plain {
+                    let mut scope;
+                    let lexical = if matches!(closure.parameters, Value::Nil) && arguments.is_empty() {
+                        &*closure.lexical
+                    } else {
+                        scope = (*closure.lexical).clone();
+                        Self::bind_parameters(closure.parameters.clone(), &mut arguments, &mut scope)?;
+                        &scope
+                    };
+                    return match &closure.body {
+                        Value::Symbol(name) => self.lookup_symbol(lexical, name),
+                        value => Ok(value.clone()),
+                    };
                 }
             }
         }
@@ -2634,6 +2640,7 @@ impl Evaluator {
                         if Rc::ptr_eq(&closure, &plan.expander)
                             && machine.depth < 1700
                             && self.trusted_bundled_dependencies_current()
+                            && self.private_controls_current()
                         {
                             if let [template] = arguments.as_slice() {
                                 if let Some(expansion) = plan.compile_small_template(template) {
@@ -3274,6 +3281,44 @@ fn callable_values_preserve_argument_order_identity_and_depth() {
 
 #[cfg(test)]
 #[test]
+fn atomic_closure_calls_bind_live_parameters_and_return_fresh_rest() {
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let parse = |source| crate::Reader::new(source).read_one().unwrap();
+    let capture = e.runtime_form(parse(
+        "((rbel-closure (key) (rbel-closure (other . tail) key)) 'captured)",
+    )).unwrap();
+    let Value::Closure(c) = &capture else { unreachable!() };
+    let parameters = c.parameters.clone();
+    let mut caller = Scope::default();
+    caller.insert("key".into(), symbol("caller"));
+    let call = |e: &mut Evaluator, f: &Value| e.call(
+        f.clone(), vec![symbol("first"), symbol("second")], &caller, 0,
+    );
+    crate::assert_value(&call(&mut e, &capture).unwrap(), "captured");
+    {
+        let _guard = function_observer::EvaluationScope::enter(&e.profile_control);
+        function_observer::interactive_start(&e, Value::Nil).unwrap();
+        function_observer::refresh(&e);
+        assert!(function_observer::active());
+        crate::assert_value(&call(&mut e, &capture).unwrap(), "captured");
+        function_observer::interactive_stop(&e).unwrap();
+    }
+    e.runtime_call("xar", vec![parameters.clone(), symbol("key")]).unwrap();
+    crate::assert_value(&call(&mut e, &capture).unwrap(), "first");
+    e.runtime_call("xdr", vec![parameters.clone(), symbol("key")]).unwrap();
+    let rest = call(&mut e, &capture).unwrap();
+    crate::assert_value(&rest, "(second)");
+    assert!(!identical(&rest, &call(&mut e, &capture).unwrap()));
+    e.runtime_call("xar", vec![parameters, Value::Nil]).unwrap();
+    assert_eq!(call(&mut e, &capture).err().unwrap(), "bootstrap parameter must be a symbol");
+    let fixed = e.runtime_form(parse("(rbel-closure (x) x)")).unwrap();
+    assert_eq!(call(&mut e, &fixed).err().unwrap(), "invalid bootstrap argument list");
+    assert_eq!(e.call(fixed, vec![symbol("ok")], &caller, 2048).err().unwrap(),
+               "bootstrap evaluation depth exceeded");
+}
+
+#[cfg(test)]
+#[test]
 fn nullary_closures_use_their_own_live_bindings_and_keep_errors() {
     let mut e = Evaluator::for_stdin_document().unwrap();
     let parse = |source| crate::Reader::new(source).read_one().unwrap();
@@ -3538,6 +3583,66 @@ mod fixed_quasiquote_tests {
         (evaluator, probe)
     }
 
+
+    // Simulate a different primitive registry resolving an *identical*
+    // private static descriptor at the owning evaluator's current revision.
+    pub(super) fn displace(e: &mut Evaluator, mut peer: Evaluator, name: &str, site: Value) {
+        let descriptor = e.globals[name].clone();
+        let alternate = peer.runtime_form(read("(rbel-closure args nil)")).unwrap();
+        let registry = Value::pair(Value::pair(symbol(&format!("bootstrap-expand-{name}")), alternate),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol(name), descriptor.clone()]).unwrap();
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        while peer.expansion_revision >= e.expansion_revision {
+            e.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+        }
+        let revision = e.expansion_revision;
+        assert!(matches!(peer.runtime_form(site.clone()), Ok(Value::Nil)));
+        while peer.expansion_revision < revision {
+            peer.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+        }
+        assert_eq!(peer.expansion_revision, revision);
+        assert!(matches!(peer.runtime_form(site.clone()), Ok(Value::Nil)));
+        let Value::Pair(pair) = site else { unreachable!() };
+        let cache = pair.host_expansion.borrow();
+        let entry = cache.as_ref().unwrap();
+        assert_eq!(entry.revision, revision);
+        assert!(identical(&entry.callable, &descriptor) && matches!(entry.form, Value::Nil));
+    }
+
+    #[test]
+    fn fixed_quasiquote_tracks_peer_if_at_current_revision() {
+        if !native() { return; }
+        let (mut e, probe) = restored_probe(Evaluator::for_stdin_document().unwrap());
+        let peer = Evaluator::for_stdin_document().unwrap();
+        let mut scope = Scope::default();
+        scope.insert("item".into(), symbol("held"));
+        let large = read("(quasiquote (prefix (unquote item) suffix))");
+        hits();
+        crate::assert_value(&e.eval(probe.clone(), &scope, 0).unwrap(), "(prefix held)");
+        crate::assert_value(&e.eval(large.clone(), &scope, 0).unwrap(), "(prefix held suffix)");
+        assert_eq!(hits(), 1);
+        let body = e.fixed_quasiquote.as_ref().unwrap().expander.body.clone();
+        displace(&mut e, peer, "if", body);
+        let mut mismatches = Vec::new();
+        for reattach in [false, true] {
+            if reattach { e.activate_bundled_compiler(false); }
+            for (label, form) in [("fixed", &probe), ("expander", &large)] {
+                hits();
+                let actual = e.eval(form.clone(), &scope, 0).unwrap();
+                let admitted = hits();
+                let plan = e.fixed_quasiquote.take();
+                let normal = e.eval(form.clone(), &scope, 0).unwrap();
+                e.fixed_quasiquote = plan;
+                assert!(matches!(normal, Value::Nil));
+                if !identical(&actual, &normal) || admitted != 0 {
+                    mismatches.push((label, reattach));
+                }
+            }
+        }
+        assert!(mismatches.is_empty(), "quasiquote skipped peer expansions {mismatches:?}");
+    }
+
     #[test]
     fn fixed_quasiquote_uses_live_capture_and_makes_two_fresh_spines() {
         let (mut evaluator, probe) = restored_probe(Evaluator::for_stdin_document().unwrap());
@@ -3615,6 +3720,50 @@ mod short_circuit_tests {
         list([symbol("lit"), symbol("mac"), transformer])
     }
 
+
+    #[test]
+    fn short_circuit_tracks_peer_if_at_current_revision() {
+        if !native() { return; }
+        let mut mismatches = Vec::new();
+        for transfer in [false, true] {
+            let mut e = executor(true);
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let descriptor = e.globals["and"].clone();
+            let fields = proper_list(descriptor.clone()).unwrap();
+            let Value::Closure(transformer) = &fields[2] else { unreachable!() };
+            let mut scope = Scope::default();
+            scope.insert("answer".into(), symbol("held"));
+            let form = read("(and t answer)");
+            hits();
+            crate::assert_value(&e.eval(form.clone(), &scope, 0).unwrap(), "held");
+            assert_eq!(hits(), 1);
+            if transfer {
+                peer.globals.insert("and".into(), descriptor);
+                peer.activate_bundled_compiler(false);
+                assert!(transformer.aot.for_evaluator(&peer).is_some());
+                assert!(transformer.aot.for_evaluator(&e).is_none());
+            }
+            super::fixed_quasiquote_tests::displace(&mut e, peer, "if", transformer.body.clone());
+            for reattach in [false, true] {
+                if reattach { e.activate_bundled_compiler(false); }
+                hits();
+                let actual = e.eval(form.clone(), &scope, 0).unwrap();
+                let admitted = hits();
+                let plan = e.short_circuit.take();
+                let direct = e.eval(form.clone(), &scope, 0).unwrap();
+                let native = transformer.aot.take();
+                let normal = e.eval(form.clone(), &scope, 0).unwrap();
+                transformer.aot.set(native);
+                e.short_circuit = plan;
+                assert!(matches!(normal, Value::Nil));
+                if !identical(&actual, &normal) || !identical(&direct, &normal) || admitted != 0 {
+                    mismatches.push((transfer, reattach));
+                }
+            }
+        }
+        assert!(mismatches.is_empty(), "and skipped peer expansions {mismatches:?}");
+    }
+
     #[test]
     fn short_circuit_arity_truth_identity_and_errors() {
         for enabled in [false, true] {
@@ -3645,6 +3794,32 @@ mod short_circuit_tests {
             assert_eq!(hits() > 0, enabled && native());
             assert_eq!(e.eval(read("(and nil . tail)"), &scope, 0).err().unwrap(), "expected a proper list");
             crate::assert_value(&track, "(before)");
+        }
+    }
+
+    #[test]
+    fn compiled_ordinary_or_tracks_peer_if_at_current_revision() {
+        if !native() { return; }
+        let mut e = executor(true);
+        let descriptor = e.globals["or"].clone();
+        let fields = proper_list(descriptor.clone()).unwrap();
+        let Value::Closure(transformer) = &fields[2] else { unreachable!() };
+        let mut scope = Scope::default();
+        scope.insert("answer".into(), symbol("held"));
+        scope.insert("either".into(), descriptor);
+        let form = read("(either nil answer)");
+        crate::assert_value(&e.eval(form.clone(), &scope, 0).unwrap(), "held");
+        assert!(transformer.aot.for_evaluator(&e).is_some());
+        let peer = Evaluator::for_stdin_document().unwrap();
+        super::fixed_quasiquote_tests::displace(&mut e, peer, "if", transformer.body.clone());
+        for reattach in [false, true] {
+            if reattach { e.activate_bundled_compiler(false); }
+            let actual = e.eval(form.clone(), &scope, 0).unwrap();
+            let plan = transformer.aot.take();
+            let normal = e.eval(form.clone(), &scope, 0).unwrap();
+            transformer.aot.set(plan);
+            assert!(matches!(normal, Value::Nil));
+            assert!(identical(&actual, &normal), "reattach={reattach}");
         }
     }
 
@@ -3892,6 +4067,49 @@ mod image_let_tests {
     }
 
     fn hits() -> usize { IMAGE_LET_HITS.with(|n| n.replace(0)) }
+
+    #[test]
+    fn image_let_tracks_peer_quote_at_current_revision() {
+        if !aot_enabled() { return; }
+        let mut mismatches = Vec::new();
+        for transfer in [false, true] {
+            let mut e = executor(true);
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let Value::Closure(transformer) = e.globals["bootstrap-expand-let"].clone() else { unreachable!() };
+            let form = restore_forms(&e, &["(let key t (quote held))"]).pop().unwrap();
+            hits();
+            crate::assert_value(&e.runtime_form(form.clone()).unwrap(), "held");
+            assert_eq!(hits(), 1);
+            if transfer {
+                peer.globals.insert("bootstrap-expand-let".into(), Value::Closure(transformer.clone()));
+                peer.activate_bundled_compiler(false);
+                assert!(transformer.aot.for_evaluator(&peer).is_some());
+                assert!(transformer.aot.for_evaluator(&e).is_none());
+            }
+            let outer = proper_list(transformer.body.clone()).unwrap();
+            let inner = proper_list(outer[1].clone()).unwrap();
+            let quote = inner[1].clone();
+            crate::assert_value(&quote, "(quote fn)");
+            super::fixed_quasiquote_tests::displace(&mut e, peer, "quote", quote);
+            for reattach in [false, true] {
+                if reattach { e.activate_bundled_compiler(false); }
+                hits();
+                let actual = e.runtime_form(form.clone());
+                let admitted = hits();
+                let plan = e.image_let.take();
+                let direct = e.runtime_form(form.clone());
+                let native = transformer.aot.take();
+                let normal = e.runtime_form(form.clone());
+                transformer.aot.set(native);
+                e.image_let = plan;
+                assert!(normal.is_err());
+                if actual.as_ref().err() != normal.as_ref().err() || direct.err() != normal.err() || admitted != 0 {
+                    mismatches.push((transfer, reattach));
+                }
+            }
+        }
+        assert!(mismatches.is_empty(), "let skipped peer expansions {mismatches:?}");
+    }
 
     #[test]
     fn image_let_real_get_and_delayed_initializer_lookup() {
