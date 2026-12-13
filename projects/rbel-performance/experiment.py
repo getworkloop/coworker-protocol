@@ -58,6 +58,8 @@ def main():
     baseline.add_argument("--verified", type=Path, help="Successful pre-merge run directory")
     baseline.add_argument("--out", type=Path, required=True)
     baseline.add_argument("--previous", type=Path, help="Check drift against the verified build and this prior main")
+    decode = cmds.add_parser("decode-report", help="Show the original JSON decoding targets offline")
+    decode.add_argument("baseline", type=Path, help="One completed refresh directory")
     drift = cmds.add_parser("drift", help="Check saved clean main and drift evidence without measuring")
     for name in ("--source", "--verified", "--previous", "--out"):
         drift.add_argument(name, type=Path, required=True)
@@ -136,6 +138,10 @@ def main():
         with nullcontext() if args.saved else measurement_lock():
             callers.replay(args.source, args.baseline, args.out, frozen=args.frozen,
                            families=args.family, saved=args.saved)
+        return 0
+    if args.action == "decode-report":
+        from pipeline.decode_report import report
+        print(report(args.baseline))
         return 0
     if args.action == "drift":
         from pipeline.drift import diagnose

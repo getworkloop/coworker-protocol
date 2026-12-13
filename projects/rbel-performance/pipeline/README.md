@@ -310,6 +310,26 @@ files in a supplied run stop the command. Investigate and refresh without
 remeasure the focused workloads. Compare them with the candidate before
 starting another experiment. Count each merge toward the five-merge review.
 
+### Report JSON decoding after refresh
+
+From the repository root, print the [original nine decoding targets](../roadmap.md#1-json-decoding)
+for one completed refresh. The full response with its schema and the plain
+control appear separately.
+
+```sh
+python3 -B "$runner" decode-report "$runs/main-2"
+```
+
+The count uses unrounded medians. Eight small cases must be below 1 ms,
+including the empty object with a schema. The bare empty object is excluded.
+Notification meets its target at or below 1 ms. Suite status stays separate.
+
+The command checks five raw samples per case against the saved medians and
+ranges in `baseline.json`. It trusts the recorded revision and native digest.
+Changes that preserve those summaries can go undetected. It only prints a
+report, takes no measurement lock and never certifies a result. Check host
+and build compatibility separately before comparing different runs.
+
 ### Check for drift during refresh
 
 On clean, up-to-date main, add the previous clean baseline used by the
