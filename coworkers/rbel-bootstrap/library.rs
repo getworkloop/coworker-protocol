@@ -12,6 +12,10 @@ const FUNCTIONS: &[&str] = &[
     "get", "begins", "caris", "rev", "snap", "cadr", "cddr", "caddr",
     "append", "cons", "snoc", "all", "some", "reduce", "map", "keep", "len",
 ];
+// These traversals receive their callback as the first argument. Some
+// are loaded from the guide itself by collect_numeric, which also lowers
+// their optional parameter patterns through the ordinary Bel binder.
+const FIRST_CALLBACK: &[&str] = &["find", "keep", "map", "reduce", "all", "some", "split"];
 const DEPENDENCIES: &[&str] = &[
     "id", "type", "car", "cdr", "join", "=", "list", "let", "fn", "and", "or",
     "with", "withs", "apply", "case", "pcase", "symbol", "stream", "t", "o", "forms", "locfns", "virfns", "nof", "do", "sort", "len", "of", "catch",
@@ -74,6 +78,11 @@ impl Evaluator {
 
 #[derive(Default)]
 pub(super) struct Library {
+    #[cfg(rbel_startup_images)]
+    pub(super) expansion_history: Option<base::ExpansionHistory>,
+    pub(super) scan: Option<Scan>,
+    #[cfg(test)]
+    scan_hits: usize,
     regions: closure_regions::Regions,
     compiled_writes: u64,
     local_edit: Option<LocalEdit>,
@@ -86,6 +95,14 @@ pub(super) struct Library {
     printer: LibraryGuard,
     comparison_registry: Option<Vec<(Value, Value, Value, Value)>>,
     comparison_registry_initialized: bool,
+}
+
+// Scoped to a single evaluator run. This is only a hint to repeat
+// the live proof on a recursive call, never a saved code or data value.
+pub(super) struct Scan {
+    revision: u64,
+    callback: std::rc::Weak<crate::Pair>,
+    tail: std::rc::Weak<crate::Pair>,
 }
 
 enum LocalEdit {
@@ -191,7 +208,9 @@ impl Library {
                 name => specialized.unwrap_or(name),
             };
             if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) = (expected, globals.get(host_name)) {
-                if NUMERIC.contains(&name) || specialized.is_some() {
+                if NUMERIC.contains(&name) || specialized.is_some()
+                    || (cfg!(rbel_startup_images) && SUPPORT.contains(&name) && FIRST_CALLBACK.contains(&name))
+                {
                     library.targets.insert(Rc::as_ptr(callable), (Rc::from(name), Value::Closure(host.clone())));
                 } else if FUNCTIONS.contains(&name) {
                     let Ok(parts) = proper_list(Value::Pair(callable.clone())) else { return Self::default() };
@@ -464,6 +483,65 @@ impl Evaluator {
             vec![Value::Symbol(name.clone()), first, second]).ok()
     }
 
+    // A unary predicate over the item and literal arguments cannot
+    // inspect any captured data. Check the live operator in each activation
+    // and leave the actual lowering to the usual pure closure compiler.
+    // This avoids scanning e.g. a large unused captured tail for numbers.
+    fn literal_predicate_scan(&mut self, args: &Value, stack: &Value, globe: &Value) -> Option<()> {
+        let Value::Pair(link) = args else { return None };
+        let (callback, lists) = link.borrow().clone();
+        let [Value::Symbol(tag), Value::Symbol(kind), lexical, params, mut body] =
+            base::fields(&callback)? else { return None };
+        if tag.as_ref() != "lit" || kind.as_ref() != "clo" { return None; }
+        let [Value::Symbol(param)] = base::fields(&params)? else { return None };
+        if matches!(param.as_ref(), "t" | "nil" | "o" | "lit" | "apply") { return None; }
+        if let Some([Value::Symbol(wrapper), _, inner]) = base::fields(&body) {
+            if wrapper.as_ref() == "rbel/source-body" { body = inner; }
+        }
+        let parts = closure_regions::bounded_list(body, 10)?;
+        let [op @ Value::Symbol(name), Value::Symbol(item), constants @ ..] = parts.as_slice()
+            else { return None };
+        if item != &param || name == item || !matches!(name.as_ref(), "id" | "in")
+            || (name.as_ref() == "id" && constants.len() != 1)
+            || !constants.iter().all(|v| matches!(v, Value::Nil | Value::Character(_)))
+            || !matches!(base::aot::live_association(op, lexical)?, Value::Nil)
+        {
+            return None;
+        }
+        if !self.stable_embedded_printer_spelling() || !identical(globe, self.globals.get("globe")?)
+            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
+            || !self.library.matches(globe)
+        {
+            return None;
+        }
+        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
+        // Bound the input and optional accumulator before recursive Bel
+        // code sees either one. Leave cyclic and dotted inputs in public Bel.
+        let values = closure_regions::bounded_list(lists.clone(), 2)?;
+        let Some(Value::Pair(input)) = values.first() else { return None };
+        for value in &values { closure_regions::bounded_list(value.clone(), 128)?; }
+        if base::contains_compact_candidate(&lists) { return None; }
+
+        // Let the first nonempty call run ordinary public dispatch including
+        // its observable expansions. Accept only the next suffix in the same
+        // run, with the same predicate and an explicit accumulator.
+        let Value::Pair(predicate) = callback else { return None };
+        let callback = Rc::downgrade(&predicate);
+        if let Some(scan) = self.library.scan.take() {
+            if scan.revision == self.expansion_revision && values.len() == 2
+                && scan.callback.ptr_eq(&callback) && scan.tail.ptr_eq(&Rc::downgrade(input))
+            {
+                return Some(());
+            }
+        }
+        if let Value::Pair(tail) = &input.borrow().1 {
+            self.library.scan = Some(Scan {
+                revision: self.expansion_revision, callback, tail: Rc::downgrade(tail),
+            });
+        }
+        None
+    }
+
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
         if !self.library_definitions_current() { return Ok(Value::Nil); }
         if let [Value::Symbol(op), stack, globe] = arguments {
@@ -479,8 +557,8 @@ impl Evaluator {
         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
         if super::base::function_observer::active() {
-            let callback = target.as_ref().is_some_and(|(name, _)| matches!(name.as_ref(),
-                "find" | "keep" | "map" | "reduce" | "all" | "some" | "mem" | "get" | "begins" | "caris"));
+            let callback = target.as_ref().is_some_and(|(name, _)| FIRST_CALLBACK.contains(&name.as_ref())
+                || matches!(name.as_ref(), "mem" | "get" | "begins" | "caris"));
             // A compiled callback can itself call a selected function, even
             // when the callback is not selected. Keep those calls in Bel.
             if target.is_none() || callback
@@ -540,11 +618,19 @@ impl Evaluator {
             };
             Some(pattern)
         } else { None };
+        // The shared source copy is executable only in the sealed image.
+        // It still owns the recursion, stopping condition and result cells.
+        let prefix = target.as_ref().is_some_and(|(name, _)| SUPPORT.contains(&name.as_ref())
+            && FIRST_CALLBACK.contains(&name.as_ref()));
+        if prefix && self.literal_predicate_scan(args, stack, globe).is_none()
+        {
+            return Ok(Value::Nil);
+        }
         // Equality, callback and numeric specializations predate compact
         // integers. Replay candidate-containing calls through public Bel.
         // Shape-only list operations do not inspect their elements this way.
         let callback_safe = target.as_ref().is_some_and(|(name, _)| {
-            if !matches!(name.as_ref(), "find" | "keep" | "map" | "reduce" | "all" | "some") {
+            if !FIRST_CALLBACK.contains(&name.as_ref()) {
                 return false;
             }
             let Value::Pair(link) = args else { return false };
@@ -666,7 +752,7 @@ impl Evaluator {
         }
         let mut args = proper_list(args.clone())?;
         let predicate = match name.as_ref() {
-            "find" | "keep" | "map" | "reduce" | "all" | "some" => Some(0),
+            name if FIRST_CALLBACK.contains(&name) => Some(0),
             _ if optional_predicate && args.len() > 2 => Some(2),
             _ => None,
         };
@@ -687,6 +773,15 @@ impl Evaluator {
                 return Ok(Value::Nil);
             };
             args[index] = host;
+        }
+        // Expanding a macro in a private source copy must not change what
+        // a later, independent caller sees after a shared syntax edit.
+        #[cfg(rbel_startup_images)]
+        if prefix {
+            let answer = self.isolated_expansions(|e| e.call(target, args, &Scope::default(), 0).ok());
+            #[cfg(test)]
+            if answer.is_some() { self.library.scan_hits += 1; }
+            return Ok(answer.map_or(Value::Nil, |v| list([v])));
         }
         // Sampling and reading validate before using coin or moving a queue
         // cursor. The other specializations are pure. A failed speculation
@@ -837,6 +932,104 @@ mod tests {
 
     fn evaluate(evaluator: &mut Evaluator, source: &str) -> Value {
         evaluator.evaluate_bel(crate::Reader::new(source).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn predicate_scan_runs_loaded_source_and_preserves_live_tails() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let target = evaluate(&mut e, "(let alias split alias)");
+        let input = text_value("abXc");
+        let tail = e.runtime_call("cddr", vec![input.clone()]).unwrap();
+        for source in [r"(fn (c) (id c \X))", r"(fn (c) (in c \x \X))"] {
+            let callback = evaluate(&mut e, source);
+            let expr = list([target.clone(), callback.clone(), input.clone()]);
+            let hits = e.library.scan_hits;
+            let [prefix, rest] = base::fields(&e.evaluate_bel(expr.clone()).unwrap()).unwrap();
+            crate::assert_value(&prefix, r#""ab""#);
+            assert!(identical(&rest, &tail));
+            assert_eq!(e.library.scan_hits, hits + 1);
+            let [fresh, _] = base::fields(&e.evaluate_bel(expr).unwrap()).unwrap();
+            assert!(!identical(&fresh, &prefix));
+            let acc = text_value("p");
+            let at_stop = list([target.clone(), callback.clone(), tail.clone(), acc.clone()]);
+            let [original, rest] = base::fields(&e.evaluate_bel(at_stop).unwrap()).unwrap();
+            assert!(identical(&original, &acc) && identical(&rest, &tail));
+            let supplied = list([target.clone(), callback, input.clone(), acc.clone()]);
+            crate::assert_value(&e.evaluate_bel(supplied).unwrap(), r#"("pab" "Xc")"#);
+            assert_eq!(e.library.scan_hits, hits + 3);
+            assert!(e.library.scan.is_none());
+            crate::assert_value(&acc, r#""p""#);
+        }
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn predicate_scan_preserves_a_cold_private_expansion_after_a_peer_edit() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(private) = e.globals["split"].clone() else { panic!() };
+        let predicate = evaluate(&mut e, r"(fn (x) (id x \c))");
+        let input = text_value("abc");
+        let read = |text| crate::Reader::new(text).read_one().unwrap();
+        let accept = e.runtime_form(read("(rbel-closure (x) t)")).unwrap();
+        e.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+        let expr = list([symbol("split"), predicate, input.clone()]);
+        crate::assert_value(&e.evaluate_bel(expr).unwrap(), r#"("ab" "c")"#);
+        assert_eq!(e.library.scan_hits, 1);
+        assert!(e.library.scan.is_none());
+        let Value::Pair(root) = &private.body else { panic!() };
+        assert!(root.host_expansion.borrow().as_ref().is_none_or(|c| c.revision != e.expansion_revision));
+        let selected = e.runtime_call("cddr", vec![private.body.clone()]).unwrap();
+        peer.runtime_call("xar", vec![selected, read("(quote changed)")]).unwrap();
+        crate::assert_value(&e.runtime_call("split", vec![accept, input]).unwrap(), "changed");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn predicate_scan_keeps_effects_errors_continuations_and_observation_in_bel() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let source = "(let log nil (list (onerr 'caught
+            (split (fn (x) (do (set log (join x log)) (car x))) '((nil) bad untouched))) log))";
+        crate::assert_value(&evaluate(&mut e, source), "(caught (bad (nil)))");
+        let source = r#"(let log nil (list (catch (split (fn (x)
+            (do (set log (join x log)) (if (id x \b) (throw 'stop)))) "abc")) log))"#;
+        crate::assert_value(&evaluate(&mut e, source), r#"(stop "ba")"#);
+        crate::assert_value(&evaluate(&mut e, r#"(dyn snoc (fn (xs x) (list x x))
+            (split (fn (item) (id item \b)) "abc"))"#), r#"("aa" "bc")"#);
+        evaluate(&mut e, r"(def watched-stop (item) (id item \b))");
+        evaluate(&mut e, "(std/profile/start)");
+        crate::assert_value(&evaluate(&mut e, r#"(split watched-stop "abc")"#), r#"("a" "bc")"#);
+        let report = crate::document_repl::bel_text(evaluate(&mut e, "(std/profile/stop)")).unwrap();
+        assert!(report.contains("function\twatched-stop\t2\t2\t"), "{report}");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn predicate_scan_rechecks_edited_activations_and_shared_dependencies() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let split = evaluate(&mut e, "split");
+        let callback = evaluate(&mut e, r"(let unused (fn (x y) t) (fn (item) (id item \b)))");
+        let [_, _, lexical, _, _] = base::fields(&callback).unwrap();
+        let [cell] = base::fields(&lexical).unwrap();
+        let input = text_value("abc");
+        let call = [split, list([callback.clone(), input.clone()]), Value::Nil, e.globals["globe"].clone()];
+        let expr = list([symbol("split"), callback, input]);
+        crate::assert_value(&e.evaluate_bel(expr.clone()).unwrap(), r#"("a" "bc")"#);
+        assert_eq!(e.library.scan_hits, 1);
+        peer.runtime_call("xar", vec![cell.clone(), symbol("id")]).unwrap();
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        crate::assert_value(&e.evaluate_bel(expr.clone()).unwrap(), r#"(nil "abc")"#);
+        peer.runtime_call("xar", vec![cell, symbol("unused")]).unwrap();
+        let snoc = evaluate(&mut e, "(get 'snoc globe id)");
+        let replacement = evaluate(&mut e, "(fn (xs x) (list x x))");
+        peer.runtime_call("xdr", vec![snoc, replacement]).unwrap();
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        crate::assert_value(&e.evaluate_bel(expr).unwrap(), r#"("aa" "bc")"#);
     }
 
     #[test]

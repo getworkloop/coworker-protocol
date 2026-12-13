@@ -60,6 +60,78 @@ struct TemplateOperand {
     nested: Option<Rc<TemplateCall>>,
 }
 
+// Even a pure private call can fill shared expansion sites. After a peer
+// edits syntax, another VM can observe both a fill and the entry it evicted.
+// Save only actual cache changes, never a copy of the syntax graph.
+#[cfg(rbel_startup_images)]
+pub(super) struct ExpansionHistory(Vec<ExpansionChange>);
+
+#[cfg(rbel_startup_images)]
+enum ExpansionChange {
+    Site(Rc<Pair>, bool, Option<HostExpansion>),
+    Immediate(Rc<Pair>),
+    Template(Rc<TemplateCall>, Option<(u64, Primitive)>),
+}
+
+#[cfg(rbel_startup_images)]
+impl Evaluator {
+    // Only for synchronous, read-only, non-reentrant private calls. A
+    // speculative attempt must finish before performing any real writes.
+    fn record_expansions<T>(
+        &mut self, keep_success: bool, attempt: impl FnOnce(&mut Self) -> Option<T>,
+    ) -> Option<T> {
+        if self.library.expansion_history.is_some() { return None; }
+        let resolution = self.primitive_resolution.clone();
+        self.library.expansion_history = Some(ExpansionHistory(Vec::new()));
+        let result = attempt(self);
+        let history = self.library.expansion_history.take().expect("read-only call");
+        if !keep_success || result.is_none() {
+            self.primitive_resolution = resolution;
+            // Reverse order matters when a filled immediate target was then
+            // displaced by a newer expansion at the very same site.
+            for change in history.0.into_iter().rev() {
+                match change {
+                    ExpansionChange::Site(site, stable, previous) => {
+                        site.host_expansion.replace(previous);
+                        site.stable_expansion_shape.set(stable);
+                    }
+                    ExpansionChange::Immediate(site) => {
+                        let entry = site.host_expansion.borrow();
+                        let call = entry.as_ref().and_then(|e| e.immediate_call.as_ref());
+                        call.expect("restored immediate site").target.set(None);
+                    }
+                    ExpansionChange::Template(call, previous) => call.target.set(previous),
+                }
+            }
+            // The thread-wide invalidation clock remains monotonic.
+        }
+        result
+    }
+
+    pub(super) fn with_expansion_history<T>(
+        &mut self, attempt: impl FnOnce(&mut Self) -> Option<T>,
+    ) -> Option<T> {
+        self.record_expansions(true, attempt)
+    }
+
+    pub(super) fn isolated_expansions<T>(
+        &mut self, attempt: impl FnOnce(&mut Self) -> Option<T>,
+    ) -> Option<T> {
+        self.record_expansions(false, attempt)
+    }
+
+    pub(super) fn at_pending_writes<T>(
+        &mut self, count: usize, call: impl FnOnce(&mut Self) -> Option<T>,
+    ) -> Option<T> {
+        self.library.expansion_history.as_ref()?;
+        let start = self.expansion_revision;
+        self.expansion_revision = start.checked_add(count as u64)?;
+        let result = call(self);
+        self.expansion_revision = start;
+        result
+    }
+}
+
 impl TemplateOperand {
     fn compile(source: Value, fuel: &mut usize) -> Self {
         let nested = TemplateCall::compile(&source, fuel);
@@ -1841,6 +1913,10 @@ impl Evaluator {
             Some(target) => target,
             None => {
                 let Some(target) = self.resolve_template_primitive(&call.name) else { return Ok(None); };
+                #[cfg(rbel_startup_images)]
+                if let Some(history) = &mut self.library.expansion_history {
+                    history.0.push(ExpansionChange::Immediate(pair.clone()));
+                }
                 call.target.set(Some(target));
                 target
             }
@@ -1849,7 +1925,7 @@ impl Evaluator {
     }
 
     fn try_template(
-        &mut self, call: &TemplateCall, scope: &Scope,
+        &mut self, call: &Rc<TemplateCall>, scope: &Scope,
         previous_operator: &mut Option<(Rc<str>, Value)>,
     ) -> Result<Option<Value>> {
         let Some(left) = self.try_template_operand(&call.left, scope, previous_operator)? else { return Ok(None); };
@@ -1862,6 +1938,10 @@ impl Evaluator {
                 // when another evaluator runs it at a different revision.
                 #[cfg(rbel_startup_images)]
                 crate::note_syntax_write();
+                #[cfg(rbel_startup_images)]
+                if let Some(history) = &mut self.library.expansion_history {
+                    history.0.push(ExpansionChange::Template(call.clone(), call.target.get()));
+                }
                 call.target.set(Some((self.expansion_revision, target)));
                 target
             }
@@ -2286,11 +2366,15 @@ impl Evaluator {
             Continuation::Expansion { syntax, callable, starting_revision } => {
                 #[cfg(rbel_startup_images)]
                 crate::note_syntax_write();
-                syntax.stable_expansion_shape.set(starting_revision == self.expansion_revision);
+                let _stable = syntax.stable_expansion_shape.replace(starting_revision == self.expansion_revision);
                 let immediate_call = syntax.stable_expansion_shape.get().then(|| ImmediateCall::from_form(&value)).flatten();
-                syntax.host_expansion.replace(Some(HostExpansion {
+                let _previous = syntax.host_expansion.replace(Some(HostExpansion {
                     revision: self.expansion_revision, callable, form: value.clone(), immediate_call,
                 }));
+                #[cfg(rbel_startup_images)]
+                if let Some(history) = &mut self.library.expansion_history {
+                    history.0.push(ExpansionChange::Site(syntax, _stable, _previous));
+                }
                 Step::Eval(value)
             }
             Continuation::Macro => Step::Eval(value),
@@ -2352,6 +2436,8 @@ impl Evaluator {
 
     fn run_step(&mut self, step: Step, lexical: &Scope, depth: usize) -> Result<Value> {
         let origin = self.origin.clone();
+        #[cfg(rbel_startup_images)]
+        let scan = self.library.scan.take();
         let result = self.run_machine(step, Machine {
             frames: Vec::new(),
             operand_buffers: None,
@@ -2360,6 +2446,9 @@ impl Evaluator {
         });
         // Errors can skip pending source restoration frames.
         self.origin = origin;
+        // Nested private calls cannot lend a recursion hint to their caller.
+        #[cfg(rbel_startup_images)]
+        { self.library.scan = scan; }
         result
     }
 
