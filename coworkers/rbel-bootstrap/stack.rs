@@ -123,6 +123,17 @@ impl StackWalk<'_> {
             return lookup && !matches!(expr.1, Value::Closure(_) | Value::Primitive(_));
         };
         let kind = kind.borrow();
+        // A macro-valued future can evaluate its expansion in the
+        // previous private callee's scope. Compiled procedures may
+        // eliminate that frame. Leave this return to the evaluator.
+        // Lookup still accepts the stack, without publishing a proof
+        // which the stricter guard could reuse.
+        if matches!(&kind.0, Value::Symbol(name) if name.as_ref() == "fut")
+            && matches!(&kind.1, Value::Pair(items) if matches!(items.borrow().0, Value::Pair(_)))
+        {
+            *share = false;
+            return lookup;
+        }
         if !matches!(&kind.0, Value::Symbol(name) if name.as_ref() == "bind") { return true; }
         let Value::Pair(rest) = &kind.1 else {
             *share = false;
@@ -142,6 +153,25 @@ impl StackWalk<'_> {
 mod tests {
     use super::*;
     use crate::eval::{list, symbol};
+
+    #[test]
+    fn return_guard_tracks_raw_macro_futures_across_lookup_and_edits() {
+        let marker = list([Value::Nil]);
+        let raw = list([symbol("lit"), symbol("mac"), Value::Nil]);
+        let target = list([raw.clone()]);
+        let future = Value::pair(marker.clone(), Value::pair(symbol("fut"), target.clone()));
+        let stack = list([list([symbol("pending")]), list([future, Value::Nil])]);
+        let key = symbol("local");
+        let lookup = StackWalk::Lookup(&key);
+        let accepts = |mode: StackWalk<'_>| mode.scan(stack.clone(), &marker, 512, |_, _| true);
+        assert!(accepts(lookup) && !accepts(StackWalk::Guard));
+        let Value::Pair(cell) = target else { unreachable!() };
+        cell.borrow_mut().0 = Value::Nil;
+        assert!(accepts(lookup) && accepts(StackWalk::Guard));
+        cell.borrow_mut().0 = raw;
+        assert!(!accepts(StackWalk::Guard));
+        assert!(accepts(lookup) && !accepts(StackWalk::Guard));
+    }
 
     #[test]
     fn borrowed_stack_shares_only_compatible_shapes_and_releases_inputs() {

@@ -81,7 +81,8 @@ impl PrivateCase {
     {
         // Bound expansion depth and decline before evaluating anything. The
         // generated selector and thunks resolve these names in the caller.
-        if !(2..=10).contains(&args.len()) || args.len() % 2 != 0 || depth >= 1800
+        if !e.private_controls_current() || !(2..=10).contains(&args.len())
+            || args.len() % 2 != 0 || depth >= 1800
             || !e.trusted_bundled_dependencies_current() || !identical(&self.operator, operator)
             || ["fn", "if", "id", "car", "cdr", "quote"].iter().any(|name| scope.get(name).is_some())
         { return None; }
@@ -134,6 +135,220 @@ mod tests {
         assert_eq!(e.private_case.is_some(), enabled());
         let forms = proper_list(e.globals["private-case-probes"].clone()).unwrap();
         (e, forms)
+    }
+
+    #[test]
+    fn private_case_entry_and_template_peers() {
+        if !enabled() { return; }
+        fn quote(form: &Value) -> Option<Value> {
+            let Value::Pair(p) = form else { return None };
+            let (head, tail) = p.borrow().clone();
+            if named(&head, "quote") {
+                let [_, arg] = super::super::fixed_fields(form)?;
+                return (!matches!(arg, Value::Nil)).then(|| form.clone());
+            }
+            quote(&head).or_else(|| quote(&tail))
+        }
+        let mut differences = Vec::new();
+        for (target, edit) in [
+            ("case", "quote"),
+            ("bootstrap-case-select", "if"),
+            ("bootstrap-case-thunks", "if"),
+            ("bootstrap-case-thunks", "quote"),
+            ("bootstrap-case-value", "quote"),
+            ("bootstrap-case-tail", "quote"),
+            ("bootstrap-case-arm", "quote"),
+            ("bootstrap-case-function", "quote"),
+            ("bootstrap-thunk-form", "quote"),
+            ("bootstrap-case-function", "cdr"),
+            ("bootstrap-case-function", "join"),
+        ] {
+            let fallback = matches!(target, "bootstrap-case-value" | "bootstrap-case-tail");
+            let expected = if fallback { "other" } else { "ok" };
+            let (mut e, forms) = probes(&[
+                "(case (car input) wanted 'ok 'other)",
+                "(case key wanted 'ok 'other)",
+                "(case missing wanted 'ok)",
+            ]);
+            let mut scope = Scope::default();
+            scope.insert("input".into(), if fallback { read("(unused)") } else { read("(wanted)") });
+            scope.insert("key".into(), if fallback { symbol("unused") } else { symbol("wanted") });
+            scope.insert("missing".into(), symbol("unused"));
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let helper = if target == "case" {
+                ordinary_macro_transformer(&e.globals[target]).unwrap()
+            } else {
+                let Value::Closure(helper) = &e.globals[target] else { unreachable!() };
+                helper.clone()
+            };
+            let site = if edit == "if" { helper.body.clone() } else { quote(&helper.body).unwrap() };
+            let descriptor = if edit == "if" { "if" } else { "quote" };
+            let owner = e.globals[descriptor].clone();
+            let (key, replacement) = match edit {
+                "cdr" => ("cdr", Value::Primitive(Primitive::Car)),
+                "join" => ("join", Value::Primitive(Primitive::Id)),
+                macro_name => {
+                    let name = if macro_name == "if" { "bootstrap-expand-if" } else { "bootstrap-expand-quote" };
+                    (name, peer.runtime_form(read("(rbel-closure args nil)")).unwrap())
+                }
+            };
+            let registry = Value::pair(Value::pair(symbol(key), replacement),
+                peer.globals["bootstrap-primitives"].clone());
+            peer.runtime_call("rbel-bind", vec![symbol(descriptor), owner.clone()]).unwrap();
+            peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+            while peer.expansion_revision >= e.expansion_revision {
+                e.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            let plan = e.private_case.take();
+            crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), expected);
+            e.private_case = plan;
+            hits();
+            crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), expected);
+            assert_eq!(hits(), 1);
+            let revision = e.expansion_revision;
+            let fill = |peer: &mut Evaluator| {
+                if matches!(edit, "cdr" | "join") {
+                    for _ in 0..3 {
+                        peer.call(Value::Closure(helper.clone()), vec![symbol("body")], &Scope::default(), 0).unwrap();
+                    }
+                } else {
+                    assert!(matches!(peer.runtime_form(site.clone()), Ok(Value::Nil)));
+                }
+            };
+            fill(&mut peer);
+            while peer.expansion_revision < revision {
+                peer.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            assert_eq!(peer.expansion_revision, revision);
+            fill(&mut peer);
+            {
+                let Value::Pair(pair) = &site else { unreachable!() };
+                let cache = pair.host_expansion.borrow();
+                let entry = cache.as_ref().unwrap();
+                assert!(identical(&entry.callable, &owner));
+                assert_eq!(entry.revision, revision);
+                match edit {
+                    "cdr" => assert!(matches!(entry.immediate_call.as_ref().unwrap().target.get(), Some(Primitive::Car))),
+                    "join" => {
+                        let super::super::super::ControlForm::Template { call, .. } =
+                            &helper.program.get().unwrap().form else { unreachable!() };
+                        assert!(matches!(call.target.get(), Some((r, Primitive::Id)) if r == revision));
+                    }
+                    _ => assert!(matches!(entry.form, Value::Nil)),
+                }
+            }
+            let count = if target == "bootstrap-case-thunks" && edit == "quote" { 3 } else { 2 };
+            for (index, form) in forms.iter().take(count).enumerate() {
+                hits();
+                let actual = e.eval(form.clone(), &scope, 0);
+                let admitted = hits();
+                let plan = e.private_case.take();
+                let normal = e.eval(form.clone(), &scope, 0);
+                e.private_case = plan;
+                let show = |v: &std::result::Result<Value,String>| match v {
+                    Ok(Value::Symbol(s)) => format!("symbol {s}"),
+                    Ok(v) => v.type_name().to_owned(),
+                    Err(m) => format!("err {m}"),
+                };
+                eprintln!("CASE_PEER site={target} edit={edit} car={} hits={admitted} actual={:?} normal={:?}", index == 0, show(&actual), show(&normal));
+                let expected = match (target, edit, index) {
+                    ("bootstrap-case-thunks", "quote", 0 | 1) => "symbol ok",
+                    (_, "cdr", _) => "err expected a proper list",
+                    _ => "err expected a callable value",
+                };
+                assert_eq!(show(&normal), expected, "{target} {edit} {index}");
+                if show(&actual) != expected || (normal.is_err() && admitted != 0) {
+                    differences.push((target, edit, index));
+                }
+            }
+        }
+        assert!(differences.is_empty(), "skipped displaced expansions {differences:?}");
+    }
+
+    #[test]
+    fn private_case_declines_target_only_peer_writes() {
+        use super::super::super::{ControlForm, ExpansionChange, ExpansionHistory};
+        if !enabled() { return; }
+        fn quotes(form: &Value, out: &mut Vec<Value>) {
+            let Value::Pair(p) = form else { return };
+            let (head, tail) = p.borrow().clone();
+            if named(&head, "quote") {
+                out.push(form.clone());
+            } else {
+                quotes(&head, out);
+                quotes(&tail, out);
+            }
+        }
+        for template in [false, true] {
+            let (mut e, forms) = probes(&["(case key wanted 'ok 'other)"]);
+            let mut scope = Scope::default();
+            scope.insert("key".into(), symbol("wanted"));
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let (name, alternate) = if template { ("join", Primitive::Id) } else { ("cdr", Primitive::Car) };
+            let registry = Value::pair(Value::pair(symbol(name), Value::Primitive(alternate)),
+                peer.globals["bootstrap-primitives"].clone());
+            peer.runtime_call("rbel-bind", vec![symbol("quote"), e.globals["quote"].clone()]).unwrap();
+            peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+            while peer.expansion_revision > e.expansion_revision {
+                e.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            while peer.expansion_revision < e.expansion_revision {
+                peer.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            let Value::Closure(helper) = e.globals["bootstrap-case-function"].clone() else { unreachable!() };
+            let ControlForm::Template { call, .. } = &helper.program.get().unwrap().form else { unreachable!() };
+            let mut sites = Vec::new();
+            quotes(&helper.body, &mut sites);
+            assert!(!sites.is_empty());
+            let argument = |site: &Value| list([symbol("join"), site.clone(), Value::Nil]);
+            for site in &sites {
+                e.runtime_form(site.clone()).unwrap();
+                if template { e.runtime_form(argument(site)).unwrap(); }
+                let Value::Pair(pair) = site else { unreachable!() };
+                let cache = pair.host_expansion.borrow();
+                let entry = cache.as_ref().unwrap();
+                assert_eq!(entry.revision, e.expansion_revision);
+                assert!(entry.immediate_call.as_ref().unwrap().target.get() == template.then_some(Primitive::Cdr));
+            }
+            assert!(call.target.get().is_none());
+            hits();
+            crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "ok");
+            assert_eq!(hits(), 1);
+            assert!(e.private_controls_current());
+            peer.with_expansion_history(|peer| {
+                if template {
+                    peer.call(Value::Closure(helper.clone()), vec![symbol("body")], &Scope::default(), 0).unwrap();
+                    assert!(matches!(call.target.get(), Some((r, Primitive::Id)) if r == e.expansion_revision));
+                } else {
+                    let result = peer.runtime_form(argument(&sites[0])).unwrap();
+                    crate::assert_value(&result, "(lit)");
+                }
+                let ExpansionHistory(changes) = peer.library.expansion_history.as_ref().unwrap();
+                assert!(!changes.is_empty());
+                for change in changes {
+                    match change {
+                        ExpansionChange::Site(..) => panic!("non-isolated static expansion"),
+                        ExpansionChange::Immediate(..) => assert!(!template),
+                        ExpansionChange::Template(..) => assert!(template),
+                    }
+                }
+                Some(())
+            }).unwrap();
+            assert!(!e.private_controls_current());
+            drop(peer);
+            for reattach in [false, true] {
+                if reattach { e.activate_bundled_compiler(false); }
+                assert!(!e.private_controls_current());
+                hits();
+                let actual = e.eval(forms[0].clone(), &scope, 0);
+                assert_eq!(hits(), 0);
+                let plan = e.private_case.take();
+                let normal = e.eval(forms[0].clone(), &scope, 0);
+                e.private_case = plan;
+                assert!(normal.is_err());
+                assert_eq!(actual.err(), normal.err());
+            }
+        }
     }
 
     #[test]

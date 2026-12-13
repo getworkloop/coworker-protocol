@@ -101,6 +101,7 @@ fn local(value: &Value) -> Option<Rc<str>> {
 }
 
 struct Procedure {
+    required: usize,
     arity: usize,
     body: Code,
 }
@@ -121,6 +122,7 @@ enum Code {
     Bridge(bool, Value, Vec<Code>),
     Traversal(Value, Vec<Code>),
     Call(Value, Vec<Code>),
+    Projection(Value, Vec<Code>),
 }
 
 // A call with leaf arguments uses a direct handoff. With a pending call,
@@ -140,6 +142,7 @@ struct Activation<'a> {
     e: &'a mut Evaluator,
     globe: &'a Value,
     stack: &'a Value,
+    projecting: bool,
     assigning: bool,
     skipped_dispatch: bool,
     skipped_primitive: bool,
@@ -154,12 +157,17 @@ impl Evaluator {
     pub(in crate::eval) fn fold_activation(
         &mut self, source: &Value, args: &Value, stack: &Value, globe: &Value,
     ) -> Option<Value> {
-        let [_, _, Value::Nil, params, body] = fields(source)? else { return None };
+        let [_, _, captured, params, body] = fields(source)?;
+        if !matches!(captured, Value::Nil) {
+            return self.project_callback(source, args, stack, globe);
+        }
         if !matches!(params, Value::Pair(ref p) if matches!(p.borrow().0, Value::Symbol(_))) {
             return None;
         }
         let through = matches!(candidate(&body)?, Entry::ThroughWrite);
-        if short_text_argument(args) { return None; }
+        // A shared private expansion can change an omitted lookup or
+        // statement before the first assignment or at a pending revision.
+        if short_text_argument(args) || !self.private_controls_current() { return None; }
         if !self.region_sources_current()
             || !self.stable_embedded_printer_spelling() || !self.library_definitions_current()
             || !identical(globe, self.globals.get("globe")?)
@@ -174,7 +182,7 @@ impl Evaluator {
         let args = parts(args.clone())?;
         let (answer, revision, _iterations) = self.with_expansion_history(|e| {
             let mut activation = Activation {
-                e, globe, stack, assigning: false, skipped_dispatch: false,
+                e, globe, stack, projecting: false, assigning: false, skipped_dispatch: false,
                 skipped_primitive: false, procedures: HashMap::new(),
                 syntax_left: 512, steps: 131072, writes: 0, iterations: 0,
             };
@@ -205,6 +213,111 @@ impl Evaluator {
     }
 }
 
+fn plain_atom_or_text(value: &Value) -> bool {
+    match value {
+        Value::Symbol(_) | Value::Character(_) | Value::Nil => true,
+        Value::Pair(_) => closure_regions::bounded_list(value.clone(), 64)
+            .is_some_and(|text| text.iter().all(|ch| matches!(ch, Value::Character(_)))),
+        _ => false,
+    }
+}
+
+// With a mixed call the ordinary evaluator puts each unevaluated
+// operand above the argument future. A symbol or character on top
+// makes no_location decline. Even a bare local can then fill the
+// private vref sites. Only allow a call under that continuation if
+// all its arguments are leaves and its initial let establishes a
+// source frame before any read in the callee. The leaf schedule is
+// checked again below, since that call cannot take the leaf shortcut.
+fn projection_operands(args: &[Code]) -> Option<()> {
+    if args.len() > 3 || !args.iter().all(|arg|
+        matches!(arg, Code::Read(_) | Code::Constant(_) | Code::Call(..)))
+    { return None; }
+    for pair in args.windows(2) {
+        // Other symbol constants are necessarily quoted. Strings and
+        // ordinary calls also put a pair expression on top.
+        if !matches!(&pair[1], Code::Read(_) | Code::Constant(Value::Character(_)))
+            && !matches!(&pair[1], Code::Constant(Value::Symbol(name)) if name.as_ref() == "t")
+        { continue; }
+        match &pair[0] {
+            Code::Constant(_) => {}
+            Code::Call(source, inputs) => {
+                if !inputs.iter().all(|arg| matches!(arg, Code::Read(_) | Code::Constant(_))) {
+                    return None;
+                }
+                let [_, _, _, params, mut body] = fields(source)?;
+                if head(&body, &["rbel/source-body"]) { body = fields::<3>(&body)?[2].clone(); }
+                // A supplied fold could enter under a different stack.
+                if !head(&body, &["let"]) || inputs.len() >= parts(params)?.len() { return None; }
+            }
+            _ => return None,
+        }
+    }
+    Some(())
+}
+
+impl Evaluator {
+    // A captured row callback often projects a key and computes a new
+    // payload by way of several closed functions. Keep the surrounding
+    // traversal and its continuation in Bel. Only execute a successful,
+    // expression-only path ending in a fresh list.
+    fn project_callback(
+        &mut self, source: &Value, args: &Value, stack: &Value, globe: &Value,
+    ) -> Option<Value> {
+        let [Value::Symbol(tag), Value::Symbol(kind), env, params, mut body] =
+            fields(source)? else { return None };
+        if tag.as_ref() != "lit" || kind.as_ref() != "clo" { return None; }
+        let [pattern] = fields(&params)?;
+        let [left, right] = fields(&pattern)?;
+        if head(&body, &["rbel/source-body"]) { body = fields::<3>(&body)?[2].clone(); }
+        let [Value::Symbol(op), _, Value::Pair(_)] = fields(&body)? else { return None };
+        if op.as_ref() != "list" { return None; }
+        let [row] = fields(args)?;
+        let [first, second] = fields(&row)?;
+        let mut names = vec![local(&left)?, local(&right)?];
+        if names[0] == names[1] || !self.region_sources_current()
+            || self.library.projection_seal.as_ref()?.0 != COMPILED_WRITES.get()
+            || !self.stable_embedded_printer_spelling() || !self.library_definitions_current()
+            || !identical(globe, self.globals.get("globe")?)
+            || !self.library.matches(globe) || !self.library.cursor.matches(globe)
+            || !self.public_leaf_quote || !self.direct_scope || !self.public_function_constructor
+            || !self.character_guard.as_ref()?.matches(globe, stack)
+            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
+            || base::function_observer::active()
+        {
+            return None;
+        }
+        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
+        let marker = self.globals.get("vmark")?;
+        if !identical(marker, self.library.cursor.expected.get("vmark")?) { return None; }
+        base::aot::projection_control_ready(self, &self.library.projection_seal.as_ref()?.1)?;
+        let mut slots = vec![first, second];
+        for row in closure_regions::bounded_list(env, 128)? {
+            let Value::Pair(pair) = row else { return None };
+            let (name, value) = pair.borrow().clone();
+            if matches!(&name, Value::Pair(pair) if identical(&pair.borrow().0, marker)) { continue; }
+            let name = local(&name)?;
+            if !names.contains(&name) {
+                names.push(name);
+                slots.push(value);
+            }
+        }
+        self.with_expansion_history(|e| {
+            let mut activation = Activation {
+                e, globe, stack, projecting: true, assigning: false, skipped_dispatch: false,
+                skipped_primitive: false, procedures: HashMap::new(),
+                syntax_left: 512, steps: 4096, writes: 0, iterations: 0,
+            };
+            let code = activation.lower(&body, &names, 28)?;
+            let Code::List(arguments) = &code else { return None };
+            let [Code::Read(_), Code::Call(..)] = arguments.as_slice() else { return None };
+            let result = activation.run(&code, &mut slots, 48)?;
+            if activation.procedures.is_empty() || activation.writes != 0 { return None; }
+            Some(result)
+        })
+    }
+}
+
 impl Activation<'_> {
     fn binding(&mut self, key: &Value) -> Option<Value> {
         let Value::Pair(cell) = self.e.public_cell(key, self.globe)? else { return None };
@@ -223,7 +336,11 @@ impl Activation<'_> {
                 fields(source)? else { return None };
             if tag.as_ref() != "lit" || kind.as_ref() != "clo" { return None; }
             let mut params = parts(pattern.clone())?;
-            if params.iter().any(|p| matches!(p, Value::Pair(_))) {
+            let mut required = params.len();
+            if self.projecting {
+                if !self.e.character_guard.as_ref()?.rejects_region_parameters(source) { return None; }
+                (params, required) = base::aot::simple_optional_names(&pattern)?;
+            } else if params.iter().any(|p| matches!(p, Value::Pair(_))) {
                 // Only supplied, implicit-nil optional parameters. Never
                 // evaluate a default or synthesize an apply rest list.
                 params = base::aot::simple_optional_names(&pattern)?.0;
@@ -234,15 +351,24 @@ impl Activation<'_> {
                 if names.contains(&name) { return None; }
                 names.push(name);
             }
-            if names.len() != slots.len() { return None; }
+            if !(required..=names.len()).contains(&slots.len()) { return None; }
             let procedure = Rc::new(Procedure {
-                arity: names.len(),
-                body: self.lower(&body, &names, 16)?,
+                required, arity: names.len(),
+                body: self.lower(&body, &names, if self.projecting { 28 } else { 16 })?,
             });
             self.procedures.insert(key, procedure.clone());
             procedure
         };
-        if procedure.arity != slots.len() { return None; }
+        if !(procedure.required..=procedure.arity).contains(&slots.len()) { return None; }
+        if self.projecting && procedure.arity == slots.len() {
+            // Honor an existing supplied path before evaluating this function
+            // in slots. The ordinary call cannot reach region compilation.
+            let args = list(slots.iter().cloned());
+            if let Some(answer) = self.e.fold_supplied(source, &args, self.stack, self.globe) {
+                return Some(answer);
+            }
+        }
+        if slots.len() < procedure.arity { slots.resize(procedure.arity, Value::Nil); }
         self.execute(&procedure.body, &mut slots, depth, through)
     }
 
@@ -284,7 +410,7 @@ impl Activation<'_> {
             Value::Symbol(name) if name.as_ref() == "t" => return Some(Code::Constant(form.clone())),
             Value::Symbol(name) => {
                 if let Some(slot) = names.iter().rposition(|n| n == name) { return Some(Code::Read(slot)); }
-                if !ordinary(name) || name.as_ref() == "globe" { return None; }
+                if self.projecting || !ordinary(name) || name.as_ref() == "globe" { return None; }
                 return Some(Code::Constant(self.binding(form)?));
             }
             Value::Pair(pair) => pair,
@@ -302,6 +428,7 @@ impl Activation<'_> {
         match (name.as_ref(), args.as_slice()) {
             ("rbel/source-body", [_, body]) => return self.lower(body, names, depth),
             ("if", _) => return Some(Code::Branch(self.expressions(&args, names, depth))),
+            ("quote", [constant]) if self.projecting => return Some(Code::Constant(constant.clone())),
             _ => {}
         }
         let public = self.e.library.all.expected.get("forms")?;
@@ -322,6 +449,9 @@ impl Activation<'_> {
             || self.e.library.cursor.expected.contains_key(name);
         if protected {
             match (name.as_ref(), args.as_slice()) {
+                ("get" | "=", [_, _]) if self.projecting =>
+                    return Some(Code::Projection(operator.clone(), self.expressions(&args, names, depth))),
+                ("set" | "while" | "or", _) if self.projecting => return None,
                 ("do", [_, ..]) => return Some(Code::Sequence(self.expressions(&args, names, depth))),
                 ("let", [_, _, _, ..]) => return self.bind(&args[..2], &args[2..], names, depth),
                 ("withs", [bindings, body @ ..]) =>
@@ -352,6 +482,7 @@ impl Activation<'_> {
                 ("join", 2) => Some(Primitive::Join),
                 _ => None,
             };
+            if self.projecting && !matches!(name.as_ref(), "id") { return None; }
             if let Some(primitive) = primitive {
                 return Some(Code::Primitive(primitive, self.expressions(&args, names, depth)));
             }
@@ -360,6 +491,7 @@ impl Activation<'_> {
         let source = self.binding(&operator)?;
         let Value::Pair(target) = &source else { return None };
         if let Some((resolved, host)) = self.e.library.targets.get(&Rc::as_ptr(target)) {
+            if self.projecting { return None; }
             if !matches!(resolved.as_ref(), "in" | "rev") || !protected || resolved != name {
                 // Other closed helpers such as no and cadr are lowered from
                 // their live public bodies by invoke, just like caller code.
@@ -477,7 +609,33 @@ impl Activation<'_> {
                 self.skipped_dispatch = true;
                 Some(Value::Nil)
             }
+            Code::Projection(op, args) => {
+                if !args.iter().all(|arg| matches!(arg, Code::Read(_) | Code::Constant(_))) { return None; }
+                let values = self.values(args, slots, depth)?;
+                let [key, rows] = values.as_slice() else { return None };
+                let guard = self.e.character_guard.as_ref()?;
+                if guard.is_table(key) || guard.is_table(rows) || !plain_atom_or_text(key) { return None; }
+                if identical(op, &symbol("get")) {
+                    if !matches!(rows, Value::Nil) { return None; }
+                    let source = self.e.library.all.expected.get("get")?.clone();
+                    if !guard.callable("get", &source) { return None; }
+                    let result = self.e.fast_library(&[source, list(values), self.stack.clone(), self.globe.clone()]).ok()?;
+                    let [answer] = fields(&result)?;
+                    return Some(answer);
+                }
+                if !plain_atom_or_text(rows) { return None; }
+                let machine = list([Value::Nil, self.globe.clone()]);
+                self.e.runtime_call("applyprim", vec![op.clone(), list(values), Value::Nil, Value::Nil, machine]).ok()
+            }
             Code::Primitive(op, args) => {
+                if self.projecting {
+                    if *op != Primitive::Id || !args.iter().all(|arg| matches!(arg, Code::Read(_) | Code::Constant(_))) {
+                        return None;
+                    }
+                    let values = self.values(args, slots, depth)?;
+                    let machine = list([Value::Nil, self.globe.clone()]);
+                    return self.e.runtime_call("applyprim", vec![symbol("id"), list(values), Value::Nil, Value::Nil, machine]).ok();
+                }
                 let first = self.run(args.first()?, slots, depth)?;
                 let result = if let Some(second) = args.get(1) {
                     let second = self.run(second, slots, depth)?;
@@ -492,6 +650,7 @@ impl Activation<'_> {
                 result
             }
             Code::List(args) => {
+                if self.projecting && !self.procedures.is_empty() { return None; }
                 let args = list(self.values(args, slots, depth)?);
                 self.skipped_primitive = false;
                 let machine = list([Value::Nil, self.globe.clone()]);
@@ -545,6 +704,7 @@ impl Activation<'_> {
                     e.call(host.clone(), values, &Scope::default(), 0).ok())
             }
             Code::Traversal(source, args) => {
+                if self.projecting { return None; }
                 let args = list(self.values(args, slots, depth)?);
                 #[cfg(test)] if TRACE.get() { eprintln!("checking typed traversal"); }
                 // Use the existing opaque-argument proof, including its live
@@ -565,7 +725,10 @@ impl Activation<'_> {
                 Some(value)
             }
             Code::Call(source, args) => {
+                if self.projecting { projection_operands(args)?; }
                 let args = self.values(args, slots, depth)?;
+                // Optional signatures decline before any public region preparation.
+                if self.projecting { return self.invoke(source, args, depth, false); }
                 let Value::Pair(pair) = source else { return None };
                 let library = self.e.library.targets.contains_key(&Rc::as_ptr(pair));
                 // A compact or optional caller may have missed preparation
@@ -720,6 +883,64 @@ mod tests {
         }
         let Value::Pair(site) = value else { panic!("expected {owner}/{path}") };
         site
+    }
+
+    #[test]
+    fn activation_respects_private_fills_before_and_after_assignments() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let parse = |s: &str| crate::Reader::new(s).read_one().unwrap();
+        for (definition, result, writes, through) in [
+            ("(def trial (xs) (set xs (cdr xs)) (list xs))", "((b c d))", 1, false),
+            ("(def trial (xs) (set xs (cdr xs)) (set xs (cdr xs)) (list xs))", "((c d))", 2, false),
+            ("(def trial (xs) (let next (cdr xs) (if next (move-on next) (move-on xs))))",
+                "((c d))", 1, true),
+        ] {
+            for (owner, path, op) in [
+                ("vref", "", "if"),
+                ("future-frame", "dadda", "quote"),
+                ("applyprim", "ddda", "if"),
+            ] {
+                for pending in [0, writes] {
+                    let mut e = Evaluator::for_stdin_document().unwrap();
+                    for form in [
+                        "(set trial-data '(a b c d))",
+                        "(def move-on (xs) (set xs (cdr xs)) (list xs))",
+                        definition, "(trial trial-data)",
+                    ] { e.runtime_call("bootstrap-evaluator", vec![parse(form)]).unwrap(); }
+                    let call = parse("(trial trial-data)");
+                    COMPLETED.set(0);
+                    THROUGH_WRITES.set(0);
+                    let answer = e.runtime_call("bootstrap-evaluator", vec![call.clone()]).unwrap();
+                    crate::assert_value(&answer, result);
+                    assert_eq!((COMPLETED.get(), THROUGH_WRITES.get()), (1, through as usize));
+                    let revision = e.expansion_revision;
+                    let site = private_site(&e, owner, path);
+                    let mut peer = Evaluator::for_stdin_document().unwrap();
+                    let replacement = peer.runtime_form(parse("(rbel-closure args nil)")).unwrap();
+                    let entry = Value::pair(symbol(&format!("bootstrap-expand-{op}")), replacement);
+                    let registry = Value::pair(entry, peer.globals["bootstrap-primitives"].clone());
+                    peer.runtime_call("rbel-bind", vec![symbol(op), e.globals[op].clone()]).unwrap();
+                    peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+                    // Use the same operator but another transformer. First displace
+                    // the warm entry, then install the wrong expansion in advance.
+                    assert!(peer.expansion_revision < revision);
+                    let fill = |peer: &mut Evaluator| peer.runtime_form(Value::Pair(site.clone()));
+                    assert!(matches!(fill(&mut peer), Ok(Value::Nil)));
+                    while peer.expansion_revision < revision + pending {
+                        peer.runtime_call("xar", vec![parse("(a)"), symbol("b")]).unwrap();
+                    }
+                    assert!(matches!(fill(&mut peer), Ok(Value::Nil)));
+                    drop(peer);
+                    COMPLETED.set(0);
+                    let answer = e.runtime_call("bootstrap-evaluator", vec![call]);
+                    if pending != 0 { crate::assert_value(&answer.unwrap(), result); }
+                    else if owner == "future-frame" { assert_eq!(answer.err().as_deref(), Some("unknown-mark")); }
+                    else { assert!(matches!(answer, Ok(Value::Nil))); }
+                    assert_eq!(e.expansion_revision, revision + pending);
+                    assert_eq!(COMPLETED.get(), 0);
+                }
+            }
+        }
     }
 
     #[test]
@@ -1312,5 +1533,479 @@ mod tests {
         assert!(matches!(attempt(&mut e, source.clone(), args.clone()), Some(Value::Nil)));
         peer.runtime_call("xar", vec![body, symbol("where")]).unwrap();
         assert!(attempt(&mut e, source, args).is_none());
+    }
+}
+
+#[cfg(test)]
+mod projection_tests {
+    use super::*;
+
+    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+
+    fn eval(e: &mut Evaluator, source: &str) -> Value {
+        e.runtime_call("bootstrap-evaluator", vec![read(source)]).unwrap()
+    }
+
+    fn fixture() -> (Evaluator, Value) {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        eval(&mut e, "(set projection-events (list (list 'one 'two)))");
+        eval(&mut e, "(def projection-get (rows k (o d)) (let row (get k rows) (if row (cadr row) d)))");
+        eval(&mut e, r#"(def projection-child (input (o rows))
+            (if (id input 'bad) (err 'bad))
+            (if (id input 'mutate) (xar projection-events (cdr (car projection-events)))
+                (withs ((tag data) input expected (projection-get rows "tag"))
+              (if (and expected (= tag expected)) (err 'unexpected))
+              (if (= tag "leaf") data (err 'unknown)))))"#);
+        eval(&mut e, "(set projection-row (let rows nil (fn ((k v)) (list k (projection-child v (projection-get (projection-get rows 'props) k))))))");
+        eval(&mut e, r#"(map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
+        eval(&mut e, "(if 'x (if (and t t) t nil))");
+        let callback = eval(&mut e, "projection-row");
+        (e, callback)
+    }
+
+    fn project(e: &mut Evaluator, callback: &Value, args: &Value) -> Option<Value> {
+        let globe=e.globals["globe"].clone();
+        e.fold_activation(callback,args,&Value::Nil,&globe)
+    }
+
+    #[test]
+    fn projection_preserves_private_caller_at_raw_future() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for variable in ["name", "arguments"] {
+            let (mut e, callback) = fixture();
+            let args = read(r#"((a ("leaf" value)))"#);
+            let body = e.runtime_form(read(&format!("(rbel-closure (x y z) '{variable})"))).unwrap();
+            let callable = list([symbol("lit"), symbol("mac"), body]);
+            let marker = list([e.globals["smark"].clone(), symbol("fut"), callable]);
+            let stack = list([list([marker, Value::Nil])]);
+            let globe = e.globals["globe"].clone();
+            let call = vec![callback.clone(), args.clone(), Value::Nil, stack.clone(), Value::Nil,
+                list([Value::Nil, globe.clone()])];
+            let admitted = e.fold_activation(&callback, &args, &stack, &globe).is_some();
+            let actual = e.runtime_call("applyf", call.clone());
+            let _seal = e.library.projection_seal.take();
+            let ordinary = e.runtime_call("applyf", call);
+            assert!(!admitted, "the final private call must keep its scope");
+            let ordinary = ordinary.unwrap();
+            crate::assert_value(&ordinary, if variable == "name" { "list" } else { "(a value)" });
+            assert!(crate::eval::structurally_equal(&ordinary, &actual.unwrap()));
+        }
+    }
+
+    #[test]
+    fn projection_same_revision_static_descriptor_peer() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let (mut e, callback) = fixture();
+        let args = read(r#"((a ("leaf" v)))"#);
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let site = private_site(&e, "okparms", "");
+        let who = e.globals["if"].clone();
+        let other = peer.runtime_form(read("(rbel-closure args nil)")).unwrap();
+        let registry = Value::pair(Value::pair(symbol("bootstrap-expand-if"), other),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("if"), who.clone()]).unwrap();
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        while peer.expansion_revision >= e.expansion_revision {
+            e.runtime_call("xar", vec![read("(unrelated)"), symbol("new")]).unwrap();
+        }
+        eval(&mut e, r#"(map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
+        eval(&mut e, "(if 'x (if (and t t) t nil))");
+        assert!(project(&mut e, &callback, &args).is_some());
+        let revision = e.expansion_revision;
+        assert!(peer.expansion_revision < revision);
+        // First displace the original entry, then fill at the same
+        // revision using the same callable with a different transformer.
+        let run = |peer: &mut Evaluator| peer.eval(Value::Pair(site.clone()), &Scope::default(), 0);
+        assert!(matches!(run(&mut peer), Ok(Value::Nil)));
+        while peer.expansion_revision < revision {
+            peer.runtime_call("xar", vec![read("(unrelated)"), symbol("new")]).unwrap();
+        }
+        assert!(matches!(run(&mut peer), Ok(Value::Nil)));
+        {
+            let cache = site.host_expansion.borrow();
+            let entry = cache.as_ref().unwrap();
+            assert_eq!(entry.revision, revision);
+            assert!(identical(&entry.callable, &who));
+            assert!(matches!(entry.form, Value::Nil));
+        }
+        assert!(project(&mut e, &callback, &args).is_none());
+        let globe = e.globals["globe"].clone();
+        let call = |e: &mut Evaluator| e.runtime_call("applyf", vec![
+            callback.clone(), args.clone(), Value::Nil, Value::Nil, Value::Nil,
+            list([Value::Nil, globe.clone()]),
+        ]).err();
+        assert_eq!(call(&mut e).as_deref(), Some("bad-clo"));
+        e.library.projection_seal.take();
+        assert_eq!(call(&mut e).as_deref(), Some("bad-clo"));
+    }
+
+    #[test]
+    fn projection_rechecks_private_case_sites() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        fn quote(form: &Value) -> Option<Value> {
+            let Value::Pair(p) = form else { return None };
+            let (head, tail) = p.borrow().clone();
+            if matches!(&head, Value::Symbol(name) if name.as_ref() == "quote") {
+                let [_, arg] = fields(form)?;
+                return (!matches!(arg, Value::Nil)).then(|| form.clone());
+            }
+            quote(&head).or_else(|| quote(&tail))
+        }
+        let mut differences = Vec::new();
+        for (target, edit) in [
+            ("case", "quote"),
+            ("bootstrap-case-select", "if"),
+            ("bootstrap-case-thunks", "if"),
+            ("bootstrap-case-thunks", "quote"),
+            ("bootstrap-case-value", "quote"),
+            ("bootstrap-case-tail", "quote"),
+            ("bootstrap-case-arm", "quote"),
+            ("bootstrap-case-function", "quote"),
+            ("bootstrap-thunk-form", "quote"),
+            ("bootstrap-case-function", "cdr"),
+            ("bootstrap-case-function", "join"),
+        ] {
+            let (mut e, callback) = fixture();
+            let args = read(r#"((a ("leaf" v)))"#);
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let helper = if target == "case" {
+                let [_, _, Value::Closure(transformer)] = fields(&e.globals[target]).unwrap() else { unreachable!() };
+                transformer
+            } else {
+                let Value::Closure(helper) = &e.globals[target] else { unreachable!() };
+                helper.clone()
+            };
+            let site = if edit == "if" { helper.body.clone() } else { quote(&helper.body).unwrap() };
+            let descriptor = if edit == "if" { "if" } else { "quote" };
+            let owner = e.globals[descriptor].clone();
+            let (key, replacement) = match edit {
+                "cdr" => ("cdr", Value::Primitive(Primitive::Car)),
+                "join" => ("join", Value::Primitive(Primitive::Id)),
+                macro_name => {
+                    let name = if macro_name == "if" { "bootstrap-expand-if" } else { "bootstrap-expand-quote" };
+                    (name, peer.runtime_form(read("(rbel-closure args nil)")).unwrap())
+                }
+            };
+            let registry = Value::pair(Value::pair(symbol(key), replacement),
+                peer.globals["bootstrap-primitives"].clone());
+            peer.runtime_call("rbel-bind", vec![symbol(descriptor), owner.clone()]).unwrap();
+            peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+            while peer.expansion_revision >= e.expansion_revision {
+                e.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            eval(&mut e, r#"(map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
+            eval(&mut e, "(if 'x (if (and t t) t nil))");
+            assert!(project(&mut e, &callback, &args).is_some());
+            let revision = e.expansion_revision;
+            let fill = |peer: &mut Evaluator| {
+                if matches!(edit, "cdr" | "join") {
+                    for _ in 0..3 {
+                        peer.call(Value::Closure(helper.clone()), vec![symbol("body")], &Scope::default(), 0).unwrap();
+                    }
+                } else {
+                    assert!(matches!(peer.runtime_form(site.clone()), Ok(Value::Nil)));
+                }
+            };
+            fill(&mut peer);
+            while peer.expansion_revision < revision {
+                peer.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            assert_eq!(peer.expansion_revision, revision);
+            fill(&mut peer);
+            {
+                let Value::Pair(pair) = &site else { unreachable!() };
+                let cache = pair.host_expansion.borrow();
+                let entry = cache.as_ref().unwrap();
+                assert!(identical(&entry.callable, &owner));
+                assert_eq!(entry.revision, revision);
+                match edit {
+                    "cdr" => assert!(matches!(entry.immediate_call.as_ref().unwrap().target.get(), Some(Primitive::Car))),
+                    "join" => {}
+                    _ => assert!(matches!(entry.form, Value::Nil)),
+                }
+            }
+            let projected = project(&mut e, &callback, &args);
+            let globe = e.globals["globe"].clone();
+            let call = |e: &mut Evaluator| e.runtime_call("applyf", vec![
+                callback.clone(), args.clone(), Value::Nil, Value::Nil, Value::Nil,
+                list([Value::Nil, globe.clone()]),
+            ]);
+            let actual = call(&mut e);
+            e.library.projection_seal.take();
+            let normal = call(&mut e);
+            let show = |v:&std::result::Result<Value,String>| match v {
+                Ok(value) => { crate::assert_value(value, "(a v)"); "row".to_owned() },
+                Err(msg) => msg.clone(),
+            };
+            eprintln!("PROJECTION_PEER site={target} edit={edit} admitted={} actual={:?} normal={:?}", projected.is_some(), show(&actual), show(&normal));
+            if let Some(v) = &projected { crate::assert_value(v, "(a v)"); }
+            let expected = match (target, edit) {
+                ("bootstrap-case-thunks" | "bootstrap-case-value", "quote") => "row",
+                (_, "cdr") => "expected a proper list",
+                _ => "expected a callable value",
+            };
+            assert_eq!(show(&normal), expected, "{target} {edit}");
+            if show(&actual) != expected || (normal.is_err() && projected.is_some()) {
+                differences.push((target, edit));
+            }
+        }
+        assert!(differences.is_empty(), "skipped displaced expansions {differences:?}");
+    }
+
+    #[test]
+    fn projection_keeps_opaque_aliases_and_rejects_cold_control() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let (mut e, callback) = fixture();
+        let payload = read("(mutable)");
+        let key = read(r#""same""#);
+        let row = list([key.clone(), list([read(r#""leaf""#), payload.clone()])]);
+        let args = list([row]);
+        let first = project(&mut e, &callback, &args).expect("warm callback should compile");
+        let second = project(&mut e, &callback, &args).unwrap();
+        assert!(!identical(&first, &second));
+        let [k, v] = fields(&first).unwrap();
+        assert!(identical(&k, &key) && identical(&v, &payload));
+        e.runtime_call("xar", vec![payload, symbol("changed")]).unwrap();
+        assert!(project(&mut e, &callback, &args).is_none());
+        crate::assert_value(&v, "(changed)");
+    }
+
+    #[test]
+    fn projection_declines_before_effects_and_rechecks_nested_sources() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let (mut e, callback) = fixture();
+        let args=read(r#"((a ("leaf" v)))"#);
+        assert!(project(&mut e, &callback, &args).is_some());
+        for text in [r#"((a ("other" v)))"#, "((a bad))", "((a))", "((a b . c))", "((a b) extra)"] {
+            assert!(project(&mut e, &callback, &read(text)).is_none(), "{text}");
+        }
+        let child=eval(&mut e,"projection-child");
+        let [_,_,_,_,body]=fields(&child).unwrap();
+        let mut peer=Evaluator::for_stdin_document().unwrap();
+        peer.runtime_call("xar", vec![body,symbol("xar")]).unwrap();
+        assert!(project(&mut e, &callback, &args).is_none());
+    }
+    #[test]
+    fn projection_declines_displaced_private_validation_and_expansion_sites() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let (mut e, callback) = fixture();
+        let args = read(r#"((a ("leaf" v)))"#);
+        assert!(project(&mut e, &callback, &args).is_some());
+        let revision = e.expansion_revision;
+        let nested = private_site(&e, "okparms", "dddddddddada");
+        let quote = private_site(&e, "bootstrap-or-form", "dada");
+        // A different cache owner at the same revision is still a miss.
+        let original = nested.host_expansion.take().unwrap();
+        assert!(project(&mut e, &callback, &args).is_none());
+        nested.host_expansion.replace(Some(original));
+        let old = std::mem::replace(&mut nested.host_expansion.borrow_mut().as_mut().unwrap().callable,
+            e.globals["quote"].clone());
+        assert!(project(&mut e, &callback, &args).is_none());
+        nested.host_expansion.borrow_mut().as_mut().unwrap().callable = old;
+        let immediate = quote.host_expansion.borrow();
+        let target = &immediate.as_ref().unwrap().immediate_call.as_ref().unwrap().target;
+        let saved = target.take();
+        assert!(project(&mut e, &callback, &args).is_none());
+        target.set(saved);
+        drop(immediate);
+        assert!(project(&mut e, &callback, &args).is_some());
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        if peer.expansion_revision == revision {
+            peer.runtime_call("xar", vec![read("(old)"), symbol("new")]).unwrap();
+        }
+        let helper = e.globals["okparms"].clone();
+        let Value::Closure(owner) = &helper else { panic!() };
+        let Value::Pair(root) = owner.body.clone() else { panic!() };
+        peer.call(helper, vec![read("((k v))")], &Scope::default(), 0).unwrap();
+        assert_eq!(root.host_expansion.borrow().as_ref().unwrap().revision, peer.expansion_revision);
+        assert!(project(&mut e, &callback, &args).is_none());
+        assert_eq!(root.host_expansion.borrow().as_ref().unwrap().revision, peer.expansion_revision);
+        assert_eq!(e.expansion_revision, revision);
+    }
+
+    #[test]
+    fn projection_reads_each_capture_and_runs_a_declined_effect_once() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let (mut e, callback) = fixture();
+        let [_, _, lexical, _, _] = fields(&callback).unwrap();
+        let cell = base::aot::live_association(&symbol("rows"), lexical).unwrap();
+        let args = read(r#"((a ("leaf" v)))"#);
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let table = eval(&mut e, "chars");
+        assert!(project(&mut e, &callback, &args).is_some());
+        peer.runtime_call("xdr", vec![cell.clone(), table]).unwrap();
+        assert!(project(&mut e, &callback, &args).is_none());
+        peer.runtime_call("xdr", vec![cell.clone(), read(r#"(("tag" "leaf"))"#)]).unwrap();
+        assert!(project(&mut e, &callback, &args).is_none());
+        peer.runtime_call("xdr", vec![cell, Value::Nil]).unwrap();
+        assert!(project(&mut e, &callback, &args).is_some());
+        assert!(project(&mut e, &callback, &read("((a mutate))")).is_none());
+        crate::assert_value(&eval(&mut e, "projection-events"), "((one two))");
+        crate::assert_value(&eval(&mut e, "(projection-row '(a mutate))"), "(a (two))");
+        crate::assert_value(&eval(&mut e, "projection-events"), "((two))");
+    }
+
+    fn private_site(e: &Evaluator, name: &str, path: &str) -> Rc<crate::Pair> {
+        let Value::Closure(owner) = &e.globals[name] else { panic!() };
+        let mut current = owner.body.clone();
+        for step in path.bytes() {
+            let Value::Pair(pair) = current else { panic!() };
+            current = if step == b'a' { pair.borrow().0.clone() } else { pair.borrow().1.clone() };
+        }
+        let Value::Pair(site) = current else { panic!() };
+        site
+    }
+
+    #[test]
+    fn projection_direct_quote_requires_a_warm_target_and_observes_peer_displacement() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let (mut e, callback) = fixture();
+        let args = read(r#"((a ("leaf" v)))"#);
+        let site = private_site(&e, "applylit", "dddadddadddadadda");
+        let target = || site.host_expansion.borrow().as_ref().unwrap()
+            .immediate_call.as_ref().unwrap().target.get();
+        assert!(target() == Some(Primitive::Cdr));
+        site.host_expansion.borrow().as_ref().unwrap()
+            .immediate_call.as_ref().unwrap().target.set(None);
+        assert!(project(&mut e, &callback, &args).is_none());
+        assert!(target().is_none());
+        let form = Value::Pair(site.clone());
+        e.eval(form.clone(), &Scope::default(), 0).unwrap();
+        assert!(target() == Some(Primitive::Cdr));
+        assert!(project(&mut e, &callback, &args).is_some());
+        assert!(target() == Some(Primitive::Cdr));
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        if peer.expansion_revision == e.expansion_revision {
+            peer.runtime_call("xar", vec![read("(old)"), symbol("new")]).unwrap();
+        }
+        peer.eval(form, &Scope::default(), 0).unwrap();
+        assert_eq!(site.host_expansion.borrow().as_ref().unwrap().revision, peer.expansion_revision);
+        assert!(project(&mut e, &callback, &args).is_none());
+        assert_eq!(site.host_expansion.borrow().as_ref().unwrap().revision, peer.expansion_revision);
+    }
+
+    #[test]
+    fn projection_interpreted_helpers_keep_the_original_image_seal() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for name in ["okparms", "bootstrap-case-thunks"] {
+            let (mut e, callback) = fixture();
+            let args = read(r#"((a ("leaf" v)))"#);
+            assert!(project(&mut e, &callback, &args).is_some());
+            let Value::Closure(owner) = &e.globals[name] else { panic!() };
+            assert!(owner.aot.get().is_none());
+            let site = private_site(&e, name, "");
+            assert!(site.compiled_syntax.get());
+            let original = site.borrow().0.clone();
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            peer.runtime_call("xar", vec![Value::Pair(site.clone()), symbol("quote")]).unwrap();
+            assert!(project(&mut e, &callback, &args).is_none());
+            let (mut fresh, fresh_callback) = fixture();
+            assert!(project(&mut fresh, &fresh_callback, &args).is_some());
+            e.activate_bundled_compiler(false);
+            assert!(project(&mut e, &callback, &args).is_none());
+            peer.runtime_call("xar", vec![Value::Pair(site), original]).unwrap();
+            // The shared clock invalidates the new proof too. Only a new
+            // image can authenticate the restored source again.
+            assert!(project(&mut fresh, &fresh_callback, &args).is_none());
+            e.activate_bundled_compiler(false);
+            assert!(project(&mut e, &callback, &args).is_none());
+        }
+    }
+
+    #[test]
+    fn projection_mixed_vref_peer() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        eval(&mut e, "(def live-inner (rows key (o d)) (let r (get key rows) (if r (cadr r) d)))");
+        eval(&mut e, "(def live-value (x (o option)) (if (id x 'unused) (xar x t) x))");
+        eval(&mut e, "(def live-second (one two (o three)) (if (id one 'unused) (xar one t) two))");
+        eval(&mut e, r#"(def live-warm (v (o tag) (o rev))
+            (if (id tag 'invalid) (err 'invalid))
+            (if (id tag t) (set tag nil))
+            (withs (kind v expected (live-inner tag "type"))
+              (if (and expected (= expected kind)) (err 'unexpected))
+              (let item (if (= kind "tree") (list kind) kind)
+                (if (= kind "tree") (err 'tree))
+                (let callback (live-inner rev 'read) (if callback (callback item) item)))))"#);
+        eval(&mut e, r#"(set live-row (let state nil (fn ((k v))
+            (list k (live-warm v (live-inner (live-inner state "properties") k)
+                                 (live-inner (live-inner state 'props) k))))))"#);
+        eval(&mut e, "(map live-row '((a some) (b other) (c third)))");
+        let root = private_site(&e, "vref", "");
+        let hot = |e: &Evaluator| root.host_expansion.borrow().as_ref()
+            .is_some_and(|entry| entry.revision == e.expansion_revision);
+        assert!(!hot(&e));
+        let answer = eval(&mut e,
+            "(let state nil (map (fn ((k v)) (list k (live-second (live-value v) k))) '((a x))))");
+        crate::assert_value(&answer, "((a a))");
+        assert!(hot(&e));
+        let alternative = private_site(&e, "vref", "ddd");
+        peer.runtime_call("xar", vec![Value::Pair(alternative),
+            read("(mev stack (cons 'edited results) machine)")]).unwrap();
+        crate::assert_value(&eval(&mut e, "(list id t (if t t))"), "((lit prim id) t t)");
+    }
+
+    #[test]
+    fn projection_preserves_missing_and_displaced_private_resolutions() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for key in ["host-expand-pattern-fn", "bootstrap-expand-if", "bootstrap-expand-let",
+                    "bootstrap-expand-quote", "join", "cdr", "car", "type", "id"] {
+            let (mut e, callback) = fixture();
+            let args = read(r#"((a ("leaf" v)))"#);
+            let saved = e.primitive_resolution.1.remove(key);
+            let optional = matches!(key, "bootstrap-expand-let" | "type" | "id" | "car");
+            let result = project(&mut e, &callback, &args);
+            assert_eq!(result.is_some(), optional, "{key}");
+            assert!(!e.primitive_resolution.1.contains_key(key), "{key}");
+            let replacement = match key {
+                "host-expand-pattern-fn" => e.globals["bootstrap-expand-if"].clone(),
+                "bootstrap-expand-if" | "bootstrap-expand-let" | "bootstrap-expand-quote" =>
+                    e.globals["host-expand-pattern-fn"].clone(),
+                "join" => Value::Primitive(Primitive::Car),
+                _ => Value::Primitive(Primitive::Join),
+            };
+            e.primitive_resolution.1.insert(Rc::from(key), replacement.clone());
+            assert!(project(&mut e, &callback, &args).is_none(), "{key}");
+            assert!(identical(&e.primitive_resolution.1[key], &replacement));
+            e.primitive_resolution.1.remove(key);
+            if optional {
+                let seal = e.library.projection_seal.take();
+                let globe = e.globals["globe"].clone();
+                let ordinary = e.runtime_call("applyf", vec![callback.clone(), args.clone(), Value::Nil,
+                    Value::Nil, Value::Nil, list([Value::Nil, globe])]).unwrap();
+                e.library.projection_seal = seal;
+                crate::assert_value(&ordinary, "(a v)");
+                assert!(!e.primitive_resolution.1.contains_key(key), "{key}");
+            }
+            if let Some(saved) = saved { e.primitive_resolution.1.insert(Rc::from(key), saved); }
+        }
+    }
+
+    #[test]
+    fn projection_observer_and_live_alias() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        use crate::eval::base::function_observer;
+        let (mut e, callback) = fixture();
+        let args = read(r#"((a ("leaf" v)))"#);
+        assert!(project(&mut e, &callback, &args).is_some());
+        {
+            let _guard = function_observer::EvaluationScope::enter(&e.profile_control);
+            function_observer::interactive_start(&e, Value::Nil).unwrap();
+            function_observer::refresh(&e);
+            assert!(function_observer::active());
+            assert!(project(&mut e, &callback, &args).is_none());
+            function_observer::interactive_stop(&e).unwrap();
+        }
+        assert!(project(&mut e, &callback, &args).is_some());
+        let child=eval(&mut e,"projection-child");
+        let globe=e.globals["globe"].clone();
+        let cell=base::aot::live_association(&symbol("projection-child"),globe).unwrap();
+        let mut peer=Evaluator::for_stdin_document().unwrap();
+        let alias=eval(&mut e, "projection-get");
+        peer.runtime_call("xdr",vec![cell.clone(),alias]).unwrap();
+        assert!(project(&mut e, &callback, &args).is_none());
+        peer.runtime_call("xdr",vec![cell,child]).unwrap();
+        crate::assert_value(&eval(&mut e, r#"(projection-row '(a ("leaf" v)))"#),"(a v)");
     }
 }

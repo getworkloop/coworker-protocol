@@ -1,0 +1,16 @@
+{
+  "baseline": "305a843f2a2f0576801d1a3e961a62547f79231e",
+  "calls": {
+    "repeat-branch-fallback": 8000,
+    "repeat-branch-lookup": 1000,
+    "repeat-branch-return": 8000
+  },
+  "candidate": "6f8373a0320679727417ea73f9e350acf91d356f",
+  "counts": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  },
+  "directory_length": 8,
+  "policy": "Location check. Report both lengths separately. No existing failure is superseded."
+}

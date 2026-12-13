@@ -1,0 +1,13 @@
+reference	trial	comparison	workload	A_ms	B_ms	paired_saving_ms	paired_gain_pct	wins
+main	guard	probe/noise	codex-thread-start-decode	151.473292	149.391583	1.871667	1.23564	5
+main	guard	probe/trial	codex-thread-start-decode	151.597208	151.507333	0.080333	0.05299	3
+main	guard	micro	json-decode-empty-object	0.435635	0.43369	0.000433	0.09858	4
+main	guard	micro	json-decode-empty-object-schema	1.133342	1.139875	-0.018283	-1.63009	2
+main	guard	micro	json-decode-one-field	3.644937	3.705317	-0.06038	-1.65654	1
+main	guard	micro	json-decode-one-field-object-schema	4.047912	4.128912	-0.095787	-2.37501	1
+main	guard	micro	json-decode-one-field-property-schema	4.939329	5.098788	-0.1347	-2.70258	2
+main	guard	micro	json-decode-string-1	1.038338	1.057254	-0.014404	-1.38868	2
+main	guard	micro	json-decode-string-8	1.052483	1.063396	-0.013474	-1.2842	2
+main	guard	micro	json-decode-true	0.991892	1.002038	-0.000358	-0.03582	2
+main	guard	micro	json-decode-true-boolean-schema	1.397571	1.403837	-0.018584	-1.34213	1
+main	guard	notification	json-decode-notification	8.075375	8.19975	-0.144833	-1.76588	0

@@ -28,7 +28,7 @@ type CompilerDependencies = (u64, u64, u64);
 struct PrivateSources {
     // Image-only handlers can retain their original group after a clean
     // reattachment. The evaluator's identity remains the same.
-    owner: Rc<()>,
+    owner: Rc<PrivateControls>,
     revision: std::cell::Cell<u64>,
     cells: Vec<std::rc::Weak<crate::Pair>>,
 }
@@ -36,6 +36,60 @@ struct PrivateSources {
 thread_local! {
     static PRIVATE_SOURCES: std::cell::RefCell<Vec<std::rc::Weak<PrivateSources>>> =
         const { std::cell::RefCell::new(Vec::new()) };
+}
+
+// A peer may copy a static operator and resolve it through a different
+// primitive registry. Even a fill at a future expansion revision can
+// matter once a fused operation writes. Keep this fact across reattachment.
+#[derive(Default)]
+struct PrivateControls {
+    foreign: std::cell::Cell<bool>,
+    #[cfg(rbel_startup_images)]
+    displaced: std::cell::RefCell<Vec<std::rc::Weak<crate::Pair>>>,
+    #[cfg(rbel_startup_images)]
+    list_current: std::cell::Cell<Option<bool>>,
+    indexed: std::cell::Cell<bool>,
+    // Weak identities do not retain closure bodies. An allocation cannot
+    // be recycled under a live Weak, including after a helper is replaced.
+    sites: std::cell::RefCell<Vec<std::rc::Weak<crate::Pair>>>,
+}
+
+impl PrivateControls {
+    fn protect(&self, mut sites: Vec<std::rc::Weak<crate::Pair>>) {
+        #[cfg(rbel_startup_images)]
+        self.list_current.set(None);
+        let mut known = self.sites.borrow_mut();
+        // The first traversal already visited each cell once. Avoid
+        // indexing an image that may never share private controls.
+        if !known.is_empty() {
+            known.retain(|site| site.strong_count() != 0);
+            sites.append(&mut known);
+            sites.sort_unstable_by_key(std::rc::Weak::as_ptr);
+            sites.dedup_by_key(|site| site.as_ptr());
+            self.indexed.set(true);
+        } else {
+            self.indexed.set(false);
+        }
+        sites.shrink_to_fit();
+        *known = sites;
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn note_foreign_fill(&self, site: &crate::Pair) {
+        if !self.indexed.get() {
+            self.sites.borrow_mut().sort_unstable_by_key(std::rc::Weak::as_ptr);
+            self.indexed.set(true);
+        }
+        let sites = self.sites.borrow();
+        if let Ok(i) = sites.binary_search_by_key(&std::ptr::from_ref(site), std::rc::Weak::as_ptr) {
+            self.foreign.set(true);
+            let mut changed = self.displaced.borrow_mut();
+            if !changed.iter().any(|known| known.ptr_eq(&sites[i])) {
+                changed.push(sites[i].clone());
+                self.list_current.set(None);
+            }
+        }
+    }
 }
 
 impl PrivateSources {
@@ -630,10 +684,68 @@ impl Evaluator {
                 base::aot::install_function_macro_route(self);
                 base::aot::install_public_function_constructor(self);
                 self.direct_scope = base::aot::certify_direct_scope(self);
+                if let Some(quote) = base::aot::projection_sources_protected(self) {
+                    self.library.seal_projection_sources(quote);
+                }
                 base::aot::install_public_case_selection(self);
                 self.private_case = base::aot::PrivateCase::certify(self);
+                self.library.insertions = base::aot::RightInsertion::compile(self);
             }
         }
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn private_controls_current(&self) -> bool {
+        !self.private_sources.owner.foreign.get()
+    }
+
+    // Only the constructor call graph depends on these particular sites.
+    // Keep unrelated generated callers on their original installed plans.
+    #[cfg(rbel_startup_images)]
+    #[inline]
+    fn list_controls_current(&self) -> bool {
+        self.private_controls_current() || self.check_list_controls()
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[cold]
+    fn check_list_controls(&self) -> bool {
+        let owner = &self.private_sources.owner;
+        if let Some(result) = owner.list_current.get() { return result; }
+        fn clear(source: &Value, sites: &[std::rc::Weak<crate::Pair>], fuel: &mut usize) -> bool {
+            let Value::Pair(pair) = source else { return true };
+            if *fuel == 0 || sites.iter().any(|other| other.as_ptr() == Rc::as_ptr(pair)) {
+                return false;
+            }
+            *fuel -= 1;
+            let fields = pair.borrow();
+            clear(&fields.0, sites, fuel) && clear(&fields.1, sites, fuel)
+        }
+        let sites = owner.displaced.borrow();
+        // Append recursively uses apply, while cons delegates to reduce.
+        // Inspect their actual syntax, including static application templates.
+        let current = ["list", "append", "cons", "reduce", "bootstrap-apply-arguments",
+            "bootstrap-apply-join-form", "bootstrap-apply-form"].iter().all(|name|
+            matches!(self.globals.get(*name), Some(Value::Closure(helper))
+                if clear(&helper.body, &sites, &mut 128)));
+        owner.list_current.set(Some(current));
+        current
+    }
+
+    // In a single machine no membership lookup is needed. Independent
+    // evaluators invalidate each other only on shared private syntax.
+    #[cfg(rbel_startup_images)]
+    fn note_private_control_fill(&self, pair: &crate::Pair) {
+        if !pair.compiled_syntax.get() { return; }
+        PRIVATE_SOURCES.with_borrow(|groups| {
+            for group in groups {
+                if group.as_ptr() == Rc::as_ptr(&self.private_sources) { continue; }
+                let Some(group) = group.upgrade() else { continue };
+                let owner = &group.owner;
+                if Rc::ptr_eq(owner, &self.private_sources.owner) { continue; }
+                owner.note_foreign_fill(pair);
+            }
+        });
     }
 
     fn trusted_bundled_dependencies_current(&self) -> bool {

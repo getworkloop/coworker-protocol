@@ -123,7 +123,9 @@ impl Evaluator {
     fn local_cursor(
         &mut self, lexical: &Value, stack: &Value, globe: &Value, x: &Rc<str>, y: Option<&Rc<str>>,
     ) -> Option<(Cursor, Scope)> {
-        if !self.stable_embedded_printer_spelling()
+        // An omitted lookup or primitive can see another evaluator's
+        // expansion before any assignment, or at a pending revision.
+        if !self.private_controls_current() || !self.stable_embedded_printer_spelling()
             || self.library.compiled_writes != COMPILED_WRITES.get()
             || !identical(globe, self.globals.get("globe")?)
             || !self.library.matches(globe) || !self.library.cursor.matches(globe)

@@ -81,10 +81,14 @@ pub(super) struct Library {
     #[cfg(rbel_startup_images)]
     pub(super) expansion_history: Option<base::ExpansionHistory>,
     pub(super) scan: Option<Scan>,
+    #[cfg(rbel_startup_images)]
+    pub(super) insertions: Vec<base::aot::RightInsertion>,
     #[cfg(test)]
     scan_hits: usize,
     regions: closure_regions::Regions,
     compiled_writes: u64,
+    #[cfg(rbel_startup_images)]
+    projection_seal: Option<(u64, Rc<Closure>)>,
     local_edit: Option<LocalEdit>,
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
     all: LibraryGuard,
@@ -151,7 +155,15 @@ impl Library {
         };
     }
 
+    #[cfg(rbel_startup_images)]
+    pub(super) fn seal_projection_sources(&mut self, quote: Rc<Closure>) {
+        self.projection_seal = Some((COMPILED_WRITES.get(), quote));
+    }
+
     pub(super) fn preserve_comparison_registry(&mut self, previous: &Self) {
+        // Reattaching the compiler cannot authenticate an edited validator.
+        #[cfg(rbel_startup_images)]
+        { self.projection_seal = previous.projection_seal.clone(); }
         if previous.comparison_registry_initialized {
             // Only successful reattachment after exactly the two local writes
             // can recover the library. Any other protected write blocks it.
@@ -160,6 +172,8 @@ impl Library {
             {
                 self.compiled_writes = previous.compiled_writes;
             }
+            #[cfg(rbel_startup_images)]
+            { self.insertions = previous.insertions.clone(); }
             self.comparison_registry = previous.comparison_registry.clone();
             self.comparison_registry_initialized = true;
         }
@@ -488,6 +502,10 @@ impl Evaluator {
     // and leave the actual lowering to the usual pure closure compiler.
     // This avoids scanning e.g. a large unused captured tail for numbers.
     fn literal_predicate_scan(&mut self, args: &Value, stack: &Value, globe: &Value) -> Option<()> {
+        // Isolating our own fills cannot undo a peer's earlier replacement
+        // of the private traversal's expansion at the current revision.
+        #[cfg(rbel_startup_images)]
+        if !self.private_controls_current() { return None; }
         let Value::Pair(link) = args else { return None };
         let (callback, lists) = link.borrow().clone();
         let [Value::Symbol(tag), Value::Symbol(kind), lexical, params, mut body] =
@@ -816,6 +834,37 @@ impl Evaluator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn raw_future_reads_final_private_invocation_for_ordinary_writers() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let read = |text: &str| crate::Reader::new(text).read_one().unwrap();
+        for (definition, arguments) in [
+            ("(def raw-trial (xs) (set xs (cdr xs)) (list xs))", "((a b c))"),
+            ("(def raw-trial (x (o second)) (list x second))", "(a b)"),
+            ("(def raw-trial (x second) (list x second))", "(a b)"),
+        ] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            e.runtime_call("bootstrap-evaluator", vec![read(definition)]).unwrap();
+            let target = e.runtime_call("bootstrap-evaluator", vec![symbol("raw-trial")]).unwrap();
+            let [_, _, env, params, body] = base::fields(&target).unwrap();
+            let args = read(arguments);
+            let m = list([Value::Nil, e.globals["globe"].clone()]);
+            e.runtime_call("applyf", vec![target.clone(), args.clone(), Value::Nil, Value::Nil,
+                Value::Nil, m.clone()]).unwrap();
+            let f = e.runtime_form(read("(rbel-closure (x y z) 'name)")).unwrap();
+            let callable = list([symbol("lit"), symbol("mac"), f]);
+            let mark = list([e.globals["smark"].clone(), symbol("fut"), callable]);
+            let stack = list([list([mark, Value::Nil])]);
+            let ordinary = e.runtime_call("applyclo",
+                vec![params, args.clone(), env, body, stack.clone(), Value::Nil, m.clone()]);
+            let actual = e.runtime_call("applyf",
+                vec![target, args, Value::Nil, stack, Value::Nil, m]);
+            crate::assert_value(&ordinary.unwrap(), "list");
+            crate::assert_value(&actual.unwrap(), "list");
+        }
+    }
 
     #[test]
     fn borrowed_stack_guards_preserve_shadow_set_and_source_identity() {
@@ -1907,5 +1956,105 @@ mod library_binding_revision_tests {
         assert!(guard.matches(&malformed));
         e.runtime_call("xdr", vec![malformed.clone(), symbol("not-a-spine")]).unwrap();
         assert!(!guard.matches(&malformed));
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod traversal_control_tests {
+    use super::*;
+
+    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+
+    // Use the original descriptor in another evaluator with its own
+    // transformer. No watched Bel source or global binding is edited here.
+    fn replace_conditional(e: &Evaluator, name: &str, offset: u64) {
+        fn conditional(value: &Value, depth: usize) -> Option<Rc<crate::Pair>> {
+            let depth = depth.checked_sub(1)?;
+            let Value::Pair(pair) = value else { return None };
+            let fields = pair.borrow();
+            if identical(&fields.0, &symbol("if")) { return Some(pair.clone()); }
+            conditional(&fields.0, depth).or_else(|| conditional(&fields.1, depth))
+        }
+        let Value::Closure(owner) = &e.globals[name] else { unreachable!() };
+        let site = conditional(&owner.body, 24).unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let descriptor = e.globals["if"].clone();
+        let other = peer.runtime_form(read("(rbel-closure args nil)")).unwrap();
+        let registry = Value::pair(Value::pair(symbol("bootstrap-expand-if"), other),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("if"), descriptor.clone()]).unwrap();
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        assert!(peer.expansion_revision < e.expansion_revision);
+        let invoke = |peer: &mut Evaluator| peer.eval(Value::Pair(site.clone()), &Scope::default(), 0);
+        assert!(matches!(invoke(&mut peer), Ok(Value::Nil)));
+        while peer.expansion_revision < e.expansion_revision + offset {
+            peer.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        }
+        assert!(matches!(invoke(&mut peer), Ok(Value::Nil)));
+        let cache = site.host_expansion.borrow();
+        let entry = cache.as_ref().unwrap();
+        assert_eq!(entry.revision, e.expansion_revision + offset);
+        assert!(identical(&entry.callable, &descriptor) && matches!(entry.form, Value::Nil));
+    }
+
+    fn warm(text: &str, expected: &str) -> Option<(Evaluator, Value)> {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        if !e.stable_embedded_printer_spelling() { return None; }
+        let form = read(text);
+        for _ in 0..5 {
+            e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        }
+        for _ in 0..2 {
+            let answer = e.runtime_call("bootstrap-evaluator", vec![form.clone()]).unwrap();
+            crate::assert_value(&answer, expected);
+        }
+        assert!(e.private_controls_current());
+        Some((e, form))
+    }
+
+    #[test]
+    fn predicate_scan_replays_after_peer_replaces_the_private_traversal() {
+        let expected = r#"("ab" "c")"#;
+        let Some((mut e, form)) = warm(r#"(split (fn (x) (id x \c)) "abc")"#, expected)
+            else { return };
+        let before = e.library.scan_hits;
+        assert!(before > 0);
+        replace_conditional(&e, "split", 0);
+        let value = e.runtime_call("bootstrap-evaluator", vec![form]).unwrap();
+        crate::assert_value(&value, expected);
+        assert_eq!(e.library.scan_hits, before);
+    }
+
+    fn check_writing_traversal(text: &str, expected: &str, writes: u64) {
+        for name in ["vref", "applyprim"] {
+            for offset in [0, 1] {
+                let Some((mut e, form)) = warm(text, expected) else { return };
+                let before = e.expansion_revision;
+                replace_conditional(&e, name, offset);
+                let answer = e.runtime_call("bootstrap-evaluator", vec![form]).unwrap();
+                // At the current revision the displaced lookup ends the
+                // public evaluation before the first assignment. A call
+                // starting at an earlier revision replaces that site first.
+                crate::assert_value(&answer, if offset == 0 { "nil" } else { expected });
+                assert_eq!(e.expansion_revision - before, if offset == 0 { 0 } else { writes });
+            }
+        }
+    }
+
+    #[test]
+    fn local_map_replays_after_peer_replaces_a_private_control() {
+        check_writing_traversal("(let out nil (map (fn (x) (if x (set out x))) '(a b)))", "(a b)", 2);
+    }
+
+    #[test]
+    fn cursor_prefix_replays_after_peer_replaces_a_private_control() {
+        check_writing_traversal("(let xs '(a b c) (while xs (set xs (cdr xs))) (list xs))", "(nil)", 3);
+    }
+
+    #[test]
+    fn cursor_loop_replays_after_peer_replaces_a_private_control() {
+        check_writing_traversal("(withs (xs '((a) (b)) out nil)
+            (while xs (let (item tail) (list (car xs) (cdr xs))
+                (set out (join (car item) out)) (set xs tail))) out)", "(b a)", 4);
     }
 }

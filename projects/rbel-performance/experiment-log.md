@@ -7201,3 +7201,232 @@ aliases on the M4. Compare the repaired batch on the Studio against
 #221 in isolation. Expect at least 10% on the full response. Rerun M4
 verification including the earlier failure cases, with the same
 screen, confirmation, full suite, frozen reference and CI checks.
+
+### December 12. Merge the guarded procedures and measure again
+
+[PR #222](https://github.com/getworkloop/coworker-protocol/pull/222)
+merged as 305a843f with tree 5def5186, identical to the approved
+a20927c7. The new helper check matched the control in 94 histories.
+All three short cases cleared ten-pair repeats on the M4. The full
+response passed the 5.30% floor with 16.70% in screening and 16.16%
+in confirmation, ten of ten wins and 18.850 ms saved per decode.
+The public notification gained 12.87%. All 115 targets were retained.
+The full correctness run took 88.52 s (+3.35%). A 104.5 ns first-row
+lookup loss against #213 did not persist over 8,000 public calls.
+All 21 caller replays cleared both references. CI, native and Wasm
+passed including the complete checked Wasm response.
+
+Reuse the matching suite and rebuild clean merged main. The new
+five-sample M4 median is 100.706167 ms (98.554084–101.388667) with
+the schema and 97.344 ms plain. The 100 ms checkpoint remains open.
+A separate checked profile of 41 calls gave the dispatch loop 361
+of 1,419 exclusive samples. Three allocation and release functions
+had 253 more. These include the whole call, without counting child
+time again. [Measurements and probes](results/json-callbacks-222/README.md).
+
+### December 12. Keep callback projections and reversal in compiled code
+
+The traversal worker will test the repaired expression-only callback
+and a separately removable linear compilation of recursive right
+insertion. Keep identity of input elements and output tails, fresh
+containers, dynamic state, observer entry and the original cold
+branch. Verify pending work, aliases, cross-evaluator edits and errors.
+Remove 52,280 temporary pairs on the full input in an untimed check.
+The callback should chiefly help the traversal of a prepared value.
+A previous Studio trial showed a strong conversion change but missed
+its noise-adjusted floor on the full response. Repeat both individual
+changes and their combination against clean #222. Expect ≥10% from
+the combination on the full response, with little change on one field.
+
+The compiler worker will test a stack of shared slots across nested
+operands with suspended calls. The dispatch worker will check general
+unary projections and private conditional expansion. Use the original
+schema-checked public full response as primary, normal-build Studio
+discovery only, and one coordinator-owned M4 PGO acceptance queue.
+Retain all controls, the frozen #213 baseline and the previous rules
+for preflight, noise, confirmation, rechecks, parity and CI.
+
+The combined runtime saved 19.6665 ms (13.14%) on the Studio,
+five wins in five pairs. Callbacks alone gained 11.73% and reversal
+alone 2.35%. Reversal also gained 2.45% on top of callbacks.
+Both were positive in all five direct pairs. The 601 matched
+records, 48 examples and 180 additional histories passed. Retain
+both changes. Add the last three direct tests. Require ≥10% expected
+gain on the full checked response. Screen against a calibrated floor
+of at least 2%, four of five wins and eight of ten fresh pairs with
+swapped paths, group size one. Recheck all 130 cases and prior targets
+against current and frozen references. Compare real callers, effects,
+errors, suffix identity and rebound readers in native and Wasm.
+
+### December 13. Match live expansion contents across evaluators
+
+Reject the initial callback and reversal revision 1dc812a despite an
+11.26% confirmation gain and green CI. A new two-evaluator test in
+activation.rs shares the private conditional and replaces its expansion
+at the same revision through a different transformer registry. The
+projected result was a pair and the ordinary result was `bad-clo`.
+[Retain the samples and caller replays](results/json-callbacks-222/pre-guard-223/review.md).
+Do not count this run toward acceptance.
+
+Require the generated branch and closure shapes and the original
+operand identities. The new test must see `bad-clo` on both paths.
+Keep the full primary, all existing gates and the original expected
+10% improvement. Recheck affected documents on #222 and #213 first,
+then use a fresh M4 PGO build comparison with the same 2% minimum,
+four of five screening wins and eight of ten confirmation wins.
+Include the independent public sort and closure replays.
+
+The compiler worker will measure reuse of dependency proofs, the
+traversal worker will check repeated exhausted searches over unchanged
+syntax and the dispatch worker will measure unary projections across
+the interpreter. Compare on the Studio, keeping all results separate
+from M4 acceptance. Test both successful calls and declines, including
+peer edits with matching local revisions and different registries.
+
+### December 13. Track shared private expansions by owner
+
+Reject 37ab7d1 despite ten confirmation wins and a 13.65% gain.
+A quote inside the private case transformer allowed a callback to
+return a pair instead of reporting `expected a callable value`.
+[Preserve the run](results/json-callbacks-222/pre-case-223/review.md).
+On #222 the ordinary case shortcut also skipped errors in 20 of 23
+comparisons. Preserve the exact inputs in the private case and
+projection tests. Retire the partial three-site correction.
+
+Measure the shared source check separately on #222, then with
+projection and reversal. In isolation on the Studio all original
+examples now pass with a 1.49% full response gain. Retaining 33,110
+weak identities warrants a check on cold startup. Verify the combined
+tree with the same M4 thresholds, prechecks, caller replays and CI.
+Expect a 10% full response gain. Include all 34 comparisons and
+independent evaluator and reattachment tests.
+
+### December 13. Isolate an owner and return bound atoms directly
+
+Reject 5135e1a. M4 Max PGO against #222 saved 12.684 ms per full
+response across ten wins. The paired repeat of the micro document
+cost 11.28% and 583 ns per character deduplication. A separate replay
+of 1,000 calls cost 2.15% against #222 and gained 16.95% against #213.
+[Keep both comparisons](results/json-callbacks-222/owner-223/review.md).
+The run fails even though the repeated workload is cheaper than the
+fixed reference. Two closure replays also warrant attention. The
+dispatch worker found additional private expansion bypasses in older
+direct handlers. Compare the results with ordinary execution and
+repair any mismatch before advancing.
+
+Keep the full response with LF, schema and checked result as primary.
+I will defer indexing the protected source identities until another
+evaluator could use them. Avoid allocating a machine when a private
+closure only reads one of its arguments or a capture. Test live reads,
+edited and dotted parameter lists, errors, observation and remaining
+depth. The dispatch worker owns peer expansion tests and the shared
+guard, the compiler worker owns cross-call profiles and continuation
+tests, and the list worker measures mapping and dependency walks.
+Compare each on the Studio with separate discovery builds. Expect a
+10% primary gain over #222 from the complete runtime. Precheck
+flagged documents first against #222 and frozen #213 on M4 AC.
+Retain the same A/A floor, win counts, full suite, caller, parity
+and CI requirements.
+
+### December 13. Keep assigned values and branch operands live
+
+Reject 9e791c8. The primary gained 11.918% with ten wins. All
+canonical repeats, 34 supplemental parity cases, the checked Wasm
+response and repository CI passed. A separate check against the
+ordinary assignment path exposed 12 wrong results across 648
+shared-expansion contexts. A guard on the callback entry left the
+uncaptured #222 writer exposed. Check displacements at the current
+revision and one and two writes later, including errors and complete
+lookup inventories. [Keep the failed run](results/json-callbacks-222/activation-223/review.md).
+
+On #213 the true private branch added 20 ns per call. Two captured
+loops added 176 and 192 µs over 8,000 calls on the repeat, crossing
+the replay thresholds. Their five-pair screens ranged from a 2.34%
+gain to a 1.81% loss. Keep both results. Repeat at both executable
+path lengths with A/A controls. The captured public map and its
+rest-argument variant improved, and no suite target was missed.
+
+Keep #222 as the moving reference and #213 fixed. The compiler worker
+will make the same owner check on selected assignments. The dispatch
+worker will test eliminating redundant private branch work. The list
+worker will check other skipped calls and live map continuations. I
+will compare the parts on the Studio and validate the exact proposal
+on M4 AC. Expect at least 10% on the original checked full response,
+with no material caller regression. Use the original thresholds,
+fresh prechecks, additional branch replays, native and Wasm checks
+and new repository CI. Keep the failed head out of main.
+
+The writer and supplied argument repairs now match all 648 histories
+each. Checking the list paths revealed a related defect in two older
+generated shortcuts on 9e791c8. Compare direct calls to the same
+helper with and without attached code after a second evaluator fills
+its conditional. Both `(some no '(nil))` and `(reduce join '(a b c))`
+gave a value instead of nil at the current revision and after advancing
+directly to the next occupied revision. Calling before that advance
+replaced the pending expansion. Require current private controls at
+these two exits only. All eight comparisons pass. Include them, the
+predicate and cursor tests and a real call around the previously
+observed branch in the reference run. Check the incremental cost of
+the two generated guards on the Studio.
+
+The next discovery work remains separate. On a preliminary linked
+build, recursive helper calls beneath 116 typed traversals account
+for 126,079 of 409,808 steps. The compiler worker will check general
+countdown recursion. The dispatch worker will test direct nested
+unary operands with precise live checks. The traversal worker will
+test map continuations. Estimate a 10–20% full gain for the largest
+of these changes and test the small field case and notification for
+fixed overhead. Pin the next acceptance decision to refreshed main.
+
+### Reject 5657b32 and preserve private return scopes
+
+The M4 run passed timing, correctness and CI. A subsequent callback
+test found a missing private binding. A macro in the following future
+must still see the final primitive's name and arguments. A separate
+comparison verified that #222 also lost this binding in writing, plain
+and optional-argument closures. [Retain the results](results/json-callbacks-222/scope-223/review.md),
+including the 11.505 ms paired full gain and all 34 caller replays
+per reference. The two branch replays now save 208–256 µs per 8,000
+calls against #213. The 188.5 ns lookup signal did not recur in the
+caller, which saved 380 µs over 8,000 calls.
+
+Guard the existing stack walk for scopes observable through a raw
+future. Keep lookup permitted without reusing its index as evidence
+for a return that would lose the final callee's scope. Check both
+direct and generated private list construction after the original
+conditional has been filled by another evaluator. Test reader results,
+unrelated changes and present and pending revisions. A separate #222
+run found the displaced conditional could change all four tested
+helper calls, including the two fixed in 5657b32.
+
+Retain #222 and frozen #213 on M4 AC. Repeat the previous signals,
+whole response, plain, nine original cases, scaling and string
+controls with fresh builds, native and Wasm checks and CI. Predict
+at least a 10% gain on the complete response. The dispatch worker
+owns caller-scope observations. The traversal worker checks generated
+list constructors. The compiler worker checks writer and optional
+histories on identical inputs. Compare the fixes independently on
+the Studio. Hold all new speed experiments for separate trials.
+
+### Preserve the live constructor on the last dispatcher return
+
+Reject 6f8373a. The normal return uses the public machine's actual
+list constructor to push a library result. With the private reduction
+conditional displaced by a peer, the earlier dispatcher optimization
+returned t instead of nil. This was reproducible at both the present
+and a pending revision. [Retain all twelve histories and evidence](results/json-callbacks-222/box-223/review.md).
+The earlier M4 acceptance passed with a paired 10.288 ms gain on the
+full response, all repository checks, 48 extra expressions matching
+across three binaries and 34 caller replays per reference. This
+additional semantic failure takes precedence.
+
+Preserve the ordinary call if a required constructor is no longer
+current. Decline before entering the library to avoid repeating any
+effects. The traversal worker checks real results and effect order.
+The compiler worker replays 648 writer and 648 optional histories.
+The dispatch worker checks downstream consumers of the guarded entry
+points. The coordinator compares the repaired runtime on the Studio
+and validates its exact committed head on the M4 Max on AC. Pin
+#222 and frozen #213, precheck flagged documents and retain all
+correctness, performance, caller and CI checks. Expect about 10%
+on the full schema input with a flat single field case.
