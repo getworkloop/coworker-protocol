@@ -165,7 +165,9 @@ impl Evaluator {
             return None;
         }
         let through = matches!(candidate(&body)?, Entry::ThroughWrite);
-        if short_text_argument(args) { return None; }
+        // A shared private expansion can change an omitted lookup or
+        // statement before the first assignment or at a pending revision.
+        if short_text_argument(args) || !self.private_controls_current() { return None; }
         if !self.region_sources_current()
             || !self.stable_embedded_printer_spelling() || !self.library_definitions_current()
             || !identical(globe, self.globals.get("globe")?)
@@ -881,6 +883,64 @@ mod tests {
         }
         let Value::Pair(site) = value else { panic!("expected {owner}/{path}") };
         site
+    }
+
+    #[test]
+    fn activation_respects_private_fills_before_and_after_assignments() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let parse = |s: &str| crate::Reader::new(s).read_one().unwrap();
+        for (definition, result, writes, through) in [
+            ("(def trial (xs) (set xs (cdr xs)) (list xs))", "((b c d))", 1, false),
+            ("(def trial (xs) (set xs (cdr xs)) (set xs (cdr xs)) (list xs))", "((c d))", 2, false),
+            ("(def trial (xs) (let next (cdr xs) (if next (move-on next) (move-on xs))))",
+                "((c d))", 1, true),
+        ] {
+            for (owner, path, op) in [
+                ("vref", "", "if"),
+                ("future-frame", "dadda", "quote"),
+                ("applyprim", "ddda", "if"),
+            ] {
+                for pending in [0, writes] {
+                    let mut e = Evaluator::for_stdin_document().unwrap();
+                    for form in [
+                        "(set trial-data '(a b c d))",
+                        "(def move-on (xs) (set xs (cdr xs)) (list xs))",
+                        definition, "(trial trial-data)",
+                    ] { e.runtime_call("bootstrap-evaluator", vec![parse(form)]).unwrap(); }
+                    let call = parse("(trial trial-data)");
+                    COMPLETED.set(0);
+                    THROUGH_WRITES.set(0);
+                    let answer = e.runtime_call("bootstrap-evaluator", vec![call.clone()]).unwrap();
+                    crate::assert_value(&answer, result);
+                    assert_eq!((COMPLETED.get(), THROUGH_WRITES.get()), (1, through as usize));
+                    let revision = e.expansion_revision;
+                    let site = private_site(&e, owner, path);
+                    let mut peer = Evaluator::for_stdin_document().unwrap();
+                    let replacement = peer.runtime_form(parse("(rbel-closure args nil)")).unwrap();
+                    let entry = Value::pair(symbol(&format!("bootstrap-expand-{op}")), replacement);
+                    let registry = Value::pair(entry, peer.globals["bootstrap-primitives"].clone());
+                    peer.runtime_call("rbel-bind", vec![symbol(op), e.globals[op].clone()]).unwrap();
+                    peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+                    // Use the same operator but another transformer. First displace
+                    // the warm entry, then install the wrong expansion in advance.
+                    assert!(peer.expansion_revision < revision);
+                    let fill = |peer: &mut Evaluator| peer.runtime_form(Value::Pair(site.clone()));
+                    assert!(matches!(fill(&mut peer), Ok(Value::Nil)));
+                    while peer.expansion_revision < revision + pending {
+                        peer.runtime_call("xar", vec![parse("(a)"), symbol("b")]).unwrap();
+                    }
+                    assert!(matches!(fill(&mut peer), Ok(Value::Nil)));
+                    drop(peer);
+                    COMPLETED.set(0);
+                    let answer = e.runtime_call("bootstrap-evaluator", vec![call]);
+                    if pending != 0 { crate::assert_value(&answer.unwrap(), result); }
+                    else if owner == "future-frame" { assert_eq!(answer.err().as_deref(), Some("unknown-mark")); }
+                    else { assert!(matches!(answer, Ok(Value::Nil))); }
+                    assert_eq!(e.expansion_revision, revision + pending);
+                    assert_eq!(COMPLETED.get(), 0);
+                }
+            }
+        }
     }
 
     #[test]

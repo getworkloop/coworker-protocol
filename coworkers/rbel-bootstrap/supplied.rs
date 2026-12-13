@@ -23,6 +23,10 @@ impl Evaluator {
             fields(source)? else { return None };
         if tag.as_ref() != "lit" || kind.as_ref() != "clo" { return None; }
         let (names, _) = base::aot::simple_optional_names(&params)?;
+        // A peer can change primitive dispatch without altering this
+        // closure, its supplied arguments or the local syntax revision.
+        #[cfg(rbel_startup_images)]
+        if !self.private_controls_current() { return None; }
         let args = closure_regions::bounded_list(args.clone(), names.len())?;
         // The local dependency seal covers runtime bindings. A different
         // evaluator can also edit a shared, protected library definition.
@@ -229,6 +233,47 @@ mod tests {
         let args = read(r#"("xyz" ((\a) (\b)))"#);
         let globe = e.globals["globe"].clone();
         (e, [source, args, Value::Nil, globe])
+    }
+
+    #[test]
+    fn supplied_branch_rechecks_displaced_primitive_dispatch() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        eval(&mut e, "(set supplied-data '(a b c d))");
+        eval(&mut e, "(def choose-tail (xs (o flag)) (if flag (cdr xs) xs))");
+        let source = eval(&mut e, "choose-tail");
+        let args = read("((a b c d) t)");
+        let globe = e.globals["globe"].clone();
+        let Value::Closure(helper) = &e.globals["applyprim"] else { panic!() };
+        let [_, _, _, site] = fields(&helper.body).unwrap();
+        let alternate = peer.runtime_form(read("(rbel-closure args nil)")).unwrap();
+        let entry = Value::pair(symbol("bootstrap-expand-if"), alternate);
+        let registry = Value::pair(entry, peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("if"), e.globals["if"].clone()]).unwrap();
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        while peer.expansion_revision + 1 >= e.expansion_revision {
+            e.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+        }
+        let call = "(choose-tail supplied-data t)";
+        for _ in 0..2 { crate::assert_value(&eval(&mut e, call), "(b c d)"); }
+        let result = e.fold_supplied(&source, &args, &Value::Nil, &globe).unwrap();
+        crate::assert_value(&result, "(b c d)");
+        let revision = e.expansion_revision;
+        if matches!(&site, Value::Pair(p) if p.host_expansion.borrow().as_ref()
+            .is_some_and(|entry| entry.revision == peer.expansion_revision)) {
+            peer.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+        }
+        assert!(peer.expansion_revision < revision);
+        assert!(matches!(peer.runtime_form(site.clone()), Ok(Value::Nil)));
+        while peer.expansion_revision < revision {
+            peer.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+        }
+        assert!(matches!(peer.runtime_form(site), Ok(Value::Nil)));
+        drop(peer);
+        crate::assert_value(&eval(&mut e, call), "nil");
+        assert_eq!(e.expansion_revision, revision);
+        assert!(e.fold_supplied(&source, &args, &Value::Nil, &globe).is_none());
     }
 
     #[test]

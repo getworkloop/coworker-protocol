@@ -1096,6 +1096,9 @@ def lower_some_no_one(params, body):
         return None
     return [
         "fn try_some_no_one(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    // A peer can fill this shared conditional at a present or future revision.",
+        "    #[cfg(rbel_startup_images)]",
+        "    if !evaluator.private_controls_current() { return Ok(None); }",
         "    let [callback, items @ Value::Pair(pair)] = args else { return Ok(None); };",
         "    let fields = pair.borrow();",
         "    if !matches!(fields.1, Value::Nil) || !evaluator.trusted_bundled_dependencies_current() {",
@@ -1418,6 +1421,9 @@ def render_definitions(definitions):
     out += [
         "thread_local! { static REDUCE_JOIN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 4)); }",
         "fn try_reduce_join(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    // A peer can fill this shared conditional at a present or future revision.",
+        "    #[cfg(rbel_startup_images)]",
+        "    if !evaluator.private_controls_current() { return Ok(None); }",
         "    let [function, items] = args else { return Ok(None); };",
         "    if !matches!(function, Value::Primitive(Primitive::Join)) { return Ok(None); }",
         "    let fuel = REDUCE_JOIN_FUEL.with(Clone::clone);",

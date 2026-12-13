@@ -8897,3 +8897,98 @@ mod public_case_selection_tests {
         crate::assert_value(&actual, "(wanted wanted kept)");
     }
 }
+
+#[cfg(all(test, rbel_startup_images))]
+mod direct_traversal_controls {
+    use super::*;
+    use super::super::Scope;
+
+    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+
+    // Use the original descriptor in another evaluator with its own
+    // transformer. No watched Bel source or global binding is edited here.
+    fn replace_conditional(e: &Evaluator, name: &str, offset: u64) {
+        fn conditional(value: &Value, depth: usize) -> Option<Rc<crate::Pair>> {
+            let depth = depth.checked_sub(1)?;
+            let Value::Pair(pair) = value else { return None };
+            let fields = pair.borrow();
+            if identical(&fields.0, &symbol("if")) { return Some(pair.clone()); }
+            conditional(&fields.0, depth).or_else(|| conditional(&fields.1, depth))
+        }
+        let Value::Closure(owner) = &e.globals[name] else { unreachable!() };
+        let site = conditional(&owner.body, 24).unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let descriptor = e.globals["if"].clone();
+        let other = peer.runtime_form(read("(rbel-closure args nil)")).unwrap();
+        let registry = Value::pair(Value::pair(symbol("bootstrap-expand-if"), other),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("if"), descriptor.clone()]).unwrap();
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        assert!(peer.expansion_revision < e.expansion_revision);
+        let invoke = |peer: &mut Evaluator| peer.eval(Value::Pair(site.clone()), &Scope::default(), 0);
+        assert!(matches!(invoke(&mut peer), Ok(Value::Nil)));
+        while peer.expansion_revision < e.expansion_revision + offset {
+            peer.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        }
+        assert!(matches!(invoke(&mut peer), Ok(Value::Nil)));
+        let cache = site.host_expansion.borrow();
+        let entry = cache.as_ref().unwrap();
+        assert_eq!(entry.revision, e.expansion_revision + offset);
+        assert!(identical(&entry.callable, &descriptor) && matches!(entry.form, Value::Nil));
+    }
+
+
+    fn direct_call(name: &str, offset: Option<u64>, cross_now: bool, native: bool) -> (bool, bool) {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for _ in 0..5 {
+            e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        }
+        let Value::Closure(owner) = e.globals[name].clone() else { unreachable!() };
+        let no = e.globals["no"].clone();
+        let join = e.globals["join"].clone();
+        let input = if name == "some" { (no, read("(nil)")) } else { (join, read("(a b c)")) };
+        let arguments = || vec![input.0.clone(), input.1.clone()];
+        if !native { owner.aot.take(); }
+        let before = e.runtime_call(name, arguments()).unwrap();
+        if name == "some" { assert!(identical(&before, &input.1)); }
+        else { crate::assert_value(&before, "(a b . c)"); }
+        if let Some(offset) = offset {
+            replace_conditional(&e, name, offset);
+            assert!(!e.private_controls_current());
+        }
+        let invoke = |e: &mut Evaluator| {
+            let result = e.runtime_call(name, arguments()).unwrap();
+            if matches!(result, Value::Nil) { return false; }
+            if name == "some" { assert!(identical(&result, &input.1)); }
+            else { crate::assert_value(&result, "(a b . c)"); }
+            true
+        };
+        let first = !cross_now && invoke(&mut e);
+        e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        (first, invoke(&mut e))
+    }
+
+    fn compare(name: &str) {
+        let e = Evaluator::for_stdin_document().unwrap();
+        if !e.stable_embedded_printer_spelling() { return; }
+        let Value::Closure(owner) = &e.globals[name] else { unreachable!() };
+        assert!(owner.aot.for_evaluator(&e).is_some());
+        for (offset, cross_now, expected) in [
+            (None, false, (true, true)),
+            (Some(0), false, (false, true)),
+            (Some(1), true, (false, false)),
+            (Some(1), false, (true, true)),
+        ] {
+            let ordinary = direct_call(name, offset, cross_now, false);
+            let compiled = direct_call(name, offset, cross_now, true);
+            assert_eq!(ordinary, expected);
+            assert_eq!(compiled, ordinary);
+        }
+    }
+
+    #[test]
+    fn some_no_one_preserves_displaced_shared_controls() { compare("some"); }
+
+    #[test]
+    fn reduce_join_preserves_displaced_shared_controls() { compare("reduce"); }
+}

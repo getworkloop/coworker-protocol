@@ -1836,6 +1836,27 @@ impl Evaluator {
             Value::Pair(ref pair) if !matches!(&pair.borrow().0,
                 Value::Symbol(tag) if tag.as_ref() == "lit") =>
             {
+                // A private branch in operand position runs at depth + 1.
+                // Decode the live spine before its test, just like eval_step.
+                // Only a synchronous test can precede a direct return here.
+                if matches!(&pair.borrow().0, Value::Symbol(op) if op.as_ref() == "rbel-branch")
+                    && !pair.stable_expansion_shape.get() && machine.depth < 2048 - 11
+                    && self.trace.is_none() && !function_observer::active()
+                {
+                    let branch = ControlForm::decode_branch(&pair.borrow().1);
+                    if let Some(ControlForm::Branch { test, yes, no }) = branch {
+                        if let Some(value) = self.try_native_expression(&test, &machine.scope, 8)? {
+                            let selected = if matches!(value, Value::Nil) { no } else { yes };
+                            return Ok(match selected {
+                                Value::Symbol(name) => Argument::Ready(self.lookup_symbol(&machine.scope, &name)?),
+                                // Preserve the argument continuation and the
+                                // selected operation, including source forms.
+                                Value::Pair(_) => Argument::Evaluate(selected),
+                                other => Argument::Ready(other),
+                            });
+                        }
+                    }
+                }
                 let immediate = if machine.depth < 2048 - 10 {
                     match self.try_immediate_expansion(&form, &machine.scope, &mut None)? {
                         Some(value) => Some(value),
@@ -4253,6 +4274,76 @@ mod fixed_branch_operands_tests {
 
     fn read(source: &str) -> Value {
         Reader::new(source).read_one().unwrap()
+    }
+
+    #[test]
+    fn nested_branch_returns_live_values_and_keeps_effectful_operands() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut scope = Scope::default();
+        let held = read("(held)");
+        scope.insert("held".into(), held.clone());
+        scope.insert("flag".into(), symbol("yes"));
+        let machine = Machine { frames: Vec::new(), operand_buffers: None, scope: Rc::new(scope), depth: 0 };
+        let form = read("(rbel-branch flag held absent)");
+        let prepared = e.prepare_argument(&machine, form.clone()).unwrap();
+        assert!(matches!(prepared, Argument::Ready(value) if identical(&value, &held)));
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        peer.runtime_call("xdr", vec![form.clone(), read("(nil absent (xar held 'new))")]).unwrap();
+        let prepared = e.prepare_argument(&machine, form.clone()).unwrap();
+        assert!(matches!(prepared, Argument::Evaluate(_)));
+        crate::assert_value(&held, "(held)");
+        let outer = list([symbol("id"), form, read("(car held)")]);
+        crate::assert_value(&e.eval(outer, &machine.scope, 0).unwrap(), "t");
+        crate::assert_value(&held, "(new)");
+        let fail = read("(id (rbel-branch t absent held) (xar held 'unexpected))");
+        assert_eq!(e.eval(fail, &machine.scope, 0).err().as_deref(), Some("unbound symbol: absent"));
+        crate::assert_value(&held, "(new)");
+    }
+
+    #[test]
+    fn nested_branch_declines_deep_malformed_and_effectful_tests() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut machine = Machine { frames: Vec::new(), operand_buffers: None, scope: Rc::new(Scope::default()), depth: 0 };
+        for source in [
+            "(rbel-branch t t)", "(rbel-branch t t nil . y)", "(rbel-branch t t nil nil)",
+            "(rbel-branch (xar held t) t nil)", "(rbel-branch (rbel-at-source x t) t nil)",
+        ] {
+            assert!(matches!(e.prepare_argument(&machine, read(source)).unwrap(), Argument::Evaluate(_)));
+        }
+        machine.depth = 2048 - 11;
+        let form = read("(rbel-branch t t nil)");
+        assert!(matches!(e.prepare_argument(&machine, form.clone()).unwrap(), Argument::Evaluate(_)));
+        machine.depth = 2047;
+        assert_eq!(e.prepare_argument(&machine, form).err().as_deref(), Some("bootstrap evaluation depth exceeded"));
+    }
+
+    #[test]
+    fn nested_branch_preserves_live_expansions_and_observed_calls() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut scope = Scope::default();
+        scope.insert("rbel-branch".into(), e.globals["quote"].clone());
+        let machine = Machine { frames: Vec::new(), operand_buffers: None, scope: Rc::new(scope), depth: 0 };
+        let syntax = read("(quote original)");
+        crate::assert_value(&e.eval(syntax.clone(), &machine.scope, 0).unwrap(), "original");
+        let Value::Pair(site) = &syntax else { unreachable!() };
+        assert!(site.stable_expansion_shape.get());
+        peer.runtime_call("xar", vec![syntax.clone(), symbol("rbel-branch")]).unwrap();
+        peer.runtime_call("xdr", vec![syntax.clone(), read("(t wrong absent)")]).unwrap();
+        let call = list([symbol("id"), syntax.clone(), read("(quote original)")]);
+        crate::assert_value(&e.eval(call, &machine.scope, 0).unwrap(), "t");
+        let arg = e.prepare_argument(&machine, syntax).unwrap();
+        let Argument::Ready(value) = arg else { panic!("expected the cached immediate call") };
+        crate::assert_value(&value, "original");
+
+        let _scope = function_observer::EvaluationScope::enter(&e.profile_control);
+        function_observer::interactive_start(&e, Value::Nil).unwrap();
+        function_observer::refresh(&e);
+        let branch = read("(rbel-branch t t nil)");
+        assert!(matches!(e.prepare_argument(&machine, branch.clone()).unwrap(), Argument::Evaluate(_)));
+        function_observer::interactive_stop(&e).unwrap();
+        function_observer::refresh(&e);
+        assert!(matches!(e.prepare_argument(&machine, branch).unwrap(), Argument::Ready(_)));
     }
 
     #[test]

@@ -7327,3 +7327,53 @@ Compare each on the Studio with separate discovery builds. Expect a
 flagged documents first against #222 and frozen #213 on M4 AC.
 Retain the same A/A floor, win counts, full suite, caller, parity
 and CI requirements.
+
+### December 13. Keep assigned values and branch operands live
+
+Reject 9e791c8. The primary gained 11.918% with ten wins. All
+canonical repeats, 34 supplemental parity cases, the checked Wasm
+response and repository CI passed. A separate check against the
+ordinary assignment path exposed 12 wrong results across 648
+shared-expansion contexts. A guard on the callback entry left the
+uncaptured #222 writer exposed. Check displacements at the current
+revision and one and two writes later, including errors and complete
+lookup inventories. [Keep the failed run](results/json-callbacks-222/activation-223/review.md).
+
+On #213 the true private branch added 20 ns per call. Two captured
+loops added 176 and 192 µs over 8,000 calls on the repeat, crossing
+the replay thresholds. Their five-pair screens ranged from a 2.34%
+gain to a 1.81% loss. Keep both results. Repeat at both executable
+path lengths with A/A controls. The captured public map and its
+rest-argument variant improved, and no suite target was missed.
+
+Keep #222 as the moving reference and #213 fixed. The compiler worker
+will make the same owner check on selected assignments. The dispatch
+worker will test eliminating redundant private branch work. The list
+worker will check other skipped calls and live map continuations. I
+will compare the parts on the Studio and validate the exact proposal
+on M4 AC. Expect at least 10% on the original checked full response,
+with no material caller regression. Use the original thresholds,
+fresh prechecks, additional branch replays, native and Wasm checks
+and new repository CI. Keep the failed head out of main.
+
+The writer and supplied argument repairs now match all 648 histories
+each. Checking the list paths revealed a related defect in two older
+generated shortcuts on 9e791c8. Compare direct calls to the same
+helper with and without attached code after a second evaluator fills
+its conditional. Both `(some no '(nil))` and `(reduce join '(a b c))`
+gave a value instead of nil at the current revision and after advancing
+directly to the next occupied revision. Calling before that advance
+replaced the pending expansion. Require current private controls at
+these two exits only. All eight comparisons pass. Include them, the
+predicate and cursor tests and a real call around the previously
+observed branch in the reference run. Check the incremental cost of
+the two generated guards on the Studio.
+
+The next discovery work remains separate. On a preliminary linked
+build, recursive helper calls beneath 116 typed traversals account
+for 126,079 of 409,808 steps. The compiler worker will check general
+countdown recursion. The dispatch worker will test direct nested
+unary operands with precise live checks. The traversal worker will
+test map continuations. Estimate a 10–20% full gain for the largest
+of these changes and test the small field case and notification for
+fixed overhead. Pin the next acceptance decision to refreshed main.
